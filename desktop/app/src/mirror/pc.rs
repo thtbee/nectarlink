@@ -181,12 +181,21 @@ fn ask(device: DeviceId, within: Duration) {
     core_host::spawn(async move {
         match node.pc_view_start(device, options).await {
             Ok(PcViewAnswer::Starting | PcViewAnswer::Asking) => {
-                tokio::time::sleep(within).await;
-                if is_latest_attempt(window, attempt) && waits(&device) {
-                    tracing::warn!(peer = %device.short(), "the other PC's picture never came");
-                    node.mirror_stop(device, MIRROR_SCREEN).await;
-                    end(device, Why::Other, Some(couldnt_show(device)));
+                // Locked, or asking for permission, it sends no picture until its user is
+                // back: the time counts from then.
+                loop {
+                    let away = is_away(&device);
+                    tokio::time::sleep(within).await;
+                    if !is_latest_attempt(window, attempt) || !waits(&device) {
+                        return;
+                    }
+                    if !away && !is_away(&device) {
+                        break;
+                    }
                 }
+                tracing::warn!(peer = %device.short(), "the other PC's picture never came");
+                node.mirror_stop(device, MIRROR_SCREEN).await;
+                end(device, Why::Other, Some(couldnt_show(device)));
             }
             Ok(PcViewAnswer::ViewsThisPc) => end(device, Why::ViewsThisPc, None),
             Err(e) => {
@@ -213,6 +222,16 @@ fn waits(device: &DeviceId) -> bool {
         Some(Phase::Showing) => is_changing(&Window::screen(*device)),
         _ => false,
     }
+}
+
+/// Whether `device` said that its desktop is out of sight.
+fn is_away(device: &DeviceId) -> bool {
+    views(|v| v.get(device).is_some_and(|view| view.away.is_some()))
+}
+
+/// Whether the sound of `device`, another PC, was asked for here.
+pub(super) fn plays_sound(device: &DeviceId) -> bool {
+    views(|v| v.get(device).is_some_and(|view| view.sound))
 }
 
 fn name(device: DeviceId) -> String {

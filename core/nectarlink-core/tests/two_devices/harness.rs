@@ -81,6 +81,8 @@ pub(super) struct RecordingPlatform {
     /// The new pen samples a phone sent, and how often it only repeated itself.
     pub(super) pen: Mutex<Vec<nectarlink_core::PenSample>>,
     pub(super) pen_repeats: std::sync::atomic::AtomicUsize,
+    /// Drops another PC's mouse, as an app without that does.
+    pub(super) refuses_pc_mouse: std::sync::atomic::AtomicBool,
     /// Says no computer can be reaching it through adb.
     pub(super) adb_off: std::sync::atomic::AtomicBool,
     pub(super) watch_offers: Mutex<Vec<String>>,
@@ -350,6 +352,9 @@ impl Platform for RecordingPlatform {
         input: nectarlink_core::MirrorInput,
     ) {
         self.mirror_asks.lock().unwrap().push(format!("{input:?} on {session}"));
+    }
+    fn takes_pc_mouse(&self) -> bool {
+        !self.refuses_pc_mouse.load(std::sync::atomic::Ordering::SeqCst)
     }
     fn mirror_mouse(&self, _peer: &nectarlink_core::DeviceId, mouse: nectarlink_core::MirrorMouse) {
         self.mirror_asks.lock().unwrap().push(format!(

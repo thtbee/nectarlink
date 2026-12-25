@@ -302,6 +302,10 @@ impl MirrorSink for Sink {
     }
 
     fn audio(&self, time_us: u64, mut data: Vec<u8>) {
+        // Another PC's sound is off until it's asked for here, whatever that PC sends.
+        if self.pc && !super::pc::plays_sound(&self.window.device) {
+            return;
+        }
         if self.window.session == MIRROR_SCREEN {
             with_recording(&self.window, |r| r.sound(time_us, &data));
         }

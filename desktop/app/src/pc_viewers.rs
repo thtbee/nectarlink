@@ -80,7 +80,7 @@ pub fn on_event(event: &NodeEvent) {
         }
         // It closed its window before anyone answered.
         NodeEvent::Mirroring { device, session: MIRROR_SCREEN, on: false } if is_pc(device) => {
-            core_host::host().hub.update(|s| s.withdraw_ask(*device, AskKind::Screen));
+            core_host::host().hub.update(|s| s.ask_given_up(*device, AskKind::Screen));
         }
         _ => {}
     }

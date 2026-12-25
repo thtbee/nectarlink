@@ -432,7 +432,7 @@ impl Shared {
     }
 
     /// The newest ask for the screen of `peer`, while it's asked for or shown.
-    pub(super) fn pc_view(&self, peer: &DeviceId) -> Option<u64> {
+    pub(crate) fn pc_view(&self, peer: &DeviceId) -> Option<u64> {
         self.pc_views.lock().unwrap_or_else(|e| e.into_inner()).get(peer).copied()
     }
 

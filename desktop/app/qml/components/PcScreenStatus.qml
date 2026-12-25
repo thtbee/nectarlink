@@ -11,6 +11,8 @@ Rectangle {
     readonly property string why: win.pc.why || ""
     readonly property bool ended: win.phase === "ended"
     readonly property string pcName: win.deviceName
+    // Allowed already, but its desktop is out of sight: nothing is asked there.
+    readonly property string away: win.phase === "asking" ? (win.pc.away || "") : ""
 
     color: Theme.surface
 
@@ -36,7 +38,8 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             role: "title"
-            text: status.win.phase === "asking" ? qsTranslate("PcScreenWindow", "Allow it on %1").arg(status.pcName)
+            text: status.away.length > 0 ? qsTranslate("MirrorWindow", "Starting…")
+                : status.win.phase === "asking" ? qsTranslate("PcScreenWindow", "Allow it on %1").arg(status.pcName)
                 : !status.ended ? qsTranslate("MirrorWindow", "Starting…")
                 : status.why === "refused" ? qsTranslate("PcScreenWindow", "Not allowed on %1").arg(status.pcName)
                 : status.why === "views_this_pc" ? qsTranslate("PcScreenWindow", "%1 is looking at this PC").arg(status.pcName)
@@ -50,7 +53,9 @@ Rectangle {
             visible: text.length > 0
             role: "body"
             muted: true
-            text: status.win.phase === "asking" ? qsTranslate("PcScreenWindow", "%1 asks whether this PC may see its screen.").arg(status.pcName)
+            text: status.away === "locked" ? qsTranslate("PcScreenWindow", "%1 is locked. Unlock it there to go on.").arg(status.pcName)
+                : status.away === "secure" ? qsTranslate("PcScreenWindow", "Windows is asking for permission on %1. Answer it there to go on.").arg(status.pcName)
+                : status.win.phase === "asking" ? qsTranslate("PcScreenWindow", "%1 asks whether this PC may see its screen.").arg(status.pcName)
                 : !status.ended ? ""
                 : status.why === "refused" ? qsTranslate("PcScreenWindow", "You can ask again in a minute.")
                 : status.why === "views_this_pc" ? qsTranslate("PcScreenWindow", "Stop that first, then you can see its screen.")

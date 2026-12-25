@@ -208,10 +208,15 @@ impl Node {
         // Only the switch that counts for this kind of device: `pc_mirror`
         // left on for a PC says nothing about what it may see.
         let screen_toggle = toggle == crate::mirror::screen_toggle(&self.shared, &peer);
-        if (toggle == crate::mirror::TOGGLE || screen_toggle) && !enabled {
-            if screen_toggle {
-                self.shared.end_one_time_view(&peer);
-            }
+        // This PC looks at that one's screen and shows it none of its own: the switch is
+        // about the other way, and a stop (session 0) would end this view.
+        let only_looks = screen_toggle
+            && self.shared.pc_view(&peer).is_some()
+            && !self.shared.has_outgoing_mirror_session(&peer, crate::MIRROR_SCREEN);
+        if screen_toggle && !enabled {
+            self.shared.end_one_time_view(&peer);
+        }
+        if (toggle == crate::mirror::TOGGLE || screen_toggle) && !enabled && !only_looks {
             let mut sessions_to_stop = self.shared.stop_showing_all(&peer);
             for s in self.shared.take_outgoing_mirror_sessions(&peer) {
                 if !sessions_to_stop.contains(&s) {

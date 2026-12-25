@@ -72,6 +72,16 @@ Item {
             compare(Mirror.pcCalls, ["stop|pc/0"])
         }
 
+        function test_a_locked_pc_is_not_said_to_ask() {
+            say({ phase: "asking" }, { away: "locked" })
+            compare(part("pcScreenStatusTitle").text, "Starting…")
+            compare(part("pcScreenStatusText").text, "Studio is locked. Unlock it there to go on.")
+            say({ phase: "asking" }, { away: "secure" })
+            compare(part("pcScreenStatusText").text, "Windows is asking for permission on Studio. Answer it there to go on.")
+            say({ phase: "asking" }, {})
+            compare(part("pcScreenStatusTitle").text, "Allow it on Studio")
+        }
+
         function test_it_says_why_there_is_no_picture_data() {
             return [
                 { tag: "a no", why: "refused", reason: "", title: "Not allowed on Studio", text: "You can ask again in a minute." },

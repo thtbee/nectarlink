@@ -153,6 +153,12 @@ async fn only_one_of_two_pcs_shows_its_screen_at_a_time() {
     assert_eq!(ask(&studio, &laptop, screen()).await.unwrap(), PcViewAnswer::ViewsThisPc);
     assert!(!laptop.platform.mirror_asks.lock().unwrap().iter().any(|a| a.starts_with("start")));
 
+    // Laptop's own switch is about the other way: its view of Studio goes on.
+    laptop.node.set_device_toggle(studio_id, PC_SCREEN_TOGGLE, false).unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(!studio.platform.mirror_asks.lock().unwrap().iter().any(|a| a == "stop 0"));
+    laptop.node.set_device_toggle(studio_id, PC_SCREEN_TOGGLE, true).unwrap();
+
     // The refused ask leaves nothing behind: Laptop's view goes on, and once
     // it's closed the other way works.
     assert_eq!(ask(&laptop, &studio, screen()).await.unwrap(), PcViewAnswer::Starting);
@@ -270,6 +276,30 @@ async fn the_mouse_needs_both_the_screen_and_control() {
     // Over with the view.
     laptop.node.mirror_stop(studio_id, MIRROR_SCREEN).await;
     assert!(!studio.node.control_allowed(laptop_id));
+}
+
+/// An app that doesn't take it yet drops it, whatever the switches say, and asks nobody.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_that_takes_no_mouse_drops_it_without_a_question() {
+    let studio_offers = &[MIRROR_CAPTURE_PC, MIRROR_VIEW, MIRROR_DISPLAYS, INPUT_INJECT];
+    let mut studio = device_with("Studio", DeviceKind::Desktop, studio_offers).await;
+    let mut laptop = device_with("Laptop", DeviceKind::Laptop, PC).await;
+    pair_qr(&mut studio, &mut laptop).await;
+    let (laptop_id, studio_id) = (laptop.node.device_id(), studio.node.device_id());
+    studio.platform.refuses_pc_mouse.store(true, std::sync::atomic::Ordering::SeqCst);
+    studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, true).unwrap();
+    assert_eq!(ask(&laptop, &studio, screen()).await.unwrap(), PcViewAnswer::Starting);
+    let mouse = MirrorMouse { x: 0.5, y: 0.25, buttons: 1, dx: 0.0, dy: 0.0 };
+    for control in [false, true] {
+        studio.node.set_device_toggle(laptop_id, "remote_input", control).unwrap();
+        laptop.node.mirror_mouse(studio_id, mouse).await.unwrap();
+        // Asked after the mouse, so Studio has had that by the time it answers.
+        laptop.node.mirror_displays(studio_id).await.unwrap();
+    }
+    assert!(!studio.platform.mirror_asks.lock().unwrap().iter().any(|a| a.starts_with("mouse")));
+    while let Ok(event) = studio.events.try_recv() {
+        assert!(!matches!(event, NodeEvent::RemoteInputRequested { .. }), "nobody is asked");
+    }
 }
 
 /// A phone's app has no use for it, and a PC doesn't take it from one.

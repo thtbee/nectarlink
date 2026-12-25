@@ -677,7 +677,9 @@ PC: `mirror.start` for `session` 0, `mirror.displays`, `mirror.keyframe`,
   as it can capture its screen, allowed or not. (`mirror.capture` only appears
   once some device may see it, too late for a first question.) An older PC is
   never asked. `audio` needs no `mirror.capture.sound` between two PCs. `app`,
-  `watch`, `window`, `camera` and `sound_only` aren't used.
+  `watch`, `window`, `camera` and `sound_only` aren't used. A PC gets no
+  `mirror.windows`, and no previews with `mirror.displays`: what it sees of the
+  screen comes in its window only.
 - **Its own permission**: the `pc_screen` toggle, off by default. `pc_mirror`,
   the phones' one, never counts for a PC, and `pc_screen` never for a phone.
 - **The question is answered later.** A PC that may not see it yet gets the
