@@ -742,6 +742,14 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Keymap", "Tab"), // desktop/app/src/keymap/keys.rs
     QT_TRANSLATE_NOOP("Keymap", "This isn't a key mapping NectarLink can read."), // desktop/app/src/bridge/keymap.rs
     QT_TRANSLATE_NOOP("Keymap", "Up"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keyring", "NectarLink can't read this PC's key at the moment. It keeps trying."), // desktop/app/src/core_host.rs
+    QT_TRANSLATE_NOOP("Keyring", "NectarLink is waiting for your keyring"), // desktop/app/src/core_host.rs
+    QT_TRANSLATE_NOOP("Keyring", "This PC's NectarLink key is in your keyring, which is locked. Unlock it to go on."), // desktop/app/src/core_host.rs
+    QT_TRANSLATE_NOOP("Keyring", "This PC's NectarLink key is in your keyring, which isn't running. Start it, then try again."), // desktop/app/src/core_host.rs
+    QT_TRANSLATE_NOOP("Keyring", "This couldn't be turned off. Try again."), // desktop/app/src/core_host.rs
+    QT_TRANSLATE_NOOP("Keyring", "Your keyring didn't keep the key, so nothing changed."), // desktop/app/src/core_host.rs
+    QT_TRANSLATE_NOOP("Keyring", "Your keyring doesn't have this PC's NectarLink key. If you use another keyring app too, open it and try again."), // desktop/app/src/core_host.rs
+    QT_TRANSLATE_NOOP("Keyring", "Your keyring is still locked, so nothing changed."), // desktop/app/src/core_host.rs
     QT_TRANSLATE_NOOP("Links", "%1: tap the notification on your phone to continue watching."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "%1: tap the notification on your phone to open in Maps."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "Copy a link or address first"), // desktop/app/src/links.rs
