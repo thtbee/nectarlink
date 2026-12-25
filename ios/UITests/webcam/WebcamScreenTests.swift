@@ -92,7 +92,7 @@ final class WebcamScreenTests: ScreenCase {
         open("asked", more: ["-nl-turn-notes"])
         expect("webcam.asked")
         let turned = isSideways()
-        XCTAssertTrue(turned, "the page lies as the iPhone does. What iOS said: \(turned ? "" : element("turn.notes").label)")
+        XCTAssertTrue(turned, "the page lies as the iPhone does. What iOS said: \(turned ? "" : turnNotes)")
         picture("webcam-opened-sideways", sideways: true)
     }
 
@@ -104,13 +104,5 @@ final class WebcamScreenTests: ScreenCase {
         open("asked", more: ["-nl-turn-asks-once"])
         expect("webcam.asked")
         XCTAssertFalse(isSideways(), "the page turned by itself")
-    }
-
-    private func isSideways(_ wanted: Bool = true) -> Bool {
-        for _ in 0..<20 {
-            if (app.frame.width > app.frame.height) == wanted { return true }
-            Thread.sleep(forTimeInterval: 0.5)
-        }
-        return false
     }
 }
