@@ -40,13 +40,14 @@ struct WebcamScreen: View {
         NLScreen(Self.title) {
             question
             if height == .compact {
-                // How most people hold it for this: the picture on one side, the rest beside it.
+                // How most people hold it for this: the picture on one side, the rest beside it. The button
+                // comes first there: under the picture the tab bar covers a part of it.
                 HStack(alignment: .top, spacing: NLSpace.md) {
-                    VStack(spacing: NLSpace.sm) {
-                        picture
+                    picture
+                    VStack(alignment: .leading, spacing: NLSpace.md) {
                         if !isAsked { button }
+                        beside
                     }
-                    VStack(alignment: .leading, spacing: NLSpace.md) { beside }
                 }
             } else {
                 picture
@@ -213,7 +214,8 @@ private struct WebcamPicture: View {
     private var badge: some View {
         VStack(alignment: .leading, spacing: 0) {
             NLText(status, .callout)
-            if isOn, let sent = center.ability?.choice {
+            // Only while it does: paused, nothing is sent.
+            if isOn, case .live = center.phase, let sent = center.ability?.choice {
                 NLText(String(localized: "webcam.sent", defaultValue: "\(WebcamControls.name(sent.size)), \(sent.fps) pictures a second"), .caption)
             }
         }

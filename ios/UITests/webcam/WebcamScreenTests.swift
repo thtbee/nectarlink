@@ -52,6 +52,7 @@ final class WebcamScreenTests: ScreenCase {
     func testAnotherAppHasTheCamera() {
         open("taken")
         expectText("Another app is using the camera.")
+        XCTAssertFalse(element("webcam.status").label.contains("pictures a second"), "nothing is sent now")
         picture("webcam-taken")
     }
 
