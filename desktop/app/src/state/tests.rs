@@ -818,6 +818,92 @@ fn cleared_notifications_stay_cleared_until_a_new_post() {
     assert!(s.cleared.is_empty());
 }
 
+/// A step of a download, with the new time apps give each.
+fn step(key: &str, when: i64, progress: u32) -> Notification {
+    let live = nectarlink_core::NotificationLive {
+        v: 1,
+        progress: Some(progress),
+        max: Some(100),
+        indeterminate: false,
+        chip: None,
+        segments: Vec::new(),
+        points: Vec::new(),
+        chronometer: false,
+        countdown: false,
+    };
+    Notification { live: Some(live), ..note(key, when) }
+}
+
+/// Clears a notification as `notifications::dismiss` does.
+fn clear_here(s: &mut AppState, device: DeviceId, key: &str) {
+    assert!(s.mark_cleared(device, key));
+    s.apply(&NodeEvent::NotificationRemoved { device, key: key.into() });
+}
+
+#[test]
+fn a_cleared_download_stays_away_until_it_ends() {
+    let phone = DeviceId([1; 32]);
+    let mut s = AppState::default();
+    let posted = |notification| NodeEvent::NotificationPosted { device: phone, notification };
+    let removed = NodeEvent::NotificationRemoved { device: phone, key: "file".into() };
+    s.apply(&posted(step("file", 10, 5)));
+    clear_here(&mut s, phone, "file");
+    // One was on its way; the phone removes it, and the app posts its next steps (#1723).
+    assert_eq!(s.apply(&posted(step("file", 11, 6))), Changes::NONE);
+    assert_eq!(s.apply(&removed), Changes::NONE);
+    for i in 0..5 {
+        assert_eq!(s.apply(&posted(step("file", 12 + i, 10))), Changes::NONE);
+    }
+    s.apply(&NodeEvent::NotificationsReset { device: phone, items: vec![step("file", 20, 50)] });
+    assert!(keys(&s).is_empty(), "nor with the phone's list");
+    // Its end shows, even under the time it began with, and so does another download after it.
+    s.apply(&posted(note("file", 10)));
+    assert_eq!(keys(&s), ["file"]);
+    s.apply(&posted(step("file", 40, 1)));
+    assert!(s.notifications[0].notification.live.is_some());
+}
+
+#[test]
+fn a_cleared_download_that_just_goes_away_does_not_hold_back_the_next() {
+    let phone = DeviceId([1; 32]);
+    let posted = |when| NodeEvent::NotificationPosted { device: phone, notification: step("file", when, 5) };
+    let removed = NodeEvent::NotificationRemoved { device: phone, key: "file".into() };
+    let mut s = AppState::default();
+    s.apply(&posted(10));
+    clear_here(&mut s, phone, "file");
+    s.apply(&removed);
+    s.apply(&posted(11));
+    s.apply(&removed);
+    s.apply(&posted(12));
+    assert_eq!(keys(&s), ["file"]);
+
+    // Android doesn't let the phone remove an ongoing one: the first removal is its end.
+    let mut s = AppState::default();
+    let ongoing = Notification { ongoing: true, ..step("file", 10, 5) };
+    s.apply(&NodeEvent::NotificationPosted { device: phone, notification: ongoing });
+    clear_here(&mut s, phone, "file");
+    s.apply(&posted(11));
+    assert!(keys(&s).is_empty());
+    s.apply(&removed);
+    s.apply(&posted(12));
+    assert_eq!(keys(&s), ["file"]);
+}
+
+#[test]
+fn a_cleared_ride_shows_its_next_step() {
+    let phone = DeviceId([1; 32]);
+    let mut s = AppState::default();
+    let ride = |when| {
+        let mut n = step("ride", when, 20);
+        n.live.as_mut().unwrap().segments = vec![nectarlink_core::LiveSegment { length: 50, color: None }];
+        NodeEvent::NotificationPosted { device: phone, notification: n }
+    };
+    s.apply(&ride(10));
+    clear_here(&mut s, phone, "ride");
+    s.apply(&ride(11));
+    assert_eq!(keys(&s), ["ride"]);
+}
+
 #[test]
 fn clears_are_forgotten_once_the_phone_drops_them() {
     let phone = DeviceId([1; 32]);

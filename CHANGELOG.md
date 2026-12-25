@@ -1007,6 +1007,10 @@ change things that need a step from you, and its notes say so.
   no longer move as they open or close on Windows and macOS. The Shelf already stayed still. Thanks to
   [@jed84](https://github.com/jed84) for the report
   ([#1694](https://github.com/thtbee/nectarlink/issues/1694)).
+- **A phone's download you dismiss on the PC stays away while it runs.** Its notification came back
+  each time its progress changed. Now only its end shows, once. The same goes for one you swipe away
+  on the phone. Thanks to the person who reported it from the app
+  ([#1723](https://github.com/thtbee/nectarlink/issues/1723)).
 
 ## 0.1.7 (2026-12-14)
 

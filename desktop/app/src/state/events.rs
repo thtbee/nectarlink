@@ -190,6 +190,10 @@ impl AppState {
                 });
                 // What the phone no longer shows can't come back as the same post.
                 self.cleared.retain(|(d, key), _| d != device || items.iter().any(|i| i.key == *key));
+                // Still there: the phone didn't remove it, so it won't say so.
+                for ((d, _), cleared) in &mut self.cleared {
+                    cleared.echo &= d != device;
+                }
                 let before = self.notifications.len();
                 // What's gone since the last list went away on the phone.
                 let gone: Vec<NotificationView> = self
@@ -258,6 +262,7 @@ impl AppState {
                 let Some(at) =
                     self.notifications.iter().position(|n| n.device == *device && n.notification.key == *key)
                 else {
+                    self.cleared_removed(*device, key);
                     return Changes::NONE;
                 };
                 let gone = self.notifications.remove(at);

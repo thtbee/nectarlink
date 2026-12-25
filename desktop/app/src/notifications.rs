@@ -1046,7 +1046,10 @@ pub fn forget_app(app: &str) {
 pub fn dismiss(device: &str, key: String) {
     let (Ok(device), Some(node)) = (device.parse::<DeviceId>(), core_host::node()) else { return };
     core_host::host().hub.update(|s| {
-        s.mark_cleared(device, &key);
+        // Not in the feed: a removal would read as the phone's.
+        if !s.mark_cleared(device, &key) {
+            return Changes::NONE;
+        }
         s.apply(&NodeEvent::NotificationRemoved { device, key: key.clone() })
     });
     crate::badges::publish();

@@ -133,6 +133,7 @@ pub use app::*;
 pub use asks::*;
 pub use history::*;
 pub use hub::*;
+pub use notifications::ClearedPost;
 pub use phones::*;
 pub use views::*;
 

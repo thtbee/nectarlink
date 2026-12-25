@@ -100,6 +100,9 @@ internal class NotificationReader(private val context: Context) {
         )
     }
 
+    /** A notification's progress or timer alone, without reading the rest of it. */
+    fun live(sbn: StatusBarNotification): NotificationLive? = sbn.notification?.let(::extractLive)
+
     private fun extractLive(n: Notification): NotificationLive? {
         val extras = n.extras ?: Bundle.EMPTY
         var progress = extras.getInt(Notification.EXTRA_PROGRESS, 0).coerceAtLeast(0)
