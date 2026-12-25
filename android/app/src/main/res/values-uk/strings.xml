@@ -170,7 +170,7 @@
     <string name="mirror_request_title_sound">%1$s хоче відтворювати звук телефона</string>
     <string name="mirror_request_text">Натисніть, щоб показати. Зупинити можна будь-коли.</string>
     <string name="mirror_request_text_android">Натисніть, щоб показати. Android потребує вашої згоди, навіть якщо запит вимкнено.</string>
-    <string name="mirror_request_explain_sound">Android попросить дозволу на показ екрана. На комп\'ютер передається лише звук, що грає на цьому телефоні, а не екран чи мікрофон. Щоб завершити, натисніть «Стоп» у сповіщенні.</string>
+    <string name="mirror_request_explain_sound">Android попросить дозволу на показ екрана. На комп\'ютер передається лише звук, що грає на цьому телефоні, а не екран чи мікрофон. Щоб завершити, натисніть «Зупинити» у сповіщенні.</string>
     <string name="mirror_request_text_sound">Натисніть, щоб поділитися. Android попросить дозволу на показ екрана; на ПК піде лише звук.</string>
     <string name="mirror_sharing">Екран показується на %1$s</string>
     <string name="mirror_sharing_sound">Звук телефона передається на %1$s</string>
@@ -2254,7 +2254,7 @@
     <string name="home_card_desc_control">Керування ПК, Deck, настільний годинник і вебкамера.</string>
     <string name="home_card_desc_send">Файли, папки, буфер обміну, файли ПК і чат.</string>
     <string name="home_card_desc_sound">Телефон як динамік, мікрофон і гучність ПК.</string>
-    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, голосові нотатки, дзвінок на ПК, блокування та живлення.</string>
+    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, голосові нотатки, «Подзвонити на ПК», блокування та живлення.</string>
     <string name="home_card_desc_localsend">Надсилання файлів на найближчі пристрої LocalSend.</string>
     <string name="home_card_desc_clipboard">Те, що ви копіювали на будь-якому з пристроїв.</string>
     <string name="home_card_desc_timeline">Останні передачі між вашими пристроями.</string>
@@ -2501,7 +2501,7 @@
     <string name="clipboard_startup_title">Надсилати останнє скопійоване під час запуску</string>
     <string name="clipboard_startup_text">Коли NectarLink запускається або Elevated знову підключається, останній скопійований текст надсилається на спряжені ПК зі спільним буфером обміну. Текст, позначений як конфіденційний, лишається на цьому телефоні.</string>
     <string name="mirror_request_title_both">Показати екран і звук на %1$s?</string>
-    <string name="mirror_request_text_both">ПК отримує ваш екран і звук, що грає на цьому телефоні, але не мікрофон. Щоб завершити показ, натисніть «Стоп» у сповіщенні.</string>
+    <string name="mirror_request_text_both">ПК отримує ваш екран і звук, що грає на цьому телефоні, але не мікрофон. Щоб завершити показ, натисніть «Зупинити» у сповіщенні.</string>
     <plurals name="transfer_too_many_picked">
         <item quantity="one">За раз можна вибрати до %1$d файлу. Надішліть їх меншими частинами або надішліть папку.</item>
         <item quantity="few">За раз можна вибрати до %1$d файлів. Надішліть їх меншими частинами або надішліть папку.</item>

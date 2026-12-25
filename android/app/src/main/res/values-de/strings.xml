@@ -170,7 +170,7 @@
     <string name="mirror_request_title_sound">%1$s möchte den Ton deines Telefons abspielen</string>
     <string name="mirror_request_text">Tippe zum Teilen. Du kannst die Übertragung jederzeit beenden.</string>
     <string name="mirror_request_text_android">Tippe zum Teilen. Android braucht deine Zustimmung, auch wenn die Nachfrage aus ist.</string>
-    <string name="mirror_request_explain_sound">Android fragt, ob du deinen Bildschirm teilen willst. Nur der Ton, der auf diesem Telefon läuft, geht an den PC, nicht dein Bildschirm oder Mikrofon. Tippe in der Benachrichtigung auf Stopp, um das Teilen zu beenden.</string>
+    <string name="mirror_request_explain_sound">Android fragt, ob du deinen Bildschirm teilen willst. Nur der Ton, der auf diesem Telefon läuft, geht an den PC, nicht dein Bildschirm oder Mikrofon. Tippe in der Benachrichtigung auf Beenden, um das Teilen zu beenden.</string>
     <string name="mirror_request_text_sound">Tippe, um ihn zu teilen. Android fragt nach der Bildschirmfreigabe; nur der Ton geht an den PC.</string>
     <string name="mirror_sharing">Bildschirm wird mit %1$s geteilt</string>
     <string name="mirror_sharing_sound">Ton deines Telefons wird mit %1$s geteilt</string>
@@ -660,7 +660,7 @@
     <string name="unlock_prompt_text">Bestätige nur, wenn du gerade an diesem PC bist.</string>
     <string name="unlock_pc_toggle">Diesen PC mit dem Fingerabdruck entsperren</string>
     <string name="unlock_pc_toggle_hint">Hier und am PC einschalten. Jedes Entsperren fragt nach deinem Fingerabdruck.</string>
-    <string name="unlock_pc_toggle_hint_linux">Ein Linux-PC muss zuerst einmal eingerichtet werden: siehe Linux mit dem Handy entsperren in der Anleitung. Dann hier und am PC einschalten. Jedes Entsperren fragt nach deinem Fingerabdruck.</string>
+    <string name="unlock_pc_toggle_hint_linux">Ein Linux-PC muss zuerst einmal eingerichtet werden: siehe Linux mit dem Telefon entsperren in der Anleitung. Dann hier und am PC einschalten. Jedes Entsperren fragt nach deinem Fingerabdruck.</string>
     <string name="unlock_prompt_directly_hint">Damit die Fingerabdruck-Abfrage sofort erscheint statt einer Benachrichtigung zum Antippen, erlaube NectarLink, über anderen Apps einzublenden.</string>
     <string name="unlock_prompt_directly_action">Erlauben</string>
     <string name="unlock_key_refused_title">Entsperren von %1$s lässt sich nicht einrichten</string>
@@ -2233,7 +2233,7 @@
     <string name="home_card_desc_control">PC steuern, Deck, Tischuhr und Webcam.</string>
     <string name="home_card_desc_send">Dateien, Ordner, Zwischenablage, PC-Dateien und Chat.</string>
     <string name="home_card_desc_sound">Telefon als Lautsprecher, Mikrofon und PC-Lautstärke.</string>
-    <string name="home_card_desc_system_power">WLAN, Bluetooth, Sprachmemo, PC klingeln, Sperren und Energie.</string>
+    <string name="home_card_desc_system_power">WLAN, Bluetooth, Sprachmemo, PC anklingeln, Sperren und Energie.</string>
     <string name="home_card_desc_localsend">Dateien an nahe LocalSend-Geräte senden.</string>
     <string name="home_card_desc_clipboard">Inhalte, die auf beiden Geräten kopiert wurden.</string>
     <string name="home_card_desc_timeline">Was zuletzt zwischen deinen Geräten bewegt wurde.</string>
@@ -2472,7 +2472,7 @@
     <string name="clipboard_startup_title">Zuletzt Kopiertes beim Start teilen</string>
     <string name="clipboard_startup_text">Wenn NectarLink startet oder Elevated sich neu verbindet, geht der zuletzt kopierte Text an gekoppelte PCs mit Zwischenablage-Freigabe. Als vertraulich markierter Text bleibt auf diesem Telefon.</string>
     <string name="mirror_request_title_both">Bildschirm und Ton mit %1$s teilen?</string>
-    <string name="mirror_request_text_both">Der PC bekommt deinen Bildschirm und den Ton, der auf diesem Telefon läuft, nicht dein Mikrofon. Tippe in der Benachrichtigung auf Stopp, um das Teilen zu beenden.</string>
+    <string name="mirror_request_text_both">Der PC bekommt deinen Bildschirm und den Ton, der auf diesem Telefon läuft, nicht dein Mikrofon. Tippe in der Benachrichtigung auf Beenden, um das Teilen zu beenden.</string>
     <plurals name="transfer_too_many_picked">
         <item quantity="one">Du kannst %1$d Datei auf einmal auswählen. Sende sie in kleineren Gruppen oder sende stattdessen einen Ordner.</item>
         <item quantity="other">Du kannst bis zu %1$d Dateien auf einmal auswählen. Sende sie in kleineren Gruppen oder sende stattdessen einen Ordner.</item>

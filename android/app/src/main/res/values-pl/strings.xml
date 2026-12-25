@@ -658,7 +658,7 @@
     <string name="mic_request_start">Uruchom</string>
     <string name="mic_request_card_text">Mikrofon pozostanie włączony, dopóki nie wyłączysz go na telefonie lub komputerze.</string>
     <string name="mic_pc_toggle">Używaj tego telefonu jako mikrofonu</string>
-    <string name="mic_pc_toggle_hint">Domyślnie włączone. Ten komputer może poprosić o mikrofon, ale pozostaje on wyłączony, dopóki nie dotkniesz Rozpocznij.</string>
+    <string name="mic_pc_toggle_hint">Domyślnie włączone. Ten komputer może poprosić o mikrofon, ale pozostaje on wyłączony, dopóki nie dotkniesz Uruchom.</string>
     <string name="channel_unlock_requests">Odblokowywanie komputera</string>
     <string name="unlock_enroll_title">Pozwolić odblokowywać %1$s tym telefonem?</string>
     <string name="unlock_enroll_text">Od teraz odcisk palca może odblokować %1$s. Za każdym razem trzeba go potwierdzić.</string>
@@ -1229,8 +1229,8 @@
     <string name="walkthrough_power_elevated_hide_steps">Ukryj kroki</string>
     <string name="walkthrough_power_elevated_show_steps">Pokaż kroki</string>
     <string name="walkthrough_power_elevated_steps_heading">Konfiguracja debugowania bezprzewodowego</string>
-    <string name="walkthrough_power_elevated_step1">1. W sekcji Ustawienia › Informacje o telefonie dotknij 7 razy pozycji Numer kompilacji, aby włączyć opcje programistyczne.</string>
-    <string name="walkthrough_power_elevated_step2">2. Dotknij Skonfiguruj, aby otworzyć opcje programistyczne.</string>
+    <string name="walkthrough_power_elevated_step1">1. W sekcji Ustawienia › Informacje o telefonie dotknij 7 razy pozycji Numer kompilacji, aby włączyć opcje programisty.</string>
+    <string name="walkthrough_power_elevated_step2">2. Dotknij Skonfiguruj, aby otworzyć opcje programisty.</string>
     <string name="walkthrough_power_elevated_step3">3. Włącz debugowanie bezprzewodowe, dotknij Sparuj urządzenie za pomocą kodu parowania i wpisz 6-cyfrowy kod w powiadomieniu.</string>
 
     <string name="walkthrough_done_title">Konfiguracja zakończona</string>
@@ -1591,7 +1591,7 @@
     <string name="guide_elevated_summary">Prawdziwy dotyk i klawisze, aplikacje telefonu w oknach na komputerze, synchronizacja schowka w tle i sterowanie rozmowami, przez debugowanie bezprzewodowe, Shizuku lub root.</string>
     <string name="guide_elevated_where">Ustawienia › Dostęp i uprawnienia › Elevated</string>
     <string name="guide_elevated_needs">Debugowanie bezprzewodowe</string>
-    <string name="guide_elevated_need_1">Włączone opcje programistyczne i debugowanie bezprzewodowe.</string>
+    <string name="guide_elevated_need_1">Włączone opcje programisty i debugowanie bezprzewodowe.</string>
     <string name="guide_elevated_phone_1">Otwórz Ustawienia › Dostęp i uprawnienia i dotknij Skonfiguruj w sekcji Elevated.</string>
     <string name="guide_elevated_phone_2">W ustawieniach debugowania bezprzewodowego dotknij Sparuj urządzenie za pomocą kodu parowania i wpisz 6-cyfrowy kod w powiadomieniu.</string>
     <string name="guide_elevated_pc_1">Otwieraj aplikacje telefonu w oknach i używaj myszy oraz klawiatury jak prawdziwego ekranu dotykowego.</string>
@@ -2250,10 +2250,10 @@
     <string name="home_card_sound">Dźwięk</string>
     <string name="home_card_system_power">System i zasilanie</string>
     <string name="home_card_desc_now_playing">Odtwarzaj, wstrzymuj i przełączaj wyjście dźwięku.</string>
-    <string name="home_card_desc_control">Sterowanie PC, Deck, Zegar biurkowy i Kamera.</string>
-    <string name="home_card_desc_send">Wysyłaj pliki, foldery, schowek, przeglądaj pliki PC i Czat.</string>
+    <string name="home_card_desc_control">Sterowanie komputerem, Deck, Zegar biurkowy i Kamera.</string>
+    <string name="home_card_desc_send">Wysyłaj pliki, foldery, schowek, przeglądaj pliki komputera i Czat.</string>
     <string name="home_card_desc_sound">Telefon jako głośnik, mikrofon i głośność komputera.</string>
-    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, notatka głosowa, Zadzwoń na PC, blokada i zasilanie.</string>
+    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, notatka głosowa, Włącz dzwonek na komputerze, blokada i zasilanie.</string>
     <string name="home_card_desc_localsend">Wysyłaj pliki do pobliskich urządzeń LocalSend.</string>
     <string name="home_card_desc_clipboard">Rzeczy skopiowane na jednym z urządzeń.</string>
     <string name="home_card_desc_timeline">Ostatnie elementy przesłane między urządzeniami.</string>

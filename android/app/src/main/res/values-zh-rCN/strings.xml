@@ -1156,7 +1156,7 @@
     <string name="walkthrough_done_try_heading">先试试</string>
     <string name="walkthrough_done_try_1">1. 复制文本并点按“发送剪贴板”磁贴，即可粘贴到电脑。</string>
     <string name="walkthrough_done_try_2">2. 通过 Android 分享功能将任意文件或链接分享到 NectarLink。</string>
-    <string name="guide_open_walkthrough">设置引导</string>
+    <string name="guide_open_walkthrough">设置向导</string>
     <string name="guide_title">功能指南</string>
     <string name="guide_subtitle">查看此手机上各功能的就绪状态，或直接跳转到其控制项。</string>
     <string name="guide_search_placeholder">搜索功能或权限</string>
@@ -1267,7 +1267,7 @@
     <string name="guide_clip_pc_1">在电脑上复制文本或图片，即可发送到手机剪贴板。</string>
     <string name="guide_clip_opt_1">显示 / 隐藏：在首页遮蔽或显示最新剪贴板内容预览。</string>
     <string name="guide_clip_opt_2">固定：将内容保留在 50 条历史记录的顶部。</string>
-    <string name="guide_clip_opt_3">为复制的文本建议操作：可在电脑上打开链接、地图或号码。</string>
+    <string name="guide_clip_opt_3">为复制的文本推荐操作：可在电脑上打开链接、地图或号码。</string>
     <string name="guide_clip_privacy">剪贴板历史记录在磁盘上加密存储，并排除密码管理器标记为敏感的内容。</string>
     <string name="guide_clip_limits">在 Android 10 及以上，若没有 Elevated或点按发送剪贴板，系统会阻止后台读取剪贴板。</string>
     <string name="guide_tile_title">发送剪贴板</string>
@@ -1362,7 +1362,7 @@
     <string name="guide_timeline_limits">最多保留 5,000 项。</string>
     <string name="guide_localsend_title">LocalSend</string>
     <string name="guide_localsend_summary">无需配对，即可与同一 Wi-Fi 网络中的附近 LocalSend 设备收发文件。</string>
-    <string name="guide_localsend_where">设置 › 文件与照片 › LocalSend（以及 首页 › 附近 LocalSend）</string>
+    <string name="guide_localsend_where">设置 › 文件与照片 › LocalSend（以及 首页 › 附近的 LocalSend）</string>
     <string name="guide_localsend_needs">在“设置 › 文件与照片”中打开 LocalSend</string>
     <string name="guide_localsend_need_1">已在 设置 › 文件与照片 中打开 LocalSend 开关。</string>
     <string name="guide_localsend_phone_1">在“设置 › 文件与照片”中打开 LocalSend，然后使用首页上的“附近的 LocalSend”卡片。</string>
@@ -1493,7 +1493,7 @@
     <string name="guide_quick_where">首页 › 系统与电源（以及 设置 › 屏幕与控制）</string>
     <string name="guide_quick_needs">“勿扰模式”和“屏幕亮度”的使用权，用于从电脑更改它们</string>
     <string name="guide_quick_need_1">电脑响铃、锁定电脑、睡眠和手机手电筒无需额外权限即可使用。</string>
-    <string name="guide_quick_need_2">“勿扰模式”和静音模式需要“勿扰模式”使用权。</string>
+    <string name="guide_quick_need_2">“勿扰模式”和静音模式需要勿扰模式访问权限。</string>
     <string name="guide_quick_need_3">手机亮度控制需要屏幕亮度权限或 Elevated。</string>
     <string name="guide_quick_phone_1">在首页使用“让电脑响铃”“锁定电脑”“解锁电脑”和“睡眠”，或添加“电脑一览”或“快捷操作”小组件。</string>
     <string name="guide_quick_pc_1">从电脑首页更改此手机的勿扰、铃声、手电筒、音量和亮度。</string>
@@ -2089,15 +2089,15 @@
     <string name="home_card_desc_control">控制电脑、Deck、桌面时钟与摄像头。</string>
     <string name="home_card_desc_send">发送文件、文件夹、剪贴板、浏览电脑文件与聊天。</string>
     <string name="home_card_desc_sound">手机作扬声器、麦克风与电脑音量。</string>
-    <string name="home_card_desc_system_power">Wi-Fi、蓝牙、语音备忘、响铃找电脑、锁定与电源。</string>
+    <string name="home_card_desc_system_power">Wi-Fi、蓝牙、语音备忘、让电脑响铃、锁定与电源。</string>
     <string name="home_card_desc_localsend">向附近的 LocalSend 设备发送文件。</string>
     <string name="home_card_desc_clipboard">你在两台设备上复制的内容。</string>
     <string name="home_card_desc_timeline">最近在设备之间传过的内容。</string>
     <string name="home_need_localsend">在设置中开启 LocalSend</string>
-    <string name="home_need_clipboard_history">在设置中开启剪贴板历史</string>
+    <string name="home_need_clipboard_history">在设置中开启剪贴板历史记录</string>
     <string name="home_ghost_now_playing">有内容播放时显示</string>
     <string name="home_ghost_localsend">开启 LocalSend 时显示</string>
-    <string name="home_ghost_clipboard">开启剪贴板历史时显示</string>
+    <string name="home_ghost_clipboard">开启剪贴板历史记录时显示</string>
     <string name="home_card_send_queue">等待发送</string>
     <string name="home_ghost_send_queue">有内容等待发送时显示</string>
     <string name="home_ghost_transfers">传输文件时显示</string>
