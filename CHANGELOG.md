@@ -482,6 +482,10 @@ change things that need a step from you, and its notes say so.
   connected to the phone on this network before, it says the phone stopped answering and what to change on it
   ([#1555](https://github.com/thtbee/nectarlink/issues/1555),
   [#1587](https://github.com/thtbee/nectarlink/issues/1587)).
+- **Unlock with phone can work on phones whose security chip can't read its own keys.** Setup went
+  through and every unlock then failed. After a failed unlock, setting it up again uses the phone's
+  regular key storage. Thanks to [@Ironjhin](https://github.com/Ironjhin) for the report and its logs
+  ([#1734](https://github.com/thtbee/nectarlink/issues/1734)).
 - **The phone says that unlocking a Linux PC needs a one-time setup first,** under its fingerprint switch. The
   switch was there without it and did nothing ([#1581](https://github.com/thtbee/nectarlink/issues/1581)).
 - **A crash report from Windows says where the PC app ran out of stack,** as it does for other crashes. It
