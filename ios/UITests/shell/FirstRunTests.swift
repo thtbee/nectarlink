@@ -96,7 +96,7 @@ final class FirstRunTests: XCTestCase {
         ] {
             let app = open(state)
             XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 10), state)
-            XCTAssertTrue(app.buttons[button].exists, state)
+            XCTAssertTrue(app.buttons[button].waitForExistence(timeout: 10), "\(state): no “\(button)”")
             picture(app, state)
         }
     }

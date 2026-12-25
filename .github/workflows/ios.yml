@@ -327,7 +327,7 @@ jobs:
     needs: [changes, app]
     if: ${{ !cancelled() && needs.app.outputs.built == 'true' }}
     runs-on: xcode-27
-    timeout-minutes: 55
+    timeout-minutes: 65
     strategy:
       fail-fast: false
       matrix:
@@ -339,7 +339,8 @@ jobs:
           name: ios-test-products
           path: ${{ runner.temp }}
       - name: Test the screens
-        timeout-minutes: 40
+        # A group takes about 20. One lost app can cost another 20 before Xcode gives up on it.
+        timeout-minutes: 50
         env:
           OUT: ${{ runner.temp }}/ios
         run: |
