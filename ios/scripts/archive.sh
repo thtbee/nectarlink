@@ -15,6 +15,7 @@
 # APPLE_API_KEY_ID and APPLE_API_ISSUER.
 set -euo pipefail
 
+self=$(cd "$(dirname "$0")" && pwd)/${0##*/}
 cd "$(dirname "$0")/.."
 out=${OUT:-build}
 secrets=${RUNNER_TEMP:-${TMPDIR:-/tmp}}/nectarlink-ios-signing
@@ -34,7 +35,7 @@ case "${1:-}" in
         exit 0
         ;;
     *)
-        sed -n '4,16s/^# \{0,1\}//p' "$0" >&2
+        sed -n '4,16s/^# \{0,1\}//p' "$self" >&2
         exit 2
         ;;
 esac

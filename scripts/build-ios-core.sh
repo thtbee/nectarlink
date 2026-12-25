@@ -13,6 +13,7 @@
 # Needs a Mac with Apple silicon, Xcode and rustup.
 set -euo pipefail
 
+self=$(cd "$(dirname "$0")" && pwd)/${0##*/}
 cd "$(dirname "$0")/.."
 
 device=false
@@ -24,7 +25,7 @@ for arg in "$@"; do
         --simulator) simulator=true ;;
         --fast) profile=(--config 'profile.ios.lto="off"' --config profile.ios.codegen-units=16) ;;
         *)
-            sed -n '4,13s/^# \{0,1\}//p' "$0" >&2
+            sed -n '4,13s/^# \{0,1\}//p' "$self" >&2
             exit 2
             ;;
     esac
