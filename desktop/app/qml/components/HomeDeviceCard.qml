@@ -240,7 +240,7 @@ HomeCardFrame {
                         elide: Text.ElideRight
                         visible: text.length > 0
                         // The model is often a code (like "SM-X000"), so only the version.
-                        text: home.osVersion.length > 0 ? qsTranslate("HomePage", "Android %1").arg(home.osVersion) : ""
+                        text: home.osVersion.length > 0 ? qsTranslate("HomePage", "Android %1").arg(Format.digits(home.osVersion)) : ""
                     }
                     Flow {
                         width: parent.width

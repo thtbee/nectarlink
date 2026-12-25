@@ -287,13 +287,6 @@ Card {
         card.seekPlace.set(target)
         card.send("seek", target)
     }
-    function clockFromSec(s) {
-        const sec = Math.max(0, s)
-        const h = Math.floor(sec / 3600)
-        const m = Math.floor((sec % 3600) / 60)
-        const ss = String(sec % 60).padStart(2, "0")
-        return h > 0 ? h + ":" + String(m).padStart(2, "0") + ":" + ss : m + ":" + ss
-    }
 
     // Horizontal swipe & wheel gesture handler when both Phone and PC media are available
     DragHandler {

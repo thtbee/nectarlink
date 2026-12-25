@@ -24,7 +24,7 @@ Column {
         activeFocusOnTab: card.canSeek || activeFocus
         Accessible.role: Accessible.Slider
         Accessible.name: qsTranslate("NowPlaying", "Playback position")
-        Accessible.description: card.clockFromSec(card.shownSeconds)
+        Accessible.description: Format.clock(card.shownSeconds)
         Accessible.onIncreaseAction: card.skipBy(5000)
         Accessible.onDecreaseAction: card.skipBy(-5000)
         Keys.onPressed: (event) => {
@@ -117,14 +117,14 @@ Column {
         visible: progressRow.shown
         width: parent.width
         height: elapsedText.height
-        Txt { id: elapsedText; role: "caption"; size: 10; muted: true; text: card.clockFromSec(card.shownSeconds) }
+        Txt { id: elapsedText; role: "caption"; size: 10; muted: true; text: Format.clock(card.shownSeconds) }
         // Remaining, the whole length, or both (#658); a click goes to the next.
         Txt {
             id: timeText
             readonly property string mode: ["remaining", "total", "both"].indexOf(Preferences.mediaTime) >= 0
                 ? Preferences.mediaTime : "remaining"
-            readonly property string remaining: "-" + card.clockFromSec(card.remainingSeconds)
-            readonly property string total: card.clockFromSec(Math.floor(card.duration / 1000))
+            readonly property string remaining: "-" + Format.clock(card.remainingSeconds)
+            readonly property string total: Format.clock(card.duration / 1000)
             anchors.right: parent.right
             role: "caption"
             size: 10

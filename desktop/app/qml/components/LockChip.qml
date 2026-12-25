@@ -32,7 +32,7 @@ Rectangle {
         if (kind === "windows")
             return needs === "22000" ? qsTr("Needs Windows 11") : qsTr("Needs a newer Windows")
         if (kind === "android" && needs)
-            return qsTr("Needs Android %1").arg(needs)
+            return qsTr("Needs Android %1").arg(Format.digits(needs))
         if (kind === "harmonyos")
             return qsTr("Not on HarmonyOS")
         if (kind === "headless")

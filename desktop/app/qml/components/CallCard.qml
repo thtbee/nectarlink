@@ -33,14 +33,6 @@ Card {
         }
     }
 
-    function clock(ms) {
-        const s = Math.max(0, Math.floor(ms / 1000))
-        const h = Math.floor(s / 3600)
-        const m = Math.floor((s % 3600) / 60)
-        const ss = String(s % 60).padStart(2, "0")
-        return h > 0 ? h + ":" + String(m).padStart(2, "0") + ":" + ss : m + ":" + ss
-    }
-
     // It rings and wasn't answered yet: Answer and Decline stand in for the
     // controls of a call.
     readonly property bool ringing: PhoneCall.ringing
@@ -224,7 +216,7 @@ Card {
                         color: PhoneCall.held && !card.ringing ? Theme.warning : Theme.surfaceContentVariant
                         text: card.ringing ? (PhoneCall.silenced ? qsTr("Incoming call · silenced") : qsTr("Incoming call"))
                             : PhoneCall.held ? qsTr("On hold")
-                            : PhoneCall.since > 0 ? qsTr("On a call") + " · " + card.clock(card.now - PhoneCall.since)
+                            : PhoneCall.since > 0 ? qsTr("On a call") + " · " + Format.clock((card.now - PhoneCall.since) / 1000)
                             : qsTr("On a call")
                     }
                     Txt {

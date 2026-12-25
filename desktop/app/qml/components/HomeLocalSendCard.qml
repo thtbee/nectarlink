@@ -15,7 +15,7 @@ HomeCardFrame {
         && (page.localsendPeers.length > 0 || HomeDiscovery.localsendPairedHidden > 0)
     restingNote: qsTranslate("HomePage", "Shows while a LocalSend device is near")
     title: page.localsendPeers.length > 0
-        ? qsTranslate("HomePage", "LocalSend nearby · %1").arg(page.localsendPeers.length)
+        ? qsTranslate("HomePage", "LocalSend nearby · %1").arg(Format.digits(page.localsendPeers.length))
         : qsTranslate("HomePage", "LocalSend nearby")
     headerActions: [
         Button {

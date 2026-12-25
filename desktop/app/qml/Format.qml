@@ -105,6 +105,15 @@ QtObject {
             ? String(text).replace(/[0-9]/g, (digit) => String.fromCharCode(0x06F0 + Number(digit))) : String(text)
     }
 
+    // "1:05" or "1:02:05": how long a call, a song or a video is, from its seconds.
+    function clock(seconds) {
+        const all = Math.max(0, Math.floor(seconds))
+        const two = (n) => String(n).padStart(2, "0")
+        const h = Math.floor(all / 3600)
+        const m = Math.floor((all % 3600) / 60)
+        return digits((h > 0 ? h + ":" + two(m) : m) + ":" + two(all % 60))
+    }
+
     // A device's, file's or folder's name for a sentence. Written from right to left, a name
     // in Latin letters takes the digits and marks beside it along, and lands in the wrong
     // place; set apart, it stays where the sentence has it (i18n::name does the same).
