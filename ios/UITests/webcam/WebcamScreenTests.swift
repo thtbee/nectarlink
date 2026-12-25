@@ -3,9 +3,9 @@ import XCTest
 
 /// The webcam in each state, with a made-up camera: the simulator has none.
 final class WebcamScreenTests: ScreenCase {
-    private func open(_ state: String, look: String = "bloom-light", textSize: String? = nil) {
+    private func open(_ state: String, look: String = "bloom-light", textSize: String? = nil, more: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-nl-ui-test", "connected", "-nl-webcam", state, "-nl-ui-look", look, "-AppleLanguages", "(en)"]
+        app.launchArguments = ["-nl-ui-test", "connected", "-nl-webcam", state, "-nl-ui-look", look, "-AppleLanguages", "(en)"] + more
         if let textSize { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(textSize)"] }
         app.launch()
     }
@@ -93,6 +93,16 @@ final class WebcamScreenTests: ScreenCase {
         expect("webcam.asked")
         XCTAssertTrue(isSideways(), "the page lies as the iPhone does")
         picture("webcam-opened-sideways", sideways: true)
+    }
+
+    /// The same without asking iOS again: the page stays upright, so the test above does see the
+    /// mistake. If this one fails, iOS turns the page by itself and asking again isn't needed.
+    func testOpenedSidewaysAskingOnce() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        open("asked", more: ["-nl-turn-asks-once"])
+        expect("webcam.asked")
+        XCTAssertFalse(isSideways(), "the page turned without being asked again")
     }
 
     private func isSideways(_ wanted: Bool = true) -> Bool {
