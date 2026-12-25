@@ -286,7 +286,7 @@ struct WebcamCenterTests {
     @Test func withoutTheCameraItSaysSoAndThePCStopsWaiting() async throws {
         world.allows = false
         await center.start(on: pc)
-        #expect(center.phase == .ended(pc: pc, "Allow the camera to use this iPhone as a webcam."))
+        #expect(center.phase == .ended(pc: pc, "Allow the camera to use this iPhone as a webcam.") && center.isRefused)
         try await until("told") { node.noted == ["stop \(pc)"] }
     }
 

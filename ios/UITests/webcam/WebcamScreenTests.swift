@@ -58,6 +58,7 @@ final class WebcamScreenTests: ScreenCase {
     func testRefused() {
         open("refused")
         expect("webcam.ended")
+        XCTAssertTrue(app.buttons["Open Settings"].exists)
         picture("webcam-refused")
     }
 

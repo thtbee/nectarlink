@@ -157,7 +157,7 @@ struct WebcamScreen: View {
     @ViewBuilder private var state: some View {
         if let pc = model.pc(pcID), !pc.isConnected { PCOfflineNotice(pc: pc) }
         if case .ended(let pc, let why) = center.phase, pc == pcID {
-            if WebcamCenter.isRefused {
+            if center.isRefused {
                 NLNotice(
                     why, kind: .error, button: String(localized: "action.open_settings", defaultValue: "Open Settings")
                 ) { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
