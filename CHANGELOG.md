@@ -398,6 +398,8 @@ change things that need a step from you, and its notes say so.
   you're setting up, never to another PC.
 - **The app calls a switch by one name in every language.** Texts that point to a switch, button or page
   now use the word that's on it, on the phone and the PC. In Indonesian the **Fluent** theme keeps its name.
+- **Translated texts name switches and buttons as they're written.** Many texts pointed to one by another
+  name; they now use the word that's on it. In Indonesian the **Fluent** theme keeps its name.
 - **A synced folder that goes PC to phone copies the PC folder you picked.** NectarLink made an empty folder inside
   it and copied that, so nothing arrived. It also makes a phone folder that doesn't exist yet, and shows where the
   files go before you save. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
