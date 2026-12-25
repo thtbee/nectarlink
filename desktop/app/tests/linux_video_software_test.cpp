@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 #include "../cpp/linux_video_codec.cpp"
 #include <cassert>
 #include <cstdlib>

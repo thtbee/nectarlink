@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The doorbell's service on Linux: a GATT application and an advertisement
 //! BlueZ is given over D-Bus.
 //!

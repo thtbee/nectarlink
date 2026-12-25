@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The clipboard through Wayland's `ext-data-control` protocol, which lets an
 //! app use it without focus: a normal Wayland client only sees the clipboard
 //! while one of its windows has focus. Compositors that offer it include KDE

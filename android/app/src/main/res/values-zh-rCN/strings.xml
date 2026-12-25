@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <resources>
     <string name="app_name">NectarLink</string>
     <string name="pair_title">与电脑配对</string>
@@ -84,6 +85,14 @@
     <string name="settings_dynamic_color">壁纸取色</string>
     <string name="settings_dynamic_color_hint">使用壁纸的颜色。</string>
     <string name="settings_about">关于</string>
+    <string name="licenses_title">许可证</string>
+    <string name="licenses_hint">NectarLink 用到的软件及其许可证。</string>
+    <string name="licenses_own">NectarLink 是自由软件。你可以依据 GNU 通用公共许可证（第 3 版或更新版本）使用、分享和修改它。</string>
+    <string name="licenses_source">源代码</string>
+    <string name="licenses_group_assets">字体和图标</string>
+    <string name="licenses_group_libraries">Android 库</string>
+    <string name="licenses_group_crates">Rust 库</string>
+    <string name="licenses_failed">无法读取许可证。</string>
     <string name="settings_notifications">通知</string>
     <string name="notifications_title">在电脑上显示通知</string>
     <string name="notifications_off">NectarLink需要通知使用权，才能把本手机的通知显示在电脑上。</string>

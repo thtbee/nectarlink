@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Texts and the phone book on Linux: BlueZ connects a profile of the iPhone's
 //! and hands over the socket (`org.bluez.Profile1`). The same way it hands
 //! over an iPhone that connects to bring news.

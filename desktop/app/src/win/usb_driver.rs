@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Whether an Android phone is plugged in whose USB debugging interface has
 //! no driver. adb can't see such a phone at all, so the installer page says
 //! why instead of waiting for nothing. Windows installs the driver for many

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Network changes on macOS, from the system's path monitor
 //! (`cpp/mac_system.mm`).
 

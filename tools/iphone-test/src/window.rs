@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The one window, in plain Win32: how it stands, a list, two buttons for the
 //! chosen line, and Save results.
 

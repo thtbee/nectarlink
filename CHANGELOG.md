@@ -346,6 +346,9 @@ change things that need a step from you, and its notes say so.
   turn on **Show the song's cover** under **Show what's playing in Discord**. It's off by default,
   because NectarLink sends the title and artist to MusicBrainz to find the cover. Thanks to the person on
   Discord who asked.
+- **The phone app lists what it's made with.** **Settings › Help and about › Licenses** has NectarLink's own
+  license and where its source is, then every font, icon set and library in the app with its license in full.
+  It works offline.
 
 ### Changed
 

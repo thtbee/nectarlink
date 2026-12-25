@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # iphone-test.exe (tools/iphone-test): the small Windows program that tests an iPhone's
 # notifications over Bluetooth, to download from the run.
 name: iPhone test program

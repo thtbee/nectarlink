@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What was done with conversations on this PC: deleted, marked unread,
 //! archived. This is a layer over what the phone lists: the phone is asked to
 //! delete (only when the user chose it, each time) or to mark unread (only

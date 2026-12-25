@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The whole way through D-Bus: a pretend BlueZ on a private bus, with the
 //! pretend iPhone behind it.
 

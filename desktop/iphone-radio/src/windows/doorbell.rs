@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The doorbell's service on Windows (`GattServiceProvider`). Windows asks the
 //! user itself when an iPhone wants to pair, and advertises under the PC's own
 //! Bluetooth name.

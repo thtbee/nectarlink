@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <!-- Megaphone: What's new. The app's own rounder drawing from before Material Symbols, as the PC still draws it (#1273), outlined at stroke 1.8 on the 24 grid so it fills like the icons beside it. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"

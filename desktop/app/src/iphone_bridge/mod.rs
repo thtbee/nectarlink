@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! "iPhone over Bluetooth (Preview)": an iPhone's notifications, calls, music
 //! and battery level on this PC with no app open on it (docs/protocol/bluetooth.md,
 //! "An iPhone's notifications").

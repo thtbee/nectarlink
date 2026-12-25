@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The user's keyboard layout, for typing through `/dev/uinput`.
 //!
 //! uinput sends physical key codes and the desktop turns them into

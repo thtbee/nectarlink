@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! A phone's switches and the sessions it can be in (API level 2):
 //! `GET /v1/sessions`, `POST /v1/session`, `POST /v1/type` and
 //! `POST /v1/phone-toggle`. Starting a session asks for it the way the app's

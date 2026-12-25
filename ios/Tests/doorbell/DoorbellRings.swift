@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import Foundation
 
 /// Rings as a PC makes them (docs/protocol/doorbell.md), by their counters. Worked out apart

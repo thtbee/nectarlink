@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Phone notifications as Freedesktop desktop notifications on Linux, with
 //! action buttons, inline replies, progress updates, and D-Bus signal routing.
 

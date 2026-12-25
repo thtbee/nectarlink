@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Your PC in Your Pocket (§3.11 P2): exposes the PC's `Downloads`,
 //! `Documents`, `Desktop`, and `Pictures` folders over the NectarLink storage
 //! service when `share_pc_storage` is enabled in Settings, to the devices whose

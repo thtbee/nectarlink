@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Screen-edge file drop trigger and `IDropTarget` on Windows.
 //!
 //! One OLE drop target follows a system drag. At the edge facing the phone

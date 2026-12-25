@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `mcp`, `do`, `actions` and `events`: an AI agent's
 //! way into the running NectarLink app. These never start a node of their
 //! own; the app checks every call (docs/agents/README.md).

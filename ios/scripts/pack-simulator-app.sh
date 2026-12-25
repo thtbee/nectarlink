@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Packs the app built for the simulator into one file to install on a hosted
 # iPhone or a Mac's simulator, and refuses one that isn't whole.
 #

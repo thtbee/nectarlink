@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // The edge of a Liquid Glass surface: a specular rim that catches light at the top left,
 // a softer reflection at the bottom right, and a faint glow just inside the edge that
 // reads as the thickness of the glass. Samples no textures.

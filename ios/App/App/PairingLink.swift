@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import Foundation
 
 /// A NectarLink pairing link, as a PC shows it in its QR code (`docs/protocol/v0.md` §9.1):

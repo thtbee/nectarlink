@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Moving a file to the Recycle Bin, or leaving it where it is. Left to
 //! itself, Windows deletes a file for good when the bin can't take it: on a
 //! network share, on most USB sticks, when it's larger than the bin, or when

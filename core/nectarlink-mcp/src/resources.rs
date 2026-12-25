@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! MCP resources: read-only views an agent can attach as context, each one a
 //! read action under the hood, so the app checks them like any other call.
 //! An agent only sees the ones its permissions allow.

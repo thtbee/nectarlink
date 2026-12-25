@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Phone storage in File Explorer (`docs/protocol/storage.md`, `PLAN.md` §3.6).
 //!
 //! Registers a Windows Cloud Files (`cfapi`) sync root per paired phone under

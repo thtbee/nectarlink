@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Which apps a tool may show, without naming them. Answers that carry a
 //! phone's notifications or chats tag each one with its app's scope: a keyed
 //! hash of the package name, under a key that lives only in this run of the

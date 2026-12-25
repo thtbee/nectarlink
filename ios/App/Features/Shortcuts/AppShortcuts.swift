@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import AppIntents
 
 /// The ready-made shortcuts: in the Shortcuts app, in Spotlight and for Siri, as soon as the

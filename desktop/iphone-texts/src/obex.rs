@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! OBEX: one question, one answer, each in packets of at most what both sides
 //! take. [`Client`] asks an iPhone; [`serve`] answers one that brings news.
 

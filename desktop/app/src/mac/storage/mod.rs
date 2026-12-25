@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! macOS on-demand phone storage mount (`~/Nectarlink/<Phone name>`) via a
 //! local loopback WebDAV server mounted into Finder with `/sbin/mount_webdav`.
 //!

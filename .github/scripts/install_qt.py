@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Runs aqtinstall from its source tree, and accepts only files that match
 the SHA-256 download.qt.io gives for them.
 

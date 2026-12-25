@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Archives the app for iPhones, as it goes to the store.
 #
 #   ios/scripts/archive.sh                    only archives: no Apple account needed
@@ -33,7 +34,7 @@ case "${1:-}" in
         exit 0
         ;;
     *)
-        sed -n '3,15s/^# \{0,1\}//p' "$0" >&2
+        sed -n '4,16s/^# \{0,1\}//p' "$0" >&2
         exit 2
         ;;
 esac

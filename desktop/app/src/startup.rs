@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! "Start with Windows": an installed copy starts with Windows unless the
 //! user turns it off; a build run from its folder only when turned on. Only
 //! the instance with the usual data folder manages this (a test instance

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The Apple Media Service's bytes: what the iPhone's player shows
 //! ([`update`]), which commands it takes ([`commands`]), and what to write to
 //! follow it ([`WATCH`]) and to steer it.

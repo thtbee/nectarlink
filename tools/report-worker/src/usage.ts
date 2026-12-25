@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // The daily count: once a day each install says which version and platform
 // it is and how its features did. Each report is added to daily totals and
 // thrown away; the totals are read on /stats.

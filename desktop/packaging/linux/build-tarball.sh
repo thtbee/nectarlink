@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Builds a portable Linux tarball for NectarLink Desktop:
 #   dist/Nectarlink-<version>-linux-<arch>.tar.gz
 # including install.sh and uninstall.sh helper scripts.

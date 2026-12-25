@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Fills the Cachix binary cache for Nix users (README, "With Nix"): after a
 # stable release is drafted or a nightly is published, builds the flake's
 # package for x86_64-linux from the commit that release was made from and

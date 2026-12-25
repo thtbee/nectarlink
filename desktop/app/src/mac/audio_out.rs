@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Low-latency 16-bit signed little-endian PCM playback on macOS via
 //! `AudioToolbox`'s `AudioQueue` API, backed by a small jitter buffer.
 

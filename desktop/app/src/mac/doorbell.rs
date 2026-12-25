@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The doorbell's Bluetooth service on macOS, through Objective-C
 //! (`cpp/mac_doorbell.mm`). macOS asks the user itself when an iPhone wants to
 //! pair, and takes no service data in an advertisement.

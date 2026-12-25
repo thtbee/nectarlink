@@ -87,6 +87,14 @@
     <string name="settings_dynamic_color">ألوان خلفية الشاشة</string>
     <string name="settings_dynamic_color_hint">استخدم ألوان خلفية الشاشة.</string>
     <string name="settings_about">حول التطبيق</string>
+    <string name="licenses_title">التراخيص</string>
+    <string name="licenses_hint">ما يتكوّن منه NectarLink وتراخيصه.</string>
+    <string name="licenses_own">‏NectarLink برنامج حر. يمكنك استخدامه ومشاركته وتعديله بموجب رخصة جنو العمومية العامة (GNU GPL)، الإصدار 3 أو أحدث.</string>
+    <string name="licenses_source">الشيفرة المصدرية</string>
+    <string name="licenses_group_assets">الخطوط والأيقونات</string>
+    <string name="licenses_group_libraries">مكتبات Android</string>
+    <string name="licenses_group_crates">مكتبات Rust</string>
+    <string name="licenses_failed">تعذّرت قراءة التراخيص.</string>
     <string name="settings_notifications">الإشعارات</string>
     <string name="notifications_title">عرض الإشعارات على الكمبيوتر</string>
     <string name="notifications_off">يحتاج NectarLink إلى الوصول إلى الإشعارات لإظهار إشعارات هذا الهاتف على جهاز الكمبيوتر الخاص بك.</string>

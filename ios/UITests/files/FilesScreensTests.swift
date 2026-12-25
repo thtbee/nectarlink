@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import XCTest
 
 /// Every state of the file and scan screens, with made-up files, and a picture of each.

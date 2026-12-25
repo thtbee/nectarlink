@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Summarizes crash and hang classes (H14) from the crash issues the report
 worker files (tools/report-worker): one issue per crash signature, titled
 `[<Area>] Crash <sig>` and labelled `crash`, with a tally comment

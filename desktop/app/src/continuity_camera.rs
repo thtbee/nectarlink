@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Continuity Camera coordinator for Windows: initiates "Take photo with phone"
 //! and "Scan document with phone" from the tray menu, global hotkeys, or the
 //! NectarLink UI, remembers the external foreground window (`HWND`) that was

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! App icons that phones send with their notifications, kept as PNG files
 //! (`<data>\cache\icons`) so QML and Windows toasts can show them, and the
 //! `file:` URLs of every picture QML draws.

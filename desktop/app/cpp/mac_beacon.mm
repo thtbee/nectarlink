@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // The PC's Bluetooth beacon on macOS (#862). macOS doesn't let an app put
 // manufacturer data in an advert, so the beacon is a service UUID that
 // changes every 15 minutes (`nectarlink_core::beacon::uuid`). Everything runs

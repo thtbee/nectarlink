@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Which key is which on a Mac beside this PC (Discussion #432). A Mac presses
 //! Command for the `ctrl` of a `remote.input`, Control for its `win` and Option
 //! for its `alt` (`mac_input::mod_flag`), every version of it. So this side

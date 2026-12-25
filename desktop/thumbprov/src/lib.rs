@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `nectarlink_thumbprov`: Windows File Explorer Cloud Files thumbnail provider
 //! (#1333).
 //!

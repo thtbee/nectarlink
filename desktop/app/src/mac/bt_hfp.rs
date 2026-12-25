@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Bluetooth call audio on macOS: not yet. Call audio stays on the phone, and
 //! the Calls page shows no "PC call audio" panel here.
 

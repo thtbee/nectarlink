@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import Foundation
 
 /// A place in the app that a widget opens. It only ever shows something: any app can open such

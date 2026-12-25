@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! macOS menu bar item: a native `NSStatusItem` (`mac_status_item.mm`) with
 //! the Qt `QMenu` as its menu, falling back to Qt's `QSystemTrayIcon` when it
 //! can't be made. Nectar Island shows what's live on it (`menu_bar_island`).

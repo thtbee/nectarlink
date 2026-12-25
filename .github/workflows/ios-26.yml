@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 name: iOS 26
 
 # The app's tests on the oldest iOS it's for. ios.yml runs them on the newest one, on every

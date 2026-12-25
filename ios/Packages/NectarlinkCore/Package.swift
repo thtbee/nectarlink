@@ -1,5 +1,6 @@
 // swift-tools-version: 6.2
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import PackageDescription
 
 // The Rust core and its Swift, both made by scripts/build-ios-core.sh: run it

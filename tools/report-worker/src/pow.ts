@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // Proof of work: the app spends about a second finding a counter, so
 // sending reports in bulk costs real compute. No web view, no third party.
 //

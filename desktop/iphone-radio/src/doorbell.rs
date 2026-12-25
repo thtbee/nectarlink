@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The service iPhones connect to, so this PC can wake their app
 //! (docs/protocol/doorbell.md). This is only the Bluetooth: who an iPhone is
 //! and when it's rung is for whoever has the [`Desk`]. Windows and Linux are

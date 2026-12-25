@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What this PC keeps about a device in files of its own, and drops when the
 //! device is unpaired: which apps a phone has says a lot about its owner.
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // What a report from the app looks like, and the issue made from it.
 
 export const SCHEMAS = [1];

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
 /// Splits an Annex-B byte stream into individual NAL payloads (without start codes).
 pub fn split_annexb(data: &[u8]) -> Vec<&[u8]> {

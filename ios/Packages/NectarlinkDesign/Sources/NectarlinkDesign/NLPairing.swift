@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import SwiftUI
 
 /// The digits two people compare, in two groups: side by side, and at the accessibility text

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What PC media does for a moment while a phone call or a phone's
 //! notification sound goes on (#1090): paused, or this PC's volume lowered,
 //! and put back afterwards. One worker thread does every pause, lowering and

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Runs the screen tests of an app that's already built for testing, all or a share of them.
 #
 #   ios/scripts/test-screens.sh <Build/Products> [<share>/<shares>]

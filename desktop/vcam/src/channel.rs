@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Names and access rules for one Windows virtual camera's shared memory.
 //!
 //! The app that creates the camera picks a random secret and passes its own

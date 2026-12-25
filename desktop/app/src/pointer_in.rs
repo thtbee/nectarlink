@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Another PC's mouse on this one (D432): it comes in at the edge facing that
 //! PC, moves this PC's cursor across its screens (#1450), clicks and scrolls,
 //! and goes back when it's pushed against that edge again (the other PC

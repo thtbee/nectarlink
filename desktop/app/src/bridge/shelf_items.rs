@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `ShelfItems`: what the slide-out Shelf shows beside the clipboard history
 //! (the device it sends to, the paired devices, the latest photo and
 //! screenshot, the current clip and the recent received files), while it's

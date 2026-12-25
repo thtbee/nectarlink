@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Whose each key of the PC's keyboard is while its mouse goes to the phone
 //! beside it and back, so no key stays held on either side: the side that saw
 //! it go down is the one that sees it come up (or neither does).

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Local PC sources for the virtual webcam (#1351):
 //! - **Video file**: decodes a local video file and loops it into the virtual
 //!   camera (Windows only, Media Foundation `IMFSourceReader`).

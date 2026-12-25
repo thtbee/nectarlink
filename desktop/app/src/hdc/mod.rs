@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Taps, keys and text on a HarmonyOS phone's mirrored screen through
 //! Huawei's HDC tool (#541). HarmonyOS 5 and later run Android apps in a
 //! container that won't run accessibility services, so the phone app can't

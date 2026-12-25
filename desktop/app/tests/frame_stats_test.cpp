@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // The frame log's numbers (cpp/frame_stats.h), without Qt:
 //   g++ -std=c++17 -Wall -Wextra -Werror -I desktop/app/cpp desktop/app/tests/frame_stats_test.cpp
 #include "frame_stats.h"

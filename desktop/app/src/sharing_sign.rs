@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Shows that a phone or another PC is viewing this PC's screen or webcam, also with the main
 //! window closed: a notification with Stop when it starts, a mark on the tray
 //! icon with the phone in its tooltip, and Stop sharing in the tray's menu for

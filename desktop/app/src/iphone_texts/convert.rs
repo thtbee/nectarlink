@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What comes over Bluetooth as what any phone sends.
 
 use std::collections::BTreeMap;

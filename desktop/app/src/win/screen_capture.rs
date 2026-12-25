@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! GPU screen capture via DXGI Desktop Duplication and single-pass BGRA-to-NV12
 //! scaling and color conversion via `ID3D11VideoProcessor`.
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The Bluetooth link's status and pacing (#313), shared by the platforms
 //! that carry it (`platform::bluetooth_link` on Windows and Linux).
 //!

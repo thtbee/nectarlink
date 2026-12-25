@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Disk cache and request scheduler for phone storage thumbnails
 //! (`storage.thumb`, `docs/protocol/storage.md` §3.6, #1333).
 //!

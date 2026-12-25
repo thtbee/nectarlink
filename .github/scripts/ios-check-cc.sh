@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Stands in for Apple's C compiler while ios.yml checks the Rust core on Linux:
 # nothing is linked there, so C code only has to look compiled. Questions about the
 # compiler itself go to clang.

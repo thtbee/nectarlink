@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! A pretend iPhone, for tests: it answers as Apple's public formats say, and
 //! can be told to misbehave. [`Bench`] runs a [`Runner`] against it on a clock
 //! that only moves when told to, so an hour out of reach takes no time.

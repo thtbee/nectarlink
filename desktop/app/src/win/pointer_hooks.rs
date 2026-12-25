@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The PC's mouse and keyboard on a phone beside it (#107), on Windows.
 //!
 //! A low-level mouse hook runs on a thread of its own while a phone set beside

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `MediaList`: what plays on paired devices as a Qt list model, plus the
 //! commands QML sends to those players.
 

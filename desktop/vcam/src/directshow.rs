@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! DirectShow capture source for Windows without MFCreateVirtualCamera.
 #![allow(unsafe_code)]
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! This Mac's Wi-Fi and Bluetooth for phones (#636): not on the Mac yet, so
 //! phones see neither and get no switches for them.
 

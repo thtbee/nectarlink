@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Media Foundation custom media source (`IMFMediaSourceEx`, `IMFMediaStream2`,
 //! `IMFMediaEventGenerator`, `IMFGetService`, `IClassFactory`) for the NectarLink
 //! virtual camera.

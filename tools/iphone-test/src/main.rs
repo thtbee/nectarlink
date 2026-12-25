@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `iphone-test.exe`: do an iPhone's notifications reach this PC all day?
 //!
 //! For someone who isn't a developer. It lists every notification of an iPhone

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import XCTest
 
 /// Pictures of the widgets in both looks, light and dark, and at a large text.

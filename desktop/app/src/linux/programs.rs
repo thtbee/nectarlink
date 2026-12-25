@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The programs this user is running, from `/proc`. Programs in a Flatpak, a
 //! Snap or an AppImage are there too, under the same names.
 

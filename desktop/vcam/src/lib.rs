@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Virtual camera COM DLL for Media Foundation and DirectShow, and its
 //! shared-memory frame transport (`docs/protocol/webcam.md`).
 

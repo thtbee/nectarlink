@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `ShareTo`: QML singleton for what was shared from another app and waits for
 //! its device, with more than one to choose from (`crate::send_to`).
 

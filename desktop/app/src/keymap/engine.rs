@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Turns keys into fingers on the phone (#739), one profile at a time.
 //!
 //! Keys and buttons come in by physical name ([`super::keys`]), with the

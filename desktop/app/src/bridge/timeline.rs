@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `TimelineModel`: paged, searchable local history of everything that moved
 //! between this PC and paired devices (files, folders, clipboard items, links,
 //! saved photos, voice recordings, and screen mirroring / webcam sessions).

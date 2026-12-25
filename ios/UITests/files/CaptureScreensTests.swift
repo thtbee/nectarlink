@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import XCTest
 
 /// A PC asks for a photo or a scan. A made-up picture stands in for the camera.

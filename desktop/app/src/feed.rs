@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The release channels' feeds: one small JSON file per channel, which the
 //! release and nightly workflows publish on the repository's `channels`
 //! branch. Checking one is a conditional GET: while nothing changed, GitHub

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Opening links, maps, email, locking, and sleeping the Mac.
 
 use std::path::Path;

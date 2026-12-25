@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import shutil
 import subprocess
 import tempfile
@@ -161,6 +162,12 @@ class PullRequests(unittest.TestCase):
             result = pr(path)
             self.assertTrue({"core", "desktop", "macos_release", "linux_release"} <= ran(result), path)
         self.assertNotIn("linux_release", ran(pr("tools/xtask/src/main.rs")))
+
+    def test_the_notices_reach_the_android_app(self):
+        # Its Licenses page is made by `cargo xtask notices --android`.
+        for path in ("tools/xtask/src/notices.rs", "tools/xtask/src/notices/android.rs"):
+            self.assertIn("android", ran(pr(path)), path)
+        self.assertNotIn("android", ran(pr("tools/xtask/src/icons.rs")))
 
     def test_design_tokens_are_core(self):
         # nectarlink-core embeds tokens.json and its tests and xtask's read it.

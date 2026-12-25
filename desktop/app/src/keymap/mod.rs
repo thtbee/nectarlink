@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Key mapping for touch games in the mirror window (#739): keys and mouse
 //! buttons held as fingers on the phone, several at once, from a profile
 //! made on the picture and saved per phone (and per app).

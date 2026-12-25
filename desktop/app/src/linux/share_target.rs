@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // Linux Share Target / freedesktop MIME & URI-scheme handler (`nectarlink://`, `file://`, URLs).
 
 use std::path::{Path, PathBuf};

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Checks that a release build names no folder of the machine that built it.
 
 Looks for a user's folder on Windows (C:\\Users\\...) and for the home of GitHub's

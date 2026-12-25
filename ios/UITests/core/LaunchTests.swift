@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import XCTest
 
 /// The app opens and stays open: with the core in it, a missing symbol or a crash at

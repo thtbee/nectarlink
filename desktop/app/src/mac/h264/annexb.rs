@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! H.264 Annex B access units (docs/protocol/mirror.md §3) turned into what
 //! VideoToolbox takes: the stream's SPS and PPS kept aside for its format
 //! description, the rest as 4-byte length-prefixed NAL units (AVCC).

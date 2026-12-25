@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The players the Discord status knows: the name it shows for each and its
 //! icon, a file in this repository's `assets/player-icons`.
 //!

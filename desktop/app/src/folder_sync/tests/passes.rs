@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Whole passes between a PC and a phone where something goes wrong or
 //! changes on the way: no file is lost without a copy.
 

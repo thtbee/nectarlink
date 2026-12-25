@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The service as BlueZ sees it: a pretend BlueZ on a private bus takes it,
 //! writes a hello to it as an iPhone's, and hears its rings.
 

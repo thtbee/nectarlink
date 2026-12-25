@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The core stopped for good while the app runs (#1698): Windows had no
 //! resources left, and tokio's I/O driver panicked
 //! ([`nectarlink_core::diag::crash::on_io_driver_panic`]). Nothing on the core's

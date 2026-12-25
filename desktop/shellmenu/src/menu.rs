@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What the menu shows: the app keeps it in the registry, under [`KEY`] in
 //! the user's hive, whenever its paired phones change; the DLL reads it each
 //! time Explorer opens a menu. Shared by source with the app.

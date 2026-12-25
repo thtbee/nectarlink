@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! An iPhone's calls through this PC, with their sound, as through a car
 //! (docs/protocol/bluetooth.md, "An iPhone's calls"): Linux with PipeWire 1.4
 //! or later. A switch on the page of the iPhone's Bluetooth

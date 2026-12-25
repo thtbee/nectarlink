@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Settings' section chips (#293): whether a switch that's on in a section
 //! can't work on a paired device until that device grants a permission or
 //! allows it ("need"), or works there with a limit ("limited"). Worked out

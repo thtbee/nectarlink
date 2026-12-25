@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Linux platform integration (`desktop/app/src/linux/`), matching the public
 //! API of `desktop/app/src/win/`.
 

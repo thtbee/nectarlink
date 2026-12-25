@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """A nightly's name from its number: a colour and a flower bees visit
 ("Amber Clover"). Releases are named for a bee's life (0.1 Pollen); nightlies
 for what's in bloom. 23 colours and 25 flowers, so 575 nightlies in a row

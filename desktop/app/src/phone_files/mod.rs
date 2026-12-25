@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The phone's files in the app (#761, #734): the Files view of the Photos
 //! page (`PhoneFilesPane.qml`) browses the phone's shared storage over the
 //! storage service (`docs/protocol/storage.md`), the same messages File

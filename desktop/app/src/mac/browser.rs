@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! macOS browser and window inspection stubs.
 
 pub fn programs_for(player: &str) -> Vec<String> {

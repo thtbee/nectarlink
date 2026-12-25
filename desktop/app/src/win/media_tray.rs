@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The media tray icon on Windows (#911): a second notification-area icon,
 //! with its own hidden window, beside NectarLink's own (`tray`). It shows
 //! what `crate::media_tray::view` works out; clicks and menu picks go to the

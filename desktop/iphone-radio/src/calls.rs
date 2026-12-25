@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! An iPhone's calls through this PC, as through a car: on Linux, where
 //! PipeWire 1.4 and later is the hands-free set and tells apps of the calls
 //! over D-Bus (`org.pipewire.Telephony`). The sound needs nothing from here.

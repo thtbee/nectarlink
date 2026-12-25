@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import SwiftUI
 
 /// A line to type in, with its name over it and what's wrong under it. Search fields are Apple's

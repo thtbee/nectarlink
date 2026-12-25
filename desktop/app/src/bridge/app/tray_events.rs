@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What the tray icons do: their clicks, menus and hover, and the tooltip's
 //! summary.
 

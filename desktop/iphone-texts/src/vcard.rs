@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! vCards: contacts, recent calls, and who a text is from.
 
 /// One line of a card: `TEL;TYPE=CELL:+4912345`.

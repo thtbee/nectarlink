@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Restore the monitor's SDR white before reducing scRGB capture to BGRA8.
 
 #![allow(unsafe_code)]

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The count of what's waiting (`app_badge`) on the Dock icon and beside the
 //! menu bar item's icon, drawn by `mac_status_item.mm`.
 

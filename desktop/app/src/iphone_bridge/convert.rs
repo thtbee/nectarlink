@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Between what an iPhone says over Bluetooth and what the app shows for any
 //! phone, both ways. Pure, so the tests drive it with a pretend iPhone.
 

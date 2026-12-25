@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What an iPhone gives a computer it is paired with over classic Bluetooth,
 //! as it gives a car: its texts ([`map`], Message Access Profile), its
 //! contacts and recent calls ([`pbap`], Phone Book Access Profile). Both speak

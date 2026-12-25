@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The links the app opens live in `qml/Links.qml` and nowhere else (A3):
 //! these tests pin them, and keep translations and other QML from bringing
 //! an address of their own, which a translation PR could otherwise repoint.

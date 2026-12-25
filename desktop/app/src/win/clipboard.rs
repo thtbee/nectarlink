@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The Windows clipboard: watching for copied text and images, reading them
 //! and writing what a phone sent (docs/protocol/clipboard.md).
 //!

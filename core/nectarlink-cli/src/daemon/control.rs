@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The daemon's control channel: how `nectarlink status`, `send` and the
 //! rest reach a running daemon instead of starting a second node.
 //!

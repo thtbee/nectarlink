@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! "Test texts": tries once everything an iPhone may give a PC of its texts,
 //! contacts and calls, and says for each whether it did. Numbers and yes or
 //! no only: whom and what never leaves here.

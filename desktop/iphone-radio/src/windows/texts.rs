@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Texts and the phone book on Windows. Links go through Winsock, which looks
 //! the service up on the iPhone by itself. What the iPhone connects to is a
 //! service of `Windows.Devices.Bluetooth.Rfcomm`.

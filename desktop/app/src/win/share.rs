@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Opens the Windows Share sheet for files. The sheet belongs to a window, so
 //! [`show`] has to run on Qt's thread.
 

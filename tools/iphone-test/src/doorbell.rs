@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `iphone-test.exe doorbell`: does Windows ask about pairing again and again when a
 //! phone nobody knows wants it (docs/technical/iphone-doorbell.md, check 13)?
 //!

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The Apple Notification Center Service's bytes: what the iPhone sends when
 //! a notification comes, changes or goes ([`event`]), the commands that ask
 //! for more ([`notification_attributes`], [`app_name`]) or act on it

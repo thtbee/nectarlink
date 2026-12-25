@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! NectarLink for AI agents: a client for the running app's agent gateway
 //! (used by `nectarlink do` and `nectarlink mcp`), and the MCP server that
 //! turns the app's actions into tools.

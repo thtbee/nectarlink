@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `PhoneFiles`: the phone's files for the Files view of the Photos page
 //! (`PhoneFilesPane.qml`), as JSON lists QML reads.
 

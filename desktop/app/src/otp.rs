@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! One-time codes from the phone, on this PC (Discussion #744): a code copied
 //! automatically comes off the clipboard again once it has had its use, and a
 //! shortcut types the newest one into the field in use, without the clipboard.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Desktop wallpaper seed color and Material You / Bloom scheme extraction on Linux.
 //!
 //! Discovers the current wallpaper across GNOME, Cinnamon, MATE, Budgie,

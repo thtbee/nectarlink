@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! GPU NV12 → RGBA8 conversion, cropping, and scaling into a shared D3D11
 //! texture for Qt's scene graph (`cpp/video_view.cpp`), avoiding per-frame
 //! CPU readback and color conversion on the decoder thread.

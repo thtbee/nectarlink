@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What one-shot commands ask a running daemon, as JSON lines.
 //!
 //! One request per connection: the caller writes one line, the daemon

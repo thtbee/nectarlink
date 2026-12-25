@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Tests install.sh and the package scripts without building the app: makes
 # the .deb, .rpm and tarball around a stand-in program (/bin/true), then has
 # install.sh install and remove them in clean containers, as root on Ubuntu

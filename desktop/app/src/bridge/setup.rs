@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `Setup`: QML singleton behind the installer's and uninstaller's window
 //! (`qml/setup/SetupWindow.qml`; see `crate::setup`).
 

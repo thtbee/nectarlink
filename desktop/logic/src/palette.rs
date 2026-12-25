@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Shared perceptual color extraction and Bloom tonal scheme builder,
 //! re-exported from [`nectarlink_core::palette`].
 

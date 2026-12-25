@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // Runs only in the PC mirror worker process. GStreamer is optional at runtime.
 #include <gst/app/gstappsink.h>
 #include <gst/video/video-event.h>

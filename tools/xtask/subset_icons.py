@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Cuts the desktop app's icon font from Material Symbols Rounded.
 
 Run by `cargo xtask icons`, which passes every argument; not meant to be run

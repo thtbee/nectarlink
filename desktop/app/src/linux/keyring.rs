@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Protects the device key (and the other files sealed with the platform
 //! `KeyProtector`) with a wrapping key kept in the desktop's Secret Service
 //! (GNOME Keyring, KWallet's `org.freedesktop.secrets` bridge, KeePassXC).

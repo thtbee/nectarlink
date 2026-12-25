@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! When the phone's camera starts and stops by itself because an app on the
 //! PC opened or closed NectarLink Webcam (#1665).
 //!

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What's waiting on each paired device: texts that came in and weren't read
 //! here, and missed calls that weren't looked at. The navigation rail shows
 //! them for the device shown (on Messages and Calls) and the total of the

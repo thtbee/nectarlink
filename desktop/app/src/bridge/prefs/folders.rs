@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Folders picked in Settings: the path a picker's URL names, and whether
 //! files can be saved there.
 

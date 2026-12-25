@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Writes a channel's feed (desktop/app/src/feed.rs) for a published release:
 its version, name, notes page, and each file with its download address and
 the SHA-256 from the release's SHA256SUMS.txt (or the local copy given with

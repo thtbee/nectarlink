@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Writes down what goes between this PC and an iPhone, byte for byte, and
 //! plays it again: what a real iPhone did becomes a test ([`replay`]).
 //!

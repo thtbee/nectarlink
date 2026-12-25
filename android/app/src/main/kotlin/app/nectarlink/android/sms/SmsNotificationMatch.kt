@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.sms
 
 /** Telling which of the phone's notifications is a text conversation's, and its "Mark as read" button. */

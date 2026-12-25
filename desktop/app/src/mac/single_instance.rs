@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! macOS single instance: `flock` on `<data_dir>/instance.lock` says who runs,
 //! and a Unix domain socket wakes it.
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // Linux equivalent of Jump List tasks via freedesktop.org `.desktop` Desktop Actions
 // (`~/.local/share/applications/nectarlink.desktop` + hicolor app icon).
 //

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Stable releases need a green CI run on main that built the tagged commit.
 
 The run is the push's or one started by hand: main only runs the newest

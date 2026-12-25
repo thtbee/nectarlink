@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // Included by the app_helpers*.cpp files only: the includes app_helpers.cpp
 // started from, and the helpers more than one of them uses. Each helper is
 // defined once, in the file named above it.

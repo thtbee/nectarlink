@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # shellcheck shell=bash
 # The simulator the tests run in. Sourced by test.sh and test-screens.sh, which have gone
 # to ios/ and set `out`. DEVICE and SYSTEM pick another one (default: iPhone 17, iOS 27.2).

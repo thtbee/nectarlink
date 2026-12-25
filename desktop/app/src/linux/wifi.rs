@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Linux Wi-Fi scan and connection helper for Instant Hotspot via NetworkManager (`nmcli`).
 
 use std::time::Duration;

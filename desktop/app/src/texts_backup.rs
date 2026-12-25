@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Texts and calls backup (#755): keeps an encrypted copy of each phone's
 //! texts, picture messages and call history on this PC
 //! (nectarlink_core::backup, docs/protocol/backup.md), and writes it out as a

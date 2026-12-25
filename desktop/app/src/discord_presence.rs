@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What's playing as the user's Discord status (#925), off by default.
 //!
 //! It talks to the Discord app on this PC through Discord's local Rich

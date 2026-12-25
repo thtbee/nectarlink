@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! NectarLink for Windows.
 //!
 //! One process: Rust runs the core (`nectarlink-core`) and OS integration,

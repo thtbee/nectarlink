@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Finds flaky CI jobs and tests (H15): jobs that failed and then passed on
 the same commit, either in a re-run of the same workflow run or in another
 run of the same workflow for the same commit. Also records how long green

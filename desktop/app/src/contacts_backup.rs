@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Contacts backup (#1591): keeps a phone's contacts on this PC as a vCard
 //! file any address book can import (nectarlink_core::backup,
 //! docs/protocol/backup.md §2.3).

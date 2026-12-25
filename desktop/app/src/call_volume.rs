@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Lower the volume during calls (#1090): while a phone call rings or goes
 //! on, this PC's speakers go down to a quarter of where they were, and back
 //! to exactly that when the call ends, when the call's sound moves to this PC

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Which commits on main CI has passed.
 
   ci_runs.py passed   the newest commit with a passing run

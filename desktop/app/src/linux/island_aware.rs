@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What's around Nectar Island (#949). Only Windows can tell yet, so here the
 //! Island always sees a clear desktop and behaves as it always has.
 

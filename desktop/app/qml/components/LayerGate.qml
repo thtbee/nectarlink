@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import QtQml
 
 // Whether an item's layer is on (`layer.enabled: gate.on`): on as soon as

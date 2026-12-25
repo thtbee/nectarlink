@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Shared-memory frame transport between `nectarlink-desktop.exe` and
 //! `nectarlink_vcam.dll`, plus placeholder frame rendering and RGB32/NV12
 //! conversion.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The PC's mouse over the edge of its screen and onto a phone beside it
 //! (#107), or above it (#1450): when it's pushed against the edge facing the
 //! phone, and where the phone's own pointer is while the mouse moves it.

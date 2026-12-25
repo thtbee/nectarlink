@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Settings to a file and back (#1607): the user's preferences as a small
 //! JSON file, to set up another PC or this one after a reinstall.
 //!

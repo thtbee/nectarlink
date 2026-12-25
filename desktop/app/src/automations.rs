@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Automations ("When X, Do Y", §3.11 P2): lightweight event-driven rules
 //! persisted in `settings.json` (`automation_rules`).
 

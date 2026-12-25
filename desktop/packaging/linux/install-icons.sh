@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 #
 # Puts NectarLink's icons into a hicolor tree for a package: the mark at every
 # hicolor size, drawn from desktop/app/src/mark.rs (`cargo xtask hicolor`), so

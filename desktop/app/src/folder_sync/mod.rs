@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Folder Sync (§3.6 P2): one-way (Phone → PC) and two-way folder
 //! synchronization over the NectarLink storage service (`storage.list`,
 //! `storage.read`, `storage.write`), with conflict-safe renaming so neither

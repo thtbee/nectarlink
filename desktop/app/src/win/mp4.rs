@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! MP4 recording for mirrored phone screens and app windows using Windows
 //! Media Foundation's `IMFSinkWriter`.
 //!

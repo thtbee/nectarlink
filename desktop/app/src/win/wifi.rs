@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Wi-Fi through the Native Wifi API (`wlanapi.dll`): the networks Windows has
 //! saved, whether one is in range, and joining one with its saved profile.
 //! NectarLink never sees or stores a Wi-Fi password: joining uses the profile

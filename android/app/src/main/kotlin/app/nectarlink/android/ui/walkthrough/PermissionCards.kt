@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.ui.walkthrough
 
 /** One card of setup's permissions step, as [afterAllow] sees it. */

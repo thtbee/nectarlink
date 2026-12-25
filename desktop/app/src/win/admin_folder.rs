@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Folders only SYSTEM and administrators can change, for what the update
 //! task and the elevated update keep between checking a file and running it.
 //!

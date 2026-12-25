@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <!-- The Google Play build without Assist on demand and Pause for banking apps
      (-Pnectarlink.play.bankingPause=false), the fallback if Play's review objects
      to them: src/play/AndroidManifest.xml, plus the removals marked below.

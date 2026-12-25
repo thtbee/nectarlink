@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Keeps letters typed on the PC in order on the phone (#1645). A plain letter
 //! is a key press there; anything else goes through the phone's clipboard and
 //! a paste, which is slower. An input method that rewrites a syllable

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Client side of the per-session thumbnail pipe (`\\.\pipe\NectarLink.Thumbs.<session>`).
 //!
 //! Runs inside `explorer.exe` (or a shell host), so every call is bounded by a

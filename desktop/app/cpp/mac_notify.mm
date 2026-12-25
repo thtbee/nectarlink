@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // Mac notifications through UNUserNotificationCenter (mac/toast.rs): buttons
 // (Answer and Decline on a call), a reply field, an update in place for
 // progress, removal by identifier, and Focus applied by macOS.

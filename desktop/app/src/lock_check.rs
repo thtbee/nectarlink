@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Locking this PC and making sure it did. On every system the command that
 //! locks only asks for it: it can succeed and leave the PC open, and whoever
 //! asked from a phone, a rule or the Deck is told that.

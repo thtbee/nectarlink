@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import QtQuick
 
 // A page for tst_pagehost.qml: shaped like the app's pages (an `active`

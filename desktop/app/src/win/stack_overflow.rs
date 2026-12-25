@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Keeps a stack overflow on a thread without thread-local storage from
 //! being reported as a crash inside std (#1614).
 //!

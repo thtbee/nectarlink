@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What the packages' launchers put in the environment for this app's own Qt.
 //! Programs the app starts must not get it: one built for the system's Qt
 //! would load ours with it and crash, as KDE's tools do.

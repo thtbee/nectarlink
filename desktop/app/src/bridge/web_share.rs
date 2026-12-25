@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `WebShare`: QML singleton for the Share by QR code sheet (#1229,
 //! crate::web_share): the share's link, QR code, files and transfers as one
 //! JSON object the sheet reads, and what the sheet can do with it.

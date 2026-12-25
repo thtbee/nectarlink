@@ -1,0 +1,53 @@
+{
+  "licenses": {
+    "Apache 2": "Apache-2.0",
+    "Apache 2.0": "Apache-2.0",
+    "Apache-2.0": "Apache-2.0",
+    "Apache License, Version 2.0": "Apache-2.0",
+    "The Apache License, Version 2.0": "Apache-2.0",
+    "The Apache Software License, Version 2.0": "Apache-2.0",
+    "MIT License": "MIT",
+    "The MIT License": "MIT"
+  },
+  "libraries": {
+    "androidx.camera:camera-core": {
+      "pom": ["The Apache Software License, Version 2.0", "BSD-3-Clause"],
+      "license": "Apache-2.0 AND BSD-3-Clause",
+      "texts": ["libyuv.txt"]
+    },
+    "com.github.MuntashirAkon:libadb-android": {
+      "pom": ["Other"],
+      "license": "(GPL-3.0-or-later OR Apache-2.0) AND BSD-3-Clause AND MIT",
+      "texts": ["libadb-android.txt", "LICENSES/GPL-3.0-or-later.txt", "LICENSES/Apache-2.0.txt"]
+    },
+    "com.github.MuntashirAkon.spake2-java:spake2-android": {
+      "pom": ["GNU Lesser General Public License v3.0"],
+      "license": "LGPL-3.0-only",
+      "texts": ["LICENSES/LGPL-3.0-only.txt", "LICENSES/GPL-3.0-or-later.txt"]
+    },
+    "com.google.zxing:core": {
+      "pom": ["The Apache Software License, Version 2.0"],
+      "license": "Apache-2.0",
+      "texts": ["zxing-NOTICE.txt", "LICENSES/Apache-2.0.txt"]
+    },
+    "dev.rikka.shizuku:*": {
+      "pom": ["MIT License"],
+      "license": "MIT",
+      "texts": ["shizuku-api.txt"]
+    },
+    "net.java.dev.jna:jna": {
+      "pom": ["LGPL-2.1-or-later", "Apache-2.0"],
+      "license": "LGPL-2.1-or-later OR Apache-2.0"
+    },
+    "org.bouncycastle:bcprov-jdk15to18": {
+      "pom": ["Bouncy Castle Licence"],
+      "license": "MIT",
+      "texts": ["bouncy-castle.txt"]
+    },
+    "org.conscrypt:conscrypt-android": {
+      "pom": ["Apache 2"],
+      "license": "Apache-2.0",
+      "texts": ["conscrypt-NOTICE.txt", "LICENSES/Apache-2.0.txt"]
+    }
+  }
+}

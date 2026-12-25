@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The service's comings and goings with a pretend Bluetooth.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};

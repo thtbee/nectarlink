@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Puts a channel's feed (write-feed.py's output) and the same feed signed
 # (sign-feed.sh's output) on the `channels` branch, where the apps read them
 # (raw.githubusercontent.com/<repo>/channels/<channel>.sig.json; 0.1.6 and

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The third-party code inside the Qt a package ships, from Qt's own software
 //! bill of materials: the SPDX documents a Qt install keeps in
 //! `<Qt>/sbom/*.spdx.json` (Qt 6.8 and later, one per Qt repository).

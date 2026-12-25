@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Wayland HEVC capture on NVIDIA, isolated from the desktop process.
 #![allow(unsafe_code)]
 

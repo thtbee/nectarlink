@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Photos and videos from a phone (docs/protocol/photos.md):
 //! - Windows notification with preview when a new photo or screenshot is taken,
 //!   to open, save, or copy it.

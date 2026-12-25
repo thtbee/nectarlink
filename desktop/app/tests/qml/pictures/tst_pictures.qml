@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import QtQuick
 import QtTest
 import app.nectarlink
@@ -11,7 +12,7 @@ Rectangle {
     id: root
     width: 1280
     height: 820
-    color: Theme.background
+    color: Theme.surface
 
     FontLoader { source: "../../../../../assets/fonts/Figtree.ttf" }
     FontLoader { source: "../../../../../assets/fonts/SpaceMono-Regular.ttf" }

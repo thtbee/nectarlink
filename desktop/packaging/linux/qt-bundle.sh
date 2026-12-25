@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Copies the parts of a Qt 6 install the app loads into a package: the
 # libraries, plugins and QML modules named below, and nothing else.
 #

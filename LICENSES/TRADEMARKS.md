@@ -11,12 +11,16 @@ project.
   reviews, tutorials and videos.
 - Say that your software is "compatible with NectarLink" or "based on
   NectarLink", as long as that's accurate.
-- Redistribute unmodified official builds under the NectarLink name.
+- Pass on unmodified official builds under the NectarLink name, for example on
+  a mirror or in a Linux distribution. App stores are the exception, below.
 
 ## Please don't
 
 - Distribute a **modified** version under the NectarLink name or logo. Forks
   are welcome, but they need their own name and logo.
+- Put NectarLink in an app store under our name, even as an unmodified
+  official build. Only the project does that, so people know who is behind the
+  app they find there.
 - Use the name or logo in a way that suggests the project endorses you, your
   product or your service when it doesn't.
 - Use the name or a confusingly similar one in app store listings, domain names

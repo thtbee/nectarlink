@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The count of what's waiting (`app_badge`) on Windows: a red dot on the
 //! taskbar button (the overlay icon), and one on the tray icon (`tray`). A
 //! taskbar button is made when its window is shown, and again after Explorer

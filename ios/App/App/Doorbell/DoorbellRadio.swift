@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import Foundation
 
 /// The doorbell's Bluetooth (docs/protocol/doorbell.md). iOS in the app, a pretend one in tests.

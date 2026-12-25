@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # The Xcode project, made by XcodeGen: `cd ios && xcodegen`. Folders are taken
 # whole, so a new file needs no change here; run xcodegen again for it.
 name: NectarLink

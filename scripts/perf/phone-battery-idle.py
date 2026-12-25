@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Phone battery while connected and idle (H12): resets the phone's battery
 stats, leaves it screen-off for N minutes while NectarLink stays connected,
 then saves what woke it and what went over Wi-Fi.

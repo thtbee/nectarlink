@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! How often a picture that doesn't change is sent: a desktop nobody touches
 //! was converted and encoded at the full rate, up to 90 times a second.
 

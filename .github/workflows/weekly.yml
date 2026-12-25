@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # The core tests CI leaves out: the ones that reach the real relays over the
 # internet, and the scale and transfer benchmarks (the perf-tests feature).
 # Once a week and by hand, so a relay change or a slowdown shows up within

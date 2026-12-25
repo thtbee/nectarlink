@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The installer's and the uninstaller's windows, and the work behind them.
 //!
 //! `Nectarlink-<version>-x64-setup.exe` (NSIS, `desktop/installer`) unpacks

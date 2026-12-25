@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What paired devices ask this PC's user: to control it, to view its screen or
 //! webcam, to play its sound. One question shows at a time and the first one
 //! stays: later ones wait their turn. Each has a time limit, an answer counts

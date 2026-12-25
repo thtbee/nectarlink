@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // The Island's rounded window cut on Windows (cpp/pill_region.h), without Qt:
 //   g++ -std=c++17 -Wall -Wextra -Werror -I desktop/app/cpp desktop/app/tests/pill_region_test.cpp
 #include "pill_region.h"

@@ -2,7 +2,7 @@
 
 This additional permission applies to every part of NectarLink that is licensed
 under the GNU General Public License version 3 or later ("the GPL"), as listed
-in the top-level `LICENSE` file.
+in [LICENSING.md](LICENSING.md).
 
 ## Permission
 

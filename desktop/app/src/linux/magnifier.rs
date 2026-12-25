@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The screen magnifier on Linux (`crate::magnifier`), where the desktop has
 //! one NectarLink can drive:
 //!

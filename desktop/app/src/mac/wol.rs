@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! macOS Wake-on-LAN integration stubs.
 
 use nectarlink_core::PcWakeInfo;

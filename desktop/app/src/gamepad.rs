@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! A game controller on the PC for each phone that opens its Gamepad (#442,
 //! `docs/protocol/remote.md` §3.1). On Windows it's an Xbox 360 controller
 //! through the ViGEmBus driver, when it's installed; on Linux, a `/dev/uinput`

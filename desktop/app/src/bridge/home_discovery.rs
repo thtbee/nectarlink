@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `HomeDiscovery`: what Home and the rail show about the phones beyond the
 //! device list: the rail's badges, Continuity Camera, and the LocalSend devices
 //! nearby. It also keeps the latest photo of the phone Home shows, for the

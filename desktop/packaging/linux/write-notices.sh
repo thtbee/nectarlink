@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Writes the license and notices a Linux package ships into a folder:
 #   LICENSE                  NectarLink's license, the GPL version 3
 #   THIRD-PARTY-NOTICES.txt  what the package includes, under which terms

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Names the screen tests that failed only because the simulator lost the app, or its iOS.
 
     python3 ios/scripts/lost-apps.py <ui-tests.log> [<target>/<class>/<test> ...]

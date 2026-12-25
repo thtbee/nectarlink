@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Installs the XcodeGen release the project is made with, for CI: into
 # $RUNNER_TEMP, and onto the PATH of the steps after this one.
 set -euo pipefail

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The screen magnifier on Windows (`crate::magnifier`): the Magnification
 //! API's full-screen transform, eased between steps and kept on the pointer
 //! by one worker thread, so moving the phone's touchpad pans the zoomed

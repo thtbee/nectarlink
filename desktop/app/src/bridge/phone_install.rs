@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `PhoneInstall`: QML singleton for Settings › Install on a phone
 //! (crate::phone_install): the USB tools, the phones on a cable, and an
 //! install in progress, as one JSON object the page reads.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What LogonUI asked the provider and what it answered, in the Application
 //! event log (source "NectarLink Unlock"), to find out why a tile was or
 //! wasn't shown. Never account names, security identifiers or passwords. The

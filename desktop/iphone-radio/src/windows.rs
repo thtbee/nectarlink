@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Windows: `Windows.Devices.Bluetooth`, which an app without a package can
 //! use too. The link asks Windows to keep the iPhone connected
 //! (`GattSession.MaintainConnection`) and shares the iPhone's services with

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The credential provider's side of the unlock pipe: ask the signed-in user's
 //! NectarLink for the password, and wait at most [`wire::ANSWER_TIMEOUT_MS`]
 //! so the lock screen never hangs.

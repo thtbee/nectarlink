@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <!-- The F-Droid build: the GitHub build without its self-updater, which F-Droid
      replaces (no UPDATE_PACKAGES_WITHOUT_USER_ACTION, no AppUpdater$InstallResult).
      CI checks the APK with android/scripts/check-store-build.py. -->

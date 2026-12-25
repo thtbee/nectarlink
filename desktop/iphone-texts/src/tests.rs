@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The formats against bytes and words written out by hand, and the whole way
 //! to the pretend iPhone and back.
 

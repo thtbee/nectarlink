@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Phones that sleep: iOS suspends an iPhone's app whenever it isn't open, so
 //! an iPhone leaves many times a day without anything being wrong. The core
 //! works out which device is asleep (`PairedDevice::asleep`); this is what

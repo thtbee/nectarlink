@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // The doorbell's Bluetooth service on macOS (docs/protocol/doorbell.md):
 // iPhones connect, say who they are, and are notified. macOS gives an app no
 // say in who finds the service: it's advertised for as long as it runs.

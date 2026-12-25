@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The sound this PC rings with when a phone finds it: the default sound, or
 //! a file picked in Settings. Each platform's `sound` module plays it, and
 //! falls back to the default when the file is gone or won't play.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The NectarLink mark, the Waggle Dance (`assets/brand/icon.svg`): two loops,
 //! the phone and the PC, around a drop of nectar, tilted like a bee's waggle
 //! run, on an espresso tile with a warm glow. Drawn in code at any pixel

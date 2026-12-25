@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! A start while another copy holds the data folder. A copy that runs takes
 //! the request over; one that's on its way out can't, so the new start waits
 //! for it to end and carries on in its place.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 #pragma once
 
 #define nectarlink_video_decoder_create builtin_video_decoder_create

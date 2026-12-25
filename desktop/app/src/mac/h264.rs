@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! H.264 decoding with macOS's own VideoToolbox (Apple's hardware decoder
 //! where the Mac has one): each Annex B access unit in, its picture out
 //! right away, as NV12. HEVC and AV1 aren't decoded on macOS yet.

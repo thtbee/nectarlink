@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Another PC that asks to see this PC's screen, or sees it
 //! (docs/protocol/mirror.md §9): what differs from a phone. It waits for the
 //! answer to its question, so a no reaches it, and a question it gave up on

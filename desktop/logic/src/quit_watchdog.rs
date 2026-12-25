@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! A deadline for quitting. Each step of shutting down can block (a sync root
 //! that won't disconnect, a network task that won't stop), and a process that
 //! stays after "shutting down" keeps the next start out ("already running")

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The media tray icon (#911): an optional second tray icon, beside
 //! NectarLink's own, for what's playing on a phone or this PC. Its tooltip
 //! says what plays and where, a left-click plays or pauses, a middle-click

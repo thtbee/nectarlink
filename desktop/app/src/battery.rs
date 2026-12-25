@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Battery alerts: a Windows notification when a phone's battery runs low,
 //! and when it's fully charged. Once each, until the battery has moved on.
 //! A phone with its own charging limits on (#1219) sends them, and those

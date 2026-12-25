@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # What aqtinstall (install_qt.py) needs, with the SHA-256 of each file for
 # Python 3.14 on the runners used: Windows x64, macOS arm64, Linux x64 and arm64.
 # Installed with --no-deps, so a package missing here fails instead of being

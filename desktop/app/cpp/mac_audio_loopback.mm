@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // macOS system audio loopback capture via ScreenCaptureKit (SCStream).
 
 #import <AVFoundation/AVFoundation.h>

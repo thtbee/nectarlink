@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The iPhone app's part of `tokens`: `Tokens.swift` for its design package,
 //! and the bundled fonts it shows Graphite's titles and labels in (a Swift
 //! package can only bundle files inside its own folder, so they're copied there

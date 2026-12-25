@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What the gallery last showed of a phone that sleeps. An iPhone answers only
 //! while its app is open, so most times Photos opens it can't be asked: the
 //! newest photos stay listed, with the thumbnails already here. Kept beside

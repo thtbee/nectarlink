@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // How long nothing in the app has moved, for work that would show as a hitch
 // in a movement (qml/components/QuietCollect.qml). Animations, scrolling and
 // dragging all draw frames, so a frame in any window counts, and so do a

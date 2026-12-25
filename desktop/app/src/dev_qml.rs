@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Debug builds only: loads the app's QML from a folder instead of the
 //! compiled module, so a QML edit needs a relaunch of the same executable,
 //! not a build (`--qml-from <dir>`, or `NECTARLINK_QML_FROM`; see

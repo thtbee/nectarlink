@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Builds the app and runs its tests in the simulator, with the command-line client
 # on this Mac as the PC they pair with.
 #

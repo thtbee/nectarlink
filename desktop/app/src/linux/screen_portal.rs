@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! One XDG portal session for sharing approved monitors and, when enabled, controlling them.
 
 use std::{

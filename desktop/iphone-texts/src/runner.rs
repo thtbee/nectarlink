@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Keeps one iPhone's texts at hand, on a thread of its own: opens its
 //! mailbox, looks for new ones when something says there may be, sends, and
 //! fetches contacts and calls when asked.

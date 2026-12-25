@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The count of what's waiting on the phones, texts not read here and missed
 //! calls not looked at, on the app's icons: the Dock icon and the menu bar item
 //! on macOS, the taskbar button and the tray icon on Windows, the launcher

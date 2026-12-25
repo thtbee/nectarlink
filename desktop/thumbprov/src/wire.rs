@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Shared wire protocol, path validation, and registry constants for the
 //! Windows File Explorer thumbnail provider (`nectarlink_thumbprov.dll`, #1333).
 //!

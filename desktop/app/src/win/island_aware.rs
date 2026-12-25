@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What's around Nectar Island, so it can keep out of the way (#949): whether
 //! an app window sits under it, whether a full-screen app is in front, and
 //! where the pointer is. The Island asks a few times a second while it shows.

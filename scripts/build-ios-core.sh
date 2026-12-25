@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Builds the Rust core for the iPhone app: the static library, as an XCFramework,
 # and the Swift generated from it, both into ios/Packages/NectarlinkCore. Also the
 # notices of the third-party code in it (ios/Resources/ThirdPartyNotices.txt).
@@ -23,7 +24,7 @@ for arg in "$@"; do
         --simulator) simulator=true ;;
         --fast) profile=(--config 'profile.ios.lto="off"' --config profile.ios.codegen-units=16) ;;
         *)
-            sed -n '3,12s/^# \{0,1\}//p' "$0" >&2
+            sed -n '4,13s/^# \{0,1\}//p' "$0" >&2
             exit 2
             ;;
     esac

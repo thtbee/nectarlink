@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `nectarlink daemon`: NectarLink on a server or NAS without a screen (#731).
 //!
 //! It keeps one node online with its own identity and data folder, offers

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Linux Virtual Camera (`v4l2loopback`) discovery, registration, and
 //! shared-memory-to-V4L2 YUYV frame output for `"NectarLink Webcam"`.
 

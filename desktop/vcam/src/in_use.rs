@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Tells the app that another app is using NectarLink Webcam (#1665).
 //!
 //! The app makes a named event and sleeps on it ([`CameraWatch`]). The camera

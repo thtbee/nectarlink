@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # NectarLink on a computer without a screen, as your own user (#731):
 #   systemctl --user enable --now nectarlink-node
 # To keep it running while you're logged out: loginctl enable-linger "$USER"

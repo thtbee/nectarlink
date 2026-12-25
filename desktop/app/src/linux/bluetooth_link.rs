@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Reaching a paired phone over Bluetooth when nothing else does (#313).
 //!
 //! While the setting is on and a paired phone is offline, this asks BlueZ to

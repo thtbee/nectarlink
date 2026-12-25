@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # A nightly, only when started by hand: if main has changed (more than docs) since
 # the last one and CI passed on it, builds everything as a release does
 # (build.yml) at version <next>-nightly.N, publishes it as a pre-release

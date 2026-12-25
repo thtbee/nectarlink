@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // Windows' own title bar in the theme's colours, on the windows that have one
 // (a phone's screen, an app window, the camera window). The main window draws
 // its own (native_window.cpp). Windows 11 only: Windows 10 has no such colour

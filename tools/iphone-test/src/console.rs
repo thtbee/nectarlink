@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The window of `iphone-test.exe doorbell`: a console of its own, as the program has
 //! none, Ctrl+C, and Windows' own lists of who is connected and paired.
 

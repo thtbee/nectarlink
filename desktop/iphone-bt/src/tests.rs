@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The bytes are written out from Apple's and the Bluetooth SIG's public
 //! formats; the pretend iPhone answers by them.
 
