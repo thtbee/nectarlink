@@ -1930,7 +1930,7 @@ Window {
                                     activeFocusOnTab: true
 
                                     Accessible.role: Accessible.Button
-                                    Accessible.name: qsTranslate("HomePage", "Pinned")
+                                    Accessible.name: qsTranslate("DeviceMenu", "Pinned")
                                     Accessible.description: shelfWin.pinnedCollapsed
                                         ? qsTr("Show pinned clips") : qsTr("Hide pinned clips")
                                     Accessible.expandable: true
@@ -1979,7 +1979,7 @@ Window {
                                             role: "caption"
                                             weight: 650
                                             muted: true
-                                            text: qsTranslate("HomePage", "Pinned")
+                                            text: qsTranslate("DeviceMenu", "Pinned")
                                         }
 
                                         Icon {
@@ -2056,7 +2056,7 @@ Window {
                                 role: "caption"
                                 weight: 650
                                 muted: true
-                                text: qsTranslate("AppsPage", "Recent")
+                                text: qsTr("Recent")
                             }
 
                             Repeater {

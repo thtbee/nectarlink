@@ -8486,13 +8486,13 @@ Niveles de acceso en Android
         <source>If your phone and PC don&apos;t see each other:
 
 1. Open Connection Doctor from Settings › Connection or the Command Palette.
-2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.
+2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Allow in Connection Doctor to allow NectarLink through Windows Firewall.
 3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.
 4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel.</source>
         <translation>Si el teléfono y el PC no se encuentran:
 
 1. Abre Diagnóstico de conexión desde Ajustes › Conexión o desde la paleta de comandos.
-2. Comprueba que el perfil de red Wi-Fi de Windows esté configurado como Privado y no Público, o haz clic en Reparar en Diagnóstico de conexión para permitir NectarLink en el Firewall de Windows.
+2. Comprueba que el perfil de red Wi-Fi de Windows esté configurado como Privado y no Público, o haz clic en Permitir en Diagnóstico de conexión para permitir NectarLink en el Firewall de Windows.
 3. Comprueba que ambos dispositivos estén en la misma subred y que el aislamiento de clientes de la red Wi-Fi de invitados esté desactivado en el router.
 4. También puedes conectarlos mediante USB con la depuración USB activada; NectarLink configura automáticamente un túnel local.</translation>
     </message>
@@ -8791,7 +8791,7 @@ What it needs
 Detecta dispositivos cercanos con LocalSend v2 e intercambia archivos con ellos en la red local sin emparejarlos.
 
 Dónde encontrarlo
-- Inicio › LocalSend cercano, mientras LocalSend esté activado.
+- Inicio › Dispositivos LocalSend cercanos, mientras LocalSend esté activado.
 - Ajustes › Archivos › LocalSend en la red local.
 
 Qué necesitas
@@ -11917,7 +11917,7 @@ Qué necesitas
         <location filename="../qml/components/HomeLocalSendCard.qml" line="18"/>
         <location filename="../qml/pages/HomePage.qml" line="1191"/>
         <source>LocalSend nearby · %1</source>
-        <translation>LocalSend cercano · %1</translation>
+        <translation>Dispositivos LocalSend cercanos · %1</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLocalSendCard.qml" line="19"/>
@@ -27476,6 +27476,11 @@ Qué necesitas
     <message>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation type="vanished">Desliza una tarjeta hacia arriba para enviarla al teléfono, arrástrala fuera para usarla o suelta archivos aquí</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="2059"/>
+        <source>Recent</source>
+        <translation>Recientes</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2091"/>

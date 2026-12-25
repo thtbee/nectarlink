@@ -3593,7 +3593,7 @@
     <message>
         <location filename="../qml/components/CloseChoiceRow.qml" line="16"/>
         <source>Stay in system tray</source>
-        <translation>Pozostaw w tacy systemowej</translation>
+        <translation>Pozostaw w zasobniku systemowym</translation>
     </message>
     <message>
         <location filename="../qml/components/CloseChoiceRow.qml" line="20"/>
@@ -3603,7 +3603,7 @@
     <message>
         <location filename="../qml/components/CloseChoiceRow.qml" line="22"/>
         <source>Your desktop has no system tray, so closing the window quits NectarLink.</source>
-        <translation>Twoje środowisko nie ma tacy systemowej, więc zamknięcie okna zamyka NectarLink.</translation>
+        <translation>Twoje środowisko nie ma zasobnika systemowego, więc zamknięcie okna zamyka NectarLink.</translation>
     </message>
     <message>
         <location filename="../qml/components/CloseChoiceRow.qml" line="23"/>
@@ -3618,7 +3618,7 @@
     <message>
         <location filename="../qml/components/CloseChoiceRow.qml" line="25"/>
         <source>Keep NectarLink running in the tray, or quit it.</source>
-        <translation>Pozostaw NectarLink działający w tacy systemowej albo go zamknij.</translation>
+        <translation>Pozostaw NectarLink działający w zasobniku systemowym albo go zamknij.</translation>
     </message>
     <message>
         <location filename="../qml/components/CloseChoiceRow.qml" line="39"/>
@@ -3628,7 +3628,7 @@
     <message>
         <location filename="../qml/components/CloseChoiceRow.qml" line="39"/>
         <source>Keep in tray</source>
-        <translation>Zostaw w tacy</translation>
+        <translation>Zostaw w zasobniku</translation>
     </message>
     <message>
         <location filename="../qml/components/CloseChoiceRow.qml" line="39"/>
@@ -7516,7 +7516,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="653"/>
         <source>Setup walkthrough</source>
-        <translation>Konfiguracja krok po kroku</translation>
+        <translation>Przewodnik konfiguracji</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="687"/>
@@ -8076,7 +8076,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="657"/>
         <source>Open the 7-step setup walkthrough</source>
-        <translation>Otwórz konfigurację w 7 krokach</translation>
+        <translation>Otwórz przewodnik konfiguracji w 7 krokach</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="726"/>
@@ -8122,7 +8122,7 @@
     <message>
         <location filename="../qml/components/FirstCloseSheet.qml" line="40"/>
         <source>Keep NectarLink running in the tray?</source>
-        <translation>Pozostawić NectarLink działający w tacy systemowej?</translation>
+        <translation>Pozostawić NectarLink działający w zasobniku systemowym?</translation>
     </message>
     <message>
         <location filename="../qml/components/FirstCloseSheet.qml" line="48"/>
@@ -8509,13 +8509,13 @@ Poziomy funkcji na Android
         <source>If your phone and PC don&apos;t see each other:
 
 1. Open Connection Doctor from Settings › Connection or the Command Palette.
-2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.
+2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Allow in Connection Doctor to allow NectarLink through Windows Firewall.
 3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.
 4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel.</source>
         <translation>Jeśli telefon i komputer się nie widzą:
 
 1. Otwórz Diagnostykę połączenia w Ustawienia › Połączenie lub w palecie poleceń.
-2. Sprawdź, czy profil sieci Wi-Fi w Windows jest ustawiony jako Prywatny, a nie Publiczny, lub kliknij Napraw w Diagnostyce połączenia, aby zezwolić NectarLink na komunikację przez zaporę Windows.
+2. Sprawdź, czy profil sieci Wi-Fi w Windows jest ustawiony jako Prywatny, a nie Publiczny, lub kliknij Zezwól w Diagnostyce połączenia, aby zezwolić NectarLink na komunikację przez zaporę Windows.
 3. Sprawdź, czy oba urządzenia są w tej samej podsieci, a izolacja klientów gościnnej sieci Wi-Fi na routerze jest wyłączona.
 4. Możesz też połączyć urządzenia kablem USB przy włączonym debugowaniu USB. NectarLink automatycznie utworzy lokalny tunel.</translation>
     </message>
@@ -8534,7 +8534,7 @@ Every connection uses QUIC with TLS 1.3 and Ed25519 device certificates verified
 Per-device sharing controls
 Sensitive capabilities such as Share PC folders, Remote input, and Reverse PC screen mirroring are turned off by default for each paired device until you turn them on.</source>
         <translation>Domyślnie lokalnie
-Telefon i komputer komunikują się bezpośrednio przez sieć lokalną lub kabel USB. Gdy opcja Połącz przez dane komórkowe jest włączona, poza domem zaszyfrowany ruch może korzystać z serwera pośredniczącego. Automatyczne sprawdzanie aktualizacji łączy się z GitHub Releases. Można je wyłączyć w Ustawienia › Aktualizacje › Sprawdź aktualizacje.
+Telefon i komputer komunikują się bezpośrednio przez sieć lokalną lub kabel USB. Gdy opcja Połącz przez dane komórkowe jest włączona, poza domem zaszyfrowany ruch może korzystać z serwera pośredniczącego. Automatyczne sprawdzanie aktualizacji łączy się z GitHub Releases. Można je wyłączyć w Ustawienia › Aktualizacje › Sprawdź dostępność aktualizacji.
 
 Co wysyła NectarLink
 - Raz dziennie zliczenie: wersja aplikacji, Twój system, ile razy zadziałała każda funkcja oraz losowa liczba utworzona tylko do liczenia instalacji. Aplikacja na telefonie wysyła własne, z modelem telefonu. Bez nazw, wiadomości, plików i adresów. Wyłączysz to opcją „Wysyłaj dzienne zliczenie” w Ustawienia › Pamięć i prywatność.
@@ -8713,7 +8713,7 @@ Pozwala przeglądać ostatnie zdjęcia, zdjęcia z aparatu i zrzuty ekranu na te
 
 Gdzie znaleźć
 - Lewy pasek nawigacji › Zdjęcia.
-- Shelf › Najnowsze zdjęcie i zrzut ekranu.
+- Shelf › Ostatnie zdjęcie i ostatni zrzut ekranu.
 
 Wymagania
 - Uprawnienie do zdjęć i multimediów przyznane na telefonie z Android.</translation>
@@ -9160,7 +9160,7 @@ What it needs
 Odbiera notatki głosowe nagrane na telefonie i zapisuje je na komputerze w wybranym formacie dźwięku (M4A, MP3, WAV lub FLAC).
 
 Gdzie znaleźć
-- Na telefonie: Ekran główny › Nagraj.
+- Na telefonie: Ekran główny › Nagrywaj.
 - Ustawienia › Pliki › Nagrania głosowe.
 
 Wymagania
@@ -9665,7 +9665,7 @@ Gdzie znaleźć
 
 Wymagania
 - Uprawnienie do aparatu na telefonie.
-- Aby inne aplikacje widziały kamerę: dodatek Wirtualna kamera w Ustawienia › Aparat.</translation>
+- Aby inne aplikacje widziały kamerę: Dodatek kamery wirtualnej w Ustawienia › Aparat.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="669"/>
@@ -10914,7 +10914,7 @@ Wymagania
     <message>
         <location filename="../qml/components/HomeNoPhoneCard.qml" line="61"/>
         <source>Setup walkthrough</source>
-        <translation>Konfiguracja krok po kroku</translation>
+        <translation>Przewodnik konfiguracji</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeNoPhoneCard.qml" line="69"/>
@@ -13268,7 +13268,7 @@ Wymagania
     <message>
         <location filename="../qml/components/LockChip.qml" line="68"/>
         <source>Open Settings › Camera to set up the NectarLink virtual camera add-on.</source>
-        <translation>Otwórz Ustawienia › Kamera, aby skonfigurować dodatek wirtualnej kamery NectarLink.</translation>
+        <translation>Otwórz Ustawienia › Aparat, aby skonfigurować dodatek wirtualnej kamery NectarLink.</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="70"/>
@@ -14920,7 +14920,7 @@ Wymagania
     <message>
         <location filename="rust_strings.h" line="843"/>
         <source>The phone ignores taps from this PC. In its Developer options, turn on USB debugging (Security settings).</source>
-        <translation>Telefon ignoruje dotknięcia z tego komputera. W opcjach programistycznych telefonu włącz debugowanie USB (ustawienia zabezpieczeń).</translation>
+        <translation>Telefon ignoruje dotknięcia z tego komputera. W opcjach programisty telefonu włącz debugowanie USB (ustawienia zabezpieczeń).</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="844"/>
@@ -18037,7 +18037,7 @@ Wymagania
     <message>
         <location filename="rust_strings.h" line="950"/>
         <source>The phone asked whether to allow it and the answer was no, or Google Play Protect stopped it. Try again and allow it on the phone. If Play Protect stops it, turn off Verify apps over USB in Developer options for the install.</source>
-        <translation>Na telefonie odrzucono prośbę o zezwolenie na instalację lub zatrzymał ją Google Play Protect. Spróbuj ponownie i zezwól na instalację na telefonie. Jeśli blokuje ją Play Protect, na czas instalacji wyłącz opcję Weryfikuj aplikacje przez USB w Opcjach programistycznych.</translation>
+        <translation>Na telefonie odrzucono prośbę o zezwolenie na instalację lub zatrzymał ją Google Play Protect. Spróbuj ponownie i zezwól na instalację na telefonie. Jeśli blokuje ją Play Protect, na czas instalacji wyłącz opcję Weryfikuj aplikacje przez USB w Opcjach programisty.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="951"/>
@@ -18222,7 +18222,7 @@ Wymagania
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="313"/>
         <source>Go back to Settings, open Developer options (under System on many phones) and turn on USB debugging.</source>
-        <translation>Wróć do Ustawień, otwórz Opcje programistyczne (na wielu telefonach w sekcji System) i włącz Debugowanie USB.</translation>
+        <translation>Wróć do Ustawień, otwórz Opcje programisty (na wielu telefonach w sekcji System) i włącz Debugowanie USB.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="314"/>
@@ -18356,7 +18356,7 @@ Wymagania
     <message>
         <location filename="rust_strings.h" line="957"/>
         <source>Tap Start on %1 to use its microphone.</source>
-        <translation>Dotknij Start na %1, aby użyć mikrofonu telefonu.</translation>
+        <translation>Dotknij Uruchom na %1, aby użyć mikrofonu telefonu.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
@@ -21871,7 +21871,7 @@ Wymagania
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="82"/>
         <source>Launch in the tray when you sign in.</source>
-        <translation>Uruchamiaj w tacy systemowej po zalogowaniu.</translation>
+        <translation>Uruchamiaj w zasobniku systemowym po zalogowaniu.</translation>
     </message>
     <message>
         <source>Stay in system tray</source>
@@ -22215,7 +22215,7 @@ Wymagania
         <location filename="../qml/components/MediaHandoffToggles.qml" line="97"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="215"/>
         <source>Tap Start on %1.</source>
-        <translation>Dotknij przycisku Start na %1.</translation>
+        <translation>Dotknij przycisku Uruchom na %1.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="217"/>
@@ -25810,7 +25810,7 @@ Wymagania
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="292"/>
         <source>Island style</source>
-        <translation>Styl wyspy</translation>
+        <translation>Styl Island</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="293"/>
@@ -25936,7 +25936,7 @@ Wymagania
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="528"/>
         <source>How big the Island is, on top of App size.</source>
-        <translation>Wielkość Island, niezależnie od rozmiaru aplikacji.</translation>
+        <translation>Wielkość Island, niezależnie od rozmiaru interfejsu.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="531"/>
@@ -27632,6 +27632,11 @@ Wymagania
         <translation type="vanished">Przesuń dowolną kartę w górę, aby wysłać ją na telefon, przeciągnij ją poza Shelf, aby jej użyć, lub upuść tu pliki</translation>
     </message>
     <message>
+        <location filename="../qml/ShelfWindow.qml" line="2059"/>
+        <source>Recent</source>
+        <translation>Ostatnie</translation>
+    </message>
+    <message>
         <location filename="../qml/ShelfWindow.qml" line="2091"/>
         <source>Current clipboard</source>
         <translation>Bieżący schowek</translation>
@@ -28880,7 +28885,7 @@ Wymagania
     <message>
         <location filename="../qml/components/TrayClickRows.qml" line="40"/>
         <source>Open Calls</source>
-        <translation>Otwórz Połączenia</translation>
+        <translation>Otwórz Rozmowy</translation>
     </message>
     <message>
         <location filename="../qml/components/TrayClickRows.qml" line="41"/>
@@ -29435,7 +29440,7 @@ Wymagania
     <message>
         <location filename="../qml/components/WalkthroughOptionalStep.qml" line="143"/>
         <source>Keep NectarLink ready in the system tray when you sign in.</source>
-        <translation>Po zalogowaniu NectarLink będzie gotowy do działania w tacy systemowej.</translation>
+        <translation>Po zalogowaniu NectarLink będzie gotowy do działania w zasobniku systemowym.</translation>
     </message>
     <message>
         <location filename="../qml/components/WalkthroughOptionalStep.qml" line="211"/>

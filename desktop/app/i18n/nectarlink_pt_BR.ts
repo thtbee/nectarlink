@@ -8486,13 +8486,13 @@ Níveis de acesso no Android
         <source>If your phone and PC don&apos;t see each other:
 
 1. Open Connection Doctor from Settings › Connection or the Command Palette.
-2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.
+2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Allow in Connection Doctor to allow NectarLink through Windows Firewall.
 3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.
 4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel.</source>
         <translation>Se o celular e o PC não encontrarem um ao outro:
 
 1. Abra Diagnóstico de conexão em Configurações › Conexão ou na Paleta de comandos.
-2. Confira se o perfil da rede Wi-Fi no Windows está definido como Privado, e não Público, ou clique em Corrigir no Diagnóstico de conexão para permitir o NectarLink no Firewall do Windows.
+2. Confira se o perfil da rede Wi-Fi no Windows está definido como Privado, e não Público, ou clique em Permitir no Diagnóstico de conexão para permitir o NectarLink no Firewall do Windows.
 3. Confira se os dois dispositivos estão na mesma sub-rede e se o isolamento de clientes da rede Wi-Fi para convidados está desativado no roteador.
 4. Você também pode conectá-los por um cabo USB com a depuração USB ativada; o NectarLink configura um túnel local automaticamente.</translation>
     </message>
@@ -27492,6 +27492,11 @@ O que precisa
     <message>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation type="vanished">Deslize um cartão para cima para enviar ao celular, arraste para fora para usar ou solte arquivos aqui</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="2059"/>
+        <source>Recent</source>
+        <translation>Recentes</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2091"/>

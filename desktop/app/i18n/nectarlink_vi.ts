@@ -8478,13 +8478,13 @@ Các mức khả năng trên Android
         <source>If your phone and PC don&apos;t see each other:
 
 1. Open Connection Doctor from Settings › Connection or the Command Palette.
-2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.
+2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Allow in Connection Doctor to allow NectarLink through Windows Firewall.
 3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.
 4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel.</source>
         <translation>Nếu điện thoại và PC của bạn không nhìn thấy nhau:
 
 1. Mở Chẩn đoán kết nối từ Cài đặt › Kết nối hoặc Bảng lệnh.
-2. Kiểm tra rằng hồ sơ mạng Wi-Fi của bạn trong Windows được đặt là Private thay vì Public, hoặc nhấp vào Sửa trong Chẩn đoán kết nối để cho phép NectarLink đi qua Windows Firewall.
+2. Kiểm tra rằng hồ sơ mạng Wi-Fi của bạn trong Windows được đặt là Private thay vì Public, hoặc nhấp vào Cho phép trong Chẩn đoán kết nối để cho phép NectarLink đi qua Windows Firewall.
 3. Xác minh rằng cả hai thiết bị cùng nằm trên một subnet và tính năng cô lập client Wi-Fi khách đã tắt trên router của bạn.
 4. Bạn cũng có thể kết nối qua cáp USB với gỡ lỗi USB được bật; NectarLink tự động thiết lập một đường hầm cục bộ.</translation>
     </message>
@@ -8783,7 +8783,7 @@ What it needs
 Khám phá và trao đổi tệp với các thiết bị lân cận chạy LocalSend v2 trên mạng cục bộ mà không cần ghép nối.
 
 Tìm nó ở đâu
-- Trang chủ › LocalSend lân cận, khi LocalSend đang bật.
+- Trang chủ › LocalSend gần đây, khi LocalSend đang bật.
 - Cài đặt › Tệp › LocalSend trên mạng cục bộ.
 
 Nó cần gì
@@ -9634,7 +9634,7 @@ Tìm nó ở đâu
 
 Nó cần gì
 - Quyền Máy ảnh trên điện thoại của bạn.
-- Để các ứng dụng khác nhìn thấy nó: tiện ích bổ sung Virtual camera trong Cài đặt › Máy ảnh.</translation>
+- Để các ứng dụng khác nhìn thấy nó: Tiện ích camera ảo trong Cài đặt › Máy ảnh.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="669"/>
@@ -11455,7 +11455,7 @@ Nó cần gì
     <message>
         <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="91"/>
         <source>Type on phone</source>
-        <translation>Nhập trên điện thoại</translation>
+        <translation>Gõ trên điện thoại</translation>
     </message>
     <message>
         <source>Sent: %1</source>
@@ -13222,7 +13222,7 @@ Nó cần gì
     <message>
         <location filename="../qml/components/LockChip.qml" line="68"/>
         <source>Open Settings › Camera to set up the NectarLink virtual camera add-on.</source>
-        <translation>Mở Cài đặt › Camera để thiết lập tiện ích camera ảo NectarLink.</translation>
+        <translation>Mở Cài đặt › Máy ảnh để thiết lập tiện ích camera ảo NectarLink.</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="70"/>
@@ -17848,7 +17848,7 @@ Nó cần gì
     <message>
         <location filename="rust_strings.h" line="942"/>
         <source>In Developer options, turn on Install via USB, then try again. On Xiaomi, Redmi and POCO phones it may ask you to sign in to a Xiaomi account first.</source>
-        <translation>Trong Tùy chọn cho nhà phát triển, bật Cài đặt qua USB rồi thử lại. Trên điện thoại Xiaomi, Redmi và POCO, có thể bạn cần đăng nhập tài khoản Xiaomi trước.</translation>
+        <translation>Trong Tùy chọn nhà phát triển, bật Cài đặt qua USB rồi thử lại. Trên điện thoại Xiaomi, Redmi và POCO, có thể bạn cần đăng nhập tài khoản Xiaomi trước.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="943"/>
@@ -17888,7 +17888,7 @@ Nó cần gì
     <message>
         <location filename="rust_strings.h" line="950"/>
         <source>The phone asked whether to allow it and the answer was no, or Google Play Protect stopped it. Try again and allow it on the phone. If Play Protect stops it, turn off Verify apps over USB in Developer options for the install.</source>
-        <translation>Điện thoại đã hỏi có cho phép cài không và câu trả lời là không, hoặc Google Play Protect đã chặn. Hãy thử lại và cho phép trên điện thoại. Nếu Play Protect chặn, hãy tắt Xác minh ứng dụng qua USB trong Tùy chọn cho nhà phát triển khi cài.</translation>
+        <translation>Điện thoại đã hỏi có cho phép cài không và câu trả lời là không, hoặc Google Play Protect đã chặn. Hãy thử lại và cho phép trên điện thoại. Nếu Play Protect chặn, hãy tắt Xác minh ứng dụng qua USB trong Tùy chọn nhà phát triển khi cài.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="951"/>
@@ -18071,7 +18071,7 @@ Nó cần gì
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="313"/>
         <source>Go back to Settings, open Developer options (under System on many phones) and turn on USB debugging.</source>
-        <translation>Quay lại Cài đặt, mở Tùy chọn cho nhà phát triển (trong mục Hệ thống trên nhiều điện thoại) và bật gỡ lỗi USB.</translation>
+        <translation>Quay lại Cài đặt, mở Tùy chọn nhà phát triển (trong mục Hệ thống trên nhiều điện thoại) và bật gỡ lỗi USB.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="314"/>
@@ -24020,7 +24020,7 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="528"/>
         <source>How big the Island is, on top of App size.</source>
-        <translation>Độ lớn của Island, cộng thêm với cỡ ứng dụng.</translation>
+        <translation>Độ lớn của Island, cộng thêm với kích thước ứng dụng.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="531"/>
@@ -27385,6 +27385,11 @@ Nó cần gì
     <message>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation type="vanished">Vuốt bất kỳ thẻ nào lên để gửi đến điện thoại, kéo ra ngoài để dùng, hoặc thả tệp vào đây</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="2059"/>
+        <source>Recent</source>
+        <translation>Gần đây</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2091"/>

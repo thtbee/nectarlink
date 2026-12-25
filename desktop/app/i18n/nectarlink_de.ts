@@ -8501,7 +8501,7 @@ Funktionsstufen unter Android
         <source>If your phone and PC don&apos;t see each other:
 
 1. Open Connection Doctor from Settings › Connection or the Command Palette.
-2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.
+2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Allow in Connection Doctor to allow NectarLink through Windows Firewall.
 3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.
 4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel.</source>
         <translation>Wenn dein Telefon und dein PC einander nicht finden:
@@ -9657,7 +9657,7 @@ Wo zu finden
 
 Voraussetzungen
 - Kameraberechtigung auf deinem Telefon.
-- Damit andere Apps sie erkennen: „Virtuelle Kamera (Add-on)“ unter Einstellungen › Kamera.</translation>
+- Damit andere Apps sie erkennen: „Add-on für virtuelle Kamera“ unter Einstellungen › Kamera.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="669"/>
@@ -27539,6 +27539,11 @@ Voraussetzungen
     <message>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation type="vanished">Wische eine Karte nach oben, um sie ans Gerät zu senden, ziehe sie heraus oder lege Dateien hier ab</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="2059"/>
+        <source>Recent</source>
+        <translation>Zuletzt</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2091"/>

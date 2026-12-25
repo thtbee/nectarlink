@@ -8388,13 +8388,13 @@ Android 기능 단계
         <source>If your phone and PC don&apos;t see each other:
 
 1. Open Connection Doctor from Settings › Connection or the Command Palette.
-2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.
+2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Allow in Connection Doctor to allow NectarLink through Windows Firewall.
 3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.
 4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel.</source>
         <translation>휴대폰과 PC가 서로를 찾지 못하는 경우:
 
 1. 설정 › 연결 또는 명령 팔레트에서 연결 진단을 여세요.
-2. Windows의 Wi-Fi 네트워크 프로필이 공용이 아닌 개인으로 설정되어 있는지 확인하거나, 연결 진단에서 해결을 클릭해 Windows 방화벽에서 NectarLink를 허용하세요.
+2. Windows의 Wi-Fi 네트워크 프로필이 공용이 아닌 개인으로 설정되어 있는지 확인하거나, 연결 진단에서 허용을 클릭해 Windows 방화벽에서 NectarLink를 허용하세요.
 3. 두 기기가 같은 서브넷에 있고 라우터에서 게스트 Wi-Fi 클라이언트 격리가 꺼져 있는지 확인하세요.
 4. USB 디버깅을 켠 상태에서 USB 케이블로 연결할 수도 있습니다. NectarLink가 로컬 터널을 자동으로 설정합니다.</translation>
     </message>
@@ -8592,7 +8592,7 @@ What it needs
 
 찾는 위치
 - 왼쪽 탐색 메뉴 › 사진.
-- Shelf › 최신 사진 및 스크린샷.
+- Shelf › 최근 사진 및 최근 스크린샷.
 
 필요 조건
 - Android 휴대폰에서 사진 및 미디어 권한 허용.</translation>
@@ -9544,7 +9544,7 @@ What it needs
 
 필요 조건
 - 휴대폰의 카메라 권한.
-- 다른 앱에서 인식하려면: 설정 › 카메라의 가상 카메라 추가 기능.</translation>
+- 다른 앱에서 인식하려면: 설정 › 카메라의 가상 카메라 애드온.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="669"/>
@@ -23750,7 +23750,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="65"/>
         <source>Apps see the webcam once the virtual camera add-on is set up.</source>
-        <translation>가상 카메라 추가 기능을 설정하면 앱에서 웹캠을 인식합니다.</translation>
+        <translation>가상 카메라 애드온을 설정하면 앱에서 웹캠을 인식합니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="103"/>
@@ -26862,6 +26862,11 @@ What it needs
     <message>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation type="vanished">카드를 위로 튕겨 휴대폰에 보내거나, 밖으로 끌어 사용하거나, 파일을 끌어다 놓으세요</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="2059"/>
+        <source>Recent</source>
+        <translation>최근</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2091"/>

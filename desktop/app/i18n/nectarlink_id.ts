@@ -8409,13 +8409,13 @@ Tingkat kemampuan di Android
         <source>If your phone and PC don&apos;t see each other:
 
 1. Open Connection Doctor from Settings › Connection or the Command Palette.
-2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.
+2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Allow in Connection Doctor to allow NectarLink through Windows Firewall.
 3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.
 4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel.</source>
         <translation>Jika ponsel dan PC Anda tidak saling melihat:
 
 1. Buka Connection Doctor dari Pengaturan › Koneksi atau Palet Perintah.
-2. Periksa bahwa profil jaringan Wi-Fi Anda di Windows diatur ke Private bukan Public, atau klik Perbaiki di Connection Doctor untuk mengizinkan NectarLink lewat Windows Firewall.
+2. Periksa bahwa profil jaringan Wi-Fi Anda di Windows diatur ke Private bukan Public, atau klik Izinkan di Connection Doctor untuk mengizinkan NectarLink lewat Windows Firewall.
 3. Pastikan kedua perangkat berada di subnet yang sama dan isolasi klien Wi-Fi tamu dimatikan di router Anda.
 4. Anda juga dapat terhubung lewat kabel USB dengan USB debugging aktif; NectarLink otomatis menyiapkan terowongan lokal.</translation>
     </message>
@@ -9565,7 +9565,7 @@ Tempat menemukannya
 
 Kebutuhannya
 - Izin Kamera di ponsel Anda.
-- Agar aplikasi lain melihatnya: pengaya Virtual camera di Pengaturan › Kamera.</translation>
+- Agar aplikasi lain melihatnya: Pengaya kamera virtual di Pengaturan › Kamera.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="669"/>
@@ -9703,7 +9703,7 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/HdcControl.qml" line="39"/>
         <source>Lets this PC tap and type on %1 through Huawei&apos;s HDC tool. It&apos;s slow (about a fifth of a second per tap) and a drag happens when you let go. Needs USB or wireless debugging on the phone.</source>
-        <translation>Memungkinkan PC ini mengetuk dan mengetik di %1 lewat alat HDC Huawei. Lambat (sekitar seperlima detik per ketukan) dan seretan baru terjadi saat Anda melepas. Ponsel perlu debugging USB atau debugging nirkabel aktif.</translation>
+        <translation>Memungkinkan PC ini mengetuk dan mengetik di %1 lewat alat HDC Huawei. Lambat (sekitar seperlima detik per ketukan) dan seretan baru terjadi saat Anda melepas. Ponsel perlu USB debugging atau Wireless debugging aktif.</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="54"/>
@@ -9738,7 +9738,7 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/HdcControl.qml" line="102"/>
         <source>HDC sees no phones. Check the cable, and that USB debugging is on.</source>
-        <translation>HDC tidak melihat ponsel. Periksa kabel, dan pastikan debugging USB aktif.</translation>
+        <translation>HDC tidak melihat ponsel. Periksa kabel, dan pastikan USB debugging aktif.</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="118"/>
@@ -9748,12 +9748,12 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/HdcControl.qml" line="119"/>
         <source>The address the phone shows for wireless debugging, like 192.168.1.20:5555.</source>
-        <translation>Alamat yang ditampilkan ponsel untuk debugging nirkabel, misalnya 192.168.1.20:5555.</translation>
+        <translation>Alamat yang ditampilkan ponsel untuk Wireless debugging, misalnya 192.168.1.20:5555.</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="139"/>
         <source>Phone&apos;s wireless debugging address</source>
-        <translation>Alamat debugging nirkabel ponsel</translation>
+        <translation>Alamat Wireless debugging ponsel</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="149"/>
@@ -13149,7 +13149,7 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/LockChip.qml" line="68"/>
         <source>Open Settings › Camera to set up the NectarLink virtual camera add-on.</source>
-        <translation>Buka Pengaturan › Kamera untuk menyiapkan add-on kamera virtual NectarLink.</translation>
+        <translation>Buka Pengaturan › Kamera untuk menyiapkan pengaya kamera virtual NectarLink.</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="70"/>
@@ -14865,7 +14865,7 @@ Kebutuhannya
     <message>
         <location filename="rust_strings.h" line="809"/>
         <source>Mirroring stopped because %1 moved away.</source>
-        <translation>Pencerminan berhenti karena %1 menjauh.</translation>
+        <translation>Mirroring berhenti karena %1 menjauh.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="795"/>
@@ -20193,7 +20193,7 @@ Kebutuhannya
     <message>
         <location filename="rust_strings.h" line="1048"/>
         <source>Open System Settings</source>
-        <translation>Buka Pengaturan Sistem</translation>
+        <translation>Buka System Settings</translation>
     </message>
 </context>
 <context>
@@ -21796,7 +21796,7 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="39"/>
         <source>Fluent</source>
-        <translation>Lancar</translation>
+        <translation>Fluent</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="66"/>
@@ -22792,7 +22792,7 @@ Kebutuhannya
         <location filename="../qml/components/DesktopShortcutRows.qml" line="18"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="116"/>
         <source>Toggle screen-edge shelf.</source>
-        <translation>Buka/tutup rak di tepi layar.</translation>
+        <translation>Buka/tutup Shelf di tepi layar.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="123"/>
@@ -22986,7 +22986,7 @@ Kebutuhannya
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="84"/>
         <source>Mirroring, app windows and sharing this PC</source>
-        <translation>Pencerminan, jendela aplikasi, dan berbagi PC ini</translation>
+        <translation>Mirroring, jendela aplikasi, dan berbagi PC ini</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="85"/>
@@ -24124,7 +24124,7 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="65"/>
         <source>Apps see the webcam once the virtual camera add-on is set up.</source>
-        <translation>Aplikasi melihat webcam setelah add-on kamera virtual disiapkan.</translation>
+        <translation>Aplikasi melihat webcam setelah pengaya kamera virtual disiapkan.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="103"/>
@@ -26469,12 +26469,12 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="162"/>
         <source>Mirroring and control: only while near</source>
-        <translation>Pencerminan dan kontrol: hanya saat dekat</translation>
+        <translation>Mirroring dan kontrol: hanya saat dekat</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="163"/>
         <source>Set on %1. Mirroring, app windows, control from this PC and file browsing need it nearby.</source>
-        <translation>Diatur di %1. Pencerminan, jendela aplikasi, kontrol dari PC ini, dan penjelajahan file memerlukan ponsel di dekat.</translation>
+        <translation>Diatur di %1. Mirroring, jendela aplikasi, kontrol dari PC ini, dan penjelajahan file memerlukan ponsel di dekat.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesListArea.qml" line="339"/>
@@ -27280,6 +27280,11 @@ Kebutuhannya
     <message>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation type="vanished">Jentikkan kartu mana saja ke atas untuk mengirim ke ponsel, seret keluar untuk dipakai, atau jatuhkan berkas masuk</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="2059"/>
+        <source>Recent</source>
+        <translation>Terbaru</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2091"/>

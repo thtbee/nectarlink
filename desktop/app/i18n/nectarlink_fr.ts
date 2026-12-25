@@ -8383,13 +8383,13 @@ Niveaux de capacité sur Android
         <source>If your phone and PC don&apos;t see each other:
 
 1. Open Connection Doctor from Settings › Connection or the Command Palette.
-2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.
+2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Allow in Connection Doctor to allow NectarLink through Windows Firewall.
 3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.
 4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel.</source>
         <translation>Si votre téléphone et votre PC ne se voient pas :
 
 1. Ouvrez le Diagnostic de connexion depuis Paramètres › Connexion ou la Palette de commandes.
-2. Vérifiez que le profil de votre réseau Wi-Fi sous Windows est réglé sur Privé plutôt que Public, ou cliquez sur Corriger dans le Diagnostic de connexion pour autoriser NectarLink dans le Pare-feu Windows.
+2. Vérifiez que le profil de votre réseau Wi-Fi sous Windows est réglé sur Privé plutôt que Public, ou cliquez sur Autoriser dans le Diagnostic de connexion pour autoriser NectarLink dans le Pare-feu Windows.
 3. Vérifiez que les deux appareils sont sur le même sous-réseau et que l&apos;isolation client du Wi-Fi invité est désactivée sur votre routeur.
 4. Vous pouvez aussi connecter par câble USB avec le débogage USB activé ; NectarLink crée automatiquement un tunnel local.</translation>
     </message>
@@ -11589,7 +11589,7 @@ Ce qu&apos;il vous faut
         <location filename="../qml/ShelfWindow.qml" line="1908"/>
         <location filename="../qml/ShelfWindow.qml" line="1957"/>
         <source>Pinned</source>
-        <translation>Épinglées</translation>
+        <translation>Épinglé</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="223"/>
@@ -26843,6 +26843,11 @@ Ce qu&apos;il vous faut
     <message>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation type="vanished">Glissez une carte vers le haut pour l&apos;envoyer au téléphone, sortez-la pour l&apos;utiliser ou déposez des fichiers</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="2059"/>
+        <source>Recent</source>
+        <translation>Récents</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2091"/>

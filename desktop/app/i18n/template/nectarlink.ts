@@ -7772,7 +7772,7 @@
         <source>If your phone and PC don&apos;t see each other:
 
 1. Open Connection Doctor from Settings › Connection or the Command Palette.
-2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.
+2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Allow in Connection Doctor to allow NectarLink through Windows Firewall.
 3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.
 4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel.</source>
         <translation type="unfinished"></translation>
@@ -24386,6 +24386,11 @@ What it needs
     <message>
         <location filename="../../qml/ShelfWindow.qml" line="2284"/>
         <source>Show in folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/ShelfWindow.qml" line="2059"/>
+        <source>Recent</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

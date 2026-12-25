@@ -1437,7 +1437,7 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="172"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
-        <translation>在手機上的 NectarLink 中設定無線除錯，即可在此開啟其應用程式。</translation>
+        <translation>在手機上的 NectarLink 中設定無線偵錯，即可在此開啟其應用程式。</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="275"/>
@@ -1780,7 +1780,7 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="171"/>
         <source>Opening apps in windows needs Elevated running on the phone. Set it up in NectarLink on the phone, or plug the phone into this PC with USB debugging on. A cable also needs adb on this PC: Settings › Install on a phone gets it.</source>
-        <translation>在視窗中開啟應用程式需要手機上正在執行 Elevated。請在手機上的 NectarLink 中設定，或在開啟 USB 除錯後把手機連接到這台電腦。使用傳輸線時，這台電腦還需要 adb：設定 › 安裝到手機 可以取得。</translation>
+        <translation>在視窗中開啟應用程式需要手機上正在執行 Elevated。請在手機上的 NectarLink 中設定，或在開啟 USB 偵錯後把手機連接到這台電腦。使用傳輸線時，這台電腦還需要 adb：設定 › 安裝到手機 可以取得。</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="786"/>
@@ -6380,7 +6380,7 @@
     <message>
         <location filename="rust_strings.h" line="484"/>
         <source>Install them from Settings › Install on a phone. Turn on USB debugging on the phone.</source>
-        <translation>請從「設定 › 安裝到手機」安裝這些工具，並在手機上開啟 USB 除錯。</translation>
+        <translation>請從「設定 › 安裝到手機」安裝這些工具，並在手機上開啟 USB 偵錯。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="485"/>
@@ -6677,7 +6677,7 @@
     <message>
         <location filename="rust_strings.h" line="545"/>
         <source>Use USB debugging is off</source>
-        <translation>「使用 USB 除錯」已關閉</translation>
+        <translation>「使用 USB 偵錯」已關閉</translation>
     </message>
     <message>
         <source>To connect over a cable, NectarLink can get Android&apos;s USB tools from Google for you, and the phone needs USB debugging on. Wi-Fi works without them.</source>
@@ -6747,7 +6747,7 @@
     <message>
         <location filename="rust_strings.h" line="558"/>
         <source>adb is running, so a phone with USB debugging on connects over a cable.</source>
-        <translation>adb 正在執行，開啟 USB 除錯的手機可以透過傳輸線連線。</translation>
+        <translation>adb 正在執行，開啟 USB 偵錯的手機可以透過傳輸線連線。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="559"/>
@@ -7746,7 +7746,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="262"/>
         <source>Elevated (Wireless debugging) enabled on phone</source>
-        <translation>手機上已啟用 Elevated（無線除錯）</translation>
+        <translation>手機上已啟用 Elevated（無線偵錯）</translation>
     </message>
     <message>
         <source>Reverse PC screen mirroring</source>
@@ -7905,7 +7905,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="380"/>
         <source>Assist (Accessibility) or Elevated (Wireless debugging) on phone</source>
-        <translation>手機上的 Assist（無障礙）或 Elevated（無線除錯）</translation>
+        <translation>手機上的 Assist（無障礙）或 Elevated（無線偵錯）</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="386"/>
@@ -8493,15 +8493,15 @@ Android 上的功能層級
         <source>If your phone and PC don&apos;t see each other:
 
 1. Open Connection Doctor from Settings › Connection or the Command Palette.
-2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.
+2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Allow in Connection Doctor to allow NectarLink through Windows Firewall.
 3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.
 4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel.</source>
         <translation>如果手機和電腦找不到彼此：
 
 1. 從 設定 › 連線 或指令面板開啟連線診斷。
-2. 檢查 Windows 中 Wi-Fi 網路的設定檔是否設為「私人」而不是「公用」，或在連線診斷中點選「修復」，允許 NectarLink 透過 Windows 防火牆。
+2. 檢查 Windows 中 Wi-Fi 網路的設定檔是否設為「私人」而不是「公用」，或在連線診斷中點選「允許」，允許 NectarLink 透過 Windows 防火牆。
 3. 確認兩台裝置在同一子網中，並且路由器已關閉訪客 Wi-Fi 的用戶端隔離。
-4. 你也可以在開啟 USB 除錯後用 USB 傳輸線連線；NectarLink 會自動建立本機通道。</translation>
+4. 你也可以在開啟 USB 偵錯後用 USB 傳輸線連線；NectarLink 會自動建立本機通道。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="618"/>
@@ -8552,7 +8552,7 @@ Power levels on Android
 
 Android 能力等級
 - 標準模式：安裝後即可使用標準 Android 權限執行。
-- Elevated 模式（可選）：使用無線除錯（在手機應用程式中設定一次）或 root，讓手機應用程式擁有自己的視窗、鏡射時無需螢幕擷取提示，並提供更多手機控制。
+- Elevated 模式（可選）：使用無線偵錯（在手機應用程式中設定一次）或 root，讓手機應用程式擁有自己的視窗、鏡射時無需螢幕擷取提示，並提供更多手機控制。
 - Assist 模式（選用）：在你開啟後，使用 Android 無障礙服務，讓電腦的滑鼠和鍵盤可以控制手機。</translation>
     </message>
     <message>
@@ -9144,7 +9144,7 @@ What it needs
 接收手機上錄製的語音備忘，並以你選擇的音訊格式（M4A、MP3、WAV 或 FLAC）儲存到電腦。
 
 位置
-- 手機上：首頁 › 錄音。
+- 手機上：首頁 › 錄製。
 - 設定 › 檔案 › 語音錄音.
 
 需要
@@ -9386,7 +9386,7 @@ What it needs
 - Assist mode or Elevated mode lets you click, scroll, and type inside the mirrored window.</oldsource>
         <translation>NectarLink 的大多數功能在標準模式下使用一般 Android 權限即可執行。兩個可選模式可解鎖更深的系統整合：
 
-Elevated 模式（無線除錯或 root）
+Elevated 模式（無線偵錯或 root）
 - 擷取手機螢幕時無需每次顯示 Android 的鏡射確認提示。
 - 將單一手機應用程式分別顯示在獨立的桌面視窗中（虛擬螢幕）。
 - 開啟和關閉手機的 Wi-Fi 和藍牙。
@@ -9673,7 +9673,7 @@ What it needs
 
 需要
 - 標準模式會在你輕觸 Android 螢幕擷取提示中的「立即開始」後鏡射整個手機螢幕。
-- Elevated（無線除錯或 Root）會略過提示，並支援個別應用程式視窗。
+- Elevated（無線偵錯或 Root）會略過提示，並支援個別應用程式視窗。
 - 使用 Assist 或 Elevated，可以在鏡射視窗中點選、捲動和輸入。</translation>
     </message>
     <message>
@@ -10186,7 +10186,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="206"/>
         <source>LocalSend nearby</source>
-        <translation>LocalSend 附近</translation>
+        <translation>附近的 LocalSend</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="207"/>
@@ -11918,13 +11918,13 @@ What it needs
         <location filename="../qml/components/HomeLocalSendCard.qml" line="18"/>
         <location filename="../qml/pages/HomePage.qml" line="1191"/>
         <source>LocalSend nearby · %1</source>
-        <translation>LocalSend 附近 · %1</translation>
+        <translation>附近的 LocalSend · %1</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLocalSendCard.qml" line="19"/>
         <location filename="../qml/pages/HomePage.qml" line="1192"/>
         <source>LocalSend nearby</source>
-        <translation>LocalSend 附近</translation>
+        <translation>附近的 LocalSend</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLocalSendCard.qml" line="25"/>
@@ -13200,7 +13200,7 @@ What it needs
     <message>
         <location filename="../qml/components/LockChip.qml" line="58"/>
         <source>Needs Elevated: set it up in NectarLink › Settings › Power and permissions › Elevated, or connect the phone over USB with USB debugging allowed.</source>
-        <translation>需要 Elevated：請在 NectarLink › 設定 › 能力與權限 › Elevated 中設定，或用 USB 連線手機並允許 USB 除錯。</translation>
+        <translation>需要 Elevated：請在 NectarLink › 設定 › 能力與權限 › Elevated 中設定，或用 USB 連線手機並允許 USB 偵錯。</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="66"/>
@@ -13418,7 +13418,7 @@ What it needs
     <message>
         <location filename="../qml/MainWindow.qml" line="896"/>
         <source>Files, clips, links, photos, recordings and sessions</source>
-        <translation>檔案、剪貼內容、連結、照片、錄製和對話</translation>
+        <translation>檔案、剪貼內容、連結、照片、錄製和工作階段</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="909"/>
@@ -14810,7 +14810,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="837"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
-        <translation>在手機上的 NectarLink 中設定無線除錯，即可在這裡開啟其應用程式。</translation>
+        <translation>在手機上的 NectarLink 中設定無線偵錯，即可在這裡開啟其應用程式。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="838"/>
@@ -14820,7 +14820,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="840"/>
         <source>The app didn&apos;t open on the phone. Try again, or open NectarLink on the phone to check Wireless debugging.</source>
-        <translation>應用程式未在手機上開啟。請重試，或在手機上開啟 NectarLink 檢查無線除錯。</translation>
+        <translation>應用程式未在手機上開啟。請重試，或在手機上開啟 NectarLink 檢查無線偵錯。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="841"/>
@@ -14830,7 +14830,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="843"/>
         <source>The phone ignores taps from this PC. In its Developer options, turn on USB debugging (Security settings).</source>
-        <translation>手機忽略了來自這台電腦的點按。請在手機的開發者選項中開啟「USB除錯（安全設定）」。</translation>
+        <translation>手機忽略了來自這台電腦的點按。請在手機的開發人員選項中開啟「USB偵錯（安全設定）」。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="844"/>
@@ -14860,7 +14860,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="839"/>
         <source>Showing the phone&apos;s video needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
-        <translation>顯示手機的影片需要 Windows 的 Media Feature Pack。請在「設定 › 系統 › 可選功能」中新增。</translation>
+        <translation>顯示手機的影片需要 Windows 的 Media Feature Pack。請在「設定 › 系統 › 選用功能」中新增。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="849"/>
@@ -17205,7 +17205,7 @@ What it needs
         <location filename="../qml/components/PhoneFilesPane.qml" line="763"/>
         <source>Moving %n items. Open the folder they go to, then Move here.</source>
         <translation>
-            <numerusform>正在移動 %n 項。開啟目標資料夾，然後選擇「移動到這裡」。</numerusform>
+            <numerusform>正在移動 %n 項。開啟目標資料夾，然後選擇「移到這裡」。</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -17883,7 +17883,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="942"/>
         <source>In Developer options, turn on Install via USB, then try again. On Xiaomi, Redmi and POCO phones it may ask you to sign in to a Xiaomi account first.</source>
-        <translation>請在開發者選項中開啟「USB 安裝」，然後重試。小米、紅米和 POCO 手機可能需要先登入小米帳號。</translation>
+        <translation>請在開發人員選項中開啟「USB 安裝」，然後重試。小米、紅米和 POCO 手機可能需要先登入小米帳號。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="943"/>
@@ -17923,7 +17923,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="950"/>
         <source>The phone asked whether to allow it and the answer was no, or Google Play Protect stopped it. Try again and allow it on the phone. If Play Protect stops it, turn off Verify apps over USB in Developer options for the install.</source>
-        <translation>手機詢問是否允許安裝時選了「不允許」，或被 Google Play Protect 擋下。請重試並在手機上允許。如果被 Play Protect 擋下，安裝期間請在開發者選項中關閉「透過 USB 驗證應用程式」。</translation>
+        <translation>手機詢問是否允許安裝時選了「不允許」，或被 Google Play Protect 擋下。請重試並在手機上允許。如果被 Play Protect 擋下，安裝期間請在開發人員選項中關閉「透過 USB 驗證應用程式」。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="951"/>
@@ -18025,7 +18025,7 @@ What it needs
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="183"/>
         <source>Use USB debugging is off in Settings › Connection.</source>
-        <translation>設定 › 連線 中已關閉「使用 USB 除錯」。</translation>
+        <translation>設定 › 連線 中已關閉「使用 USB 偵錯」。</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="229"/>
@@ -18071,7 +18071,7 @@ What it needs
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="282"/>
         <source>Unlock %1 and tap Allow on “Allow USB debugging?”. Tick “Always allow from this computer” so it doesn&apos;t ask again.</source>
-        <translation>解鎖 %1，在「允許 USB 除錯嗎？」中點按「允許」。勾選「一律允許使用這台電腦進行除錯」，以後就不會再問。</translation>
+        <translation>解鎖 %1，在「允許 USB 偵錯嗎？」中點按「允許」。勾選「一律允許使用這台電腦進行偵錯」，以後就不會再問。</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="284"/>
@@ -18086,7 +18086,7 @@ What it needs
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="298"/>
         <source>Windows sees the phone but has no driver for its USB debugging. Install your phone maker&apos;s USB driver, then plug the phone in again.</source>
-        <translation>Windows 能看到手機，但沒有它的 USB 除錯驅動程式。請安裝手機廠商的 USB 驅動程式，然後重新連線手機。</translation>
+        <translation>Windows 能看到手機，但沒有它的 USB 偵錯驅動程式。請安裝手機廠商的 USB 驅動程式，然後重新連線手機。</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="299"/>
@@ -18096,7 +18096,7 @@ What it needs
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="307"/>
         <source>Plug the phone into this PC with a USB cable. If it&apos;s the first time, turn on USB debugging first:</source>
-        <translation>用 USB 傳輸線把手機連到這台電腦。如果是第一次，請先開啟 USB 除錯：</translation>
+        <translation>用 USB 傳輸線把手機連到這台電腦。如果是第一次，請先開啟 USB 偵錯：</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="312"/>
@@ -18106,7 +18106,7 @@ What it needs
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="313"/>
         <source>Go back to Settings, open Developer options (under System on many phones) and turn on USB debugging.</source>
-        <translation>返回設定，開啟「開發者選項」（很多手機在「系統」中），開啟「USB 除錯」。</translation>
+        <translation>返回設定，開啟「開發人員選項」（很多手機在「系統」中），開啟「USB 偵錯」。</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="314"/>
@@ -18116,7 +18116,7 @@ What it needs
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="323"/>
         <source>Still nothing? Try another USB port or cable, and check that USB debugging stayed on (some phones turn it off when unplugged).</source>
-        <translation>還是沒有？請換一個 USB 連接埠或傳輸線，並確認 USB 除錯仍然開啟（有些手機拔下後會自動關閉）。</translation>
+        <translation>還是沒有？請換一個 USB 連接埠或傳輸線，並確認 USB 偵錯仍然開啟（有些手機拔下後會自動關閉）。</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="334"/>
@@ -20979,7 +20979,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="184"/>
         <source>Silent mode needs Do Not Disturb access on %1.</source>
-        <translation>靜音模式需要 %1 上的勿擾存取權。</translation>
+        <translation>靜音模式需要 %1 上的勿擾模式存取權限。</translation>
     </message>
     <message>
         <source>Silent mode needs Do not disturb access on %1.</source>
@@ -23399,7 +23399,7 @@ What it needs
         <location filename="../qml/components/SettingsConnectionSection.qml" line="56"/>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="64"/>
         <source>Use USB debugging</source>
-        <translation>使用 USB 除錯</translation>
+        <translation>使用 USB 偵錯</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="59"/>
@@ -23628,7 +23628,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsHelpSection.qml" line="54"/>
         <source>Setup walkthrough</source>
-        <translation>設定引導</translation>
+        <translation>設定導覽</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsHelpSection.qml" line="55"/>
@@ -25609,7 +25609,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="528"/>
         <source>How big the Island is, on top of App size.</source>
-        <translation>在應用程式大小之外，再調整 Island 的大小。</translation>
+        <translation>在介面大小之外，再調整 Island 的大小。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="531"/>
@@ -25678,12 +25678,12 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="61"/>
         <source>Connect, pair, install the app and start Elevated over a USB cable. Your phone asks once to allow USB debugging. Elevated also starts without a cable over Wireless debugging on the phone.</source>
-        <translation>透過 USB 傳輸線連線、配對、安裝應用程式並啟動 Elevated。手機會詢問一次是否允許 USB 除錯。Elevated 也可以不用傳輸線，透過手機上的無線除錯啟動。</translation>
+        <translation>透過 USB 傳輸線連線、配對、安裝應用程式並啟動 Elevated。手機會詢問一次是否允許 USB 偵錯。Elevated 也可以不用傳輸線，透過手機上的無線偵錯啟動。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="62"/>
         <source>Off: NectarLink never asks a phone on a cable for USB debugging. Wi-Fi works as usual, and Elevated can still start over Wireless debugging on the phone.</source>
-        <translation>關閉後：NectarLink 不會向連線傳輸線的手機請求 USB 除錯。Wi-Fi 照常可用，Elevated 仍可透過手機上的無線除錯啟動。</translation>
+        <translation>關閉後：NectarLink 不會向連線傳輸線的手機請求 USB 偵錯。Wi-Fi 照常可用，Elevated 仍可透過手機上的無線偵錯啟動。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="85"/>
@@ -27450,6 +27450,11 @@ What it needs
         <translation type="vanished">向上輕掃任意卡片即可傳送到手機，拖出即可使用，也可將檔案拖入</translation>
     </message>
     <message>
+        <location filename="../qml/ShelfWindow.qml" line="2059"/>
+        <source>Recent</source>
+        <translation>最近</translation>
+    </message>
+    <message>
         <location filename="../qml/ShelfWindow.qml" line="2091"/>
         <source>Current clipboard</source>
         <translation>目前的剪貼簿</translation>
@@ -27963,7 +27968,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1192"/>
         <source>Session</source>
-        <translation>對話</translation>
+        <translation>工作階段</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1193"/>
@@ -28059,7 +28064,7 @@ What it needs
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="36"/>
         <source>Sessions</source>
-        <translation>對話</translation>
+        <translation>工作階段</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="41"/>

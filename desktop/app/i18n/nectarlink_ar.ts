@@ -2473,7 +2473,7 @@
     <message>
         <location filename="rust_strings.h" line="148"/>
         <source>macOS keeps NectarLink off the microphone. Turn on System Settings › Privacy &amp; Security › Microphone › NectarLink, then try again.</source>
-        <translation>يمنع macOS وصول NectarLink إلى الميكروفون. فعّل إعدادات النظام › الخصوصية والأمان › الميكروفون › NectarLink، ثم حاول مرة أخرى.</translation>
+        <translation>يمنع macOS وصول NectarLink إلى الميكروفون. فعّل إعدادات النظام › الخصوصية والأمن › الميكروفون › NectarLink، ثم حاول مرة أخرى.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="135"/>
@@ -7109,7 +7109,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="288"/>
         <source>Camera permission on the phone, and the virtual camera add-on on this PC</source>
-        <translation>إذن الكاميرا على الهاتف، و«الوظيفة الإضافية للكاميرا الافتراضية» على هذا الكمبيوتر</translation>
+        <translation>إذن الكاميرا على الهاتف، و«إضافة الكاميرا الافتراضية» على هذا الكمبيوتر</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="294"/>
@@ -7430,7 +7430,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="653"/>
         <source>Setup walkthrough</source>
-        <translation>دليل الإعداد خطوة بخطوة</translation>
+        <translation>إرشادات الإعداد</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="687"/>
@@ -7990,7 +7990,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="657"/>
         <source>Open the 7-step setup walkthrough</source>
-        <translation>افتح دليل الإعداد المكوّن من 7 خطوات</translation>
+        <translation>افتح إرشادات الإعداد المكوّنة من 7 خطوات</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="726"/>
@@ -8210,7 +8210,7 @@
 5. Choose which features to share for that phone and grant only the Android permissions you want to use.</source>
         <translation>1. ثبّت NectarLink على الكمبيوتر (Windows أو Mac أو Linux) وعلى هاتف Android (الإصدار Android 8.0 أو أحدث).
 2. وصّل الجهازين بشبكة Wi-Fi نفسها، أو وصّل هاتفك بالكمبيوتر بكابل USB.
-3. افتح خطوة الإقران في دليل الإعداد، أو انقر على + (إقران جهاز جديد) أسفل الشريط الجانبي.
+3. افتح خطوة الإقران في إرشادات الإعداد، أو انقر على + (إقران جهاز جديد) أسفل الشريط الجانبي.
 4. امسح رمز QR ضوئيًا من تطبيق NectarLink على Android، أو اختر هاتفك من قائمة الأجهزة القريبة وتأكد من تطابق الرمز المكوّن من 6 أرقام على الشاشتين.
 5. اختر الميزات التي تريد مشاركتها مع هذا الهاتف، وامنح أذونات Android التي تريد استخدامها فقط.</translation>
     </message>
@@ -8419,13 +8419,13 @@ Capability tiers on Android
         <source>If your phone and PC don&apos;t see each other:
 
 1. Open Connection Doctor from Settings › Connection or the Command Palette.
-2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.
+2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Allow in Connection Doctor to allow NectarLink through Windows Firewall.
 3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.
 4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel.</source>
         <translation>إذا لم يرَ هاتفك والكمبيوتر بعضهما:
 
 ‏1. افتح «تشخيص الاتصال» من الإعدادات › الاتصال أو من لوحة الأوامر.
-‏2. تأكد من أن ملف تعريف شبكة Wi-Fi في Windows مضبوط على «خاصة» وليس «عامة»، أو انقر على «إصلاح» في «تشخيص الاتصال» للسماح لـ NectarLink بالمرور عبر جدار حماية Windows.
+‏2. تأكد من أن ملف تعريف شبكة Wi-Fi في Windows مضبوط على «خاصة» وليس «عامة»، أو انقر على «السماح» في «تشخيص الاتصال» للسماح لـ NectarLink بالمرور عبر جدار حماية Windows.
 ‏3. تحقّق من أن الجهازين على الشبكة الفرعية نفسها، وأن عزل العملاء في شبكة Wi-Fi للضيوف متوقف على جهاز التوجيه.
 ‏4. يمكنك أيضًا الاتصال عبر كابل USB مع تشغيل تصحيح أخطاء USB؛ إذ يُعدّ NectarLink نفقًا محليًا تلقائيًا.</translation>
     </message>
@@ -8664,7 +8664,7 @@ What it needs
 سجل الحافظة والصور والملفات. في Windows، يمكنك فتح Shelf من الحافة اليسرى أو اليمنى للشاشة.
 
 أين تجدها
-- لوحة الأوامر › فتح Shelf.
+- لوحة الأوامر › افتح Shelf.
 - الإعدادات › الحافظة › Shelf.
 
 ما تحتاج إليه
@@ -9377,7 +9377,7 @@ What it needs
 
 أين تجدها
 - الصفحة الرئيسية › الكتابة على الهاتف.
-- لوحة الأوامر › الكتابة على الهاتف بلوحة مفاتيح الكمبيوتر.
+- لوحة الأوامر › الكتابة على الهاتف باستخدام لوحة مفاتيح الكمبيوتر.
 
 ما تحتاج إليه
 - وضع Assist (خدمة إمكانية الوصول) أو وضع Elevated على هاتفك.</translation>
@@ -10800,7 +10800,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomeNoPhoneCard.qml" line="61"/>
         <source>Setup walkthrough</source>
-        <translation>دليل الإعداد خطوة بخطوة</translation>
+        <translation>إرشادات الإعداد</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeNoPhoneCard.qml" line="69"/>
@@ -13669,7 +13669,7 @@ What it needs
     <message>
         <location filename="../qml/components/MediaTrayRows.qml" line="76"/>
         <source>Rest the pointer on the media icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
-        <translation>أرح المؤشر على أيقونة الوسائط لإظهار «التشغيل الآن». يحل محل تلميح الأيقونة.</translation>
+        <translation>أرح المؤشر على أيقونة الوسائط لإظهار «قيد التشغيل الآن». يحل محل تلميح الأيقونة.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaTrayRows.qml" line="80"/>
@@ -13679,7 +13679,7 @@ What it needs
     <message>
         <location filename="../qml/components/MediaTrayRows.qml" line="81"/>
         <source>Now playing</source>
-        <translation>التشغيل الآن</translation>
+        <translation>قيد التشغيل الآن</translation>
     </message>
 </context>
 <context>
@@ -16839,7 +16839,7 @@ What it needs
     <message>
         <location filename="../qml/components/PermissionsSection.qml" line="304"/>
         <source>Unlock this PC with the phone</source>
-        <translation>فتح قفل هذا الكمبيوتر بالهاتف</translation>
+        <translation>فتح قفل هذا الكمبيوتر باستخدام الهاتف</translation>
     </message>
     <message>
         <location filename="../qml/components/PermissionsSection.qml" line="270"/>
@@ -22012,7 +22012,7 @@ What it needs
         <location filename="../qml/components/SettingsCameraSection.qml" line="95"/>
         <location filename="../qml/pages/SettingsPage.qml" line="414"/>
         <source>Virtual camera add-on</source>
-        <translation>الوظيفة الإضافية للكاميرا الافتراضية</translation>
+        <translation>إضافة الكاميرا الافتراضية</translation>
     </message>
     <message>
         <source>Registered for Zoom, Teams &amp; Meet.</source>
@@ -24253,12 +24253,12 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="110"/>
         <source>Now playing layout</source>
-        <translation>تخطيط «التشغيل الآن»</translation>
+        <translation>تخطيط «قيد التشغيل الآن»</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="111"/>
         <source>Which controls Now playing opens with on Home and in the tray flyout.</source>
-        <translation>عناصر التحكم التي يُفتح بها «التشغيل الآن» في الصفحة الرئيسية وفي القائمة المنبثقة من منطقة الإعلام.</translation>
+        <translation>عناصر التحكم التي يُفتح بها «قيد التشغيل الآن» في الصفحة الرئيسية وفي القائمة المنبثقة من منطقة الإعلام.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="115"/>
@@ -24290,7 +24290,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="141"/>
         <source>Keep the open-app button in Now playing&apos;s header. Clicking the cover or title still opens the app.</source>
-        <translation>إبقاء زر فتح التطبيق في رأس «التشغيل الآن». يظل النقر على الغلاف أو العنوان يفتح التطبيق.</translation>
+        <translation>إبقاء زر فتح التطبيق في رأس «قيد التشغيل الآن». يظل النقر على الغلاف أو العنوان يفتح التطبيق.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="173"/>
@@ -24341,7 +24341,7 @@ What it needs
     <message>
         <location filename="../qml/components/ClipboardAccessCard.qml" line="37"/>
         <source>macOS doesn&apos;t let NectarLink read what you copy, so nothing is sent from this Mac. Allow it in System Settings › Privacy &amp; Security.</source>
-        <translation>لا يسمح macOS لـ NectarLink بقراءة ما تنسخه، لذا لا يُرسَل أي شيء من جهاز Mac هذا. اسمح بذلك في إعدادات النظام › الخصوصية والأمان.</translation>
+        <translation>لا يسمح macOS لـ NectarLink بقراءة ما تنسخه، لذا لا يُرسَل أي شيء من جهاز Mac هذا. اسمح بذلك في إعدادات النظام › الخصوصية والأمن.</translation>
     </message>
     <message>
         <location filename="../qml/components/ClipboardAccessCard.qml" line="42"/>
@@ -26079,7 +26079,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="44"/>
         <source>Now playing time</source>
-        <translation>وقت «التشغيل الآن»</translation>
+        <translation>وقت «قيد التشغيل الآن»</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="227"/>
@@ -26089,7 +26089,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="46"/>
         <source>What the time on the right of Now playing on Home shows. Clicking it there switches too.</source>
-        <translation>ما يعرضه الوقت على يمين «التشغيل الآن» في الصفحة الرئيسية. النقر عليه هناك يبدّله أيضًا.</translation>
+        <translation>ما يعرضه الوقت على يمين «قيد التشغيل الآن» في الصفحة الرئيسية. النقر عليه هناك يبدّله أيضًا.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="49"/>
@@ -26125,7 +26125,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="213"/>
         <source>Now playing</source>
-        <translation>التشغيل الآن</translation>
+        <translation>قيد التشغيل الآن</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="231"/>
@@ -26141,7 +26141,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="208"/>
         <source>Rest the pointer on the tray icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
-        <translation>أرح المؤشر على أيقونة منطقة الإعلام لإظهار «التشغيل الآن». يحل محل تلميح الأيقونة.</translation>
+        <translation>أرح المؤشر على أيقونة منطقة الإعلام لإظهار «قيد التشغيل الآن». يحل محل تلميح الأيقونة.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="226"/>
@@ -26311,12 +26311,12 @@ What it needs
         <location filename="../qml/components/SettingsSoundSection.qml" line="76"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="80"/>
         <source>Plain Now playing</source>
-        <translation>«التشغيل الآن» بألوان عادية</translation>
+        <translation>«قيد التشغيل الآن» بألوان عادية</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="78"/>
         <source>Now playing on Home and in the tray flyout uses the app&apos;s colors instead of the artwork&apos;s.</source>
-        <translation>يستخدم «التشغيل الآن» في الصفحة الرئيسية وفي القائمة المنبثقة من منطقة الإعلام ألوان التطبيق بدلًا من ألوان صورة الغلاف.</translation>
+        <translation>يستخدم «قيد التشغيل الآن» في الصفحة الرئيسية وفي القائمة المنبثقة من منطقة الإعلام ألوان التطبيق بدلًا من ألوان صورة الغلاف.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="92"/>
@@ -26326,7 +26326,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="94"/>
         <source>The order of this PC&apos;s player buttons in Now playing. With Custom, drag a button there to move it.</source>
-        <translation>ترتيب أزرار مشغّلات هذا الكمبيوتر في «التشغيل الآن». مع «مخصص»، اسحب زرًا هناك لنقله.</translation>
+        <translation>ترتيب أزرار مشغّلات هذا الكمبيوتر في «قيد التشغيل الآن». مع «مخصص»، اسحب زرًا هناك لنقله.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="146"/>
@@ -27304,6 +27304,11 @@ What it needs
     <message>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation type="vanished">اسحب أي بطاقة سريعًا لأعلى لإرسالها إلى الهاتف، أو اسحبها للخارج لاستخدامها، أو أفلِت الملفات هنا</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="2059"/>
+        <source>Recent</source>
+        <translation>الأخيرة</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2091"/>
@@ -28567,7 +28572,7 @@ What it needs
     <message>
         <location filename="../qml/components/TrayClickRows.qml" line="45"/>
         <source>Now playing</source>
-        <translation>التشغيل الآن</translation>
+        <translation>قيد التشغيل الآن</translation>
     </message>
     <message>
         <location filename="../qml/components/TrayClickRows.qml" line="46"/>
@@ -28686,7 +28691,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1251"/>
         <source>Windows didn&apos;t accept the password saved for it, so it was probably changed. Set it up again under Unlock this PC with the phone.</source>
-        <translation>لم يقبل Windows كلمة المرور المحفوظة له، لذا ربما تغيّرت. أعد إعدادها ضمن «إلغاء قفل هذا الكمبيوتر باستخدام الهاتف».</translation>
+        <translation>لم يقبل Windows كلمة المرور المحفوظة له، لذا ربما تغيّرت. أعد إعدادها ضمن «فتح قفل هذا الكمبيوتر باستخدام الهاتف».</translation>
     </message>
 </context>
 <context>
@@ -29013,7 +29018,7 @@ What it needs
     <message>
         <location filename="../qml/components/WalkthroughShareStep.qml" line="96"/>
         <source>Now playing</source>
-        <translation>التشغيل الآن</translation>
+        <translation>قيد التشغيل الآن</translation>
     </message>
     <message>
         <location filename="../qml/components/WalkthroughShareStep.qml" line="97"/>

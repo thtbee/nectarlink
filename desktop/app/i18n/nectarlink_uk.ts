@@ -8425,13 +8425,13 @@ Capability tiers on Android
         <source>If your phone and PC don&apos;t see each other:
 
 1. Open Connection Doctor from Settings › Connection or the Command Palette.
-2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.
+2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Allow in Connection Doctor to allow NectarLink through Windows Firewall.
 3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.
 4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel.</source>
         <translation>Якщо телефон і ПК не бачать одне одного:
 
 1. Відкрийте «Діагностику з&apos;єднання» в Налаштування › З&apos;єднання або в палітрі команд.
-2. Переконайтеся, що профіль мережі Wi-Fi у Windows: «Приватна», а не «Загальнодоступна», або натисніть «Виправити» в «Діагностиці з&apos;єднання», щоб пропустити NectarLink через брандмауер Windows.
+2. Переконайтеся, що профіль мережі Wi-Fi у Windows: «Приватна», а не «Загальнодоступна», або натисніть «Дозволити» в «Діагностиці з&apos;єднання», щоб пропустити NectarLink через брандмауер Windows.
 3. Переконайтеся, що обидва пристрої в одній підмережі, а ізоляцію клієнтів гостьової мережі Wi-Fi на роутері вимкнено.
 4. Також можна під&apos;єднатися USB-кабелем з увімкненим налагодженням через USB; NectarLink сам налаштує локальний тунель.</translation>
     </message>
@@ -9581,7 +9581,7 @@ What it needs
 
 Що потрібно
 - Дозвіл на камеру на телефоні.
-- Щоб інші застосунки її бачили: доповнення «Віртуальна камера» в Налаштування › Камера.</translation>
+- Щоб інші застосунки її бачили: «Доповнення віртуальної камери» в Налаштування › Камера.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="669"/>
@@ -11785,7 +11785,7 @@ What it needs
         <location filename="../qml/ShelfWindow.qml" line="1908"/>
         <location filename="../qml/ShelfWindow.qml" line="1957"/>
         <source>Pinned</source>
-        <translation>Закріплені</translation>
+        <translation>Закріплено</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="223"/>
@@ -24897,7 +24897,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="528"/>
         <source>How big the Island is, on top of App size.</source>
-        <translation>Розмір Island на додачу до розміру застосунку.</translation>
+        <translation>Розмір Island на додачу до розміру інтерфейсу.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="531"/>
@@ -27464,6 +27464,11 @@ What it needs
         <translation type="vanished">Змахніть картку вгору, щоб надіслати на телефон, витягніть, щоб використати, або киньте сюди файли</translation>
     </message>
     <message>
+        <location filename="../qml/ShelfWindow.qml" line="2059"/>
+        <source>Recent</source>
+        <translation>Нещодавні</translation>
+    </message>
+    <message>
         <location filename="../qml/ShelfWindow.qml" line="2091"/>
         <source>Current clipboard</source>
         <translation>Поточний буфер обміну</translation>
@@ -28727,7 +28732,7 @@ What it needs
     <message>
         <location filename="../qml/components/TrayClickRows.qml" line="43"/>
         <source>Open Apps</source>
-        <translation>Відкрити Програми</translation>
+        <translation>Відкрити Застосунки</translation>
     </message>
     <message>
         <location filename="../qml/components/TrayClickRows.qml" line="44"/>

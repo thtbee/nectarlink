@@ -8494,13 +8494,13 @@ Capability tiers on Android
         <source>If your phone and PC don&apos;t see each other:
 
 1. Open Connection Doctor from Settings › Connection or the Command Palette.
-2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.
+2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Allow in Connection Doctor to allow NectarLink through Windows Firewall.
 3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.
 4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel.</source>
         <translation>Если телефон и ПК не видят друг друга:
 
 1. Откройте «Диагностику подключения» в Настройки › Подключение или в палитре команд.
-2. Убедитесь, что профиль сети Wi-Fi в Windows: «Частная», а не «Общедоступная», или нажмите «Исправить» в диагностике, чтобы пропустить NectarLink через брандмауэр Windows.
+2. Убедитесь, что профиль сети Wi-Fi в Windows: «Частная», а не «Общедоступная», или нажмите «Разрешить» в диагностике, чтобы пропустить NectarLink через брандмауэр Windows.
 3. Проверьте, что оба устройства в одной подсети и что изоляция клиентов гостевого Wi-Fi на роутере выключена.
 4. Можно также подключиться по USB-кабелю с включённой отладкой по USB; NectarLink сам настроит локальный туннель.</translation>
     </message>
@@ -17962,7 +17962,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="942"/>
         <source>In Developer options, turn on Install via USB, then try again. On Xiaomi, Redmi and POCO phones it may ask you to sign in to a Xiaomi account first.</source>
-        <translation>В параметрах разработчика включите «Установка через USB» и попробуйте снова. На телефонах Xiaomi, Redmi и POCO для этого может понадобиться войти в аккаунт Xiaomi.</translation>
+        <translation>В параметрах для разработчиков включите «Установка через USB» и попробуйте снова. На телефонах Xiaomi, Redmi и POCO для этого может понадобиться войти в аккаунт Xiaomi.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="943"/>
@@ -18002,7 +18002,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="950"/>
         <source>The phone asked whether to allow it and the answer was no, or Google Play Protect stopped it. Try again and allow it on the phone. If Play Protect stops it, turn off Verify apps over USB in Developer options for the install.</source>
-        <translation>Телефон спросил, разрешить ли установку, и ответ был «нет», или её остановил Google Play Protect. Попробуйте снова и разрешите на телефоне. Если её останавливает Play Protect, отключите «Проверять приложения при установке через USB» в параметрах разработчика на время установки.</translation>
+        <translation>Телефон спросил, разрешить ли установку, и ответ был «нет», или её остановил Google Play Protect. Попробуйте снова и разрешите на телефоне. Если её останавливает Play Protect, отключите «Проверять приложения при установке через USB» в параметрах для разработчиков на время установки.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="951"/>
@@ -18187,7 +18187,7 @@ What it needs
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="313"/>
         <source>Go back to Settings, open Developer options (under System on many phones) and turn on USB debugging.</source>
-        <translation>Вернитесь в настройки, откройте «Параметры разработчика» (на многих телефонах в разделе «Система») и включите отладку по USB.</translation>
+        <translation>Вернитесь в настройки, откройте «Параметры для разработчиков» (на многих телефонах в разделе «Система») и включите отладку по USB.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="314"/>
@@ -27569,6 +27569,11 @@ What it needs
         <translation type="vanished">Смахните карточку вверх, чтобы отправить на телефон, вытащите, чтобы использовать, или бросьте сюда файлы</translation>
     </message>
     <message>
+        <location filename="../qml/ShelfWindow.qml" line="2059"/>
+        <source>Recent</source>
+        <translation>Недавние</translation>
+    </message>
+    <message>
         <location filename="../qml/ShelfWindow.qml" line="2091"/>
         <source>Current clipboard</source>
         <translation>Текущий буфер обмена</translation>
@@ -28817,7 +28822,7 @@ What it needs
     <message>
         <location filename="../qml/components/TrayClickRows.qml" line="40"/>
         <source>Open Calls</source>
-        <translation>Открыть Звонки</translation>
+        <translation>Открыть Вызовы</translation>
     </message>
     <message>
         <location filename="../qml/components/TrayClickRows.qml" line="41"/>

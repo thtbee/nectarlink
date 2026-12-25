@@ -8477,13 +8477,13 @@ Androidでの機能ティア
         <source>If your phone and PC don&apos;t see each other:
 
 1. Open Connection Doctor from Settings › Connection or the Command Palette.
-2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.
+2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Allow in Connection Doctor to allow NectarLink through Windows Firewall.
 3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.
 4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel.</source>
         <translation>スマートフォンとPCが相互に認識されない場合は：
 
 1. 「設定」 › 「接続」またはコマンドパレットから「接続診断」を開きます。
-2. WindowsのWi-Fiネットワーク プロファイルが「パブリック」ではなく「プライベート」に設定されているか確認するか、接続診断で「修正」をクリックして、Windows ファイアウォールでNectarLinkを許可します。
+2. WindowsのWi-Fiネットワーク プロファイルが「パブリック」ではなく「プライベート」に設定されているか確認するか、接続診断で「許可」をクリックして、Windows ファイアウォールでNectarLinkを許可します。
 3. 両方のデバイスが同じサブネットに接続されており、ルーターのゲストWi-Fiクライアント分離機能がオフになっていることを確認してください。
 4. USB デバッグを有効にした状態でUSBケーブル経由で接続することも可能です。この場合、NectarLinkが自動的にローカルトンネルを構築します。</translation>
     </message>
@@ -8502,7 +8502,7 @@ Every connection uses QUIC with TLS 1.3 and Ed25519 device certificates verified
 Per-device sharing controls
 Sensitive capabilities such as Share PC folders, Remote input, and Reverse PC screen mirroring are turned off by default for each paired device until you turn them on.</source>
         <translation>デフォルトではローカル接続
-スマートフォンとPCは、ローカルネットワークまたはUSBケーブル経由で直接通信します。「モバイルデータ通信で接続」がオンの場合、外出先では暗号化されたトラフィックにリレーを利用できます。自動アップデート確認はGitHub Releasesに接続しますが、「設定」 › 「アップデート」 › 「アップデートの確認」でオフにできます。
+スマートフォンとPCは、ローカルネットワークまたはUSBケーブル経由で直接通信します。「モバイルデータ通信で接続」がオンの場合、外出先では暗号化されたトラフィックにリレーを利用できます。自動アップデート確認はGitHub Releasesに接続しますが、「設定」 › 「アップデート」 › 「アップデートを確認」でオフにできます。
 
 NectarLink が送信するもの
 - 1日1回のカウント：アプリのバージョン、システム、各機能が動作した回数、およびインストール数を数えるためだけに作られた乱数です。スマートフォンのアプリは、機種名を付けて別に送信します。名前、メッセージ、ファイル、アドレスは含まれません。設定 › ストレージとプライバシー の「1日1回のカウントを送信」でオフにできます。
@@ -8782,7 +8782,7 @@ What it needs
 ローカルネットワーク上でLocalSend v2が動作している近くのデバイスを検出し、ペアリング不要でファイルをやり取りします。
 
 場所
-- ホーム › LocalSend（LocalSendがオンの場合）。
+- ホーム › 近くのLocalSend（LocalSendがオンの場合）。
 - 設定 › ファイル › ローカルネットワーク上のLocalSend.
 
 必要条件
@@ -8802,10 +8802,10 @@ What it needs
 メインモニターの上部中央にコンパクトなピル型アイコンを表示し、着信、ファイル転送の進捗状況、メディア再生、およびオプションで通知プレビューを確認できます。
 
 場所
-- 設定 › 一般 › Nectar Island。
+- 設定 › 全般 › Nectar Island。
 
 必要条件
-- 「設定」›「一般」でNectar Islandをオンにし、表示するイベントを選択してください。</translation>
+- 「設定」›「全般」でNectar Islandをオンにし、表示するイベントを選択してください。</translation>
     </message>
     <message>
         <source>What it does
@@ -9435,7 +9435,7 @@ What it needs
 
 場所
 - ホーム › スマートフォンで入力。
-- コマンドパレット › PC用キーボードでスマートフォンに入力。
+- コマンドパレット › PC用キーボードでスマートフォンに入力する。
 
 要件
 - スマートフォンの Assist モード（ユーザー補助サービス）または Elevated モード。</translation>
@@ -27368,6 +27368,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation type="vanished">カードを上にフリックしてスマートフォンに送信、外側にドラッグして使用、またはファイルをドロップしてください。</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="2059"/>
+        <source>Recent</source>
+        <translation>最近</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2091"/>

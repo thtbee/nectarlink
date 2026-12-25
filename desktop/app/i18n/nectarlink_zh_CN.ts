@@ -7592,7 +7592,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="155"/>
         <source>Left rail › Messages</source>
-        <translation>左侧栏 › 信息</translation>
+        <translation>左侧栏 › 消息</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="156"/>
@@ -7949,7 +7949,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="422"/>
         <source>Settings › General › Nectar Island</source>
-        <translation>设置 › 常规 › Nectar Island</translation>
+        <translation>设置 › 通用 › Nectar Island</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="423"/>
@@ -8493,13 +8493,13 @@ Android 上的功能层级
         <source>If your phone and PC don&apos;t see each other:
 
 1. Open Connection Doctor from Settings › Connection or the Command Palette.
-2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.
+2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Allow in Connection Doctor to allow NectarLink through Windows Firewall.
 3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.
 4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel.</source>
         <translation>如果手机和电脑找不到彼此：
 
 1. 从 设置 › 连接 或命令面板打开连接诊断。
-2. 检查 Windows 中 Wi‑Fi 网络的配置文件是否设为“专用”而不是“公用”，或在连接诊断中点击“修复”，允许 NectarLink 通过 Windows 防火墙。
+2. 检查 Windows 中 Wi‑Fi 网络的配置文件是否设为“专用”而不是“公用”，或在连接诊断中点击“允许”，允许 NectarLink 通过 Windows 防火墙。
 3. 确认两台设备在同一子网中，并且路由器已关闭访客 Wi‑Fi 的客户端隔离。
 4. 你也可以在开启 USB 调试后用 USB 数据线连接；NectarLink 会自动建立本地隧道。</translation>
     </message>
@@ -9144,7 +9144,7 @@ What it needs
 接收手机上录制的语音备忘，并以你选择的音频格式（M4A、MP3、WAV 或 FLAC）保存到电脑。
 
 位置
-- 手机上：首页 › 录音。
+- 手机上：首页 › 录制。
 - 设置 › 文件 › 语音录音.
 
 需要
@@ -9649,7 +9649,7 @@ What it needs
 
 需要
 - 手机上的相机权限。
-- 让其他应用看到它：设置 › 摄像头 中的虚拟摄像头附加组件。</translation>
+- 让其他应用看到它：设置 › 摄像头 中的虚拟摄像头插件。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="669"/>
@@ -10186,7 +10186,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="206"/>
         <source>LocalSend nearby</source>
-        <translation>LocalSend 附近</translation>
+        <translation>附近的 LocalSend</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="207"/>
@@ -11918,13 +11918,13 @@ What it needs
         <location filename="../qml/components/HomeLocalSendCard.qml" line="18"/>
         <location filename="../qml/pages/HomePage.qml" line="1191"/>
         <source>LocalSend nearby · %1</source>
-        <translation>LocalSend 附近 · %1</translation>
+        <translation>附近的 LocalSend · %1</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLocalSendCard.qml" line="19"/>
         <location filename="../qml/pages/HomePage.qml" line="1192"/>
         <source>LocalSend nearby</source>
-        <translation>LocalSend 附近</translation>
+        <translation>附近的 LocalSend</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLocalSendCard.qml" line="25"/>
@@ -17205,7 +17205,7 @@ What it needs
         <location filename="../qml/components/PhoneFilesPane.qml" line="763"/>
         <source>Moving %n items. Open the folder they go to, then Move here.</source>
         <translation>
-            <numerusform>正在移动 %n 项。打开目标文件夹，然后选择“移动到此处”。</numerusform>
+            <numerusform>正在移动 %n 项。打开目标文件夹，然后选择“移到此处”。</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -20979,7 +20979,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="184"/>
         <source>Silent mode needs Do Not Disturb access on %1.</source>
-        <translation>静音模式需要 %1 上的勿扰使用权。</translation>
+        <translation>静音模式需要 %1 上的勿扰模式访问权限。</translation>
     </message>
     <message>
         <source>Silent mode needs Do not disturb access on %1.</source>
@@ -23628,7 +23628,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsHelpSection.qml" line="54"/>
         <source>Setup walkthrough</source>
-        <translation>设置引导</translation>
+        <translation>设置向导</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsHelpSection.qml" line="55"/>
@@ -25609,7 +25609,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="528"/>
         <source>How big the Island is, on top of App size.</source>
-        <translation>在应用大小之外，再调整 Island 的大小。</translation>
+        <translation>在界面大小之外，再调整 Island 的大小。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="531"/>
@@ -27448,6 +27448,11 @@ What it needs
     <message>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation type="vanished">向上轻扫任意卡片即可发送到手机，拖出即可使用，也可将文件拖入</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="2059"/>
+        <source>Recent</source>
+        <translation>最近</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2091"/>
