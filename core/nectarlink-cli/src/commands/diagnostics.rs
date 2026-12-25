@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Link tests and what a device offers.
 
 use crate::*;

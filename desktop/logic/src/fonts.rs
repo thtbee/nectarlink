@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The font picker's families (#733): one entry for each family.
 //!
 //! Windows names a family's faces past Regular, Italic, Bold and Bold Italic

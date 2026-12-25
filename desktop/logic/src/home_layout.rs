@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Home you can arrange (#476): which cards a device's Home shows, in what
 //! order, column and size, and the rules that change them.
 //!

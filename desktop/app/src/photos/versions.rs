@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Which version of a photo a cached file shows. A photo that's edited or
 //! cropped on the phone keeps its ID, and a phone can give an old ID to another
 //! photo, so cached files are named after the ID with the size and date it was

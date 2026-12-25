@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `nectarlink_credprov`: unlock a locked Windows session with the phone
 //! (docs/adr/0009-unlock-with-phone.md). A credential provider DLL that LogonUI
 //! loads once the user turns the feature on, plus [`wire`], the unlock pipe's

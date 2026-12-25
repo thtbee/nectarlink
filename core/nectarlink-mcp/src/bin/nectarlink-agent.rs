@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `nectarlink-agent`: what AI agents run to use NectarLink, shipped with the
 //! app. `mcp` serves MCP over stdio, `do` runs one action, `actions` lists
 //! them, `events` follows what happens. Everything goes through the running app (Settings > AI agents).

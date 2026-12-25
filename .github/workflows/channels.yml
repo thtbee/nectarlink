@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # A release published (by a maintainer, from the release workflow's draft):
 # the stable channel's feed points at it, where installs on Stable find it
 # (write-feed.py, publish-feed.sh). Run by hand to point it at a given

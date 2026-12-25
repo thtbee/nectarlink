@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What each command does once `run()` dispatches it, pinned before `run()`
 //! is split into one handler per command. `cli_contract.rs` pins the
 //! arguments; this pins the results: what each command prints, and its exit

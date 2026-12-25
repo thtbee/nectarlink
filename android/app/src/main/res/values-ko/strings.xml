@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <resources>
     <string name="app_quit">NectarLink 종료</string>
     <string name="app_quit_confirm_title">NectarLink를 종료할까요?</string>

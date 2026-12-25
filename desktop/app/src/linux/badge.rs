@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The count of what's waiting (`app_badge`) on Linux: the number on the
 //! launcher entry, which docks and task managers that speak the Unity launcher
 //! API show (GNOME's Dash to Dock, KDE Plasma, Unity), and a dot on the tray

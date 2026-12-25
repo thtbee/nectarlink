@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Logs go to `<data>\logs\nectarlink.log` and `nectarlink.1.log`, at most
 //! [`SEGMENT_BYTES`] each, so a bug report can include them. The log keeps
 //! names, messages, files, folders and addresses out by construction

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Starting NectarLink when the user signs in, so phones can reach this PC
 //! without opening it first: a value under the user's `Run` key that starts
 //! it in the tray.

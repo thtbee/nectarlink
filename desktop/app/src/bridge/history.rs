@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `NotificationHistory`: notifications that went away in the last day,
 //! newest first, as a Qt list model (apps the user hid are left out).
 

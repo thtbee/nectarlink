@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Picking a file from the phone for the Messages composer
 //! (`docs/protocol/photos.md`, `docs/protocol/storage.md`).
 //!

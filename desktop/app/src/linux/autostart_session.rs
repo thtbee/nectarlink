@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! How to start NectarLink at login in the session the user is in.
 //!
 //! An XDG autostart entry is only run by a full desktop environment, or by a

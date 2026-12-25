@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! A phone call's sound on this PC (docs/protocol/calls.md §2.6): the other
 //! party plays from the speakers and the PC's microphone goes into the call,
 //! while the phone shows that its call sounds here. Windows and macOS;

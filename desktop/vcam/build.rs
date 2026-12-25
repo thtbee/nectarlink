@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Gives the DLL its version information (what Explorer shows, and what code
 //! signing checks: the product name and version must match the app's).
 

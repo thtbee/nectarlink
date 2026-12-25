@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The PC's screens, for a phone viewing it to pick one (#442): their places
 //! on the desktop, the main one first, then left to right and top to bottom.
 //! A screen's opaque ID stays with the Windows monitor while it is connected.

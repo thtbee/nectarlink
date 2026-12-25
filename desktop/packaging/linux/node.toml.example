@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Settings for `nectarlink daemon` (docs/guide/headless.md). Every key is
 # optional; a key the daemon doesn't know stops it with the key's name.
 # Check a file with: nectarlink daemon --check

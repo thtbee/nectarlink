@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Playing a mirrored phone's sound on the PC's speakers: 16-bit PCM from
 //! the phone goes through a small jitter buffer to the default output
 //! device (WASAPI, shared mode), on a thread of its own.

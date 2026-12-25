@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Records the Mac's microphone as 16-bit signed little-endian PCM through
 //! `AudioToolbox`'s `AudioQueue` API, for a phone call's sound
 //! (`call_audio.rs`). The mirror of [`super::audio_out`].

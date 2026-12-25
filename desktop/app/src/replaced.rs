@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! A phone whose app was reinstalled is a new device to this PC once it's
 //! paired again. The core recognises it and moves its switches and Timeline.
 //! What this app keeps by device ID moves here: synced folders, the photo

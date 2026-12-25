@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! One background thread for the slow part of flipping a switch: a device's
 //! toggle written to the database and what follows it, or a setting written
 //! to the system (starting at sign-in, the update task's choice). The switch

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Who is signed in to the session LogonUI is showing. Since Windows 10 the
 //! lock screen usually asks providers for `CPUS_LOGON` (sign-in and unlock were
 //! merged), so this is how the provider keeps to unlocking: it offers a tile

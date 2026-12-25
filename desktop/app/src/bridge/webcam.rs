@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `Webcam`: QML singleton exposing the virtual camera add-on status,
 //! webcam source & preferences (camera, phone screen, video file, PC window;
 //! phone, 720p/1080p/4K, mirror, torch), live stream state, and the camera

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Lossless JPEG EXIF orientation rotation for saving or copying photos rotated
 //! in the PC viewer, plus BGRA pixel orientation transforms for clipboard bitmaps.
 //!

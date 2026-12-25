@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `TextsBackup`: QML singleton for Settings › Messages › Texts and calls
 //! backup (crate::texts_backup): each paired phone's backup, and each backup
 //! of a phone no longer paired, what it holds, and what it's doing.

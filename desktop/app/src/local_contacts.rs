@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The Mac's own contacts (Contacts.app), to use next to the phone's. The phone's contacts
 //! are not copied here: they're asked of the phone when needed, and it resolves the name and
 //! picture of each caller and conversation itself, so a contact added on the phone is there at

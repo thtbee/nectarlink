@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The AppImage this program runs from, if it does.
 
 use std::path::{Path, PathBuf};

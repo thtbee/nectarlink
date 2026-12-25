@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! macOS notifications through `UNUserNotificationCenter` (`mac_notify.mm`):
 //! buttons (Answer and Decline on a call), a reply field, progress updated in
 //! place, removal when the phone clears one, and Focus applied by macOS.

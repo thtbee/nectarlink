@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What NectarLink does to this PC's speakers for a while, and putting them
 //! back: muted while a phone plays this PC's sound (`pc_mute`), lowered
 //! during a call (`call_volume`), and turned up while a phone looks for this

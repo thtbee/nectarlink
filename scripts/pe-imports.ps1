@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 <#
 .SYNOPSIS
   Reads the DLLs Windows programs and libraries import, and checks a staged

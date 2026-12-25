@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Placing Nectar Island on Hyprland when layer-shell isn't there.
 //!
 //! Without layer-shell a Wayland client can't say where its window goes, and

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Screen mirroring, remote input, the microphone, the webcam and media players.
 
 use std::path::Path;

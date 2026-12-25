@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Media between this PC and paired phones (docs/protocol/media.md): what
 //! plays on a phone shows in the app and in Windows' media flyout, where
 //! it can be controlled; what plays on this PC goes to the phones (see

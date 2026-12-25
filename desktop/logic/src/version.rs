@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Versions and the release channels they belong to.
 //!
 //! A stable release is `1.2.3`; a nightly is `1.2.3-nightly.N`, a build on

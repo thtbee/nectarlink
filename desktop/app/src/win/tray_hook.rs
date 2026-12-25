@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The tray icon's low-level mouse hook, on a thread of its own.
 //!
 //! Windows doesn't send wheel events to tray icons, and a flyout or Shelf

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // The DirectShow graph and allocator run in the camera client's process.
 // Timing uses Win32 rather than std::thread or std::chrono, so the filter
 // doesn't pull msvcp140.dll into an app that may ship its own copy.

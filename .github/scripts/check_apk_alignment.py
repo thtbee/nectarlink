@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Check a GitHub APK's libraries and ELF alignment without applying store policies.
 
     check_apk_alignment.py <app.apk> <llvm-readelf> [<abi>...]

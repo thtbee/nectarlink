@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Hardware video encoding through the optional FFmpeg runtime libraries.
 
 #![allow(unsafe_code)]

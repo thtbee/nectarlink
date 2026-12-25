@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // The system's own animation as a window opens and closes, off while
 // NectarLink reduces its motion (#1694). Windows and macOS animate every
 // window themselves and only know their own setting, so with Reduce motion on

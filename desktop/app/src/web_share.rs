@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Share by QR code (#1229): this PC's side of
 //! [`nectarlink_core::web_share`]. A phone or computer on the same network,
 //! with no NectarLink on it, scans the code and takes the files picked here

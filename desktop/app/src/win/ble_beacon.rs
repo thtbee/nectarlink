@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The PC's Bluetooth beacon (`nectarlink_core::beacon`): a manufacturer-data
 //! frame (`COMPANY_ID = 0xFFFF`) that a paired phone set to "Wake when PC is
 //! nearby", or judging whether it's near (#862), recognises. It's broadcast

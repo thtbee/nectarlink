@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Checks every program and library a Linux package ships finds the libraries
 # it links: the app, the agent, and each bundled Qt library, plugin and QML
 # plugin, against the package's own lib folder and the system. Run in a clean

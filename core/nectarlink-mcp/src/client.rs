@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Talks to the running app's agent gateway on `127.0.0.1`. Finds the port in
 //! `<app data>/agents/server.json` and the agent's token in
 //! `<app data>/agents/<agent>.token`, or `NECTARLINK_AGENT_TOKEN`.

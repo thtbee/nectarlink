@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Builds a macOS .app bundle and compressed .dmg installer for NectarLink Desktop:
 #   dist/Nectarlink-<version>-macos-<arch>.dmg
 #

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Builds a Fedora/openSUSE .rpm package for NectarLink Desktop from the .deb
 # that build-deb.sh made, so both install exactly the same files:
 #   dist/nectarlink-<version>-1.<arch>.rpm

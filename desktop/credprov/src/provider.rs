@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The credential provider LogonUI loads (ADR 0009): a tile, "Unlock with
 //! phone", for the account signed in to the locked session, and only while its
 //! NectarLink is running (so never at the first sign-in after a restart). Its

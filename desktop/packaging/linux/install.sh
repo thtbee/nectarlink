@@ -1,5 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 #
 # Installs NectarLink on Linux, with everything it needs, and shows each step
 # as it goes:

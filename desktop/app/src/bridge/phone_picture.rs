@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `PhonePicture`: what Home draws on a phone's screen (Settings ›
 //! Appearance › Phone picture), why a phone's wallpaper isn't there, and
 //! picking the custom picture. The choice itself is `Preferences.phonePicture`.

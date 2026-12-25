@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! macOS speaker volume, mute, and state via CoreAudio (`AudioToolbox`
 //! virtual main volume for sub-millisecond updates, with `osascript` fallback).
 

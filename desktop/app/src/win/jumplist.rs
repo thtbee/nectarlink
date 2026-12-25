@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Windows Taskbar Jump List: quick user tasks when right-clicking the
 //! NectarLink icon on the taskbar or Start menu (`ICustomDestinationList`).
 

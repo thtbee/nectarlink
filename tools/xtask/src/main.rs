@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Repository automation. Run as `cargo xtask <task>`.
 //!
 //! - `tokens`: generates the desktop and Android themes

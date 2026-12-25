@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Optional cross-process NV12 transport. Its separate versioned control mapping
 //! leaves the existing RGB transport usable by older app/DLL combinations.
 //! Each reader owns a stable GPU snapshot. Keyed mutexes protect shared slots;

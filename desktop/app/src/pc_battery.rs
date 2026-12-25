@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! This PC's own battery, for phones: a laptop's level and whether it
 //! charges show on the PC's card, in the PC widget and on the Desk clock.
 //! Read once a minute while a device is online; the core passes it on only

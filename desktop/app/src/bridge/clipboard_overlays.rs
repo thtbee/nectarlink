@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `ClipboardOverlays`: the clipboard and the small windows over other apps:
 //! clipboard history's limits and calls, the Home timeline preview, the
 //! slide-out Shelf, the Now playing flyout beside the tray icon, the

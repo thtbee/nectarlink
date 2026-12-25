@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! NV12 scaling on the video processor, with a CPU fallback in the caller.
 
 use windows::{

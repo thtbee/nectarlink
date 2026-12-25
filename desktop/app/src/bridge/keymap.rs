@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `Keymap`: key mapping for touch games in the mirror windows (#739,
 //! crate::keymap). Each window asks for its own state by its key; anything
 //! that changes a window's state bumps `revision`, which QML reads with it.

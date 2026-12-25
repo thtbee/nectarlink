@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Hears from Windows that the session ends (shutdown, restart, signing out).
 //!
 //! Windows tells every top-level window, one after the other, and ends the

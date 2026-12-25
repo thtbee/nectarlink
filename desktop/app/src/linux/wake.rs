@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Lets a thread sleep until something happens instead of looking every so
 //! often (an eventfd, which `poll` can wait for beside other descriptors).
 

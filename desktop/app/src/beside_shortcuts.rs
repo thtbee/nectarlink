@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The global shortcuts for a phone beside the PC (#1411, #1633): the mouse to
 //! it and back, Beside this PC on or off on each side, and locking the
 //! phone. None has keys until the user sets them in Settings › Shortcuts and

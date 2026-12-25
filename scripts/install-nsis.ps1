@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 <#
 .SYNOPSIS
   Makes sure NSIS is installed, for building the Windows installer.

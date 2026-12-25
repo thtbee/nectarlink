@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The credential LogonUI hands to Windows to unlock a session: a
 //! `KERB_INTERACTIVE_UNLOCK_LOGON` packed into one buffer, its strings right after
 //! the struct and its string pointers turned into offsets from the start, as

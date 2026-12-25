@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 #include <cassert>
 #include "../cpp/mac_audio_loopback.mm"
 

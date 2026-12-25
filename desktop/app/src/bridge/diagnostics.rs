@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `Diagnostics`: what Settings and the Connection Doctor show about how this
 //! PC connects and what it keeps: the Doctor's checks and link test, the
 //! relays, this PC's Bluetooth beacon and link, Wake-on-LAN, the logs, and

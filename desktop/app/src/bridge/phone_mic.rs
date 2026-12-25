@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `PhoneMic`: QML singleton for Phone as microphone (crate::phone_mic):
 //! whether a phone's microphone is off, asked for or live, and which output
 //! it plays into.

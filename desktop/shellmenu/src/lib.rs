@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `nectarlink_shellmenu`: "Send with NectarLink" in the first level of File
 //! Explorer's right-click menu (#451). Windows 11 only shows apps there through
 //! an `IExplorerCommand` in a package, so this DLL is declared in the app's

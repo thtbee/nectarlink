@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The `nectarlink` command line as people and scripts see it, pinned before
 //! the CLI is split up and its `run()` is reworked.
 //!

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Linux system tray, global hotkeys, active external window tracking/focus
 //! for Continuity Camera & File Shelf, and D-Bus sleep/resume + XDG Desktop
 //! Portal appearance change listeners.

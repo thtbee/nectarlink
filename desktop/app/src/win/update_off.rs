@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Each account's "off" for updates that install by themselves.
 //!
 //! The update task installs for every account on the PC, so one account

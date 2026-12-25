@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Links and power between this PC and paired devices
 //! (docs/protocol/actions.md): links a phone or another PC shares (web URLs,
 //! YouTube/video links with playback timestamps, and `geo:` / map locations)

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
 use super::*;
 use crate::commands::{comms, devices, diagnostics, files, mirror_media, phone, storage};

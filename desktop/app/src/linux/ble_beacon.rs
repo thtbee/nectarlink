@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Bluetooth through BlueZ over D-Bus. Broadcasts the PC's beacon
 //! (`nectarlink_core::beacon`, company `0xFFFF`, as on Windows) while a paired
 //! phone needs it, for "Wake when PC is nearby" or to tell whether it's near

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <!-- The Google Play build: what Play's policies don't allow comes out of the
      merged manifest here, and the code checks BuildConfig.PLAY. CI checks the
      merged manifest and the code (android/scripts/check-store-build.py).

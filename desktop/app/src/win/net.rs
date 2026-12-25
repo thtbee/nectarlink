@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Network change notifications (Wi-Fi switched, cable plugged, VPN up), so
 //! paired devices reconnect right away instead of after their backoff.
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Builds LayerShellQt (KDE), which docks the Island, the Shelf and the laser
 # dot on Wayland desktops with layer-shell, against the Qt the packages bundle,
 # and puts it in that Qt's lib and plugins folders. qt-bundle.sh then copies

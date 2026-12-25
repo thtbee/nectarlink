@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
 /// The control state of a phone that announces `caps`, as this PC works it out.
 fn control_state(caps: &[&str], power: nectarlink_core::PowerLevel) -> Option<nectarlink_core::FeatureState> {

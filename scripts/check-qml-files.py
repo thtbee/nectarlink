@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Checks that desktop/app/build.rs lists every .qml file under desktop/app/qml,
 each once, and nothing else. Also that the QML tests give every
 waitForRendering() a limit.

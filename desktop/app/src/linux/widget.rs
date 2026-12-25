@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! No desktop on Linux has a place for the Windows widget (`win/widget.rs`).
 
 use std::{path::Path, process::ExitCode};

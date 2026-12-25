@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! macOS wallpaper color accent seed and artwork palette extraction.
 
 use material_colors::color::Rgb;

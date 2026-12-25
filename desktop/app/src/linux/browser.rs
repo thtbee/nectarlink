@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Find the window that owns a media session on Linux, and read the page
 //! address and the `<video>` rectangle out of a browser when available.
 //!

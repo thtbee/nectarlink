@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Where setup installs the app (#102): Program Files by default, or a
 //! folder the user picks.
 //!

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <!-- USB only tile, option c: the USB trident, drawn light, standing on the NectarLink mark. Drawn from the Waggle Dance mark, 1.8-2dp strokes to match Material Symbols Rounded (wght 400). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"

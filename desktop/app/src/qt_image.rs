@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Pictures through Qt's own readers and writers, for Linux and the Mac
 //! (Windows has WIC).
 

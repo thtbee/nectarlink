@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Another PC's mouse over all of this PC's screens (#1450): where it comes
 //! in, how it moves from one screen to the next, and what the other PC is told.
 //!

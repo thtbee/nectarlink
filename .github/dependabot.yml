@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # New versions wait a week before they're offered: most bad ones are found and
 # pulled within days. Security updates don't wait.
 version: 2

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `cargo xtask notices [--cli] <out> [--target <triple>]... [--qt <dir> --shipped <dir>]`:
 //! the third-party notices shipped with the desktop app (or, with `--cli`, the
 //! command-line program alone), for the OS the target triple names (Windows by

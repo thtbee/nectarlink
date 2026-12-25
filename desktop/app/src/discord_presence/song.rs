@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Telling whether a catalogue's song is the one that plays. A wrong cover is
 //! worse than none, so the title and the artist must both be the same once
 //! what players add to them is gone: "DECO*27 - モニタリング feat. 初音ミク" by

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """The size of each binary in the latest release and the latest Nightly,
 next to the one before it, for the weekly workflow.
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 Texture2D<float4> frame : register(t0);
 cbuffer Display : register(b0) { float whiteScale; };
 

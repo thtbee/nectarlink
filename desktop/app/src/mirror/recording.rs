@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! One recording of a mirror window: a thread of its own writes the packets,
 //! so a slow disk holds up neither the stream nor the window.
 //!

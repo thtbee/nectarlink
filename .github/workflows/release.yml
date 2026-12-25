@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # A tag like v0.1.0 builds the Windows installers, the Linux packages, the
 # universal macOS DMG (signed and notarized once the Apple secrets are set)
 # and the signed Android app (build.yml), and puts them on a draft GitHub release

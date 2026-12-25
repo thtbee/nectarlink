@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `Updater`: this copy's updates for QML (whether it updates itself, the
 //! version on offer, checking and installing) and What's new (#461).
 //!

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Deck tile pictures on this PC (#490): a picture the user chose, cut to a
 //! square, made small and kept as `deck-images/<id>.png` next to deck.json.
 //! The ID is [`image_id`] of the PNG, so the same picture is one file.

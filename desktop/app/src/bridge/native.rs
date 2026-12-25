@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Qt calls that cxx-qt-lib doesn't wrap (see `cpp/app_helpers.cpp`).
 
 #[cxx::bridge]

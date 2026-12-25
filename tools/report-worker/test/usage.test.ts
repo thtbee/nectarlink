@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 

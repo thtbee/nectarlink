@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Another PC's screen in a window here (docs/protocol/mirror.md §9). The
 //! picture comes, decodes and shows as a phone's does; what differs is here:
 //! the other PC's user may take a while to answer, which of its screens is

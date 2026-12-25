@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! HTTPS GET with Windows' own HTTP stack (WinHTTP): the system's TLS,
 //! proxy settings and certificates, and no extra dependencies. Used to
 //! check for updates and download them.

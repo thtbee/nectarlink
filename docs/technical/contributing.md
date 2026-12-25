@@ -19,11 +19,14 @@ Every Rust (`.rs`), Kotlin (`.kt`), C++ (`.cpp`, `.h`), and QML (`.qml`) source 
 // SPDX-License-Identifier: MPL-2.0
 ```
 
-or for application and CLI files:
+or for application, CLI and MCP server files:
 
 ```rust
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 ```
+
+The second line goes in every GPL file, right under the first, except generated ones.
 
 - Verified automatically by [`scripts/check-headers.ps1`](../../scripts/check-headers.ps1) and [`scripts/check.ps1`](../../scripts/check.ps1).
 - Never log message text, phone numbers, contact names, file paths, or clipboard contents (see [`docs/protocol/v0.md`](../protocol/v0.md) section 11).

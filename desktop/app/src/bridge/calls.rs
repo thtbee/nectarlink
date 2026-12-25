@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `PhoneCall`: the call in progress on the phone Home and Calls show, the
 //! controls QML sends to it, the phone's call log and contacts, and dialing
 //! a number from the PC.

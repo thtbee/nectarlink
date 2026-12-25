@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Finding and ordering names typed in Chinese (#857).
 //!
 //! Search boxes compare a folded query (lowercase, full-width letters made

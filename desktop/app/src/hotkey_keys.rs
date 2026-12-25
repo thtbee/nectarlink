@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The punctuation keys a global shortcut can use (#1281), shared by the
 //! Windows and Linux shortcut parsers.
 //!

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The PC's Bluetooth beacon on macOS (#862), through CoreBluetooth
 //! (`cpp/mac_beacon.mm`). macOS doesn't let an app put manufacturer data in
 //! an advert, so the beacon is a rotating service UUID

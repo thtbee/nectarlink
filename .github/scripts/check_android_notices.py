@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Check that an Android package carries the licenses its Licenses page shows.
 
     check_android_notices.py <app.apk | bundle.aab>...

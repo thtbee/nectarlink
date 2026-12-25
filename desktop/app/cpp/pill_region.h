@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // The screen pixels a rounded window cut keeps (InputRegion on Windows),
 // worked out without Qt so a plain test can check them.
 // (std::min) and (std::max) stay clear of windows.h's macros.

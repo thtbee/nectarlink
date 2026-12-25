@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Speaker volume, mute, output device enumeration, and microphone mute state
 //! via Windows Core Audio (`IMMDeviceEnumerator` + `IAudioEndpointVolume`),
 //! and notifications when any of them change.

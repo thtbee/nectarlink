@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `ContactsBackup`: QML singleton for Settings › Messages › Contacts backup
 //! (crate::contacts_backup): what each paired phone's backup holds and is doing.
 

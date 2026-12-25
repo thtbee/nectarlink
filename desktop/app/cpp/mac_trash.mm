@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // Moving a file to the Trash on macOS. Finder's own call: it picks the Trash
 // of the file's drive and remembers where the file was, for Put Back.
 

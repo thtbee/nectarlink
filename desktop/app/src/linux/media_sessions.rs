@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What plays on this PC, for paired phones (`docs/protocol/media.md`): active
 //! MPRIS2 media sessions on Linux via native in-process `zbus` D-Bus queries
 //! and signal subscriptions (`PropertiesChanged`, `Seeked`, `NameOwnerChanged`),

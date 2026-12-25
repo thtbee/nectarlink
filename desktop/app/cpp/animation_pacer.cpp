@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // Steps QML's animations once per frame of the screen. The basic render loop
 // (frame_log.cpp) has no animation driver of its own, so Qt steps animations
 // on a fixed 16 ms timer: about 62 steps a second on any screen. With this

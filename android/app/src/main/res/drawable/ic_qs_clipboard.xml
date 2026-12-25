@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <!-- Send clipboard tile: a clipboard whose clip is the NectarLink mark. Drawn from the Waggle Dance mark, 2dp strokes to match Material Symbols Rounded (wght 400). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"

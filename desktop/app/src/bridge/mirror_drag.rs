@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `MirrorDrag`: the files a mirror window offers to drag out onto the PC
 //! (D845, `crate::mirror_drag`): its tray's phone photos, Download folder and
 //! files just shared, and each phone's file just shared for the window's chip.

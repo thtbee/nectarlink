@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Copies made for a drag out of NectarLink: a photo from Photos or the Shelf,
 //! a picture from the clipboard history. The app they're dropped on may read
 //! them later, so they stay for an hour, each in a folder of its own. They're

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import QtQuick
 
 // A model that follows a list of rows (objects with a unique string `id`)

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! This PC's graphics cards and their drivers, for a problem report. Garbled
 //! or frozen mirroring and crashes in a driver often come down to these two
 //! (#1560, #1561, #1603), and asking for them cost a round trip each time.

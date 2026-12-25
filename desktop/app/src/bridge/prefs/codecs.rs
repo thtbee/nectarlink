@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The settings as QML reads them: the sidebar's devices and pages, the
 //! excluded clipboard apps, and IDs for new rules.
 

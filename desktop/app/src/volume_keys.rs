@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The phone's volume buttons as this PC's own volume keys (#643).
 //!
 //! Windows shows its volume pop-up for a volume key, not for a level an app

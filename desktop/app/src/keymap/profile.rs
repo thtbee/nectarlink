@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! A key mapping profile (#739): which keys become which fingers, for one
 //! game, in one orientation. Saved and shared as a small JSON file (format
 //! 1, docs/guide/mirroring.md):

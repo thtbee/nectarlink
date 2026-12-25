@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `DeviceList`: the paired devices as a Qt list model, updated in place
 //! (insert, remove, change) so QML delegates keep their state and animate.
 

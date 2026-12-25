@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `Messages`: a phone's conversations and the open one's messages for the
 //! Messages page (JSON arrays QML reads), and what the page asks of them.
 

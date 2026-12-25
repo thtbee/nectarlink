@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Single-instance lock and wakeup on Linux using `flock(LOCK_EX | LOCK_NB)` on
 //! `<data_dir>/instance.lock` and a Unix domain stream socket at `<data_dir>/instance.sock`.
 

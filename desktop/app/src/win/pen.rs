@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The pen the phone's stylus draws with (`crate::pen_player`): a synthetic
 //! pen of Windows' own (`CreateSyntheticPointerDevice`), so apps get it
 //! through Windows Ink (`WM_POINTER`) as a pen on the screen, with its

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Settings › Install on a phone: puts the phone app on a phone over a USB
 //! cable. It's for phones where installing from a browser is blocked (Play
 //! Protect, some makers' installers) and for anyone who'd rather not hunt for

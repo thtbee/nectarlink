@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Local authenticated HTTP/JSON automation API (`127.0.0.1:<port>`, default
 //! `53320`, off by default): lets local tools (such as a PowerToys Command
 //! Palette or Raycast extension, AutoHotkey, or CLI scripts)

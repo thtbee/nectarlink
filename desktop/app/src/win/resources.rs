@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What this process holds, for the crash record when Windows won't start a
 //! thread (#1222) or has no resources left for its connections (#1698): its
 //! threads, handles, private memory and non-paged pool, how much memory

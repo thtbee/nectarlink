@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Reconnect times (H13): from an event (a Wi-Fi change, the PC waking, the
 phone leaving Doze, a USB cable plugged back) to the first "connected" line
 in the app's log, which the core writes once the peer is authenticated (the

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Reduce motion (#1605): Settings › Appearance › Reduce motion picks
 //! `system` (follow the desktop), `on` or `off`, and on KDE the desktop's
 //! animation speed counts as its setting.

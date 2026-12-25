@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.calls
 
 /** The decisions about an app's voice chat on a PC (`call.audio.app`), apart from Android. */

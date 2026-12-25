@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 <#
 .SYNOPSIS
     Builds a single-ABI Android debug APK, installs it and tails NectarLink logs.

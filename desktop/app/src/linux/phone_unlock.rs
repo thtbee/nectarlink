@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Local transport for the dedicated Linux screen-lock PAM module.
 
 #![allow(unsafe_code)]

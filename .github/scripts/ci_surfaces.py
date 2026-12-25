@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Which CI jobs a change needs.
 
 Reads changed paths, one per line, and prints `name=value` lines for

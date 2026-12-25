@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! VideoToolbox decompression sessions for H.264, with each decoded NV12
 //! pixel buffer copied out as a [`Picture`]. The declarations follow the
 //! macOS SDK headers (VTDecompressionSession.h, VTSession.h, VTErrors.h,

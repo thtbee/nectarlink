@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // The macOS share picker for files: the Photos page's Share button (#174).
 
 #import <AppKit/AppKit.h>

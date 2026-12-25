@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Keeps the build machine's folders out of a release build (CI).
 
 A panic's place in the code, a C assert and the debug info all name source files,

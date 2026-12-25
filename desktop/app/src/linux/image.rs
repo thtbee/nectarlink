@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Image decoding, scaling, square cropping, and PNG/JPEG encoding on Linux.
 
 use std::io::{Error, ErrorKind, Result};

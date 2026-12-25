@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `DeckController`: QML bridge for the PC-owned Deck editor and live preview.
 
 #![allow(clippy::too_many_arguments)]

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Builds everything a release ships, at a given version: the Windows
 # installers, Linux packages and CLI, and signed Android app, each checked
 # before it's uploaded (installs, starts, signature). Called by the release

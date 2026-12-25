@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What's known of a crash Rust never saw (a crash in Qt, a graphics driver,
 //! Windows itself or the app's own C++): Windows' "Application Error" event
 //! (ID 1000) in the Application log, which names the module that crashed, the

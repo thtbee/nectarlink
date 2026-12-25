@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What `AppController` tells QML about a device: the selected one, why it
 //! can't unlock this PC, its permissions and a feature's state.
 

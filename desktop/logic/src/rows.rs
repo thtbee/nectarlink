@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Keeping a list model's rows in step with new ones: the edits that turn
 //! one list into the other, so QML delegates keep their state.
 

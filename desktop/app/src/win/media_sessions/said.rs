@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What each session last said about its playback and timeline, copied out of
 //! Windows' objects as the session says it (#1510).
 //!

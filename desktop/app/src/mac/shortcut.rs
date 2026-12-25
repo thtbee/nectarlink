@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! macOS desktop shortcut and send-to stubs.
 
 use std::path::{Path, PathBuf};

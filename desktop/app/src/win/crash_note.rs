@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! A note of where NectarLink crashed outside Rust, written by the crashing
 //! process itself (#1099). Windows' own record of such a crash
 //! (`crash_events`) names only the module and the offset it stopped at; this

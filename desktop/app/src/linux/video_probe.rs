@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What this PC's video hardware can do (HEVC decoding for mirroring, H.264
 //! encoding for sharing the screen), found without opening the GPU in the
 //! app's own process (#1179).

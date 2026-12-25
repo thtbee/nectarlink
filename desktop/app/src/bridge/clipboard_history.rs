@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `ClipboardHistory`: the local clipboard history as a Qt list model,
 //! newest first, updated in place (insert, remove, change) so a new clip or
 //! a pin sends QML one row instead of the whole history, previews included.

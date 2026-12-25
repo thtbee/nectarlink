@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Photo backup: copies a phone's new photos (and, if chosen, videos) into a
 //! folder on this PC, filed by year and month, over the photos service
 //! (docs/protocol/photos.md). It only needs the phone's photos permission,

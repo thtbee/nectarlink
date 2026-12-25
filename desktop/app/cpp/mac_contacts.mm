@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // The Mac's own address book (Contacts.app), read through the Contacts framework.
 
 #import <Contacts/Contacts.h>

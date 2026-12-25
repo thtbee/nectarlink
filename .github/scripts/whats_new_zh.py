@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """The Chinese What's new (docs/CHANGELOG.zh-CN.md) against CHANGELOG.md.
 
     python .github/scripts/whats_new_zh.py            # check

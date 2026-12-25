@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Feeds the virtual camera and in-app webcam preview (`VideoView` stream
 //! `webcam`) from the chosen source:
 //! - **Camera** (`camera`): a paired phone's live H.264/HEVC camera stream.

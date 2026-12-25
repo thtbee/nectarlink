@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Sets the workspace's version (a nightly's, say 0.1.5-nightly.7, or a
 # canary's, the last nightly's with +canary.<commit>) in
 # Cargo.toml: the [workspace.package] version and our own crates' entries in

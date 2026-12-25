@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The Windows password, sealed so that only SYSTEM can read it (ADR 0009).
 //!
 //! Turning unlock on creates an RSA key in the machine's key store that only

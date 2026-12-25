@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Which phone apps have a version for this PC, and whether it's running, for
 //! the per-app rule "Not when open on PC" (`AppRule::NotWhenOpen`): someone
 //! with WhatsApp on both gets each message once. Looked at when a

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <!-- Bloom (Honey) for the home-screen widgets. -->
 <resources>
     <color name="widget_surface">#FFFFF8F3</color>

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `cargo xtask notices --android <out.json> [--target <triple>]...`: the part
 //! of the phone app's licenses that comes from this repository and Cargo:
 //! NectarLink's own, the fonts and icons, and every crate linked into the Rust

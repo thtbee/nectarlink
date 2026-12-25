@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What the lock screen tile says, in the languages NectarLink speaks. LogonUI
 //! can't read the app's translation files, so the few strings live here.
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
 /// How long `--ui-check` keeps the window open: long enough for the window
 /// to load, be restored and settle.

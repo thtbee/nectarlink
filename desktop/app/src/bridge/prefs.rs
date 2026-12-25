@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `Preferences` and `DeckController`: the app's look, behavior and PC-owned Deck.
 
 #![allow(clippy::too_many_arguments)]

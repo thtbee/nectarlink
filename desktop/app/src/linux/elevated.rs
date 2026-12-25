@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Running a process with root privileges on Linux via `pkexec` (Polkit).
 
 #![allow(unsafe_code)]

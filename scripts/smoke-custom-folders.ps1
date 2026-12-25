@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Run by smoke-upgrade.ps1 on a disposable Windows runner, after the default
 # install has been removed. Stop on failure: each case shares the machine.
 param(

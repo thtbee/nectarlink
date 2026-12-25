@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // A phone app's picture with light and dark swapped, for apps with no dark
 // mode (a white map). Brightness is turned over and colors keep their hue,
 // so a blue road stays blue; white becomes a soft dark gray rather than
