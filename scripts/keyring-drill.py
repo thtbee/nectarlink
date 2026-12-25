@@ -338,7 +338,8 @@ class Session:
     def run_until_killed(self, step):
         self.launch(kill_at=step)
         wait_for(f"the app to be killed at {step}", 60, lambda: self.app.poll() is not None or self.said("node started"))
-        check(self.app.poll() == -signal.SIGKILL, f"it wasn't killed at {step}")
+        ended = self.app.poll()
+        check(ended == -signal.SIGKILL, f"it wasn't killed at {step} (exit {ended}; below 0 it's a signal)")
 
     # What's in the data folder.
 
