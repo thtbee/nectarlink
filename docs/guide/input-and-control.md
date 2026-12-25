@@ -62,7 +62,7 @@ Switch to **Slides** on the phone when giving a talk or slideshow:
 
 - Tap **Next slide** or **Previous** to step through slides. While Slides is open on your phone and the PC is connected, your phone's physical **Volume Up** and **Volume Down** buttons also advance or go back a slide without looking at the screen.
 - Tap **Start show** (`F5`), **End show** (`Esc`), or **Black screen** (`B`) to control PowerPoint, Google Slides, Keynote Web, or PDF presenters.
-- **Hold for laser pointer**: Press and hold the laser button to project a bright, accent-colored laser dot overlay onto your PC monitor that follows how you tilt your phone (via gyroscope) or drag your finger. On Linux with Wayland the dot needs NectarLink running on X11 for now (see [Known Limitations](known-limitations.md#on-linux)).
+- **Hold for laser pointer**: Press and hold the laser button to project a bright, accent-colored laser dot overlay onto your PC monitor that follows how you tilt your phone (via gyroscope) or drag your finger. On GNOME with Wayland the dot needs NectarLink running through X11 (see [Known Limitations](known-limitations.md#on-linux)).
 
 #### Screen Mode
 

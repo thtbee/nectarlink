@@ -269,7 +269,7 @@ Gamescope takes input only from input devices, so in Game Mode taps and moves fr
 - **Pin an app to the taskbar** (Windows): right-click an app window's taskbar button and pick **Pin to taskbar**. The pinned icon opens that app in a window, starting NectarLink first if it isn't running.
 - **Dark picture** (the moon button on a mirroring or app window): Swaps light and dark in the picture, for apps with no dark mode of their own, such as a white map. Colors keep their hue. It's remembered for each app and for the phone's screen.
 - **Screen mirroring** (`Settings › Screen` on PC, default: **On**): Allows your PC and phone to start phone-to-PC screen mirroring and `app window` sessions.
-- **Share PC screen to phone** (`Settings › Screen` on PC, default: **Off**): Allows the selected phone to view this PC's screen without showing the one-time consent dialog each time.
+- **Share PC screen to phone** (`Settings › Screen` on PC, default: **Off**): Allows the selected phone to view this PC's screen without the PC asking each time.
 - **Remote mouse, keyboard and Deck** (`Settings › Control` on PC, default: **Off**): Allows the selected phone to send touch/mouse clicks and keystrokes to this PC (including during reverse mirroring).
 - **Assist** (`Settings › Power and permissions` on Android): Opens Android Accessibility settings to enable or disable `Assist` mode. While `Assist` is off, NectarLink hides it from Android, so it shows in Android's Accessibility settings only when opened from here, unless **Keep Assist in Android's Accessibility list** is on.
 - **Elevated** (`Settings › Power and permissions` on Android): Guides you through setting up or turning off `Elevated` mode.

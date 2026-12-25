@@ -1227,7 +1227,7 @@ Window {
                     Repeater {
                         model: [
                             { key: "all", label: qsTranslate("TimelinePage", "All") },
-                            { key: "text", label: qsTranslate("SettingsPage", "Text") },
+                            { key: "text", label: qsTranslate("WebShareSheet", "Text") },
                             { key: "links", label: qsTranslate("TimelinePage", "Links") },
                             { key: "images", label: qsTr("Images") },
                             { key: "files", label: qsTranslate("TimelinePage", "Files") }
@@ -1930,7 +1930,7 @@ Window {
                                     activeFocusOnTab: true
 
                                     Accessible.role: Accessible.Button
-                                    Accessible.name: qsTranslate("HomePage", "Pinned")
+                                    Accessible.name: qsTr("Pinned")
                                     Accessible.description: shelfWin.pinnedCollapsed
                                         ? qsTr("Show pinned clips") : qsTr("Hide pinned clips")
                                     Accessible.expandable: true
@@ -1979,7 +1979,7 @@ Window {
                                             role: "caption"
                                             weight: 650
                                             muted: true
-                                            text: qsTranslate("HomePage", "Pinned")
+                                            text: qsTr("Pinned")
                                         }
 
                                         Icon {
@@ -2056,7 +2056,7 @@ Window {
                                 role: "caption"
                                 weight: 650
                                 muted: true
-                                text: qsTranslate("AppsPage", "Recent")
+                                text: qsTr("Recent")
                             }
 
                             Repeater {

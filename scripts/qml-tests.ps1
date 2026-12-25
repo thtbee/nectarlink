@@ -56,6 +56,9 @@ Copy-Item (Join-Path $qml 'pages\HomePage.qml') $module
 Copy-Item (Join-Path $qml 'pages\CallsPage.qml') $module
 Copy-Item (Join-Path $qml 'pages\ChatPage.qml') $module
 Copy-Item (Join-Path $qml 'EdgeDropWindow.qml') $module
+Copy-Item (Join-Path $qml 'pages\WalkthroughPage.qml') $module
+# The walkthrough's Pair step shows it.
+Copy-Item (Join-Path $qml 'pages\PairingPanel.qml') $module
 $stubs = Get-ChildItem (Join-Path $tests 'stubs') -Filter *.qml
 $stubs | Copy-Item -Destination $module
 # Stand-ins for the app's C++ items, such as the mirror window's VideoView.
@@ -92,6 +95,8 @@ $lines += 'HomePage 1.0 HomePage.qml'
 $lines += 'CallsPage 1.0 CallsPage.qml'
 $lines += 'ChatPage 1.0 ChatPage.qml'
 $lines += 'EdgeDropWindow 1.0 EdgeDropWindow.qml'
+$lines += 'WalkthroughPage 1.0 WalkthroughPage.qml'
+$lines += 'PairingPanel 1.0 PairingPanel.qml'
 [System.IO.File]::WriteAllLines((Join-Path $module 'qmldir'), $lines)
 
 $env:PATH = "$(Join-Path $QtRoot 'bin');$env:PATH"

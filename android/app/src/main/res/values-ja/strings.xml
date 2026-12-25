@@ -1408,7 +1408,7 @@
     <string name="guide_share_need_1">ペアリング済みのPCが1台以上。</string>
     <string name="guide_share_phone_1">Androidの「共有」から任意のリンクやファイルを共有し、対象のPCを選択してください。</string>
     <string name="guide_share_pc_1">リンクはPCの既定のブラウザで開き、ファイルは「ダウンロード」に保存されます。</string>
-    <string name="guide_share_opt_1">PCへ送信 / PCで開く：ファイルの保存や、リンク・安全なドキュメントの開封を、受信時に行います。</string>
+    <string name="guide_share_opt_1">PCに送信 / PCで開く：ファイルの保存や、リンク・安全なドキュメントの開封を、受信時に行います。</string>
     <string name="guide_share_privacy">実行ファイルやスクリプトがPC上で自動的に開かれることはありません。</string>
     <string name="guide_share_limits">安全なドキュメント形式のみ自動的に開き、それ以外のファイルはすべて「ダウンロード」に保存されます。</string>
 

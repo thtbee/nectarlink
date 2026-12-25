@@ -1342,10 +1342,10 @@
     <string name="guide_queue_limits">حتى 200 عنصر و10 GiB من الملفات المنسوخة. تنتظر الملفات 7 أيام، وعناصر الحافظة والروابط 24 ساعة.</string>
     <string name="guide_share_title">إرسال إلى الكمبيوتر</string>
     <string name="guide_share_summary">شارك الروابط أو النصوص أو الصور أو المستندات من أي تطبيق Android إلى الكمبيوتر عبر قائمة المشاركة في النظام.</string>
-    <string name="guide_share_where">قائمة المشاركة في Android › إرسال باستخدام NectarLink</string>
+    <string name="guide_share_where">قائمة المشاركة في Android › إرسال عبر NectarLink</string>
     <string name="guide_share_needs">جهاز كمبيوتر مقترن</string>
     <string name="guide_share_ext_1">1. انقر على مشاركة في أي متصفح أو معرض صور أو تطبيق مستندات على هاتفك.</string>
-    <string name="guide_share_ext_2">2. اختر NectarLink (إرسال باستخدام NectarLink أو فتح على الكمبيوتر).</string>
+    <string name="guide_share_ext_2">2. اختر NectarLink (إرسال عبر NectarLink أو فتح على الكمبيوتر).</string>
     <string name="guide_share_need_1">جهاز كمبيوتر مقترن واحد على الأقل.</string>
     <string name="guide_share_phone_1">شارك أي رابط أو ملف من قائمة المشاركة في Android واختر الكمبيوتر الهدف.</string>
     <string name="guide_share_pc_1">تُفتح الروابط في المتصفح الافتراضي على الكمبيوتر، وتُحفظ الملفات في التنزيلات.</string>

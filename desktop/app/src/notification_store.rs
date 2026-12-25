@@ -407,6 +407,7 @@ mod tests {
         state.app_names.insert("com.chat".into(), "Chat".into());
         state.set_app_rule("com.chat", AppRule::Quiet);
         state.set_app_rule("com.game", AppRule::Hidden);
+        state.set_app_rule("com.both", AppRule::NotWhenOpen);
         state.set_app_expanded("com.chat", true);
         let now = unix_ms(SystemTime::now());
         state.history.push(HistoryEntry {
@@ -428,6 +429,8 @@ mod tests {
         assert!(loaded.history_enabled);
         assert_eq!(loaded.app_rule("com.chat"), AppRule::Quiet);
         assert_eq!(loaded.app_rule("com.game"), AppRule::Hidden);
+        assert_eq!(loaded.app_rule("com.both"), AppRule::NotWhenOpen);
+        assert_eq!(rules.apps["com.both"].rule, "notWhenOpen", "the name in the file");
         assert_eq!(loaded.app_rule("com.other"), AppRule::Show);
         assert!(loaded.is_app_expanded("com.chat"));
         assert!(!loaded.is_app_expanded("com.other"));

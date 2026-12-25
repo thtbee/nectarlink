@@ -2237,7 +2237,7 @@
     <string name="home_card_desc_control">Controlar PC, Deck, Relógio de mesa e Webcam.</string>
     <string name="home_card_desc_send">Enviar arquivos, pastas, área de transferência, ver arquivos do PC e Chat.</string>
     <string name="home_card_desc_sound">Celular como alto-falante, microfone e volume do PC.</string>
-    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, nota de voz, tocar PC, bloquear e energia.</string>
+    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, nota de voz, Fazer o PC tocar, bloquear e energia.</string>
     <string name="home_card_desc_localsend">Envie arquivos para dispositivos LocalSend por perto.</string>
     <string name="home_card_desc_clipboard">Itens copiados em qualquer um dos dispositivos.</string>
     <string name="home_card_desc_timeline">O que passou entre seus dispositivos recentemente.</string>

@@ -44,7 +44,7 @@
     </plurals>
     <string name="notification_waiting">Menunggu PC Anda</string>
     <string name="notification_usb_only">Hanya USB: menunggu kabel</string>
-    <string name="usb_turn_on_debugging">Aktifkan proses debug USB</string>
+    <string name="usb_turn_on_debugging">Aktifkan USB debugging</string>
     <string name="usb_waiting_pc">Kabel terpasang, menunggu PC. PC memerlukan alat USB Android.</string>
     <string name="notification_waiting_network">Menunggu Wi-Fi menjangkau PC Anda</string>
     <string name="notification_stopped_looking">Berhenti mencari PC Anda. Buka NectarLink untuk mencari lagi</string>
@@ -108,7 +108,7 @@
     <string name="clip_share_hint">Apa yang Anda salin terkirim ke sana secara otomatis selama Elevated aktif. Mengirim secara manual tetap berfungsi.</string>
     <string name="clip_accept_toggle">Terima papan kliknya</string>
     <string name="clip_accept_hint">Apa yang disalinnya masuk ke papan klip ponsel ini.</string>
-    <string name="storage_all_files_title">Akses semua berkas</string>
+    <string name="storage_all_files_title">Akses semua file</string>
     <string name="storage_all_files_off">Telusuri folder ponsel ini di PC Anda. Memerlukan Akses semua file, atau pilih folder tertentu di bawah.</string>
     <string name="storage_saf_title">Hanya folder terpilih</string>
     <string name="storage_saf_hint">Bagikan hanya folder yang Anda pilih.</string>
@@ -495,15 +495,15 @@
     <string name="guide_localsend_limits">Hanya berfungsi di jaringan lokal yang sama.</string>
 
     <!-- Features guide: mirroring and camera -->
-    <string name="guide_mirror_title">Pencerminan layar</string>
+    <string name="guide_mirror_title">Screen mirroring</string>
     <string name="guide_mirror_summary">Lihat dan dengarkan ponsel Anda di jendela pada PC, atau lihat layar PC Anda di ponsel.</string>
     <string name="guide_mirror_where">Pengaturan › Akses dan izin (atau Beranda › Kendalikan PC)</string>
     <string name="guide_mirror_needs">PC yang dipasangkan dan daring; Assist atau Elevated untuk kendali mouse dan papan ketik</string>
     <string name="guide_mirror_need_1">PC yang dipasangkan dan daring.</string>
     <string name="guide_mirror_need_2">Opsional: Assist atau Elevated, untuk memakai mouse dan keyboard PC.</string>
-    <string name="guide_mirror_phone_1">Ketuk Mulai sekarang pada permintaan perekaman layar Android saat pencerminan dimulai dari PC Anda.</string>
+    <string name="guide_mirror_phone_1">Ketuk Mulai sekarang pada permintaan perekaman layar Android saat mirroring dimulai dari PC Anda.</string>
     <string name="guide_mirror_phone_2">Ketuk Berhenti pada spanduk Beranda kapan saja untuk mengakhiri berbagi layar.</string>
-    <string name="guide_mirror_pc_1">Mulai Pencerminan layar di PC Anda untuk membuka jendela langsung dari ponsel Anda.</string>
+    <string name="guide_mirror_pc_1">Mulai Screen mirroring di PC Anda untuk membuka jendela langsung dari ponsel Anda.</string>
     <string name="guide_mirror_opt_1">Hentikan: Mengakhiri berbagi layar dari Beranda atau notifikasi.</string>
     <string name="guide_mirror_privacy">Bertanya di ponsel Anda setiap kali, kecuali Elevated dapat membagikan layar sendiri. Tanya sebelum membagikan layar saya membuatnya tetap bertanya.</string>
     <string name="guide_mirror_limits">Aplikasi yang memblokir tangkapan layar, seperti aplikasi perbankan, tampak hitam.</string>
@@ -1215,7 +1215,7 @@
     <string name="walkthrough_pair_nearby_heading">PC di sekitar</string>
     <string name="walkthrough_pair_nearby_tap">Ketuk untuk memasangkan di jaringan lokal Anda</string>
     <string name="walkthrough_pair_usb_title">Pemasangan otomatis USB</string>
-    <string name="walkthrough_pair_usb_hint">Sambungkan kabel USB dengan debugging USB aktif untuk memasangkan secara otomatis.</string>
+    <string name="walkthrough_pair_usb_hint">Sambungkan kabel USB dengan USB debugging aktif untuk memasangkan secara otomatis.</string>
     <string name="walkthrough_power_title">Pilih tingkat akses Anda</string>
     <string name="walkthrough_power_subtitle">Pilih seberapa besar kendali PC Anda atas ponsel ini.</string>
     <string name="walkthrough_power_current_badge">Saat ini: %1$s</string>
@@ -1224,10 +1224,10 @@
     <string name="walkthrough_power_badge_optional">Opsional</string>
     <string name="walkthrough_power_standard_title">Standar</string>
     <string name="walkthrough_power_standard_sub">Pemasangan bawaan</string>
-    <string name="walkthrough_power_standard_desc">Notifikasi, panggilan, pesan, foto, file, ubin Kirim papan klip, dan pencerminan hanya-lihat.</string>
+    <string name="walkthrough_power_standard_desc">Notifikasi, panggilan, pesan, foto, file, ubin Kirim papan klip, dan mirroring hanya-lihat.</string>
     <string name="walkthrough_power_assist_title">Assist</string>
     <string name="walkthrough_power_assist_sub">Layanan aksesibilitas</string>
-    <string name="walkthrough_power_assist_desc">Menambahkan kendali mouse dan papan ketik dari PC Anda saat pencerminan layar.</string>
+    <string name="walkthrough_power_assist_desc">Menambahkan kendali mouse dan papan ketik dari PC Anda saat screen mirroring.</string>
     <string name="walkthrough_power_assist_manage">Kelola</string>
     <string name="walkthrough_power_assist_open">Nyalakan</string>
     <string name="walkthrough_power_elevated_title">Elevated</string>
@@ -1598,7 +1598,7 @@
     <string name="elevated_turn_off">Nonaktifkan</string>
     <string name="elevated_try_again">Coba lagi</string>
     <string name="elevated_steps_title">Siapkan Wireless debugging</string>
-    <string name="elevated_steps">1. Aktifkan Opsi developer: di Setelan › Tentang ponsel, ketuk Nomor build 7 kali.\n2. Di Opsi developer, aktifkan Proses debug nirkabel (di Wi-Fi), buka, lalu ketuk Sambungkan perangkat dengan kode penyambungan.\n3. Ketik kode 6 digit ke notifikasi NectarLink tanpa menutup kodenya.\n\nDengan Elevated aktif, kode sekali pakai dalam notifikasi yang disembunyikan Android karena sensitif juga sampai ke PC Anda.</string>
+    <string name="elevated_steps">1. Aktifkan Opsi pengembang: di Setelan › Tentang ponsel, ketuk Nomor build 7 kali.\n2. Di Opsi pengembang, aktifkan Wireless debugging (di Wi-Fi), buka, lalu ketuk Sambungkan perangkat dengan kode penyambungan.\n3. Ketik kode 6 digit ke notifikasi NectarLink tanpa menutup kodenya.\n\nDengan Elevated aktif, kode sekali pakai dalam notifikasi yang disembunyikan Android karena sensitif juga sampai ke PC Anda.</string>
     <string name="elevated_open_developer">Buka Opsi pengembang</string>
     <string name="elevated_pair_title">Pasangkan NectarLink dengan Wireless debugging</string>
     <string name="elevated_pair_text">Di Wireless debugging, ketuk Pasangkan perangkat dengan kode pemasangan, lalu ketik kodenya di sini.</string>
@@ -1622,7 +1622,7 @@
     <string name="mirror_request_title_sound">%1$s ingin memutar suara ponsel Anda</string>
     <string name="mirror_request_text">Ketuk untuk membagikannya. Anda dapat berhenti kapan saja.</string>
     <string name="mirror_request_text_android">Ketuk untuk membagikannya. Android memerlukan persetujuan Anda, meskipun pertanyaan dinonaktifkan.</string>
-    <string name="mirror_request_explain_sound">Android meminta izin untuk berbagi layar. Hanya suara yang diputar di ponsel ini yang dikirim ke PC, bukan layar atau mikrofon Anda. Ketuk Berhenti di notifikasi untuk mengakhiri berbagi.</string>
+    <string name="mirror_request_explain_sound">Android meminta izin untuk berbagi layar. Hanya suara yang diputar di ponsel ini yang dikirim ke PC, bukan layar atau mikrofon Anda. Ketuk Hentikan di notifikasi untuk mengakhiri berbagi.</string>
     <string name="mirror_request_text_sound">Ketuk untuk membagikannya. Android meminta izin berbagi layar; hanya suara yang dikirim ke PC.</string>
     <string name="mirror_sharing">Berbagi layar dengan %1$s</string>
     <string name="mirror_sharing_sound">Berbagi suara ponsel dengan %1$s</string>
@@ -2052,8 +2052,8 @@
     <string name="proximity_section_title">Saat Anda jauh dari %1$s</string>
     <string name="proximity_notify_title">Sembunyikan notifikasi saat saya pergi</string>
     <string name="proximity_notify_hint">%1$s menerima notifikasi, pesan teks baru, panggilan, dan foto Anda hanya saat ponsel ini berada di dekatnya. Yang masuk selama itu muncul di sana saat Anda kembali, tanpa pop-up.</string>
-    <string name="proximity_control_title">Pencerminan dan kontrol hanya saat saya dekat</string>
-    <string name="proximity_control_hint">Pencerminan, jendela aplikasi, kontrol dari %1$s, berkas, foto, mengirim pesan teks, dan menelepon memerlukan ponsel ini di dekatnya. Jika Anda menjauh, semuanya berhenti. “Temukan ponsel” tetap berfungsi.</string>
+    <string name="proximity_control_title">Mirroring dan kontrol hanya saat saya dekat</string>
+    <string name="proximity_control_hint">Mirroring, jendela aplikasi, kontrol dari %1$s, berkas, foto, mengirim pesan teks, dan menelepon memerlukan ponsel ini di dekatnya. Jika Anda menjauh, semuanya berhenti. “Temukan ponsel” tetap berfungsi.</string>
     <string name="proximity_clipboard_title">Sinkronkan papan klip hanya saat saya dekat</string>
     <string name="proximity_clipboard_hint">Papan klip Anda dikirim ke %1$s secara otomatis hanya saat ponsel ini di dekatnya. Mengirimnya sendiri tetap bisa.</string>
     <string name="proximity_level_title">Seberapa dekat</string>
@@ -2138,7 +2138,7 @@
     <string name="home_card_desc_control">Kontrol PC, Deck, Jam meja, dan Webcam.</string>
     <string name="home_card_desc_send">Kirim file, folder, papan klip, jelajahi file PC, dan Obrolan.</string>
     <string name="home_card_desc_sound">Ponsel sebagai speaker, mikrofon, dan volume PC.</string>
-    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, memo suara, Deringkan PC, Kunci, dan daya.</string>
+    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, memo suara, Bunyikan PC, Kunci, dan daya.</string>
     <string name="home_card_desc_localsend">Kirim file ke perangkat LocalSend di sekitar.</string>
     <string name="home_card_desc_clipboard">Hal yang Anda salin di kedua perangkat.</string>
     <string name="home_card_desc_timeline">Yang baru dipindahkan antar perangkat Anda.</string>

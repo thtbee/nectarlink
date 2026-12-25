@@ -41,6 +41,7 @@ mod core_stop;
 mod crash_events;
 mod deck;
 mod deck_images;
+mod desktop_apps;
 #[cfg(debug_assertions)]
 mod dev_qml;
 mod device_gone;

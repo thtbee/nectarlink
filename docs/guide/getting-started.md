@@ -91,7 +91,7 @@ When you open NectarLink for the first time on a new installation, a guided walk
 1. **Welcome**: Introduces NectarLink and how your phone and PC work together.
 2. **Privacy**: What stays on your devices, how the connection is encrypted, and what's sent (a daily count you can turn off).
 3. **Install the Phone App**: A QR code of the download page for the phone's camera, or **Install over USB** with a cable.
-4. **Pair**: Displays your PC's live pairing QR code and listens for nearby phones or USB connections. Look for a check mark in your theme's colour when the phone pairs.
+4. **Pair**: Displays your PC's live pairing QR code and listens for nearby phones or USB connections. Look for a check mark in your theme's color when the phone pairs.
 5. **What's Shared**: Switches for what your first phone and this PC share. What you turn off here is off from the moment the phone pairs. What starts off (seeing this PC's screen, controlling this PC, opening this PC's folders) can be turned on once a phone is paired. Each feature's section in **Settings** changes it later.
 6. **Optional PC Setup**: Checks that notifications are allowed, whether NectarLink starts with your PC, and the firewall and network through the `Connection Doctor`.
 7. **Done**: Opens the in-app **Features Guide**, which shows every feature, its live availability for your paired phone, and a **Show me** button that navigates straight to each control.

@@ -250,6 +250,7 @@ SettingsSection {
                             name: appRow.modelData.name
                             icon: appRow.modelData.icon
                             rule: appRow.modelData.rule
+                            onPc: appRow.modelData.onPc === true
                             onRuleChosen: (rule) => NotificationList.setAppRule(appRow.modelData.app, rule)
                             onMenuRequested: (x, y, byKeyboard) => page.openAppMenu(appEntry, x, y, appRow.modelData.app, byKeyboard)
                         }

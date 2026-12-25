@@ -8,6 +8,8 @@ Sheet {
     property string app: ""
     property string appName: ""
     property string rule: "show"
+    // The app has a version for this PC, so "Not when open on PC" is offered.
+    property bool onPc: false
     property string noteTitle: ""
     property string noteText: ""
     cardWidth: 420
@@ -18,6 +20,7 @@ Sheet {
         appSheet.noteTitle = title || ""
         appSheet.noteText = text || ""
         appSheet.rule = NotificationList.appRule(app)
+        appSheet.onPc = NotificationList.runsOnPc(app)
         open()
     }
 
@@ -88,9 +91,10 @@ Sheet {
         Segmented {
             options: [
                 { value: "show", label: qsTr("Show") },
-                { value: "quiet", label: qsTr("No pop-ups") },
-                { value: "hidden", label: qsTr("Hide") }
-            ]
+                { value: "quiet", label: qsTr("No pop-ups") }
+            ].concat(appSheet.onPc || appSheet.rule === "notWhenOpen"
+                     ? [{ value: "notWhenOpen", label: qsTr("Not when open on PC") }] : [],
+                     [{ value: "hidden", label: qsTr("Hide") }])
             value: appSheet.rule
             onPicked: (value) => {
                 appSheet.rule = value
@@ -106,6 +110,8 @@ Sheet {
                   ? qsTr("Hidden on this PC.")
                   : appSheet.rule === "quiet"
                     ? qsTr("Shown in feed without pop-ups.")
+                  : appSheet.rule === "notWhenOpen"
+                    ? qsTr("No pop-ups while %1 is open on this PC.").arg(appSheet.appName)
                     : Qt.platform.os === "windows"
                       ? qsTr("Shown in feed and as Windows pop-ups.")
                       : qsTr("Shown in feed and as desktop pop-ups.")

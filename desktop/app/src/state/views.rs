@@ -165,6 +165,10 @@ pub enum AppRule {
     Show,
     /// In the feed only: no pop-ups or sounds.
     Quiet,
+    /// [`AppRule::Quiet`] while the app's own version for this PC is open
+    /// (`crate::desktop_apps`), otherwise [`AppRule::Show`].
+    #[serde(rename = "notWhenOpen")]
+    NotWhenOpen,
     /// Not shown at all.
     Hidden,
 }

@@ -10,7 +10,7 @@ import app.nectarlink
 Item {
     id: root
     width: 640
-    height: 1300
+    height: 1600
 
     SettingsLogic {
         id: logic
@@ -44,6 +44,21 @@ Item {
         width: 600
         logic: logic
         rows: root.callRows
+    }
+
+    // Sharing this PC's screen: a phone's switch, and another PC's only while
+    // it's on. The extra is the phone's.
+    FeatureDeviceCards {
+        id: screenCards
+        y: 1200
+        width: 600
+        logic: logic
+        rows: [
+            { toggle: "pc_mirror", title: "Share PC screen to phone", kinds: ["phone", "tablet"] },
+            { toggle: "pc_mirror", title: "See this PC's screen", kinds: ["pc"], whileOn: true }
+        ]
+        extraKinds: ["phone", "tablet"]
+        extra: Component { Item { objectName: "phoneExtra"; height: 10 } }
     }
 
     // Only the Uses line under the cards (Calls: Phone and Contacts).
@@ -363,6 +378,45 @@ Item {
             verify(toggle.enabled)
             mouseClick(toggle)
             compare(AppController.deviceToggles("pc1")[0].on, false)
+        }
+
+        // The only device is another PC, with "Share PC screen" as given.
+        function anotherPc(shares) {
+            DeviceList.clear()
+            AppController.deviceTogglesFor = { pc1: [{ name: "pc_mirror", on: shares }] }
+            DeviceList.append({ deviceId: "pc1", name: "Studio PC", kind: "desktop", os: "windows", online: true,
+                                 proximity: "", awayControl: false })
+            tryVerify(() => logic.devices.length === 1 && logic.devices[0].id === "pc1")
+        }
+
+        function test_another_pc_allowed_to_see_the_screen_can_be_turned_off() {
+            anotherPc(true)
+            tryVerify(() => findChild(screenCards, "row:pc_mirror"))
+            waitForRendering(screenCards, 500)
+            compare(findChild(screenCards, "row:pc_mirror").title, "See this PC's screen")
+            compare(findChild(screenCards, "phoneExtra"), null)
+            const toggle = findChild(screenCards, "toggle:pc_mirror")
+            verify(toggle.checked && toggle.enabled)
+            mouseClick(toggle)
+            compare(AppController.deviceToggles("pc1")[0].on, false)
+            tryVerify(() => !findChild(screenCards, "row:pc_mirror"))
+            tryCompare(screenCards, "height", 0)
+        }
+
+        function test_another_pc_is_never_offered_the_screen() {
+            anotherPc(false)
+            waitForRendering(root, 500)
+            compare(findChild(screenCards, "row:pc_mirror"), null)
+            compare(findChild(screenCards, "phoneExtra"), null)
+            tryCompare(screenCards, "height", 0)
+        }
+
+        function test_a_phone_keeps_its_screen_switch_while_off() {
+            AppController.deviceTogglesFor = { p1: [{ name: "pc_mirror", on: false }] }
+            AppController.togglesRevision++
+            tryVerify(() => findChild(screenCards, "row:pc_mirror"))
+            compare(findChild(screenCards, "row:pc_mirror").title, "Share PC screen to phone")
+            verify(findChild(screenCards, "phoneExtra"))
         }
 
         // Where the middle of the words is drawn, in root's coordinates.

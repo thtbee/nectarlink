@@ -320,6 +320,21 @@ Item {
             verify(rows.files.some(r => r.toggle === "pc_folders"))
         }
 
+        function test_another_pc_that_sees_this_screen_has_its_switch_only_while_on() {
+            if (!["windows", "linux"].includes(Qt.platform.os))
+                skip("this PC's screen isn't shared from here")
+            AppController.deviceTogglesFor = { "pc-1": [{ name: "pc_mirror", on: true }] }
+            addPhone({ deviceId: "pc-1", name: "Studio PC", rawName: "Studio PC", kind: "desktop", os: "windows" })
+            const page = make()
+            page.showSection("screen")
+            const section = page.sectionItem("screen")
+            tryVerify(() => findChild(section, "row:pc_mirror"))
+            compare(findChild(section, "row:pc_mirror").title, "See this PC's screen")
+            AppController.setDeviceToggle("pc-1", "pc_mirror", false)
+            tryVerify(() => !findChild(section, "row:pc_mirror"))
+            AppController.deviceTogglesFor = ({})
+        }
+
         function test_every_choice_lays_out_in_a_line_when_it_fits_data() {
             return [{ tag: "100%", textSize: 100 }, { tag: "200%", textSize: 200 }]
         }

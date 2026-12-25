@@ -16,10 +16,10 @@ FocusScope {
     property int step: Math.max(0, Math.min(totalSteps - 1, Preferences.walkthroughStep))
     property alias currentStep: walkthrough.step
 
-    // Primary paired device (if any) for Step 5 per-device toggles.
+    // The phone being set up (if any), for step 5's switches: never another PC.
     property string activeDeviceId: ""
     property string activeDeviceName: ""
-    readonly property bool hasPairedDevice: AppController.hasDevices || activeDeviceId !== ""
+    readonly property bool hasPairedDevice: activeDeviceId !== ""
 
     onStepChanged: {
         if (Preferences.walkthroughStep !== step)
@@ -71,16 +71,35 @@ FocusScope {
         qsTr("Reopen it from Settings or the Command Palette.")
     ]
 
+    // The phone or tablet paired last, or -1. The list puts connected devices
+    // first, whatever they are, so its first row can be another PC.
+    function phoneRow() {
+        let row = -1
+        let pairedAt = 0
+        for (let i = 0; i < DeviceList.count; i++) {
+            const kind = DeviceList.roleAt(i, "kind")
+            if (kind !== "phone" && kind !== "tablet"
+                    && !(kind === "unknown" && DeviceList.roleAt(i, "os") === "android"))
+                continue
+            const at = Number(DeviceList.roleAt(i, "pairedAt")) || 0
+            if (row < 0 || at > pairedAt) {
+                row = i
+                pairedAt = at
+            }
+        }
+        return row
+    }
+
     function refreshDeviceToggles() {
         let _rev = AppController.togglesRevision
-        let count = DeviceList.count
-        if (count <= 0) {
+        const row = phoneRow()
+        if (row < 0) {
             activeDeviceId = ""
             activeDeviceName = ""
             return
         }
-        let id = DeviceList.deviceIdAt(0) || ""
-        let name = DeviceList.deviceNameAt(0) || qsTr("Your phone")
+        let id = DeviceList.deviceIdAt(row) || ""
+        let name = DeviceList.deviceNameAt(row) || qsTr("Your phone")
         activeDeviceId = id
         activeDeviceName = name
         if (id === "")
@@ -190,6 +209,11 @@ FocusScope {
     Component.onCompleted: {
         refreshDeviceToggles()
         Appearance.refreshToastsEnabled()
+    }
+
+    Connections {
+        target: DeviceList
+        function onCountChanged() { walkthrough.refreshDeviceToggles() }
     }
 
     Connections {

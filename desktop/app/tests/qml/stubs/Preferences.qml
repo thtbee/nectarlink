@@ -728,5 +728,6 @@ QtObject {
     property bool usbDebugging: false
     function usbDebuggingAtStart() { return false }
     property bool walkthroughCompleted: true
+    property int walkthroughStep: 0
     property bool whatsNewDismissed: true
 }
