@@ -181,7 +181,10 @@ Item {
             { toggle: "mirroring", feature: "mirroring.view", icon: StrokeIcons.mirror, kinds: ["phone", "tablet"],
               title: qsTr("Screen mirroring"), description: qsTr("Its screen and apps in windows on this PC.") },
             { toggle: "pc_mirror", platforms: ["windows", "linux"], icon: StrokeIcons.laptop, kinds: ["phone", "tablet"],
-              title: qsTr("Share PC screen to phone"), description: qsTr("Allow this phone to view this PC's screen.") }
+              title: qsTr("Share PC screen to phone"), description: qsTr("Allow this phone to view this PC's screen.") },
+            // Another PC that was allowed for good: only while it's on, to take that back.
+            { toggle: "pc_mirror", platforms: ["windows", "linux"], icon: StrokeIcons.laptop, kinds: ["pc"], whileOn: true,
+              title: qsTranslate("WalkthroughPage", "See this PC's screen") }
         ],
         camera: [
             { toggle: "webcam", feature: "camera.webcam", icon: StrokeIcons.video, kinds: ["phone", "tablet"],

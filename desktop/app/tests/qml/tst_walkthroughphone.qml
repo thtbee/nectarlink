@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtTest
+import app.nectarlink
+
+// Setup's switches are the phone's being set up: the one paired last, and
+// never another PC, wherever it is in the list.
+Item {
+    id: root
+    width: 900
+    height: 700
+
+    Component {
+        id: pageComponent
+        WalkthroughPage { width: root.width; height: root.height }
+    }
+
+    TestCase {
+        name: "WalkthroughPhone"
+        when: windowShown
+
+        property var page: null
+
+        function init() {
+            DeviceList.clear()
+            Preferences.walkthroughStep = 4
+            AppController.deviceTogglesFor = {
+                pc: [{ name: "pc_mirror", on: false }, { name: "remote_input", on: false }],
+                p1: [{ name: "pc_mirror", on: false }, { name: "remote_input", on: false }],
+                p2: [{ name: "pc_mirror", on: false }, { name: "remote_input", on: false }]
+            }
+            page = createTemporaryObject(pageComponent, root)
+            verify(page, "WalkthroughPage loads with the stubs")
+        }
+
+        function cleanup() {
+            DeviceList.clear()
+            AppController.deviceTogglesFor = ({})
+            Preferences.walkthroughStep = 0
+        }
+
+        function add(id, kind, os, pairedAt) {
+            DeviceList.append({ deviceId: id, name: "Name of " + id, kind: kind, os: os, pairedAt: pairedAt })
+        }
+        function on(id, name) {
+            return AppController.deviceToggles(id).find((t) => t.name === name).on
+        }
+
+        function test_another_pc_first_in_the_list_is_left_alone() {
+            add("pc", "desktop", "windows", 5)
+            add("p1", "phone", "android", 1)
+            compare(page.activeDeviceId, "p1")
+            compare(page.activeDeviceName, "Name of p1")
+            const screen = findChild(page, "share_pc_mirror")
+            const control = findChild(page, "share_remote_input")
+            verify(screen.enabled && control.enabled)
+            screen.toggled(true)
+            control.toggled(true)
+            verify(on("p1", "pc_mirror") && on("p1", "remote_input"))
+            verify(!on("pc", "pc_mirror") && !on("pc", "remote_input"))
+        }
+
+        function test_with_only_another_pc_there_is_no_phone_yet() {
+            add("pc", "unknown", "linux", 5)
+            compare(page.activeDeviceId, "")
+            verify(!page.hasPairedDevice)
+            verify(!findChild(page, "share_pc_mirror").enabled)
+            page.setDeviceToggleValue("pc_mirror", true)
+            verify(!on("pc", "pc_mirror"))
+        }
+
+        function test_the_phone_paired_last_is_the_one_being_set_up() {
+            add("p1", "phone", "android", 1)
+            compare(page.activeDeviceId, "p1")
+            add("p2", "tablet", "android", 2)
+            compare(page.activeDeviceId, "p2")
+            DeviceList.move(1, 0, 1)
+            page.refreshDeviceToggles()
+            compare(page.activeDeviceId, "p2", "whichever is connected")
+        }
+    }
+}

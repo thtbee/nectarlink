@@ -13,16 +13,19 @@ Column {
     id: cards
     property var logic
     // The switches: { toggle, feature, pcFeature, title, description,
-    // icon, kinds, platforms, newKey, anyFeature }. `feature` (or a list of
+    // icon, kinds, platforms, newKey, anyFeature, whileOn }. `feature` (or a list of
     // them) is read for a phone or tablet, `pcFeature` for another PC; a
     // list needs all of its features, or with `anyFeature` any one of them.
-    // `kinds` are the device roles the row is for.
+    // `kinds` are the device roles the row is for. A `whileOn` row shows only
+    // while its switch is on: to turn it off, never to offer it.
     property var rows: []
     // Which roles get a card at all, also with no row for them (an extra).
     property var kinds: ["phone", "tablet", "pc"]
     // More for each device's card, under its switches. Its parent is the
     // card's Loader: read parent.deviceId, deviceName, role and online.
     property Component extra: null
+    // Which roles get `extra`; another role's card shows only with a row of its own.
+    property var extraKinds: kinds
     // The Android permissions the feature uses, for the line under the
     // cards when nothing is missing ("Uses Contacts and Phone on your phones").
     property var uses: []
@@ -79,10 +82,12 @@ Column {
             }
             readonly property var perms: cards.logic.permissionsOf(deviceId)
             // The rows that apply, by their index in `rows`: only which
-            // switches the device has counts, never whether they're on.
+            // switches the device has counts, never whether they're on (but for
+            // a `whileOn` row).
             readonly property string rowsHere: cards.rows.map((r, i) => cards.logic.applies(r, card.role)
-                && card.toggles.some(t => t.name === r.toggle) ? String(i) : "").filter(i => i.length > 0).join(",")
-            visible: rowsHere.length > 0 || cards.extra !== null
+                && card.toggles.some(t => t.name === r.toggle && (r.whileOn !== true || Boolean(t.on))) ? String(i) : "").filter(i => i.length > 0).join(",")
+            readonly property bool hasExtra: cards.extra !== null && cards.extraKinds.indexOf(role) >= 0
+            visible: rowsHere.length > 0 || hasExtra
             width: parent.width
 
             Accessible.role: Accessible.Grouping
@@ -206,7 +211,7 @@ Column {
                     readonly property string role: card.role
                     readonly property bool online: card.online
                     width: parent.width
-                    active: cards.extra !== null
+                    active: card.hasExtra
                     sourceComponent: cards.extra
                 }
             }

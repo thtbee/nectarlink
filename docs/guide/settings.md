@@ -219,7 +219,7 @@ Per paired device:
 | :--- | :--- | :--- |
 | **Screen mirroring** (`mirroring`) | **On** | Mirroring the phone's screen and opening phone apps in windows (`app window`) on this PC. |
 | **Keep phone screen off** | **Off** | Mirroring and app windows start with this phone's screen off. Needs Elevated. |
-| **Share PC screen to phone** (`pc_mirror`) *(Windows and Linux)* | **Off** | Allowing this phone to view this PC's screen (reverse mirroring) without showing a one-time consent dialog on every session. |
+| **Share PC screen to phone** (`pc_mirror`) *(Windows and Linux)* | **Off** | Allowing this phone to view this PC's screen (reverse mirroring) without showing a one-time consent dialog on every session. Another PC you allowed for good has **See this PC's screen** here while it's on, to turn it off. |
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
