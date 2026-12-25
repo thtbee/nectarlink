@@ -1877,7 +1877,7 @@ Item {
             pcBase = ""
             keepNames = true
             keepNamesEdited = false
-            picked = ["DCIM/Camera"]
+            picked = []
             typed = ""
             phoneFolderInput.text = ""
             open()
@@ -2087,13 +2087,13 @@ Item {
                 }
             }
             // Where each goes, when there's more than one or a name is added, and always when the
-            // PC's files go to the phone: DCIM/Camera is picked at first.
+            // PC's files go to the phone.
             Column {
                 width: parent.width
                 spacing: 2
                     objectName: "folderSyncPreview"
-                    visible: sheet.phoneFolders.length > 1 || sheet.mode === "one_way_pc_to_phone"
-                        || (sheet.pcBase.length > 0 && sheet.keepNames)
+                    visible: sheet.phoneFolders.length > 1 || (sheet.phoneFolders.length === 1
+                        && (sheet.mode === "one_way_pc_to_phone" || (sheet.pcBase.length > 0 && sheet.keepNames)))
                 Repeater {
                         model: sheet.phoneFolders
                     delegate: Txt {

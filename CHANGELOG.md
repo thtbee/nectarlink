@@ -401,6 +401,9 @@ change things that need a step from you, and its notes say so.
   [@Iaotle](https://github.com/Iaotle) ([#1674](https://github.com/thtbee/nectarlink/issues/1674),
   [#1701](https://github.com/thtbee/nectarlink/pull/1701)).
 
+- **Add folder starts with no phone folder picked.** **DCIM/Camera** was picked for you, so it could sync without
+  you noticing ([#1717](https://github.com/thtbee/nectarlink/issues/1717)).
+
 ### Fixed
 
 - **What another PC may do is yours to see and take back.** A PC allowed to view this PC's screen for good has a

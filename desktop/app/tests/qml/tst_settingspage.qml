@@ -758,7 +758,6 @@ Item {
             const page = make()
             const sheet = findChild(page, "folderSyncSheet").load()
             sheet.openFor("phone-1")
-            compare(sheet.picked, ["DCIM/Camera"])
             const browse = findChild(sheet, "folderSyncBrowse")
             const browser = findChild(sheet, "folderSyncPhoneBrowser")
             verify(browse.visible)
@@ -769,7 +768,8 @@ Item {
             compare(PhonePicker.listed, [""])
             PhonePicker.fill("Android/media/com.whatsapp/WhatsApp", ["Media"])
             browser.choose()
-            compare(sheet.picked, ["DCIM/Camera", "Android/media/com.whatsapp/WhatsApp"])
+            compare(sheet.picked, ["Android/media/com.whatsapp/WhatsApp"], "only what was picked")
+            sheet.togglePhoneFolder("Download")
             verify(sheet.chips.indexOf("Android/media/com.whatsapp/WhatsApp") >= 0, "a browsed folder shows as a chip")
             compare(sheet.phoneFolders.length, 2)
             verify(browser.visible, "adding keeps the folders open for another")
@@ -797,6 +797,39 @@ Item {
             AppController.featureStates = ({})
             AppController.capsRevision++
             PhonePicker.reset()
+        }
+
+        // Nothing is picked for the user, so no folder syncs unnoticed (#1717).
+        function test_folder_sync_sheet_starts_with_no_folder_picked() {
+            FolderSync.reset()
+            Preferences.folderSyncRulesJson = "[]"
+            const page = make()
+            const sheet = findChild(page, "folderSyncSheet").load()
+            const save = findChild(sheet, "folderSyncSave")
+            const mode = findChild(sheet, "folderSyncMode")
+            const preview = findChild(sheet, "folderSyncPreview")
+            sheet.openFor("phone-1")
+            compare(sheet.picked.length, 0)
+            verify(sheet.chips.indexOf("DCIM/Camera") >= 0, "still one tap away")
+            verify(!save.enabled)
+            // Also with a PC folder chosen, and PC to phone.
+            sheet.pcBase = "D:/MyFiles"
+            mode.picked("one_way_pc_to_phone")
+            verify(!save.enabled)
+            verify(!preview.visible)
+            sheet.togglePhoneFolder("Download")
+            verify(save.enabled)
+            verify(preview.visible)
+            save.clicked()
+            const rules = JSON.parse(Preferences.folderSyncRulesJson)
+            compare(rules.map(r => r.phoneFolder), ["Download"])
+            compare(rules[0].pcFolder, "D:/MyFiles")
+            // Opened again: what was picked last time isn't either.
+            sheet.openFor("phone-1")
+            compare(sheet.picked.length, 0)
+            verify(!save.enabled)
+            sheet.close()
+            Preferences.folderSyncRulesJson = "[]"
         }
 
         // Several phone folders into one PC folder, both ways, would mix.
@@ -835,6 +868,7 @@ Item {
             const mode = findChild(sheet, "folderSyncMode")
             const keepNames = findChild(sheet, "folderSyncKeepNames")
             const save = findChild(sheet, "folderSyncSave")
+            sheet.togglePhoneFolder("DCIM/Camera")
             sheet.pcBase = "D:/MyFiles"
             verify(sheet.keepNames, "phone to PC keeps each folder's name by default")
             compare(sheet.pcFolderFor("DCIM/Camera"), "D:/MyFiles/Camera")
@@ -869,6 +903,7 @@ Item {
             // Reopening resets the manual override and saves the direct folder.
             sheet.close()
             sheet.openFor("phone-1")
+            sheet.togglePhoneFolder("DCIM/Camera")
             sheet.pcBase = "D:/MyFiles"
             mode.picked("one_way_pc_to_phone")
             verify(!sheet.keepNames)
