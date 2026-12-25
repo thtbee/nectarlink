@@ -75,6 +75,7 @@ private struct LinkQuestion: View {
                 .foregroundStyle(theme.colors.textSecondary)
                 .multilineTextAlignment(.center)
         }
+        .modifier(PairWords())
         .padding(.top, NLSpace.xl)
     }
 
@@ -102,7 +103,17 @@ private struct NetworkQuestion: View {
             )
             .multilineTextAlignment(.center)
         }
+        .modifier(PairWords())
         .padding(.top, NLSpace.xl)
+    }
+}
+
+/// Words in the middle of a page keep away from its edges. The largest text sizes need the room.
+private struct PairWords: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    func body(content: Content) -> some View {
+        content.padding(.horizontal, typeSize.isAccessibilitySize ? 0 : NLSpace.lg)
     }
 }
 
@@ -146,6 +157,7 @@ private struct PairSteps: View {
                 .multilineTextAlignment(.center)
             }
         }
+        .modifier(PairWords())
         .frame(maxWidth: .infinity)
         .padding(.top, NLSpace.xl)
         .accessibilityElement(children: .combine)
@@ -158,6 +170,7 @@ private struct PairSteps: View {
             )
             .multilineTextAlignment(.center)
             .accessibilityAddTraits(.isHeader)
+            .modifier(PairWords())
             NLCodeDigits(comparison.code).accessibilityIdentifier("pair.code")
             NLText("\(comparison.name) · \(comparison.system)", .callout, isName: true)
                 .foregroundStyle(theme.colors.textSecondary)
@@ -180,6 +193,7 @@ private struct PairSteps: View {
                 .accessibilityAddTraits(.isHeader)
             NotificationOffer()
         }
+        .modifier(PairWords())
         .frame(maxWidth: .infinity)
         .padding(.top, NLSpace.xl)
     }
@@ -189,6 +203,7 @@ private struct PairSteps: View {
             NLIcon.warning.image.font(.system(size: 44)).foregroundStyle(theme.colors.warning).accessibilityHidden(true)
             NLText(trouble.text, .body).multilineTextAlignment(.center).accessibilityIdentifier("pair.trouble")
         }
+        .modifier(PairWords())
         .frame(maxWidth: .infinity)
         .padding(.top, NLSpace.xl)
     }
