@@ -6429,7 +6429,7 @@
     <message>
         <location filename="rust_strings.h" line="497"/>
         <source>On Huawei / Honor: open Settings → Battery → App launch, turn off Manage automatically for NectarLink, and keep Auto-launch, Secondary launch, and Run in background on.</source>
-        <translation>Huawei / Honorの場合：設定 → バッテリー → アプリの起動を開き、NectarLinkの「自動的に管理」をオフにし、「自動起動」「セカンダリ起動」「バックグラウンドで実行」はオンのままにします。</translation>
+        <translation>Huawei / Honorの場合：設定 → バッテリー → アプリ起動を開き、NectarLinkの「自動的に管理」をオフにし、「自動起動」「他のアプリによる起動」「バックグラウンドで実行」はオンのままにします。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="498"/>
@@ -6449,12 +6449,12 @@
     <message>
         <location filename="rust_strings.h" line="501"/>
         <source>On Pixel: open Settings → Apps → See all apps → NectarLink → App battery usage, tap Allow background usage, and choose Unrestricted.</source>
-        <translation>Pixelの場合：「設定」→「アプリ」→「すべてのアプリを表示」→「NectarLink」→「アプリのバッテリー使用量」を開き、「バックグラウンドでの使用を許可」をタップして、「制限なし」を選択してください。</translation>
+        <translation>Pixelの場合：「設定」→「アプリ」→「アプリをすべて表示」→「NectarLink」→「アプリのバッテリー使用量」を開き、「バックグラウンドでの使用を許可」をタップして、「制限なし」を選択してください。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="502"/>
         <source>On Samsung: open Settings → Apps → NectarLink → Battery and choose Unrestricted, then in Device care → Battery → Background usage limits make sure NectarLink is never put to sleep.</source>
-        <translation>Samsung端末の場合：「設定」→「アプリ」→「NectarLink」→「バッテリー」の順に開き、「制限なし」を選択してください。次に、「デバイスケア」→「バッテリー」→「バックグラウンド使用制限」で、NectarLinkがスリープ状態にならないように設定してください。</translation>
+        <translation>Samsung端末の場合：「設定」→「アプリ」→「NectarLink」→「バッテリー」の順に開き、「制限なし」を選択してください。次に、「デバイスケア」→「バッテリー」→「バックグラウンドでの使用を制限」で、NectarLinkがスリープ状態にならないように設定してください。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="503"/>

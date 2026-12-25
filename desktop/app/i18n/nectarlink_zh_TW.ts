@@ -6444,7 +6444,7 @@
     <message>
         <location filename="rust_strings.h" line="497"/>
         <source>On Huawei / Honor: open Settings → Battery → App launch, turn off Manage automatically for NectarLink, and keep Auto-launch, Secondary launch, and Run in background on.</source>
-        <translation>華為 / 榮耀：開啟 設定 → 電池 → 應用程式啟動管理，為 NectarLink 關閉「自動管理」，並保持「允許自啟動」「允許關聯啟動」和「允許背景活動」開啟。</translation>
+        <translation>華為 / 榮耀：開啟 設定 → 電池 → 應用程式啟動管理，為 NectarLink 關閉「自動管理」，並保持「自動啟動」「關聯啟動」和「允許背景活動」開啟。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="498"/>
@@ -6464,12 +6464,12 @@
     <message>
         <location filename="rust_strings.h" line="501"/>
         <source>On Pixel: open Settings → Apps → See all apps → NectarLink → App battery usage, tap Allow background usage, and choose Unrestricted.</source>
-        <translation>Pixel：開啟 設定 → 應用程式 → 檢視所有應用程式 → NectarLink → 應用程式的電池用量，點按「允許背景使用」，然後選擇「無限制」。</translation>
+        <translation>Pixel：開啟 設定 → 應用程式 → 查看所有應用程式 → NectarLink → 應用程式電池用量，點按「允許在背景使用」，然後選擇「無限制」。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="502"/>
         <source>On Samsung: open Settings → Apps → NectarLink → Battery and choose Unrestricted, then in Device care → Battery → Background usage limits make sure NectarLink is never put to sleep.</source>
-        <translation>三星：開啟 設定 → 應用程式 → NectarLink → 電池，選擇「不受限制」，然後在 裝置維護 → 電池 → 背景使用限制 中確保 NectarLink 不會被設為休眠。</translation>
+        <translation>三星：開啟 設定 → 應用程式 → NectarLink → 電池，選擇「無限制」，然後在 裝置維護 → 電池 → 背景用量上限 中確保 NectarLink 不會被設為休眠。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="503"/>

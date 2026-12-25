@@ -6361,7 +6361,7 @@
     <message>
         <location filename="rust_strings.h" line="497"/>
         <source>On Huawei / Honor: open Settings → Battery → App launch, turn off Manage automatically for NectarLink, and keep Auto-launch, Secondary launch, and Run in background on.</source>
-        <translation>Di Huawei / Honor: buka Pengaturan → Baterai → Peluncuran aplikasi, nonaktifkan Manage automatically untuk NectarLink, dan biarkan Auto-launch, Secondary launch, serta Run in background tetap aktif.</translation>
+        <translation>Di Huawei / Honor: buka Pengaturan → Baterai → Peluncuran aplikasi, nonaktifkan Kelola secara otomatis untuk NectarLink, dan biarkan Peluncuran otomatis, Peluncuran sekunder, serta Jalankan di latar belakang tetap aktif.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="498"/>
@@ -6381,12 +6381,12 @@
     <message>
         <location filename="rust_strings.h" line="501"/>
         <source>On Pixel: open Settings → Apps → See all apps → NectarLink → App battery usage, tap Allow background usage, and choose Unrestricted.</source>
-        <translation>Di Pixel: buka Pengaturan → Aplikasi → Lihat semua aplikasi → NectarLink → Penggunaan baterai aplikasi, ketuk Allow background usage, lalu pilih Unrestricted.</translation>
+        <translation>Di Pixel: buka Pengaturan → Aplikasi → Lihat semua aplikasi → NectarLink → Penggunaan baterai aplikasi, ketuk Izinkan penggunaan di latar belakang, lalu pilih Tidak dibatasi.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="502"/>
         <source>On Samsung: open Settings → Apps → NectarLink → Battery and choose Unrestricted, then in Device care → Battery → Background usage limits make sure NectarLink is never put to sleep.</source>
-        <translation>Di Samsung: buka Pengaturan → Aplikasi → NectarLink → Baterai dan pilih Unrestricted, lalu di Perawatan perangkat → Baterai → Batas penggunaan latar belakang pastikan NectarLink tidak pernah ditidurkan.</translation>
+        <translation>Di Samsung: buka Pengaturan → Aplikasi → NectarLink → Baterai dan pilih Tidak dibatasi, lalu di Perawatan perangkat → Baterai → Batas penggunaan latar belakang pastikan NectarLink tidak pernah ditidurkan.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="503"/>

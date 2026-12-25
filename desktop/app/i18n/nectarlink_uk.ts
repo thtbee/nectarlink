@@ -6375,7 +6375,7 @@
     <message>
         <location filename="rust_strings.h" line="497"/>
         <source>On Huawei / Honor: open Settings → Battery → App launch, turn off Manage automatically for NectarLink, and keep Auto-launch, Secondary launch, and Run in background on.</source>
-        <translation>На Huawei / Honor: відкрийте Налаштування → Батарея → Запуск застосунків, вимкніть «Керувати автоматично» для NectarLink і залиште ввімкненими «Автозапуск», «Вторинний запуск» і «Робота у фоні».</translation>
+        <translation>На Huawei / Honor: відкрийте Налаштування → Батарея → Запуск додатків, вимкніть «Управляти автоматично» для NectarLink і залиште ввімкненими «Автозапуск», «Вторинний запуск» і «Виконувати у фоновому режимі».</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="498"/>
@@ -6395,12 +6395,12 @@
     <message>
         <location filename="rust_strings.h" line="501"/>
         <source>On Pixel: open Settings → Apps → See all apps → NectarLink → App battery usage, tap Allow background usage, and choose Unrestricted.</source>
-        <translation>На Pixel: відкрийте Налаштування → Застосунки → Усі застосунки → NectarLink → Використання батареї застосунком, натисніть «Дозволити використання у фоні» й оберіть «Без обмежень».</translation>
+        <translation>На Pixel: відкрийте Налаштування → Додатки → Показати всі додатки → NectarLink → Використання заряду додатком, натисніть «Дозволити використання у фоновому режимі» й оберіть «Без обмежень».</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="502"/>
         <source>On Samsung: open Settings → Apps → NectarLink → Battery and choose Unrestricted, then in Device care → Battery → Background usage limits make sure NectarLink is never put to sleep.</source>
-        <translation>На Samsung: відкрийте Налаштування → Застосунки → NectarLink → Батарея й оберіть «Без обмежень», а потім у Обслуговування пристрою → Батарея → Обмеження використання у фоні переконайтеся, що NectarLink ніколи не переводиться в сон.</translation>
+        <translation>На Samsung: відкрийте Налаштування → Додатки → NectarLink → Батарея й оберіть «Без обмежень», а потім у Обслуговування пристрою → Акумулятор → Обмеження фонового використання переконайтеся, що NectarLink ніколи не переводиться в сон.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="503"/>

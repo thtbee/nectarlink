@@ -6478,7 +6478,7 @@
     <message>
         <location filename="rust_strings.h" line="501"/>
         <source>On Pixel: open Settings → Apps → See all apps → NectarLink → App battery usage, tap Allow background usage, and choose Unrestricted.</source>
-        <translation>Pixel: otwórz Ustawienia → Aplikacje → Zobacz wszystkie aplikacje → NectarLink → Użycie baterii przez aplikację, dotknij Zezwalaj na działanie w tle i wybierz Bez ograniczeń.</translation>
+        <translation>Pixel: otwórz Ustawienia → Aplikacje → Wyświetl wszystkie aplikacje → NectarLink → Wykorzystanie baterii przez aplikacje, dotknij Zezwalaj na użycie w tle i wybierz Bez ograniczeń.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="502"/>

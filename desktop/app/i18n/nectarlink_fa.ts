@@ -6158,7 +6158,7 @@
     <message>
         <location filename="rust_strings.h" line="497"/>
         <source>On Huawei / Honor: open Settings → Battery → App launch, turn off Manage automatically for NectarLink, and keep Auto-launch, Secondary launch, and Run in background on.</source>
-        <translation>در هواوی / آنر: تنظیمات ← باتری ← راه‌اندازی برنامه را باز کنید، «مدیریت خودکار» را برای NectarLink خاموش کنید و «راه‌اندازی خودکار»، «راه‌اندازی ثانویه» و «اجرا در پس‌زمینه» را روشن نگه دارید.</translation>
+        <translation>در هواوی / آنر: تنظیمات ← باتری ← اجرای برنامه را باز کنید، «مدیریت خودکار» را برای NectarLink خاموش کنید و «اجرای خودکار»، «اجرای ثانویه» و «اجرا در پس‌زمینه» را روشن نگه دارید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="498"/>
@@ -6183,7 +6183,7 @@
     <message>
         <location filename="rust_strings.h" line="502"/>
         <source>On Samsung: open Settings → Apps → NectarLink → Battery and choose Unrestricted, then in Device care → Battery → Background usage limits make sure NectarLink is never put to sleep.</source>
-        <translation>در سامسونگ: تنظیمات ← برنامه‌ها ← NectarLink ← باتری را باز کنید و «نامحدود» را انتخاب کنید، بعد در مراقبت از دستگاه ← باتری ← محدودیت‌های استفاده در پس‌زمینه مطمئن شوید NectarLink هیچ‌وقت به خواب نمی‌رود.</translation>
+        <translation>در سامسونگ: تنظیمات ← برنامه‌ها ← NectarLink ← باتری را باز کنید و «نامحدود» را انتخاب کنید، بعد در مراقبت از دستگاه ← باتری ← محدودیت‌های مصرف در پس‌زمینه مطمئن شوید NectarLink هیچ‌وقت به خواب نمی‌رود.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="503"/>

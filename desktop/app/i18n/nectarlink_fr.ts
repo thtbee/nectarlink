@@ -6342,7 +6342,7 @@
     <message>
         <location filename="rust_strings.h" line="497"/>
         <source>On Huawei / Honor: open Settings → Battery → App launch, turn off Manage automatically for NectarLink, and keep Auto-launch, Secondary launch, and Run in background on.</source>
-        <translation>Sur Huawei / Honor : ouvrez Paramètres → Batterie → Lancement d&apos;applications, désactivez Gérer automatiquement pour NectarLink et gardez Lancement automatique, Lancement secondaire et Exécution en arrière-plan activés.</translation>
+        <translation>Sur Huawei / Honor : ouvrez Paramètres → Batterie → Lancement d&apos;application, désactivez Gérée automatiquement pour NectarLink et gardez Lancement automatique, Lancement secondaire et Exécution en arrière-plan activés.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="498"/>
@@ -6362,12 +6362,12 @@
     <message>
         <location filename="rust_strings.h" line="501"/>
         <source>On Pixel: open Settings → Apps → See all apps → NectarLink → App battery usage, tap Allow background usage, and choose Unrestricted.</source>
-        <translation>Sur Pixel : ouvrez Paramètres → Applications → Afficher toutes les applications → NectarLink → Utilisation de la batterie de l&apos;appli, touchez Autoriser l&apos;utilisation en arrière-plan et choisissez Non restreinte.</translation>
+        <translation>Sur Pixel : ouvrez Paramètres → Applications → Afficher toutes les applications → NectarLink → Utilisation de la batterie par les applis, touchez Autoriser l&apos;utilisation en arrière-plan et choisissez Non restreinte.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="502"/>
         <source>On Samsung: open Settings → Apps → NectarLink → Battery and choose Unrestricted, then in Device care → Battery → Background usage limits make sure NectarLink is never put to sleep.</source>
-        <translation>Sur Samsung : ouvrez Paramètres → Applications → NectarLink → Batterie et choisissez Non restreinte, puis dans Maintenance de l&apos;appareil → Batterie → Limites d&apos;utilisation en arrière-plan assurez-vous que NectarLink n&apos;est jamais mis en veille.</translation>
+        <translation>Sur Samsung : ouvrez Paramètres → Applications → NectarLink → Batterie et choisissez Non restreinte, puis dans Maintenance de l&apos;appareil → Batterie → Limites utilisation arrière-plan assurez-vous que NectarLink n&apos;est jamais mis en veille.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="503"/>

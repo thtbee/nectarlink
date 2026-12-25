@@ -6429,7 +6429,7 @@
     <message>
         <location filename="rust_strings.h" line="497"/>
         <source>On Huawei / Honor: open Settings → Battery → App launch, turn off Manage automatically for NectarLink, and keep Auto-launch, Secondary launch, and Run in background on.</source>
-        <translation>Trên Huawei / Honor: mở Settings → Battery → App launch, tắt Manage automatically cho NectarLink, và giữ Auto-launch, Secondary launch và Run in background ở trạng thái bật.</translation>
+        <translation>Trên Huawei / Honor: mở Cài đặt → Pin → Khởi chạy ứng dụng, tắt Quản lý tự động cho NectarLink, và giữ Tự khởi chạy, Khởi chạy thứ cấp và Chạy dưới nền hệ thống ở trạng thái bật.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="498"/>
@@ -6449,12 +6449,12 @@
     <message>
         <location filename="rust_strings.h" line="501"/>
         <source>On Pixel: open Settings → Apps → See all apps → NectarLink → App battery usage, tap Allow background usage, and choose Unrestricted.</source>
-        <translation>Trên Pixel: mở Settings → Apps → See all apps → NectarLink → App battery usage, nhấn Allow background usage và chọn Unrestricted.</translation>
+        <translation>Trên Pixel: mở Cài đặt → Ứng dụng → Xem tất cả ứng dụng → NectarLink → Mức sử dụng pin của ứng dụng, nhấn Cho phép sử dụng ở chế độ nền và chọn Không hạn chế.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="502"/>
         <source>On Samsung: open Settings → Apps → NectarLink → Battery and choose Unrestricted, then in Device care → Battery → Background usage limits make sure NectarLink is never put to sleep.</source>
-        <translation>Trên Samsung: mở Settings → Apps → NectarLink → Battery và chọn Unrestricted, sau đó trong Device care → Battery → Background usage limits hãy đảm bảo NectarLink không bao giờ bị đưa vào chế độ ngủ.</translation>
+        <translation>Trên Samsung: mở Cài đặt → Ứng dụng → NectarLink → Pin và chọn Không hạn chế, sau đó trong Chăm sóc thiết bị → Pin → Giới hạn sử dụng dưới nền hãy đảm bảo NectarLink không bao giờ bị đưa vào chế độ ngủ.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="503"/>
