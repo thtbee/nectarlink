@@ -85,7 +85,7 @@
     <string name="settings_notifications">اعلان‌ها</string>
     <string name="notifications_title">نمایش اعلان‌ها روی کامپیوتر</string>
     <string name="notifications_off">‏NectarLink برای نشان دادن اعلان‌های این گوشی روی کامپیوترتان به دسترسی اعلان‌ها نیاز دارد.</string>
-    <string name="notifications_restricted">کلید خاکستری است؟ «اطلاعات برنامه» را باز کنید، روی ⋮ بزنید، «اجازه دادن به تنظیمات محدودشده» را انتخاب کنید و دوباره امتحان کنید.</string>
+    <string name="notifications_restricted">کلید خاکستری است؟ «اطلاعات برنامه» را باز کنید، روی ⋮ بزنید، «مجاز کردن تنظیمات محدودشده» را انتخاب کنید و دوباره امتحان کنید.</string>
     <string name="action_allow">اجازه دادن</string>
     <string name="clip_share_label">ارسال با NectarLink</string>
     <string name="process_text_send">ارسال به کامپیوتر</string>
@@ -305,12 +305,12 @@
     <string name="home_background_off_title">اتصال در پس‌زمینه خاموش است</string>
     <string name="home_background_off_text">‏NectarLink فقط وقتی برنامه باز است وصل می‌شود. روشنش کنید تا این گوشی همیشه برای کامپیوترتان در دسترس باشد.</string>
     <string name="battery_open_oem_settings">تنظیمات باتری</string>
-    <string name="battery_guide_samsung">در سامسونگ: اطلاعات برنامه › باتری را باز کنید و «نامحدود» را انتخاب کنید، و در مراقبت از دستگاه › باتری › محدودیت‌های استفاده در پس‌زمینه مطمئن شوید NectarLink هیچ‌وقت به خواب نمی‌رود.</string>
+    <string name="battery_guide_samsung">در سامسونگ: اطلاعات برنامه › باتری را باز کنید و «نامحدود» را انتخاب کنید، و در مراقبت از دستگاه › باتری › محدودیت‌های مصرف در پس‌زمینه مطمئن شوید NectarLink هیچ‌وقت به خواب نمی‌رود.</string>
     <string name="battery_guide_xiaomi">در شیائومی / HyperOS / MIUI: «شروع خودکار» را برای NectarLink روشن کنید و در اطلاعات برنامه › ذخیره باتری «بدون محدودیت» را انتخاب کنید.</string>
     <string name="battery_guide_oneplus">در OnePlus / OxygenOS: اطلاعات برنامه › مصرف باتری را باز کنید و «اجازه فعالیت در پس‌زمینه» و «اجازه راه‌اندازی خودکار» را روشن کنید.</string>
     <string name="battery_guide_oppo_realme">در Oppo / Realme: اطلاعات برنامه › مصرف باتری را باز کنید و «اجازه فعالیت در پس‌زمینه» و «اجازه راه‌اندازی خودکار» را روشن کنید.</string>
     <string name="battery_guide_vivo">در Vivo / Funtouch / OriginOS: اطلاعات برنامه › باتری را باز کنید، «نامحدود» (مصرف زیاد باتری در پس‌زمینه) را انتخاب کنید و به «شروع خودکار» اجازه بدهید.</string>
-    <string name="battery_guide_huawei">در هواوی / آنر: «راه‌اندازی برنامه» (در مدیریت تلفن) را باز کنید، «مدیریت خودکار» را برای NectarLink خاموش کنید و «راه‌اندازی خودکار»، «راه‌اندازی ثانویه» و «اجرا در پس‌زمینه» را روشن نگه دارید.</string>
+    <string name="battery_guide_huawei">در هواوی / آنر: «اجرای برنامه» (در مدیریت گوشی) را باز کنید، «مدیریت خودکار» را برای NectarLink خاموش کنید و «اجرای خودکار»، «اجرای ثانویه» و «اجرا در پس‌زمینه» را روشن نگه دارید.</string>
     <string name="battery_guide_transsion">در Infinix / Tecno / itel: اطلاعات برنامه › باتری را باز کنید و «نامحدود» را انتخاب کنید، بعد در تنظیمات › باتری › رتبه‌بندی مصرف برق › NectarLink، زیر «کنترل رفتار مصرف برق» گزینه «بدون محدودیت» را بزنید. اگر گوشی‌تان Phone Master دارد، «شروع خودکار» را هم آنجا روشن کنید، یا یک ویجت NectarLink به صفحه اصلی اضافه کنید.</string>
     <string name="battery_guide_pixel">در Pixel: اطلاعات برنامه › مصرف باتری برنامه را باز کنید، روی «مجاز کردن مصرف در پس‌زمینه» بزنید و «نامحدود» را انتخاب کنید.</string>
     <string name="action_manage">مدیریت</string>
@@ -1096,7 +1096,7 @@
     <string name="walkthrough_restricted_title">اندروید این تنظیم را بسته است</string>
     <string name="walkthrough_restricted_body">اندروید بعضی مجوزها را برای برنامه‌هایی که به‌جای فروشگاه از فایل نصب شده‌اند نگه می‌دارد. برای دادن این یکی:</string>
     <string name="walkthrough_restricted_step1">روی «باز کردن اطلاعات برنامه» بزنید.</string>
-    <string name="walkthrough_restricted_step2">بالای صفحه روی ⋮ بزنید، بعد «اجازه دادن به تنظیمات محدودشده» را بزنید و تأیید کنید.</string>
+    <string name="walkthrough_restricted_step2">بالای صفحه روی ⋮ بزنید، بعد «مجاز کردن تنظیمات محدودشده» را بزنید و تأیید کنید.</string>
     <string name="walkthrough_restricted_step3">به اینجا برگردید و دوباره روی «اجازه دادن» بزنید.</string>
     <string name="walkthrough_restricted_note">این گزینه فقط وقتی در منو دیده می‌شود که یک بار سعی کرده باشید مجوز را بدهید. بعضی گوشی‌ها اسم دیگری رویش گذاشته‌اند.</string>
     <string name="walkthrough_restricted_open">باز کردن اطلاعات برنامه</string>
@@ -1220,7 +1220,7 @@
     <string name="guide_notif_where">تنظیمات › اعلان‌ها</string>
     <string name="guide_notif_needs">دسترسی اعلان‌ها، و روشن بودن کلید اعلان‌ها برای کامپیوتر</string>
     <string name="guide_notif_need_1">دسترسی اعلان‌ها برای NectarLink مجاز باشد.</string>
-    <string name="guide_notif_need_2">در اندروید ۱۳ به بالا، اگر برنامه را از فایل نصب کرده‌اید، «اجازه دادن به تنظیمات محدودشده» در اطلاعات برنامه.</string>
+    <string name="guide_notif_need_2">در اندروید ۱۳ به بالا، اگر برنامه را از فایل نصب کرده‌اید، «مجاز کردن تنظیمات محدودشده» در اطلاعات برنامه.</string>
     <string name="guide_notif_need_3">کامپیوتر جفت و آنلاین باشد.</string>
     <string name="guide_notif_phone_1">تنظیمات › اعلان‌ها را باز کنید و روی «اجازه دادن» بزنید.</string>
     <string name="guide_notif_phone_2">‏NectarLink را در دسترسی اعلان‌های اندروید روشن کنید.</string>
@@ -1457,7 +1457,7 @@
     <string name="guide_assist_pc_1">در پنجره آینه گوشی روی کامپیوتر، کلیک کنید، بکشید، اسکرول کنید و تایپ کنید.</string>
     <string name="guide_assist_opt_1">پایان تایپ: تایپ از کامپیوتر را از نوار خانه تمام می‌کند.</string>
     <string name="guide_assist_privacy">کادر متنی را که در آن می‌نویسید می‌خواند تا متن را آنجا بگذارد و «ارسال» را بزند. فقط به کاری که روی کامپیوتر می‌کنید عمل می‌کند و محتوای صفحه‌تان را نه جمع می‌کند و نه به اشتراک می‌گذارد.</string>
-    <string name="guide_assist_limits">اگر برنامه را از فایل نصب کرده‌اید، اندروید ۱۳ به بالا اول می‌خواهد «اجازه دادن به تنظیمات محدودشده» را در اطلاعات برنامه بزنید.</string>
+    <string name="guide_assist_limits">اگر برنامه را از فایل نصب کرده‌اید، اندروید ۱۳ به بالا اول می‌خواهد «مجاز کردن تنظیمات محدودشده» را در اطلاعات برنامه بزنید.</string>
     <string name="guide_elevated_title">Elevated</string>
     <string name="guide_elevated_summary">لمس و کلیدهای واقعی، برنامه‌های گوشی در پنجره‌های کامپیوتر، همگام‌سازی کلیپ‌بورد در پس‌زمینه و کنترل تماس، با اشکال‌زدایی بی‌سیم، Shizuku یا روت.</string>
     <string name="guide_elevated_where">تنظیمات › سطح دسترسی و مجوزها › Elevated</string>

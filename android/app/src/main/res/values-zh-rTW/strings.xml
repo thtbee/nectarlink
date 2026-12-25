@@ -82,7 +82,7 @@
     <string name="settings_notifications">通知</string>
     <string name="notifications_title">在電腦上顯示通知</string>
     <string name="notifications_off">NectarLink 需要通知存取權，才能把本手機的通知顯示在電腦上。</string>
-    <string name="notifications_restricted">開關是灰色的？開啟應用程式資訊，輕觸 ⋮，選擇「允許受限設定」，然後重試。</string>
+    <string name="notifications_restricted">開關是灰色的？開啟應用程式資訊，輕觸 ⋮，選擇「允許受限制的設定」，然後重試。</string>
     <string name="action_allow">允許</string>
     <string name="clip_share_label">用 NectarLink 傳送</string>
     <string name="process_text_send">傳送到電腦</string>
@@ -294,14 +294,14 @@
     <string name="home_background_off_title">背景連線已關閉</string>
     <string name="home_background_off_text">NectarLink 僅在應用程式開啟時連線。開啟以保持此手機可被電腦存取。</string>
     <string name="battery_open_oem_settings">電池設定</string>
-    <string name="battery_guide_samsung">三星：開啟應用程式資訊 › 電池 › 選擇「不受限制」，並在裝置維護 › 電池 › 背景使用限制中確保 NectarLink 永不休眠。</string>
+    <string name="battery_guide_samsung">三星：開啟應用程式資訊 › 電池 › 選擇「無限制」，並在裝置維護 › 電池 › 背景用量上限中確保 NectarLink 永不休眠。</string>
     <string name="battery_guide_xiaomi">小米 / HyperOS / MIUI：為 NectarLink 開啟自動啟動，並在應用程式資訊 › 省電策略中選擇「無限制」。</string>
     <string name="battery_guide_oneplus">一加 / OxygenOS：開啟應用程式資訊 › 電池用量 › 開啟「允許背景活動」和「允許自動啟動」。</string>
     <string name="battery_guide_oppo_realme">Oppo / Realme：開啟應用程式資訊 › 電池用量 › 開啟「允許背景活動」和「允許自動啟動」。</string>
     <string name="battery_guide_vivo">vivo / Funtouch / OriginOS：開啟應用程式資訊 › 電池 › 選擇「不受限制（高耗電背景執行）」並允許自動啟動。</string>
-    <string name="battery_guide_huawei">華為 / 榮耀：開啟「應用程式啟動管理」（手機管家）› 關閉 NectarLink 的「自動管理」，並保持「自動啟動」「關聯啟動」「背景活動」開啟。</string>
+    <string name="battery_guide_huawei">華為 / 榮耀：開啟「應用程式啟動管理」（手機管家）› 關閉 NectarLink 的「自動管理」，並保持「自動啟動」「關聯啟動」「允許背景活動」開啟。</string>
     <string name="battery_guide_transsion">Infinix / Tecno / itel：開啟應用程式資訊 › 電池，選擇「不受限制」，再開啟設定 › 電池 › 耗電排行（Power Consumption Ranking） › NectarLink，在耗電行為控制（Power Consumption Behavior Control）下選擇「無限制（No Restrictions）」。如果手機有 Phone Master，也請在其中開啟自動啟動，或在主螢幕上新增一個 NectarLink 小工具。</string>
-    <string name="battery_guide_pixel">Pixel：開啟應用程式資訊 › 應用程式電池用量 › 輕觸「允許背景使用」並選擇「不受限制」。</string>
+    <string name="battery_guide_pixel">Pixel：開啟應用程式資訊 › 應用程式電池用量 › 輕觸「允許在背景使用」並選擇「無限制」。</string>
     <string name="action_manage">管理</string>
     <string name="action_app_info">應用程式資訊</string>
     <string name="theme_hive">Hive</string>
@@ -1083,7 +1083,7 @@
     <string name="walkthrough_restricted_title">Android 已阻止此設定</string>
     <string name="walkthrough_restricted_body">對於從檔案而非應用程式商店安裝的應用程式，Android 會限制某些權限。要允許此權限：</string>
     <string name="walkthrough_restricted_step1">輕觸「開啟應用程式資訊」。</string>
-    <string name="walkthrough_restricted_step2">輕觸右上角的 ⋮，然後選擇「允許受限設定」並確認。</string>
+    <string name="walkthrough_restricted_step2">輕觸右上角的 ⋮，然後選擇「允許受限制的設定」並確認。</string>
     <string name="walkthrough_restricted_step3">返回這裡，再次輕觸「允許」。</string>
     <string name="walkthrough_restricted_note">只有在你嘗試授予該權限一次後，選單才會顯示此選項。部分手機的措辭可能不同。</string>
     <string name="walkthrough_restricted_open">開啟應用程式資訊</string>

@@ -293,14 +293,14 @@
     <string name="home_background_off_title">La connexion en arrière-plan est désactivée</string>
     <string name="home_background_off_text">NectarLink se connecte uniquement lorsque l\'appli est ouverte. Activez cette option pour garder ce téléphone joignable depuis votre PC.</string>
     <string name="battery_open_oem_settings">Paramètres de batterie</string>
-    <string name="battery_guide_samsung">Sur Samsung : ouvrez Infos sur l\'appli › Batterie › sélectionnez Non restreinte, et dans Maintenance de l\'appareil › Batterie › Limites d\'utilisation en arrière-plan, assurez-vous que NectarLink n\'est jamais mis en veille.</string>
+    <string name="battery_guide_samsung">Sur Samsung : ouvrez Infos sur l\'appli › Batterie › sélectionnez Non restreinte, et dans Maintenance de l\'appareil › Batterie › Limites utilisation arrière-plan, assurez-vous que NectarLink n\'est jamais mis en veille.</string>
     <string name="battery_guide_xiaomi">Sur Xiaomi / HyperOS / MIUI : activez Démarrage automatique pour NectarLink, et dans Infos sur l\'appli › Économiseur de batterie sélectionnez Pas de restriction.</string>
     <string name="battery_guide_oneplus">Sur OnePlus / OxygenOS : ouvrez Infos sur l\'appli › Utilisation de la batterie › activez Autoriser l\'activité en arrière-plan et Autoriser le démarrage automatique.</string>
     <string name="battery_guide_oppo_realme">Sur Oppo / Realme : ouvrez Infos sur l\'appli › Utilisation de la batterie › activez Autoriser l\'activité en arrière-plan et Autoriser le démarrage automatique.</string>
     <string name="battery_guide_vivo">Sur Vivo / Funtouch / OriginOS : ouvrez Infos sur l\'appli › Batterie › sélectionnez Non restreinte (Consommation élevée en arrière-plan) et autorisez le Démarrage automatique.</string>
-    <string name="battery_guide_huawei">Sur Huawei / Honor : ouvrez Lancement d\'applications (Gestionnaire de téléphone) › désactivez Gérer automatiquement pour NectarLink et gardez Lancement automatique, Lancement secondaire et Exécution en arrière-plan activés.</string>
+    <string name="battery_guide_huawei">Sur Huawei / Honor : ouvrez Lancement d\'application (Gestionnaire de téléphone) › désactivez Gérée automatiquement pour NectarLink et gardez Lancement automatique, Lancement secondaire et Exécution en arrière-plan activés.</string>
     <string name="battery_guide_transsion">Sur Infinix / Tecno / itel : ouvrez Infos sur l\'appli › Batterie et sélectionnez Non restreinte, puis ouvrez Paramètres › Batterie › Power Consumption Ranking › NectarLink et choisissez No Restrictions sous Power Consumption Behavior Control. Activez aussi Démarrage automatique dans Phone Master si votre téléphone le propose, ou ajoutez un widget NectarLink sur votre écran d\'accueil.</string>
-    <string name="battery_guide_pixel">Sur Pixel : ouvrez Infos sur l\'appli › Utilisation de la batterie de l\'appli › touchez Autoriser l\'utilisation en arrière-plan et sélectionnez Non restreinte.</string>
+    <string name="battery_guide_pixel">Sur Pixel : ouvrez Infos sur l\'appli › Utilisation de la batterie par les applis › touchez Autoriser l\'utilisation en arrière-plan et sélectionnez Non restreinte.</string>
     <string name="action_manage">Gérer</string>
     <string name="action_app_info">Infos sur l\'appli</string>
     <string name="theme_hive">Hive</string>

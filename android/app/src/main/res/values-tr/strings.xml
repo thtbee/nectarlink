@@ -305,9 +305,9 @@
     <string name="battery_guide_oneplus">OnePlus / OxygenOS\'ta: Uygulama bilgileri › Pil kullanımı bölümünü açın, Arka plan etkinliğine izin ver ve Otomatik başlatmaya izin ver seçeneklerini açın.</string>
     <string name="battery_guide_oppo_realme">Oppo / Realme\'de: Uygulama bilgileri › Pil kullanımı bölümünü açın, Arka plan etkinliğine izin ver ve Otomatik başlatmaya izin ver seçeneklerini açın.</string>
     <string name="battery_guide_vivo">Vivo / Funtouch / OriginOS\'ta: Uygulama bilgileri › Pil bölümünü açın, Kısıtlanmamış\'ı (Yüksek arka plan güç kullanımı) seçin ve Otomatik başlat\'a izin verin.</string>
-    <string name="battery_guide_huawei">Huawei / Honor\'da: Uygulama başlatma\'yı (Telefon Yöneticisi) açın, NectarLink için Otomatik olarak yönet\'i kapatın ve Otomatik başlatma, İkincil başlatma ve Arka planda çalıştır seçeneklerini açık tutun.</string>
+    <string name="battery_guide_huawei">Huawei / Honor\'da: Uygulama başlatma\'yı (Telefon Yöneticisi) açın, NectarLink için Otomatik olarak yönetiliyor\'u kapatın ve Otomatik başlatma, İkincil başlatma ve Arka planda çalışma seçeneklerini açık tutun.</string>
     <string name="battery_guide_transsion">Infinix / Tecno / itel\'de: Uygulama bilgileri › Pil bölümünü açıp Kısıtlanmamış\'ı seçin, ardından Ayarlar › Pil › Power Consumption Ranking › NectarLink yolunu açıp Power Consumption Behavior Control altında No Restrictions seçeneğini seçin. Telefonunuzda Phone Master varsa orada otomatik başlatmayı da açın veya ana ekranınıza bir NectarLink widget\'ı ekleyin.</string>
-    <string name="battery_guide_pixel">Pixel\'de: Uygulama bilgileri › Uygulama pil kullanımı bölümünü açın, Arka plan kullanımına izin ver\'e dokunun ve Kısıtlanmamış\'ı seçin.</string>
+    <string name="battery_guide_pixel">Pixel\'de: Uygulama bilgileri › Uygulamaların pil kullanımı bölümünü açın, Arka planda kullanıma izin ver\'e dokunun ve Kısıtlanmamış\'ı seçin.</string>
     <string name="action_manage">Yönet</string>
     <string name="action_app_info">Uygulama bilgileri</string>
     <string name="theme_hive">Hive</string>
@@ -988,7 +988,7 @@
     <string name="widget_now_playing_description">Bilgisayarında çalan, denetimleriyle.</string>
     <string name="widget_actions_title">Hızlı işlemler</string>
     <string name="widget_actions_description">Panoyu veya dosyaları gönder, bilgisayarı çaldır ya da kilitle, uyut veya kapat.</string>
-    <string name="widget_from_pc_title">Bilgisayarından</string>
+    <string name="widget_from_pc_title">Bilgisayarınızdan</string>
     <string name="widget_from_pc_description">Bilgisayarının gönderdiği son pano ve dosya, kopyalamak ya da açmak için.</string>
     <string name="widget_sample_pc">Masadaki bilgisayar</string>
     <string name="widget_sample_state">Ağınızda · %82</string>

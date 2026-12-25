@@ -85,7 +85,7 @@
     <string name="settings_notifications">الإشعارات</string>
     <string name="notifications_title">عرض الإشعارات على الكمبيوتر</string>
     <string name="notifications_off">يحتاج NectarLink إلى الوصول إلى الإشعارات لإظهار إشعارات هذا الهاتف على جهاز الكمبيوتر الخاص بك.</string>
-    <string name="notifications_restricted">هل المفتاح رمادي وغير نشط؟ افتح معلومات التطبيق، وانقر على ⋮، واختر \"السماح بالإعدادات المقيدة\"، ثم حاول مرة أخرى.</string>
+    <string name="notifications_restricted">هل المفتاح رمادي وغير نشط؟ افتح معلومات التطبيق، وانقر على ⋮، واختر \"السماح بالإعدادات المحظورة\"، ثم حاول مرة أخرى.</string>
     <string name="action_allow">السماح</string>
     <string name="clip_share_label">إرسال عبر NectarLink</string>
     <string name="process_text_send">إرسال إلى الكمبيوتر</string>
@@ -300,14 +300,14 @@
     <string name="home_background_off_title">اتصال الخلفية متوقف</string>
     <string name="home_background_off_text">يتصل NectarLink فقط عندما يكون التطبيق مفتوحًا. شغّله لإبقاء هذا الهاتف متاحًا للكمبيوتر.</string>
     <string name="battery_open_oem_settings">إعدادات البطارية</string>
-    <string name="battery_guide_samsung">على أجهزة Samsung: افتح معلومات التطبيق › البطارية › واختر غير مقيد، وفي العناية بالجهاز › البطارية › حدود الاستخدام في الخلفية تأكد من عدم وضع NectarLink في وضع السكون أبدًا.</string>
+    <string name="battery_guide_samsung">على أجهزة Samsung: افتح معلومات التطبيق › البطارية › واختر غير مقيد، وفي العناية بالجهاز › البطارية › حدود استخدام الخلفية تأكد من عدم وضع NectarLink في وضع السكون أبدًا.</string>
     <string name="battery_guide_xiaomi">على Xiaomi / HyperOS / MIUI: فعّل التشغيل التلقائي لـ NectarLink، وفي معلومات التطبيق › توفير البطارية اختر بلا قيود.</string>
     <string name="battery_guide_oneplus">على OnePlus / OxygenOS: افتح معلومات التطبيق › استخدام البطارية › وفعّل السماح بالنشاط في الخلفية والسماح بالتشغيل التلقائي.</string>
     <string name="battery_guide_oppo_realme">على Oppo / Realme: افتح معلومات التطبيق › استخدام البطارية › وفعّل السماح بالنشاط في الخلفية والسماح بالتشغيل التلقائي.</string>
     <string name="battery_guide_vivo">على Vivo / Funtouch / OriginOS: افتح معلومات التطبيق › البطارية › واختر غير مقيد (استخدام عالٍ للطاقة في الخلفية) واسمح بالتشغيل التلقائي.</string>
-    <string name="battery_guide_huawei">على Huawei / Honor: افتح تشغيل التطبيقات (مدير الهاتف) › أوقف الإدارة التلقائية لـ NectarLink وأبقِ التشغيل التلقائي والتشغيل الثانوي والتشغيل في الخلفية مفعّلة.</string>
+    <string name="battery_guide_huawei">على Huawei / Honor: افتح تشغيل التطبيقات (مدير الهاتف) › أوقف «الإدارة تلقائيًا» لـ NectarLink وأبقِ التشغيل التلقائي والتشغيل الثانوي والتشغيل في الخلفية مفعّلة.</string>
     <string name="battery_guide_transsion">على Infinix / Tecno / itel: افتح معلومات التطبيق › البطارية واختر غير مقيّد، ثم افتح الإعدادات › البطارية › ترتيب استهلاك الطاقة (Power Consumption Ranking) › NectarLink واختر بلا قيود (No Restrictions) ضمن التحكم في سلوك استهلاك الطاقة (Power Consumption Behavior Control). وفعّل أيضًا التشغيل التلقائي في Phone Master إن كان هاتفك يحتوي عليه، أو أضف أداة NectarLink إلى الشاشة الرئيسية.</string>
-    <string name="battery_guide_pixel">على Pixel: افتح معلومات التطبيق › استخدام التطبيق للبطارية › انقر على السماح بالاستخدام في الخلفية واختر غير مقيد.</string>
+    <string name="battery_guide_pixel">على Pixel: افتح معلومات التطبيق › استخدام التطبيقات للبطارية › انقر على السماح بالاستخدام في الخلفية واختر غير مقيد.</string>
     <string name="action_manage">إدارة</string>
     <string name="action_app_info">معلومات التطبيق</string>
     <string name="theme_hive">Hive</string>
@@ -1116,7 +1116,7 @@
     <string name="walkthrough_restricted_title">حظر Android هذا الإعداد</string>
     <string name="walkthrough_restricted_body">يحجب Android بعض الأذونات عن التطبيقات المثبتة من ملف بدلاً من متجر تطبيقات. للسماح بهذا الإذن:</string>
     <string name="walkthrough_restricted_step1">انقر على فتح معلومات التطبيق.</string>
-    <string name="walkthrough_restricted_step2">انقر على ⋮ في أعلى اليسار، ثم السماح بالإعدادات المقيدة، وأكّد ذلك.</string>
+    <string name="walkthrough_restricted_step2">انقر على ⋮ في أعلى اليسار، ثم السماح بالإعدادات المحظورة، وأكّد ذلك.</string>
     <string name="walkthrough_restricted_step3">ارجع إلى هنا وانقر على \"السماح\" مجددًا.</string>
     <string name="walkthrough_restricted_note">لا تعرض القائمة هذا الخيار إلا بعد محاولتك منح الإذن مرة واحدة. وقد تختلف الصياغة في بعض الهواتف.</string>
     <string name="walkthrough_restricted_open">فتح معلومات التطبيق</string>
@@ -1240,7 +1240,7 @@
     <string name="guide_notif_where">الإعدادات › الإشعارات</string>
     <string name="guide_notif_needs">الوصول إلى الإشعارات، وتفعيل الإشعارات لهذا الكمبيوتر</string>
     <string name="guide_notif_need_1">السماح لـ NectarLink بالوصول إلى الإشعارات.</string>
-    <string name="guide_notif_need_2">على Android 13 والإصدارات الأحدث، \"السماح بالإعدادات المقيدة\" في معلومات التطبيق، إذا ثبّتَّ التطبيق من ملف.</string>
+    <string name="guide_notif_need_2">على Android 13 والإصدارات الأحدث، \"السماح بالإعدادات المحظورة\" في معلومات التطبيق، إذا ثبّتَّ التطبيق من ملف.</string>
     <string name="guide_notif_need_3">جهاز كمبيوتر مقترن ومتصل.</string>
     <string name="guide_notif_phone_1">افتح الإعدادات › الإشعارات وانقر على سماح.</string>
     <string name="guide_notif_phone_2">شغّل NectarLink في إعدادات الوصول إلى الإشعارات في Android.</string>
@@ -1477,7 +1477,7 @@
     <string name="guide_assist_pc_1">انقر واسحب ومرّر واكتب داخل نافذة عرض الهاتف على الكمبيوتر.</string>
     <string name="guide_assist_opt_1">إيقاف الكتابة: ينهي الكتابة من الكمبيوتر، في شريط الصفحة الرئيسية.</string>
     <string name="guide_assist_privacy">يقرأ حقل النص الذي تكتب فيه، ليضع النص هناك ويضغط على الإرسال. لا يتصرف إلا وفق ما تفعله على الكمبيوتر، ولا يجمع ما على شاشتك ولا يشاركه.</string>
-    <string name="guide_assist_limits">إذا ثبّتَّ التطبيق من ملف، يطلب منك Android 13 والإصدارات الأحدث أولًا \"السماح بالإعدادات المقيدة\" في معلومات التطبيق.</string>
+    <string name="guide_assist_limits">إذا ثبّتَّ التطبيق من ملف، يطلب منك Android 13 والإصدارات الأحدث أولًا \"السماح بالإعدادات المحظورة\" في معلومات التطبيق.</string>
     <string name="guide_elevated_title">Elevated</string>
     <string name="guide_elevated_summary">لمس ومفاتيح حقيقية، وتطبيقات الهاتف في نوافذ على الكمبيوتر، ومزامنة الحافظة في الخلفية، والتحكم في المكالمات، عبر تصحيح الأخطاء اللاسلكي أو Shizuku أو صلاحيات الجذر.</string>
     <string name="guide_elevated_where">الإعدادات › القدرات والأذونات › Elevated</string>
