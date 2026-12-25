@@ -82,6 +82,10 @@
     <string name="settings_theme">Tema</string>
     <string name="settings_mode">Modo</string>
     <string name="settings_language">Idioma</string>
+    <string name="settings_direction">Dirección</string>
+    <string name="settings_direction_hint">Desde qué lado empiezan los menús y los botones. Los textos se siguen leyendo de derecha a izquierda.</string>
+    <string name="settings_direction_language">La del idioma</string>
+    <string name="settings_direction_ltr">De izquierda a derecha</string>
     <string name="settings_dynamic_color">Colores del fondo de pantalla</string>
     <string name="settings_dynamic_color_hint">Usa los colores de tu fondo de pantalla.</string>
     <string name="settings_about">Acerca de</string>

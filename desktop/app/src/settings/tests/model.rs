@@ -196,6 +196,7 @@ fn round_trips_and_defaults() {
         pc_screen_fps: 60,
         own_name: "Study PC".into(),
         language: "zh_CN".into(),
+        layout_direction: "ltr".into(),
         media_time: "both".into(),
         media_view: "list".into(),
         media_layout: "controls".into(),
@@ -615,6 +616,16 @@ fn only_offered_text_and_island_sizes_are_kept() {
     for (saved, loaded) in [(85, 85), (100, 100), (125, 125), (150, 100), (0, 100)] {
         fs::write(dir.path().join(FILE_NAME), format!(r#"{{ "nectarIslandSize": {saved} }}"#)).unwrap();
         assert_eq!(Settings::load(dir.path()).nectar_island_size, loaded, "island size {saved}");
+    }
+}
+
+#[test]
+fn the_direction_is_the_languages_own_unless_left_to_right() {
+    let old: Settings = serde_json::from_str("{}").unwrap();
+    assert_eq!(old.layout_direction, "", "settings saved before the choice existed");
+    for (saved, loaded) in [("", ""), ("ltr", "ltr"), ("rtl", ""), ("LTR", "")] {
+        let settings = Settings { layout_direction: saved.into(), ..Settings::default() }.sanitized();
+        assert_eq!(settings.layout_direction, loaded, "{saved}");
     }
 }
 

@@ -81,6 +81,11 @@ change things that need a step from you, and its notes say so.
   ([#1695](https://github.com/thtbee/nectarlink/issues/1695)).
 - **Choose which folders AI agents can send files from.** For any other file, NectarLink asks you first. The
   list is in **Settings › AI agents**; agents you had always allowed to send files ask again.
+- **Left to right with Arabic and Persian.** Pick **Left to right** under **Direction**, below the
+  language in **Settings › General** on the PC and **Settings › Appearance** on the phone, and menus
+  and buttons start on the left. Texts still read right to left. Thanks to
+  [@amirwolf5122](https://github.com/amirwolf5122) for the idea
+  ([#1696](https://github.com/thtbee/nectarlink/issues/1696)).
 - **NectarLink in Persian.** The phone and the PC apps speak Persian (فارسی), laid out right to left.
   It's picked for you on a phone or PC set to Persian, or in **Settings › General › Language** on the PC
   and **Settings › Appearance › Language** on the phone. One-time codes in Persian texts are found too.

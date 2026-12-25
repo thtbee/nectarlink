@@ -76,6 +76,10 @@
     <string name="settings_theme">Тема</string>
     <string name="settings_mode">Режим</string>
     <string name="settings_language">Язык</string>
+    <string name="settings_direction">Направление</string>
+    <string name="settings_direction_hint">С какой стороны начинаются меню и кнопки. Тексты по-прежнему читаются справа налево.</string>
+    <string name="settings_direction_language">Как в языке</string>
+    <string name="settings_direction_ltr">Слева направо</string>
     <string name="settings_dynamic_color">Цвета обоев</string>
     <string name="settings_dynamic_color_hint">Использовать цвета ваших обоев.</string>
     <string name="settings_about">О приложении</string>

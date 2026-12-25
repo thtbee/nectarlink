@@ -55,6 +55,8 @@ missing.
   Shelf 中显示不全的内容可就地展开，粘贴前先看全文
 - Choose which folders AI agents can send files from
   可选择 AI 智能体能从哪些文件夹发送文件
+- Left to right with Arabic and Persian
+  阿拉伯语和波斯语界面也可从左到右排列
 - NectarLink in Persian
   新增波斯语界面
 - What's new is in Simplified Chinese

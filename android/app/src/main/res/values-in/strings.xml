@@ -1528,6 +1528,10 @@
     <string name="settings_theme">Tema</string>
     <string name="settings_mode">Mode</string>
     <string name="settings_language">Bahasa</string>
+    <string name="settings_direction">Arah</string>
+    <string name="settings_direction_hint">Dari sisi mana menu dan tombol dimulai. Teks tetap dibaca dari kanan ke kiri.</string>
+    <string name="settings_direction_language">Sesuai bahasa</string>
+    <string name="settings_direction_ltr">Kiri ke kanan</string>
     <string name="settings_dynamic_color">Warna dari wallpaper</string>
     <string name="settings_dynamic_color_hint">Gunakan warna dari wallpaper Anda.</string>
     <string name="settings_about">Tentang</string>

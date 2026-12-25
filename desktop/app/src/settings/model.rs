@@ -228,6 +228,10 @@ fn default_percent() -> u16 {
 /// (the system's, lined up with the pixels) or `smooth` (Qt's, exact shapes).
 pub const TEXT_RENDERINGS: [&str; 3] = ["auto", "sharp", "smooth"];
 
+/// The Direction setting (#1696) that lays the app out from left to right in a
+/// language written from right to left. "" is the language's own.
+pub const LEFT_TO_RIGHT: &str = "ltr";
+
 fn default_smooth_motion() -> bool {
     cfg!(windows)
 }
@@ -499,6 +503,9 @@ pub struct Settings {
     /// The app's language: a locale name from `i18n::LANGUAGES`, or "" for
     /// the system's.
     pub language: String,
+    /// How the windows are laid out in Arabic and Persian (#1696): "" as the
+    /// language reads, or [`LEFT_TO_RIGHT`].
+    pub layout_direction: String,
     /// What the right-hand time on Home's Now playing card shows (#658):
     /// "remaining", "total" or "both".
     pub media_time: String,
@@ -1123,6 +1130,7 @@ impl Default for Settings {
             pc_screen_fps: 0,
             own_name: String::new(),
             language: String::new(),
+            layout_direction: String::new(),
             media_time: "remaining".into(),
             media_view: "player".into(),
             media_layout: "compact".into(),
@@ -1301,6 +1309,9 @@ impl Settings {
         }
         self.font_family = normalize_font_family(&self.font_family);
         self.text_rendering = normalize_text_rendering(&self.text_rendering);
+        if self.layout_direction != LEFT_TO_RIGHT {
+            self.layout_direction = String::new();
+        }
         self.reduce_motion = crate::motion::normalize(&self.reduce_motion).into();
         self.phone_picture = normalize_phone_picture(&self.phone_picture);
         if self.settings_layout != SETTINGS_LAYOUT_ONE_PAGE {

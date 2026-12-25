@@ -131,7 +131,7 @@ internal fun DeskTime(
         platformStyle = PlatformTextStyle(includeFontPadding = false),
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
     )
-    val small = TextStyle(
+    val small = look.words.copy(
         fontFamily = look.fonts.sans,
         fontWeight = FontWeight.Medium,
         fontSize = fontSize * 0.22f,
@@ -276,14 +276,14 @@ internal fun DeskDate(minute: Long, night: Boolean, modifier: Modifier = Modifie
     Text(
         look.caps(text, locale),
         style = if (look.graphite) {
-            TextStyle(
+            look.words.copy(
                 fontFamily = look.fonts.mono,
                 fontSize = 12.sp,
                 letterSpacing = 0.14.em,
                 textDirection = TextDirection.Content,
             )
         } else {
-            TextStyle(
+            look.words.copy(
                 fontFamily = look.fonts.sans,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Medium,
@@ -471,9 +471,9 @@ internal fun NowPlayingStrip(
             Text(
                 title,
                 style = if (look.graphite) {
-                    TextStyle(fontFamily = look.fonts.serif, fontSize = if (landscape) 21.sp else 18.sp)
+                    look.words.copy(fontFamily = look.fonts.serif, fontSize = if (landscape) 21.sp else 18.sp)
                 } else {
-                    TextStyle(fontFamily = look.fonts.sans, fontWeight = FontWeight.SemiBold, fontSize = if (landscape) 18.sp else 15.sp)
+                    look.words.copy(fontFamily = look.fonts.sans, fontWeight = FontWeight.SemiBold, fontSize = if (landscape) 18.sp else 15.sp)
                 },
                 color = colors.onSurface,
                 maxLines = 1,
@@ -482,7 +482,7 @@ internal fun NowPlayingStrip(
             if (subtitle.isNotBlank()) {
                 Text(
                     subtitle,
-                    style = TextStyle(fontFamily = look.fonts.sans, fontSize = 13.5.sp),
+                    style = look.words.copy(fontFamily = look.fonts.sans, fontSize = 13.5.sp),
                     color = colors.onSurfaceVariant.copy(alpha = 0.8f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

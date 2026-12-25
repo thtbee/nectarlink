@@ -15,6 +15,8 @@ import app.nectarlink.android.ui.theme.LocalAppFonts
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.LocalHiveTheme
+import app.nectarlink.android.ui.theme.LocalTextReading
+import app.nectarlink.android.ui.theme.reading
 
 /**
  * Home's own look, in every theme: Material's text sizes, and in Bloom's light mode cards a shade
@@ -27,7 +29,8 @@ internal fun HomeLook(content: @Composable () -> Unit) {
     val colors = remember(scheme, swapped) { if (swapped) scheme.withPageLighterThanCards() else scheme }
     val fonts = LocalAppFonts.current
     val graphite = LocalGraphiteTheme.current
-    val type = remember(fonts, graphite) { homeTypography(fonts, graphite) }
+    val reading = LocalTextReading.current
+    val type = remember(fonts, graphite, reading) { homeTypography(fonts, graphite).reading(reading) }
     MaterialTheme(colorScheme = colors, typography = type, content = content)
 }
 

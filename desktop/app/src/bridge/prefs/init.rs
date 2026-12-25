@@ -97,6 +97,7 @@ impl qobject::Preferences {
         self.as_mut().set_pc_screen_fps(crate::settings::sane_pc_screen_fps(settings.pc_screen_fps));
         self.as_mut().set_own_name(QString::from(&settings.own_name));
         self.as_mut().set_language(QString::from(&settings.language));
+        self.as_mut().set_layout_direction(QString::from(&settings.layout_direction));
         let shown = crate::i18n::effective(&settings.language);
         self.as_mut().set_default_native_text(crate::i18n::native_text_here(
             "auto",
@@ -539,7 +540,8 @@ impl qobject::Preferences {
             .release();
         self.as_mut()
             .on_language_changed(|mut p| {
-                let shown = crate::i18n::install(&String::from(&p.language));
+                let shown =
+                    crate::i18n::install(&String::from(&p.language), &String::from(&p.layout_direction));
                 let theme = String::from(&p.theme);
                 crate::i18n::apply_text_rendering(&String::from(&p.text_rendering), &shown, &theme);
                 p.as_mut().set_default_native_text(crate::i18n::native_text_here("auto", &shown, &theme));
@@ -549,6 +551,15 @@ impl qobject::Preferences {
                 if let Some(host) = crate::core_host::try_host() {
                     host.hub.update(|_| crate::state::Changes::DECK);
                 }
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_layout_direction_changed(|p| {
+                crate::i18n::apply_direction(
+                    &String::from(&p.ui_language),
+                    &String::from(&p.layout_direction),
+                );
                 p.save();
             })
             .release();

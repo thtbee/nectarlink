@@ -50,7 +50,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -161,7 +160,7 @@ internal fun ReminderPill(
             Column {
                 Text(
                     task.text,
-                    style = TextStyle(
+                    style = look.words.copy(
                         fontFamily = look.fonts.sans,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -174,7 +173,7 @@ internal fun ReminderPill(
                 if (time != null) {
                     Text(
                         stringResource(R.string.desk_task_due, time),
-                        style = TextStyle(fontFamily = look.fonts.sans, fontSize = 12.5.sp),
+                        style = look.words.copy(fontFamily = look.fonts.sans, fontSize = 12.5.sp),
                         color = ink.copy(alpha = 0.8f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -246,7 +245,7 @@ private fun PillButton(text: String, spoken: String?, fill: Color, ink: Color, o
     ) {
         Text(
             text,
-            style = TextStyle(fontFamily = look.fonts.sans, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
+            style = look.words.copy(fontFamily = look.fonts.sans, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
             color = ink,
             maxLines = 1,
             modifier = if (spoken == null) Modifier else Modifier.clearAndSetSemantics { contentDescription = spoken },

@@ -82,6 +82,10 @@
     <string name="settings_theme">Tema</string>
     <string name="settings_mode">Modo</string>
     <string name="settings_language">Idioma</string>
+    <string name="settings_direction">Direção</string>
+    <string name="settings_direction_hint">De que lado começam os menus e os botões. Os textos continuam da direita para a esquerda.</string>
+    <string name="settings_direction_language">A do idioma</string>
+    <string name="settings_direction_ltr">Da esquerda para a direita</string>
     <string name="settings_dynamic_color">Cores do papel de parede</string>
     <string name="settings_dynamic_color_hint">Usar as cores do papel de parede.</string>
     <string name="settings_about">Sobre</string>

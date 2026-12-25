@@ -153,6 +153,7 @@ class Preferences(context: Context) {
             amoled = prefs.getBoolean(AMOLED, defaults.amoled),
             combMotion = prefs.getBoolean(COMB_MOTION, defaults.combMotion),
             homeCardSeed = prefs.getString(HOME_CARD_SEED, defaults.homeCardSeed),
+            direction = prefs.getString(DIRECTION, defaults.direction),
         )
     }
 
@@ -178,6 +179,7 @@ class Preferences(context: Context) {
             putBoolean(AMOLED, next.amoled)
             putBoolean(COMB_MOTION, next.combMotion)
             putString(HOME_CARD_SEED, next.homeCardSeed)
+            putString(DIRECTION, next.direction)
         }
         _appearance.value = next
     }
@@ -285,6 +287,7 @@ class Preferences(context: Context) {
         private const val AMOLED = "amoled_black"
         private const val COMB_MOTION = "comb_motion"
         private const val HOME_CARD_SEED = "home_card_seed"
+        private const val DIRECTION = "direction"
         private const val HIVE_INVITE_LINE = "hive_invite_answered_line"
 
         /** A version's release line, major.minor: "0.1.6-nightly.14" is "0.1". */
@@ -353,6 +356,7 @@ class Preferences(context: Context) {
             amoled: Boolean = false,
             combMotion: Boolean = true,
             homeCardSeed: String? = null,
+            direction: String? = null,
         ): Appearance {
             val defaults = Appearance()
             val safeTheme = theme?.takeIf { it in VALID_THEMES } ?: defaults.theme
@@ -366,6 +370,7 @@ class Preferences(context: Context) {
                 amoled = amoled,
                 combMotion = combMotion,
                 homeCardSeed = homeCardSeed?.takeIf { it in Tokens.bloomSeeds } ?: normalizeHomeCardHex(homeCardSeed),
+                direction = direction?.takeIf { it == Appearance.LEFT_TO_RIGHT } ?: defaults.direction,
             )
         }
 
@@ -378,6 +383,7 @@ class Preferences(context: Context) {
                 amoled = appearance.amoled,
                 combMotion = appearance.combMotion,
                 homeCardSeed = appearance.homeCardSeed,
+                direction = appearance.direction,
             )
 
         fun isSuggestClipboardActionsEnabled(context: Context): Boolean =

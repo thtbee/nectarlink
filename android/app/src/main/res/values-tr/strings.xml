@@ -82,6 +82,10 @@
     <string name="settings_theme">Tema</string>
     <string name="settings_mode">Mod</string>
     <string name="settings_language">Dil</string>
+    <string name="settings_direction">Yön</string>
+    <string name="settings_direction_hint">Menülerin ve düğmelerin hangi taraftan başladığı. Metinler yine sağdan sola okunur.</string>
+    <string name="settings_direction_language">Dile göre</string>
+    <string name="settings_direction_ltr">Soldan sağa</string>
     <string name="settings_dynamic_color">Duvar kağıdından renkler</string>
     <string name="settings_dynamic_color_hint">Duvar kağıdınızın renklerini kullanın.</string>
     <string name="settings_about">Hakkında</string>

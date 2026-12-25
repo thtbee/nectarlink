@@ -41,6 +41,7 @@ pub const EXPORTED_KEYS: &[&str] = &[
     "fontFamily",
     "hiddenRailPages",
     "language",
+    "layoutDirection",
     "phonePicture",
     "railPages",
     "reduceMotion",

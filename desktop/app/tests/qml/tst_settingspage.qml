@@ -253,6 +253,33 @@ Item {
             }
         }
 
+        // Arabic and Persian only: the app's direction, under the language (#1696).
+        function test_direction_is_offered_in_arabic_and_persian() {
+            const page = make()
+            page.currentSection = "general"
+            let row = null
+            for (const language of ["ar", "fa"]) {
+                Preferences.uiLanguage = language
+                row = page.findRow("general", "directionRow")
+                verify(row !== null, language)
+                tryVerify(() => row.visible, 5000, language)
+            }
+            for (const language of ["en", "de", "ja"]) {
+                Preferences.uiLanguage = language
+                verify(!row.visible, language)
+                compare(page.findRow("general", "directionRow"), null, "search leaves it out too")
+            }
+            Preferences.uiLanguage = "fa"
+            const choice = findChild(row, "directionChoice")
+            compare(choice.value, "", "the language's own until picked")
+            compare(choice.options.map((o) => o.value), ["", "ltr"])
+            choice.picked("ltr")
+            compare(Preferences.layoutDirection, "ltr")
+            compare(choice.value, "ltr")
+            Preferences.layoutDirection = ""
+            Preferences.uiLanguage = "en"
+        }
+
         function test_typing_a_search_lists_results() {
             const page = make()
             page.searchQuery = "nectar island"

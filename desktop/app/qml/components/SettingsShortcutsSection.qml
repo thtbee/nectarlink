@@ -354,7 +354,7 @@ SettingsSection {
                         readonly property var rule: page.automationRules[index] || ({})
                         // The arrow points the way the line reads.
                         readonly property string ruleTitle: page.formatTrigger(rule.trigger)
-                            + (Qt.application.layoutDirection === Qt.RightToLeft ? " ← " : " → ")
+                            + (Theme.arabic ? " ← " : " → ")
                             + page.formatAction(rule.actionKind)
                         width: parent.width
                         Divider { width: parent.width }

@@ -128,4 +128,13 @@ class CompanionAndMigrationTest {
         assertEquals("ocean", valid.seed)
         assertFalse(valid.dynamicColor)
     }
+
+    @Test
+    fun `The direction is the language's own unless left to right`() {
+        assertEquals("", Appearance().direction)
+        assertEquals("", Preferences.sanitizeAppearance(theme = null, mode = null, seed = null).direction)
+        for ((saved, kept) in listOf("" to "", "ltr" to "ltr", "rtl" to "", "LTR" to "")) {
+            assertEquals(saved, kept, Preferences.sanitizeAppearance(Appearance(direction = saved)).direction)
+        }
+    }
 }

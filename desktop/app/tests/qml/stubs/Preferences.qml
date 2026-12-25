@@ -570,6 +570,7 @@ QtObject {
     property bool installUpdates: false
     property bool keepPopupsPaused: false
     property string language: ""
+    property string layoutDirection: ""
     function languages() { return "[]" }
     property bool localApiEnabled: false
     property int localApiPort: 7654

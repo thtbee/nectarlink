@@ -139,6 +139,9 @@ pub mod qobject {
         #[qproperty(QString, own_name, cxx_name = "ownName")]
         /// The app's language: "" for the system's, "en", "zh_CN".
         #[qproperty(QString, language)]
+        /// How the app is laid out in Arabic and Persian (#1696): "" as the
+        /// language reads, or "ltr".
+        #[qproperty(QString, layout_direction, cxx_name = "layoutDirection")]
         /// The language the app shows: `language`, or the system's when that's
         /// "". Set by the app, for QML to follow a language switch.
         #[qproperty(QString, ui_language, cxx_name = "uiLanguage")]
@@ -934,6 +937,7 @@ pub struct PreferencesRust {
     pc_screen_fps: i32,
     own_name: QString,
     language: QString,
+    layout_direction: QString,
     ui_language: QString,
     media_time: QString,
     media_view: QString,
@@ -2366,6 +2370,7 @@ impl qobject::Preferences {
             pc_screen_fps: crate::settings::sane_pc_screen_fps(p.pc_screen_fps),
             own_name: String::from(&p.own_name).trim().to_owned(),
             language: String::from(&p.language),
+            layout_direction: String::from(&p.layout_direction),
             media_time: String::from(&p.media_time),
             media_view: crate::settings::normalize_media_view(&String::from(&p.media_view)),
             media_layout: crate::settings::normalize_media_layout(&String::from(&p.media_layout)),

@@ -86,6 +86,10 @@
     <string name="settings_theme">Theme</string>
     <string name="settings_mode">Mode</string>
     <string name="settings_language">Language</string>
+    <string name="settings_direction">Direction</string>
+    <string name="settings_direction_hint">Which side menus and buttons start from. Texts still read right to left.</string>
+    <string name="settings_direction_language">The language\'s own</string>
+    <string name="settings_direction_ltr">Left to right</string>
     <string name="settings_dynamic_color">Colors from wallpaper</string>
     <string name="settings_dynamic_color_hint">Use your wallpaper\'s colors.</string>
     <string name="settings_about">About</string>

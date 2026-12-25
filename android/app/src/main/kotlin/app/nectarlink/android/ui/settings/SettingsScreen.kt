@@ -42,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -601,7 +602,8 @@ private fun rememberRowContext(state: CoreState): RowContext {
     val hasStylus = remember { app.nectarlink.android.ui.remote.hasStylus() }
     LaunchedEffect(hasStylus) { if (hasStylus) app.nectarlink.android.ui.remote.PcPenPrefs.markStylusSeen(context) }
     val stylus = remember(hasStylus) { hasStylus || app.nectarlink.android.ui.remote.PcPenPrefs.wasStylusSeen(context) }
-    return remember(state.hideElevated, unlock, updates, stylus) {
+    val rightToLeft = AppLanguage.readsRightToLeft(LocalConfiguration.current)
+    return remember(state.hideElevated, unlock, updates, stylus, rightToLeft) {
         RowContext(
             play = BuildConfig.PLAY,
             backup = StoreCapabilities.backup(),
@@ -615,6 +617,7 @@ private fun rememberRowContext(state: CoreState): RowContext {
             otherServices = BuildConfig.BANKING_PAUSE_OTHER_ACCESSIBILITY &&
                 app.nectarlink.android.banking.BankingServiceChoices.available,
             stylus = stylus,
+            rightToLeft = rightToLeft,
         )
     }
 }

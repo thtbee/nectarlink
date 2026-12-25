@@ -77,7 +77,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
@@ -932,7 +931,7 @@ private fun DeskNoticePill(text: String, night: Boolean, onDismiss: () -> Unit) 
     ) {
         Text(
             text = text,
-            style = TextStyle(fontFamily = look.fonts.sans, fontSize = 13.5.sp, fontWeight = FontWeight.Medium),
+            style = look.words.copy(fontFamily = look.fonts.sans, fontSize = 13.5.sp, fontWeight = FontWeight.Medium),
             color = colors.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

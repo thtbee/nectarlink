@@ -82,6 +82,10 @@
     <string name="settings_theme">テーマ</string>
     <string name="settings_mode">モード</string>
     <string name="settings_language">言語</string>
+    <string name="settings_direction">方向</string>
+    <string name="settings_direction_hint">メニューやボタンがどちら側から始まるかを選びます。文章は右から左のままです。</string>
+    <string name="settings_direction_language">言語に合わせる</string>
+    <string name="settings_direction_ltr">左から右</string>
     <string name="settings_dynamic_color">壁紙の色</string>
     <string name="settings_dynamic_color_hint">壁紙の色を使用します。</string>
     <string name="settings_about">概要</string>

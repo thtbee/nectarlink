@@ -522,7 +522,8 @@ private fun Volume(
             if (deck.muted) stringResource(R.string.pc_audio_muted) else stringResource(R.string.desk_level, shown.roundToInt()),
             style = look.label(13.sp).copy(fontFeatureSettings = "tnum"),
             color = colors.onSurfaceVariant,
-            textAlign = TextAlign.End,
+            // Beside the edge, whichever way its words read.
+            textAlign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Left else TextAlign.Right,
             maxLines = 1,
             modifier = Modifier.width(46.dp),
         )

@@ -94,10 +94,11 @@ pub fn effective(language: &str) -> String {
     system_language(&crate::bridge::native::ffi::system_ui_languages()).to_owned()
 }
 
-/// Uses `language` ("" for the system's) from now on, retranslating the
-/// open windows, and returns the language that is (see `effective`). Call
-/// on the Qt thread, after the `QGuiApplication` exists.
-pub fn install(chosen: &str) -> String {
+/// Uses `language` ("" for the system's) from now on, laid out in `direction`
+/// (see [`lays_out_right_to_left`]), retranslating the open windows, and
+/// returns the language that is (see `effective`). Call on the Qt thread,
+/// after the `QGuiApplication` exists.
+pub fn install(chosen: &str, direction: &str) -> String {
     let language = effective(chosen);
     let language = language.as_str();
     tracing::info!(chosen, language, "app language");
@@ -108,7 +109,21 @@ pub fn install(chosen: &str) -> String {
         let installed = crate::bridge::native::ffi::install_translator(&dir.to_string_lossy(), language);
         tracing::debug!(language, dir = %dir.display(), installed, "translator");
     }
+    // After the translators, which Qt may take a direction from.
+    apply_direction(language, direction);
     language.to_owned()
+}
+
+/// Lays the windows out for `language`, the one the app shows, in the
+/// Direction setting `direction`. Open windows turn at once.
+pub fn apply_direction(language: &str, direction: &str) {
+    crate::bridge::native::ffi::set_app_layout_right_to_left(lays_out_right_to_left(language, direction));
+}
+
+/// Whether the windows start on the right: in Arabic and Persian, unless the
+/// Direction setting is "ltr" (#1696). The texts read right to left either way.
+fn lays_out_right_to_left(language: &str, direction: &str) -> bool {
+    right_to_left(language) && direction != crate::settings::LEFT_TO_RIGHT
 }
 
 /// The language to use when following the system: the first of the user's
@@ -500,6 +515,12 @@ mod tests {
     fn names_are_set_apart_only_from_right_to_left() {
         assert!(right_to_left("fa") && right_to_left("ar"));
         assert!(!right_to_left("en") && !right_to_left("ja"));
+        // Left to right turns the windows, and other languages always were.
+        for language in ["ar", "fa"] {
+            assert!(lays_out_right_to_left(language, ""), "{language}");
+            assert!(!lays_out_right_to_left(language, "ltr"), "{language}");
+        }
+        assert!(!lays_out_right_to_left("en", "") && !lays_out_right_to_left("en", "ltr"));
         assert_eq!(name_in("BEE-PC", false), "BEE-PC");
         assert_eq!(name_in("BEE-PC (2)", true), "\u{2068}BEE-PC (2)\u{2069}");
         assert_eq!(name_in("", true), "");

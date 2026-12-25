@@ -76,6 +76,10 @@
     <string name="settings_theme">主题</string>
     <string name="settings_mode">模式</string>
     <string name="settings_language">语言</string>
+    <string name="settings_direction">布局方向</string>
+    <string name="settings_direction_hint">菜单和按钮从哪一侧开始。文字仍从右向左阅读。</string>
+    <string name="settings_direction_language">跟随语言</string>
+    <string name="settings_direction_ltr">从左到右</string>
     <string name="settings_dynamic_color">壁纸取色</string>
     <string name="settings_dynamic_color_hint">使用壁纸的颜色。</string>
     <string name="settings_about">关于</string>

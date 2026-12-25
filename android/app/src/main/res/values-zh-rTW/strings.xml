@@ -76,6 +76,10 @@
     <string name="settings_theme">主題</string>
     <string name="settings_mode">模式</string>
     <string name="settings_language">語言</string>
+    <string name="settings_direction">版面方向</string>
+    <string name="settings_direction_hint">選單和按鈕從哪一側開始。文字仍由右至左閱讀。</string>
+    <string name="settings_direction_language">依照語言</string>
+    <string name="settings_direction_ltr">由左至右</string>
     <string name="settings_dynamic_color">桌布取色</string>
     <string name="settings_dynamic_color_hint">使用桌布的顏色。</string>
     <string name="settings_about">關於</string>

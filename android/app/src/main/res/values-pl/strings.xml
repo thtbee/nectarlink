@@ -82,6 +82,10 @@
     <string name="settings_theme">Motyw</string>
     <string name="settings_mode">Tryb</string>
     <string name="settings_language">Język</string>
+    <string name="settings_direction">Kierunek</string>
+    <string name="settings_direction_hint">Od której strony zaczynają się menu i przyciski. Teksty nadal czyta się od prawej do lewej.</string>
+    <string name="settings_direction_language">Zgodny z językiem</string>
+    <string name="settings_direction_ltr">Od lewej do prawej</string>
     <string name="settings_dynamic_color">Kolory z tapety</string>
     <string name="settings_dynamic_color_hint">Używaj kolorów tapety.</string>
     <string name="settings_about">O aplikacji</string>

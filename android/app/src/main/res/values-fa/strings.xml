@@ -79,6 +79,10 @@
     <string name="settings_theme">تم</string>
     <string name="settings_mode">حالت</string>
     <string name="settings_language">زبان</string>
+    <string name="settings_direction">جهت</string>
+    <string name="settings_direction_hint">منوها و دکمه‌ها از کدام سمت شروع شوند. متن‌ها همچنان راست‌به‌چپ خوانده می‌شوند.</string>
+    <string name="settings_direction_language">مطابق زبان</string>
+    <string name="settings_direction_ltr">چپ‌به‌راست</string>
     <string name="settings_dynamic_color">رنگ‌های تصویر زمینه</string>
     <string name="settings_dynamic_color_hint">از رنگ‌های تصویر زمینه‌تان استفاده می‌کند.</string>
     <string name="settings_about">درباره</string>

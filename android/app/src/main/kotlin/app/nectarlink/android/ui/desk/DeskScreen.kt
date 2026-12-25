@@ -26,6 +26,7 @@ import app.nectarlink.android.ui.remote.RemoteMode
 import app.nectarlink.android.ui.theme.AppFonts
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.LocalAppFonts
+import app.nectarlink.android.ui.theme.LocalTextReading
 import app.nectarlink.android.ui.theme.NectarlinkTheme
 import app.nectarlink.android.ui.theme.Tokens
 import java.util.Locale
@@ -91,6 +92,7 @@ fun DeskScreen(
             graphite = appearance.theme == "graphite",
             fonts = LocalAppFonts.current,
             warning = if (appearance.theme == "graphite") Tokens.graphiteSlateWarning else Tokens.warningDark,
+            words = LocalTextReading.current,
         )
         CompositionLocalProvider(LocalDeskLook provides look) {
             DeskContent(
@@ -112,15 +114,23 @@ fun DeskScreen(
     }
 }
 
-/** What the Desk clock's pieces share of the theme: Graphite draws labels in Space Mono capitals. */
+/**
+ * What the Desk clock's pieces share of the theme: Graphite draws labels in Space Mono capitals.
+ * Every text's style starts from [words], which has the way it reads ([LocalTextReading]).
+ */
 @Immutable
-internal class DeskLook(val graphite: Boolean, val fonts: AppFonts, val warning: Color) {
+internal class DeskLook(
+    val graphite: Boolean,
+    val fonts: AppFonts,
+    val warning: Color,
+    val words: TextStyle = TextStyle.Default,
+) {
     /** A label in the theme's voice: [size] in Figtree, or a smaller spaced mono in Graphite. */
     fun label(size: TextUnit, weight: FontWeight = FontWeight.SemiBold): TextStyle =
         if (graphite) {
-            TextStyle(fontFamily = fonts.mono, fontSize = size * 0.8f, letterSpacing = 0.1.em)
+            words.copy(fontFamily = fonts.mono, fontSize = size * 0.8f, letterSpacing = 0.1.em)
         } else {
-            TextStyle(fontFamily = fonts.sans, fontSize = size, fontWeight = weight)
+            words.copy(fontFamily = fonts.sans, fontSize = size, fontWeight = weight)
         }
 
     fun caps(text: String, locale: Locale): String = if (graphite) text.uppercase(locale) else text

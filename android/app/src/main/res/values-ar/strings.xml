@@ -79,6 +79,10 @@
     <string name="settings_theme">السمة</string>
     <string name="settings_mode">الوضع</string>
     <string name="settings_language">اللغة</string>
+    <string name="settings_direction">الاتجاه</string>
+    <string name="settings_direction_hint">الجهة التي تبدأ منها القوائم والأزرار. تبقى النصوص من اليمين إلى اليسار.</string>
+    <string name="settings_direction_language">حسب اللغة</string>
+    <string name="settings_direction_ltr">من اليسار إلى اليمين</string>
     <string name="settings_dynamic_color">ألوان خلفية الشاشة</string>
     <string name="settings_dynamic_color_hint">استخدم ألوان خلفية الشاشة.</string>
     <string name="settings_about">حول التطبيق</string>
