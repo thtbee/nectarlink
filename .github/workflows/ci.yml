@@ -495,8 +495,6 @@ jobs:
         run: cargo build --locked --release --target aarch64-apple-darwin ${{ needs.changes.outputs.fast_profile == 'true' && '--config profile.release.package.nectarlink-desktop.codegen-units=16' || '' }} -p nectarlink-desktop -p nectarlink-mcp
       - name: The release build has no dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py target/aarch64-apple-darwin/release/nectarlink-desktop
-      - name: The release build names no folder of this machine
-        run: python3 scripts/check-build-paths.py target/aarch64-apple-darwin/release/nectarlink-desktop target/aarch64-apple-darwin/release/nectarlink-agent
       # The same packaging Nightlies and releases use, for this runner's
       # architecture only (they join Apple silicon and Intel into one
       # universal app), so a broken DMG shows up here first.
@@ -515,6 +513,9 @@ jobs:
           du -sk "$MNT/NectarLink.app"
           codesign --verify --deep --strict "$MNT/NectarLink.app"
           test -x "$MNT/NectarLink.app/Contents/MacOS/nectarlink-agent"
+          # Here, not after the build: until macdeployqt has used it, the program
+          # says where this machine's Qt is.
+          python3 scripts/check-build-paths.py "$MNT/NectarLink.app/Contents/MacOS/nectarlink-desktop" "$MNT/NectarLink.app/Contents/MacOS/nectarlink-agent"
           # The phone-as-webcam camera extension, for this runner's chip like the app.
           EXT="$MNT/NectarLink.app/Contents/Library/SystemExtensions/app.nectarlink.desktop.camera-extension.systemextension"
           test -d "$EXT"

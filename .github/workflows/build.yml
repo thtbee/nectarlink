@@ -653,8 +653,6 @@ jobs:
         run: cargo build --locked --release --target "$TARGET" -p nectarlink-desktop -p nectarlink-mcp
       - name: The release build has no dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py "target/$TARGET/release/nectarlink-desktop"
-      - name: The release build names no folder of this machine
-        run: python3 scripts/check-build-paths.py "target/$TARGET/release/nectarlink-desktop" "target/$TARGET/release/nectarlink-agent"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: work-macos-${{ matrix.arch }}
@@ -700,6 +698,10 @@ jobs:
             test -s "target/$target/release/nectarlink-agent"
           done
           PREPARE_BUNDLE="$RUNNER_TEMP/NectarLink.app" bash desktop/packaging/macos/build-dmg.sh
+      # Here, not after the build: until macdeployqt has used it, the program says
+      # where this machine's Qt is.
+      - name: The app names no folder of the build machine
+        run: python3 scripts/check-build-paths.py "$RUNNER_TEMP/NectarLink.app/Contents/MacOS/nectarlink-desktop" "$RUNNER_TEMP/NectarLink.app/Contents/MacOS/nectarlink-agent"
       # A tar: artifacts keep neither the frameworks' links nor what may run.
       - name: Pack it
         run: COPYFILE_DISABLE=1 tar -czf "$RUNNER_TEMP/NectarLink.app.tar.gz" -C "$RUNNER_TEMP" NectarLink.app
