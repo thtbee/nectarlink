@@ -1046,6 +1046,7 @@ Item {
             const saveBtn = findChild(sheet, "folderSyncSave")
             verify(input && errTxt && dotToggle && buildChip && osChip && saveBtn)
 
+            sheet.togglePhoneFolder("DCIM/Camera")
             // Defaults match previous behaviour: no patterns, dotfiles excluded.
             compare(sheet.ignorePatternsText, "")
             compare(sheet.includeDotfiles, false)

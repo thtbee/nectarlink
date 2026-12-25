@@ -39,6 +39,13 @@ class Variables(unittest.TestCase):
         self.assertEqual(out["CFLAGS"].split()[0], "-O1", "what was set stays")
         self.assertIn("-ffile-prefix-map=/home/runner/.cargo=/.cargo", out["CXXFLAGS"].split())
 
+    def test_qts_headers_name_no_folder_either(self):
+        qt = "/home/runner/work/nectarlink/Qt"
+        args = ("/home/runner/work/nectarlink/nectarlink", "/home/runner/.cargo", "/home/runner/.rustup/t", "abc")
+        out = flags.variables(*args, False, {}, qt)
+        self.assertIn(f"-ffile-prefix-map={qt}=/qt", out["CXXFLAGS"].split())
+        self.assertNotIn("CXXFLAGS", flags.variables(*args, True, {}, qt))
+
     def test_windows_moves_cargo_out_of_the_users_folder(self):
         out = flags.variables(
             r"D:\a\nectarlink\nectarlink", r"C:\Users\runneradmin\.cargo", r"C:\Users\runneradmin\.rustup\t",

@@ -12,7 +12,7 @@ step after it:
 - Cargo's folder becomes /.cargo, the repository /nectarlink-src, and the standard
   library's sources /rustc/<commit>, as Rust itself ships them. Crash reports know
   all three (core/nectarlink-core/src/diag/crash.rs and redact.rs), so a crash has
-  the same signature as before.
+  the same signature as before. Qt's folder, whose headers C++ names, becomes /qt.
 - On Windows cargo's folder also moves to the drive the repository is on. Some C
   libraries are compiled by paths rustc has no part in, a few of them shortened
   (C:\\Users\\RUNNER~1\\...), and MSVC has no documented way to rewrite those.
@@ -32,9 +32,10 @@ import sys
 
 CARGO = "/.cargo"
 SOURCE = "/nectarlink-src"
+QT = "/qt"
 
 
-def variables(workspace: str, cargo_home: str, sysroot: str, commit: str, windows: bool, env: dict) -> dict:
+def variables(workspace: str, cargo_home: str, sysroot: str, commit: str, windows: bool, env: dict, qt: str = "") -> dict:
     """The environment variables a build needs."""
     out = {}
     path = ntpath if windows else os.path
@@ -51,6 +52,8 @@ def variables(workspace: str, cargo_home: str, sysroot: str, commit: str, window
     out["RUSTFLAGS"] = " ".join(filter(None, [env.get("RUSTFLAGS"), *rust]))
     if not windows:
         c = [f"-ffile-prefix-map={folder}={name}" for folder, name in moved[:2]]
+        if qt:
+            c.append(f"-ffile-prefix-map={qt}={QT}")
         for name in ("CFLAGS", "CXXFLAGS"):
             out[name] = " ".join(filter(None, [env.get(name), *c]))
     return out
@@ -73,6 +76,8 @@ def main() -> int:
         commit=version["commit-hash"],
         windows=os.name == "nt",
         env=dict(os.environ),
+        # Beside the repository's folder, where .github/actions/install-qt puts it later.
+        qt=os.path.join(os.environ["RUNNER_WORKSPACE"], "Qt") if os.environ.get("RUNNER_WORKSPACE") else "",
     )
     with open(target, "a", encoding="utf-8") as file:
         for name, value in found.items():

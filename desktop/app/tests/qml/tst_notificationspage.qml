@@ -128,6 +128,12 @@ Item {
             const clicked = createTemporaryObject(spy, root, { target: repeater.itemAt(0) })
             repeater.itemAt(0).imageClicked(repeater.itemAt(0).imageId)
             compare(clicked.signalArguments[0][0], "00000000000000a1.pic")
+            // Closed again: the page is the same one for every test here.
+            const sheet = findChild(page, "notificationImageSheet")
+            verify(sheet.opened)
+            compare(sheet.imageId, "00000000000000a1.pic")
+            sheet.close()
+            tryCompare(sheet, "visible", false)
         }
 
         function test_list_shows_items_and_phone_name_when_multiple_paired() {

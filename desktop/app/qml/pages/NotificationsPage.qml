@@ -592,5 +592,5 @@ Item {
     }
 
     NotificationAppSheet { id: appSheet }
-    NotificationImageSheet { id: imagePreviewSheet }
+    NotificationImageSheet { id: imagePreviewSheet; objectName: "notificationImageSheet" }
 }
