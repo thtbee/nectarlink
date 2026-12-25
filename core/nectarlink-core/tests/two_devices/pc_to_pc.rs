@@ -2,9 +2,9 @@
 //! One PC's screen on another PC (docs/protocol/mirror.md §9).
 
 use nectarlink_core::{
-    INPUT_INJECT, MIRROR_CAPTURE, MIRROR_CAPTURE_PC, MIRROR_NOTICE_PC_REFUSED, MIRROR_SCREEN, MIRROR_VIEW,
-    MirrorConfig, MirrorMouse, MirrorSend, MirrorStart, MirrorStream, PC_MIRROR_TOGGLE, PC_SCREEN_TOGGLE,
-    PacketKind, PcViewAnswer,
+    INPUT_INJECT, MIRROR_CAPTURE, MIRROR_CAPTURE_PC, MIRROR_DISPLAYS, MIRROR_NOTICE_PC_REFUSED,
+    MIRROR_SCREEN, MIRROR_VIEW, MirrorConfig, MirrorMouse, MirrorSend, MirrorStart, MirrorStream,
+    PC_MIRROR_TOGGLE, PC_SCREEN_TOGGLE, PacketKind, PcViewAnswer,
 };
 
 use super::*;
@@ -222,8 +222,8 @@ async fn the_sound_comes_with_the_screen_when_asked_for() {
 /// lets it control it, always or this once, and in order.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_mouse_needs_both_the_screen_and_control() {
-    let mut studio =
-        device_with("Studio", DeviceKind::Desktop, &[MIRROR_CAPTURE_PC, MIRROR_VIEW, INPUT_INJECT]).await;
+    let studio_offers = &[MIRROR_CAPTURE_PC, MIRROR_VIEW, MIRROR_DISPLAYS, INPUT_INJECT];
+    let mut studio = device_with("Studio", DeviceKind::Desktop, studio_offers).await;
     let mut laptop = device_with("Laptop", DeviceKind::Laptop, PC).await;
     pair_qr(&mut studio, &mut laptop).await;
     let (laptop_id, studio_id) = (laptop.node.device_id(), studio.node.device_id());
@@ -235,6 +235,9 @@ async fn the_mouse_needs_both_the_screen_and_control() {
     // Allowed to control, but not to see: nothing, and no question either.
     studio.node.set_device_toggle(laptop_id, "remote_input", true).unwrap();
     laptop.node.mirror_mouse(studio_id, mouse).await.unwrap();
+    // The mouse isn't answered, but what's asked after it is, in order: Studio
+    // has had it before the switches change.
+    assert!(laptop.node.mirror_displays(studio_id).await.is_err(), "it may not see the screens either");
     studio.node.set_device_toggle(laptop_id, "remote_input", false).unwrap();
 
     // Allowed to see only: dropped, and Studio's user is asked once.
