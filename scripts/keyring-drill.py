@@ -23,27 +23,32 @@ touched. It then
     python3 scripts/keyring-drill.py --only out-device-key --keep
 
 On Ubuntu it needs dbus-daemon, xvfb, gnome-keyring and libsecret-tools; for KWallet
-libkf6wallet-bin (or libkf5wallet-bin), xdotool and libsecret-tools.
+kwallet6 (libkf5wallet-bin on 24.04), xdotool and libsecret-tools.
 
 It turns the switch by writing keyring.json, as the app does, so it needs no clicks.
 NECTARLINK_KILL_AT and NECTARLINK_BOOT_ID exist only in debug builds.
 """
 
 import argparse
+import contextlib
 import json
 import os
 import re
 import shutil
 import signal
+import socket
 import sqlite3
+import stat
+import struct
 import subprocess
 import sys
 import tempfile
-import threading
 import time
+import traceback
 from pathlib import Path
 
 PASSWORD = "drill"
+NAME = "org.freedesktop.secrets"
 SEALED = b"NLSS\x01\0\0\0"
 KEY_FILES = ["clipboard_history.key", "send_queue.key", "localsend.enc", "notifications.key"]
 BACKUP = "texts-backup/drill.db"
@@ -78,8 +83,22 @@ def kill(process):
         process.wait()
 
 
+def copy(source, target):
+    """A folder as it was left when the power went. A killed app leaves its sockets, which
+    can't be copied."""
+
+    def special(folder, names):
+        modes = {name: os.lstat(os.path.join(folder, name)).st_mode for name in names}
+        return [n for n, m in modes.items() if not (stat.S_ISREG(m) or stat.S_ISDIR(m) or stat.S_ISLNK(m))]
+
+    shutil.copytree(source, target, symlinks=True, ignore=special)
+
+
 class Gnome:
     can_lock = True
+    # It writes a change to the disk before it answers.
+    saves_after = 0
+    daemon = None
 
     def start(self, session, unlocked=True):
         command = ["gnome-keyring-daemon", "--foreground", "--components=secrets"]
@@ -95,22 +114,35 @@ class Gnome:
             session.secrets("SetAlias", "default", "/org/freedesktop/secrets/collection/login")
 
     def unlock(self, session):
-        subprocess.run(
-            ["gnome-keyring-daemon", "--unlock", "--components=secrets"],
-            input=PASSWORD.encode(), env=session.env, check=True, capture_output=True, timeout=20,
-        )
+        """As its PAM module does it, through the running daemon's control socket: a byte
+        for the sender's credentials, then the length, "unlock" (1) and the password.
+        `gnome-keyring-daemon --unlock` would start another daemon."""
+        password = PASSWORD.encode()
+        with socket.socket(socket.AF_UNIX) as control:
+            control.settimeout(20)
+            control.connect(str(session.runtime / "keyring/control"))
+            control.sendall(b"\0")
+            control.sendall(struct.pack(">III", 12 + len(password), 1, len(password)) + password)
+            answer = control.recv(8, socket.MSG_WAITALL)
+        check(answer == struct.pack(">II", 8, 0), f"the keyring wasn't unlocked: {answer.hex()}")
 
     def stop(self):
         kill(self.daemon)
 
 
 class KWallet:
-    """One wallet with an empty password, made by answering its questions with Return.
-    Such a wallet is never locked, so that part is left out."""
+    """Opened as a Plasma login does it: PAM starts the daemon with a hash of the
+    password, and that makes the wallet or opens it without a window. Locking it would
+    bring up KWallet's own password window, so that part is left out."""
 
     can_lock = False
+    # It saves 5 seconds after a change.
+    saves_after = 7
+    daemon = None
+    HASH = b"drill".ljust(56, b".")
 
     def start(self, session, unlocked=True):
+        # Plasma 6 has the wallet in ksecretd, and kwalletd6 only passes calls on to it.
         name = next((n for n in ("ksecretd", "kwalletd6", "kwalletd5") if shutil.which(n)), None)
         check(name, "no KWallet here (ksecretd, kwalletd6 or kwalletd5)")
         config = session.home / ".config" / "kwalletrc"
@@ -119,29 +151,32 @@ class KWallet:
             "[Wallet]\nEnabled=true\nFirst Use=false\nUse One Wallet=true\nDefault Wallet=kdewallet\n"
             "Prompt on Open=false\nLeave Open=true\n[org.freedesktop.secrets]\napiEnabled=true\n"
         )
-        self.daemon = session.run([name])
-        self.answering = True
-        threading.Thread(target=self.answer, args=(session,), daemon=True).start()
+        # What pam_kwallet does: the hash through a pipe, then the session's environment
+        # through a socket. The daemon has that already, so nothing is sent there.
+        path = session.runtime / "pam.sock"
+        hash_out, hash_in = os.pipe()
+        with socket.socket(socket.AF_UNIX) as listener, socket.socket(socket.AF_UNIX) as sender:
+            listener.bind(str(path))
+            listener.listen(1)
+            sender.connect(str(path))
+            os.write(hash_in, self.HASH)
+            os.close(hash_in)
+            self.daemon = session.run(
+                [name, "--pam-login", str(hash_out), str(listener.fileno())],
+                pass_fds=(hash_out, listener.fileno()), more_env={"PAM_KWALLET5_LOGIN": "1"},
+            )
+            os.close(hash_out)
         session.wait_for_keyring()
-        # Anything put in opens the wallet, or makes it.
-        subprocess.run(
-            ["secret-tool", "store", "--label=drill", "drill", "yes"],
-            input=b"x", env=session.env, check=True, capture_output=True, timeout=90,
-        )
-        # It saves to the disk a moment after a change.
-        time.sleep(1)
-
-    def answer(self, session):
-        while self.answering:
-            windows = ["xdotool", "search", "--onlyvisible", "--name", "(?i)wallet"]
-            found = subprocess.run(windows, env=session.env, capture_output=True, text=True).stdout.split()
-            for window in found:
-                keys = ["xdotool", "windowfocus", window, "key", "Return"]
-                subprocess.run(keys, env=session.env, capture_output=True)
-            time.sleep(1)
+        # The wallet is open, but its Secret Service side counts as locked until someone
+        # asks for it.
+        wallet = "/org/freedesktop/secrets/collection/kdewallet"
+        asked = session.secrets("Unlock", f"['{wallet}']")
+        prompt = re.search(r"/org/freedesktop/secrets/prompt/\w+", asked)
+        if prompt:
+            session.call(NAME, prompt.group(), "org.freedesktop.Secret.Prompt.Prompt", "")
+        wait_for(f"{name} to open its wallet", 20, lambda: not session.locked(wallet))
 
     def stop(self):
-        self.answering = False
         kill(self.daemon)
 
 
@@ -152,12 +187,14 @@ class Session:
 
     def __init__(self, home, kind, app, display):
         self.home, self.keyring, self.app_path = home, kind(), app
-        self.app = self.bus = self.started = None
-        self.runtime = home / "run"
+        self.app = self.bus = self.log = None
+        self.runtime, self.logs = home / "run", home / "logs"
         self.env = {
             "PATH": os.environ["PATH"],
             "LANG": "C.UTF-8",
             "HOME": str(home),
+            # Said outright: the bus takes the home folder from the user's account, not HOME.
+            "XDG_DATA_HOME": str(home / ".local/share"),
             "DISPLAY": display,
             "XDG_RUNTIME_DIR": str(self.runtime),
             "NO_COLOR": "1",
@@ -173,10 +210,24 @@ class Session:
     def data(self):
         return self.home / "nectarlink"
 
-    def run(self, command, stdin=subprocess.DEVNULL):
-        return subprocess.Popen(
-            command, env=self.env, stdin=stdin, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
-        )
+    def new_log(self, name):
+        self.logs.mkdir(exist_ok=True)
+        return self.logs / f"{len(list(self.logs.iterdir())) + 1:02}-{name}.log"
+
+    def run(self, command, stdin=subprocess.DEVNULL, pass_fds=(), more_env=None):
+        self.log = self.new_log(command[0])
+        with open(self.log, "wb") as out:
+            return subprocess.Popen(
+                command, env=self.env | (more_env or {}), stdin=stdin, stdout=out, stderr=out, pass_fds=pass_fds
+            )
+
+    def windows(self):
+        """Their titles, for when something waits for a person."""
+        search = ["xdotool", "search", "--onlyvisible", "--name", ".", "getwindowname", "%@"]
+        with contextlib.suppress(OSError, subprocess.SubprocessError):
+            done = subprocess.run(search, env=self.env, capture_output=True, text=True, timeout=10)
+            return ", ".join(repr(title) for title in done.stdout.splitlines()) or "none"
+        return "can't tell"
 
     def log_in(self, unlocked=True):
         """The PC started again: another boot, and nothing kept in memory."""
@@ -184,8 +235,8 @@ class Session:
         self.env["NECTARLINK_BOOT_ID"] = f"boot-{Session.boots}"
         shutil.rmtree(self.runtime, ignore_errors=True)
         self.runtime.mkdir(mode=0o700)
-        # GNOME Keyring's own question can't be shown: as if the user closed it at once,
-        # so a locked keyring stays locked until the drill unlocks it.
+        # GNOME Keyring's own window isn't shown: as if the user closed it at once, so a
+        # locked keyring stays locked until the drill unlocks it.
         services = self.home / ".local/share/dbus-1/services"
         services.mkdir(parents=True, exist_ok=True)
         (services / "org.gnome.keyring.SystemPrompter.service").write_text(
@@ -206,40 +257,43 @@ class Session:
             kill(self.bus)
             self.bus = None
 
-    def restart(self, unlocked=True):
+    def restart(self, unlocked=True, saved=True):
+        """`saved`: the keyring had the time to write what was put in it."""
+        if saved:
+            time.sleep(self.keyring.saves_after)
         self.cut_power()
         self.log_in(unlocked)
 
-    def call(self, name, method, *args):
+    def call(self, name, path, method, *args):
         return subprocess.run(
-            ["gdbus", "call", "--session", "--dest", name, "--object-path", "/" + name.replace(".", "/"),
-             "--method", method, *args],
+            ["gdbus", "call", "--session", "--dest", name, "--object-path", path, "--method", method, *args],
             env=self.env, capture_output=True, text=True, timeout=20,
         )
 
     def secrets(self, method, *args):
-        path = "/org/freedesktop/secrets"
-        done = subprocess.run(
-            ["gdbus", "call", "--session", "--dest", "org.freedesktop.secrets", "--object-path", path,
-             "--method", f"org.freedesktop.Secret.Service.{method}", *args],
-            env=self.env, capture_output=True, text=True, timeout=20,
-        )
+        done = self.call(NAME, "/org/freedesktop/secrets", f"org.freedesktop.Secret.Service.{method}", *args)
         check(done.returncode == 0, f"{method}: {done.stderr.strip()}")
+        return done.stdout
+
+    def locked(self, collection):
+        get = "org.freedesktop.DBus.Properties.Get"
+        return "false" not in self.call(NAME, collection, get, "org.freedesktop.Secret.Collection", "Locked").stdout
 
     def wait_for_keyring(self):
+        bus = "org.freedesktop.DBus"
+
         def owned():
-            done = self.call("org.freedesktop.DBus", "org.freedesktop.DBus.NameHasOwner", "org.freedesktop.secrets")
+            daemon = self.keyring.daemon
+            check(daemon.poll() is None, f"the keyring ended (exit {daemon.returncode})")
+            done = self.call(bus, "/org/freedesktop/DBus", f"{bus}.NameHasOwner", NAME)
             return "true" in done.stdout
 
         wait_for("the keyring to start", 20, owned)
 
     def entries(self):
         """How many wrapping keys the keyring has, for every data folder."""
-        done = subprocess.run(
-            ["secret-tool", "search", "--all", "application", "nectarlink"],
-            env=self.env, capture_output=True, text=True, timeout=20,
-        )
-        return len(re.findall(r"^\[", done.stdout, re.M))
+        found = self.secrets("SearchItems", "{'application': 'nectarlink'}")
+        return len(re.findall(r"/org/freedesktop/secrets/collection/", found))
 
     def forget_entries(self):
         subprocess.run(
@@ -252,7 +306,7 @@ class Session:
         env = dict(self.env)
         if kill_at:
             env["NECTARLINK_KILL_AT"] = kill_at
-        self.log = self.home / "app.log"
+        self.log = self.new_log("app")
         with open(self.log, "wb") as out:
             self.app = subprocess.Popen(
                 [str(self.app_path), "--data-dir", str(self.data), "--minimized"],
@@ -276,9 +330,10 @@ class Session:
         says where the device key was."""
         self.launch()
         self.wait_said("node started")
-        place = self.said(r'where the device key is kept.*place="?(\w+)').group(1)
+        place = self.said(r'where the device key is kept.*place="?(\w+)')
+        check(place, "the app didn't say where the device key is kept")
         kill(self.app)
-        return place
+        return place.group(1)
 
     def run_until_killed(self, step):
         self.launch(kill_at=step)
@@ -294,7 +349,7 @@ class Session:
         return self.read("identity.key")[4]
 
     def backup_key(self):
-        with sqlite3.connect(self.data / BACKUP) as db:
+        with contextlib.closing(sqlite3.connect(self.data / BACKUP)) as db:
             return db.execute("SELECT v FROM meta WHERE k = 'key'").fetchone()[0]
 
     def everything(self):
@@ -359,7 +414,7 @@ def seed(session):
     (data / "texts-backup").mkdir(parents=True)
     for name in ("clipboard_history.key", "send_queue.key", "notifications.key"):
         (data / name).write_bytes(os.urandom(32))
-    with sqlite3.connect(data / BACKUP) as db:
+    with contextlib.closing(sqlite3.connect(data / BACKUP)) as db, db:
         db.execute("CREATE TABLE meta (k TEXT PRIMARY KEY, v BLOB NOT NULL)")
         db.execute("INSERT INTO meta (k, v) VALUES ('version', ?)", [(1).to_bytes(8, "little")])
         db.execute("INSERT INTO meta (k, v) VALUES ('key', ?)", [os.urandom(32)])
@@ -369,6 +424,9 @@ def seed(session):
     check(session.method() == 0 and session.entries() == 0, "with the switch off the keyring was used")
     plain = session.everything()
     session.cut_power()
+    # The parts start from a copy of this folder.
+    shutil.rmtree(session.runtime)
+    shutil.rmtree(session.logs)
     return plain
 
 
@@ -387,13 +445,14 @@ def through(session, plain):
         check(not session.said("node started"), "it started with a locked keyring")
         check(session.everything() == before, "something changed while the keyring was locked")
         session.keyring.unlock(session)
+        # It looks again every 15 seconds.
         session.wait_said("node started", 40)
         print("  locked: it waited, and went on once unlocked")
 
     before = session.everything()
     session.cut_power()
-    copy = session.home.with_name(session.home.name + "-copy")
-    shutil.copytree(session.home / ".local", copy)
+    kept = session.home.with_name(session.home.name + "-copy")
+    copy(session.home / ".local", kept)
     session.log_in()
     session.forget_entries()
     session.launch()
@@ -404,8 +463,8 @@ def through(session, plain):
     check(session.entries() == 0, "it made a new entry")
     session.cut_power()
     shutil.rmtree(session.home / ".local")
-    shutil.copytree(copy, session.home / ".local")
-    shutil.rmtree(copy)
+    copy(kept, session.home / ".local")
+    shutil.rmtree(kept)
     session.log_in()
     check(session.run_app() == "keyring", "the entry is back, and it doesn't use it")
     session.check_sealed(plain)
@@ -424,13 +483,13 @@ def cut_at(session, plain, step):
             check(session.run_app() == "afterRestart", "the entry wasn't put in")
             session.restart()
         session.run_until_killed(step)
-        session.restart()
+        session.restart(saved=False)
         session.finish_into(plain)
     else:
         session.seal(plain)
         session.wish(False)
         session.run_until_killed(step)
-        session.restart()
+        session.restart(saved=False)
         place = session.run_app()
         check(place == "file", f"after the restart: {place}")
         session.check_plain(plain)
@@ -443,6 +502,59 @@ def cut_at(session, plain, step):
         check(content == plain[name], f"{name} isn't what it was")
     spare = 1 if step == "in-entry" else 0
     check(session.entries() <= spare, f"{session.entries()} entries left in the keyring")
+
+
+def attempt(part, session, work):
+    """Whether `work` went through. Whatever goes wrong in it is a failure of the part."""
+    print(part, flush=True)
+    try:
+        work()
+        print("  ok", flush=True)
+        return True
+    except Exception as error:
+        print(f"  FAILED: {error or type(error).__name__}")
+        if getattr(error, "stderr", None):
+            print(f"    {error.stderr.decode(errors='replace').strip()}")
+        if not isinstance(error, (Failed, subprocess.SubprocessError)):
+            print(traceback.format_exc())
+        if shutil.which("xdotool"):
+            print(f"  windows on the screen: {session.windows()}")
+        if session.log and session.log.exists():
+            print(f"  {session.log.name}:")
+            for line in session.log.read_text(errors="replace").splitlines()[-30:]:
+                print(f"    {line}")
+        sys.stdout.flush()
+        return False
+    finally:
+        session.cut_power()
+
+
+def drill(root, parts, new_session):
+    """Goes through the parts and returns the ones that failed."""
+    base = root / "base"
+    base.mkdir()
+    session = new_session(base)
+    plain = {}
+    if not attempt("seed", session, lambda: plain.update(seed(session))):
+        print("the rest needs it, so nothing else was tried")
+        return ["seed"]
+    failed = []
+    for part in parts:
+        home = root / part
+        session = new_session(home)
+
+        def work():
+            copy(base, home)
+            if part == "through":
+                through(session, plain)
+            else:
+                cut_at(session, plain, part)
+
+        if attempt(part, session, work):
+            shutil.rmtree(home, ignore_errors=True)
+        else:
+            failed.append(part)
+    return failed
 
 
 def main():
@@ -467,43 +579,21 @@ def main():
         ["Xvfb", display, "-screen", "0", "1280x800x24", "-nolisten", "tcp"],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
-    failed = []
+    all_of_it = False
     try:
         time.sleep(1)
         check(screen.poll() is None, "Xvfb didn't start")
-        base = root / "base"
-        base.mkdir()
-        plain = seed(Session(base, kind, app, display))
-        for part in [options.only] if options.only else ["through", *STEPS]:
-            print(part, flush=True)
-            home = root / part
-            shutil.copytree(base, home, ignore=shutil.ignore_patterns("run"))
-            session = Session(home, kind, app, display)
-            try:
-                if part == "through":
-                    through(session, plain)
-                else:
-                    cut_at(session, plain, part)
-                print("  ok", flush=True)
-                gone = True
-            except (Failed, subprocess.SubprocessError, OSError) as error:
-                failed.append(part)
-                gone = False
-                print(f"  FAILED: {error}", flush=True)
-                log = home / "app.log"
-                if log.exists():
-                    for line in log.read_text(errors="replace").splitlines()[-15:]:
-                        print(f"    {line}")
-            finally:
-                session.cut_power()
-            if gone:
-                shutil.rmtree(home, ignore_errors=True)
+        parts = [options.only] if options.only else ["through", *STEPS]
+        failed = drill(root, parts, lambda home: Session(home, kind, app, display))
+        all_of_it = not failed
     finally:
         kill(screen)
-        if not (failed and options.keep):
+        if options.keep and not all_of_it:
+            print(f"\nkept in {root}")
+        else:
             shutil.rmtree(root, ignore_errors=True)
     if failed:
-        print(f"\nfailed: {', '.join(failed)}" + (f"\nkept in {root}" if options.keep else ""))
+        print(f"\nfailed: {', '.join(failed)}")
         return 1
     print("\nall of it holds")
     return 0

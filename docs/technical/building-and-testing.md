@@ -284,7 +284,7 @@ python3 scripts/keyring-drill.py --only out-device-key --keep     # one step, ke
 cargo test -p nectarlink-desktop keyring                          # the same steps with a made-up keyring
 ```
 
-For KWallet, install `xdotool` and `libkf6wallet-bin` (Ubuntu 24.04: `libkf5wallet-bin`) and add `--keyring kwallet`. Its wallet has an empty password, so the part with a locked keyring is left out.
+For KWallet, install `xdotool` and `kwallet6` (Ubuntu 24.04: `libkf5wallet-bin`) and add `--keyring kwallet`. The wallet is opened the way a Plasma login opens it, without a window. The part with a locked keyring is left out, since it would need someone to type in KWallet's own window. With `--keep` a failed part keeps its folder, with a log of each start of the app and the keyring.
 
 ### Performance Benches
 
