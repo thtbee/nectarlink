@@ -2,8 +2,9 @@
 //! One PC's screen on another PC (docs/protocol/mirror.md §9).
 
 use nectarlink_core::{
-    MIRROR_CAPTURE, MIRROR_CAPTURE_PC, MIRROR_NOTICE_PC_REFUSED, MIRROR_SCREEN, MIRROR_VIEW, MirrorConfig,
-    MirrorSend, MirrorStart, MirrorStream, PC_MIRROR_TOGGLE, PC_SCREEN_TOGGLE, PacketKind, PcViewAnswer,
+    INPUT_INJECT, MIRROR_CAPTURE, MIRROR_CAPTURE_PC, MIRROR_NOTICE_PC_REFUSED, MIRROR_SCREEN, MIRROR_VIEW,
+    MirrorConfig, MirrorMouse, MirrorSend, MirrorStart, MirrorStream, PC_MIRROR_TOGGLE, PC_SCREEN_TOGGLE,
+    PacketKind, PcViewAnswer,
 };
 
 use super::*;
@@ -215,4 +216,73 @@ async fn the_sound_comes_with_the_screen_when_asked_for() {
     let options = MirrorStart { audio: true, ..screen() };
     assert_eq!(ask(&laptop, &studio, options).await.unwrap(), PcViewAnswer::Starting);
     assert_eq!(*studio.platform.mirror_asks.lock().unwrap(), ["start 1920 with sound"]);
+}
+
+/// The mouse goes through only to a PC that shows its screen to this one and
+/// lets it control it, always or this once, and in order.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_mouse_needs_both_the_screen_and_control() {
+    let mut studio =
+        device_with("Studio", DeviceKind::Desktop, &[MIRROR_CAPTURE_PC, MIRROR_VIEW, INPUT_INJECT]).await;
+    let mut laptop = device_with("Laptop", DeviceKind::Laptop, PC).await;
+    pair_qr(&mut studio, &mut laptop).await;
+    let (laptop_id, studio_id) = (laptop.node.device_id(), studio.node.device_id());
+    let mouse = MirrorMouse { x: 0.5, y: 0.25, buttons: 0, dx: 0.0, dy: 0.0 };
+    let mice = |dev: &TestDevice| -> Vec<String> {
+        dev.platform.mirror_asks.lock().unwrap().iter().filter(|a| a.starts_with("mouse")).cloned().collect()
+    };
+
+    // Allowed to control, but not to see: nothing, and no question either.
+    studio.node.set_device_toggle(laptop_id, "remote_input", true).unwrap();
+    laptop.node.mirror_mouse(studio_id, mouse).await.unwrap();
+    studio.node.set_device_toggle(laptop_id, "remote_input", false).unwrap();
+
+    // Allowed to see only: dropped, and Studio's user is asked once.
+    studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, true).unwrap();
+    assert_eq!(ask(&laptop, &studio, screen()).await.unwrap(), PcViewAnswer::Starting);
+    laptop.node.mirror_mouse(studio_id, mouse).await.unwrap();
+    wait_for(&mut studio, "asked for control", |e| {
+        matches!(e, NodeEvent::RemoteInputRequested { device } if *device == laptop_id).then_some(())
+    })
+    .await;
+    assert!(mice(&studio).is_empty());
+
+    // Both, this once.
+    studio.node.set_pc_control_session_allowed(laptop_id, true);
+    for (buttons, dy) in [(0, 0.0), (MirrorMouse::RIGHT, 0.0), (0, 0.0), (0, 2.0)] {
+        laptop.node.mirror_mouse(studio_id, MirrorMouse { buttons, dy, ..mouse }).await.unwrap();
+    }
+    eventually("the mouse", || mice(&studio).len() == 4).await;
+    assert_eq!(
+        mice(&studio),
+        [
+            "mouse 0.5 0.25 held 0 wheel 0 0",
+            "mouse 0.5 0.25 held 2 wheel 0 0",
+            "mouse 0.5 0.25 held 0 wheel 0 0",
+            "mouse 0.5 0.25 held 0 wheel 0 2",
+        ]
+    );
+    assert!(laptop.node.mirror_mouse(studio_id, MirrorMouse { x: 2.0, ..mouse }).await.is_err());
+
+    // Over with the view.
+    laptop.node.mirror_stop(studio_id, MIRROR_SCREEN).await;
+    assert!(!studio.node.control_allowed(laptop_id));
+}
+
+/// A phone's app has no use for it, and a PC doesn't take it from one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_cannot_send_a_pcs_mouse() {
+    let mut pc =
+        device_with("Desktop", DeviceKind::Desktop, &[MIRROR_CAPTURE, MIRROR_CAPTURE_PC, INPUT_INJECT]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[MIRROR_VIEW]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let mouse = MirrorMouse { x: 0.5, y: 0.5, buttons: 1, dx: 0.0, dy: 0.0 };
+    // A PC never sends it to a phone either.
+    assert!(matches!(pc.node.mirror_mouse(phone.node.device_id(), mouse).await, Err(Error::Unsupported)));
+    pc.node.set_device_toggle(phone.node.device_id(), PC_MIRROR_TOGGLE, true).unwrap();
+    pc.node.set_device_toggle(phone.node.device_id(), "remote_input", true).unwrap();
+    phone.node.mirror_mouse(pc.node.device_id(), mouse).await.unwrap();
+    // Nothing to wait on for a move that must not come: give it time to.
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(pc.platform.mirror_asks.lock().unwrap().iter().all(|a| !a.starts_with("mouse")));
 }

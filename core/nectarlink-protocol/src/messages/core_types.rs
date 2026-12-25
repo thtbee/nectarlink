@@ -147,6 +147,8 @@ pub mod types {
     /// Phone → PC: its screens (an empty `MirrorDisplays` asks; answered with one).
     pub const MIRROR_DISPLAYS: &str = "mirror.displays";
     pub const MIRROR_WINDOWS: &str = "mirror.windows";
+    /// PC → PC: the viewer's mouse on the screen it sees (`MirrorMouse`), not answered.
+    pub const MIRROR_MOUSE: &str = "mirror.mouse";
     pub const POINTER_ENTER: &str = "pointer.enter";
     pub const POINTER_MOVE: &str = "pointer.move";
     pub const POINTER_WHERE: &str = "pointer.where";

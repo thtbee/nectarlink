@@ -26,10 +26,10 @@ use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, MAX_FRAME_LEN, PacketKind,
     messages::{
         AppManage, AppsQuery, MirrorAudioConfig, MirrorConfig, MirrorDisplay, MirrorDisplays, MirrorInput,
-        MirrorNotice, MirrorOpenNotification, MirrorPower, MirrorResize, MirrorRotate, MirrorSession,
-        MirrorSound, MirrorStart, MirrorStop, MirrorVolume, MirrorWindow, MirrorWindows, PhoneApp, PhoneApps,
-        PointerAt, PointerEdge, PointerEnter, PointerMove, PointerScreen, StreamHeader, app_manage, mirror,
-        types,
+        MirrorMouse, MirrorNotice, MirrorOpenNotification, MirrorPower, MirrorResize, MirrorRotate,
+        MirrorSession, MirrorSound, MirrorStart, MirrorStop, MirrorVolume, MirrorWindow, MirrorWindows,
+        PhoneApp, PhoneApps, PointerAt, PointerEdge, PointerEnter, PointerMove, PointerScreen, StreamHeader,
+        app_manage, mirror, types,
     },
     read_video_packet, video_packet_header, write_frame,
 };

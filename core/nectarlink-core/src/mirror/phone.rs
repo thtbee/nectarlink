@@ -326,6 +326,26 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 }
             }
         }
+        types::MIRROR_MOUSE => {
+            let mouse: MirrorMouse = env.body()?;
+            // Between two PCs only: a phone's fingers are `mirror.input`.
+            let mirror_on =
+                is_local_desktop(shared) && shared.is_desktop(&peer) && pc_mirror_allowed(shared, &peer);
+            let control_on = crate::remote::allowed(shared, &peer);
+            let offered = shared.we_offer(crate::remote::INPUT_INJECT);
+            if let Some(reason) = input_refusal(true, mirror_on, control_on, offered, mouse.is_valid()) {
+                crate::input_drops::dropped(&peer, "screen", reason);
+                if mirror_on
+                    && !control_on
+                    && shared.remote.lock().unwrap_or_else(|e| e.into_inner()).mark_prompted(peer)
+                {
+                    shared.emit(NodeEvent::RemoteInputRequested { device: peer });
+                }
+            } else {
+                // Awaited, so moves, presses and the wheel keep their order.
+                let _ = tokio::task::spawn_blocking(move || platform.mirror_mouse(&peer, mouse)).await;
+            }
+        }
         types::MIRROR_APP_UNINSTALL => {
             let request: nectarlink_protocol::messages::AppUninstall = env.body()?;
             let reply = if !shared.toggle_on(&peer, TOGGLE) {

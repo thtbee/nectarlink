@@ -117,6 +117,14 @@ impl Node {
         crate::mirror::input(&self.shared, &session, mirroring, input).await
     }
 
+    /// This PC's mouse on the screen of another PC it sees. Not answered: the
+    /// other PC drops it while this one may not control it, and asks its user
+    /// once.
+    pub async fn mirror_mouse(&self, peer: DeviceId, mouse: crate::MirrorMouse) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::mirror::mouse(&self.shared, &session, mouse).await
+    }
+
     /// Sends this phone's stylus to a paired PC whose screen it views, as
     /// that PC's pen tablet (`docs/protocol/mirror.md` §4.2): `samples` in
     /// order, oldest first. Doesn't wait for the network, so the app can call

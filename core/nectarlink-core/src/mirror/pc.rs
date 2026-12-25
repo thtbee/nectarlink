@@ -201,6 +201,17 @@ pub(crate) async fn input(
     session.send(input_envelope(&input, mirroring)?).await
 }
 
+/// This PC's mouse on the screen of another PC it sees (`mirror.mouse`).
+pub(crate) async fn mouse(shared: &Shared, session: &Session, mouse: MirrorMouse) -> Result<()> {
+    if !shared.is_desktop(&session.peer) || !peer_offers(shared, &session.peer, mirror::CAPTURE_PC) {
+        return Err(Error::Unsupported);
+    }
+    if !mouse.is_valid() {
+        return Err(Error::Protocol("invalid mouse".into()));
+    }
+    session.send(Envelope::new(types::MIRROR_MOUSE, &mouse)?).await
+}
+
 fn input_envelope(input: &MirrorInput, mirroring: u32) -> Result<Envelope> {
     Ok(nectarlink_protocol::messages::mirror_input_envelope(input, mirroring)?)
 }

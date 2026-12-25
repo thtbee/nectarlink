@@ -697,3 +697,24 @@ PC: `mirror.start` for `session` 0, `mirror.displays`, `mirror.keyframe`,
 error VIEWS_YOU | ASKING    re = n
 t = "mirror.notice"         b = { code: "pc_refused" }
 ```
+
+### 9.1 The mouse and keyboard
+
+```
+t = "mirror.mouse"   b = { x: float32, y: float32, ? buttons: uint8, ? dx: float32, ? dy: float32 }
+```
+
+- `mirror.mouse` (viewer → PC shown), not answered: the mouse on the screen
+  shown. Always the whole mouse, never a change: `x`, `y` are fractions of the
+  screen (0 to 1), `buttons` every button held (1 left, 2 right, 4 middle, 8
+  back, 16 forward), and `dx`, `dy` the notches the wheel turned since the last
+  message (positive: right, down; at most 100). The receiver moves its pointer
+  first, then presses or lets go of what changed, then scrolls. Back and
+  forward are Alt+Left and Alt+Right. Anything out of range is dropped.
+- Keys go as `remote.input` `key`, `text` and `press`
+  ([remote.md](remote.md) §3.4), as from a PC beside this one.
+- Both need the `remote_input` toggle for the viewer, or a yes for this view
+  only, and a view that's on. A `mirror.mouse` without either is dropped, and
+  the PC asks its user once, as for any other input. Every button is let go
+  when the view ends, control is turned off or the link drops.
+- Only between two PCs: a PC drops it from a phone.

@@ -183,7 +183,7 @@ fn slow_phone_requests_run_beside_the_control_stream() {
         assert!(is_background_rpc(t), "{t}");
     }
     // Order matters for these.
-    for t in [types::PING, types::MEDIA_COMMAND, types::POINTER_MOVE] {
+    for t in [types::PING, types::MEDIA_COMMAND, types::POINTER_MOVE, types::MIRROR_MOUSE] {
         assert!(!is_background_rpc(t), "{t}");
     }
     // Every request the phone may ask its owner about first ("Allow

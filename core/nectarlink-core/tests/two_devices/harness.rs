@@ -351,6 +351,12 @@ impl Platform for RecordingPlatform {
     ) {
         self.mirror_asks.lock().unwrap().push(format!("{input:?} on {session}"));
     }
+    fn mirror_mouse(&self, _peer: &nectarlink_core::DeviceId, mouse: nectarlink_core::MirrorMouse) {
+        self.mirror_asks.lock().unwrap().push(format!(
+            "mouse {} {} held {} wheel {} {}",
+            mouse.x, mouse.y, mouse.buttons, mouse.dx, mouse.dy
+        ));
+    }
     fn mirror_pen(&self, _peer: &nectarlink_core::DeviceId, samples: &[nectarlink_core::PenSample]) {
         if samples.is_empty() {
             self.pen_repeats.fetch_add(1, std::sync::atomic::Ordering::SeqCst);

@@ -165,6 +165,12 @@ impl HeldButtons {
         }
     }
 
+    /// What `peer` holds through `source`.
+    #[cfg_attr(target_os = "macos", allow(dead_code))]
+    fn mask(&self, peer: DeviceId, source: ButtonSource) -> u8 {
+        self.held.get(&(peer, source)).copied().unwrap_or(0)
+    }
+
     pub(crate) fn any_held_mask(&self) -> u8 {
         self.held.values().fold(0u8, |acc, &b| acc | b)
     }
@@ -295,6 +301,81 @@ fn apply_mirror_touch(
 pub fn handle_mirror_touch(peer: DeviceId, action: TouchAction, inject: impl FnOnce()) {
     note_pointer_peer(peer);
     apply_mirror_touch(&HELD_BUTTONS, peer, action, inject, platform::input::release_button);
+}
+
+/// Presses and lets go of what changed since `peer`'s last mouse message on
+/// this PC's screen, whose buttons held are `held` (`MirrorMouse::buttons`).
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+fn apply_mirror_mouse(
+    owned: &Mutex<HeldButtons>,
+    peer: DeviceId,
+    held: u8,
+    mut inject: impl FnMut(MouseButton, ButtonAction),
+    release_button: impl FnMut(MouseButton),
+) {
+    let held = held & KNOWN_BUTTONS_MASK;
+    let changed = {
+        let mut guard = owned.lock().unwrap_or_else(|e| e.into_inner());
+        let before = guard.mask(peer, ButtonSource::MirrorTouch);
+        guard.set_mask(peer, ButtonSource::MirrorTouch, held);
+        before ^ held
+    };
+    // Never hold `HELD_BUTTONS` across OS/portal I/O.
+    for button in [MouseButton::Left, MouseButton::Right, MouseButton::Middle] {
+        let bit = button_bit(button);
+        if changed & bit != 0 {
+            inject(button, if held & bit != 0 { ButtonAction::Down } else { ButtonAction::Up });
+        }
+    }
+    // Let go meanwhile (the view ended, control was turned off): it doesn't stay down.
+    let down = changed & held;
+    if down != 0 {
+        let stale = owned.lock().unwrap_or_else(|e| e.into_inner()).stale_down_mask(down);
+        release_button_mask(stale, release_button);
+    }
+}
+
+/// Another PC's mouse on this PC's screen: `place` puts the pointer there
+/// first, so a press lands where it is.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn handle_mirror_mouse(peer: DeviceId, held: u8, place: impl FnOnce()) {
+    note_pointer_peer(peer);
+    place();
+    apply_mirror_mouse(
+        &HELD_BUTTONS,
+        peer,
+        held,
+        platform::input::mouse_button,
+        platform::input::release_button,
+    );
+}
+
+/// The side buttons of another PC's mouse, by device, as last heard.
+static SIDE_BUTTONS: Mutex<Option<(DeviceId, u8)>> = Mutex::new(None);
+
+/// The key a side button that just went down stands for, with Alt: Back and
+/// Forward, as from a PC beside this one.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+fn side_button_key(last: &Mutex<Option<(DeviceId, u8)>>, peer: DeviceId, held: u8) -> Option<&'static str> {
+    use nectarlink_core::MirrorMouse;
+    let held = held & (MirrorMouse::BACK | MirrorMouse::FORWARD);
+    let before = last.lock().unwrap_or_else(|e| e.into_inner()).replace((peer, held));
+    let pressed = held & !before.filter(|(p, _)| *p == peer).map_or(0, |(_, b)| b);
+    if pressed & MirrorMouse::BACK != 0 {
+        Some("left")
+    } else if pressed & MirrorMouse::FORWARD != 0 {
+        Some("right")
+    } else {
+        None
+    }
+}
+
+/// Presses Back or Forward when a side button of another PC's mouse went down.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn handle_side_buttons(peer: DeviceId, held: u8) {
+    if let Some(key) = side_button_key(&SIDE_BUTTONS, peer, held) {
+        platform::input::press_key(key, &[nectarlink_core::KeyMod::Alt]);
+    }
 }
 
 /// Releases any reverse-mirror touch button owned by `peer` if no other peer
@@ -969,6 +1050,70 @@ mod tests {
             },
         );
         assert_eq!((released, closed), (1, 1));
+    }
+
+    #[test]
+    fn another_pcs_mouse_presses_only_what_changed() {
+        let owned = Mutex::new(HeldButtons::default());
+        let (pc, phone) = (DeviceId([0x11; 32]), DeviceId([0x22; 32]));
+        let mut done = Vec::new();
+        let mut mouse = |held: u8| {
+            apply_mirror_mouse(
+                &owned,
+                pc,
+                held,
+                |button, action| {
+                    assert!(owned.try_lock().is_ok(), "HELD_BUTTONS must not be held across OS/portal I/O");
+                    done.push((button, action));
+                },
+                |_| panic!("nothing was let go meanwhile"),
+            );
+        };
+        // Moves, a right click, a drag with the left while the middle is pressed.
+        for held in [0, 2, 2, 0, 1, 5, 4, 0] {
+            mouse(held);
+        }
+        assert_eq!(
+            done,
+            [
+                (MouseButton::Right, ButtonAction::Down),
+                (MouseButton::Right, ButtonAction::Up),
+                (MouseButton::Left, ButtonAction::Down),
+                (MouseButton::Middle, ButtonAction::Down),
+                (MouseButton::Left, ButtonAction::Up),
+                (MouseButton::Middle, ButtonAction::Up),
+            ]
+        );
+
+        // The view ends while a press is on its way: it's let go again, unless
+        // another device holds that button too.
+        let mut released = 0;
+        apply_mirror_mouse(
+            &owned,
+            pc,
+            1,
+            |_, _| {
+                owned.lock().unwrap().release_source(pc, ButtonSource::MirrorTouch);
+            },
+            |_| released += 1,
+        );
+        assert_eq!(released, 1);
+        owned.lock().unwrap().set_bit(phone, ButtonSource::Remote, 1);
+        apply_mirror_mouse(&owned, pc, 1, |_, _| {}, |_| {});
+        assert_eq!(owned.lock().unwrap().release_source(pc, ButtonSource::MirrorTouch), 0);
+    }
+
+    #[test]
+    fn a_side_button_is_one_key_for_each_press() {
+        use nectarlink_core::MirrorMouse;
+        let last = Mutex::new(None);
+        let (pc, other) = (DeviceId([0x11; 32]), DeviceId([0x22; 32]));
+        assert_eq!(side_button_key(&last, pc, MirrorMouse::BACK | 1), Some("left"));
+        assert_eq!(side_button_key(&last, pc, MirrorMouse::BACK), None, "still held");
+        assert_eq!(side_button_key(&last, pc, 0), None);
+        assert_eq!(side_button_key(&last, pc, MirrorMouse::FORWARD), Some("right"));
+        // Another PC's press isn't taken for the first one's.
+        assert_eq!(side_button_key(&last, other, MirrorMouse::FORWARD), Some("right"));
     }
 
     #[test]
