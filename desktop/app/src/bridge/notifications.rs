@@ -50,7 +50,7 @@ pub mod qobject {
         /// Keep a day of history.
         #[qproperty(bool, history_enabled, cxx_name = "historyEnabled", READ, NOTIFY)]
         /// Apps that sent notifications, as JSON sorted by name:
-        /// [{ "app", "name", "icon", "rule": "show" | "quiet" | "hidden" }].
+        /// [{ "app", "name", "icon", "rule": see `appRule`, "onPc": see `runsOnPc` }].
         #[qproperty(QString, apps, READ, NOTIFY)]
         /// Non-empty when a recent dismissal can be undone in the feed.
         #[qproperty(QString, undo_label, cxx_name = "undoLabel", READ, NOTIFY)]
@@ -182,13 +182,18 @@ pub mod qobject {
         /// Sends a reply through its reply action.
         #[qinvokable]
         fn reply(self: &NotificationModel, device: &QString, key: &QString, action: &QString, text: &QString);
-        /// "show", "quiet" (no pop-ups) or "hidden".
+        /// "show", "quiet" (no pop-ups), "notWhenOpen" (no pop-ups while the
+        /// app is open on this PC) or "hidden".
         #[qinvokable]
         #[cxx_name = "appRule"]
         fn app_rule(self: &NotificationModel, app: &QString) -> QString;
         #[qinvokable]
         #[cxx_name = "setAppRule"]
         fn set_app_rule(self: &NotificationModel, app: &QString, rule: &QString);
+        /// Whether the app has a version for this PC, so "notWhenOpen" can work.
+        #[qinvokable]
+        #[cxx_name = "runsOnPc"]
+        fn runs_on_pc(self: &NotificationModel, app: &QString) -> bool;
         /// Takes an app off the per-app list, with its rule (#1063). It comes
         /// back with its next notification.
         #[qinvokable]
@@ -364,6 +369,7 @@ fn rule_name(rule: AppRule) -> &'static str {
     match rule {
         AppRule::Show => "show",
         AppRule::Quiet => "quiet",
+        AppRule::NotWhenOpen => "notWhenOpen",
         AppRule::Hidden => "hidden",
     }
 }
@@ -380,6 +386,7 @@ fn apps_json(s: &AppState) -> String {
                     "name": name,
                     "icon": s.app_icons.get(app).map(|p| icons::file_url(p)).unwrap_or_default(),
                     "rule": rule_name(s.app_rule(app)),
+                    "onPc": crate::desktop_apps::known(app),
                 })
             })
             .collect::<Vec<_>>(),
@@ -944,10 +951,15 @@ impl qobject::NotificationModel {
     pub fn set_app_rule(&self, app: &QString, rule: &QString) {
         let rule = match String::from(rule).as_str() {
             "quiet" => AppRule::Quiet,
+            "notWhenOpen" => AppRule::NotWhenOpen,
             "hidden" => AppRule::Hidden,
             _ => AppRule::Show,
         };
         crate::notifications::set_app_rule(&String::from(app), rule);
+    }
+
+    pub fn runs_on_pc(&self, app: &QString) -> bool {
+        crate::desktop_apps::known(&String::from(app))
     }
 
     pub fn remove_app(&self, app: &QString) {

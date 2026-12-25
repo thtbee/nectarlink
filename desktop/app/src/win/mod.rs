@@ -44,6 +44,7 @@ pub mod net;
 pub mod pen;
 pub mod player_window;
 pub mod pointer_hooks;
+pub mod programs;
 pub mod radios;
 mod recycle;
 pub mod resources;

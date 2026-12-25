@@ -12,8 +12,10 @@ Item {
     property string name
     // A file URL, or "".
     property string icon
-    // "show", "quiet" or "hidden".
+    // "show", "quiet", "notWhenOpen" or "hidden".
     property string rule: "show"
+    // The app has a version for this PC, so "Not when open on PC" is offered.
+    property bool onPc: false
     signal ruleChosen(string rule)
     signal menuRequested(real x, real y, bool byKeyboard)
 
@@ -89,9 +91,10 @@ Item {
         maxWidth: row.width > 0 ? Math.max(120, row.width - 130) : 0
         options: [
             { value: "show", label: qsTr("Show") },
-            { value: "quiet", label: qsTr("No pop-ups") },
-            { value: "hidden", label: qsTr("Hide") }
-        ]
+            { value: "quiet", label: qsTr("No pop-ups") }
+        ].concat(row.onPc || row.rule === "notWhenOpen"
+                 ? [{ value: "notWhenOpen", label: qsTr("Not when open on PC") }] : [],
+                 [{ value: "hidden", label: qsTr("Hide") }])
         value: row.rule
         onPicked: (value) => row.ruleChosen(value)
     }

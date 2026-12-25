@@ -49,6 +49,8 @@ Item {
             asked.clear()
             menu.close()
             row.icon = ""
+            row.rule = "quiet"
+            row.onPc = false
         }
 
         // The choice's option with this label.
@@ -73,6 +75,25 @@ Item {
             waitForPolish(hide.Window.window)
             mouseClick(hide)
             compare(NotificationList.appRule("com.chat"), "hidden")
+        }
+
+        function test_not_when_open_is_offered_only_for_an_app_with_a_pc_version() {
+            const choice = findChild(row, "appRule")
+            verify(option(choice, "Not when open on PC") === null)
+            row.onPc = true
+            tryVerify(() => option(choice, "Not when open on PC") !== null)
+            const open = option(choice, "Not when open on PC")
+            waitForPolish(open.Window.window)
+            mouseClick(open)
+            compare(NotificationList.appRule("com.chat"), "notWhenOpen")
+        }
+
+        // Picked before, so it shows what's set.
+        function test_not_when_open_shows_while_it_is_picked() {
+            row.rule = "notWhenOpen"
+            const choice = findChild(row, "appRule")
+            tryVerify(() => option(choice, "Not when open on PC") !== null)
+            compare(choice.selectedIndex, 2)
         }
 
         function test_the_initial_shows_without_an_icon() {

@@ -8,6 +8,11 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **No double notifications from apps that are open on your PC too.** Set WhatsApp, Telegram, Discord
+  or another chat app to **Not when open on PC** in **Settings › Notifications**, and its phone
+  notifications don't pop up or make a sound while its PC version runs. They stay in the list, and
+  calls and one-time codes still come through. Thanks to [@Rokxah](https://github.com/Rokxah) for the
+  idea.
 - **A to-do list on the Desk clock.** Tap the clock, then **Tasks**. Give a task a time and the phone
   reminds you, or rings until you stop it. Tasks stay on your phone. Thanks to
   [@hichamb1](https://github.com/hichamb1) for the idea
