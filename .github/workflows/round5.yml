@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Round 5
+# Temporary, never merged.
+on:
+  push:
+    branches: [ios/round5-check]
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: never
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo clippy --locked -p nectarlink-core -p nectarlink-ffi -p nectarlink-cli --all-targets -- -D warnings
+      - run: cargo test --locked --no-fail-fast -p nectarlink-core -p nectarlink-protocol -p nectarlink-ffi
