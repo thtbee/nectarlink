@@ -12619,48 +12619,48 @@ Nó cần gì
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="71"/>
         <source>Read and send its recent texts on this PC, and see its contacts and calls. Group texts, pictures and older texts stay on the iPhone.</source>
-        <translation type="unfinished"></translation>
+        <translation>Đọc và gửi tin nhắn gần đây trên PC này, xem danh bạ và cuộc gọi. Tin nhắn nhóm, hình ảnh và tin nhắn cũ vẫn ở trên iPhone.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="73"/>
         <source>On the iPhone, in Settings › Bluetooth, tap ⓘ next to this PC and turn on Show Notifications and Sync Contacts. Then press Try now here.</source>
-        <translation type="unfinished"></translation>
+        <translation>Trên iPhone, trong Cài đặt › Bluetooth, chạm ⓘ bên cạnh PC này và bật Hiển thị thông báo và Đồng bộ hóa danh bạ. Sau đó nhấn Thử ngay ở đây.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="75"/>
         <source>On. Texts are in Messages, calls and contacts in Calls.</source>
-        <translation type="unfinished"></translation>
+        <translation>Đang bật. Tin nhắn nằm trong Tin nhắn, cuộc gọi và danh bạ nằm trong Cuộc gọi.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="75"/>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="87"/>
         <source>On. It connects by itself when the iPhone is near.</source>
-        <translation type="unfinished"></translation>
+        <translation>Đang bật. Tự kết nối khi iPhone ở gần.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="76"/>
         <source>Asking the iPhone. It may ask you to allow it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Đang hỏi iPhone. iPhone có thể yêu cầu bạn cho phép.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="82"/>
         <source>Dial, answer and talk through this PC&apos;s speakers and microphone. Your iPhone&apos;s calls then sound here whenever it&apos;s in range.</source>
-        <translation type="unfinished"></translation>
+        <translation>Quay số, trả lời và nói chuyện qua loa và micrô của PC này. Khi đó âm thanh cuộc gọi của iPhone phát ở đây mỗi khi iPhone ở trong tầm.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="84"/>
         <source>This PC&apos;s sound system can&apos;t do it. It needs PipeWire 1.4 or later.</source>
-        <translation type="unfinished"></translation>
+        <translation>Hệ thống âm thanh của PC này không làm được. Cần PipeWire 1.4 trở lên.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="86"/>
         <source>Connecting. If it takes long, turn Bluetooth off and on again on the iPhone.</source>
-        <translation type="unfinished"></translation>
+        <translation>Đang kết nối. Nếu lâu, hãy tắt rồi bật lại Bluetooth trên iPhone.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="87"/>
         <source>On. Calls ring and sound on this PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Đang bật. Cuộc gọi đổ chuông và phát âm thanh trên PC này.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="94"/>
@@ -12720,7 +12720,7 @@ Nó cần gì
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="194"/>
         <source>Bluetooth can&apos;t do everything: no replies to notifications, no pictures, and a call&apos;s sound stays on the iPhone. It reaches about a room or two, and what came while the iPhone was away shows only if it&apos;s still there. Anyone who sees this PC&apos;s screen can read them.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bluetooth không làm được mọi thứ: không trả lời thông báo, không có ảnh, và âm thanh cuộc gọi vẫn ở trên iPhone. Tầm hoạt động khoảng một hai căn phòng, và những gì đến khi iPhone ở xa chỉ hiện nếu vẫn còn trên đó. Ai nhìn thấy màn hình PC này đều có thể đọc.</translation>
     </message>
     <message>
         <source>Bluetooth can&apos;t do everything: no replies, no pictures, and a call&apos;s sound stays on the iPhone. It reaches about a room or two, and what came while the iPhone was away shows only if it&apos;s still there. Anyone who sees this PC&apos;s screen can read them.</source>
@@ -12815,13 +12815,13 @@ Nó cần gì
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="342"/>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="357"/>
         <source>Texts, contacts and recent calls</source>
-        <translation type="unfinished"></translation>
+        <translation>Tin nhắn, danh bạ và cuộc gọi gần đây</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="371"/>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="386"/>
         <source>Calls through this PC</source>
-        <translation type="unfinished">Cuộc gọi qua PC này</translation>
+        <translation>Cuộc gọi qua PC này</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="398"/>
@@ -14744,7 +14744,7 @@ Nó cần gì
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="684"/>
         <source>Your iPhone&apos;s texts, here too</source>
-        <translation type="unfinished"></translation>
+        <translation>Tin nhắn của iPhone, cả ở đây nữa</translation>
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="690"/>
@@ -14754,7 +14754,7 @@ Nó cần gì
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="691"/>
         <source>Recent texts come over Bluetooth, and you can answer them here. Set it up, then turn on texts there. This is a preview.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tin nhắn gần đây đến qua Bluetooth và bạn có thể trả lời ở đây. Hãy thiết lập rồi bật tin nhắn ở đó. Đây là bản xem trước.</translation>
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="693"/>
@@ -21792,17 +21792,17 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="201"/>
         <source>Over Bluetooth: recent texts only, one person at a time and no pictures.</source>
-        <translation type="unfinished"></translation>
+        <translation>Qua Bluetooth: chỉ tin nhắn gần đây, mỗi lần một người và không có ảnh.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="203"/>
         <source>Through this PC&apos;s speakers and microphone, while the iPhone is in Bluetooth range.</source>
-        <translation type="unfinished"></translation>
+        <translation>Qua loa và micrô của PC này, khi iPhone ở trong tầm Bluetooth.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="205"/>
         <source>Over Bluetooth: the latest calls, without how long they were.</source>
-        <translation type="unfinished"></translation>
+        <translation>Qua Bluetooth: các cuộc gọi gần nhất, không có thời lượng.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="207"/>

@@ -12550,48 +12550,48 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="71"/>
         <source>Read and send its recent texts on this PC, and see its contacts and calls. Group texts, pictures and older texts stay on the iPhone.</source>
-        <translation type="unfinished"></translation>
+        <translation>Baca dan kirim pesan terbarunya di PC ini, serta lihat kontak dan panggilannya. Pesan grup, gambar, dan pesan lama tetap di iPhone.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="73"/>
         <source>On the iPhone, in Settings › Bluetooth, tap ⓘ next to this PC and turn on Show Notifications and Sync Contacts. Then press Try now here.</source>
-        <translation type="unfinished"></translation>
+        <translation>Di iPhone, di Pengaturan › Bluetooth, ketuk ⓘ di samping PC ini lalu nyalakan Tampilkan Notifikasi dan Selaraskan Kontak. Lalu tekan Coba sekarang di sini.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="75"/>
         <source>On. Texts are in Messages, calls and contacts in Calls.</source>
-        <translation type="unfinished"></translation>
+        <translation>Aktif. Pesan ada di Pesan, panggilan dan kontak di Panggilan.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="75"/>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="87"/>
         <source>On. It connects by itself when the iPhone is near.</source>
-        <translation type="unfinished"></translation>
+        <translation>Aktif. Terhubung sendiri saat iPhone dekat.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="76"/>
         <source>Asking the iPhone. It may ask you to allow it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Menanyakan ke iPhone. iPhone mungkin meminta izin Anda.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="82"/>
         <source>Dial, answer and talk through this PC&apos;s speakers and microphone. Your iPhone&apos;s calls then sound here whenever it&apos;s in range.</source>
-        <translation type="unfinished"></translation>
+        <translation>Telepon, jawab, dan bicara lewat speaker dan mikrofon PC ini. Suara panggilan iPhone lalu terdengar di sini setiap kali iPhone dalam jangkauan.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="84"/>
         <source>This PC&apos;s sound system can&apos;t do it. It needs PipeWire 1.4 or later.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sistem suara PC ini tidak bisa melakukannya. Diperlukan PipeWire 1.4 atau lebih baru.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="86"/>
         <source>Connecting. If it takes long, turn Bluetooth off and on again on the iPhone.</source>
-        <translation type="unfinished"></translation>
+        <translation>Menghubungkan. Jika lama, matikan lalu nyalakan lagi Bluetooth di iPhone.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="87"/>
         <source>On. Calls ring and sound on this PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Aktif. Panggilan berdering dan terdengar di PC ini.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="94"/>
@@ -12651,7 +12651,7 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="194"/>
         <source>Bluetooth can&apos;t do everything: no replies to notifications, no pictures, and a call&apos;s sound stays on the iPhone. It reaches about a room or two, and what came while the iPhone was away shows only if it&apos;s still there. Anyone who sees this PC&apos;s screen can read them.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bluetooth tidak bisa melakukan semuanya: tanpa balasan ke notifikasi, tanpa gambar, dan suara panggilan tetap di iPhone. Jangkauannya sekitar satu atau dua ruangan, dan yang masuk saat iPhone jauh hanya muncul jika masih ada di sana. Siapa pun yang melihat layar PC ini bisa membacanya.</translation>
     </message>
     <message>
         <source>Bluetooth can&apos;t do everything: no replies, no pictures, and a call&apos;s sound stays on the iPhone. It reaches about a room or two, and what came while the iPhone was away shows only if it&apos;s still there. Anyone who sees this PC&apos;s screen can read them.</source>
@@ -12746,13 +12746,13 @@ Kebutuhannya
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="342"/>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="357"/>
         <source>Texts, contacts and recent calls</source>
-        <translation type="unfinished"></translation>
+        <translation>Pesan, kontak, dan panggilan terbaru</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="371"/>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="386"/>
         <source>Calls through this PC</source>
-        <translation type="unfinished">Panggilan lewat PC ini</translation>
+        <translation>Panggilan lewat PC ini</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="398"/>
@@ -14671,7 +14671,7 @@ Kebutuhannya
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="684"/>
         <source>Your iPhone&apos;s texts, here too</source>
-        <translation type="unfinished"></translation>
+        <translation>Pesan iPhone Anda, di sini juga</translation>
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="690"/>
@@ -14681,7 +14681,7 @@ Kebutuhannya
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="691"/>
         <source>Recent texts come over Bluetooth, and you can answer them here. Set it up, then turn on texts there. This is a preview.</source>
-        <translation type="unfinished"></translation>
+        <translation>Pesan terbaru tiba lewat Bluetooth, dan Anda bisa membalasnya di sini. Siapkan dulu, lalu nyalakan pesan di sana. Ini pratinjau.</translation>
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="693"/>
@@ -21711,17 +21711,17 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="201"/>
         <source>Over Bluetooth: recent texts only, one person at a time and no pictures.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lewat Bluetooth: hanya pesan terbaru, satu orang sekaligus, dan tanpa gambar.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="203"/>
         <source>Through this PC&apos;s speakers and microphone, while the iPhone is in Bluetooth range.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lewat speaker dan mikrofon PC ini, selama iPhone dalam jangkauan Bluetooth.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="205"/>
         <source>Over Bluetooth: the latest calls, without how long they were.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lewat Bluetooth: panggilan terakhir, tanpa durasinya.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="207"/>

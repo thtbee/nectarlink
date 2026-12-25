@@ -12618,48 +12618,48 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="71"/>
         <source>Read and send its recent texts on this PC, and see its contacts and calls. Group texts, pictures and older texts stay on the iPhone.</source>
-        <translation type="unfinished"></translation>
+        <translation>最近のメッセージをこのPCで読んで送信でき、連絡先と通話も確認できます。グループメッセージ、画像、古いメッセージはiPhoneに残ります。</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="73"/>
         <source>On the iPhone, in Settings › Bluetooth, tap ⓘ next to this PC and turn on Show Notifications and Sync Contacts. Then press Try now here.</source>
-        <translation type="unfinished"></translation>
+        <translation>iPhoneの 設定 › Bluetooth で、このPCの横の ⓘ をタップし、「通知を表示」と「連絡先を同期」をオンにします。その後、ここで「今すぐ試す」を押します。</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="75"/>
         <source>On. Texts are in Messages, calls and contacts in Calls.</source>
-        <translation type="unfinished"></translation>
+        <translation>オン。メッセージは「メッセージ」、通話と連絡先は「通話」にあります。</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="75"/>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="87"/>
         <source>On. It connects by itself when the iPhone is near.</source>
-        <translation type="unfinished"></translation>
+        <translation>オン。iPhoneが近くにあると自動で接続します。</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="76"/>
         <source>Asking the iPhone. It may ask you to allow it.</source>
-        <translation type="unfinished"></translation>
+        <translation>iPhoneに確認しています。iPhoneで許可を求められることがあります。</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="82"/>
         <source>Dial, answer and talk through this PC&apos;s speakers and microphone. Your iPhone&apos;s calls then sound here whenever it&apos;s in range.</source>
-        <translation type="unfinished"></translation>
+        <translation>このPCのスピーカーとマイクで発信、応答、通話ができます。iPhoneが範囲内にある間は、通話の音声がここから聞こえます。</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="84"/>
         <source>This PC&apos;s sound system can&apos;t do it. It needs PipeWire 1.4 or later.</source>
-        <translation type="unfinished"></translation>
+        <translation>このPCのサウンドシステムは対応していません。PipeWire 1.4以降が必要です。</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="86"/>
         <source>Connecting. If it takes long, turn Bluetooth off and on again on the iPhone.</source>
-        <translation type="unfinished"></translation>
+        <translation>接続中です。時間がかかる場合は、iPhoneのBluetoothをオフにしてからもう一度オンにしてください。</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="87"/>
         <source>On. Calls ring and sound on this PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>オン。着信音と通話の音声がこのPCから聞こえます。</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="94"/>
@@ -12719,7 +12719,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="194"/>
         <source>Bluetooth can&apos;t do everything: no replies to notifications, no pictures, and a call&apos;s sound stays on the iPhone. It reaches about a room or two, and what came while the iPhone was away shows only if it&apos;s still there. Anyone who sees this PC&apos;s screen can read them.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bluetoothではできないこともあります。通知への返信と画像には対応せず、通話の音声はiPhoneから聞こえます。届く範囲は1〜2部屋ほどで、iPhoneが離れていた間の通知は、iPhoneに残っているものだけが表示されます。このPCの画面が見える人は誰でも読めます。</translation>
     </message>
     <message>
         <source>Bluetooth can&apos;t do everything: no replies, no pictures, and a call&apos;s sound stays on the iPhone. It reaches about a room or two, and what came while the iPhone was away shows only if it&apos;s still there. Anyone who sees this PC&apos;s screen can read them.</source>
@@ -12814,13 +12814,13 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="342"/>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="357"/>
         <source>Texts, contacts and recent calls</source>
-        <translation type="unfinished"></translation>
+        <translation>メッセージ、連絡先、最近の通話</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="371"/>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="386"/>
         <source>Calls through this PC</source>
-        <translation type="unfinished">このPCでの通話</translation>
+        <translation>このPCで通話</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="398"/>
@@ -14739,7 +14739,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="684"/>
         <source>Your iPhone&apos;s texts, here too</source>
-        <translation type="unfinished"></translation>
+        <translation>iPhoneのメッセージを、ここでも</translation>
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="690"/>
@@ -14749,7 +14749,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="691"/>
         <source>Recent texts come over Bluetooth, and you can answer them here. Set it up, then turn on texts there. This is a preview.</source>
-        <translation type="unfinished"></translation>
+        <translation>最近のメッセージがBluetooth経由で届き、ここで返信できます。セットアップしてから、そこでメッセージをオンにしてください。これはプレビュー版です。</translation>
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="693"/>
@@ -21783,17 +21783,17 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="201"/>
         <source>Over Bluetooth: recent texts only, one person at a time and no pictures.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bluetooth経由：最近のメッセージのみ。相手は1人ずつで、画像には対応しません。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="203"/>
         <source>Through this PC&apos;s speakers and microphone, while the iPhone is in Bluetooth range.</source>
-        <translation type="unfinished"></translation>
+        <translation>iPhoneがBluetoothの範囲内にある間、このPCのスピーカーとマイクを使います。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="205"/>
         <source>Over Bluetooth: the latest calls, without how long they were.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bluetooth経由：最近の通話のみ。通話時間は表示されません。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="207"/>

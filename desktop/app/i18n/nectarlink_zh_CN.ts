@@ -12638,48 +12638,48 @@ What it needs
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="71"/>
         <source>Read and send its recent texts on this PC, and see its contacts and calls. Group texts, pictures and older texts stay on the iPhone.</source>
-        <translation type="unfinished"></translation>
+        <translation>在这台电脑上阅读和发送最近的短信，并查看通讯录和通话。群组短信、图片和较早的短信仍留在 iPhone 上。</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="73"/>
         <source>On the iPhone, in Settings › Bluetooth, tap ⓘ next to this PC and turn on Show Notifications and Sync Contacts. Then press Try now here.</source>
-        <translation type="unfinished"></translation>
+        <translation>在 iPhone 的“设置 › 蓝牙”中，轻点这台电脑旁边的 ⓘ，然后打开“显示通知”和“同步通讯录”。之后在此点击“立即尝试”。</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="75"/>
         <source>On. Texts are in Messages, calls and contacts in Calls.</source>
-        <translation type="unfinished"></translation>
+        <translation>已打开。短信在“消息”中，通话和通讯录在“通话”中。</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="75"/>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="87"/>
         <source>On. It connects by itself when the iPhone is near.</source>
-        <translation type="unfinished"></translation>
+        <translation>已打开。iPhone 在附近时会自动连接。</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="76"/>
         <source>Asking the iPhone. It may ask you to allow it.</source>
-        <translation type="unfinished"></translation>
+        <translation>正在询问 iPhone。它可能会请你允许。</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="82"/>
         <source>Dial, answer and talk through this PC&apos;s speakers and microphone. Your iPhone&apos;s calls then sound here whenever it&apos;s in range.</source>
-        <translation type="unfinished"></translation>
+        <translation>使用这台电脑的扬声器和麦克风拨号、接听和通话。只要 iPhone 在范围内，其通话声音就会在这里播放。</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="84"/>
         <source>This PC&apos;s sound system can&apos;t do it. It needs PipeWire 1.4 or later.</source>
-        <translation type="unfinished"></translation>
+        <translation>这台电脑的声音系统不支持此功能。需要 PipeWire 1.4 或更高版本。</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="86"/>
         <source>Connecting. If it takes long, turn Bluetooth off and on again on the iPhone.</source>
-        <translation type="unfinished"></translation>
+        <translation>正在连接。如果耗时较长，请在 iPhone 上关闭蓝牙再重新打开。</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="87"/>
         <source>On. Calls ring and sound on this PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>已打开。来电会在这台电脑上响铃并播放声音。</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="94"/>
@@ -12739,7 +12739,7 @@ What it needs
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="194"/>
         <source>Bluetooth can&apos;t do everything: no replies to notifications, no pictures, and a call&apos;s sound stays on the iPhone. It reaches about a room or two, and what came while the iPhone was away shows only if it&apos;s still there. Anyone who sees this PC&apos;s screen can read them.</source>
-        <translation type="unfinished"></translation>
+        <translation>蓝牙并非万能：不能回复通知，没有图片，通话声音仍在 iPhone 上。有效范围约一两个房间，iPhone 不在附近时收到的通知，只有仍留在 iPhone 上才会显示。任何能看到这台电脑屏幕的人都可以阅读这些内容。</translation>
     </message>
     <message>
         <source>Bluetooth can&apos;t do everything: no replies, no pictures, and a call&apos;s sound stays on the iPhone. It reaches about a room or two, and what came while the iPhone was away shows only if it&apos;s still there. Anyone who sees this PC&apos;s screen can read them.</source>
@@ -12834,13 +12834,13 @@ What it needs
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="342"/>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="357"/>
         <source>Texts, contacts and recent calls</source>
-        <translation type="unfinished"></translation>
+        <translation>短信、通讯录和最近通话</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="371"/>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="386"/>
         <source>Calls through this PC</source>
-        <translation type="unfinished">通过此电脑通话</translation>
+        <translation>通过这台电脑通话</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="398"/>
@@ -14775,7 +14775,7 @@ What it needs
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="684"/>
         <source>Your iPhone&apos;s texts, here too</source>
-        <translation type="unfinished"></translation>
+        <translation>iPhone 的短信，这里也能看</translation>
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="690"/>
@@ -14785,7 +14785,7 @@ What it needs
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="691"/>
         <source>Recent texts come over Bluetooth, and you can answer them here. Set it up, then turn on texts there. This is a preview.</source>
-        <translation type="unfinished"></translation>
+        <translation>最近的短信通过蓝牙传来，你可以在这里回复。请先完成设置，然后在其中打开短信。此功能为预览版。</translation>
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="693"/>
@@ -21827,17 +21827,17 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="201"/>
         <source>Over Bluetooth: recent texts only, one person at a time and no pictures.</source>
-        <translation type="unfinished"></translation>
+        <translation>通过蓝牙：仅限最近的短信，一次只能与一人往来，没有图片。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="203"/>
         <source>Through this PC&apos;s speakers and microphone, while the iPhone is in Bluetooth range.</source>
-        <translation type="unfinished"></translation>
+        <translation>使用这台电脑的扬声器和麦克风，前提是 iPhone 在蓝牙范围内。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="205"/>
         <source>Over Bluetooth: the latest calls, without how long they were.</source>
-        <translation type="unfinished"></translation>
+        <translation>通过蓝牙：最近的通话，不含通话时长。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="207"/>

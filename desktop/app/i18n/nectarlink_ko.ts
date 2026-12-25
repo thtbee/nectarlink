@@ -12385,48 +12385,48 @@ What it needs
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="71"/>
         <source>Read and send its recent texts on this PC, and see its contacts and calls. Group texts, pictures and older texts stay on the iPhone.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 PC에서 최근 메시지를 읽고 보내며, 연락처와 통화를 볼 수 있습니다. 그룹 메시지, 사진, 이전 메시지는 iPhone에 남습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="73"/>
         <source>On the iPhone, in Settings › Bluetooth, tap ⓘ next to this PC and turn on Show Notifications and Sync Contacts. Then press Try now here.</source>
-        <translation type="unfinished"></translation>
+        <translation>iPhone의 설정 › Bluetooth에서 이 PC 옆의 ⓘ를 탭하고 ‘알림 표시’와 ‘연락처 동기화’를 켜세요. 그런 다음 여기에서 ‘지금 시도’를 누르세요.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="75"/>
         <source>On. Texts are in Messages, calls and contacts in Calls.</source>
-        <translation type="unfinished"></translation>
+        <translation>켜짐. 메시지는 ‘메시지’에, 통화와 연락처는 ‘전화’에 있습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="75"/>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="87"/>
         <source>On. It connects by itself when the iPhone is near.</source>
-        <translation type="unfinished"></translation>
+        <translation>켜짐. iPhone이 가까이 있으면 자동으로 연결됩니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="76"/>
         <source>Asking the iPhone. It may ask you to allow it.</source>
-        <translation type="unfinished"></translation>
+        <translation>iPhone에 확인하는 중입니다. iPhone에서 허용할지 물을 수 있습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="82"/>
         <source>Dial, answer and talk through this PC&apos;s speakers and microphone. Your iPhone&apos;s calls then sound here whenever it&apos;s in range.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 PC의 스피커와 마이크로 전화를 걸고 받고 통화합니다. iPhone이 범위 안에 있으면 iPhone의 통화 소리가 항상 여기에서 납니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="84"/>
         <source>This PC&apos;s sound system can&apos;t do it. It needs PipeWire 1.4 or later.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 PC의 사운드 시스템에서는 할 수 없습니다. PipeWire 1.4 이상이 필요합니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="86"/>
         <source>Connecting. If it takes long, turn Bluetooth off and on again on the iPhone.</source>
-        <translation type="unfinished"></translation>
+        <translation>연결 중입니다. 오래 걸리면 iPhone에서 Bluetooth를 껐다가 다시 켜세요.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="87"/>
         <source>On. Calls ring and sound on this PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>켜짐. 벨소리와 통화 소리가 이 PC에서 납니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="94"/>
@@ -12486,7 +12486,7 @@ What it needs
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="194"/>
         <source>Bluetooth can&apos;t do everything: no replies to notifications, no pictures, and a call&apos;s sound stays on the iPhone. It reaches about a room or two, and what came while the iPhone was away shows only if it&apos;s still there. Anyone who sees this PC&apos;s screen can read them.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bluetooth로 모든 것을 할 수는 없습니다. 알림에 대한 답장과 사진은 지원되지 않고, 통화 소리는 iPhone에서 납니다. 방 한두 개 정도의 거리까지 닿으며, iPhone이 멀리 있는 동안 온 알림은 iPhone에 아직 남아 있는 것만 표시됩니다. 이 PC의 화면을 보는 사람은 누구나 읽을 수 있습니다.</translation>
     </message>
     <message>
         <source>Bluetooth can&apos;t do everything: no replies, no pictures, and a call&apos;s sound stays on the iPhone. It reaches about a room or two, and what came while the iPhone was away shows only if it&apos;s still there. Anyone who sees this PC&apos;s screen can read them.</source>
@@ -12581,13 +12581,13 @@ What it needs
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="342"/>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="357"/>
         <source>Texts, contacts and recent calls</source>
-        <translation type="unfinished"></translation>
+        <translation>메시지, 연락처, 최근 통화</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="371"/>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="386"/>
         <source>Calls through this PC</source>
-        <translation type="unfinished">이 PC로 통화</translation>
+        <translation>이 PC로 통화</translation>
     </message>
     <message>
         <location filename="../qml/components/IphoneBluetoothSheet.qml" line="398"/>
@@ -14478,7 +14478,7 @@ What it needs
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="684"/>
         <source>Your iPhone&apos;s texts, here too</source>
-        <translation type="unfinished"></translation>
+        <translation>iPhone 메시지를 여기에서도</translation>
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="690"/>
@@ -14488,7 +14488,7 @@ What it needs
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="691"/>
         <source>Recent texts come over Bluetooth, and you can answer them here. Set it up, then turn on texts there. This is a preview.</source>
-        <translation type="unfinished"></translation>
+        <translation>최근 메시지가 Bluetooth로 도착하며 여기에서 답장할 수 있습니다. 설정한 다음 그곳에서 메시지를 켜세요. 미리보기 기능입니다.</translation>
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="693"/>
@@ -21485,17 +21485,17 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="201"/>
         <source>Over Bluetooth: recent texts only, one person at a time and no pictures.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bluetooth: 최근 메시지만, 한 번에 한 사람과만 주고받을 수 있고 사진은 지원되지 않습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="203"/>
         <source>Through this PC&apos;s speakers and microphone, while the iPhone is in Bluetooth range.</source>
-        <translation type="unfinished"></translation>
+        <translation>iPhone이 Bluetooth 범위 안에 있는 동안 이 PC의 스피커와 마이크를 사용합니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="205"/>
         <source>Over Bluetooth: the latest calls, without how long they were.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bluetooth: 최근 통화만 표시되며 통화 시간은 표시되지 않습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="207"/>
