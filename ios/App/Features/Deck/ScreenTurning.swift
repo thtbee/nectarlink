@@ -21,11 +21,18 @@ enum ScreenTurning {
         }
     }
 
+    /// Has iOS look again which way the screen may be held, and turn it to how it is.
+    static func askAgain() {
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows { window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations() }
+        }
+    }
+
     static func allow(_ orientations: UIInterfaceOrientationMask) {
         guard orientations != AppDelegate.allowedOrientations else { return }
         AppDelegate.allowedOrientations = orientations
+        askAgain()
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-            for window in scene.windows { window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations() }
             // Held sideways when the screen goes: back upright.
             if orientations == .portrait, scene.effectiveGeometry.interfaceOrientation.isLandscape {
                 scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
@@ -36,8 +43,27 @@ enum ScreenTurning {
 
 extension View {
     /// This screen turns with the iPhone while it shows.
-    func turnsWithPhone() -> some View {
-        onAppear { ScreenTurning.allow([.portrait, .landscape]) }
-            .onDisappear { ScreenTurning.allow(.portrait) }
+    func turnsWithPhone() -> some View { modifier(TurnsWithPhone()) }
+}
+
+private struct TurnsWithPhone: ViewModifier {
+    @Environment(\.scenePhase) private var phase
+    @State private var isShown = false
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                isShown = true
+                ScreenTurning.allow([.portrait, .landscape])
+            }
+            .onDisappear {
+                isShown = false
+                ScreenTurning.allow(.portrait)
+            }
+            // The app was opened right onto this screen, with the iPhone on its side already: iOS
+            // heard that it may turn before it listened, so it hears it again.
+            .onChange(of: phase) {
+                if phase == .active, isShown { ScreenTurning.askAgain() }
+            }
     }
 }

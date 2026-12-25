@@ -72,12 +72,34 @@ final class WebcamScreenTests: ScreenCase {
         XCTAssertTrue(element("webcam.stop").exists)
     }
 
+    /// Turned while the page is open, as most people do it.
     func testSideways() {
-        XCUIDevice.shared.orientation = .landscapeLeft
         addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
         open("ready")
         expect("webcam.start").tap()
         expectText("Live on Studio PC")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(isSideways(), "the page turns with the iPhone")
         picture("webcam-sideways", sideways: true)
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(isSideways(false), "and back")
+    }
+
+    /// The iPhone lay on its side already when the page opened: a tap on the PC's question.
+    func testOpenedSideways() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        open("asked")
+        expect("webcam.asked")
+        XCTAssertTrue(isSideways(), "the page lies as the iPhone does")
+        picture("webcam-opened-sideways", sideways: true)
+    }
+
+    private func isSideways(_ wanted: Bool = true) -> Bool {
+        for _ in 0..<20 {
+            if (app.frame.width > app.frame.height) == wanted { return true }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        return false
     }
 }
