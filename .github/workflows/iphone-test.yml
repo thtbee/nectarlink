@@ -6,7 +6,7 @@ name: iPhone test program
 on:
   workflow_dispatch:
   push:
-    branches: [main, "ios/**"]
+    branches: [main, "ios/**", "!ios/on-26"]
     paths:
       - "tools/iphone-test/**"
       - "desktop/iphone-bt/**"

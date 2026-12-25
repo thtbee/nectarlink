@@ -1,0 +1,121 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: iOS 26
+
+# The app's tests on the oldest iOS it's for. ios.yml runs them on the newest one, on every
+# push; this is for once before a release. Nothing is built here: it takes the app and the
+# tests a run of ios.yml built, so it's the same app that passed there.
+#
+# To start it: push the commit to ios/on-26 (a run of ios.yml for it, not older than four
+# days, has to be there), or by hand once this file is on main.
+on:
+  push:
+    branches: [ios/on-26]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # Finds the app an earlier run built.
+  actions: read
+
+concurrency:
+  group: ios-26
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  SYSTEM: "26.5"
+  DEVICE: iPhone 17
+
+jobs:
+  tests:
+    name: iOS 26 (${{ matrix.share }})
+    runs-on: xcode-27
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      # Macs are few, and nobody waits for this.
+      max-parallel: 2
+      matrix:
+        share: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 50
+      # The newest run of this repository's own branches that built the same app: the last
+      # commit that changed anything it's made from.
+      - name: Find the app
+        id: app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for commit in $(git log -30 --format=%H); do
+            # Only this workflow, docs or scripts may have changed since.
+            if git diff --name-only "$commit" HEAD | grep -qvE '^(docs/|ios/scripts/|\.github/)'; then break; fi
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ios.yml/runs?head_sha=$commit&per_page=20" --jq '
+              [.workflow_runs[] | select(.repository.id == .head_repository.id)] | first | .id // empty')
+            [ -n "$run" ] || continue
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=ios-test-products" \
+                --jq '.artifacts[] | select(.expired | not) | .name' | grep -q .; then
+              echo "The app of $commit, from run $run" | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "run=$run" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "::error::No run of ios.yml has this app any more: push the commit to ios/integrate first."
+          exit 1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ios-test-products
+          run-id: ${{ steps.app.outputs.run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}
+      # The image only has the newest iOS.
+      - name: Get iOS ${{ env.SYSTEM }}
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          runtime=com.apple.CoreSimulator.SimRuntime.iOS-${SYSTEM//./-}
+          has() { [[ $(xcrun simctl list runtimes) == *"$runtime"* ]]; }
+          has || xcodebuild -downloadPlatform iOS -buildVersion "$SYSTEM"
+          has || { xcrun simctl list runtimes; echo "::error::no iOS $SYSTEM"; exit 1; }
+          if ! xcrun simctl list devices available --json | jq -e --arg r "$runtime" --arg d "$DEVICE" \
+              '.devices[$r] // [] | any(.name == $d)' >/dev/null; then
+            xcrun simctl create "$DEVICE" "com.apple.CoreSimulator.SimDeviceType.${DEVICE// /-}" "$runtime"
+          fi
+      - name: Unpack the app
+        run: zstd -dc "$RUNNER_TEMP/products.tar.zst" | tar -xf - -C "$RUNNER_TEMP"
+      # Without the few that need a PC on this Mac: ios.yml has those, and the core is the same.
+      - name: Unit tests
+        if: matrix.share == 1
+        timeout-minutes: 20
+        env:
+          OUT: ${{ runner.temp }}/ios
+        run: ios/scripts/test-units.sh "$RUNNER_TEMP/Products"
+      - name: Test the screens
+        if: ${{ !cancelled() }}
+        timeout-minutes: 60
+        env:
+          OUT: ${{ runner.temp }}/ios
+        run: ios/scripts/test-screens.sh "$RUNNER_TEMP/Products" ${{ matrix.share }}/${{ strategy.job-total }}
+      - name: The pictures
+        if: ${{ !cancelled() }}
+        run: |
+          [ ! -d "$RUNNER_TEMP/ios/ui.xcresult" ] || xcrun xcresulttool export attachments \
+            --path "$RUNNER_TEMP/ios/ui.xcresult" --output-path "$RUNNER_TEMP/ios/pictures/ui"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ios26-pictures-${{ matrix.share }}
+          path: ${{ runner.temp }}/ios/pictures
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ios26-results-${{ matrix.share }}
+          path: |
+            ${{ runner.temp }}/ios/*.log
+            ${{ runner.temp }}/ios/*.xcresult
+          if-no-files-found: warn
+          retention-days: 7
