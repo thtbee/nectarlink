@@ -383,6 +383,44 @@ final class BluetoothScreenTests: ScreenCase {
     }
 }
 
+final class DoorbellScreenTests: ScreenCase {
+    func testEveryState() {
+        launch(at: "doorbell")
+        expect("doorbell.set_up")
+        picture("doorbell-off")
+
+        launch("connected", ["doorbell-setup"], at: "doorbell")
+        expect("doorbell.set_up").tap()
+        picture("doorbell-setup")
+        XCTAssertFalse(element("doorbell.trouble").exists || element("doorbell.on").exists)
+
+        launch("connected", ["doorbell-no-bluetooth"], at: "doorbell")
+        expect("doorbell.set_up").tap()
+        expect("doorbell.trouble")
+        expectText("Turn on Bluetooth on Studio PC")
+        picture("doorbell-error")
+
+        launch("connected", ["doorbell-on"], at: "doorbell")
+        expect("doorbell.on")
+        XCTAssertFalse(element("doorbell.set_up").exists)
+        picture("doorbell-on")
+        reveal("doorbell.turn_off").tap()
+        expectText("Stop Studio PC from waking NectarLink?")
+        picture("doorbell-turn-off")
+    }
+
+    func testDarkAndLargestText() {
+        launch("connected", ["doorbell-on"], at: "doorbell", look: "bloom-dark")
+        expect("doorbell.on")
+        picture("doorbell-dark")
+        launch("connected", ["doorbell-on"], at: "doorbell", textSize: "AccessibilityXXXL")
+        expect("doorbell.on")
+        picture("doorbell-largest")
+        _ = reveal("doorbell.turn_off")
+        picture("doorbell-largest-below")
+    }
+}
+
 final class WatchScreenTests: ScreenCase {
     func testStream() {
         launch("connected", ["two-players"], at: "watch")
