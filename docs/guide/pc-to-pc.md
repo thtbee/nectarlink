@@ -16,6 +16,7 @@ The other PC gets its own page on Home, with its connection and battery:
 
 | Action | What it does |
 | :--- | :--- |
+| **See its screen** | Shows the other PC's screen in a window here. See [The other PC's screen](#the-other-pcs-screen). |
 | **Send files** | Sends files, or a folder with the folder button beside it. While the other PC is offline they wait and go when it's back. You can also drop files on the window. |
 | **Send clipboard** | Sends what you copied. With **Sync clipboard** on in **Settings › Clipboard**, copies go both ways by themselves. |
 | **Open a link** | Opens a web link, map link or street address in the other PC's browser. The copied one is filled in. |
@@ -27,6 +28,22 @@ Other ways to send to it:
 - **The Shelf** sends to the device you pick next to its search box, so pick the other PC there and what you send goes to that PC. Until you pick one, it sends to the device open on Home while it's connected.
 - **One mouse and keyboard.** From Windows, your mouse can go over the screen edge onto a Windows, Linux or Mac PC and type there. See [One mouse and keyboard for two PCs](input-and-control.md#one-mouse-and-keyboard-for-two-pcs-over-the-screen-edge).
 
+## The other PC's screen
+
+**See its screen** on the other PC's page opens a window with what's on it. You look at it; its mouse and keyboard stay with that PC.
+
+1. The first time, the other PC asks: **Allow once** (until you close the window), **Allow for this device** (turns on **Share this PC's screen** for your PC there) or **Not now**. Your window waits for the answer. After a no, or when nobody answers, you can ask again a minute later.
+2. The bar above the picture has a number for each of the other PC's monitors when there are several, its sound, a screenshot, full screen and **More** with recording. The sound is off until you turn it on.
+3. In full screen (**F11**), rest the pointer at the top edge and the bar comes down. **Esc** leaves full screen.
+
+While you look, the other PC shows it: a notification with **Stop sharing**, a mark on its tray icon with **Stop sharing the screen** in the menu, and **Sharing screen with** your PC in its window's title bar, with **Stop**.
+
+- **Which PCs.** A PC on Windows or Linux can show its screen; a Mac can look at another PC's screen, but doesn't show its own yet. Both need NectarLink 0.1.8 or later.
+- **On Linux** with Wayland, the system also asks which monitors to share, and those are the ones you can pick. With X11 all monitors show as one picture.
+- **Its lock screen and permission prompts** (User Account Control) can't be shown. The last picture stays, dimmed, until someone unlocks or answers there.
+- **One way at a time.** While one PC looks at the other, the other can't look back.
+- **Picture quality** follows **Mirror quality** and **Frame rate** in your **Settings › Screen**. A picture wider than 2560 pixels is made smaller on the way, so small text on a 4K monitor is a little softer.
+
 ## What each PC allows
 
 Each PC decides for itself what the other one may do, in that PC's card in Settings:
@@ -36,13 +53,16 @@ Each PC decides for itself what the other one may do, in that PC's card in Setti
 | **Files** | Settings › Files | On |
 | **Open links from this PC** | Settings › Files | On |
 | **Clipboard** | Settings › Clipboard | On |
+| **Share this PC's screen** (Windows and Linux) | Settings › Screen | Off (asks each time) |
 | **Remote mouse, keyboard and Deck** (**Remote mouse and keyboard** on macOS) | Settings › Control | Off (asks the first time) |
+
+What you allowed a phone never counts for a PC.
 
 With a switch off, what the other PC sends for it is refused and that PC is told why.
 
 ## Limits
 
 - Moving the mouse out over the screen edge starts from Windows only; a Mac or Linux PC can receive it, not send it yet. On a Mac, allow NectarLink under **System Settings › Privacy & Security › Accessibility** the first time.
-- Phone features such as messages, calls, notifications, photos and mirroring are between a phone and a PC only.
+- Phone features such as messages, calls, notifications, photos and app windows are between a phone and a PC only.
 - Every pairing is between two devices. Pairing three PCs means pairing each pair, and nothing is passed on from one to another.
 - A computer without a screen joins as a server instead: see [NectarLink on a Server](headless.md).

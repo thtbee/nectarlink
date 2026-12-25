@@ -253,17 +253,25 @@ QtObject {
         }
     }
 
-    // A window for each phone screen or app being mirrored. Keyed by
+    // A window for each phone screen or app being mirrored, and for each other
+    // PC's screen. Keyed by
     // `mirrorKey`, so a window lives as long as its mirroring.
     property var openMirrors: ({})
     readonly property Component mirrorWindowComponent: Component {
         MirrorWindow {}
     }
+    readonly property Component pcScreenWindowComponent: Component {
+        PcScreenWindow {}
+    }
 
     function syncMirrorWindows() {
         let keys = []
+        const pcs = {}
         try {
-            keys = JSON.parse(Mirror.windows).map(w => w.key)
+            for (const w of JSON.parse(Mirror.windows)) {
+                keys.push(w.key)
+                pcs[w.key] = Boolean(w.pc)
+            }
         } catch (e) {}
         const current = app.openMirrors
         for (const k of Object.keys(current)) {
@@ -275,11 +283,12 @@ QtObject {
         }
         for (const key of keys) {
             if (!current[key]) {
-                const w = mirrorWindowComponent.createObject(app, { mirrorKey: key })
+                const component = pcs[key] ? pcScreenWindowComponent : mirrorWindowComponent
+                const w = component.createObject(app, { mirrorKey: key })
                 if (w) {
                     current[key] = w
                 } else {
-                    console.warn("MirrorWindow createObject failed:", mirrorWindowComponent.errorString())
+                    console.warn("MirrorWindow createObject failed:", component.errorString())
                 }
             }
         }

@@ -150,7 +150,7 @@ The largest files are directories now. Each `mod.rs` keeps the old module path, 
 
 ```text
 desktop/app/src/
-  mirror/          window, state, decode, audio, adaptive, input, record, apps
+  mirror/          window, state, decode, audio, adaptive, input, record, apps, pc (another PC's screen)
   pc_mirror/       mod.rs, imp/ (mod.rs, win.rs, linux.rs)
   pc_audio_stream/ mixer.rs, imp/ (mod.rs, win.rs, linux.rs, mac.rs)
   storage/         mod.rs, imp/ (mod.rs, win.rs, unix.rs)

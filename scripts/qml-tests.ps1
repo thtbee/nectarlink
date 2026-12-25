@@ -48,6 +48,7 @@ Copy-Item (Join-Path $qml 'ShelfWindow.qml') $module
 Copy-Item (Join-Path $qml 'pages\MessagesPage.qml') $module
 Copy-Item (Join-Path $qml 'pages\PhotosPage.qml') $module
 Copy-Item (Join-Path $qml 'MirrorWindow.qml') $module
+Copy-Item (Join-Path $qml 'PcScreenWindow.qml') $module
 Copy-Item (Join-Path $qml 'pages\AppsPage.qml') $module
 Copy-Item (Join-Path $qml 'CameraWindow.qml') $module
 Copy-Item (Join-Path $qml 'pages\SettingsPage.qml') $module
@@ -83,6 +84,7 @@ $lines += 'ShelfWindow 1.0 ShelfWindow.qml'
 $lines += 'MessagesPage 1.0 MessagesPage.qml'
 $lines += 'PhotosPage 1.0 PhotosPage.qml'
 $lines += 'MirrorWindow 1.0 MirrorWindow.qml'
+$lines += 'PcScreenWindow 1.0 PcScreenWindow.qml'
 $lines += 'AppsPage 1.0 AppsPage.qml'
 $lines += 'CameraWindow 1.0 CameraWindow.qml'
 $lines += 'SettingsPage 1.0 SettingsPage.qml'

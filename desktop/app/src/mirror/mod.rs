@@ -182,6 +182,7 @@ mod apps;
 mod audio;
 mod decode;
 mod input;
+mod pc;
 mod record;
 mod recording;
 mod state;
@@ -192,6 +193,7 @@ pub use apps::*;
 pub use audio::*;
 pub use decode::*;
 pub use input::*;
+pub use pc::{pc_json, pick_screen, toggle_pc_sound};
 pub use record::*;
 pub use state::*;
 pub use window::*;
@@ -394,8 +396,12 @@ pub fn latest_screen_frame(device: DeviceId) -> Option<(u32, u32, Vec<u8>)> {
     latest_bitmap(&Window::screen(device)).map(|b| (b.width, b.height, b.bgra))
 }
 
-/// Asks the phone for its screen.
+/// Asks the phone, or another PC, for its screen.
 pub fn start(device: DeviceId) {
+    if crate::pc_viewers::is_pc(&device) {
+        pc::start(device);
+        return;
+    }
     // The webcam was sharing this screen itself (#1351): that share ends
     // first and the window asks once it has, as a restart does, or the old
     // stream's end would end the new window. The webcam then shows the
@@ -677,6 +683,7 @@ const APP_START_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15
 pub fn stop(window: Window) {
     if window.session == MIRROR_SCREEN {
         crate::hdc::window_closed(window.device);
+        pc::closed(&window.device);
     }
     set_in_front(window, false);
     stop_recording(window);
@@ -766,6 +773,9 @@ fn screen_lit_notice(code: &str) -> Option<String> {
 }
 
 pub fn on_event(event: &NodeEvent) {
+    if pc::on_event(event) {
+        return;
+    }
     match event {
         NodeEvent::MirrorNotice { device, session, code } => {
             // The phone moved away (#862); its stop, with no reason, follows.

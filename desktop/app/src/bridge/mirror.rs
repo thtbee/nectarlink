@@ -33,7 +33,10 @@ pub mod qobject {
         /// The windows, as JSON: `[{ key, device, session, name, title,
         /// phase ("asking", "showing", "ended"), reason, online, canControl,
         /// keyMapping, inputBlocked (the phone can't take input at all,
-        /// #541), hdc (its input goes through HDC instead, #541), sound, app }]`.
+        /// #541), hdc (its input goes through HDC instead, #541), sound, app,
+        /// pc (null for a phone; for another PC's screen `{ why ("", "refused",
+        /// "views_this_pc"), away ("", "locked", "secure"), sound, screens:
+        /// [{ id, shown }] }`) }]`.
         #[qproperty(QString, windows)]
         /// The phones that can be controlled through HDC (#541), as JSON by
         /// device ID: `{ enabled, program, programName, target, targets
@@ -83,6 +86,14 @@ pub mod qobject {
         /// Asks a phone for its screen (a window opens).
         #[qinvokable]
         fn start(self: &Mirror, device: &QString);
+        /// Shows another screen of the PC in the window `key`, by its ID in `windows`.
+        #[qinvokable]
+        #[cxx_name = "pickScreen"]
+        fn pick_screen(self: &Mirror, key: &QString, id: u32);
+        /// Plays the sound of the PC in the window `key` here, or leaves it there.
+        #[qinvokable]
+        #[cxx_name = "togglePcSound"]
+        fn toggle_pc_sound(self: &Mirror, key: &QString);
         /// Opens one of a phone's apps in a window of its own.
         #[qinvokable]
         #[cxx_name = "startApp"]
@@ -459,6 +470,7 @@ impl qobject::Mirror {
                     "dark": mirror::dark(&window),
                     "zoom": mirror::zoom(&window),
                     "notice": mirror::last_notice(&window),
+                    "pc": mirror::pc_json(&window),
                     "savedX": geom.map(|g| g.x),
                     "savedY": geom.map(|g| g.y),
                     "savedWidth": geom.map(|g| g.width).unwrap_or(0),
@@ -913,6 +925,18 @@ impl qobject::Mirror {
             if !piece.is_empty() {
                 self.send(key, MirrorInput::Text { text: piece });
             }
+        }
+    }
+
+    pub fn pick_screen(&self, key: &QString, id: u32) {
+        if let Some(window) = Window::parse(&String::from(key)) {
+            mirror::pick_screen(window, id);
+        }
+    }
+
+    pub fn toggle_pc_sound(&self, key: &QString) {
+        if let Some(window) = Window::parse(&String::from(key)) {
+            mirror::toggle_pc_sound(window);
         }
     }
 

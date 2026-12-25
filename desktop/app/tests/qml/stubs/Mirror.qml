@@ -35,7 +35,15 @@ QtObject {
     property var installs: []
     property var uninstalled: []
 
+    // Another PC's screen: the screens picked, as "<key>|<id>", the sound
+    // switched, and what was asked for, in order.
+    property var pcCalls: []
+
+    function pickScreen(key, id) { pcCalls = pcCalls.concat(["screen|" + key + "|" + id]) }
+    function togglePcSound(key) { pcCalls = pcCalls.concat(["sound|" + key]) }
+
     function reset() {
+        pcCalls = []
         startedApps = []
         apps = "[]"
         appsDevice = ""
@@ -94,8 +102,8 @@ QtObject {
     function toggleRecording(key) {}
     function text(key, t) { texts = texts.concat([t]) }
     function paste(key) {}
-    function stop(key) {}
-    function reopen(key) {}
+    function stop(key) { pcCalls = pcCalls.concat(["stop|" + key]) }
+    function reopen(key) { pcCalls = pcCalls.concat(["reopen|" + key]) }
     function setDark(key, on) {}
     function setFlexible(key, on) {}
     function setStayAwake(key, on) {}
@@ -110,7 +118,8 @@ QtObject {
     function keyboardPress(device, name) {}
     function keyboardText(device, text) {}
     function setKeepScreenOff(device, on) {}
-    function start(device) {}
+    property var started: []
+    function start(device) { started = started.concat([device]) }
     function stopKeyboard() {}
     function toggleKeyboard(device) {}
 

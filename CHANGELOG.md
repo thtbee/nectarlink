@@ -13,6 +13,10 @@ change things that need a step from you, and its notes say so.
   key**. The keyring then has to be unlocked at each start, also if you sign in without a password, and
   0.1.7 can't open the key. Thanks to
   [@TheGeekyM](https://github.com/TheGeekyM) ([#189](https://github.com/thtbee/nectarlink/pull/189)).
+- **See another PC's screen on this one.** A paired PC's page on Home has **See its screen**: the other PC asks
+  first, and then its screen shows in a window here, with a choice of its monitors, its sound when you want it,
+  screenshots and recording. It says so for as long as you look, with **Stop**. Windows and Linux PCs can show
+  their screen, and a Mac can look. Both PCs need this version.
 - **No double notifications from apps that are open on your PC too.** Set WhatsApp, Telegram, Discord
   or another chat app to **Not when open on PC** in **Settings › Notifications**, and its phone
   notifications don't pop up or make a sound while its PC version runs. They stay in the list, and
