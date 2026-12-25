@@ -97,10 +97,9 @@ internal object SmsAddress {
     /**
      * Addresses of active conversations from their `recipient_ids` rows and
      * `canonical-addresses` map (#1616), split into single-recipient threads
-     * (`first`) and multi-recipient group threads (`second`). Android keeps
-     * deleted threads' old number formats in `canonical_addresses` forever, so
-     * filtering to active conversations prevents stale variants from hiding
-     * a live thread's stored form.
+     * (`first`) and multi-recipient group threads (`second`). Some phones keep
+     * a deleted thread's way of writing a number in `canonical_addresses`, and
+     * it mustn't hide the one a live thread is stored under.
      */
     fun activeConversationAddresses(
         recipientRows: Collection<String?>,
@@ -130,23 +129,13 @@ internal object SmsAddress {
      * stored form matches.
      */
     fun storedForm(typed: String, stored: Collection<String>, e164: (String) -> String?): String =
-        storedForm(typed, stored, emptyList(), e164)
+        storedFormIn(typed, listOf(stored), e164)
 
-    /**
-     * Like [storedForm], preferring matches in [preferred] (active 1-on-1 conversations)
-     * before consulting [fallback] (e.g. group conversations) when [preferred] has no match.
-     */
-    fun storedForm(
-        typed: String,
-        preferred: Collection<String>,
-        fallback: Collection<String>,
-        e164: (String) -> String?,
-    ): String {
+    /** Like [storedForm], from the first of several lists of addresses that knows the number. */
+    fun storedFormIn(typed: String, stored: List<Collection<String>>, e164: (String) -> String?): String {
         val number = clean(typed)
         if (kind(number) != Kind.NUMBER) return typed
-        return matchStoredForm(typed, number, preferred, e164)
-            ?: matchStoredForm(typed, number, fallback, e164)
-            ?: typed
+        return stored.firstNotNullOfOrNull { matchStoredForm(typed, number, it, e164) } ?: typed
     }
 
     /**

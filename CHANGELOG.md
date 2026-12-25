@@ -385,6 +385,19 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A synced folder that goes PC to phone copies the PC folder you picked.** NectarLink made an empty folder inside
+  it and copied that, so nothing arrived. It also makes a phone folder that doesn't exist yet, and shows where the
+  files go before you save. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1728](https://github.com/thtbee/nectarlink/pull/1728), [#1717](https://github.com/thtbee/nectarlink/issues/1717)).
+- **A text from the PC stays in the conversation it belongs to** when the phone knows the number written in
+  several ways, and numbers are read as the SIM that sends them reads them. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1726](https://github.com/thtbee/nectarlink/pull/1726)).
+- **Caps Lock is back as you left it on the PC beside this one,** also when the mouse leaves in the middle of a key
+  or comes straight back. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1725](https://github.com/thtbee/nectarlink/pull/1725)).
+- **A shared file that can't be copied for lack of space isn't copied again every minute** while it waits its turn.
+  Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1727](https://github.com/thtbee/nectarlink/pull/1727)).
 - **A PC no longer stays out of reach after a network change on Windows.** When Windows was slow to
   let NectarLink's network port go, no phone could connect until the app was restarted. It now takes
   the port again as soon as it's free. Thanks to [@f-liva](https://github.com/f-liva) for the logs

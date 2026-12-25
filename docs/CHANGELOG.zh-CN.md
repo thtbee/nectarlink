@@ -221,6 +221,14 @@ missing.
 
 ### Fixed
 
+- A synced folder that goes PC to phone copies the PC folder you picked
+  从电脑到手机的同步文件夹会复制你选择的那个电脑文件夹
+- A text from the PC stays in the conversation it belongs to
+  从电脑发出的短信会留在它所属的对话里
+- Caps Lock is back as you left it on the PC beside this one
+  相邻电脑上的大写锁定会恢复到你离开时的状态
+- A shared file that can't be copied for lack of space isn't copied again every minute
+  因空间不足无法复制的分享文件，不会再每分钟重复复制
 - A PC no longer stays out of reach after a network change on Windows
   Windows 上网络变化后，电脑不会再一直连不上
 - Mirroring no longer crashes on a phone without Android's own screen sharing prompt

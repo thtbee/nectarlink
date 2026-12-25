@@ -1578,8 +1578,8 @@ pub(crate) async fn copy_unless_sent(
             continue;
         };
         // No copy: it can still go while this app runs, if there's a connection.
-        // Stay parked while connected instead of re-attempting the failed copy
-        // every minute, and react promptly if the link drops mid-wait.
+        // Meanwhile it isn't copied again every minute, only once the connection is gone: there
+        // may be room by then, and the copy is what it needs.
         match wait_without_copy_with(
             || shared.has_network_session(peer),
             || shared.open_sources.has(id),
@@ -1593,7 +1593,7 @@ pub(crate) async fn copy_unless_sent(
         .await
         {
             WaitWithoutCopy::Stop => return,
-            WaitWithoutCopy::Sent => {}
+            WaitWithoutCopy::Sent | WaitWithoutCopy::LinkDropped => {}
             WaitWithoutCopy::Fail => fail_waiting(shared, transfer.clone(), failure),
         }
     }
@@ -1605,6 +1605,8 @@ pub(super) enum WaitWithoutCopy {
     Stop,
     /// The transfer started sending directly from its open handles.
     Sent,
+    /// The connection it was waiting for went: worth another try at the copy.
+    LinkDropped,
     /// Disconnected for `WAIT_WITHOUT_COPY` without a local copy: fail the item.
     Fail,
 }
@@ -1629,7 +1631,7 @@ pub(super) async fn wait_without_copy_with(
             tokio::pin!(session_changed);
             session_changed.as_mut().enable();
             if !has_network() {
-                continue;
+                return WaitWithoutCopy::LinkDropped;
             }
             tokio::select! {
                 biased;
@@ -1641,6 +1643,9 @@ pub(super) async fn wait_without_copy_with(
                 () = &mut session_changed => {}
                 // A session moving to Bluetooth does not always notify `queue_notify`.
                 () = tokio::time::sleep(poll_every) => {}
+            }
+            if !has_network() {
+                return WaitWithoutCopy::LinkDropped;
             }
         } else {
             let deadline = tokio::time::sleep(wait_for);

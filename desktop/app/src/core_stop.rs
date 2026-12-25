@@ -192,8 +192,7 @@ pub fn watch(data_dir: PathBuf, started: Started, reopened: Option<Why>) {
     match spawned {
         Ok(thread) => {
             let _ = WATCHER.set(thread.thread().clone());
-            // Re-signal in case `on_driver_panic`, `quitting`, or `interface_up`
-            // ran before `WATCHER` was populated.
+            // A core that ended before this line found nobody to wake.
             wake();
         }
         Err(e) => tracing::warn!(error = %e, "NectarLink can't reopen itself if its core stops"),
@@ -213,8 +212,8 @@ fn mark_interface_up(
 ) {
     let wake_watcher = std::sync::Arc::new(wake_watcher);
     let notify = std::sync::Arc::clone(&wake_watcher);
-    // Subscribe before publishing `ready` and waking so a status change neither
-    // lands before subscription nor leaves the watcher parked on an earlier one.
+    // Subscribed first, then one look for what came before that: a change of status between
+    // the two would be missed otherwise.
     hub.subscribe(Changes::STATUS, move || {
         notify();
         true
