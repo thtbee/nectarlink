@@ -433,6 +433,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **On Linux, NectarLink no longer crashes now and then as it starts.** It gave Qt its options while other parts of
+  the app were already reading theirs. They're now set before anything else runs.
 - **The animation that moves Home's cards no longer loses its values.** In our tests on a busy PC, Qt often
   freed memory that was still in use while the app opened. It's now freed in one go, which didn't go wrong once
   in 930 starts, and mostly while nothing on screen moves.

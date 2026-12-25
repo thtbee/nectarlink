@@ -37,6 +37,10 @@ pub mod ffi {
         /// Like `prepare_qt`, for `--ui-check`: Qt's messages go to stderr
         /// instead of the log file, and QML warnings and errors are counted.
         fn prepare_qt_for_ui_check();
+        /// Sets the variables Qt reads, once. The `prepare_qt` ones do it too;
+        /// on Linux `main` calls it before it starts any thread.
+        #[cfg(target_os = "linux")]
+        fn set_qt_environment();
 
         /// Draws the app at `percent` of its normal size. Before the app object is
         /// made. `QT_SCALE_FACTOR` set by hand wins.

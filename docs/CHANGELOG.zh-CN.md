@@ -245,6 +245,8 @@ missing.
 
 ### Fixed
 
+- On Linux, NectarLink no longer crashes now and then as it starts
+  在 Linux 上启动时不再偶尔崩溃
 - The animation that moves Home's cards no longer loses its values
   主页卡片的移动动画不再丢失数值
 - What another PC may do is yours to see and take back
