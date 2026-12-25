@@ -717,18 +717,19 @@ async fn choose_key_store(data_dir: &Path) {
         // Looked at each time: the user can start over with a new key.
         let wait = keyring::has_to_wait(data_dir);
         let dir = data_dir.to_owned();
-        let look = tokio::task::spawn_blocking(move || keyring::open(&dir, ask));
+        let mut look = tokio::task::spawn_blocking(move || keyring::open(&dir, ask));
         let found = if wait {
             look.await.unwrap_or(Err(Problem::Unreachable))
         } else {
-            match tokio::time::timeout(KEYRING_LOOK, look).await {
+            match tokio::time::timeout(KEYRING_LOOK, &mut look).await {
                 Ok(found) => found.unwrap_or(Err(Problem::Unreadable)),
                 // One that hangs: this run does without it, unless the key went in just now.
                 Err(_) => {
                     let dir = data_dir.to_owned();
                     match tokio::task::spawn_blocking(move || keyring::give_up(&dir)).await {
                         Ok(Some(chosen)) => Ok(chosen),
-                        Ok(None) => continue,
+                        // The same look goes on: a second one beside it could give another answer.
+                        Ok(None) => look.await.unwrap_or(Err(Problem::Unreadable)),
                         Err(_) => Err(Problem::Unreadable),
                     }
                 }
