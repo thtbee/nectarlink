@@ -741,7 +741,7 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         StorageRename, StorageDelete, StorageChanged, StorageThumb, StorageThumbData, DiagAsk, DiagFacts, DiagDay, DiagCrash, DiagLogState,
         DiagPart, DiagLog, UnlockEnroll, UnlockWrapped, UnlockRequest, UnlockRelease, UnlockForget,
         LinuxUnlockEnroll, LinuxUnlockEnrolled, LinuxUnlockChallenge, LinuxUnlockSigned, LinuxUnlockForget,
-        ProximityGates, ProximityState, ProximityWatch, PcBeaconState, LinkTestAsk, LinkTestDone,
+        ProximityGates, ProximityState, ProximityWatch, PcBeaconState, LinkTestAsk, LinkTestDone, LinkRest,
         WallpaperWatch, Wallpaper,
     ]
 }
