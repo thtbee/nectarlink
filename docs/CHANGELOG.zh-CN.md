@@ -15,6 +15,10 @@ missing.
 
 ### New
 
+- Encrypt this PC's key with your keyring on Linux
+  在 Linux 上，可用你的密钥环加密这台电脑的密钥
+- See another PC's screen on this one
+  可在这台电脑上查看另一台电脑的屏幕
 - No double notifications from apps that are open on your PC too
   电脑上已打开的应用不再重复弹出通知
 - A to-do list on the Desk clock
@@ -241,6 +245,10 @@ missing.
 
 ### Fixed
 
+- On Linux, NectarLink no longer crashes now and then as it starts
+  在 Linux 上启动时不再偶尔崩溃
+- The animation that moves Home's cards no longer loses its values
+  主页卡片的移动动画不再丢失数值
 - What another PC may do is yours to see and take back
   可查看并收回授予另一台电脑的权限
 - Translated texts name switches and buttons as they're written
@@ -667,8 +675,6 @@ missing.
   智能体可以搜索短信和聊天对话
 - PC media plays again after a call more reliably
   通话结束后，电脑媒体能更可靠地恢复播放
-- A text sent from the PC goes into the conversation its number already has
-  从电脑发送的短信会归入该号码已有的对话
 - Reduce motion also turns off the system's window animation
   减弱动态效果也会关闭系统的窗口动画
 - A phone's download you dismiss on the PC stays away while it runs

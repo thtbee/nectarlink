@@ -18,6 +18,9 @@ std::unique_ptr<QGuiApplication> create_qt_app();
 // Qt setup that must happen before QGuiApplication is created.
 void prepare_qt(rust::Str log_dir);
 void prepare_qt_without_log();
+// The variables Qt reads; `prepare_qt*` does it too. On Linux first of all,
+// before any other thread (frame_log.cpp).
+void set_qt_environment();
 void register_qt_main_thread();
 void prepare_qt_for_ui_check();
 void set_ui_scale(int32_t percent);
@@ -25,6 +28,11 @@ void set_text_render_type(bool native);
 // Steps animations at the screen's own rate, or on Qt's 16 ms timer when off
 // (animation_pacer.cpp). After the app object is made; can change at any time.
 void pace_animations(bool on);
+// How long nothing in the app has moved: no frame in any window, no window
+// moved, no mouse button down (stillness.cpp). 0 before the app object is made.
+int32_t still_for_ms();
+// Whether QML's unused memory is freed in one go (frame_log.cpp).
+bool qml_collects_at_once();
 // Windows' own title bars take these colours (0xRRGGBB; below zero, the
 // system's), on open windows and those opened later. Windows 11 only
 // (title_bar.cpp).

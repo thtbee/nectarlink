@@ -568,3 +568,17 @@ fn a_failed_write_keeps_the_old_file_and_saves_when_tried_again() {
     let saved = Settings::load(dir.path());
     assert!(saved.amoled && !saved.comb_motion);
 }
+
+#[test]
+fn the_size_is_known_before_the_settings_are_read() {
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(peek_ui_scale(dir.path()), 100, "nothing saved yet");
+    let settings = Settings { ui_scale: 125, ..Settings::default() };
+    let file = dir.path().join(FILE_NAME);
+    std::fs::write(&file, serde_json::to_vec(&settings).unwrap()).unwrap();
+    assert_eq!(peek_ui_scale(dir.path()), 125);
+    std::fs::write(&file, b"{ \"uiScale\": 130 }").unwrap();
+    assert_eq!(peek_ui_scale(dir.path()), 100, "not a size the app has");
+    std::fs::write(&file, b"{ \"uiScale\": ").unwrap();
+    assert_eq!(peek_ui_scale(dir.path()), 100, "a broken file is said when it's read properly");
+}

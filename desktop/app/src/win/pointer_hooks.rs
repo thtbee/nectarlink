@@ -1555,7 +1555,7 @@ impl Flow {
                     return;
                 }
                 if watch.moved(x, y, ms, &facing_edge(&self.device, self.side, x, y)) {
-                    if let Some(why) = pc_has_the_mouse() {
+                    if let Some(why) = pc_has_the_mouse().or_else(|| looks_at_this_pc(self.device)) {
                         tracing::debug!(why, "the mouse stays: an app here has it");
                         watch.disarm();
                         return;
@@ -2038,6 +2038,10 @@ impl Flow {
             let offline = crate::bridge::app::describe(&nectarlink_core::Error::Offline);
             return crate::bridge::app::show_message(offline);
         }
+        if let Some(why) = looks_at_this_pc(self.device) {
+            tracing::debug!(why, "the mouse stays");
+            return;
+        }
         let Some((x, y)) = cursor().filter(|_| !buttons_held()) else { return };
         let desk = desktop();
         // The screens needn't all be as tall, or start at the same height.
@@ -2243,6 +2247,12 @@ fn pc_has_the_mouse() -> Option<&'static str> {
         }
         _ => None,
     }
+}
+
+/// A PC that sees this one's screen in a window doesn't take its mouse over
+/// the edge meanwhile: the two would steer each other in a circle.
+fn looks_at_this_pc(device: DeviceId) -> Option<&'static str> {
+    (crate::pc_mirror::active_peer() == Some(device) && is_pc(device)).then_some("that PC sees this screen")
 }
 
 /// The cursor's current position, in the calling thread's screen coordinates.

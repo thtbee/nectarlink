@@ -67,21 +67,30 @@ impl DataKey {
         if let Some(key) = kept.as_ref() {
             return Ok(key.clone());
         }
-        let raw = match fs::read(&self.path) {
-            Ok(sealed) => Zeroizing::new(self.store.unprotect(&sealed)?),
-            Err(e) if e.kind() == io::ErrorKind::NotFound && make => self.make()?,
+        let (raw, sealed) = match fs::read(&self.path) {
+            Ok(file) => (Zeroizing::new(self.store.unprotect(&file)?), self.store.is_sealed(&file)),
+            Err(e) if e.kind() == io::ErrorKind::NotFound && make => {
+                let raw = random_key()?;
+                self.write(&raw)?;
+                (raw, true)
+            }
             Err(e) => return Err(e),
         };
         let key = Arc::new(data_key(&raw)?);
+        // From before the platform had a key store. The same key, so what it sealed
+        // still opens, and either file does if this is cut off.
+        if !sealed && let Err(e) = self.write(&raw) {
+            tracing::warn!(error = %e, "can't seal a data key yet");
+        }
         *kept = Some(key.clone());
         Ok(key)
     }
 
-    fn make(&self) -> io::Result<Zeroizing<Vec<u8>>> {
-        let raw = random_key()?;
-        let sealed = self.store.protect(&raw)?;
+    /// Keeps `raw` in the file, sealed.
+    fn write(&self, raw: &[u8]) -> io::Result<()> {
+        let sealed = self.store.protect(raw)?;
         // What this seals is as lost as a key that doesn't come back.
-        if *Zeroizing::new(self.store.unprotect(&sealed)?) != *raw {
+        if **Zeroizing::new(self.store.unprotect(&sealed)?) != *raw {
             return Err(io::Error::other("the key store doesn't give back what it sealed"));
         }
         if let Some(dir) = self.path.parent() {
@@ -91,7 +100,7 @@ impl DataKey {
         write_synced(&unfinished, &sealed)?;
         fs::rename(&unfinished, &self.path)?;
         state_file::sync_folder_of(&self.path);
-        Ok(raw)
+        Ok(())
     }
 
     /// Lets go of a key that can't be read, so there's a new one from now on. Only when
@@ -123,6 +132,40 @@ impl DataKey {
         state_file::set_aside(&self.path);
         Ok(!self.path.exists())
     }
+}
+
+/// What the platform's key store seals in the data folder itself, besides the device key.
+/// The rest is sealed with a key in one of these.
+pub const KEY_STORE_FILES: [&str; 3] =
+    [crate::clipboard_history::KEY_FILE, crate::store::QUEUE_KEY_FILE, crate::localsend::STATE_FILE];
+
+/// Seals the whole file at `path` with `protector`, or, not `sealed`, keeps what it holds as
+/// it is. Its content stays the same: what's written is read back and compared before it
+/// takes the old file's place, so on an error, or cut off anywhere, there's one or the
+/// other. Returns whether it changed. A file that isn't there, or that another key sealed,
+/// is left alone.
+pub fn reseal_file(path: &Path, protector: &dyn KeyProtector, sealed: bool) -> io::Result<bool> {
+    let file = match state_file::read_bytes(path) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(false),
+        read => Zeroizing::new(read?),
+    };
+    if protector.is_sealed(&file) == sealed {
+        return Ok(false);
+    }
+    let Ok(plain) = protector.unprotect(&file).map(Zeroizing::new) else {
+        tracing::warn!("a file was sealed by another key; left as it is");
+        return Ok(false);
+    };
+    let new = Zeroizing::new(if sealed { protector.protect(&plain)? } else { plain.to_vec() });
+    let written = state_file::beside(path, ".new");
+    state_file::write_private(&written, &new)?;
+    let read = Zeroizing::new(fs::read(&written)?);
+    if *read != *new || *Zeroizing::new(protector.unprotect(&read)?) != *plain {
+        return Err(io::Error::other("the new file doesn't read back the same"));
+    }
+    fs::rename(&written, path)?;
+    state_file::sync_folder_of(path);
+    Ok(true)
 }
 
 fn data_key(raw: &[u8]) -> io::Result<LessSafeKey> {
@@ -192,6 +235,7 @@ impl KeyProtector for DataKey {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::identity::LateKeyProtector;
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
     const KEY_FILE: &str = "test.key";
@@ -285,6 +329,47 @@ mod tests {
         // None at all: nothing to move.
         let none = DataKey::new(dir.path(), "none.key", Arc::new(Slow::default()));
         assert!(!none.set_aside_unreadable().unwrap());
+    }
+
+    #[test]
+    fn a_key_from_before_the_key_store_is_sealed_and_stays_the_same() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(KEY_FILE);
+        let sealed =
+            DataKey::new(dir.path(), KEY_FILE, Arc::new(PlainKeyProtector)).protect(b"kept").unwrap();
+        let raw = fs::read(&path).unwrap();
+        // Cut off while the sealed one was written: the plain one still counts.
+        fs::write(path.with_extension("key.tmp"), b"lat").unwrap();
+
+        assert_eq!(
+            DataKey::new(dir.path(), KEY_FILE, Arc::new(LateKeyProtector)).unprotect(&sealed).unwrap(),
+            b"kept"
+        );
+        let file = fs::read(&path).unwrap();
+        assert!(LateKeyProtector.is_sealed(&file) && !file.windows(raw.len()).any(|w| w == raw));
+        assert_eq!(
+            DataKey::new(dir.path(), KEY_FILE, Arc::new(LateKeyProtector)).unprotect(&sealed).unwrap(),
+            b"kept"
+        );
+    }
+
+    #[test]
+    fn a_file_is_sealed_and_taken_out_again_with_the_same_content() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("some.key");
+        assert!(!reseal_file(&path, &LateKeyProtector, true).unwrap(), "none there: none made");
+        assert!(!path.exists());
+        fs::write(&path, b"content").unwrap();
+        // Left by one that was cut off.
+        fs::write(state_file::beside(&path, ".new"), b"con").unwrap();
+
+        assert!(reseal_file(&path, &LateKeyProtector, true).unwrap());
+        assert!(LateKeyProtector.is_sealed(&fs::read(&path).unwrap()));
+        assert!(!reseal_file(&path, &LateKeyProtector, true).unwrap(), "only once");
+        assert!(reseal_file(&path, &LateKeyProtector, false).unwrap());
+        assert_eq!(fs::read(&path).unwrap(), b"content");
+        assert!(!reseal_file(&path, &LateKeyProtector, false).unwrap());
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1, "nothing is left beside it");
     }
 
     #[test]

@@ -3,6 +3,7 @@ package app.nectarlink.android.settings
 
 import android.app.Application
 import android.content.Context
+import android.os.Looper
 import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.notifications.BatteryLimits
@@ -11,6 +12,7 @@ import app.nectarlink.android.ui.desk.DeskStyle
 import app.nectarlink.android.ui.home.HomeDeviceKind
 import app.nectarlink.android.ui.home.HomeLayoutRules
 import app.nectarlink.android.ui.home.HomeLayoutStore
+import app.nectarlink.android.ui.theme.Appearance
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,6 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 
@@ -57,6 +60,14 @@ class SettingsImportTest {
 
     private fun assertOwnSaved() {
         for ((setting, value) in own) assertEquals(setting.key, value, now(setting.key))
+    }
+
+    @Test
+    fun `an imported direction counts at once, also in a screen that's open`() {
+        val open = Preferences(context)
+        assertTrue(SettingsImport.begin(context, picked("look.direction" to Appearance.LEFT_TO_RIGHT)))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(Appearance.LEFT_TO_RIGHT, open.appearance.value.direction)
     }
 
     @Test

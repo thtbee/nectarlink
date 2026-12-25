@@ -347,18 +347,21 @@ Item {
             verify(rows.files.some(r => r.toggle === "pc_folders"))
         }
 
-        function test_another_pc_that_sees_this_screen_has_its_switch_only_while_on() {
+        function test_another_pc_has_a_screen_switch_of_its_own() {
             if (!["windows", "linux"].includes(Qt.platform.os))
                 skip("this PC's screen isn't shared from here")
-            AppController.deviceTogglesFor = { "pc-1": [{ name: "pc_mirror", on: true }] }
+            // Allowed as if it were a phone, by an older version: that doesn't count, and doesn't show.
+            AppController.deviceTogglesFor = { "pc-1": [{ name: "pc_mirror", on: true }, { name: "pc_screen", on: false }] }
             addPhone({ deviceId: "pc-1", name: "Studio PC", rawName: "Studio PC", kind: "desktop", os: "windows" })
             const page = make()
             page.showSection("screen")
             const section = page.sectionItem("screen")
-            tryVerify(() => findChild(section, "row:pc_mirror"))
-            compare(findChild(section, "row:pc_mirror").title, "See this PC's screen")
-            AppController.setDeviceToggle("pc-1", "pc_mirror", false)
-            tryVerify(() => !findChild(section, "row:pc_mirror"))
+            tryVerify(() => findChild(section, "row:pc_screen"))
+            compare(findChild(section, "row:pc_mirror"), null)
+            const toggle = findChild(section, "toggle:pc_screen")
+            verify(!toggle.checked && toggle.enabled)
+            toggle.toggled(true)
+            tryVerify(() => AppController.deviceToggles("pc-1").find(t => t.name === "pc_screen").on)
             AppController.deviceTogglesFor = ({})
         }
 
@@ -1323,6 +1326,27 @@ Item {
             choice.picked(days)
             const asking = onDemandParts(page).filter((p) => p.item !== null && p.item.opened)
             return asking.length > 0 ? asking[0].item : null
+        }
+
+        function test_where_the_key_is_shows_only_where_it_can_differ() {
+            const page = make()
+            page.showSection("storage")
+            const row = findChild(page, "keyPlace")
+            verify(!row.visible, "nothing to switch on Windows and macOS, or without a keyring")
+            const said = []
+            const toggle = findChild(row, "keyringSwitch")
+            for (const place of ["file", "afterRestart", "keyring", "leaving"]) {
+                Diagnostics.keyPlace = place
+                verify(row.visible)
+                compare(toggle.checked, place === "afterRestart" || place === "keyring", place)
+                verify(said.indexOf(row.description) < 0, place)
+                said.push(row.description)
+            }
+            Diagnostics.keyringCalls = []
+            toggle.toggled(true)
+            toggle.toggled(false)
+            compare(Diagnostics.keyringCalls, [true, false])
+            Diagnostics.keyPlace = ""
         }
 
         function test_a_shorter_chat_notes_period_asks_first_with_the_count() {

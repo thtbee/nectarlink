@@ -81,6 +81,10 @@ pub fn set_flexible(window: Window, on: bool) {
 /// new asked for once it has ended (or after a while, if no end arrives):
 /// otherwise the old stream's end ended the new window.
 pub(super) fn restart(window: Window) {
+    if pc::shows(&window) {
+        pc::again(window.device);
+        return;
+    }
     let started = state(|s| {
         let shown = s.windows.get_mut(&window)?;
         shown.restarting = true;

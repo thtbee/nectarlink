@@ -75,6 +75,7 @@ Item {
             _enterQueued = []
             _preloadDone = false
             preloadTimer.stop()
+            quietCollect.stop()
             _shownSlot = null
             _currentItem = null
             const dropped = _slots
@@ -111,6 +112,7 @@ Item {
         const slot = _ensureSlot(current)
         if (!slot || slot === _shownSlot)
             return
+        quietCollect.request()
         const previous = _shownSlot
         _shownSlot = slot
         _currentItem = slot.status === Loader.Ready ? slot.item : null
@@ -161,6 +163,7 @@ Item {
     // Called by a slot when its page is built (or failed to build).
     function _slotReady(slot) {
         slot.preloading = false
+        quietCollect.request()
         if (slot.status === Loader.Ready) {
             // Before a link or a search result says where to go instead.
             if (_states[slot.key] !== undefined && typeof slot.item.restoreState === "function")
@@ -239,6 +242,12 @@ Item {
                     restart()
             }
         }
+    }
+
+    // What building and switching pages leaves behind, once all is still.
+    QuietCollect {
+        id: quietCollect
+        objectName: "pageQuietCollect"
     }
 
     // ---- Idle preload ----

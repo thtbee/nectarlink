@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Shows that a phone is viewing this PC's screen or webcam, also with the main
+//! Shows that a phone or another PC is viewing this PC's screen or webcam, also with the main
 //! window closed: a notification with Stop when it starts, a mark on the tray
 //! icon with the phone in its tooltip, and Stop sharing in the tray's menu for
 //! as long as it lasts.
@@ -98,11 +98,14 @@ fn notice(view: View) -> Toast {
     } else {
         tr!("App", "%1 is viewing this PC's screen", name)
     };
+    let controls = !view.camera
+        && crate::pc_viewers::is_pc(&view.peer)
+        && crate::pc_viewers::control_in_question(&view.peer) == "on";
     Toast {
         device: TOAST_GROUP.into(),
         key: TOAST_KEY.into(),
         title,
-        body: String::new(),
+        body: if controls { tr!("App", "It can use the mouse and keyboard too.") } else { String::new() },
         attribution: "NectarLink".into(),
         icon: None,
         image: None,

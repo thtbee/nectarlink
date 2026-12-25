@@ -34,6 +34,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("App", "Find phone"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Hide from Island"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Installing. NectarLink reopens by itself."), // desktop/app/src/bridge/updater.rs
+    QT_TRANSLATE_NOOP("App", "It can use the mouse and keyboard too."), // desktop/app/src/sharing_sign.rs
     QT_TRANSLATE_NOOP("App", "Mobile signal %1/4"), // desktop/app/src/bridge/app/tray_events.rs
     QT_TRANSLATE_NOOP("App", "My phone's colors"), // desktop/app/src/bridge/appearance.rs
     QT_TRANSLATE_NOOP("App", "My phone's colors (%1)"), // desktop/app/src/bridge/appearance.rs
@@ -750,6 +751,14 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Keymap", "Tab"), // desktop/app/src/keymap/keys.rs
     QT_TRANSLATE_NOOP("Keymap", "This isn't a key mapping NectarLink can read."), // desktop/app/src/bridge/keymap.rs
     QT_TRANSLATE_NOOP("Keymap", "Up"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keyring", "NectarLink can't read this PC's key at the moment. It keeps trying."), // desktop/app/src/core_host.rs
+    QT_TRANSLATE_NOOP("Keyring", "NectarLink is waiting for your keyring"), // desktop/app/src/core_host.rs
+    QT_TRANSLATE_NOOP("Keyring", "This PC's NectarLink key is in your keyring, which is locked. Unlock it to go on."), // desktop/app/src/core_host.rs
+    QT_TRANSLATE_NOOP("Keyring", "This PC's NectarLink key is in your keyring, which isn't running. Start it, then try again."), // desktop/app/src/core_host.rs
+    QT_TRANSLATE_NOOP("Keyring", "This couldn't be turned off. Try again."), // desktop/app/src/core_host.rs
+    QT_TRANSLATE_NOOP("Keyring", "Your keyring didn't keep the key, so nothing changed."), // desktop/app/src/core_host.rs
+    QT_TRANSLATE_NOOP("Keyring", "Your keyring doesn't have this PC's NectarLink key. If you use another keyring app too, open it and try again."), // desktop/app/src/core_host.rs
+    QT_TRANSLATE_NOOP("Keyring", "Your keyring is still locked, so nothing changed."), // desktop/app/src/core_host.rs
     QT_TRANSLATE_NOOP("Links", "%1: tap the notification on your phone to continue watching."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "%1: tap the notification on your phone to open in Maps."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "Copy a link or address first"), // desktop/app/src/links.rs
@@ -801,6 +810,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Messages", "To reply to a group, update NectarLink on the phone."), // desktop/app/src/messages/actions.rs
     QT_TRANSLATE_NOOP("Messages", "To text a group, update NectarLink on the phone."), // desktop/app/src/messages/actions.rs
     QT_TRANSLATE_NOOP("Mirror", "%1 can't share its screen yet. That needs iOS 27 or later and an up-to-date NectarLink."), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "%1 couldn't show its screen."), // desktop/app/src/mirror/pc.rs
     QT_TRANSLATE_NOOP("Mirror", "%1 is away from this PC. Bring it closer to mirror its screen."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "Controlling through HDC"), // desktop/app/src/hdc/input.rs
     QT_TRANSLATE_NOOP("Mirror", "Couldn't copy screenshot"), // desktop/app/src/mirror/record.rs
@@ -861,6 +871,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Mirror", "This phone's app doesn't share its screen yet. Update NectarLink on the phone."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "Turning the phone to landscape"), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "Turning the phone to portrait"), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "Update NectarLink on %1 to see its screen."), // desktop/app/src/mirror/pc.rs
     QT_TRANSLATE_NOOP("Mirror", "Wait for the screen to appear first"), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("Mirror", "Wait for the screen to appear first."), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("MirrorDrag", "That file couldn't be kept on this PC."), // desktop/app/src/mirror_drag/view.rs

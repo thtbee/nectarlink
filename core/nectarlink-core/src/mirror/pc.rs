@@ -6,7 +6,7 @@ use super::*;
 
 /// Whether `options` asks for a PC's screen itself: not an app window, a
 /// player (Play on phone) or a phone's sound on its own.
-fn is_screen_view(options: &MirrorStart) -> bool {
+pub(super) fn is_screen_view(options: &MirrorStart) -> bool {
     options.session == mirror::SCREEN
         && options.app.is_none()
         && options.watch.is_none()
@@ -33,6 +33,12 @@ pub(super) fn without_unoffered_notification(options: MirrorStart, offered: bool
 
 pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorStart) -> Result<()> {
     let desktop = is_local_desktop(shared);
+    if desktop && shared.is_desktop(&session.peer) {
+        return match view_pc(shared, session, options).await? {
+            PcViewAnswer::Starting | PcViewAnswer::Asking => Ok(()),
+            PcViewAnswer::ViewsThisPc => Err(Error::Denied),
+        };
+    }
     // A phone asking a PC for its screen: with its sound only if the PC sends it.
     let options = if desktop {
         options
@@ -77,6 +83,61 @@ pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorSta
     let env = Envelope::new(types::MIRROR_START, &options)?;
     session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK)?;
     Ok(())
+}
+
+/// Asks another PC for its screen ([`Node::pc_view_start`](crate::Node::pc_view_start)).
+/// Noted before it's sent: two PCs that ask each other at once both hear
+/// that the other one is looking, and neither shows anything.
+pub(crate) async fn view_pc(
+    shared: &Shared,
+    session: &Session,
+    options: MirrorStart,
+) -> Result<PcViewAnswer> {
+    if !is_local_desktop(shared)
+        || !shared.is_desktop(&session.peer)
+        || !shared.we_offer(mirror::VIEW)
+        || !peer_offers(shared, &session.peer, mirror::CAPTURE_PC)
+    {
+        return Err(Error::Unsupported);
+    }
+    if !options.is_valid() || !is_screen_view(&options) {
+        return Err(Error::Protocol("invalid options for another PC's screen".into()));
+    }
+    let view = shared.pc_view_asked(&session.peer);
+    let answer = async {
+        let env = Envelope::new(types::MIRROR_START, &options)?;
+        match session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK) {
+            Ok(()) => Ok(PcViewAnswer::Starting),
+            Err(nectarlink_protocol::ProtocolError::Remote { code: ErrorCode::Other(code), .. })
+                if code == mirror::ERR_ASKING =>
+            {
+                Ok(PcViewAnswer::Asking)
+            }
+            Err(nectarlink_protocol::ProtocolError::Remote { code: ErrorCode::Other(code), .. })
+                if code == mirror::ERR_VIEWS_YOU =>
+            {
+                Ok(PcViewAnswer::ViewsThisPc)
+            }
+            Err(e) => Err(Error::from(e)),
+        }
+    }
+    .await;
+    if !matches!(answer, Ok(PcViewAnswer::Starting | PcViewAnswer::Asking)) {
+        shared.pc_view_ended(&session.peer, Some(view));
+    }
+    answer
+}
+
+/// Whether this device shows what `peer` sends of its screen and sound: a
+/// phone's by its `mirroring` toggle, a PC's to a phone by `pc_mirror`.
+/// Another PC's always: it's shown only in a window opened for it here
+/// ([`Platform::mirror_sink`](crate::Platform::mirror_sink)).
+fn shows_from(shared: &Shared, peer: &DeviceId) -> bool {
+    if !is_local_desktop(shared) {
+        shared.store.toggle(peer, PC_MIRROR_TOGGLE).ok().flatten().unwrap_or(true)
+    } else {
+        shared.is_desktop(peer) || shared.toggle_on(peer, TOGGLE)
+    }
 }
 
 /// Tells the viewer something about its mirroring (`mirror.notice`), by `code`.
@@ -138,6 +199,17 @@ pub(crate) async fn input(
         return Err(Error::Unsupported);
     }
     session.send(input_envelope(&input, mirroring)?).await
+}
+
+/// This PC's mouse on the screen of another PC it sees (`mirror.mouse`).
+pub(crate) async fn mouse(shared: &Shared, session: &Session, mouse: MirrorMouse) -> Result<()> {
+    if !shared.is_desktop(&session.peer) || !peer_offers(shared, &session.peer, mirror::CAPTURE_PC) {
+        return Err(Error::Unsupported);
+    }
+    if !mouse.is_valid() {
+        return Err(Error::Protocol("invalid mouse".into()));
+    }
+    session.send(Envelope::new(types::MIRROR_MOUSE, &mouse)?).await
 }
 
 fn input_envelope(input: &MirrorInput, mirroring: u32) -> Result<Envelope> {
@@ -427,12 +499,7 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
         let _ = recv.stop(VarInt::from_u32(mirror::STOPPED));
     };
     let shows = shared.we_offer(mirror::VIEW);
-    let allowed = if is_local_desktop(&shared) {
-        shared.toggle_on(&peer, TOGGLE)
-    } else {
-        shared.store.toggle(&peer, PC_MIRROR_TOGGLE).ok().flatten().unwrap_or(true)
-    };
-    if !shows || !allowed {
+    if !shows || !shows_from(&shared, &peer) {
         return refuse(send, recv);
     }
     let mut recv = tokio::io::BufReader::with_capacity(64 * 1024, recv);
@@ -460,6 +527,8 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
     let Some(sink) = shared.platform.mirror_sink(&peer, mirroring) else {
         return refuse(send, recv.into_inner());
     };
+    // Another PC's screen: which ask of ours this answers.
+    let view = shared.pc_view(&peer).filter(|_| mirroring == mirror::SCREEN);
     // Ready to be stopped before anyone hears it's showing: a stop sent the
     // moment it appears must not be lost.
     let stopped = shared.new_mirror_stop(&peer, mirroring, mirror::OP_VIDEO);
@@ -533,6 +602,7 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
         shared.finish_timeline_session(row_id, started_at.elapsed().as_secs().max(1));
     }
     if shared.clear_mirror_stop(&peer, mirroring, mirror::OP_VIDEO, &stopped) {
+        shared.pc_view_ended(&peer, view);
         sink.ended();
         if matches!(end, ShowEnd::ConnectionLost(_)) {
             let code = if shared.sleeps(&peer) { PHONE_ASLEEP } else { CONNECTION_LOST }.to_owned();
@@ -552,12 +622,9 @@ pub(crate) async fn receive_audio(
     // Sound comes with the screen, or on its own (`MirrorStart::sound_only`);
     // the app gives a sink for either.
     let listens = shared.we_offer(mirror::LISTEN);
-    let allowed = if is_local_desktop(&shared) {
-        shared.toggle_on(&peer, TOGGLE)
-    } else {
-        shared.store.toggle(&peer, PC_MIRROR_TOGGLE).ok().flatten().unwrap_or(true)
-    };
-    let sink = (listens && allowed).then(|| shared.platform.mirror_sink(&peer, mirror::SCREEN)).flatten();
+    let sink = (listens && shows_from(&shared, &peer))
+        .then(|| shared.platform.mirror_sink(&peer, mirror::SCREEN))
+        .flatten();
     let Some(sink) = sink else {
         let _ = send.reset(VarInt::from_u32(mirror::STOPPED));
         let _ = recv.stop(VarInt::from_u32(mirror::STOPPED));

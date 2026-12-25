@@ -14,6 +14,15 @@ change things that need a step from you, and its notes say so.
 - **An iPhone's notifications on your PC, with no app open on it (preview).** Clear them on both sides,
   answer or decline calls, and control what plays, over Bluetooth on Windows and Linux. Off until you
   set it up in **Settings › Devices**.
+- **Encrypt this PC's key with your keyring on Linux:** GNOME Keyring, KWallet or KeePassXC, and through it
+  the clipboard and notification history. Off by default, in **Settings › Storage and privacy › This PC's
+  key**. The keyring then has to be unlocked at each start, also if you sign in without a password, and
+  0.1.7 can't open the key. Thanks to
+  [@TheGeekyM](https://github.com/TheGeekyM) ([#189](https://github.com/thtbee/nectarlink/pull/189)).
+- **See another PC's screen on this one.** A paired PC's page on Home has **See its screen**: the other PC asks
+  first, and then its screen shows in a window here, with a choice of its monitors, its sound when you want it,
+  screenshots and recording. It says so for as long as you look, with **Stop**. Windows and Linux PCs can show
+  their screen, and a Mac can look. Both PCs need this version.
 - **No double notifications from apps that are open on your PC too.** Set WhatsApp, Telegram, Discord
   or another chat app to **Not when open on PC** in **Settings › Notifications**, and its phone
   notifications don't pop up or make a sound while its PC version runs. They stay in the list, and
@@ -36,16 +45,14 @@ change things that need a step from you, and its notes say so.
   [@jed84](https://github.com/jed84) for the idea
   ([#1628](https://github.com/thtbee/nectarlink/issues/1628)).
 - **Copy the phone app's settings to another phone.** **Settings › Storage and privacy › Settings file**
-  saves them to a small file, and **Import** on the other phone says what changes and asks first. For
+  saves them to a small file, and **Import** on the other phone says how many change and asks first. For
   several phones, send the file from your PC and open it with NectarLink on each. Paired devices, keys,
   permissions and folders never go in it, and an import never turns on password copying, file access or
   unlocking. Thanks to [@jerrywoo96](https://github.com/jerrywoo96) for the idea
   ([#1709](https://github.com/thtbee/nectarlink/issues/1709)).
-- **See the battery of every connected device** on its sidebar button and in the tray. Turn it off in
-  **Settings › Appearance**. Thanks to [@jed84](https://github.com/jed84) for the idea
-  ([#1019](https://github.com/thtbee/nectarlink/issues/1019)) and to
-  [@yiriyangguang](https://github.com/yiriyangguang) for the battery's place, centered under the
-  device's icon ([#1714](https://github.com/thtbee/nectarlink/issues/1714)).
+- **See the battery of every connected device** in the device list at the bottom of the sidebar and in the tray.
+  Thanks to [@jed84](https://github.com/jed84) for the idea
+  ([#1019](https://github.com/thtbee/nectarlink/issues/1019)).
 - **Back up a phone's contacts** to a vCard file on the PC, beside texts and calls. Off by default; the
   phone's Contacts app can import the file. Thanks to [@liuyixin0302](https://github.com/liuyixin0302)
   for the idea ([#1591](https://github.com/thtbee/nectarlink/issues/1591)).
@@ -432,9 +439,14 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
-- **What another PC may do is yours to see and take back.** A PC allowed to view this PC's screen for good has a
-  switch for it under **Settings › Screen** while it's on, and setup's **What's shared** switches go to the phone
-  you're setting up, never to another PC.
+- **On Linux, NectarLink no longer crashes now and then as it starts.** It gave Qt its options while other parts of
+  the app were already reading theirs. They're now set before anything else runs.
+- **The animation that moves Home's cards no longer loses its values.** In our tests on a busy PC, Qt often
+  freed memory that was still in use while the app opened. It's now freed in one go, which didn't go wrong once
+  in 930 starts, and mostly while nothing on screen moves.
+- **What another PC may do is yours to see and take back.** Every paired PC has a switch for seeing this PC's
+  screen under **Settings › Screen**, and setup's **What's shared** switches go to the phone you're setting up,
+  never to another PC.
 - **Translated texts name switches and buttons as they're written.** Many texts pointed to one by another
   name; they now use the word that's on it. In Indonesian the **Fluent** theme keeps its name.
   The steps for restricted settings and for Pixel, Samsung and Huawei batteries use the makers' own names.
@@ -448,8 +460,10 @@ change things that need a step from you, and its notes say so.
   files go before you save. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1728](https://github.com/thtbee/nectarlink/pull/1728), [#1717](https://github.com/thtbee/nectarlink/issues/1717)).
 - **A text from the PC stays in the conversation it belongs to** when the phone knows the number written in
-  several ways, and numbers are read as the SIM that sends them reads them. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
-  ([#1726](https://github.com/thtbee/nectarlink/pull/1726)).
+  several ways, such as `+33 6 12 34 56 78` and `+33612345678`, also one sent with the `sms_send` action.
+  Numbers are read as the SIM that sends them reads them. Thanks to [@army113](https://github.com/army113) and
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1616](https://github.com/thtbee/nectarlink/issues/1616), [#1726](https://github.com/thtbee/nectarlink/pull/1726)).
 - **Caps Lock is back as you left it on the PC beside this one,** also when the mouse leaves in the middle of a key
   or comes straight back. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1725](https://github.com/thtbee/nectarlink/pull/1725)).
@@ -472,7 +486,7 @@ change things that need a step from you, and its notes say so.
 - **Assistive apps that press a switch change the setting too.** In the PC app, the switch showed on and nothing
   was saved. Toggling it, as most screen readers do, already worked.
 - **Persian texts put names and numbers where they belong.** A PC's name in a file transfer's notification could
-  end up in the wrong place, in Arabic too. The battery on device buttons, the number of devices, and
+  end up in the wrong place, in Arabic too. The battery in the device list, the number of devices, and
   sizes, speeds and playing times are in Persian digits.
 - **An AI agent that can't use a phone's storage says which switch to turn on.** It named one that doesn't
   exist. It's **Settings › Files › Show the phone in File Explorer** (**Finder** on a Mac, **the file manager**
@@ -1067,13 +1081,6 @@ change things that need a step from you, and its notes say so.
   Only a player you start again yourself during the call is now left alone. Thanks to
   [@franmartosr](https://github.com/franmartosr)
   ([#1618](https://github.com/thtbee/nectarlink/issues/1618)).
-- **A text sent from the PC goes into the conversation its number already has.** Android files a
-  text sent from NectarLink under the number as it was written, and some phones, such as Samsung
-  ones, start a new conversation when it is written another way (`+33 6 12 34 56 78` for
-  `+33612345678`), so a text sent with the `sms_send` action could be missing from its
-  conversation. The phone now sends it to the number as the conversation writes it, when that is
-  the same number. Thanks to [@army113](https://github.com/army113)
-  ([#1616](https://github.com/thtbee/nectarlink/issues/1616)).
 - **Reduce motion also turns off the system's window animation,** so NectarLink's ordinary windows
   no longer move as they open or close on Windows and macOS. The Shelf already stayed still. Thanks to
   [@jed84](https://github.com/jed84) for the report

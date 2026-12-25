@@ -2711,6 +2711,7 @@ dependencies = [
  "percent-encoding",
  "pkg-config",
  "rand",
+ "ring",
  "serde",
  "serde_json",
  "sha1_smol",

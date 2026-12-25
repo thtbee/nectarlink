@@ -179,12 +179,54 @@ impl RemoteDesktopPortal {
         });
     }
 
-    /// Releases an in-progress touch. Retiring a capture also disables its pointer binding.
+    /// Another PC's mouse on the shared monitor: the pointer goes there, then
+    /// the buttons that changed, then the wheel.
+    pub(crate) fn screencast_mouse(
+        &self,
+        mouse: nectarlink_core::MirrorMouse,
+        allowed: impl FnOnce() -> bool + Send,
+    ) {
+        use nectarlink_core::MirrorMouse;
+        super::non_tokio(|| {
+            let mut pointer = self.screencast_pointer.lock().unwrap_or_else(|e| e.into_inner());
+            let (Some(state), Some((_, width, height))) = (pointer.as_mut(), self.stream) else { return };
+            if !allowed() {
+                return;
+            }
+            let placed = self.move_absolute(mouse.x, mouse.y, width, height);
+            for (held, bit, code) in [
+                (&mut state.held_left, MirrorMouse::LEFT, BTN_LEFT),
+                (&mut state.held_right, MirrorMouse::RIGHT, BTN_RIGHT),
+                (&mut state.held_middle, MirrorMouse::MIDDLE, BTN_MIDDLE),
+            ] {
+                let down = mouse.buttons & bit != 0;
+                if down && !*held && placed {
+                    // A failed reply can still mean the down event was sent.
+                    *held = true;
+                    self.button(i32::from(code), true);
+                } else if !down && *held {
+                    *held = !self.button(i32::from(code), false);
+                }
+            }
+            let (nx, ny) = state.accumulate_scroll(mouse.dx, mouse.dy);
+            if (nx != 0 || ny != 0) && placed {
+                self.scroll(nx, ny);
+            }
+        });
+    }
+
+    /// Releases an in-progress touch and any button another PC's mouse holds.
+    /// Retiring a capture also disables its pointer binding.
     pub(crate) fn reset_screencast_pointer(&self, retire: bool) -> bool {
         super::non_tokio(|| {
             let mut pointer = self.screencast_pointer.lock().unwrap_or_else(|e| e.into_inner());
             let Some(state) = pointer.as_mut() else { return true };
-            let released = !state.held_left || self.button(i32::from(BTN_LEFT), false);
+            let mut released = true;
+            for (held, code) in
+                [(state.held_left, BTN_LEFT), (state.held_right, BTN_RIGHT), (state.held_middle, BTN_MIDDLE)]
+            {
+                released &= !held || self.button(i32::from(code), false);
+            }
             if retire {
                 *pointer = None;
             } else if released {

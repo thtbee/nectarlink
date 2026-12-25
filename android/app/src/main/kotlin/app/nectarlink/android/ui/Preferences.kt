@@ -83,7 +83,8 @@ class Preferences(context: Context) {
     private fun reload(key: String?) {
         when (key) {
             BACKGROUND_SERVICE_ENABLED -> _backgroundServiceEnabled.value = prefs.getBoolean(key, true)
-            THEME, MODE, SEED, DYNAMIC, AMOLED, COMB_MOTION, HOME_CARD_SEED -> _appearance.value = load(appContext)
+            THEME, MODE, SEED, DYNAMIC, AMOLED, COMB_MOTION, HOME_CARD_SEED, DIRECTION ->
+                _appearance.value = load(appContext)
             TOUCHPAD_SENSITIVITY -> _touchpadSensitivity.value = prefs.getFloat(key, 1.0f).coerceIn(0.4f, 3.0f)
             SCREEN_RESOLUTION -> _screenResolution.value =
                 prefs.getInt(key, DEFAULT_SCREEN_RESOLUTION).takeIf { it in SCREEN_RESOLUTIONS } ?: DEFAULT_SCREEN_RESOLUTION

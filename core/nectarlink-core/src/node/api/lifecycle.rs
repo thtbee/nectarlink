@@ -240,6 +240,8 @@ impl Node {
             mirror_stops: Mutex::new(HashMap::new()),
             outgoing_mirror_sessions: Mutex::new(std::collections::HashSet::new()),
             pc_mirror_sessions: Mutex::new(std::collections::HashSet::new()),
+            pc_control_sessions: Mutex::new(std::collections::HashSet::new()),
+            pc_views: Mutex::new(HashMap::new()),
             pc_camera_sessions: Mutex::new(std::collections::HashSet::new()),
             pc_camera_views: Mutex::new(std::collections::HashSet::new()),
             watch_offers: Mutex::new(HashMap::new()),

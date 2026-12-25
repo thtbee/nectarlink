@@ -534,6 +534,16 @@ pub trait Platform: Send + Sync + 'static {
     fn mirror_input(&self, _peer: &nectarlink_protocol::DeviceId, _session: u32, _input: crate::MirrorInput) {
     }
 
+    /// Whether another PC may use its mouse on the screen it sees of this one at all.
+    /// Without it `mirror.mouse` is dropped, and nobody is asked about it.
+    fn takes_pc_mouse(&self) -> bool {
+        false
+    }
+
+    /// The mouse of another PC on the screen it sees of this one (checked:
+    /// `peer` may see it and use this PC's mouse and keyboard now). In order.
+    fn mirror_mouse(&self, _peer: &nectarlink_protocol::DeviceId, _mouse: crate::MirrorMouse) {}
+
     /// The stylus of a phone viewing this PC's screen, as a pen tablet
     /// (checked: this PC offers `mirror.pen`, shares its screen with that
     /// phone and takes its input). `samples` are the ones not had before,

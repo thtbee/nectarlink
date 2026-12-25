@@ -200,7 +200,6 @@ Rectangle {
         Accessible.name: rail.otherDevicesBadge > 0
             ? qsTranslate("MainWindow", "Device: %1. Switch device, %n new on the others", "", rail.otherDevicesBadge).arg(rail.currentDeviceName)
             : qsTranslate("MainWindow", "Device: %1. Switch device").arg(rail.currentDeviceName)
-        Accessible.description: chipBattery.description
         Accessible.onPressAction: rail.deviceMenuRequested()
         Keys.onPressed: (event) => {
             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
@@ -241,15 +240,6 @@ Rectangle {
                     }
                 }
             }
-        }
-        // The battery of the device shown (#1019).
-        BatteryMark {
-            id: chipBattery
-            objectName: "railDeviceChipBattery"
-            readonly property real ltrX: Math.max(-3, chipIcon.x + 6 - width)
-            x: LayoutMirroring.enabled ? parent.width - ltrX - width : ltrX
-            y: chipIcon.y - 1
-            deviceRow: rail.currentDeviceIndex
         }
         // What's waiting on the other devices: a reason to click.
         Badge {

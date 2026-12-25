@@ -185,6 +185,33 @@ Item {
             compare(Object.keys(frames(page, {})).length, 0)
         }
 
+        function test_another_pcs_screen_opens_from_its_page() {
+            Mirror.started = []
+            addPhone("lan", { deviceId: "pc", name: "Studio", kind: "desktop", os: "windows" })
+            AppController.featureStates = { "pc:pc.screen": { state: "available" } }
+            AppController.capsRevision++
+            const page = make()
+            const windows = Mirror.windows
+            const tile = findChild(page, "pcScreenTile")
+            verify(tile.visible && tile.available && !tile.active)
+            tile.clicked()
+            compare(Mirror.started, ["pc"])
+            Mirror.windows = JSON.stringify([{ key: "pc/0", device: "pc", session: 0, phase: "asking", pc: {} }])
+            verify(tile.active, "lit while its window is open")
+            Mirror.windows = JSON.stringify([{ key: "pc/0", device: "pc", session: 0, phase: "ended", pc: {} }])
+            verify(!tile.active)
+            Mirror.windows = windows
+            AppController.featureStates = ({})
+        }
+
+        function test_a_mac_or_a_server_has_no_screen_to_see() {
+            for (const [kind, os] of [["laptop", "macos"], ["server", "linux"]]) {
+                DeviceList.clear()
+                addPhone("lan", { deviceId: "pc", kind: kind, os: os })
+                verify(!findChild(make(), "pcScreenTile").visible, os)
+            }
+        }
+
         function test_a_phone_has_every_home_card() {
             addPhone()
             const page = make()

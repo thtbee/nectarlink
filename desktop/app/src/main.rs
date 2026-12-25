@@ -106,6 +106,7 @@ mod pc_mirror;
 mod pc_mute;
 mod pc_notifications;
 mod pc_storage;
+mod pc_viewers;
 #[cfg(any(windows, target_os = "linux"))]
 mod pen_player;
 mod phone_files;
@@ -299,6 +300,30 @@ pub(crate) fn note_tray_ready() {
     }
 }
 
+/// Everything the app adds to its environment, before it starts a thread: one
+/// that reads the environment while a variable is added can crash on Linux.
+#[cfg(target_os = "linux")]
+#[allow(unsafe_code)]
+fn set_environment_early(data_dir: &Path) {
+    debug_assert_eq!(
+        std::fs::read_dir("/proc/self/task").map_or(1, Iterator::count),
+        1,
+        "a thread runs already: start it after the environment is set"
+    );
+    bridge::native::ffi::set_qt_environment();
+    bridge::native::ffi::set_ui_scale(i32::from(settings::peek_ui_scale(data_dir)));
+    // A click on a notification sets this one later (Wayland). Its place is made now, so the
+    // list of variables doesn't have to move then.
+    const TOKEN: &str = "XDG_ACTIVATION_TOKEN";
+    if std::env::var_os(TOKEN).is_none() {
+        // SAFETY: no other thread runs yet, see above.
+        unsafe {
+            std::env::set_var(TOKEN, "none");
+            std::env::remove_var(TOKEN);
+        }
+    }
+}
+
 fn main() -> ExitCode {
     MAIN_STARTED.get_or_init(std::time::Instant::now);
     // First of all, before any other thread: a stack overflow on a thread
@@ -456,6 +481,8 @@ fn main() -> ExitCode {
         eprintln!("nectarlink: can't create {}: {e}", data_dir.display());
         return ExitCode::FAILURE;
     }
+    #[cfg(target_os = "linux")]
+    set_environment_early(&data_dir);
     // It runs on after the terminal it was started from closes.
     nectarlink_core::diag::terminal::outlive();
     logging::init(&data_dir);

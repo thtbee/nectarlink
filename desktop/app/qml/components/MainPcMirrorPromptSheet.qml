@@ -2,12 +2,23 @@
 import QtQuick
 import app.nectarlink
 
-// Asks whether a phone may view this PC's screen or webcam.
+// Asks whether a phone, or another PC, may view this PC's screen or webcam.
 AskSheet {
     id: sheet
 
     askKey: Prompts.pcMirrorPromptDeviceId.length > 0 ? String(Prompts.askId) : ""
     cardWidth: 460
+    // Another PC's mouse and keyboard, as switched on in this question: off for each.
+    property bool control: false
+    onAskKeyChanged: control = false
+    function allow(always) {
+        if (Prompts.pcMirrorPromptPc)
+            Prompts.allowPcScreen(Prompts.pcMirrorPromptDeviceId, always, control)
+        else if (always)
+            Prompts.allowPcMirrorDevice(Prompts.pcMirrorPromptDeviceId, Prompts.pcMirrorPromptCamera)
+        else
+            Prompts.allowPcMirrorOnce(Prompts.pcMirrorPromptDeviceId, Prompts.pcMirrorPromptCamera)
+    }
     onRefused: Prompts.dismissPcMirrorPrompt()
     Column {
         width: parent.width
@@ -15,7 +26,7 @@ AskSheet {
         Avatar {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 56; height: 56
-            iconPath: Prompts.pcMirrorPromptCamera ? Icons.video : Icons.mirror
+            iconPath: Prompts.pcMirrorPromptCamera ? Icons.video : Prompts.pcMirrorPromptPc ? Icons.desktop : Icons.mirror
             emphasized: true
         }
         Txt {
@@ -32,10 +43,26 @@ AskSheet {
             horizontalAlignment: Text.AlignHCenter
             text: Prompts.pcMirrorPromptCamera
                 ? qsTranslate("MainWindow", "%1 wants to see the video from this PC's webcam. It can only watch: no sound, no control.").arg(Prompts.pcMirrorPromptDeviceName)
+                : Prompts.pcMirrorPromptPc
+                ? qsTranslate("MainWindow", "It can also play this PC's sound, calls included.")
+                    + (Prompts.pcMirrorPromptControl === "on"
+                       ? " " + qsTranslate("App", "It can use the mouse and keyboard too.") : "")
                 : qsTranslate("MainWindow", "%1 wants to view this PC's screen. It can also play this PC's sound, calls included. Control needs Remote mouse, keyboard and Deck in Settings.").arg(Prompts.pcMirrorPromptDeviceName)
             role: "body"
             muted: true
             wrapMode: Text.WordWrap
+        }
+        ListRow {
+            objectName: "pcScreenControl"
+            width: parent.width
+            visible: Prompts.pcMirrorPromptPc && Prompts.pcMirrorPromptControl === "ask"
+            title: qsTranslate("MainWindow", "Mouse and keyboard too")
+            description: qsTranslate("MainWindow", "It can then do anything you can do here.")
+            Toggle {
+                label: qsTranslate("MainWindow", "Mouse and keyboard too")
+                checked: sheet.control
+                onToggled: (on) => sheet.control = on
+            }
         }
         Row {
             anchors.right: parent.right
@@ -49,12 +76,12 @@ AskSheet {
                 variant: "tonal"
                 enabled: sheet.answerReady
                 text: qsTranslate("MainWindow", "Allow for this device")
-                onClicked: Prompts.allowPcMirrorDevice(Prompts.pcMirrorPromptDeviceId, Prompts.pcMirrorPromptCamera)
+                onClicked: sheet.allow(true)
             }
             Button {
                 enabled: sheet.answerReady
                 text: qsTranslate("MainWindow", "Allow once")
-                onClicked: Prompts.allowPcMirrorOnce(Prompts.pcMirrorPromptDeviceId, Prompts.pcMirrorPromptCamera)
+                onClicked: sheet.allow(false)
             }
         }
     }

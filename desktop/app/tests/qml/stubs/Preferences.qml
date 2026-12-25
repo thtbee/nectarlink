@@ -33,7 +33,6 @@ QtObject {
     function fontFamilies() { return JSON.stringify(stubFontFamilies) }
     property bool combMotion: false
     property bool smoothMotion: true
-    property bool batteryOnDevices: true
     property string firstPhoneOff: ""
     property bool backdrop: true
     property string fluentBackdrop: "mica"

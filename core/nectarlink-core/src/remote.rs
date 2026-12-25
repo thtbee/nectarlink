@@ -200,6 +200,14 @@ fn is_local_desktop(shared: &Shared) -> bool {
     matches!(crate::features::role_of(&local.device), Some(crate::features::Role::Desktop))
 }
 
+/// Whether `peer` may use this device's mouse and keyboard: by its
+/// `remote_input` toggle, or on a PC, for the view of its screen another PC
+/// was allowed once.
+pub(crate) fn allowed(shared: &Shared, peer: &DeviceId) -> bool {
+    shared.toggle_on(peer, TOGGLE)
+        || shared.pc_control_sessions.lock().unwrap_or_else(|e| e.into_inner()).contains(peer)
+}
+
 /// Checks the per-device `remote_input` toggle for `peer`. When it is off
 /// and `ask` is true, emits [`NodeEvent::RemoteInputRequested`] once per peer.
 pub(crate) fn check_toggle(
@@ -230,6 +238,9 @@ fn check_allowed_with(
                 || (is_local_desktop(shared) && shared.we_offer(crate::MIRROR_POINTER))));
     if !supported {
         return Err((ErrorCode::Unsupported, "remote input is not supported here"));
+    }
+    if allowed(shared, peer) {
+        return Ok(());
     }
     check_toggle(shared, peer, true)
 }

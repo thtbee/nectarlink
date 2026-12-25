@@ -272,6 +272,20 @@ computer too, start it with `NECTARLINK_LOOPBACK_ONLY=1`. Another device can't r
 then, but a second instance on the same computer can, with a pairing link. Release builds
 don't read the variable.
 
+### This PC's Key in a Linux Keyring
+
+`scripts/keyring-drill.py` moves the device key into a real keyring and out again, and cuts the power (`kill -9` for the app, the keyring and the bus) at each step in between. It checks that the PC keeps its identity, and that every file is byte for byte what it was once it's out. It needs no desktop: everything runs in folders, a D-Bus and a virtual screen of its own.
+
+```bash
+sudo apt-get install -y dbus-daemon xvfb gnome-keyring libsecret-tools
+cargo build -p nectarlink-desktop
+python3 scripts/keyring-drill.py                                  # all of it
+python3 scripts/keyring-drill.py --only out-device-key --keep     # one step, keeping its folders
+cargo test -p nectarlink-desktop keyring                          # the same steps with a made-up keyring
+```
+
+For KWallet, install `xdotool` and `kwallet6` (Ubuntu 24.04: `libkf5wallet-bin`) and add `--keyring kwallet`. The wallet is opened the way a Plasma login opens it, without a window. The part with a locked keyring is left out, since it would need someone to type in KWallet's own window. With `--keep` a failed part keeps its folder, with a log of each start of the app and the keyring.
+
 ### Performance Benches
 
 The benches are tests marked `#[ignore]`, so the normal runs skip them. Run

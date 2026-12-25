@@ -38,6 +38,8 @@ Item {
             Prompts.remotePromptDeviceId = ""
             Prompts.remotePromptDeviceName = ""
             Prompts.pcMirrorPromptDeviceId = ""
+            Prompts.pcMirrorPromptPc = false
+            Prompts.pcMirrorPromptControl = ""
             Prompts.pcAudioPromptDeviceId = ""
             HomeDiscovery.continuityPastePromptVisible = false
         }
@@ -82,6 +84,44 @@ Item {
             tryCompare(once, "enabled", true, 3000)
             once.clicked()
             compare(Prompts.calls, ["allowPcMirrorOnce|def456|false"])
+        }
+
+        // Another PC asks for the screen; `control` as Prompts gives it.
+        function pcAsks(control) {
+            Prompts.askId++
+            Prompts.pcMirrorPromptPc = true
+            Prompts.pcMirrorPromptControl = control
+            Prompts.pcMirrorPromptDeviceName = "Laptop"
+            Prompts.pcMirrorPromptDeviceId = "pc" + Prompts.askId
+            verify(mirror.opened)
+            const once = findButton(mirror, qsTranslate("MainWindow", "Allow once"))
+            tryCompare(once, "enabled", true, 3000)
+            return once
+        }
+
+        function test_another_pc_may_get_the_mouse_and_keyboard_in_the_same_question() {
+            const once = pcAsks("ask")
+            const row = findChild(mirror, "pcScreenControl")
+            verify(row.visible)
+            verify(!mirror.control, "off for each question")
+            mirror.control = true
+            findButton(mirror, qsTranslate("MainWindow", "Allow for this device")).clicked()
+            compare(Prompts.calls, ["allowPcScreen|pc" + Prompts.askId + "|true|true"])
+            // The next one starts off again.
+            pcAsks("ask")
+            verify(!mirror.control)
+            once.clicked()
+            compare(Prompts.calls[1], "allowPcScreen|pc" + Prompts.askId + "|false|false")
+        }
+
+        function test_another_pcs_question_says_nothing_of_control_it_cannot_have() {
+            for (const control of ["", "on"]) {
+                pcAsks(control)
+                verify(!findChild(mirror, "pcScreenControl").visible, control)
+                findButton(mirror, qsTranslate("MainWindow", "Not now")).clicked()
+                tryCompare(mirror, "opened", false)
+            }
+            compare(Prompts.calls, ["dismissPcMirrorPrompt", "dismissPcMirrorPrompt"])
         }
 
         function test_ringing_opens_and_stops_through_prompts() {

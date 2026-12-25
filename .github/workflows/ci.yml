@@ -330,7 +330,16 @@ jobs:
       - name: QML tests
         if: env.RUN == 'true'
         shell: pwsh
-        run: ./scripts/qml-tests.ps1
+        run: ./scripts/qml-tests.ps1 -Pictures
+      # Home with its cards, to look at before a Nightly: no test sees a title without a width.
+      - name: Keep the pictures of Home
+        if: env.RUN == 'true' && !cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: home-pictures
+          path: target/qml-tests/pictures/*.png
+          if-no-files-found: warn
+          retention-days: 14
 
   desktop:
     name: Windows app (x64)

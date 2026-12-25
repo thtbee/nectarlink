@@ -4,6 +4,22 @@ use super::*;
 
 pub(super) const FILE_NAME: &str = "desktop-settings.json";
 
+/// The app's size saved in `dir`, in percent, read before anything else runs: Qt takes it
+/// from the environment, which has to be set before the first thread. 100 when it can't be
+/// read; the settings are read properly, and what's wrong with them said, later.
+#[cfg(any(target_os = "linux", test))]
+pub fn peek_ui_scale(dir: &Path) -> u16 {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Size {
+        #[serde(alias = "ui_scale")]
+        ui_scale: u16,
+    }
+    let bytes = std::fs::read(dir.join(FILE_NAME)).unwrap_or_default();
+    let saved = serde_json::from_slice::<Size>(&bytes).map(|s| s.ui_scale);
+    saved.ok().filter(|scale| UI_SCALES.contains(scale)).unwrap_or(100)
+}
+
 impl Settings {
     pub(super) fn path(dir: &Path) -> PathBuf {
         dir.join(FILE_NAME)

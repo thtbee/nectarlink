@@ -28,10 +28,7 @@ pub(super) fn save_stored_state(
     fs::create_dir_all(data_dir)?;
     let plain = serde_json::to_vec(state).map_err(|e| Error::Internal(e.to_string()))?;
     let sealed = protector.protect(&plain)?;
-    let path = data_dir.join(STATE_FILE);
-    let tmp = path.with_extension("enc.tmp");
-    fs::write(&tmp, &sealed)?;
-    fs::rename(&tmp, &path)?;
+    crate::state_file::write_private(&data_dir.join(STATE_FILE), &sealed)?;
     Ok(())
 }
 

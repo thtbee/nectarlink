@@ -160,9 +160,7 @@ pub fn active_peer() -> Option<DeviceId> {
 }
 
 fn remote_input_allowed(peer: DeviceId) -> bool {
-    core_host::node()
-        .and_then(|n| n.device_toggles(peer).ok())
-        .is_some_and(|toggles| toggles.iter().any(|(k, v)| *k == "remote_input" && *v))
+    core_host::node().is_some_and(|node| node.control_allowed(peer))
 }
 
 /// Whether what's shared with a phone now is this PC's webcam, not its screen.
@@ -281,8 +279,11 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
     if options.camera {
         return Err("this PC can't share its webcam".into());
     }
-    let (resolution, fps) = crate::settings::pc_screen_quality();
-    apply_screen_quality(&mut options, resolution, fps);
+    // Another PC asks for what suits its own window; the limits are for phones.
+    if !crate::pc_viewers::is_pc(&peer) {
+        let (resolution, fps) = crate::settings::pc_screen_quality();
+        apply_screen_quality(&mut options, resolution, fps);
+    }
     #[cfg(target_os = "linux")]
     let use_portal = options.watch.is_none() && !options.camera && pipewire_screen();
     let (previous, stop, force_keyframe) = {
@@ -535,14 +536,7 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
         let _ = crate::input_share::enter_remote(*peer);
         // A global pointer fallback could act on a different monitor.
         if let Some(portal) = input_portal {
-            portal.screencast_pointer(input, || {
-                // This input may have waited for an earlier portal call to finish.
-                remote_input_allowed(*peer)
-                    && ACTIVE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|s| {
-                        s.input_portal.as_ref().is_some_and(|current| Arc::ptr_eq(current, &portal))
-                            && s.wayland.as_ref().is_some_and(|w| w.pending.is_none())
-                    })
-            });
+            portal.screencast_pointer(input, || pointer_still_here(peer, &portal));
         }
         return;
     }
@@ -596,6 +590,82 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
     inject();
     #[cfg(target_os = "linux")]
     platform::input::with_screencast_input(input_portal, inject);
+}
+
+/// Another PC's mouse on the screen it sees here (`Platform::mirror_mouse`).
+pub fn handle_mouse(peer: &DeviceId, mouse: nectarlink_core::MirrorMouse) {
+    #[cfg(target_os = "linux")]
+    let (input_portal, scoped_pointer);
+    {
+        let guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+        let refused = input_refusal(guard.as_ref(), peer);
+        let (Some(active), None) = (guard.as_ref(), refused) else {
+            dropped(peer, refused.unwrap_or("no_share"));
+            return;
+        };
+        #[cfg(target_os = "linux")]
+        {
+            if active.wayland.as_ref().is_some_and(|s| s.view_only) {
+                dropped(peer, "view_only");
+                return;
+            }
+            scoped_pointer = active.wayland.as_ref().is_some_and(|s| s.multiple_sources);
+            input_portal = active.input_portal.clone();
+        }
+        // On the screen this session shows, as in `handle_input`.
+        #[cfg(windows)]
+        platform::input::set_absolute_area(active.area);
+    }
+    if !remote_input_allowed(*peer) {
+        dropped(peer, "remote_input_off");
+        return;
+    }
+    #[cfg(windows)]
+    if !platform::input::desktop_ready() {
+        dropped(peer, "secure_desktop");
+        return;
+    }
+    let _ = crate::input_share::enter_remote(*peer);
+    #[cfg(windows)]
+    platform::hidden_admin::input_comes();
+    let inject = || {
+        crate::remote::handle_mirror_mouse(*peer, mouse.buttons, || {
+            platform::input::move_absolute(mouse.x, mouse.y);
+        });
+        if mouse.dx != 0.0 || mouse.dy != 0.0 {
+            platform::input::scroll(mouse.dx, mouse.dy);
+        }
+    };
+    #[cfg(windows)]
+    {
+        inject();
+        crate::remote::handle_side_buttons(*peer, mouse.buttons);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        // Several monitors shared: only the portal knows which one this is.
+        if scoped_pointer {
+            if let Some(portal) = input_portal.as_ref() {
+                portal.screencast_mouse(mouse, || pointer_still_here(peer, portal));
+            }
+        } else {
+            platform::input::with_screencast_input(input_portal.clone(), inject);
+        }
+        platform::input::with_screencast_input(input_portal, || {
+            crate::remote::handle_side_buttons(*peer, mouse.buttons);
+        });
+    }
+}
+
+/// Whether `peer` still controls the monitor `portal` stands for: its input may
+/// have waited for an earlier portal call to finish.
+#[cfg(target_os = "linux")]
+fn pointer_still_here(peer: &DeviceId, portal: &Arc<platform::input::RemoteDesktopPortal>) -> bool {
+    remote_input_allowed(*peer)
+        && ACTIVE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|s| {
+            s.input_portal.as_ref().is_some_and(|current| Arc::ptr_eq(current, portal))
+                && s.wayland.as_ref().is_some_and(|w| w.pending.is_none())
+        })
 }
 
 /// Moves the pen tablet for the stylus of the phone viewing this PC's

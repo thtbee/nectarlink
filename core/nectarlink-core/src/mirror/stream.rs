@@ -423,6 +423,34 @@ impl Shared {
         sessions
     }
 
+    /// This PC asks for the screen of the PC `peer` now: the number of this ask.
+    pub(super) fn pc_view_asked(&self, peer: &DeviceId) -> u64 {
+        static ASKS: AtomicU64 = AtomicU64::new(1);
+        let ask = ASKS.fetch_add(1, Ordering::Relaxed);
+        self.pc_views.lock().unwrap_or_else(|e| e.into_inner()).insert(*peer, ask);
+        ask
+    }
+
+    /// The newest ask for the screen of `peer`, while it's asked for or shown.
+    pub(crate) fn pc_view(&self, peer: &DeviceId) -> Option<u64> {
+        self.pc_views.lock().unwrap_or_else(|e| e.into_inner()).get(peer).copied()
+    }
+
+    /// The view that `ask` started is over, unless a newer ask took its place.
+    pub(super) fn pc_view_ended(&self, peer: &DeviceId, ask: Option<u64>) {
+        let mut views = self.pc_views.lock().unwrap_or_else(|e| e.into_inner());
+        if ask.is_some() && views.get(peer).copied() == ask {
+            views.remove(peer);
+        }
+    }
+
+    /// Ends what `peer` was allowed once: viewing this PC's screen, and its
+    /// mouse and keyboard with it.
+    pub(crate) fn end_one_time_view(&self, peer: &DeviceId) {
+        self.pc_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(peer);
+        self.pc_control_sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(peer);
+    }
+
     pub(crate) fn record_outgoing_mirror_session(&self, peer: DeviceId, session: u32) {
         self.outgoing_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).insert((peer, session));
     }

@@ -40,6 +40,11 @@ pub mod qobject {
         #[qproperty(QString, pc_mirror_prompt_device_name)]
         /// Whether that phone asks for this PC's webcam rather than its screen.
         #[qproperty(bool, pc_mirror_prompt_camera)]
+        /// Whether it's another PC that asks, not a phone.
+        #[qproperty(bool, pc_mirror_prompt_pc)]
+        /// With another PC, what to say of this PC's mouse and keyboard: ""
+        /// (nothing), "ask" (a switch), "on" (it may use them already).
+        #[qproperty(QString, pc_mirror_prompt_control)]
         /// Device ID and name of a phone asking to play this PC's sound on
         /// itself, not allowed here yet ("" when none).
         #[qproperty(QString, pc_audio_prompt_device_id)]
@@ -73,6 +78,10 @@ pub mod qobject {
         /// The same, and turns on `pc_mirror` (or `pc_camera`) for that device.
         #[qinvokable]
         fn allow_pc_mirror_device(self: Pin<&mut Prompts>, device: &QString, camera: bool);
+        /// Lets another PC see this PC's screen, this time or from now on
+        /// (`always`), and use its mouse and keyboard as long (`control`).
+        #[qinvokable]
+        fn allow_pc_screen(self: Pin<&mut Prompts>, device: &QString, always: bool, control: bool);
         /// Dismisses the reverse-mirror consent prompt without allowing screen capture.
         #[qinvokable]
         fn dismiss_pc_mirror_prompt(self: Pin<&mut Prompts>);
@@ -103,6 +112,8 @@ pub struct PromptsRust {
     pc_mirror_prompt_device_id: QString,
     pc_mirror_prompt_device_name: QString,
     pc_mirror_prompt_camera: bool,
+    pc_mirror_prompt_pc: bool,
+    pc_mirror_prompt_control: QString,
     pc_audio_prompt_device_id: QString,
     pc_audio_prompt_device_name: QString,
     ask_id: i32,
@@ -159,6 +170,12 @@ impl qobject::Prompts {
         self.as_mut().set_pc_mirror_prompt_device_id(QString::from(&mirror_prompt_id));
         self.as_mut().set_pc_mirror_prompt_device_name(QString::from(&mirror_prompt_name));
         self.as_mut().set_pc_mirror_prompt_camera(mirror_prompt_camera);
+        let from_pc = super::parse_device(&QString::from(&mirror_prompt_id))
+            .filter(|id| !mirror_prompt_camera && crate::pc_viewers::is_pc(id));
+        self.as_mut().set_pc_mirror_prompt_pc(from_pc.is_some());
+        self.as_mut().set_pc_mirror_prompt_control(QString::from(
+            from_pc.map_or("", |id| crate::pc_viewers::control_in_question(&id)),
+        ));
         let (audio_prompt_id, audio_prompt_name) = asked(&[AskKind::Sound]);
         self.as_mut().set_pc_audio_prompt_device_id(QString::from(&audio_prompt_id));
         self.as_mut().set_pc_audio_prompt_device_name(QString::from(&audio_prompt_name));
@@ -171,9 +188,18 @@ impl qobject::Prompts {
             }
             core_host::spawn(async {
                 tokio::time::sleep(OPEN_FOR + std::time::Duration::from_millis(50)).await;
-                core_host::host()
-                    .hub
-                    .update(|s| if s.asks.expire(Instant::now()) { Changes::REMOTE } else { Changes::NONE });
+                let mut unanswered = None;
+                core_host::host().hub.update(|s| {
+                    let open = s.asks.open().map(|a| (a.device, a.kind));
+                    if !s.asks.expire(Instant::now()) {
+                        return Changes::NONE;
+                    }
+                    unanswered = open;
+                    Changes::REMOTE
+                });
+                if let Some((device, AskKind::Screen)) = unanswered {
+                    crate::pc_viewers::refused(device);
+                }
             });
         }
         self.as_mut().set_pc_mirror_active(pc_mirror_peer_name.is_some());
@@ -215,6 +241,13 @@ impl qobject::Prompts {
             if camera { nectarlink_core::PC_CAMERA_TOGGLE } else { nectarlink_core::PC_MIRROR_TOGGLE };
         super::app::set_device_switch(device, &QString::from(toggle), true);
         show_this_pc(ask, camera);
+    }
+
+    pub fn allow_pc_screen(self: Pin<&mut Self>, device: &QString, always: bool, control: bool) {
+        if let Some(ask) = allowed(device, AskKind::Screen) {
+            crate::pc_viewers::allow(ask.device, always, control);
+            show_this_pc(ask, false);
+        }
     }
 
     pub fn dismiss_pc_mirror_prompt(self: Pin<&mut Self>) {
@@ -264,12 +297,17 @@ fn allowed(device: &QString, kind: AskKind) -> Option<Ask> {
 
 /// A no to the open question, if it's one of `kinds`.
 fn refuse(kinds: &[AskKind]) {
+    let mut turned_down = None;
     core_host::host().hub.update(|s| {
         let open = s.asks.open().map(|a| (a.device, a.kind)).filter(|(_, kind)| kinds.contains(kind));
         let Some((device, kind)) = open else { return Changes::NONE };
         s.asks.answer(device, kind, false, Instant::now());
+        turned_down = open;
         Changes::REMOTE
     });
+    if let Some((device, AskKind::Screen)) = turned_down {
+        crate::pc_viewers::refused(device);
+    }
 }
 
 /// Lets the device that asked view this PC now. The webcam and the screen are

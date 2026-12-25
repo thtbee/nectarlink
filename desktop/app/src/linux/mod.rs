@@ -28,6 +28,7 @@ pub mod input;
 pub mod island_aware;
 pub mod jumplist;
 pub mod keymap;
+pub mod keyring;
 pub(crate) mod launch_env;
 pub mod magnifier;
 pub mod media_sessions;

@@ -24,8 +24,8 @@ Item {
     signal focusReleased
 
     readonly property int gap: 2
-    readonly property int fullHeight: 52 + moreItem.batteryRoom
-    readonly property int compactHeight: 38 + moreItem.batteryRoom
+    readonly property int fullHeight: 52
+    readonly property int compactHeight: 38
     // Full items with room for a second line of name, all of them alike so
     // the rail keeps its rhythm.
     readonly property int tallHeight: fullHeight + Math.round(nameProbe.lineHeight)
@@ -244,7 +244,6 @@ Item {
             name: DeviceList.revision >= 0 && row >= 0 ? DeviceList.deviceNameAt(row) : ""
             kind: DeviceList.revision >= 0 && row >= 0 ? String(DeviceList.roleAt(row, "kind") || "") : ""
             online: stack.isOnline(row)
-            deviceRow: row
             selected: row >= 0 && row === stack.currentIndex
             badge: selected ? 0 : (stack.badges[modelData] || 0)
             compact: stack.compact
@@ -299,7 +298,6 @@ Item {
         name: showsDevice && DeviceList.revision >= 0 ? DeviceList.deviceNameAt(stack.currentIndex) : ""
         kind: showsDevice && DeviceList.revision >= 0 ? String(DeviceList.roleAt(stack.currentIndex, "kind") || "") : ""
         online: showsDevice && stack.isOnline(stack.currentIndex)
-        deviceRow: showsDevice ? stack.currentIndex : -1
         selected: showsDevice
         badge: stack.moreBadge
         compact: stack.compact

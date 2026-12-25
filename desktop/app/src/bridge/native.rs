@@ -37,6 +37,10 @@ pub mod ffi {
         /// Like `prepare_qt`, for `--ui-check`: Qt's messages go to stderr
         /// instead of the log file, and QML warnings and errors are counted.
         fn prepare_qt_for_ui_check();
+        /// Sets the variables Qt reads, once. The `prepare_qt` ones do it too;
+        /// on Linux `main` calls it before it starts any thread.
+        #[cfg(target_os = "linux")]
+        fn set_qt_environment();
 
         /// Draws the app at `percent` of its normal size. Before the app object is
         /// made. `QT_SCALE_FACTOR` set by hand wins.
@@ -48,6 +52,11 @@ pub mod ffi {
         /// Steps animations at the screen's own rate, or on Qt's 16 ms timer
         /// when off. After the app object is made; can change at any time.
         fn pace_animations(on: bool);
+        /// How long nothing in the app has moved, in ms: no frame in any
+        /// window, no window moved, no mouse button down.
+        fn still_for_ms() -> i32;
+        /// Whether QML's unused memory is freed in one go.
+        fn qml_collects_at_once() -> bool;
         /// Windows' own title bars take these colors (0xRRGGBB; below zero, the
         /// system's), now and on windows opened later. Windows 11 only.
         fn tint_title_bars(surface: i32, text: i32);
