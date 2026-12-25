@@ -557,6 +557,8 @@ fn main() -> ExitCode {
     // photo thumbnails from the last run go while Clear on disconnect is on (#802).
     let startup_settings = settings::saved(&data_dir);
     settings::set_usb_debugging(startup_settings.usb_debugging);
+    // Before the history is read, which drops what's older than that.
+    state::set_history_days(startup_settings.notification_history_days);
     settings::set_clear_photo_thumbnails_on_disconnect(startup_settings.clear_photo_thumbnails_on_disconnect);
     if startup_settings.clear_photo_thumbnails_on_disconnect {
         photos::clear_cache_at(&data_dir);
