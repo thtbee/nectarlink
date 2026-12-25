@@ -89,20 +89,21 @@ final class WebcamScreenTests: ScreenCase {
     func testOpenedSideways() {
         XCUIDevice.shared.orientation = .landscapeLeft
         addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
-        open("asked")
+        open("asked", more: ["-nl-turn-notes"])
         expect("webcam.asked")
-        XCTAssertTrue(isSideways(), "the page lies as the iPhone does")
+        let turned = isSideways()
+        XCTAssertTrue(turned, "the page lies as the iPhone does. What iOS said: \(turned ? "" : element("turn.notes").label)")
         picture("webcam-opened-sideways", sideways: true)
     }
 
-    /// The same without asking iOS again: the page stays upright, so the test above does see the
-    /// mistake. If this one fails, iOS turns the page by itself and asking again isn't needed.
+    /// The same without telling iOS which way: the page stays upright, so the test above does see the
+    /// mistake. If this one fails, iOS turns the page by itself and needn't be told.
     func testOpenedSidewaysAskingOnce() {
         XCUIDevice.shared.orientation = .landscapeLeft
         addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
         open("asked", more: ["-nl-turn-asks-once"])
         expect("webcam.asked")
-        XCTAssertFalse(isSideways(), "the page turned without being asked again")
+        XCTAssertFalse(isSideways(), "the page turned by itself")
     }
 
     private func isSideways(_ wanted: Bool = true) -> Bool {

@@ -21,17 +21,56 @@ enum ScreenTurning {
         }
     }
 
-    /// Has iOS look again which way the screen may be held, and turn it to how it is.
-    static func askAgain() {
-        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-            for window in scene.windows { window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations() }
+    /// Turns a page that opened with the iPhone on its side already.
+    ///
+    /// iOS turns a page when the iPhone moves. One that may turn only once it shows has missed that,
+    /// and being told that it may is not enough: iOS has to hear which way. It may not listen in the
+    /// app's first moments, so this tries for two seconds. With the rotation locked, iOS doesn't say
+    /// that the iPhone lies on its side, and the page stays upright.
+    static func settle() async {
+        let device = UIDevice.current
+        device.beginGeneratingDeviceOrientationNotifications()
+        defer { device.endGeneratingDeviceOrientationNotifications() }
+        for _ in 0..<8 {
+            let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+            note("iPhone \(device.orientation.rawValue), \(state(of: scene))")
+            // A turned iPhone's left is the page's right.
+            let side: UIInterfaceOrientationMask? = switch device.orientation {
+            case .landscapeLeft: .landscapeRight
+            case .landscapeRight: .landscapeLeft
+            default: nil
+            }
+            if scene?.effectiveGeometry.interfaceOrientation.isLandscape == true { return }
+            if let side, let scene, scene.activationState == .foregroundActive {
+                scene.requestGeometryUpdate(.iOS(interfaceOrientations: side)) { @Sendable error in
+                    let words = "\(error)"
+                    Task { @MainActor in note("iOS said no: \(words)") }
+                }
+            }
+            guard (try? await Task.sleep(for: .milliseconds(250))) != nil else { return }
         }
+    }
+
+    /// How the page is held, in numbers, for a test that fails.
+    private static func state(of scene: UIWindowScene?) -> String {
+        guard let scene else { return "no scene" }
+        let may = scene.windows.first?.rootViewController?.supportedInterfaceOrientations.rawValue
+        return "page \(scene.effectiveGeometry.interfaceOrientation.rawValue), scene \(scene.activationState.rawValue), may \(may.map(String.init) ?? "?")"
+    }
+
+    /// Only a UI test reads it.
+    private static func note(_ words: @autoclosure () -> String) {
+        #if DEBUG
+        if TurnNotes.isAsked { TurnNotes.shared.lines.append(words()) }
+        #endif
     }
 
     static func allow(_ orientations: UIInterfaceOrientationMask) {
         guard orientations != AppDelegate.allowedOrientations else { return }
         AppDelegate.allowedOrientations = orientations
-        askAgain()
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows { window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations() }
+        }
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
             // Held sideways when the screen goes: back upright.
             if orientations == .portrait, scene.effectiveGeometry.interfaceOrientation.isLandscape {
@@ -49,9 +88,10 @@ extension View {
 private struct TurnsWithPhone: ViewModifier {
     @Environment(\.scenePhase) private var phase
     @State private var isShown = false
+    @State private var isSettled = false
 
     /// Off only in the UI test that shows what happens without it.
-    private static var asksAgain: Bool {
+    private static var settles: Bool {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-nl-turn-asks-once") { return false }
         #endif
@@ -66,12 +106,39 @@ private struct TurnsWithPhone: ViewModifier {
             }
             .onDisappear {
                 isShown = false
+                isSettled = false
                 ScreenTurning.allow(.portrait)
             }
-            // The app was opened right onto this screen, with the iPhone on its side already: iOS
-            // heard that it may turn before it listened, so it hears it again.
-            .onChange(of: phase) {
-                if phase == .active, isShown, Self.asksAgain { ScreenTurning.askAgain() }
+            // Once each time it opens: whoever turned the picture by hand later keeps it that way.
+            .task(id: isShown && phase == .active) {
+                guard isShown, phase == .active, !isSettled, Self.settles else { return }
+                await ScreenTurning.settle()
+                if !Task.isCancelled { isSettled = true }
             }
+        #if DEBUG
+            .overlay(alignment: .bottom) { if TurnNotes.isAsked { TurnNotesText() } }
+        #endif
     }
 }
+
+#if DEBUG
+/// What iOS answered when a page asked to be turned, for the failure text of a UI test that starts
+/// the app with `-nl-turn-notes`.
+@MainActor
+@Observable
+final class TurnNotes {
+    static let shared = TurnNotes()
+    static let isAsked = ProcessInfo.processInfo.arguments.contains("-nl-turn-notes")
+    var lines: [String] = []
+}
+
+private struct TurnNotesText: View {
+    var body: some View {
+        Color.clear.frame(width: 2, height: 2)
+            .accessibilityElement()
+            .accessibilityLabel(TurnNotes.shared.lines.joined(separator: "; "))
+            .accessibilityIdentifier("turn.notes")
+            .allowsHitTesting(false)
+    }
+}
+#endif
