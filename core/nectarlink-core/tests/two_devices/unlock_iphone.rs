@@ -32,6 +32,9 @@ async fn paired(offers: &[&str]) -> (TestDevice, TestDevice, DeviceId, DeviceId)
     pc.node.set_device_toggle(phone_id, unlock::TOGGLE, true).unwrap();
     phone.node.set_device_toggle(pc_id, unlock::TOGGLE, true).unwrap();
     eventually("the iPhone's keys are known", || pc.node.peer_offers(phone_id, linux_unlock::KEY)).await;
+    let allowed =
+        || phone.node.peer_permissions(pc_id).unwrap().allows.is_some_and(|a| a.contains(unlock::TOGGLE));
+    eventually("the iPhone knows that it may", allowed).await;
     (pc, phone, pc_id, phone_id)
 }
 
@@ -112,12 +115,17 @@ async fn an_iphone_starts_an_unlock_while_a_linux_lock_screen_waits() {
     assert_eq!(signs(&phone), 1);
 
     // Off on the PC, then off on the iPhone.
-    let off = |r| matches!(r, Err(Error::PcUnlockRefused(PcUnlockRefusal::Off)));
+    let off = |when: &str, answer| {
+        assert!(matches!(answer, Err(Error::PcUnlockRefused(PcUnlockRefusal::Off))), "{when}: {answer:?}");
+    };
     pc.node.set_device_toggle(phone_id, unlock::TOGGLE, false).unwrap();
-    assert!(off(ask().await));
+    off("off on the PC", ask().await);
+    // The same once the iPhone heard that the PC doesn't offer it any more.
+    eventually("no longer offered", || !phone.node.peer_offers(pc_id, linux_unlock::FROM_PHONE)).await;
+    off("off on the PC, and known", ask().await);
     pc.node.set_device_toggle(phone_id, unlock::TOGGLE, true).unwrap();
     phone.node.set_device_toggle(pc_id, unlock::TOGGLE, false).unwrap();
-    assert!(off(ask().await));
+    off("off on the iPhone", ask().await);
     phone.node.set_device_toggle(pc_id, unlock::TOGGLE, true).unwrap();
     // The PC tells of its lock screen again now that its switch is on.
     eventually("offered again", || phone.node.peer_offers(pc_id, linux_unlock::FROM_PHONE)).await;
