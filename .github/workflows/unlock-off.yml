@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Unlock off
+# Temporary, never merged.
+on:
+  push:
+    branches: [ios/unlock-off-check]
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: never
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo clippy --locked -p nectarlink-core --all-targets -- -D warnings
+      - run: cargo test --locked -p nectarlink-core --test two_devices -- unlock
+      - name: Thirty times
+        run: |
+          for n in $(seq 30); do
+            cargo test -q --locked -p nectarlink-core --test two_devices -- unlock_iphone::an_iphone_starts unlock_iphone::only_a_phone unlock_iphone::a_pc_cant > out.txt 2>&1 || { cat out.txt; exit 1; }
+          done
+          tail -3 out.txt
+      - name: Fails without the fix
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sed -i 's/if self.shared.offers(&pc, crate::linux_unlock::PC)? {/if self.shared.offers(\&pc, crate::linux_unlock::FROM_PHONE)? {/' core/nectarlink-core/src/node/api/unlock.rs
+          git diff --exit-code --quiet && exit 1
+          ! cargo test --locked -p nectarlink-core --test two_devices -- unlock_iphone::an_iphone_starts > out.txt 2>&1
+          grep -A3 'panicked at' out.txt
+          grep -q 'off on the PC, and known: Err(Unsupported)' out.txt
