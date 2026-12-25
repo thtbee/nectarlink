@@ -44,6 +44,23 @@ async fn another_port_is_taken_when_its_own_is_gone() {
     assert!(arrives(&socket, now).await);
 }
 
+/// The system let go of the old port only after another one was taken: nothing goes back to it.
+#[tokio::test]
+async fn a_replaced_socket_isnt_bound_to_its_old_port_later() {
+    let socket = UdpSocket::bind_local_v4(0).unwrap();
+    let addr = socket.local_addr().unwrap();
+    let handle = handles_of(&[addr]).pop().unwrap();
+    let old = socket.second_handle().unwrap();
+    socket.rebind().expect_err("the address is still taken");
+    handle.replace().unwrap();
+    let now = handle.local_addr().unwrap();
+    assert_ne!(now, addr);
+    drop(old);
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(arrives(&socket, now).await);
+    assert_eq!(handle.local_addr(), Some(now));
+}
+
 #[tokio::test]
 async fn a_closed_socket_stays_closed_and_a_dropped_one_is_forgotten() {
     let socket = UdpSocket::bind_local_v4(0).unwrap();
