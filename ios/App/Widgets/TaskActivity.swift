@@ -66,12 +66,17 @@ struct TaskClock: View {
     let phase: TaskAttributes.Phase
 
     var body: some View {
-        switch phase {
-        case .running(let since):
-            Text(since, style: .timer).monospacedDigit().multilineTextAlignment(.trailing)
-        case .unheard: EmptyView()
-        case .ended(let took, _): Text(verbatim: TaskWords.took(took)).monospacedDigit()
+        Group {
+            switch phase {
+            case .running(let since): Text(since, style: .timer).multilineTextAlignment(.trailing)
+            case .unheard: EmptyView()
+            case .ended(let took, _): Text(verbatim: TaskWords.took(took))
+            }
         }
+        .monospacedDigit()
+        // Rather smaller than broken in two.
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
     }
 }
 
@@ -99,10 +104,11 @@ struct TaskActivityView: View {
                 TaskClock(phase: phase)
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(theme.colors.text)
-                    .frame(maxWidth: 96, alignment: .trailing)
+                    .frame(minWidth: 64, maxWidth: 96, alignment: .trailing)
             }
         }
         .padding(NLSpace.md)
+        .widgetTextSize()
         .accessibilityElement(children: .combine)
     }
 

@@ -104,7 +104,8 @@ impl Shared {
         self.listen_for_usb_only(peer, &conn);
         let weak = Arc::downgrade(self);
         let no_history = caps.contains("clip.no_history");
-        let session = Session::spawn(self, conn, dialer, streams, no_history, move |ended| {
+        let may_rest = caps.contains(nectarlink_protocol::capabilities::LINK_REST);
+        let session = Session::spawn(self, conn, dialer, streams, no_history, may_rest, move |ended| {
             if let Some(shared) = weak.upgrade() {
                 shared.on_session_end(&ended);
             }

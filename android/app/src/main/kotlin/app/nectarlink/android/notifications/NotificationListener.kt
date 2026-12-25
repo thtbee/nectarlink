@@ -37,6 +37,7 @@ class NotificationListener : NotificationListenerService() {
 
     /** Updates whose turn hasn't come, unread, with the ranking they came with. Only the worker uses it. */
     private val waiting = HashMap<String, Pair<StatusBarNotification, RankingMap?>>()
+    private val swiped = SwipedDownloads()
     @Volatile private var lastAppliedHint: Int? = null
 
     override fun onListenerConnected() {
@@ -52,6 +53,7 @@ class NotificationListener : NotificationListenerService() {
             val ranking = runCatching { currentRanking }.getOrNull()
             limiter.clear()
             waiting.clear()
+            swiped.clear()
             sent.clear()
             val (calls, others) = snapshot.partition { core.appCalls.isAppCall(it) }
             calls.forEach { reportCall(it, ranking) }
@@ -70,6 +72,7 @@ class NotificationListener : NotificationListenerService() {
         work {
             limiter.clear()
             waiting.clear()
+            swiped.clear()
             sent.clear()
             // Taken away for good: how a call goes on can't be told any more.
             if (!allowed) core.appCalls.keepOnly(emptySet())
@@ -123,6 +126,7 @@ class NotificationListener : NotificationListenerService() {
     /** Reads a notification and passes it on to PCs. On the worker. */
     private fun mirror(sbn: StatusBarNotification, rankingMap: RankingMap?) {
         val key = sbn.key
+        if (swiped.holdsBack(key) { isDownload(sbn) }) return
         val notification = readSafely(sbn, rankingMap, update = key in sent, livePost = true)
         if (notification == null) {
             // Something we mirrored may have turned into something we don't
@@ -135,15 +139,19 @@ class NotificationListener : NotificationListenerService() {
         limiter.onPosted(notification)
     }
 
-    override fun onNotificationRemoved(sbn: StatusBarNotification) {
+    override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap?, reason: Int) {
         val key = sbn.key
         work {
+            swiped.onRemoved(key, reason) { isDownload(sbn) }
             core.appCalls.removed(sbn)
             waiting.remove(key)
             limiter.cancel(key)
             if (sent.remove(key)) core.notificationRemoved(key)
         }
     }
+
+    private fun isDownload(sbn: StatusBarNotification): Boolean =
+        runCatching { SwipedDownloads.isDownload(reader.live(sbn)) }.getOrDefault(false)
 
     private fun reportCall(sbn: StatusBarNotification, rankingMap: RankingMap?) {
         // Do Not Disturb's own answer for this notification (#1058).
@@ -205,6 +213,7 @@ class NotificationListener : NotificationListenerService() {
                 val ranking = currentRanking
                 activeNotifications.orEmpty()
                     .filterNot { core.appCalls.isAppCall(it) }
+                    .filterNot { sbn -> swiped.holdsBack(sbn.key) { isDownload(sbn) } }
                     .mapNotNull { readSafely(it, ranking, update = true) }
             }.getOrDefault(emptyList())
             sent.addAll(items.map { it.key })

@@ -185,6 +185,8 @@ public struct NLButtonStyle: ButtonStyle {
             case _ where !isEnabled: ink.line
             case .outline: ink.outline
             case .secondary where theme.isGraphite || theme.moreContrast: ink.outline
+            // On a dark sheet's glass the fill alone is hardly seen.
+            case .secondary where theme.isDark && surface == .page: ink.line
             default: nil
             }
         }

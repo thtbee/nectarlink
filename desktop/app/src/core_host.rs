@@ -727,6 +727,8 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     });
     // Phones judge nearness for this PC's "moves away" rules (#862).
     crate::automations::sync_watch();
+    // And they sleep less while something here waits for them to disconnect (#1729).
+    crate::automations::sync_disconnect_waits();
     // Existing phone enrollment can only be read after the node is published.
     #[cfg(windows)]
     crate::platform::unlock::serve();

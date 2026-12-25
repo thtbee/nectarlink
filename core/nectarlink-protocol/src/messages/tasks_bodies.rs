@@ -3,6 +3,13 @@
 use super::*;
 use serde::{Deserialize, Serialize};
 
+/// Body of `link.rest`: while the sender's screen is off, a link nothing runs over may
+/// go quiet, so it can sleep.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LinkRest {
+    pub screen_off: bool,
+}
+
 /// Capability: tells and hears of new NectarLink builds (`event.update`).
 pub const UPDATE_HINT: &str = "update.hint";
 

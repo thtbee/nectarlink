@@ -48,7 +48,7 @@ missing.
 - A Touchpad tile for Deck
   Deck 新增触控板磁贴，点按即可在手机上打开小触控板
 - Read a whole clip on the Shelf
-  Shelf 中的多行内容可就地展开，粘贴前先看全文
+  Shelf 中显示不全的内容可就地展开，粘贴前先看全文
 - Choose which folders AI agents can send files from
   可选择 AI 智能体能从哪些文件夹发送文件
 - NectarLink in Persian
@@ -221,6 +221,16 @@ missing.
 
 ### Fixed
 
+- A synced folder that goes PC to phone copies the PC folder you picked
+  从电脑到手机的同步文件夹会复制你选择的那个电脑文件夹
+- A text from the PC stays in the conversation it belongs to
+  从电脑发出的短信会留在它所属的对话里
+- Caps Lock is back as you left it on the PC beside this one
+  相邻电脑上的大写锁定会恢复到你离开时的状态
+- A shared file that can't be copied for lack of space isn't copied again every minute
+  因空间不足无法复制的分享文件，不会再每分钟重复复制
+- A connected phone can sleep with its screen off
+  手机熄屏闲置时，保持连接也能进入休眠
 - A PC no longer stays out of reach after a network change on Windows
   Windows 上网络变化后，电脑不会再一直连不上
 - Mirroring no longer crashes on a phone without Android's own screen sharing prompt
@@ -631,3 +641,9 @@ missing.
   从电脑发送的短信会归入该号码已有的对话
 - Reduce motion also turns off the system's window animation
   减弱动态效果也会关闭系统的窗口动画
+- A phone's download you dismiss on the PC stays away while it runs
+  在电脑上关闭的手机下载通知，下载期间不再反复弹出
+- A PC you pair again while it's connected no longer shows as offline
+  重新配对已连接的电脑后不再显示为离线
+- A pairing that fails says why
+  配对失败时会显示正确的原因

@@ -94,3 +94,74 @@ NectarLink may show these too one day. This finds out whether an iPhone gives th
 Click **Save results** and send us `counts` and what you wrote down. To undo everything:
 delete the program and, if you like, both files; remove the iPhone in Windows and the PC on
 the iPhone; put Show Previews back as it was.
+
+---
+
+# Another test: a strange phone at the doorbell
+
+This one needs **no iPhone**: a Windows PC with Bluetooth and an Android phone that was
+**never paired** with it. It shows how often Windows asks about pairing when a phone nobody
+knows wants it, and whether a No ends that. 25 minutes.
+
+The program only keeps NectarLink's Bluetooth service up and prints who comes, a number for
+each device. It keeps nothing. After 10 minutes, or with **Ctrl+C**, it takes the service away.
+
+## Get ready
+
+1. On the PC: Bluetooth on, and **close** Windows' Bluetooth settings. While they're open, phones
+   find the PC without the program too.
+2. On the phone: **Settings › Connected devices › Pair new device** (Samsung: **Settings ›
+   Connections › Bluetooth › Scan**). The PC's name must **not** be in the list. If it is, wait a
+   minute with Windows' settings closed and look again. If it stays, write that down and stop.
+3. In the folder with `iphone-test.exe`, click the address bar, type `cmd` and press Enter. Then:
+
+```
+iphone-test.exe doorbell
+```
+
+   A black window opens and says **the service is up**. Look at the phone's list again: the PC
+   should be there now, perhaps after half a minute. If it isn't, see *Without the list* below.
+
+## Round 1: no answer
+
+Tap the PC's name on the phone. If the phone asks, tap **Pair** there. On the PC click
+**nothing**. When the phone gives up, tap the name again, ten times in all.
+
+Write down:
+
+- How many questions did Windows show for the ten taps?
+- What do they look like, and is there a number?
+- Do they pile up, or does one replace the other? Does one stay when the phone gave up?
+
+## Round 2: No
+
+Start the program again if its time is up. Tap the PC's name, and this time answer **No** or
+**Cancel** on the PC. Tap ten more times, and answer No whenever Windows asks.
+
+Write down:
+
+- How many questions came after the first No, and how soon?
+- Do they stop at some point? After how many?
+
+## Round 3: locked
+
+Press **Windows+L** and tap the PC's name three times. Does the lock screen show anything? What
+is there after you sign in?
+
+**Never say Yes on the PC.** If it happened, go on, but clean up as below.
+
+## Without the list
+
+If the phone doesn't list the PC, install **nRF Connect** from the Play Store. **Scan**, find the
+entry with the PC's name or with the service `897a1ec5…`, tap **Connect**, then **⋮ › Bond**
+instead of tapping the name. Do the rounds with that, and write down that you did.
+
+## Afterwards
+
+1. Copy what the black window says: select it with the mouse, press Enter, and paste it. Or take
+   a picture. Send it with what you wrote down, and say which phone and which Windows it was.
+2. Read its last line. If it says that Windows kept a new pairing: **Settings › Bluetooth &
+   devices › Devices**, the **⋯** next to the phone, **Remove device**. Look there in any case.
+3. On the phone: if the PC is under the saved or paired devices, tap the gear next to it, then
+   **Forget**. Remove nRF Connect if you installed it.
+4. Delete the program.

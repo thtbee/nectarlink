@@ -113,7 +113,13 @@ async fn of_two_open_files_shared_at_once_the_one_that_waits_is_copied() {
 
     phone.node.resume_transfer(&ids[first]);
     for i in [first, second] {
-        let received = wait_transfer(&mut pc, &ids[i], "received", saved).await;
+        // 64 MB takes a busy machine a while.
+        let what = format!("{} received", ["a.bin", "b.bin"][i]);
+        let received = wait_for_within(&mut pc, &what, Duration::from_secs(60), |e| match e {
+            NodeEvent::Transfer(t) if t.id == ids[i] => saved(t),
+            _ => None,
+        })
+        .await;
         assert!(std::fs::read(&received[0]).unwrap() == contents[i]);
     }
 

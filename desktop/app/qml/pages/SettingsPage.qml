@@ -1785,6 +1785,7 @@ Item {
         property string pcBase: ""
         // In the chosen folder, each phone folder gets a folder of its name (#491).
         property bool keepNames: true
+        property bool keepNamesEdited: false
         property string mode: "one_way_phone_to_pc"
         property bool removeDeleted: false
         property string ignorePatternsText: ""
@@ -1861,6 +1862,10 @@ Item {
             && folderProblem.length === 0
         cardWidth: 480
 
+        function applyDefaultKeepNames() {
+            if (!keepNamesEdited && editId.length === 0)
+                keepNames = !(mode === "one_way_pc_to_phone" && phoneFolders.length <= 1)
+        }
         function openFor(id) {
             stopBrowsing()
             phoneId = id
@@ -1871,6 +1876,7 @@ Item {
             includeDotfiles = false
             pcBase = ""
             keepNames = true
+            keepNamesEdited = false
             picked = ["DCIM/Camera"]
             typed = ""
             phoneFolderInput.text = ""
@@ -1891,6 +1897,7 @@ Item {
             // Kept as it is: the chosen folder, exactly.
             pcBase = rule.pcFolder
             keepNames = false
+            keepNamesEdited = false
             open()
         }
         function startBrowsing() {
@@ -1915,6 +1922,7 @@ Item {
                 stopBrowsing()
             } else if (picked.indexOf(folder) < 0) {
                 picked = picked.concat([folder])
+                applyDefaultKeepNames()
             }
         }
         function togglePhoneFolder(folder) {
@@ -1923,8 +1931,10 @@ Item {
                 picked = [folder]
             } else if (at >= 0) {
                 picked = picked.filter(f => f !== folder)
+                applyDefaultKeepNames()
             } else {
                 picked = picked.concat([folder])
+                applyDefaultKeepNames()
             }
         }
 
@@ -2008,6 +2018,7 @@ Item {
                         // Editing has one folder: what's typed replaces the chip.
                             if (sheet.editId.length > 0 && text.trim().length > 0)
                                 sheet.picked = []
+                            sheet.applyDefaultKeepNames()
                     }
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
@@ -2066,38 +2077,49 @@ Item {
                 title: qsTr("Keep each folder's name")
                 description: qsTr("Each phone folder goes into a folder of its own name in the one you chose, instead of straight into it.")
                 Toggle {
+                    objectName: "folderSyncKeepNames"
                     label: qsTr("Keep each folder's name")
                         checked: sheet.keepNames
-                        onToggled: (on) => sheet.keepNames = on
+                        onToggled: (on) => {
+                            sheet.keepNamesEdited = true
+                            sheet.keepNames = on
+                        }
                 }
             }
-            // Where each goes, when there's more than one or a name is added.
+            // Where each goes, when there's more than one or a name is added, and always when the
+            // PC's files go to the phone: DCIM/Camera is picked at first.
             Column {
                 width: parent.width
                 spacing: 2
-                    visible: sheet.phoneFolders.length > 1
+                    objectName: "folderSyncPreview"
+                    visible: sheet.phoneFolders.length > 1 || sheet.mode === "one_way_pc_to_phone"
                         || (sheet.pcBase.length > 0 && sheet.keepNames)
                 Repeater {
                         model: sheet.phoneFolders
                     delegate: Txt {
                         required property string modelData
+                        objectName: "folderSyncPreview:" + modelData
                         width: parent.width
                         role: "caption"
                         muted: true
                         elide: Text.ElideMiddle
-                            text: modelData + "  →  " + sheet.pcFolderFor(modelData)
+                            text: modelData + (sheet.mode === "two_way" ? "  ⇄  " : sheet.mode === "one_way_pc_to_phone" ? "  ←  " : "  →  ") + sheet.pcFolderFor(modelData)
                     }
                 }
             }
 
             Segmented {
+                objectName: "folderSyncMode"
                 options: [
                     { value: "one_way_phone_to_pc", label: qsTr("Phone to PC") },
                     { value: "one_way_pc_to_phone", label: qsTr("PC to phone") },
                     { value: "two_way", label: qsTr("Both ways") }
                 ]
                     value: sheet.mode
-                    onPicked: (v) => sheet.mode = v
+                    onPicked: (v) => {
+                        sheet.mode = v
+                        sheet.applyDefaultKeepNames()
+                    }
             }
             Txt {
                 width: parent.width

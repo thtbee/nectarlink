@@ -141,4 +141,60 @@ class SmsAddressTest {
         val twoPlain = listOf("+33 6 12 34 56 78", "+33612345678")
         assertEquals("+33-6-12-34-56-78", SmsAddress.storedForm("+33-6-12-34-56-78", twoPlain, french))
     }
+
+    @Test
+    fun staleDeletedThreadVariantsAndUriPrefixesDoNotDefeatStoredForm() {
+        // Some phones keep a deleted thread's way of writing a number.
+        val canonical = mapOf(
+            1L to "0612345678", // stale variant from a deleted thread
+            2L to "tel:+33612345678", // active 1-on-1 thread stored with URI prefix
+            3L to "06 12 34 56 78", // older formatting in an active group thread
+            4L to "sip:+33699999999@ims.example;user=phone", // only in active group thread
+        )
+        val (direct, group) = SmsAddress.activeConversationAddresses(
+            recipientRows = listOf("2", "3 4"),
+            canonical = canonical,
+        )
+        // 1-on-1 active thread wins over deleted-thread row 1 and group-thread row 3,
+        // and URI prefixes are stripped cleanly (including on exact matches).
+        assertEquals("+33612345678", SmsAddress.storedFormIn("06 12 34 56 78", listOf(direct, group), french))
+        assertEquals("+33612345678", SmsAddress.storedFormIn("0612345678", listOf(direct, group), french))
+        assertEquals("+33612345678", SmsAddress.storedFormIn("tel:+33612345678", listOf(direct, group), french))
+        // A number only present in an active group thread still matches via fallback.
+        assertEquals("+33699999999", SmsAddress.storedFormIn("06 99 99 99 99", listOf(direct, group), french))
+        // Replying to a group thread prefers group addresses so an existing group
+        // participant keeps their group formatting instead of splitting the thread.
+        assertEquals("06 12 34 56 78", SmsAddress.storedFormIn("06 12 34 56 78", listOf(group, direct), french))
+        assertEquals("+33699999999", SmsAddress.storedFormIn("+33699999999", listOf(group, direct), french))
+    }
+
+    /** A conversation without texts here (RCS only) isn't among the live ones, but its number is still known. */
+    @Test
+    fun aNumberInNoLiveConversationIsStillFound() {
+        val known = listOf("+33612345678", "+33699999999")
+        val live = listOf("+33699999999")
+        assertEquals("+33612345678", SmsAddress.storedFormIn("06 12 34 56 78", listOf(live, emptyList(), known), french))
+        // Known in two ways there: as typed.
+        val twice = listOf("+33612345678", "06 12 34 56 78")
+        assertEquals("06.12.34.56.78", SmsAddress.storedFormIn("06.12.34.56.78", listOf(live, twice + "0612345678"), french))
+    }
+
+    /**
+     * Two SIMs from different countries: a national number is another person's on the other SIM, so
+     * the country has to be that of the SIM that sends.
+     */
+    @Test
+    fun aNumberOfAnotherCountryThanTheSendingSimsKeepsItsForm() {
+        val belgian = { number: String ->
+            when {
+                number.startsWith("+") -> "+" + number.filter(Char::isDigit)
+                number.startsWith("0") -> "+32" + number.filter(Char::isDigit).drop(1)
+                else -> null
+            }
+        }
+        val direct = listOf("0612345678")
+        val group = listOf("+33612345678")
+        assertEquals("+33612345678", SmsAddress.storedFormIn("+33612345678", listOf(direct, group), belgian))
+        assertEquals("0612345678", SmsAddress.storedFormIn("+33612345678", listOf(direct, group), french))
+    }
 }

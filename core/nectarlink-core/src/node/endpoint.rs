@@ -50,6 +50,25 @@ impl Ports {
     }
 }
 
+/// How connections are kept: `keep_alive` for the connection as a whole, and `idle` until a
+/// silent one ends. iroh keeps each path of it alive by itself ([`KEEP_ALIVE_INTERVAL`]).
+pub(super) fn transport_config(
+    tuning: &crate::TransportTuning,
+    keep_alive: Duration,
+    idle: Duration,
+) -> QuicTransportConfig {
+    QuicTransportConfig::builder()
+        .keep_alive_interval(keep_alive)
+        .default_path_keep_alive_interval(KEEP_ALIVE_INTERVAL)
+        .max_idle_timeout(Some(idle.try_into().expect("the idle timeout fits a QUIC varint")))
+        .stream_receive_window(VarInt::from_u32(tuning.stream_window))
+        .receive_window(VarInt::from_u32(tuning.connection_window))
+        .send_window(u64::from(tuning.connection_window))
+        .congestion_controller_factory(tuning.controller())
+        .enable_segmentation_offload(tuning.segmentation_offload)
+        .build()
+}
+
 /// Binds the endpoint on `ports`, or any free ports.
 pub(super) async fn bind_endpoint(
     config: &NodeConfig,
@@ -68,15 +87,9 @@ pub(super) async fn bind_endpoint(
         segmentation_offload = tuning.segmentation_offload,
         "transport"
     );
-    let transport = QuicTransportConfig::builder()
-        .keep_alive_interval(KEEP_ALIVE_INTERVAL)
-        .max_idle_timeout(Some(IDLE_TIMEOUT.try_into().expect("the idle timeout fits a QUIC varint")))
-        .stream_receive_window(VarInt::from_u32(tuning.stream_window))
-        .receive_window(VarInt::from_u32(tuning.connection_window))
-        .send_window(u64::from(tuning.connection_window))
-        .congestion_controller_factory(tuning.controller())
-        .enable_segmentation_offload(tuning.segmentation_offload)
-        .build();
+    // The connection's own keep-alive can't be changed later and would ping every path, so it
+    // comes no sooner than a resting link's slowest.
+    let transport = transport_config(&tuning, session::REST_KEEP_ALIVE_ASLEEP, IDLE_TIMEOUT);
     let mut builder = Endpoint::builder(presets::Minimal)
         // Hybrid post-quantum key exchange first (src/tls.rs).
         .crypto_provider(crate::tls::provider())

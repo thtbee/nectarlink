@@ -317,6 +317,11 @@
       "needed_by": ["device.links_to_pc: desktop", "device.links_to_phone: phone", "pair.links: peer", "pc.links: peer"]
     },
     {
+      "id": "link.rest",
+      "doc": "Lets an idle link rest while a phone's screen is off (`link.rest`)",
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos", "server"]
+    },
+    {
       "id": "media.control",
       "doc": "Shares its media players for remote control (a phone: needs notification access)",
       "sent_by": ["phone/android", "pc/windows", "pc/linux"],

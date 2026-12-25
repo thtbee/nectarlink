@@ -493,3 +493,55 @@ fn bench_wifi() {
         }
     }
 }
+
+/// Frames an hour on a link nobody uses, with the phone's screen on and off (#1729): each of the
+/// PC's can wake a phone that sleeps. `NECTARLINK_WIFI_IDLE_SECS` is how long each is
+/// watched (300).
+#[ignore = "benchmark; needs root on Linux or Android, see the top of the file"]
+#[test]
+fn bench_idle() {
+    log_to_stderr();
+    if !air::allowed() {
+        println!("[BENCH] idle: skipped, needs root");
+        return;
+    }
+    let secs = std::env::var("NECTARLINK_WIFI_IDLE_SECS").ok().and_then(|s| s.parse().ok()).unwrap_or(300);
+    let hosts = [air::host(1), air::host(2)];
+    let sides = Sides { pc: hosts[0].runtime("pc", 6), phone: hosts[1].runtime("phone", 6) };
+    // A sleeping phone's Wi-Fi answers late, which has iroh look for a better path.
+    let airs = [
+        Air { name: "near", delay: ms(1), ..Air::default() },
+        Air { name: "asleep", delay: ms(60), jitter: ms(40), ..Air::default() },
+    ];
+    let relay = Relay::start(&hosts[0], &hosts[1], Air::default());
+    println!("air | screen | frames/h to the phone | frames/h from it");
+    for air in airs {
+        relay.set(Air::default());
+        let two = sides.start(None);
+        sides.pair(&two);
+        relay.set(air);
+        for screen_on in [true, false] {
+            let phone = two.phone.clone();
+            sides
+                .phone
+                .block_on(sides.phone.spawn(async move { phone.set_screen_interactive(screen_on) }))
+                .unwrap();
+            // Two looks at a quiet link, and the keep-alives due by then.
+            std::thread::sleep(Duration::from_secs(35));
+            let (pc, phone) = (two.pc.device_id(), two.phone.device_id());
+            assert_eq!(two.phone.link_rests(&pc), !screen_on, "the phone's end");
+            assert_eq!(two.pc.link_rests(&phone), !screen_on, "the PC's end");
+            let frames = || [0, 1].map(|i| relay.counters.from[i].load(Ordering::Relaxed));
+            let before = frames();
+            std::thread::sleep(Duration::from_secs(secs));
+            let [to, from] = [0, 1].map(|i| (frames()[i] - before[i]) * 3600 / secs);
+            println!("{} | {} | {to} | {from}", air.name, if screen_on { "on" } else { "off" });
+        }
+        relay.set(Air::default());
+        for (rt, node) in [(&sides.pc, &two.pc), (&sides.phone, &two.phone)] {
+            let node = node.clone();
+            rt.block_on(rt.spawn(async move { node.shutdown().await })).unwrap();
+        }
+        drop(two.dirs);
+    }
+}

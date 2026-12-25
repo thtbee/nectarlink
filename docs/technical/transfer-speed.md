@@ -101,6 +101,8 @@ adb push <the binary> /data/local/tmp/bench
 adb shell "cd /data/local/tmp && chmod 755 bench && setenforce 0 && NECTARLINK_LOOPBACK_ONLY=0 NECTARLINK_WIFI_AIR=home NECTARLINK_WIFI_WITH='default;newreno;localsend' ./bench bench_wifi --ignored --nocapture"
 ```
 
+`bench_idle`, run the same way, counts the packets an hour on a link nobody uses, with the phone's screen on and off.
+
 `/proc/sys/net/core/rmem_max` sets the receive buffer allowed. Run nothing else meanwhile.
 
 **Two real devices.** The log has a line for each transfer that finished, on both sides: `files moved`, with the

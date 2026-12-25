@@ -11,6 +11,8 @@ final class FilesScreensTests: XCTestCase {
     private func open(_ state: String, _ app: String = "connected", _ more: [String] = []) -> XCUIApplication {
         let phone = XCUIApplication()
         phone.launchArguments = ["-nl-ui-test", app, "-nl-files", state] + more
+        // Not whatever look the test before this one left.
+        if !more.contains("-nl-ui-look") { phone.launchArguments += ["-nl-ui-look", "bloom-light"] }
         phone.launch()
         return phone
     }
@@ -38,9 +40,14 @@ final class FilesScreensTests: XCTestCase {
 
         // Open: Apple's viewer.
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'received.item' AND label CONTAINS 'Shopping list'")).firstMatch.tap()
-        XCTAssertTrue(app.navigationBars.matching(NSPredicate(format: "identifier CONTAINS 'Shopping list'")).firstMatch.waitForExistence(timeout: 15))
+        let viewer = app.navigationBars.matching(NSPredicate(format: "identifier CONTAINS 'Shopping list'")).firstMatch
+        XCTAssertTrue(viewer.waitForExistence(timeout: 15))
         picture(app, "opened")
-        app.navigationBars.buttons.firstMatch.tap()
+        // Its first button closes it on iOS 27. On iOS 26 that one lists the files, and
+        // closing is on the other side.
+        let close = app.buttons["QLOverlayDoneButtonAccessibilityIdentifier"].firstMatch
+        (close.exists ? close : app.navigationBars.buttons.firstMatch).tap()
+        XCTAssertTrue(viewer.waitForNonExistence(timeout: 10), "Apple's viewer is still open")
 
         // Delete, and the list is one shorter.
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'received.item' AND label CONTAINS 'Shopping list'")).firstMatch

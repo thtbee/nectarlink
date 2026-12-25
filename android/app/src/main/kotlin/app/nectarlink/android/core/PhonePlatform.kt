@@ -576,7 +576,10 @@ internal class PhonePlatform(
         val authorized = UnlockPrompts.ask(context, pcName, userName, enroll = false, cipher, UNLOCK_WAIT_MS)
         // A key that doesn't decrypt it (a changed copy on the PC) gives nothing back.
         return runCatching { authorized.doFinal(UnlockKeys.ciphertext(wrapped)) }
-            .getOrElse { throw UnlockRefusal.KeyGone() }
+            .getOrElse {
+                UnlockKeys.unwrapFailed(context, pc, user, it)
+                throw UnlockRefusal.KeyGone()
+            }
     }
 
     override fun unlockForget(pc: String, user: String?) = UnlockKeys.forget(context, pc, user)

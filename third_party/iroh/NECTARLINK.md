@@ -1,0 +1,42 @@
+# iroh, patched
+
+This is [iroh](https://crates.io/crates/iroh) 1.3.0 by the n0 team (MIT OR Apache-2.0,
+see `LICENSE-MIT` and `LICENSE-APACHE`, with parts from Tailscale under `LICENSE-BSD3`),
+with one change, marked "NectarLink patch" in the source. Everything else in `src/` is as
+published, so a diff against the crate shows the whole patch. Only the examples and
+integration tests are left out.
+
+## A connection that can rest
+
+`Connection::set_rest` gives a connection's paths another timing for a while: how long one
+is silent before this side sends a PING, and how long before it gives the path up.
+
+iroh sends a PING on every path after 5 s of silence and gives a path up after 15 s. noq, the
+QUIC underneath, can change both for each open path at any time (`Path::set_keep_alive_interval`,
+`Path::set_max_idle_timeout`), but iroh neither passes that on nor lets the transport config go
+past its own values (`endpoint/quic.rs`, "clamping" and "ignoring user supplied value"). Up to
+1.7.0 that hasn't changed. To a phone whose screen is off, each of those packets is a wake-up:
+over 700 an hour on a link nobody uses (#1729).
+
+What the patch does:
+
+- `socket/remote_map/remote_state/path_watcher.rs`: `PathRest`, kept beside the list of open
+  paths. Setting it times every path in the list, under the list's lock; a path that opens
+  later gets the same (`rest_new_path`). Ending the rest gives them iroh's own values back and
+  sends one PING each, as noq starts the keep-alive's timer only with a packet.
+- `socket/remote_map/remote_state.rs`: a new path asks for the rest's timing, and
+  `check_connections` leaves a connection at rest alone. Otherwise iroh looks for a better path
+  once a minute whenever the round trip is over 10 ms, which a sleeping phone's always is, and
+  sends up to nine probes to each address for it.
+- `endpoint/connection.rs`, `endpoint.rs`, `socket/remote_map.rs`: the method, and exports.
+
+The core decides when a connection rests (`core/nectarlink-core/src/session/rest.rs`), and its
+tests are there too, as nothing builds the tests of a patched crate.
+
+## Updating
+
+When the workspace moves to another iroh, copy that version's `src/`, `build.rs` and
+`Cargo.toml` here (without its examples, tests and dev-dependencies) and make the change
+again. Remove this directory and its line in the workspace's `[patch.crates-io]` once iroh
+has a way to do this. `cargo tree -i iroh` shows whether the copy is in use; cargo warns when a
+patch isn't.

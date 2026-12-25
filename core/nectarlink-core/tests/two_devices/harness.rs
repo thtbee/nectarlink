@@ -1545,9 +1545,19 @@ pub(super) async fn device_with(name: &'static str, kind: DeviceKind, offers: &[
 pub(super) async fn wait_for<T>(
     dev: &mut TestDevice,
     what: &str,
+    pick: impl FnMut(&NodeEvent) -> Option<T>,
+) -> T {
+    wait_for_within(dev, what, WAIT, pick).await
+}
+
+/// [`wait_for`] with its own time limit.
+pub(super) async fn wait_for_within<T>(
+    dev: &mut TestDevice,
+    what: &str,
+    limit: Duration,
     mut pick: impl FnMut(&NodeEvent) -> Option<T>,
 ) -> T {
-    let deadline = tokio::time::Instant::now() + WAIT;
+    let deadline = tokio::time::Instant::now() + limit;
     loop {
         let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
         match tokio::time::timeout(remaining, dev.events.recv()).await {
@@ -1604,7 +1614,8 @@ pub(super) async fn pair_qr(pc: &mut TestDevice, phone: &mut TestDevice) {
     })
     .await;
     wait_online(phone, pc_id).await;
-    wait_online(pc, phone_id).await;
+    // One that still had an old pairing dials meanwhile, and can be online before "paired".
+    wait_online_after_start(pc, phone_id).await;
 }
 
 pub(super) fn note(key: &str, app: &str, title: &str, icon: bool) -> Notification {

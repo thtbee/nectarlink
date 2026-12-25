@@ -186,6 +186,12 @@ t = "notify.removed"    b = { key: text }
 - **`notify.removed`** removes it: the user or the app dismissed it on the
   phone. The PC removes its toast too.
 
+Apps post a download again with each step, also just after it was dismissed. A
+PC **SHOULD** keep a notification dismissed there away while its posts still
+have a plain progress bar (`indeterminate` or a `max`, without `segments` or
+`points`), and show the first one without. A phone sends no such steps of one
+the user swiped away on it, until the first post without a bar.
+
 ## 4. Requests (PC → phone)
 
 ```

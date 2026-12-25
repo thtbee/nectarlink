@@ -43,7 +43,8 @@ const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(15);
 /// (`KEEP_ALIVE_INTERVAL` in node/mod.rs): a keepalive comes a little after 5 s,
 /// and a window of exactly 5 s sometimes caught none and pinged for nothing.
 /// A peer that's gone is found in about 11.5 to 18.5 s (one silent window,
-/// then the 3 s ping and its 1.5 s retry), as before.
+/// then the 3 s ping and its 1.5 s retry), as before. A link that rests
+/// ([`rest`]) carries nothing for longer, and only an answer that stays out counts.
 const EVIDENCE_WINDOW: Duration = Duration::from_secs(7);
 const _: () = assert!(EVIDENCE_WINDOW.as_millis() >= crate::node::KEEP_ALIVE_INTERVAL.as_millis() + 2000);
 const HEARTBEAT_TIMEOUT: Duration = Duration::from_millis(3000);
@@ -67,11 +68,13 @@ pub(crate) const CLOSE_NORMAL: u32 = 0;
 mod dispatch;
 mod handshake;
 mod paths;
+mod rest;
 mod streams;
 
 use dispatch::*;
 pub(crate) use handshake::*;
 pub use paths::*;
+pub(crate) use rest::*;
 pub(crate) use streams::*;
 
 /// Runs a session's end once its task is over, normally or by a panic: cancels its
@@ -125,6 +128,8 @@ pub(crate) struct Session {
     pending: Mutex<HashMap<u64, Waiter>>,
     next_id: AtomicU64,
     rtt_ms: AtomicU32,
+    /// Whether the link goes quiet for a phone that sleeps.
+    rest: Rest,
     /// Heartbeat pings sent on this session ([`Node::heartbeat_pings`]).
     pub(crate) heartbeat_pings: std::sync::atomic::AtomicU64,
     pub(crate) started: Instant,
@@ -239,6 +244,7 @@ impl Session {
         dialer: DeviceId,
         (send, recv): (SendStream, RecvStream),
         clip_no_history: bool,
+        may_rest: bool,
         on_end: impl FnOnce(Arc<Session>) + Send + 'static,
     ) -> Arc<Session> {
         let peer = crate::device_id(&conn.remote_id());
@@ -262,6 +268,7 @@ impl Session {
             pending: Mutex::new(HashMap::new()),
             next_id: AtomicU64::new(1),
             rtt_ms: AtomicU32::new(initial_rtt),
+            rest: Rest::new(may_rest),
             heartbeat_pings: std::sync::atomic::AtomicU64::new(0),
             started: Instant::now(),
             last_rx_ms: AtomicU64::new(0),

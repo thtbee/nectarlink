@@ -1667,13 +1667,106 @@ pub(crate) async fn copy_unless_sent(
             continue;
         };
         // No copy: it can still go while this app runs, if there's a connection.
-        let connected = shared.has_network_session(peer);
-        tokio::select! {
-            sent = sending.wait_for(|sending| *sending) => if sent.is_err() { return },
-            () = network_back(shared, peer), if !connected => {}
-            () = tokio::time::sleep(WAIT_WITHOUT_COPY) => {
-                if !connected && shared.open_sources.has(id) {
-                    fail_waiting(shared, transfer.clone(), failure);
+        // Meanwhile it isn't copied again every minute, only once the connection is gone: there
+        // may be room by then, and the copy is what it needs.
+        match wait_without_copy_with(
+            || shared.has_network_session(peer),
+            || shared.open_sources.has(id),
+            cancel,
+            &shared.cancel,
+            &shared.queue_notify,
+            &mut sending,
+            crate::bluetooth::LOOK_FOR_A_NETWORK_EVERY,
+            WAIT_WITHOUT_COPY,
+        )
+        .await
+        {
+            WaitWithoutCopy::Stop => return,
+            WaitWithoutCopy::Sent | WaitWithoutCopy::LinkDropped => {}
+            WaitWithoutCopy::Fail => fail_waiting(shared, transfer.clone(), failure),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum WaitWithoutCopy {
+    /// No longer waiting (cancelled, shutting down, or open handles closed).
+    Stop,
+    /// The transfer started sending directly from its open handles.
+    Sent,
+    /// The connection it was waiting for went: worth another try at the copy.
+    LinkDropped,
+    /// Disconnected for `WAIT_WITHOUT_COPY` without a local copy: fail the item.
+    Fail,
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn wait_without_copy_with(
+    mut has_network: impl FnMut() -> bool,
+    mut has_open: impl FnMut() -> bool,
+    cancel: &CancellationToken,
+    shutdown: &CancellationToken,
+    notify: &tokio::sync::Notify,
+    sending: &mut tokio::sync::watch::Receiver<bool>,
+    poll_every: Duration,
+    wait_for: Duration,
+) -> WaitWithoutCopy {
+    loop {
+        if cancel.is_cancelled() || shutdown.is_cancelled() || !has_open() {
+            return WaitWithoutCopy::Stop;
+        }
+        if has_network() {
+            let session_changed = notify.notified();
+            tokio::pin!(session_changed);
+            session_changed.as_mut().enable();
+            if !has_network() {
+                return WaitWithoutCopy::LinkDropped;
+            }
+            tokio::select! {
+                biased;
+                () = cancel.cancelled() => return WaitWithoutCopy::Stop,
+                () = shutdown.cancelled() => return WaitWithoutCopy::Stop,
+                sent = sending.wait_for(|sending| *sending) => {
+                    return if sent.is_err() { WaitWithoutCopy::Stop } else { WaitWithoutCopy::Sent };
+                }
+                () = &mut session_changed => {}
+                // A session moving to Bluetooth does not always notify `queue_notify`.
+                () = tokio::time::sleep(poll_every) => {}
+            }
+            if !has_network() {
+                return WaitWithoutCopy::LinkDropped;
+            }
+        } else {
+            let deadline = tokio::time::sleep(wait_for);
+            tokio::pin!(deadline);
+            loop {
+                if cancel.is_cancelled() || shutdown.is_cancelled() || !has_open() {
+                    return WaitWithoutCopy::Stop;
+                }
+                let session_changed = notify.notified();
+                tokio::pin!(session_changed);
+                session_changed.as_mut().enable();
+                if has_network() {
+                    break;
+                }
+                tokio::select! {
+                    biased;
+                    () = cancel.cancelled() => return WaitWithoutCopy::Stop,
+                    () = shutdown.cancelled() => return WaitWithoutCopy::Stop,
+                    sent = sending.wait_for(|sending| *sending) => {
+                        return if sent.is_err() { WaitWithoutCopy::Stop } else { WaitWithoutCopy::Sent };
+                    }
+                    () = &mut deadline => {
+                        if cancel.is_cancelled() || shutdown.is_cancelled() || !has_open() {
+                            return WaitWithoutCopy::Stop;
+                        }
+                        if !has_network() {
+                            return WaitWithoutCopy::Fail;
+                        }
+                        break;
+                    }
+                    () = &mut session_changed => {}
+                    () = tokio::time::sleep(poll_every) => {}
                 }
             }
         }

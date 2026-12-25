@@ -18,6 +18,7 @@ For end-user setup and feature guides, see [docs/guide/README.md](../guide/READM
 | [Transfer Speed](transfer-speed.md) | What decides how fast files move on Wi-Fi, the congestion controller, measurements against LocalSend, and how to compare on your own devices |
 | [Releasing](releasing.md) | Versioning, the tag-driven release workflow, Android and Windows signing, and how both apps update themselves |
 | [Releasing the iPhone app](releasing-ios.md) | What Apple and GitHub need once, and how a build gets to TestFlight and onto an iPhone without a Mac |
+| [Trying the iPhone app](ios-test-checklist.md) | What only a real iPhone can show, as steps with what to see, the most important first |
 | [Contributing](contributing.md) | Coding conventions, licensing (`MPL-2.0`, `GPL-3.0-or-later`, `CC BY 4.0`), module header policy, protocol evolution rules, and pre-submission checks |
 | [Refactor Results](refactor-results.md) | The refactor's execution base (line counts, churn, symbol lines). Each measured step's results are in section 5 of [`docs/PERFORMANCE.md`](../PERFORMANCE.md#5-refactor-scorecard-december-2026) |
 

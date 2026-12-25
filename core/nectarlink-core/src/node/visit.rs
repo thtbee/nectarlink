@@ -136,7 +136,7 @@ impl Shared {
 
     fn begin_visit(self: &Arc<Self>, conn: Connection, dialer: DeviceId, streams: Streams) -> Arc<Session> {
         let weak = Arc::downgrade(self);
-        let visit = Session::spawn(self, conn, dialer, streams, false, move |ended| {
+        let visit = Session::spawn(self, conn, dialer, streams, false, false, move |ended| {
             if let Some(shared) = weak.upgrade() {
                 let mut now = lock(&shared.visits.now);
                 if now.get(&ended.peer).is_some_and(|visit| Arc::ptr_eq(visit, &ended)) {
@@ -220,6 +220,10 @@ type Streams = (iroh::endpoint::SendStream, iroh::endpoint::RecvStream);
 pub(super) struct VisitProtocol(pub(super) Weak<Shared>);
 
 impl ProtocolHandler for VisitProtocol {
+    async fn on_accepting(&self, accepting: Accepting) -> Result<Connection, AcceptError> {
+        accept_in_time(accepting).await
+    }
+
     async fn accept(&self, conn: Connection) -> Result<(), AcceptError> {
         let Some(shared) = self.0.upgrade() else { return Err(AcceptError::from_err(Error::Offline)) };
         let peer = crate::device_id(&conn.remote_id());

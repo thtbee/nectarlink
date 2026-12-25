@@ -1125,3 +1125,156 @@ async fn wifi_session_moves_to_the_cable(on_both: bool) {
     assert_eq!(pc.node.session_epoch(&phone_id), settled, "still the same session");
     with_timeout("a ring over the cable", pc.node.ring(phone_id, true)).await.expect("ring works");
 }
+
+/// How long the tests below watch a link: a link that doesn't rest carries a keep-alive and
+/// its answer about four times in it.
+const QUIET_FOR: Duration = Duration::from_secs(20);
+
+/// The packets `node` sent and got meanwhile.
+async fn packets_in(node: &Node, peer: &DeviceId, time: Duration) -> u64 {
+    let count = || node.link_packets(peer).map(|(sent, received)| sent + received).expect("connected");
+    let before = count();
+    tokio::time::sleep(time).await;
+    count() - before
+}
+
+/// With the phone's screen off, a link nothing runs over goes quiet on both ends, and stays
+/// the same connection (#1729). A message still arrives at once, and the screen coming on
+/// ends it.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_idle_link_rests_while_the_phones_screen_is_off() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let session = pc.node.session_epoch(&phone_id).expect("connected");
+
+    phone.node.set_screen_interactive(false);
+    eventually("both ends rest", || pc.node.link_rests(&phone_id) && phone.node.link_rests(&pc_id)).await;
+    // The keep-alives already due when it began to rest.
+    tokio::time::sleep(Duration::from_secs(6)).await;
+    let packets = packets_in(&phone.node, &pc_id, QUIET_FOR).await;
+    assert!(packets <= 3, "{packets} packets in {QUIET_FOR:?} of rest");
+
+    let asked = std::time::Instant::now();
+    with_timeout("ring", pc.node.ring(phone_id, true)).await.expect("a resting link carries messages");
+    assert!(asked.elapsed() < Duration::from_secs(2), "it took {:?}", asked.elapsed());
+    assert_eq!(pc.node.session_epoch(&phone_id), Some(session), "on the same connection");
+
+    phone.node.set_screen_interactive(true);
+    let on = std::time::Instant::now();
+    eventually("both ends are lively again", || {
+        !pc.node.link_rests(&phone_id) && !phone.node.link_rests(&pc_id)
+    })
+    .await;
+    assert!(on.elapsed() < Duration::from_secs(2), "it took {:?}", on.elapsed());
+    // Keep-alives go every 5 s again.
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    let packets = packets_in(&phone.node, &pc_id, QUIET_FOR).await;
+    assert!(packets >= 6, "only {packets} packets in {QUIET_FOR:?} with the screen on");
+    assert_eq!(pc.node.session_epoch(&phone_id), Some(session), "still the same connection");
+}
+
+/// A screen being shown keeps the phone's end lively, also while its picture stands still.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_link_doesnt_rest_while_the_phones_screen_is_shown() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_CAPTURE]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let screen = nectarlink_core::MirrorStart {
+        max_size: 1280,
+        fps: 60,
+        bitrate: 8_000_000,
+        audio: false,
+        session: 0,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: false,
+        display: None,
+        app_user: None,
+        window: None,
+        no_prompt: false,
+        notification_key: None,
+        camera: false,
+    };
+    with_timeout("start", pc.node.mirror_start(phone_id, screen)).await.unwrap();
+    phone.node.set_screen_interactive(false);
+    // Past two looks, 7 s apart.
+    tokio::time::sleep(Duration::from_secs(16)).await;
+    assert!(!phone.node.link_rests(&pc_id), "the phone's screen is still shown");
+
+    // Its user ends it there, as from the notification.
+    phone.node.mirror_stop(pc_id, nectarlink_core::MIRROR_SCREEN).await;
+    eventually("the phone's end rests", || phone.node.link_rests(&pc_id)).await;
+}
+
+/// A PC where something waits for the phone to disconnect keeps its own side lively, whatever
+/// the phone does, and misses a phone that's gone as soon as ever. It counts at once, and
+/// only for the phones it's about.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_that_waits_for_the_phone_to_disconnect_keeps_its_side_lively() {
+    // The phone runs on a runtime of its own: shutting that down stops all of it at once,
+    // with nothing sent.
+    let phone_runtime =
+        tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = phone_runtime.handle().spawn(device("Pixel", DeviceKind::Phone)).await.unwrap();
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let link = pc.node.pairing_start_qr().await.unwrap().to_uri();
+    let node = phone.node.clone();
+    let joined = phone_runtime.handle().spawn(async move { node.pairing_join(&link).await.map(|_| ()) });
+    with_timeout("join", joined).await.unwrap().expect("pairing succeeds");
+    wait_online(&mut phone, pc_id).await;
+    wait_online(&mut pc, phone_id).await;
+    let session = pc.node.session_epoch(&phone_id).expect("connected");
+
+    let node = phone.node.clone();
+    phone_runtime.handle().spawn(async move { node.set_screen_interactive(false) }).await.unwrap();
+    // It waits for another phone: this one's link rests.
+    pc.node.set_waits_for_disconnect(false, [DeviceId([7; 32])]);
+    eventually("both ends rest", || pc.node.link_rests(&phone_id) && phone.node.link_rests(&pc_id)).await;
+
+    // Now for this one too, while its link rests.
+    pc.node.set_waits_for_disconnect(false, [DeviceId([7; 32]), phone_id]);
+    until("the PC's side is lively", || !pc.node.link_rests(&phone_id)).await;
+    let packets = packets_in(&pc.node, &phone_id, QUIET_FOR).await;
+    assert!(packets >= 6, "only {packets} packets in {QUIET_FOR:?}");
+    assert!(!pc.node.link_rests(&phone_id), "and stays so");
+    assert!(phone.node.link_rests(&pc_id), "the phone's side rests all the same");
+    assert_eq!(pc.node.session_epoch(&phone_id), Some(session), "on the same connection");
+
+    // The phone is gone without a word: found by one silent look and an unanswered ping.
+    let gone = tokio::time::Instant::now();
+    phone_runtime.shutdown_background();
+    while pc.node.session_epoch(&phone_id).is_some() {
+        assert!(gone.elapsed() < Duration::from_secs(20), "the PC still shows it online");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    pc.node.shutdown().await;
+}
+
+/// While the PC shows a phone's notifications for it ("Quiet while you use the PC"), they
+/// make no sound on the phone, so the phone's side stays lively to notice if the PC is gone.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_the_pc_keeps_quiet_doesnt_rest_its_side() {
+    use nectarlink_core::{PhoneToggleValue, toggle_ids};
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::TOGGLES_READ]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_screen_interactive(false);
+    eventually("the phone's end rests", || phone.node.link_rests(&pc_id)).await;
+
+    let set = async |on| {
+        let set =
+            pc.node.set_phone_toggle(phone_id, toggle_ids::PC_ACTIVE.into(), PhoneToggleValue::Bool(on));
+        with_timeout("pc_active", set).await.expect("the phone takes it");
+    };
+    set(true).await;
+    until("the phone's end is lively", || !phone.node.link_rests(&pc_id)).await;
+    set(false).await;
+    eventually("the phone's end rests again", || phone.node.link_rests(&pc_id)).await;
+}

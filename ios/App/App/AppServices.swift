@@ -215,8 +215,13 @@ final class AppServices {
         )
         let life = NodeLifecycle(model: model, vault: vault, engine: engine, defaults: defaults)
         lifecycle = life
-        doorbell = Doorbell(
-            records: DoorbellRecords(file: isPreview ? nil : folders.data.appending(path: "doorbell.json", directoryHint: .notDirectory)),
+        #if DEBUG
+        let pretended = isPreview ? ScreenStates.doorbell : nil
+        #else
+        let pretended: Doorbell? = nil
+        #endif
+        doorbell = pretended ?? Doorbell(
+            records: DoorbellRecords(file: folders.data.appending(path: "doorbell.json", directoryHint: .notDirectory)),
             radio: AccessoryRadio()
         )
         snapshots = SnapshotWriter(file: isPreview ? nil : AppGroup.snapshot) {

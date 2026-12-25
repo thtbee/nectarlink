@@ -223,6 +223,10 @@ public enum CapabilityID {
     /// peer, pc.links: peer.
     public static let linkOpen = "link.open"
 
+    /// Lets an idle link rest while a phone's screen is off (`link.rest`). Sent by phone/android,
+    /// phone/ios, pc/windows, pc/linux, pc/macos, server.
+    public static let linkRest = "link.rest"
+
     /// Shares its media players for remote control (a phone: needs notification access). Sent by
     /// phone/android, pc/windows, pc/linux. Needed by media.phone_control: phone, media.pc_control:
     /// desktop. Comes with the notification_access permission.
@@ -701,6 +705,7 @@ public enum CapabilityID {
         inputMagnifier,
         inputPositions,
         linkOpen,
+        linkRest,
         mediaControl,
         mediaRemote,
         mediaStream,

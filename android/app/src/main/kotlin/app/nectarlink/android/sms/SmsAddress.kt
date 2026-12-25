@@ -95,6 +95,30 @@ internal object SmsAddress {
         addresses.map(::clean).filter { it.isNotEmpty() }.distinctBy(::sameKey)
 
     /**
+     * Addresses of active conversations from their `recipient_ids` rows and
+     * `canonical-addresses` map (#1616), split into single-recipient threads
+     * (`first`) and multi-recipient group threads (`second`). Some phones keep
+     * a deleted thread's way of writing a number in `canonical_addresses`, and
+     * it mustn't hide the one a live thread is stored under.
+     */
+    fun activeConversationAddresses(
+        recipientRows: Collection<String?>,
+        canonical: Map<Long, String>,
+    ): Pair<List<String>, List<String>> {
+        val direct = ArrayList<String>()
+        val group = ArrayList<String>()
+        for (row in recipientRows) {
+            val ids = row.orEmpty().split(' ').mapNotNull { it.toLongOrNull() }
+            if (ids.isEmpty()) continue
+            val target = if (ids.size == 1) direct else group
+            for (id in ids) {
+                canonical[id]?.let(target::add)
+            }
+        }
+        return direct to group
+    }
+
+    /**
      * How the phone's messages already write the number [typed] (#1616), from [stored], the
      * addresses its conversations are with. Android files a text a PC sends under the address
      * it was sent to, and some phones start a new conversation for a number written another way
@@ -104,16 +128,39 @@ internal object SmsAddress {
      * when it is stored that way, when it is no full phone number, or when not exactly one
      * stored form matches.
      */
-    fun storedForm(typed: String, stored: Collection<String>, e164: (String) -> String?): String {
-        val number = typed.trim()
+    fun storedForm(typed: String, stored: Collection<String>, e164: (String) -> String?): String =
+        storedFormIn(typed, listOf(stored), e164)
+
+    /** Like [storedForm], from the first of several lists of addresses that knows the number. */
+    fun storedFormIn(typed: String, stored: List<Collection<String>>, e164: (String) -> String?): String {
+        val number = clean(typed)
         if (kind(number) != Kind.NUMBER) return typed
-        val numbers = stored.map { it.trim() }.filter { kind(it) == Kind.NUMBER }.distinct()
-        if (number in numbers) return typed
+        return stored.firstNotNullOfOrNull { matchStoredForm(typed, number, it, e164) } ?: typed
+    }
+
+    /**
+     * Matches [number] against [stored]. Returns the matched stored form, [number] when
+     * already an exact match in [stored], [typed] when ambiguous within [stored], or
+     * `null` when [stored] has no match at all.
+     */
+    private fun matchStoredForm(
+        typed: String,
+        number: String,
+        stored: Collection<String>,
+        e164: (String) -> String?,
+    ): String? {
+        val numbers = stored.map(::clean).filter { kind(it) == Kind.NUMBER }.distinct()
+        if (numbers.isEmpty()) return null
+        if (number in numbers) return number
         val plain = plainNumber(number)
-        numbers.singleOrNull { plainNumber(it) == plain }?.let { return it }
-        if (numbers.any { plainNumber(it) == plain }) return typed
-        val international = e164(number) ?: return typed
-        return numbers.filter { e164(it) == international }.singleOrNull() ?: typed
+        val plainMatches = numbers.filter { plainNumber(it) == plain }
+        if (plainMatches.size == 1) return plainMatches[0]
+        if (plainMatches.size > 1) return typed
+        val international = e164(number) ?: return null
+        val intlMatches = numbers.filter { e164(it) == international }
+        if (intlMatches.size == 1) return intlMatches[0]
+        if (intlMatches.size > 1) return typed
+        return null
     }
 
     /** [number]'s digits, after its leading `+` if it has one. */

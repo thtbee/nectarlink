@@ -24,7 +24,7 @@ struct ShortcutsScreen: View {
                 step(2, String(localized: "shortcuts.ab_2", defaultValue: "Swipe to Controls or Shortcut and pick one from NectarLink."))
             }
             NLSection(
-                "Shortcuts",
+                String(localized: "shortcuts.app", defaultValue: "Shortcuts"),
                 footer: String(localized: "shortcuts.app_why", defaultValue: "Send text, files or a link, lock or wake your PC: use them in your own shortcuts, in automations, or ask Siri.")
             ) {
                 ShortcutsLink()

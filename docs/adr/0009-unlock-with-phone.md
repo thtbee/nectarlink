@@ -218,7 +218,8 @@ What each side holds:
   `unlock_vault` table, platform hooks `unlock_wrap` / `unlock_unwrap` /
   `unlock_forget`, a two-device test covering every rule.
 - Phone: `unlock/UnlockKeys.kt` (Keystore key per PC and user, StrongBox when
-  present, per-use strong biometric, invalidated by a new fingerprint) and
+  present, the regular hardware key storage once StrongBox couldn't read a key
+  it wrapped, per-use strong biometric, invalidated by a new fingerprint) and
   `unlock/UnlockPrompts.kt` (BiometricPrompt with a CryptoObject).
 - Credential provider: `desktop/credprov` (Rust; only for the account signed in to the locked session; the
   pipe client checks the server is the NectarLink next to the DLL and connects

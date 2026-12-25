@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import app.nectarlink.android.files.OutgoingFiles
+import app.nectarlink.core.StorageFailure
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -135,5 +136,30 @@ class PhoneStorageSafTest {
             listOf(PhoneStorage.SafFolder("Work2026", pipeUri)),
             PhoneStorage.safFolders(app),
         )
+    }
+
+    @Test
+    fun `splitSafPath matches SAF roots case-insensitively and preserves exact matches`() {
+        val docsUri = Uri.parse("content://com.android.externalstorage.documents/tree/primary%3ADocuments")
+        val lowerDocsUri = Uri.parse("content://com.android.externalstorage.documents/tree/primary%3Adocuments")
+        val folders = listOf(PhoneStorage.SafFolder("Documents", docsUri))
+
+        val (matched, sub) = PhoneStorage.splitSafPath(folders, "documents/Notes/todo.txt")
+        assertEquals(PhoneStorage.SafFolder("Documents", docsUri), matched)
+        assertEquals(listOf("Notes", "todo.txt"), sub)
+
+        // When both an exact and a case-variant name exist, the exact match wins.
+        val both = listOf(
+            PhoneStorage.SafFolder("Documents", docsUri),
+            PhoneStorage.SafFolder("documents", lowerDocsUri),
+        )
+        assertEquals(lowerDocsUri, PhoneStorage.splitSafPath(both, "documents/file.txt").first.uri)
+
+        try {
+            PhoneStorage.splitSafPath(folders, "Other/file.txt")
+            throw AssertionError("expected StorageFailure.NotFound")
+        } catch (_: StorageFailure.NotFound) {
+            // expected
+        }
     }
 }

@@ -82,13 +82,15 @@ targets:
         CFBundleLocalizations:
           [en, ar, de, es, fa, fr, id, ja, ko, pl, pt-BR, ru, tr, uk, vi, zh-Hans, zh-Hant]
         LSApplicationCategoryType: public.app-category.utilities
-        UILaunchScreen: {}
+        # Bloom's page, so that the app doesn't open with a white or black flash.
+        UILaunchScreen:
+          UIColorName: LaunchBackground
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
-        UISupportedInterfaceOrientations:
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
+        # Only how the app starts. The pages that turn allow more while they show (ScreenTurning.swift).
+        # With the sides in here too, iOS starts the app on its side and thinks the page lies that way,
+        # while it stands upright.
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         # The link in a PC's pairing code.
         CFBundleURLTypes:
           - CFBundleURLName: app.nectarlink.pair

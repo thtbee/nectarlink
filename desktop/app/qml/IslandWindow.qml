@@ -1836,14 +1836,7 @@ Window {
         triggeredOnStart: true
         onTriggered: islandWin.callNow = Date.now()
     }
-    readonly property string callClock: {
-        if (PhoneCall.since <= 0) return ""
-        const s = Math.max(0, Math.floor((callNow - PhoneCall.since) / 1000))
-        const h = Math.floor(s / 3600)
-        const m = Math.floor((s % 3600) / 60)
-        const ss = String(s % 60).padStart(2, "0")
-        return h > 0 ? h + ":" + String(m).padStart(2, "0") + ":" + ss : m + ":" + ss
-    }
+    readonly property string callClock: PhoneCall.since > 0 ? Format.clock((callNow - PhoneCall.since) / 1000) : ""
 
     readonly property string secondaryLabel: {
         if (mode === "call") {

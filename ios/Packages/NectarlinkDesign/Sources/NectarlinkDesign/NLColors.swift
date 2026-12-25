@@ -86,7 +86,11 @@ struct ColorRoles: Equatable, Sendable {
         }
         primary = RGB(p.primary)
         onPrimary = RGB(p.onPrimary)
-        paste = RGB(dark ? p.primaryContainer : p.primary)
+        // Apple draws no edge here. A dark container without a color of its own (Graphite's, and
+        // Bloom's grey) is nearly what it stands on, so it's made lighter.
+        let container = RGB(p.primaryContainer), below = RGB(look == .graphite ? p.surface : p.surfaceContainer)
+        let isSeen = container.contrast(with: below) >= 1.5
+        paste = !dark ? RGB(p.primary) : isSeen ? container : container.blended(with: RGB(0xFFFFFF), 0.25)
         danger = RGB(p.error)
         onDanger = RGB(p.onError)
 

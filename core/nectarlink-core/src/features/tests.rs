@@ -1268,6 +1268,7 @@ fn pinned_capabilities_each_kind_of_device_announces() {
         "notify.chat_id",
         "chat.messages",
         "presence.knows-sleep",
+        "link.rest",
         "beacon.rotating",
         "proximity",
         "beacon.proximity",
@@ -1293,6 +1294,7 @@ fn pinned_capabilities_each_kind_of_device_announces() {
         "notify.chat_id",
         "chat.messages",
         "presence.knows-sleep",
+        "link.rest",
         "camera.continuity",
         "proximity",
     ];
@@ -1304,6 +1306,7 @@ fn pinned_capabilities_each_kind_of_device_announces() {
         "diag.link",
         // A sleeping phone pairs with it like with any PC.
         "presence.knows-sleep",
+        "link.rest",
     ];
     let with = |base: &[&str], more: &[&str]| -> Vec<String> {
         base.iter().chain(more).map(|c| (*c).to_owned()).collect()

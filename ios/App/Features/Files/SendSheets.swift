@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import NectarlinkCore
 import NectarlinkDesign
+import NectarlinkShared
 import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
@@ -263,7 +264,8 @@ struct SendView {
     private mutating func show(_ transfer: Transfer?, job: SendJob, pc: String, isReachable: Bool, goesOn: Bool) {
         let waiting = String(localized: "send.waiting_for", defaultValue: "Waiting for \(pc).")
         guard let transfer else {
-            // Nothing is being sent yet: what it is, and what it waits for.
+            // Nothing is being sent yet: what it is, and what it waits for. And nothing moves.
+            fraction = 0
             let names = job.batch?.items.map(\.name) ?? []
             heading = TransferWords.title(names: names, files: names.isEmpty ? job.picked : names.count)
             detail = waiting
@@ -288,6 +290,7 @@ struct SendView {
         case .waiting, .requested:
             heading = TransferWords.title(names: transfer.names, files: files)
             detail = waiting
+            fraction = total > 0 ? Double(done) / Double(total) : 0
             if !isReachable {
                 note = String(localized: "send.goes_later", defaultValue: "It's sent when \(pc) is back and NectarLink is open here.")
             }
@@ -320,7 +323,8 @@ struct FilesSettings: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if let keys = model.shareKeys { straight(keys) }
+        // Only where a PC can take it: anywhere else it would be a switch that does nothing.
+        if let keys = model.shareKeys, keys.isOn || model.pcs.contains(where: { $0.offers(CapabilityID.sendHelper) }) { straight(keys) }
         NLSection(footer: String(localized: "files.where", defaultValue: "What your PC sends is in the Files app too, under On My iPhone, NectarLink, Received.")) {
             NLToggleRow(
                 String(localized: "files.live_videos", defaultValue: "Send Live Photos with their video"),

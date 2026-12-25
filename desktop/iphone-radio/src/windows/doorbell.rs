@@ -151,6 +151,7 @@ impl WindowsBell {
                     std::mem::replace(&mut *here, now.clone())
                 };
                 before.difference(&now).for_each(|from| desk.gone(from));
+                now.difference(&before).for_each(|from| desk.listens(from));
                 Ok(())
             },
         ));

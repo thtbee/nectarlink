@@ -621,7 +621,7 @@ Column {
                         muted: true
                         wrapMode: Text.WordWrap
                         text: {
-                            const android = row.phone.android ? qsTr("Android %1").arg(row.phone.android) : ""
+                            const android = row.phone.android ? qsTr("Android %1").arg(Format.digits(row.phone.android)) : ""
                             let app
                             if (row.phone.tooOld)
                                 app = qsTr("needs Android 8.0 or newer")

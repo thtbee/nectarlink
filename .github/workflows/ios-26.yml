@@ -36,7 +36,8 @@ jobs:
       # Macs are few, and nobody waits for this.
       max-parallel: 2
       matrix:
-        share: [1, 2, 3]
+        # The unit tests are alone: after them the simulator lost the iOS it had just got.
+        share: [units, 1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -86,22 +87,20 @@ jobs:
             xcrun simctl create "$DEVICE" "com.apple.CoreSimulator.SimDeviceType.${DEVICE// /-}" "$runtime"
           fi
       - name: Unpack the app
-        id: unpack
         run: zstd -dc "$RUNNER_TEMP/products.tar.zst" | tar -xf - -C "$RUNNER_TEMP"
       # Without the few that need a PC on this Mac: ios.yml has those, and the core is the same.
       - name: Unit tests
-        if: matrix.share == 1
+        if: matrix.share == 'units'
         timeout-minutes: 20
         env:
           OUT: ${{ runner.temp }}/ios
         run: ios/scripts/test-units.sh "$RUNNER_TEMP/Products"
       - name: Test the screens
-        # Also when a unit test failed.
-        if: ${{ !cancelled() && steps.unpack.outcome == 'success' }}
+        if: matrix.share != 'units'
         timeout-minutes: 60
         env:
           OUT: ${{ runner.temp }}/ios
-        run: ios/scripts/test-screens.sh "$RUNNER_TEMP/Products" ${{ matrix.share }}/${{ strategy.job-total }}
+        run: ios/scripts/test-screens.sh "$RUNNER_TEMP/Products" ${{ matrix.share }}/3
       - name: The pictures
         if: ${{ !cancelled() }}
         run: |
@@ -117,9 +116,16 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
-          name: ios26-results-${{ matrix.share }}
+          name: ios26-logs-${{ matrix.share }}
           path: |
             ${{ runner.temp }}/ios/*.log
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ios26-results-${{ matrix.share }}
+          path: |
             ${{ runner.temp }}/ios/*.xcresult
           if-no-files-found: warn
           retention-days: 7

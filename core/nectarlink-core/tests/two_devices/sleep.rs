@@ -347,6 +347,36 @@ async fn a_dead_socket_is_replaced() {
     assert_ne!(pc.node.session_epoch(&phone_id), Some(before));
 }
 
+/// A link that rests (#1729) carries nothing for almost a minute. An iPhone on it still falls
+/// asleep and comes back at once, also after its sockets went without a word.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_resting_link_sleeps_and_wakes_as_fast() {
+    let (mut pc, phone, pc_id, phone_id) = paired().await;
+    phone.node.set_screen_interactive(false);
+    let rests = || pc.node.link_rests(&phone_id) && phone.node.link_rests(&pc_id);
+    eventually("both ends rest", rests).await;
+    drain(&mut pc);
+    phone.node.suspend(Duration::from_secs(4)).await;
+    assert_eq!(next_word(&mut pc, phone_id, "online", Duration::from_secs(2)).await, "asleep");
+    assert_eq!(next_word(&mut pc, phone_id, "online", WAIT).await, "offline");
+    phone.node.resume().await;
+    assert_eq!(next_word(&mut pc, phone_id, "offline", AWAKE_WITHIN).await, "awake");
+    assert_eq!(next_word(&mut pc, phone_id, "offline", AWAKE_WITHIN).await, "online");
+
+    let rests = || pc.node.link_rests(&phone_id) && phone.node.link_rests(&pc_id);
+    eventually("both ends rest again", rests).await;
+    phone.node.lose_sockets(false);
+    phone.node.resume().await;
+    let opened = Instant::now();
+    with_timeout("the PC reaches it", async {
+        while pc.node.ring(phone_id, true).await.is_err() {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    })
+    .await;
+    assert!(opened.elapsed() < Duration::from_secs(12), "{:?}", opened.elapsed());
+}
+
 /// New sockets that take nothing are told to the app. A PC that is simply off isn't that.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_network_that_is_stuck_is_told_and_a_pc_that_is_off_is_not() {

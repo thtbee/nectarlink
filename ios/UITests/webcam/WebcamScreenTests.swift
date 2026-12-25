@@ -3,9 +3,9 @@ import XCTest
 
 /// The webcam in each state, with a made-up camera: the simulator has none.
 final class WebcamScreenTests: ScreenCase {
-    private func open(_ state: String, look: String = "bloom-light", textSize: String? = nil) {
+    private func open(_ state: String, look: String = "bloom-light", textSize: String? = nil, more: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-nl-ui-test", "connected", "-nl-webcam", state, "-nl-ui-look", look, "-AppleLanguages", "(en)"]
+        app.launchArguments = ["-nl-ui-test", "connected", "-nl-webcam", state, "-nl-ui-look", look, "-AppleLanguages", "(en)"] + more
         if let textSize { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(textSize)"] }
         app.launch()
     }
@@ -52,12 +52,14 @@ final class WebcamScreenTests: ScreenCase {
     func testAnotherAppHasTheCamera() {
         open("taken")
         expectText("Another app is using the camera.")
+        XCTAssertFalse(element("webcam.status").label.contains("pictures a second"), "nothing is sent now")
         picture("webcam-taken")
     }
 
     func testRefused() {
         open("refused")
         expect("webcam.ended")
+        XCTAssertTrue(app.buttons["Open Settings"].exists)
         picture("webcam-refused")
     }
 
@@ -71,12 +73,27 @@ final class WebcamScreenTests: ScreenCase {
         XCTAssertTrue(element("webcam.stop").exists)
     }
 
+    /// Turned while the page is open, as most people do it.
     func testSideways() {
-        XCUIDevice.shared.orientation = .landscapeLeft
         addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
         open("ready")
         expect("webcam.start").tap()
         expectText("Live on Studio PC")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(isSideways(), "the page turns with the iPhone")
         picture("webcam-sideways", sideways: true)
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(isSideways(false), "and back")
+    }
+
+    /// The iPhone lay on its side already when the page opened: a tap on the PC's question.
+    func testOpenedSideways() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        open("asked", more: ["-nl-turn-notes"])
+        expect("webcam.asked")
+        let turned = isSideways()
+        XCTAssertTrue(turned, "the page lies as the iPhone does. What iOS said: \(turned ? "" : turnNotes)")
+        picture("webcam-opened-sideways", sideways: true)
     }
 }

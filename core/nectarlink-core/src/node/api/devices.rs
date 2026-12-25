@@ -304,7 +304,8 @@ impl Node {
     /// peer queries are still answered immediately and lookups remain intact,
     /// while periodic mDNS announcements/queries slow from [`MDNS_SLOW`] to
     /// [`MDNS_SCREEN_OFF`], and offline devices are dialed less often
-    /// ([`BACKOFF_MAX_SCREEN_OFF`]). Turning the screen back on restores
+    /// ([`BACKOFF_MAX_SCREEN_OFF`]). A connection nothing runs over goes quiet
+    /// ([`crate::session::REST_KEEP_ALIVE`]). Turning the screen back on restores
     /// [`MDNS_SLOW`] and dials them right away.
     pub fn set_screen_interactive(&self, interactive: bool) {
         let was = self.shared.screen_interactive.swap(interactive, std::sync::atomic::Ordering::Relaxed);
@@ -313,11 +314,32 @@ impl Node {
         }
         if was != interactive {
             self.shared.localsend.on_screen_interactive_changed(interactive);
+            for session in self.shared.live_sessions() {
+                session.look_at_rest();
+            }
             if interactive {
                 self.shared.screen_on.notify_waiters();
                 // Dials were spaced further apart with the screen off: look again now.
                 self.shared.nudge_reconnect();
             }
+        }
+    }
+
+    /// Says that something on this device waits for one of `devices`, or for `any` device,
+    /// to disconnect, such as a rule that locks the PC. This side of its link then never
+    /// rests while its screen is off, so one that's gone is noticed within about 18 s, not
+    /// 70 s. The phone sleeps less for it. Replaces what was said before, and counts at once.
+    pub fn set_waits_for_disconnect(&self, any: bool, devices: impl IntoIterator<Item = DeviceId>) {
+        let waits = DisconnectWaits { any, devices: devices.into_iter().collect() };
+        {
+            let mut known = lock(&self.shared.disconnect_waits);
+            if *known == waits {
+                return;
+            }
+            *known = waits;
+        }
+        for session in self.shared.live_sessions() {
+            session.look_at_rest();
         }
     }
 
@@ -334,24 +356,7 @@ impl Node {
     // ---- Paired devices ----
 
     pub fn paired_devices(&self) -> Result<Vec<PairedDevice>> {
-        Ok(self
-            .shared
-            .store
-            .list_peers()?
-            .into_iter()
-            .map(|p| PairedDevice {
-                link: self.shared.link(&p.id, p.last_seen),
-                can_wake: p.wake_info.as_ref().is_some_and(|w| !w.macs.is_empty()),
-                reconnect: self.shared.reconnects(&p.id),
-                removed_by_peer: self.shared.removed_by_peer(&p.id),
-                sleeps: peer_sleeps(&p),
-                asleep: self.shared.is_asleep(&p.id),
-                too_old: self.shared.is_too_old(&p),
-                id: p.id,
-                info: p.info,
-                paired_at: p.paired_at,
-            })
-            .collect())
+        Ok(self.shared.store.list_peers()?.into_iter().map(|p| self.shared.paired_device(p)).collect())
     }
 
     /// Devices paired again after a reinstall gave them a new identity, as the
