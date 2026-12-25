@@ -370,6 +370,9 @@ pub(super) struct Pass<'a> {
     pub(super) pc_hostname: &'a str,
     /// The user asked: copies that failed lately are tried again too.
     pub(super) retry_failed: bool,
+    /// True until the rule has completed at least one pass (no saved entry in
+    /// `folder-sync-state.json`, distinct from an empty saved baseline).
+    pub(super) first_pass: bool,
     pub(super) pc_files: PcFiles,
 }
 
@@ -393,11 +396,23 @@ where
     FGoOn: Fn(Step) -> GoOn,
     FProgress: FnMut(usize, usize, bool),
 {
-    let Pass { node, peer, rule, pc_dir, phone_folder, pc_hostname, retry_failed, pc_files: io } = *pass;
+    let Pass { node, peer, rule, pc_dir, phone_folder, pc_hostname, retry_failed, first_pass, pc_files: io } =
+        *pass;
     let mut report = SyncReport::default();
     let matcher = rule.ignore_matcher();
     let started = Instant::now();
-    let mut phone = match list_phone_entries(node, peer, phone_folder, &matcher).await {
+    // On the first pass of a PC-to-phone rule, create a missing target folder
+    // on the phone just as `sync_now` creates a missing PC folder (#1717).
+    let list_result = match list_phone_entries(node, peer, phone_folder, &matcher).await {
+        Err(nectarlink_core::Error::NotFound) if rule.mode == MODE_PC_TO_PHONE && first_pass => {
+            match node.storage_mkdir(peer, phone_folder.to_owned()).await {
+                Ok(()) => list_phone_entries(node, peer, phone_folder, &matcher).await,
+                Err(err) => Err(err),
+            }
+        }
+        other => other,
+    };
+    let mut phone = match list_result {
         Ok(listed) => {
             report.listing = started.elapsed();
             listed
@@ -705,17 +720,17 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
             report.unreadable += 1;
             continue;
         };
-        let Ok(last_synced) = tokio::task::spawn_blocking({
+        let Ok(saved_baseline) = tokio::task::spawn_blocking({
             let id = rule.id.clone();
-            move || {
-                baselines().lock().unwrap_or_else(|e| e.into_inner()).get(&id).cloned().unwrap_or_default()
-            }
+            move || baselines().lock().unwrap_or_else(|e| e.into_inner()).get(&id).cloned()
         })
         .await
         else {
             report.unreadable += 1;
             continue;
         };
+        let first_pass = saved_baseline.is_none();
+        let last_synced = saved_baseline.unwrap_or_default();
 
         let phone_name = core_host::host().hub.read(|s| s.name_of(&peer)).unwrap_or_default();
         let pass = Pass {
@@ -726,6 +741,7 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
             phone_folder: &phone_folder,
             pc_hostname: &pc_hostname,
             retry_failed,
+            first_pass,
             pc_files: PcFiles { read_dir, remove: crate::platform::shell::recycle_file },
         };
         let (rule_report, updated_baseline, notes) = sync_rule_pass(

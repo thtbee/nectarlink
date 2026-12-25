@@ -618,13 +618,6 @@ class PhoneStorage(
 
     // ---- SAF (Storage Access Framework) fallback ----
 
-    private fun splitSafPath(folders: List<SafFolder>, path: String): Pair<SafFolder, List<String>> {
-        val parts = path.split('/')
-        val rootName = parts.first()
-        val folder = folders.firstOrNull { it.name == rootName } ?: throw StorageFailure.NotFound()
-        return folder to parts.drop(1)
-    }
-
     private fun resolveSafDocId(treeUri: Uri, segments: List<String>): String {
         var currentDocId = DocumentsContract.getTreeDocumentId(treeUri)
         for (seg in segments) {
@@ -1231,6 +1224,20 @@ class PhoneStorage(
         /** Whether [child] is strictly inside [parent], as shared storage compares names. */
         internal fun safPathWithin(child: List<String>, parent: List<String>): Boolean =
             child.size > parent.size && parent.indices.all { nameKey(child[it]) == nameKey(parent[it]) }
+
+        /**
+         * Splits a SAF relative path into its granted root folder and nested segments.
+         * Falls back to [nameKey] matching (consistent with [findChildSafDoc]) so a
+         * typed root folder name differing only in case or accent encoding still resolves.
+         */
+        internal fun splitSafPath(folders: List<SafFolder>, path: String): Pair<SafFolder, List<String>> {
+            val parts = path.split('/')
+            val rootName = parts.first()
+            val folder = folders.firstOrNull { it.name == rootName }
+                ?: nameKey(rootName).let { key -> folders.firstOrNull { nameKey(it.name) == key } }
+                ?: throw StorageFailure.NotFound()
+            return folder to parts.drop(1)
+        }
 
         internal fun isMediaFile(file: File): Boolean =
             file.extension.lowercase() in MEDIA_EXTENSIONS
