@@ -39,7 +39,7 @@ change things that need a step from you, and its notes say so.
   [@jed84](https://github.com/jed84) for the idea
   ([#1628](https://github.com/thtbee/nectarlink/issues/1628)).
 - **Copy the phone app's settings to another phone.** **Settings › Storage and privacy › Settings file**
-  saves them to a small file, and **Import** on the other phone says what changes and asks first. For
+  saves them to a small file, and **Import** on the other phone says how many change and asks first. For
   several phones, send the file from your PC and open it with NectarLink on each. Paired devices, keys,
   permissions and folders never go in it, and an import never turns on password copying, file access or
   unlocking. Thanks to [@jerrywoo96](https://github.com/jerrywoo96) for the idea
@@ -438,9 +438,9 @@ change things that need a step from you, and its notes say so.
 - **The animation that moves Home's cards no longer loses its values.** In our tests on a busy PC, Qt often
   freed memory that was still in use while the app opened. It's now freed in one go, which didn't go wrong once
   in 930 starts, and mostly while nothing on screen moves.
-- **What another PC may do is yours to see and take back.** A PC allowed to view this PC's screen for good has a
-  switch for it under **Settings › Screen** while it's on, and setup's **What's shared** switches go to the phone
-  you're setting up, never to another PC.
+- **What another PC may do is yours to see and take back.** Every paired PC has a switch for seeing this PC's
+  screen under **Settings › Screen**, and setup's **What's shared** switches go to the phone you're setting up,
+  never to another PC.
 - **Translated texts name switches and buttons as they're written.** Many texts pointed to one by another
   name; they now use the word that's on it. In Indonesian the **Fluent** theme keeps its name.
   The steps for restricted settings and for Pixel, Samsung and Huawei batteries use the makers' own names.
@@ -454,8 +454,10 @@ change things that need a step from you, and its notes say so.
   files go before you save. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1728](https://github.com/thtbee/nectarlink/pull/1728), [#1717](https://github.com/thtbee/nectarlink/issues/1717)).
 - **A text from the PC stays in the conversation it belongs to** when the phone knows the number written in
-  several ways, and numbers are read as the SIM that sends them reads them. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
-  ([#1726](https://github.com/thtbee/nectarlink/pull/1726)).
+  several ways, such as `+33 6 12 34 56 78` and `+33612345678`, also one sent with the `sms_send` action.
+  Numbers are read as the SIM that sends them reads them. Thanks to [@army113](https://github.com/army113) and
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1616](https://github.com/thtbee/nectarlink/issues/1616), [#1726](https://github.com/thtbee/nectarlink/pull/1726)).
 - **Caps Lock is back as you left it on the PC beside this one,** also when the mouse leaves in the middle of a key
   or comes straight back. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1725](https://github.com/thtbee/nectarlink/pull/1725)).
@@ -1071,13 +1073,6 @@ change things that need a step from you, and its notes say so.
   Only a player you start again yourself during the call is now left alone. Thanks to
   [@franmartosr](https://github.com/franmartosr)
   ([#1618](https://github.com/thtbee/nectarlink/issues/1618)).
-- **A text sent from the PC goes into the conversation its number already has.** Android files a
-  text sent from NectarLink under the number as it was written, and some phones, such as Samsung
-  ones, start a new conversation when it is written another way (`+33 6 12 34 56 78` for
-  `+33612345678`), so a text sent with the `sms_send` action could be missing from its
-  conversation. The phone now sends it to the number as the conversation writes it, when that is
-  the same number. Thanks to [@army113](https://github.com/army113)
-  ([#1616](https://github.com/thtbee/nectarlink/issues/1616)).
 - **Reduce motion also turns off the system's window animation,** so NectarLink's ordinary windows
   no longer move as they open or close on Windows and macOS. The Shelf already stayed still. Thanks to
   [@jed84](https://github.com/jed84) for the report
