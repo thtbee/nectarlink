@@ -1930,7 +1930,7 @@ Window {
                                     activeFocusOnTab: true
 
                                     Accessible.role: Accessible.Button
-                                    Accessible.name: qsTranslate("DeviceMenu", "Pinned")
+                                    Accessible.name: qsTr("Pinned")
                                     Accessible.description: shelfWin.pinnedCollapsed
                                         ? qsTr("Show pinned clips") : qsTr("Hide pinned clips")
                                     Accessible.expandable: true
@@ -1979,7 +1979,7 @@ Window {
                                             role: "caption"
                                             weight: 650
                                             muted: true
-                                            text: qsTranslate("DeviceMenu", "Pinned")
+                                            text: qsTr("Pinned")
                                         }
 
                                         Icon {
