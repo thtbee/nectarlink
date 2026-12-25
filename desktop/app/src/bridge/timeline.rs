@@ -887,13 +887,13 @@ fn format_bytes(bytes: u64) -> String {
     const GB: f64 = MB * 1024.0;
     let b = bytes as f64;
     if b >= GB {
-        format!("{:.1} GB", b / GB)
+        crate::i18n::size(&format!("{:.1}", b / GB), "GB")
     } else if b >= MB {
-        format!("{:.1} MB", b / MB)
+        crate::i18n::size(&format!("{:.1}", b / MB), "MB")
     } else if b >= KB {
-        format!("{:.0} KB", b / KB)
+        crate::i18n::size(&format!("{:.0}", b / KB), "KB")
     } else {
-        format!("{bytes} B")
+        crate::i18n::size(&bytes.to_string(), "B")
     }
 }
 

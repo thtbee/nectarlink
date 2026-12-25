@@ -145,6 +145,24 @@ Item {
             verify(!note.visible)
         }
 
+        function test_the_code_looks_the_same_in_every_language() {
+            Pairing.code = "482915"
+            Pairing.state = "comparing"
+            const digits = () => {
+                const all = []
+                const walk = (item) => {
+                    if (item.objectName === "codeDigit") all.push(item.text)
+                    for (const kid of item.children) walk(kid)
+                }
+                walk(panel)
+                return all.join("")
+            }
+            compare(digits(), "482915")
+            Preferences.uiLanguage = "fa"
+            compare(digits(), "482915")
+            Preferences.uiLanguage = "en"
+        }
+
         function test_codes_match_waits_a_moment() {
             const match = findChild(panel, "codesMatch")
             Pairing.state = "comparing"

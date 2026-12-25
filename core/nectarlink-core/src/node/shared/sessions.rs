@@ -75,6 +75,12 @@ impl Shared {
         if localsend_changed {
             self.emit(NodeEvent::LocalSendChanged);
         }
+        // Before 0.1.8 no pairing said which account on the computer it was for.
+        if let Some(account) = remote.account()
+            && let Err(e) = self.store.learn_account(&peer, account)
+        {
+            tracing::warn!(error = %e, "failed to store the peer's account");
+        }
         let remote_device = remote.device.sanitized();
         if let Err(e) = self.update_peer_info(&peer, &remote_device) {
             tracing::warn!(error = %e, "failed to update peer info");

@@ -6,7 +6,7 @@
 //! translators see them in the same `.ts` catalogue.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 /// Languages the app speaks, as Settings offers them: a locale name ("" for
 /// the system's) and how the language calls itself.
@@ -102,6 +102,7 @@ pub fn install(chosen: &str) -> String {
     let language = language.as_str();
     tracing::info!(chosen, language, "app language");
     ZERO.store(u32::from(zero_digit(language)), Ordering::Relaxed);
+    RIGHT_TO_LEFT.store(right_to_left(language), Ordering::Relaxed);
     if let Some(exe) = exe_dir() {
         let dir = select_translation_dir(&exe);
         let installed = crate::bridge::native::ffi::install_translator(&dir.to_string_lossy(), language);
@@ -234,6 +235,54 @@ macro_rules! tr {
     };
 }
 pub(crate) use tr;
+
+/// `number` (written `12` or `3.4`) of `unit` (`B`, `KB`, `MB`, `GB` or `TB`), such as
+/// "3.4 MB". In a language with digits of its own (Persian), in those and in its words,
+/// as the QML writes sizes (`Format.bytes`).
+pub fn size(number: &str, unit: &str) -> String {
+    let zero = char::from_u32(ZERO.load(Ordering::Relaxed)).unwrap_or('0');
+    if zero == '0' {
+        return format!("{number} {unit}");
+    }
+    let number = decimal_in_digits(number, zero);
+    match unit {
+        "KB" => tr!("TransferItem", "%1 KB", number),
+        "MB" => tr!("TransferItem", "%1 MB", number),
+        "GB" => tr!("TransferItem", "%1 GB", number),
+        "TB" => tr!("TransferItem", "%1 TB", number),
+        _ => tr!("TransferItem", "%1 B", number),
+    }
+}
+
+/// `number` in the digits that start at `zero`, with the decimal sign that goes with them.
+fn decimal_in_digits(number: &str, zero: char) -> String {
+    number
+        .chars()
+        .map(|c| match c {
+            '0'..='9' => char::from_u32(u32::from(zero) + u32::from(c) - u32::from('0')).unwrap_or(c),
+            '.' => '\u{66B}',
+            c => c,
+        })
+        .collect()
+}
+
+/// Whether the app's language is written from right to left.
+static RIGHT_TO_LEFT: AtomicBool = AtomicBool::new(false);
+
+fn right_to_left(language: &str) -> bool {
+    matches!(language, "ar" | "fa")
+}
+
+/// A device's, file's or folder's name for a sentence in the app's language. Written from
+/// right to left, a name in Latin letters takes the digits and marks beside it along, and
+/// lands in the wrong place; set apart, it stays where the sentence has it.
+pub fn name(text: &str) -> String {
+    name_in(text, RIGHT_TO_LEFT.load(Ordering::Relaxed))
+}
+
+fn name_in(text: &str, right_to_left: bool) -> String {
+    if right_to_left && !text.is_empty() { format!("\u{2068}{text}\u{2069}") } else { text.to_owned() }
+}
 
 /// A session's title in the app's language, by what it was (the core's own
 /// title is English).
@@ -434,6 +483,26 @@ mod tests {
         // No such argument, or no number after the L: it stays, so the mistake shows.
         assert_eq!(fill_with("%L2", &[&1], '۰'), "%L2");
         assert_eq!(fill_with("100%L", &[&1], '۰'), "100%L");
+    }
+
+    #[test]
+    fn sizes_take_the_languages_digits_and_decimal_sign() {
+        // English here, and in every language without digits of its own.
+        assert_eq!(size("3.4", "MB"), "3.4 MB");
+        assert_eq!(size("820", "B"), "820 B");
+        assert_eq!(decimal_in_digits("3.4", '۰'), "۳٫۴");
+        assert_eq!(decimal_in_digits("1023", '۰'), "۱۰۲۳");
+        // It goes into the Persian text as it is.
+        assert_eq!(fill_with("%L1 مگابایت", &[&"۳٫۴"], '۰'), "۳٫۴ مگابایت");
+    }
+
+    #[test]
+    fn names_are_set_apart_only_from_right_to_left() {
+        assert!(right_to_left("fa") && right_to_left("ar"));
+        assert!(!right_to_left("en") && !right_to_left("ja"));
+        assert_eq!(name_in("BEE-PC", false), "BEE-PC");
+        assert_eq!(name_in("BEE-PC (2)", true), "\u{2068}BEE-PC (2)\u{2069}");
+        assert_eq!(name_in("", true), "");
     }
 
     #[test]

@@ -713,6 +713,37 @@ impl InstallKey {
         let hex = blake3::keyed_hash(&self.0, peer.as_bytes()).to_hex();
         hex[..nectarlink_protocol::messages::INSTALL_ID_LEN].to_owned()
     }
+
+    /// Which account on this computer this is, as `peer` sees it: what tells two
+    /// accounts with the same install ID apart. Made with this install's key, so the
+    /// account can't be found by trying them all, and made for that peer alone.
+    pub(crate) fn account_for(&self, peer: &nectarlink_protocol::DeviceId, account: &Account) -> String {
+        let key = blake3::derive_key("nectarlink 2026 per-peer account id v1", &self.0);
+        let mut hasher = blake3::Hasher::new_keyed(&key);
+        hasher.update(peer.as_bytes());
+        hasher.update(account.0.as_bytes());
+        let hex = hasher.finalize().to_hex();
+        hex[..nectarlink_protocol::messages::INSTALL_ID_LEN].to_owned()
+    }
+}
+
+/// The account on this computer the app runs in, as the app names it
+/// ([`crate::NodeConfig::account`]). It never leaves the device, and its `Debug` never
+/// shows it.
+#[derive(Clone)]
+pub(crate) struct Account(String);
+
+impl Account {
+    pub(crate) fn new(name: &str) -> Option<Self> {
+        let name = name.trim();
+        (!name.is_empty()).then(|| Self(name.to_owned()))
+    }
+}
+
+impl std::fmt::Debug for Account {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Account(..)")
+    }
 }
 
 /// This device's description as it's sent, and the key for its per-peer install
@@ -892,6 +923,23 @@ mod tests {
         let elsewhere = InstallKey::from_secret(&install_id_from("9774d56d682e549d").unwrap()).unwrap();
         assert_ne!(for_pc, elsewhere.id_for(&pc));
         assert!(InstallKey::from_secret(" ").is_none());
+    }
+
+    #[test]
+    fn accounts_on_one_computer_differ_and_stay_the_same_for_each_peer() {
+        let key = InstallKey::from_secret(&install_id_from("machine").unwrap()).unwrap();
+        let account = |name: &str| Account::new(name).unwrap();
+        let first = key.account_for(&peer(1), &account("1001"));
+        assert!(nectarlink_protocol::messages::is_valid_install_id(&first));
+        assert_eq!(first, key.account_for(&peer(1), &account("1001")), "the same after a reinstall");
+        assert_ne!(first, key.account_for(&peer(1), &account("1002")), "another account");
+        assert_ne!(first, key.account_for(&peer(2), &account("1001")), "another peer");
+        assert_ne!(first, key.id_for(&peer(1)));
+        // The same account number on another computer tells nothing.
+        let elsewhere = InstallKey::from_secret(&install_id_from("other").unwrap()).unwrap();
+        assert_ne!(first, elsewhere.account_for(&peer(1), &account("1001")));
+        assert!(Account::new("  ").is_none());
+        assert!(!format!("{:?}", account("1001")).contains("1001"));
     }
 
     #[test]

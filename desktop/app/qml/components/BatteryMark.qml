@@ -104,7 +104,7 @@ Item {
                 size: 10
                 weight: mark.low ? 700 : 600
                 color: mark.ink
-                text: !mark.shown ? "" : (mark.low ? "!" : "") + mark.level
+                text: !mark.shown ? "" : (mark.low ? "!" : "") + Format.digits(mark.level)
             }
         }
     }

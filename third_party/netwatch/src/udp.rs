@@ -5,7 +5,7 @@ use std::{
     num::NonZeroUsize,
     pin::Pin,
     sync::{
-        Arc, Mutex, RwLock, RwLockReadGuard, TryLockError, Weak,
+        Arc, Mutex, MutexGuard, RwLock, RwLockReadGuard, TryLockError, Weak,
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
     task::{Context, Poll},
@@ -14,8 +14,11 @@ use std::{
 
 use atomic_waker::AtomicWaker;
 use noq_udp::Transmit;
-use tokio::io::Interest;
-use tracing::{debug, trace, warn};
+use tokio::{
+    io::Interest,
+    time::{Instant, Sleep},
+};
+use tracing::{debug, info, trace, warn};
 
 use super::IpFamily;
 
@@ -48,6 +51,8 @@ pub struct Inner {
     parked: AtomicBool,
     /// NectarLink patch: datagrams read, for [`SocketHandle::received`].
     received: AtomicU64,
+    /// NectarLink patch: set while the socket is closed because binding it again failed.
+    retry: Mutex<Option<Retry>>,
 }
 
 /// NectarLink patch: every open socket of this process, for [`handles_of`].
@@ -98,6 +103,7 @@ impl SocketHandle {
             let result = guard.replace();
             inner.parked.store(result.is_err(), Ordering::Release);
             inner.is_broken.store(false, Ordering::Release);
+            inner.forget_retry();
             result
         };
         inner.wake_all();
@@ -113,6 +119,7 @@ impl SocketHandle {
         guard.lose();
         inner.parked.store(true, Ordering::Release);
         inner.is_broken.store(false, Ordering::Release);
+        inner.forget_retry();
     }
 
     /// The address the socket is bound to, or `None` once it's gone.
@@ -137,11 +144,31 @@ impl Inner {
         }
     }
 
+    /// No try of its own any more: the socket was replaced, or waits for that.
+    fn forget_retry(&self) {
+        *self.retry.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
+
     fn wake_all(&self) {
         self.recv_waker.wake();
         self.send_waker.wake();
     }
 }
+
+/// NectarLink patch: when a socket that couldn't be bound again is tried next.
+#[derive(Debug)]
+struct Retry {
+    at: Instant,
+    /// How long the try after that one waits.
+    wait: Duration,
+    /// Wakes the receiving task at `at`, as nothing arrives on a closed socket.
+    timer: Option<Pin<Box<Sleep>>>,
+}
+
+/// The first wait: the old socket is usually gone within a few milliseconds.
+const FIRST_RETRY: Duration = Duration::from_millis(50);
+/// The longest wait between two tries, which never end.
+const LONGEST_RETRY: Duration = Duration::from_secs(5);
 
 /// UDP socket read/write buffer size (7MB). The value of 7MB is chosen as it
 /// is the max supported by a default configuration of macOS. Some platforms will silently clamp the value.
@@ -197,22 +224,77 @@ impl UdpSocket {
 
     /// Rebind the underlying socket.
     pub fn rebind(&self) -> io::Result<()> {
-        {
+        let result = {
             let mut guard = self.socket.write().unwrap();
-            guard.rebind()?;
+            self.rebind_locked(&mut guard)
+        };
 
-            // Clear errors
-            self.is_broken
-                .store(false, std::sync::atomic::Ordering::Release);
-            self.parked.store(false, Ordering::Release);
-
-            drop(guard);
-        }
-
-        // wakeup
+        // wakeup, also after a failure: the receiving task then waits for the next try
         self.wake_all();
 
-        Ok(())
+        result
+    }
+
+    /// NectarLink patch: binds the socket again. One that can't be stays marked as broken,
+    /// with the time of its next try, so it isn't closed for good.
+    fn rebind_locked(&self, state: &mut SocketState) -> io::Result<()> {
+        let result = state.rebind();
+        let mut retry = self.retry();
+        match &result {
+            Ok(()) => {
+                if retry.take().is_some() {
+                    info!("the socket is bound again");
+                }
+                // Clear errors
+                self.is_broken
+                    .store(false, std::sync::atomic::Ordering::Release);
+                self.parked.store(false, Ordering::Release);
+            }
+            Err(_) => {
+                let wait = retry.as_ref().map_or(FIRST_RETRY, |retry| retry.wait);
+                *retry = Some(Retry {
+                    at: Instant::now() + wait,
+                    wait: (wait * 2).min(LONGEST_RETRY),
+                    timer: None,
+                });
+                self.mark_broken();
+            }
+        }
+        result
+    }
+
+    fn retry(&self) -> MutexGuard<'_, Option<Retry>> {
+        self.retry.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// NectarLink patch: binds a broken socket again for the receiving task, which waits here
+    /// while that fails.
+    fn poll_rebind(&self, cx: &mut Context<'_>) -> Poll<()> {
+        while self.maybe_rebind().is_err() {
+            // Bound or closed from elsewhere meanwhile: that wakes this task too.
+            self.recv_waker.register(cx.waker());
+            let mut retry = self.retry();
+            let Some(retry) = retry.as_mut() else {
+                // Between the two: look again.
+                continue;
+            };
+            let at = retry.at;
+            let timer = retry
+                .timer
+                .get_or_insert_with(|| Box::pin(tokio::time::sleep_until(at)));
+            n0_future::ready!(timer.as_mut().poll(cx));
+            retry.timer = None;
+        }
+        Poll::Ready(())
+    }
+
+    /// NectarLink patch, for the tests: a second handle to the open socket. While it's there,
+    /// the address stays taken, as when the system is slow to let a closed socket go.
+    #[doc(hidden)]
+    pub fn second_handle(&self) -> io::Result<socket2::Socket> {
+        let guard = self.socket.read().unwrap();
+        let (socket, _state) = guard.try_get_connected()?;
+        socket2::SockRef::from(socket).try_clone()
     }
 
     fn bind_raw(addr: impl Into<SocketAddr>) -> io::Result<Self> {
@@ -225,6 +307,7 @@ impl UdpSocket {
             is_broken: AtomicBool::new(false),
             parked: AtomicBool::new(false),
             received: AtomicU64::new(0),
+            retry: Mutex::new(None),
         });
         let mut sockets = SOCKETS.lock().unwrap_or_else(|e| e.into_inner());
         sockets.retain(|socket| socket.strong_count() > 0);
@@ -317,7 +400,14 @@ impl UdpSocket {
 
     /// Closes the socket, and waits for the underlying `libc::close` call to be finished.
     pub async fn close(&self) {
-        let socket = self.socket.write().unwrap().close();
+        let socket = {
+            let mut guard = self.socket.write().unwrap();
+            // NectarLink patch: a socket closed on purpose isn't bound again.
+            *self.retry() = None;
+            self.is_broken
+                .store(false, std::sync::atomic::Ordering::Release);
+            guard.close()
+        };
         self.wake_all();
         if let Some((sock, _)) = socket {
             let std_sock = sock.into_std();
@@ -415,13 +505,22 @@ impl UdpSocket {
             return Ok(());
         }
 
-        guard.rebind()?;
-        self.is_broken
-            .store(false, std::sync::atomic::Ordering::Release);
-        self.parked.store(false, Ordering::Release);
+        // NectarLink patch: not before its time, however often this is asked.
+        if self
+            .retry()
+            .as_ref()
+            .is_some_and(|retry| Instant::now() < retry.at)
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::BrokenPipe,
+                "socket closed until it can be bound again",
+            ));
+        }
+
+        let result = self.rebind_locked(&mut guard);
         drop(guard);
         self.wake_all();
-        Ok(())
+        result
     }
 
     /// Poll for writable
@@ -528,16 +627,7 @@ impl UdpSocket {
         meta: &mut [noq_udp::RecvMeta],
     ) -> Poll<io::Result<usize>> {
         loop {
-            if let Err(err) = self.maybe_rebind() {
-                // NectarLink patch: iOS takes a suspended app's sockets away and may not
-                // give the port back at once. After an error here nobody reads this
-                // socket again; so wait until a send or `SocketHandle::replace` made a
-                // new one.
-                if !cfg!(target_os = "ios") {
-                    return Poll::Ready(Err(err));
-                }
-                self.parked.store(true, Ordering::Release);
-            }
+            n0_future::ready!(self.poll_rebind(cx));
 
             let guard = n0_future::ready!(self.poll_read_socket(&self.recv_waker, cx));
             // NectarLink patch: no socket until it's replaced. Looked at with the lock
@@ -679,9 +769,7 @@ impl Future for RecvFut<'_, '_> {
         let Self { socket, buffer } = &mut *self;
 
         loop {
-            if let Err(err) = socket.maybe_rebind() {
-                return Poll::Ready(Err(err));
-            }
+            n0_future::ready!(socket.poll_rebind(cx));
 
             let guard = n0_future::ready!(socket.poll_read_socket(&socket.recv_waker, cx));
             let (inner_socket, _state) = guard.try_get_connected()?;
@@ -729,9 +817,7 @@ impl Future for RecvFromFut<'_, '_> {
         let Self { socket, buffer } = &mut *self;
 
         loop {
-            if let Err(err) = socket.maybe_rebind() {
-                return Poll::Ready(Err(err));
-            }
+            n0_future::ready!(socket.poll_rebind(cx));
 
             let guard = n0_future::ready!(socket.poll_read_socket(&socket.recv_waker, cx));
             let (inner_socket, _state) = guard.try_get_connected()?;

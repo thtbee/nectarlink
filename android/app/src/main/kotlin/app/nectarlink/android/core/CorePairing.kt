@@ -10,6 +10,7 @@ import app.nectarlink.core.PairingUnreached
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * [Core]'s pairing: joining with a scanned link, a link for another device to scan,
@@ -111,7 +112,8 @@ internal class CorePairing(
         host.awaitStart()
         val node = node ?: return null
         return try {
-            node.pairingStartQr()
+            // In turn with a reset, which would end the code it gives.
+            withContext(discoveryPace) { node.pairingStartQr() }
         } catch (e: NectarlinkException) {
             host.message(host.describe(e))
             null
@@ -197,10 +199,18 @@ internal class CorePairing(
         }
     }
 
+    /**
+     * Back to the start of pairing. The core stops accepting with it, so a pairing
+     * screen that stays open (after Cancel, or Try again) starts that once more.
+     */
     fun resetPairing() {
         lastTry = null
         host.updateState { it.copy(pairing = PairingState.Idle, pairingAsk = null) }
-        host.scope.launch(Dispatchers.IO) { runCatching { node?.pairingCancel() } }
+        // In turn with the screen's opening and closing: one closing after this has the last word.
+        host.scope.launch(discoveryPace) {
+            runCatching { node?.pairingCancel() }
+            if (screenOpen) acceptPairing(true)
+        }
     }
 
     /** The run stopped: the pairing screen's multicast lock goes with it. */

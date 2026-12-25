@@ -25,6 +25,8 @@ Row {
             border.color: Theme.outlineVariant
             Txt {
                 anchors.centerIn: parent
+                objectName: "codeDigit"
+                // Never in a language's own digits: the other screen may be in another language.
                 text: parent.modelData
                 role: "code"
                 size: 26

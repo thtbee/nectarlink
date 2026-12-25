@@ -17,6 +17,7 @@ fn local(kind: DeviceKind, extra: &[&str]) -> LocalState {
             app: None,
         },
         install_key: None,
+        account: None,
         power: PowerLevel::NotApplicable,
         extra_capabilities: extra.iter().map(|c| (*c).to_owned()).collect(),
         battery: None,

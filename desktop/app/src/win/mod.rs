@@ -161,6 +161,12 @@ pub fn machine_guid() -> Option<String> {
     reg_string(HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography", "MachineGuid")
 }
 
+/// The signed-in Windows account, by its SID: every account here has the same
+/// [`machine_guid`].
+pub fn account_id() -> Option<String> {
+    unlock::current_user_sid()
+}
+
 #[allow(unsafe_code)]
 pub(crate) fn reg_string(root: HKEY, key: &str, value: &str) -> Option<String> {
     // Long enough for a path (an install folder) or a key as well as short values.

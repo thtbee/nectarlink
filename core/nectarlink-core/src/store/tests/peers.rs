@@ -291,7 +291,7 @@ fn re_pairing_with_an_install_id_replaces_the_old_entry() {
 
     // An online peer in skip_ids is not deleted when another peer claims the same install_id.
     let online_new = DeviceId([0x05; 32]);
-    store.upsert_peer_skipping(&online_new, &phone, 250, &[new]).unwrap();
+    store.upsert_peer_skipping(&online_new, &phone, None, 250, &[new]).unwrap();
     let mut both: Vec<DeviceId> = store.list_peers().unwrap().into_iter().map(|p| p.id).collect();
     both.sort_by_key(|id| id.0);
     assert_eq!(both, vec![new, online_new], "skipped online peer is preserved");
@@ -303,6 +303,84 @@ fn re_pairing_with_an_install_id_replaces_the_old_entry() {
     store.upsert_peer(&DeviceId([0x03; 32]), &bad, 300).unwrap();
     store.upsert_peer(&DeviceId([0x04; 32]), &bad, 400).unwrap();
     assert_eq!(store.list_peers().unwrap().len(), 3);
+}
+
+/// The phone's side of every mix of PC versions: which of two pairings with one PC's
+/// install ID are left once the second is made, and after the phone's app restarts.
+#[test]
+fn two_accounts_on_one_pc_both_stay_and_a_reinstalled_one_is_replaced() {
+    const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    let (old, new) = (DeviceId([0x01; 32]), DeviceId([0x02; 32]));
+    let pc = DeviceInfo {
+        kind: DeviceKind::Laptop,
+        os: "windows".into(),
+        install_id: Some("0123456789abcdef0123456789abcdef".into()),
+        ..info("PC")
+    };
+    // (what, the first pairing's account, learned after an update, the second's,
+    //  the first is connected while the second is paired) -> (after pairing, after a restart)
+    type Case =
+        (&'static str, Option<&'static str>, Option<&'static str>, Option<&'static str>, bool, usize, usize);
+    let cases: &[Case] = &[
+        ("both new, reinstalled", Some(A), None, Some(A), false, 1, 1),
+        ("both new, reinstalled, the old one still shown as connected", Some(A), None, Some(A), true, 2, 1),
+        ("both new, two accounts", Some(A), None, Some(B), false, 2, 2),
+        ("both new, two accounts, both connected", Some(A), None, Some(B), true, 2, 2),
+        ("updated and connected since, reinstalled", None, Some(A), Some(A), false, 1, 1),
+        ("updated and connected since, two accounts", None, Some(A), Some(B), false, 2, 2),
+        ("reinstalled with the update, never connected in between", None, None, Some(A), false, 1, 1),
+        ("both old, reinstalled", None, None, None, false, 1, 1),
+        ("both old, two accounts, both connected", None, None, None, true, 2, 2),
+        ("the first old, two accounts, both connected", None, None, Some(B), true, 2, 2),
+        ("rolled back to an old version and reinstalled", Some(A), None, None, false, 1, 1),
+    ];
+    for &(what, first, learned, second, connected, paired, restarted) in cases {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(dir.path()).unwrap();
+        store.upsert_peer_skipping(&old, &pc, first, 100, &[]).unwrap();
+        if let Some(account) = learned {
+            store.learn_account(&old, account).unwrap();
+        }
+        let online: &[DeviceId] = if connected { &[old] } else { &[] };
+        let replaced = store.upsert_peer_skipping(&new, &pc, second, 200, online).unwrap();
+        let left = |store: &Store| store.list_peers().unwrap().len();
+        assert_eq!(left(&store), paired, "{what}: paired");
+        assert_eq!(replaced, if paired == 1 { vec![old] } else { vec![] }, "{what}");
+        assert!(store.is_paired(&new).unwrap(), "{what}: the one just paired stays");
+        drop(store);
+        for _ in 0..2 {
+            assert_eq!(left(&Store::open(dir.path()).unwrap()), restarted, "{what}: restarted");
+        }
+    }
+}
+
+#[test]
+fn a_paired_pc_says_its_account_once_and_unpairing_forgets_it() {
+    const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    let store = Store::in_memory().unwrap();
+    let id = DeviceId([0x01; 32]);
+    let kept = || -> Option<String> {
+        store
+            .with(|c| {
+                c.query_row("SELECT value FROM meta WHERE key = ?1", [account_key(&id)], |r| r.get(0))
+                    .optional()
+            })
+            .unwrap()
+    };
+    store.learn_account(&id, A).unwrap();
+    assert_eq!(kept(), None, "not paired");
+    store.upsert_peer(&id, &info("PC"), 100).unwrap();
+    store.learn_account(&id, A).unwrap();
+    store.learn_account(&id, B).unwrap();
+    assert_eq!(kept().as_deref(), Some(A), "it can't become another account later");
+    store.upsert_peer(&id, &info("PC"), 200).unwrap();
+    assert_eq!(kept().as_deref(), Some(A), "paired again with a version that doesn't say");
+    store.upsert_peer_skipping(&id, &info("PC"), Some(B), 300, &[]).unwrap();
+    assert_eq!(kept().as_deref(), Some(B), "paired again");
+    store.remove_peer_with_queue(&id).unwrap();
+    assert_eq!(kept(), None);
 }
 
 #[test]

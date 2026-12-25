@@ -626,6 +626,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         crate::settings::set_received_folder(settings.received_folder.clone());
         use_received_folder();
         let mut config = NodeConfig::new(&data_dir, this_device(), env!("CARGO_PKG_VERSION"));
+        config.account = this_account(&data_dir);
         config.downloads_dir = Some(downloads_dir());
         config.adb_server = adb_enabled().then(nectarlink_core::configured_adb_server);
         config.away_mode = settings.away_mode;
@@ -1238,6 +1239,51 @@ fn this_device() -> DeviceInfo {
         screen: None,
         install_id: crate::platform::machine_guid().as_deref().and_then(nectarlink_core::install_id_from),
         app: None,
+    }
+}
+
+/// What tells this NectarLink from another one on this PC: the account it runs in, and
+/// the folder it keeps its data in when that isn't the usual one. A reinstall has the
+/// same; a second account doesn't, though its install ID is this PC's too.
+fn this_account(data_dir: &Path) -> Option<String> {
+    let usual = crate::bootstrap::default_data_dir();
+    crate::platform::account_id().map(|user| account_name(&user, data_dir, &usual))
+}
+
+fn account_name(user: &str, data_dir: &Path, usual: &Path) -> String {
+    let full = |dir: &Path| {
+        let dir = std::path::absolute(dir).unwrap_or_else(|_| dir.to_owned());
+        // Without a trailing separator; Windows doesn't tell capitals apart.
+        let dir = dir.components().collect::<PathBuf>().to_string_lossy().into_owned();
+        if cfg!(windows) { dir.to_lowercase() } else { dir }
+    };
+    let dir = full(data_dir);
+    if dir == full(usual) { user.to_owned() } else { format!("{user}\n{dir}") }
+}
+
+#[cfg(test)]
+mod account_tests {
+    use super::*;
+
+    #[test]
+    fn an_account_is_the_user_and_an_unusual_data_folder() {
+        let base = std::env::temp_dir();
+        let (usual, other) = (base.join("Nectarlink"), base.join("Another"));
+        let name = |user: &str, dir: &Path| account_name(user, dir, &usual);
+        // A reinstall: the same user in the usual folder, however it's written.
+        assert_eq!(name("1000", &usual), "1000");
+        assert_eq!(name("1000", &usual.join("")), "1000");
+        // Another user, or this one with another folder, is another account.
+        assert_ne!(name("1001", &usual), name("1000", &usual));
+        assert_ne!(name("1000", &other), name("1000", &usual));
+        assert_eq!(name("1000", &other), name("1000", &other));
+        #[cfg(windows)]
+        assert_eq!(name("1000", Path::new(&usual.to_string_lossy().to_uppercase())), "1000");
+    }
+
+    #[test]
+    fn this_account_has_a_name() {
+        assert!(this_account(&crate::bootstrap::default_data_dir()).is_some_and(|name| !name.contains('\n')));
     }
 }
 
