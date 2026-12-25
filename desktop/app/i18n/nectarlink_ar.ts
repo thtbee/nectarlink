@@ -1959,19 +1959,19 @@
 <context>
     <name>BatteryMark</name>
     <message>
-        <location filename="../qml/components/BatteryMark.qml" line="50"/>
+        <location filename="../qml/components/BatteryMark.qml" line="49"/>
         <source>Battery %1, charging</source>
         <comment>%1 is a level such as 64%</comment>
         <translation>البطارية %1، قيد الشحن</translation>
     </message>
     <message>
-        <location filename="../qml/components/BatteryMark.qml" line="51"/>
+        <location filename="../qml/components/BatteryMark.qml" line="50"/>
         <source>Battery %1, low</source>
         <comment>%1 is a level such as 12%</comment>
         <translation>البطارية %1، منخفضة</translation>
     </message>
     <message>
-        <location filename="../qml/components/BatteryMark.qml" line="52"/>
+        <location filename="../qml/components/BatteryMark.qml" line="51"/>
         <source>Battery %1</source>
         <comment>%1 is a level such as 64%</comment>
         <translation>البطارية %1</translation>
@@ -13255,7 +13255,7 @@ What it needs
         <translation>الإعدادات</translation>
     </message>
     <message>
-        <location filename="../qml/components/NavRail.qml" line="313"/>
+        <location filename="../qml/components/NavRail.qml" line="303"/>
         <source>Pair a new device</source>
         <translation>إقران جهاز جديد</translation>
     </message>
@@ -20028,46 +20028,46 @@ What it needs
 <context>
     <name>RailDevice</name>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="61"/>
+        <location filename="../qml/components/RailDevice.qml" line="55"/>
         <source>%1 · Connected</source>
         <comment>Sidebar device tooltip; %1 is the device name</comment>
         <translation>‏%1 · متصل</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="62"/>
+        <location filename="../qml/components/RailDevice.qml" line="56"/>
         <source>%1 · Not connected</source>
         <comment>Sidebar device tooltip; %1 is the device name</comment>
         <translation>‏%1 · غير متصل</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="65"/>
+        <location filename="../qml/components/RailDevice.qml" line="58"/>
         <source>%1, connected</source>
         <translation>‏%1، متصل</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="66"/>
+        <location filename="../qml/components/RailDevice.qml" line="59"/>
         <source>%1, not connected</source>
         <translation>‏%1، غير متصل</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="70"/>
+        <location filename="../qml/components/RailDevice.qml" line="62"/>
         <source>More devices · %1</source>
         <comment>Sidebar tooltip; %1 is a device name and its status</comment>
         <translation>المزيد من الأجهزة · %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="71"/>
-        <location filename="../qml/components/RailDevice.qml" line="77"/>
+        <location filename="../qml/components/RailDevice.qml" line="63"/>
+        <location filename="../qml/components/RailDevice.qml" line="69"/>
         <source>More devices</source>
         <translation>المزيد من الأجهزة</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="77"/>
+        <location filename="../qml/components/RailDevice.qml" line="69"/>
         <source>More devices, showing %1</source>
         <translation>المزيد من الأجهزة، المعروض: %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/RailDevice.qml" line="78"/>
+        <location filename="../qml/components/RailDevice.qml" line="70"/>
         <source>%1, %n new</source>
         <translation>
             <numerusform>‏%1، الجديدة: %n</numerusform>
@@ -20079,17 +20079,17 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="82"/>
+        <location filename="../qml/components/RailDevice.qml" line="74"/>
         <source>Command+Shift+Up or Command+Shift+Down moves it.</source>
         <translation>يقوم Command+Shift+Up أو Command+Shift+Down بنقله.</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="83"/>
+        <location filename="../qml/components/RailDevice.qml" line="75"/>
         <source>Ctrl+Shift+Up or Ctrl+Shift+Down moves it.</source>
         <translation>يؤدي الضغط على Ctrl+Shift+Up أو Ctrl+Shift+Down إلى تحريكه.</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="206"/>
+        <location filename="../qml/components/RailDevice.qml" line="184"/>
         <source>More</source>
         <comment>Side rail label; keep it short</comment>
         <translation>المزيد</translation>
@@ -24845,28 +24845,25 @@ What it needs
         <translation>إعادة تعيين الصفحة الرئيسية على جميع الأجهزة</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="672"/>
         <source>Battery on device buttons</source>
-        <translation>البطارية على أزرار الأجهزة</translation>
+        <translation type="vanished">البطارية على أزرار الأجهزة</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="669"/>
         <source>Shows each connected device&apos;s battery in the sidebar and the device list.</source>
-        <translation>يعرض بطارية كل جهاز متصل في الشريط الجانبي وقائمة الأجهزة.</translation>
+        <translation type="vanished">يعرض بطارية كل جهاز متصل في الشريط الجانبي وقائمة الأجهزة.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="687"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>
         <source>Sidebar pages</source>
         <translation>صفحات الشريط الجانبي</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="688"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="668"/>
         <source>Drag page buttons in the sidebar to reorder them, or arrange and hide them here.</source>
         <translation>اسحب أزرار الصفحات في الشريط الجانبي لإعادة ترتيبها، أو رتّبها وأخفِها هنا.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="695"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="675"/>
         <source>Edit pages</source>
         <translation>تعديل الصفحات</translation>
     </message>
@@ -24879,7 +24876,7 @@ What it needs
         <translation type="vanished">إعادة ترتيب الصفحات</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="703"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="683"/>
         <source>Reset order</source>
         <translation>إعادة ضبط الترتيب</translation>
     </message>

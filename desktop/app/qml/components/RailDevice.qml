@@ -10,8 +10,6 @@ import app.nectarlink
 FocusScope {
     id: item
     property string deviceId
-    // Its row in DeviceList, for its battery (#1019); -1 for none.
-    property int deviceRow: -1
     property string name
     property string kind
     property bool online: false
@@ -38,10 +36,6 @@ FocusScope {
     readonly property bool dim: showingDevice && !online
     // How wide the name can be, 4 px in from each side.
     readonly property real labelWidth: width - 8
-    // What a larger Text size adds to the battery. It hangs that much lower,
-    // so it doesn't cover the icon, and every item is that much taller, with
-    // a battery or without, so they keep their rhythm.
-    readonly property int batteryRoom: Preferences.batteryOnDevices ? battery.implicitHeight - 14 : 0
 
     signal activated
     // A right click, Shift+F10 or the Menu key, at a point in this item.
@@ -54,17 +48,15 @@ FocusScope {
     signal dragCancelled
 
     implicitWidth: 84
-    implicitHeight: batteryRoom + (compact ? 38 : 52 + (twoLines ? label.lineHeight : 0))
+    implicitHeight: compact ? 38 : 52 + (twoLines ? label.lineHeight : 0)
     activeFocusOnTab: true
 
-    readonly property string statusLine: (online
+    readonly property string statusLine: online
         ? qsTr("%1 · Connected", "Sidebar device tooltip; %1 is the device name").arg(name)
-        : qsTr("%1 · Not connected", "Sidebar device tooltip; %1 is the device name").arg(name))
-        + (battery.shown ? " · " + battery.description : "")
-    readonly property string spokenStatus: (online
+        : qsTr("%1 · Not connected", "Sidebar device tooltip; %1 is the device name").arg(name)
+    readonly property string spokenStatus: online
         ? qsTr("%1, connected").arg(name)
-        : qsTr("%1, not connected").arg(name))
-        + (battery.shown ? ", " + battery.description : "")
+        : qsTr("%1, not connected").arg(name)
     readonly property string tip: more
         ? (showsDevice
             ? qsTr("More devices · %1", "Sidebar tooltip; %1 is a device name and its status").arg(statusLine)
@@ -129,7 +121,7 @@ FocusScope {
         id: circle
         objectName: "railDeviceCircle"
         anchors.horizontalCenter: parent.horizontalCenter
-        y: item.compact ? (item.height - item.batteryRoom - height) / 2 : 2
+        y: item.compact ? (item.height - height) / 2 : 2
         width: 32; height: 32
         radius: width / 2
         scale: mouse.pressed && !item.lifted ? Theme.pressScale : 1.0
@@ -147,10 +139,7 @@ FocusScope {
         Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
 
         Icon {
-            objectName: "railDeviceIcon"
             anchors.centerIn: parent
-            // Up a little, clear of the battery under it.
-            anchors.verticalCenterOffset: battery.shown ? -5 : 0
             size: Theme.iconSm
             opacity: item.dim ? 0.6 : 1
             name: !item.showingDevice ? Icons.more
@@ -160,26 +149,15 @@ FocusScope {
                     : (item.hovered || item.active || item.lifted ? Theme.secondaryContainerContent : Theme.surfaceContent))
             Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
         }
-        // The battery takes its place: only a connected device shows one.
         StatusDot {
             objectName: "railDeviceStatus"
-            visible: item.showingDevice && !battery.shown
+            visible: item.showingDevice
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.rightMargin: -3
             anchors.bottomMargin: -3
             online: item.online
         }
-    }
-    // Centered on the circle's lower edge, clear of the name (#1714).
-    BatteryMark {
-        id: battery
-        objectName: "railDeviceBattery"
-        anchors.horizontalCenter: circle.horizontalCenter
-        // The nub at its end doesn't count (mirrored, this is too).
-        anchors.horizontalCenterOffset: 1
-        y: circle.y + circle.height + 2 + item.batteryRoom - height
-        deviceRow: item.showingDevice ? item.deviceRow : -1
     }
     Badge {
         objectName: "railDeviceBadge"
@@ -194,7 +172,7 @@ FocusScope {
         visible: !item.compact
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: circle.bottom
-        anchors.topMargin: 3 + (battery.shown ? item.batteryRoom : 0)
+        anchors.topMargin: 3
         width: item.labelWidth
         horizontalAlignment: Text.AlignHCenter
         // Two lines at most, then cut short; the whole name is in the

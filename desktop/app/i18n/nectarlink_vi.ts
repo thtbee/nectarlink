@@ -2034,19 +2034,19 @@
 <context>
     <name>BatteryMark</name>
     <message>
-        <location filename="../qml/components/BatteryMark.qml" line="50"/>
+        <location filename="../qml/components/BatteryMark.qml" line="49"/>
         <source>Battery %1, charging</source>
         <comment>%1 is a level such as 64%</comment>
         <translation>Pin %1, đang sạc</translation>
     </message>
     <message>
-        <location filename="../qml/components/BatteryMark.qml" line="51"/>
+        <location filename="../qml/components/BatteryMark.qml" line="50"/>
         <source>Battery %1, low</source>
         <comment>%1 is a level such as 12%</comment>
         <translation>Pin %1, yếu</translation>
     </message>
     <message>
-        <location filename="../qml/components/BatteryMark.qml" line="52"/>
+        <location filename="../qml/components/BatteryMark.qml" line="51"/>
         <source>Battery %1</source>
         <comment>%1 is a level such as 64%</comment>
         <translation>Pin %1</translation>
@@ -13389,7 +13389,7 @@ Nó cần gì
         <translation>Cài đặt</translation>
     </message>
     <message>
-        <location filename="../qml/components/NavRail.qml" line="313"/>
+        <location filename="../qml/components/NavRail.qml" line="303"/>
         <source>Pair a new device</source>
         <translation>Ghép nối thiết bị mới</translation>
     </message>
@@ -19985,63 +19985,63 @@ Nó cần gì
 <context>
     <name>RailDevice</name>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="61"/>
+        <location filename="../qml/components/RailDevice.qml" line="55"/>
         <source>%1 · Connected</source>
         <comment>Sidebar device tooltip; %1 is the device name</comment>
         <translation>%1 · Đã kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="62"/>
+        <location filename="../qml/components/RailDevice.qml" line="56"/>
         <source>%1 · Not connected</source>
         <comment>Sidebar device tooltip; %1 is the device name</comment>
         <translation>%1 · Chưa kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="65"/>
+        <location filename="../qml/components/RailDevice.qml" line="58"/>
         <source>%1, connected</source>
         <translation>%1, đã kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="66"/>
+        <location filename="../qml/components/RailDevice.qml" line="59"/>
         <source>%1, not connected</source>
         <translation>%1, chưa kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="70"/>
+        <location filename="../qml/components/RailDevice.qml" line="62"/>
         <source>More devices · %1</source>
         <comment>Sidebar tooltip; %1 is a device name and its status</comment>
         <translation>Thiết bị khác · %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="71"/>
-        <location filename="../qml/components/RailDevice.qml" line="77"/>
+        <location filename="../qml/components/RailDevice.qml" line="63"/>
+        <location filename="../qml/components/RailDevice.qml" line="69"/>
         <source>More devices</source>
         <translation>Thiết bị khác</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="77"/>
+        <location filename="../qml/components/RailDevice.qml" line="69"/>
         <source>More devices, showing %1</source>
         <translation>Thiết bị khác, đang hiển thị %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/RailDevice.qml" line="78"/>
+        <location filename="../qml/components/RailDevice.qml" line="70"/>
         <source>%1, %n new</source>
         <translation>
             <numerusform>%1, %n mới</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="82"/>
+        <location filename="../qml/components/RailDevice.qml" line="74"/>
         <source>Command+Shift+Up or Command+Shift+Down moves it.</source>
         <translation>Command+Shift+Mũi tên lên hoặc Command+Shift+Mũi tên xuống để di chuyển.</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="83"/>
+        <location filename="../qml/components/RailDevice.qml" line="75"/>
         <source>Ctrl+Shift+Up or Ctrl+Shift+Down moves it.</source>
         <translation>Ctrl+Shift+Mũi tên lên hoặc Ctrl+Shift+Mũi tên xuống để di chuyển.</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="206"/>
+        <location filename="../qml/components/RailDevice.qml" line="184"/>
         <source>More</source>
         <comment>Side rail label; keep it short</comment>
         <translation>Thêm</translation>
@@ -26421,23 +26421,20 @@ Nó cần gì
         <translation>Đặt lại Trang chủ trên mọi thiết bị</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="672"/>
         <source>Battery on device buttons</source>
-        <translation>Pin trên nút thiết bị</translation>
+        <translation type="vanished">Pin trên nút thiết bị</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="669"/>
         <source>Shows each connected device&apos;s battery in the sidebar and the device list.</source>
-        <translation>Hiện pin của từng thiết bị đã kết nối trên thanh bên và trong danh sách thiết bị.</translation>
+        <translation type="vanished">Hiện pin của từng thiết bị đã kết nối trên thanh bên và trong danh sách thiết bị.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="688"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="668"/>
         <source>Drag page buttons in the sidebar to reorder them, or arrange and hide them here.</source>
         <translation>Kéo các nút trang trên thanh bên để sắp xếp lại, hoặc sắp xếp và ẩn chúng tại đây.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="695"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="675"/>
         <source>Edit pages</source>
         <translation>Chỉnh sửa trang</translation>
     </message>
@@ -26891,7 +26888,7 @@ Nó cần gì
         <translation>PC này không thể phát tín hiệu Bluetooth, nên điện thoại chỉ có thể kiểm tra xem có cùng mạng không.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="687"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>
         <source>Sidebar pages</source>
         <translation>Các trang trên thanh bên</translation>
     </message>
@@ -26904,7 +26901,7 @@ Nó cần gì
         <translation type="vanished">Sắp xếp lại trang</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="703"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="683"/>
         <source>Reset order</source>
         <translation>Đặt lại thứ tự</translation>
     </message>

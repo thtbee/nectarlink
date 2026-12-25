@@ -1966,19 +1966,19 @@
 <context>
     <name>BatteryMark</name>
     <message>
-        <location filename="../qml/components/BatteryMark.qml" line="50"/>
+        <location filename="../qml/components/BatteryMark.qml" line="49"/>
         <source>Battery %1, charging</source>
         <comment>%1 is a level such as 64%</comment>
         <translation>Батарея: %1, заряджається</translation>
     </message>
     <message>
-        <location filename="../qml/components/BatteryMark.qml" line="51"/>
+        <location filename="../qml/components/BatteryMark.qml" line="50"/>
         <source>Battery %1, low</source>
         <comment>%1 is a level such as 12%</comment>
         <translation>Батарея: %1, низький заряд</translation>
     </message>
     <message>
-        <location filename="../qml/components/BatteryMark.qml" line="52"/>
+        <location filename="../qml/components/BatteryMark.qml" line="51"/>
         <source>Battery %1</source>
         <comment>%1 is a level such as 64%</comment>
         <translation>Батарея: %1</translation>
@@ -13380,7 +13380,7 @@ What it needs
         <translation>Пристрій: %1. Змінити пристрій</translation>
     </message>
     <message>
-        <location filename="../qml/components/NavRail.qml" line="313"/>
+        <location filename="../qml/components/NavRail.qml" line="303"/>
         <source>Pair a new device</source>
         <translation>Спарити новий пристрій</translation>
     </message>
@@ -20046,46 +20046,46 @@ What it needs
 <context>
     <name>RailDevice</name>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="61"/>
+        <location filename="../qml/components/RailDevice.qml" line="55"/>
         <source>%1 · Connected</source>
         <comment>Sidebar device tooltip; %1 is the device name</comment>
         <translation>%1 · Підключено</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="62"/>
+        <location filename="../qml/components/RailDevice.qml" line="56"/>
         <source>%1 · Not connected</source>
         <comment>Sidebar device tooltip; %1 is the device name</comment>
         <translation>%1 · Не підключено</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="65"/>
+        <location filename="../qml/components/RailDevice.qml" line="58"/>
         <source>%1, connected</source>
         <translation>%1, підключено</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="66"/>
+        <location filename="../qml/components/RailDevice.qml" line="59"/>
         <source>%1, not connected</source>
         <translation>%1, не підключено</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="70"/>
+        <location filename="../qml/components/RailDevice.qml" line="62"/>
         <source>More devices · %1</source>
         <comment>Sidebar tooltip; %1 is a device name and its status</comment>
         <translation>Інші пристрої · %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="71"/>
-        <location filename="../qml/components/RailDevice.qml" line="77"/>
+        <location filename="../qml/components/RailDevice.qml" line="63"/>
+        <location filename="../qml/components/RailDevice.qml" line="69"/>
         <source>More devices</source>
         <translation>Інші пристрої</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="77"/>
+        <location filename="../qml/components/RailDevice.qml" line="69"/>
         <source>More devices, showing %1</source>
         <translation>Інші пристрої, показано: %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/RailDevice.qml" line="78"/>
+        <location filename="../qml/components/RailDevice.qml" line="70"/>
         <source>%1, %n new</source>
         <translation>
             <numerusform>%1, %n нове</numerusform>
@@ -20094,17 +20094,17 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="82"/>
+        <location filename="../qml/components/RailDevice.qml" line="74"/>
         <source>Command+Shift+Up or Command+Shift+Down moves it.</source>
         <translation>Command+Shift+Стрілка вгору або Command+Shift+Стрілка вниз переміщує його.</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="83"/>
+        <location filename="../qml/components/RailDevice.qml" line="75"/>
         <source>Ctrl+Shift+Up or Ctrl+Shift+Down moves it.</source>
         <translation>Ctrl+Shift+Стрілка вгору або Ctrl+Shift+Стрілка вниз переміщує його.</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="206"/>
+        <location filename="../qml/components/RailDevice.qml" line="184"/>
         <source>More</source>
         <comment>Side rail label; keep it short</comment>
         <translation>Більше</translation>
@@ -25010,28 +25010,25 @@ What it needs
         <translation>Скинути головну на всіх пристроях</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="672"/>
         <source>Battery on device buttons</source>
-        <translation>Заряд на кнопках пристроїв</translation>
+        <translation type="vanished">Заряд на кнопках пристроїв</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="669"/>
         <source>Shows each connected device&apos;s battery in the sidebar and the device list.</source>
-        <translation>Показує заряд кожного підключеного пристрою на бічній панелі та у списку пристроїв.</translation>
+        <translation type="vanished">Показує заряд кожного підключеного пристрою на бічній панелі та у списку пристроїв.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="687"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>
         <source>Sidebar pages</source>
         <translation>Сторінки на бічній панелі</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="688"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="668"/>
         <source>Drag page buttons in the sidebar to reorder them, or arrange and hide them here.</source>
         <translation>Перетягуйте кнопки сторінок на бічній панелі або впорядкуйте й приховайте їх тут.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="695"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="675"/>
         <source>Edit pages</source>
         <translation>Змінити сторінки</translation>
     </message>
@@ -25044,7 +25041,7 @@ What it needs
         <translation type="vanished">Змінити порядок сторінок</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="703"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="683"/>
         <source>Reset order</source>
         <translation>Скинути порядок</translation>
     </message>

@@ -2034,19 +2034,19 @@
 <context>
     <name>BatteryMark</name>
     <message>
-        <location filename="../qml/components/BatteryMark.qml" line="50"/>
+        <location filename="../qml/components/BatteryMark.qml" line="49"/>
         <source>Battery %1, charging</source>
         <comment>%1 is a level such as 64%</comment>
         <translation>Batería al %1, cargando</translation>
     </message>
     <message>
-        <location filename="../qml/components/BatteryMark.qml" line="51"/>
+        <location filename="../qml/components/BatteryMark.qml" line="50"/>
         <source>Battery %1, low</source>
         <comment>%1 is a level such as 12%</comment>
         <translation>Batería al %1, baja</translation>
     </message>
     <message>
-        <location filename="../qml/components/BatteryMark.qml" line="52"/>
+        <location filename="../qml/components/BatteryMark.qml" line="51"/>
         <source>Battery %1</source>
         <comment>%1 is a level such as 64%</comment>
         <translation>Batería al %1</translation>
@@ -13414,7 +13414,7 @@ Qué necesitas
         <translation>Ajustes</translation>
     </message>
     <message>
-        <location filename="../qml/components/NavRail.qml" line="313"/>
+        <location filename="../qml/components/NavRail.qml" line="303"/>
         <source>Pair a new device</source>
         <translation>Emparejar un nuevo dispositivo</translation>
     </message>
@@ -20056,46 +20056,46 @@ Qué necesitas
 <context>
     <name>RailDevice</name>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="61"/>
+        <location filename="../qml/components/RailDevice.qml" line="55"/>
         <source>%1 · Connected</source>
         <comment>Sidebar device tooltip; %1 is the device name</comment>
         <translation>%1 · Conectado</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="62"/>
+        <location filename="../qml/components/RailDevice.qml" line="56"/>
         <source>%1 · Not connected</source>
         <comment>Sidebar device tooltip; %1 is the device name</comment>
         <translation>%1 · No conectado</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="65"/>
+        <location filename="../qml/components/RailDevice.qml" line="58"/>
         <source>%1, connected</source>
         <translation>%1, conectado</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="66"/>
+        <location filename="../qml/components/RailDevice.qml" line="59"/>
         <source>%1, not connected</source>
         <translation>%1, no conectado</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="70"/>
+        <location filename="../qml/components/RailDevice.qml" line="62"/>
         <source>More devices · %1</source>
         <comment>Sidebar tooltip; %1 is a device name and its status</comment>
         <translation>Más dispositivos · %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="71"/>
-        <location filename="../qml/components/RailDevice.qml" line="77"/>
+        <location filename="../qml/components/RailDevice.qml" line="63"/>
+        <location filename="../qml/components/RailDevice.qml" line="69"/>
         <source>More devices</source>
         <translation>Más dispositivos</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="77"/>
+        <location filename="../qml/components/RailDevice.qml" line="69"/>
         <source>More devices, showing %1</source>
         <translation>Más dispositivos, mostrando %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/RailDevice.qml" line="78"/>
+        <location filename="../qml/components/RailDevice.qml" line="70"/>
         <source>%1, %n new</source>
         <translation>
             <numerusform>%1, %n nuevo</numerusform>
@@ -20103,17 +20103,17 @@ Qué necesitas
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="82"/>
+        <location filename="../qml/components/RailDevice.qml" line="74"/>
         <source>Command+Shift+Up or Command+Shift+Down moves it.</source>
         <translation>Comando+Mayús+Flecha arriba o Comando+Mayús+Flecha abajo lo mueve.</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="83"/>
+        <location filename="../qml/components/RailDevice.qml" line="75"/>
         <source>Ctrl+Shift+Up or Ctrl+Shift+Down moves it.</source>
         <translation>Ctrl+Mayús+Flecha arriba o Ctrl+Mayús+Flecha abajo lo mueve.</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="206"/>
+        <location filename="../qml/components/RailDevice.qml" line="184"/>
         <source>More</source>
         <comment>Side rail label; keep it short</comment>
         <translation>Más</translation>
@@ -26509,23 +26509,20 @@ Qué necesitas
         <translation>Restablecer Inicio en todos los dispositivos</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="672"/>
         <source>Battery on device buttons</source>
-        <translation>Batería en los botones de dispositivos</translation>
+        <translation type="vanished">Batería en los botones de dispositivos</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="669"/>
         <source>Shows each connected device&apos;s battery in the sidebar and the device list.</source>
-        <translation>Muestra la batería de cada dispositivo conectado en la barra lateral y en la lista de dispositivos.</translation>
+        <translation type="vanished">Muestra la batería de cada dispositivo conectado en la barra lateral y en la lista de dispositivos.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="688"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="668"/>
         <source>Drag page buttons in the sidebar to reorder them, or arrange and hide them here.</source>
         <translation>Arrastra los botones de página en la barra lateral para reordenarlos, u organízalos y ocúltalos aquí.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="695"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="675"/>
         <source>Edit pages</source>
         <translation>Editar páginas</translation>
     </message>
@@ -26979,7 +26976,7 @@ Qué necesitas
         <translation>Este PC no puede enviar una señal Bluetooth, así que tu teléfono solo puede comprobar que está en la misma red.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="687"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>
         <source>Sidebar pages</source>
         <translation>Páginas de la barra lateral</translation>
     </message>
@@ -26992,7 +26989,7 @@ Qué necesitas
         <translation type="vanished">Reordenar páginas</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="703"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="683"/>
         <source>Reset order</source>
         <translation>Restablecer orden</translation>
     </message>

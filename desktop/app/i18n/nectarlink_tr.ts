@@ -2034,19 +2034,19 @@
 <context>
     <name>BatteryMark</name>
     <message>
-        <location filename="../qml/components/BatteryMark.qml" line="50"/>
+        <location filename="../qml/components/BatteryMark.qml" line="49"/>
         <source>Battery %1, charging</source>
         <comment>%1 is a level such as 64%</comment>
         <translation>Pil %1, şarj oluyor</translation>
     </message>
     <message>
-        <location filename="../qml/components/BatteryMark.qml" line="51"/>
+        <location filename="../qml/components/BatteryMark.qml" line="50"/>
         <source>Battery %1, low</source>
         <comment>%1 is a level such as 12%</comment>
         <translation>Pil %1, düşük</translation>
     </message>
     <message>
-        <location filename="../qml/components/BatteryMark.qml" line="52"/>
+        <location filename="../qml/components/BatteryMark.qml" line="51"/>
         <source>Battery %1</source>
         <comment>%1 is a level such as 64%</comment>
         <translation>Pil %1</translation>
@@ -13416,7 +13416,7 @@ Neler gerekir
         <translation>Ayarlar</translation>
     </message>
     <message>
-        <location filename="../qml/components/NavRail.qml" line="313"/>
+        <location filename="../qml/components/NavRail.qml" line="303"/>
         <source>Pair a new device</source>
         <translation>Yeni cihaz eşleştir</translation>
     </message>
@@ -20016,63 +20016,63 @@ Neler gerekir
 <context>
     <name>RailDevice</name>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="61"/>
+        <location filename="../qml/components/RailDevice.qml" line="55"/>
         <source>%1 · Connected</source>
         <comment>Sidebar device tooltip; %1 is the device name</comment>
         <translation>%1 · Bağlı</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="62"/>
+        <location filename="../qml/components/RailDevice.qml" line="56"/>
         <source>%1 · Not connected</source>
         <comment>Sidebar device tooltip; %1 is the device name</comment>
         <translation>%1 · Bağlı değil</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="65"/>
+        <location filename="../qml/components/RailDevice.qml" line="58"/>
         <source>%1, connected</source>
         <translation>%1, bağlı</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="66"/>
+        <location filename="../qml/components/RailDevice.qml" line="59"/>
         <source>%1, not connected</source>
         <translation>%1, bağlı değil</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="70"/>
+        <location filename="../qml/components/RailDevice.qml" line="62"/>
         <source>More devices · %1</source>
         <comment>Sidebar tooltip; %1 is a device name and its status</comment>
         <translation>Diğer cihazlar · %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="71"/>
-        <location filename="../qml/components/RailDevice.qml" line="77"/>
+        <location filename="../qml/components/RailDevice.qml" line="63"/>
+        <location filename="../qml/components/RailDevice.qml" line="69"/>
         <source>More devices</source>
         <translation>Diğer cihazlar</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="77"/>
+        <location filename="../qml/components/RailDevice.qml" line="69"/>
         <source>More devices, showing %1</source>
         <translation>Diğer cihazlar, gösterilen: %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/RailDevice.qml" line="78"/>
+        <location filename="../qml/components/RailDevice.qml" line="70"/>
         <source>%1, %n new</source>
         <translation>
             <numerusform>%1, %n yeni</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="82"/>
+        <location filename="../qml/components/RailDevice.qml" line="74"/>
         <source>Command+Shift+Up or Command+Shift+Down moves it.</source>
         <translation>Command+Shift+Yukarı ok veya Command+Shift+Aşağı ok ile taşınır.</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="83"/>
+        <location filename="../qml/components/RailDevice.qml" line="75"/>
         <source>Ctrl+Shift+Up or Ctrl+Shift+Down moves it.</source>
         <translation>Ctrl+Shift+Yukarı ok veya Ctrl+Shift+Aşağı ok ile taşınır.</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="206"/>
+        <location filename="../qml/components/RailDevice.qml" line="184"/>
         <source>More</source>
         <comment>Side rail label; keep it short</comment>
         <translation>Daha fazla</translation>
@@ -25896,28 +25896,25 @@ Neler gerekir
         <translation>Ana Sayfa&apos;yı tüm cihazlarda sıfırla</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="672"/>
         <source>Battery on device buttons</source>
-        <translation>Cihaz düğmelerinde pil</translation>
+        <translation type="vanished">Cihaz düğmelerinde pil</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="669"/>
         <source>Shows each connected device&apos;s battery in the sidebar and the device list.</source>
-        <translation>Bağlı her cihazın pilini kenar çubuğunda ve cihaz listesinde gösterir.</translation>
+        <translation type="vanished">Bağlı her cihazın pilini kenar çubuğunda ve cihaz listesinde gösterir.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="687"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>
         <source>Sidebar pages</source>
         <translation>Kenar çubuğu sayfaları</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="688"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="668"/>
         <source>Drag page buttons in the sidebar to reorder them, or arrange and hide them here.</source>
         <translation>Kenar çubuğundaki sayfa düğmelerini sürükleyerek sıralayın ya da burada düzenleyip gizleyin.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="695"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="675"/>
         <source>Edit pages</source>
         <translation>Sayfaları düzenle</translation>
     </message>
@@ -25930,7 +25927,7 @@ Neler gerekir
         <translation type="vanished">Sayfaları yeniden sırala</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="703"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="683"/>
         <source>Reset order</source>
         <translation>Sıralamayı sıfırla</translation>
     </message>

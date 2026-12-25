@@ -44,11 +44,9 @@ change things that need a step from you, and its notes say so.
   permissions and folders never go in it, and an import never turns on password copying, file access or
   unlocking. Thanks to [@jerrywoo96](https://github.com/jerrywoo96) for the idea
   ([#1709](https://github.com/thtbee/nectarlink/issues/1709)).
-- **See the battery of every connected device** on its sidebar button and in the tray. Turn it off in
-  **Settings › Appearance**. Thanks to [@jed84](https://github.com/jed84) for the idea
-  ([#1019](https://github.com/thtbee/nectarlink/issues/1019)) and to
-  [@yiriyangguang](https://github.com/yiriyangguang) for the battery's place, centered under the
-  device's icon ([#1714](https://github.com/thtbee/nectarlink/issues/1714)).
+- **See the battery of every connected device** in the device list at the bottom of the sidebar and in the tray.
+  Thanks to [@jed84](https://github.com/jed84) for the idea
+  ([#1019](https://github.com/thtbee/nectarlink/issues/1019)).
 - **Back up a phone's contacts** to a vCard file on the PC, beside texts and calls. Off by default; the
   phone's Contacts app can import the file. Thanks to [@liuyixin0302](https://github.com/liuyixin0302)
   for the idea ([#1591](https://github.com/thtbee/nectarlink/issues/1591)).
@@ -480,7 +478,7 @@ change things that need a step from you, and its notes say so.
 - **Assistive apps that press a switch change the setting too.** In the PC app, the switch showed on and nothing
   was saved. Toggling it, as most screen readers do, already worked.
 - **Persian texts put names and numbers where they belong.** A PC's name in a file transfer's notification could
-  end up in the wrong place, in Arabic too. The battery on device buttons, the number of devices, and
+  end up in the wrong place, in Arabic too. The battery in the device list, the number of devices, and
   sizes, speeds and playing times are in Persian digits.
 - **An AI agent that can't use a phone's storage says which switch to turn on.** It named one that doesn't
   exist. It's **Settings › Files › Show the phone in File Explorer** (**Finder** on a Mac, **the file manager**
