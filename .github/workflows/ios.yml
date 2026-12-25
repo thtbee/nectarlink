@@ -6,7 +6,7 @@ name: iOS
 on:
   push:
     # ios/on-26 only starts ios-26.yml.
-    branches: [main, feat/ios, "ios/**", "!ios/on-26"]
+    branches: [main, feat/ios, "ios/**", "!ios/on-26", "!ios/round6-check"]
   pull_request:
   workflow_dispatch:
     inputs:

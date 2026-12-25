@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Round 6 check
+# Temporary, never merged.
+on:
+  push:
+    branches: [ios/round6-check]
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: never
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo fmt --all --check
+      - name: Bindings
+        run: python3 core/nectarlink-ffi/check-bindings.py --update && git diff core/nectarlink-ffi/kotlin-bindings.sha256
+      - run: cargo clippy --locked -p nectarlink-core -p nectarlink-ffi --all-targets -- -D warnings
+      - run: cargo test --locked -p nectarlink-core -p nectarlink-ffi
