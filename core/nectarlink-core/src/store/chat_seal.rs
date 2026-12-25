@@ -280,8 +280,30 @@ impl ChatSeal<'_> {
         Ok(self.read_optional(row, at)?.unwrap_or_default())
     }
 
+    /// A picture, or none when it can't be opened: what was said still shows without it.
     pub fn read_picture(&self, row: &rusqlite::Row<'_>, at: usize) -> rusqlite::Result<Option<Vec<u8>>> {
-        self.read(row, at)
+        match self.read(row, at) {
+            Err(rusqlite::Error::FromSqlConversionFailure(..)) => Ok(None),
+            picture => picture,
+        }
+    }
+
+    /// Keeps `data` as the picture `id`, once for all the messages that have it. One that's
+    /// there but can't be opened any more is replaced.
+    pub fn keep_picture(&self, c: &Connection, id: &[u8], data: &[u8]) -> rusqlite::Result<()> {
+        let kept = c
+            .prepare_cached("SELECT data FROM chat_pictures WHERE id = ?1")?
+            .query_row([id], |r| self.read_picture(r, 0))
+            .optional()?
+            .flatten();
+        if kept.is_none() {
+            c.prepare_cached(
+                "INSERT INTO chat_pictures (id, data) VALUES (?1, ?2)
+                 ON CONFLICT(id) DO UPDATE SET data = excluded.data",
+            )?
+            .execute(params![id, self.bytes(data)?])?;
+        }
+        Ok(())
     }
 
     /// A chat's row and ID, from its `thread_id` and `sealed_id` columns.

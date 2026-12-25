@@ -313,7 +313,11 @@ fn chats_another_key_sealed_are_left_out_and_new_ones_kept() {
     let n = note("Marguerite", None, vec![message(Some("Marguerite"), "again", now + 9_000)]);
     let id = store.upsert_chat_notification(&PHONE, &n, None, false).unwrap().unwrap();
     assert_eq!(store.chat_threads(&PHONE).unwrap().len(), 1);
-    assert_eq!(store.chat_messages(&PHONE, &id, 10).unwrap()[0].text, "again");
+    // Her picture is the one the lost key sealed: it's kept anew, and hides nothing.
+    let messages = store.chat_messages(&PHONE, &id, 10).unwrap();
+    assert_eq!(messages.len(), 1);
+    assert_eq!(messages[0].text, "again");
+    assert_eq!(messages[0].avatar.as_deref(), Some(&b"FACE-PICTURE of Marguerite"[..]));
     // Starting over with a new device key lets go of them all.
     store.forget_device_key().unwrap();
     assert!(store.chat_threads(&PHONE).unwrap().is_empty());

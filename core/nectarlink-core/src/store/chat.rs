@@ -512,10 +512,7 @@ fn upsert_chat_notification_tx(
         if !exists {
             let picture = msg.avatar.as_deref().map(picture_id);
             if let (Some(id), Some(data)) = (&picture, &msg.avatar) {
-                tx.execute(
-                    "INSERT OR IGNORE INTO chat_pictures (id, data) VALUES (?1, ?2)",
-                    params![id.as_slice(), seal.picture(Some(data))?],
-                )?;
+                seal.keep_picture(tx, id.as_slice(), data)?;
             }
             tx.execute(
                 "INSERT INTO chat_messages (peer, thread_id, sender, text, time_ms, self_sent, avatar)

@@ -10,6 +10,7 @@ import app.nectarlink.android.ui.Preferences
 import app.nectarlink.android.ui.desk.DeskStyle
 import app.nectarlink.android.ui.home.HomeDeviceKind
 import app.nectarlink.android.ui.home.HomeLayoutRules
+import app.nectarlink.android.ui.home.HomeLayoutStore
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,6 +34,8 @@ class SettingsImportTest {
     @Before
     fun nothingWaiting() {
         waiting.delete()
+        // Kept once for the process, with the preferences of the test before this one.
+        HomeLayoutStore::class.java.getDeclaredField("repo").apply { isAccessible = true }.set(null, null)
     }
 
     private fun setting(key: String) = checkNotNull(CopiedSettings.byKey(key)) { key }
