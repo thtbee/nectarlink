@@ -83,6 +83,10 @@ entitlements=$(codesign -d --entitlements - --xml "$app" 2>/dev/null)
     exit 1
 }
 python3 scripts/check-ios-store-build.py "$app"
+# The release build names no folder of the machine that built it.
+programs=("$app/NectarLink")
+for part in "$app"/PlugIns/*.appex; do programs+=("$part/$(basename "$part" .appex)"); done
+python3 ../scripts/check-build-paths.py "${programs[@]}"
 
 $upload || exit 0
 

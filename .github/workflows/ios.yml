@@ -402,6 +402,8 @@ jobs:
         run: |
           rustup show active-toolchain || rustup toolchain install
           bash ios/scripts/install-xcodegen.sh
+      - name: Keep this machine's paths out of the build
+        run: python3 scripts/build-paths.py
       - name: Build the core, as released
         run: scripts/build-ios-core.sh --device
       - name: Archive the app
@@ -450,6 +452,9 @@ jobs:
         run: |
           rustup show active-toolchain || rustup toolchain install
           bash ios/scripts/install-xcodegen.sh
+      - name: Keep this machine's paths out of the build
+        if: steps.secrets.outputs.ready
+        run: python3 scripts/build-paths.py
       - name: Build the core, as released
         if: steps.secrets.outputs.ready
         env:

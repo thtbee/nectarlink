@@ -84,7 +84,7 @@ PLAY = re.compile(
 # links; its tests pair with the command-line client. The core embeds the
 # changelog for What's new.
 IOS = re.compile(
-    r"^(ios/|scripts/build-ios-core\.sh$|tools/xtask/src/notices\.rs$|\.github/workflows/ios\.yml$|CHANGELOG\.md$|docs/CHANGELOG\.zh-CN\.md$"
+    r"^(ios/|scripts/build-ios-core\.sh$|scripts/(check-)?build-paths\.py$|tools/xtask/src/notices\.rs$|\.github/workflows/ios\.yml$|CHANGELOG\.md$|docs/CHANGELOG\.zh-CN\.md$"
     r"|core/nectarlink-(protocol|core|adb|ffi|feed-signature|cli)/)"
 )
 # build-translations.sh reads the offered languages from i18n.rs.
