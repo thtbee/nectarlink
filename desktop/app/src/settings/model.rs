@@ -651,6 +651,11 @@ pub struct Settings {
     /// Apps pinned to the top of Apps (#477), by device ID: package names.
     #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty", alias = "pinned_apps")]
     pub pinned_apps: std::collections::HashMap<String, Vec<String>>,
+    /// The apps pinned on every phone (#1628), by app key, in order. Set while
+    /// the phones share their pins: then this list stands in for each phone's
+    /// own in `pinned_apps`, a phone paired later included.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shared_pinned_apps: Option<Vec<String>>,
     /// Apps hidden from Apps (#1606), by device ID: app keys. They stay on
     /// the phone, and Apps shows them again on request.
     #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty")]
@@ -1161,6 +1166,7 @@ impl Default for Settings {
             keep_screen_off: Vec::new(),
             device_nicknames: std::collections::HashMap::new(),
             pinned_apps: std::collections::HashMap::new(),
+            shared_pinned_apps: None,
             hidden_apps: std::collections::HashMap::new(),
             shared_hidden_apps: None,
             apps_hide_off: Vec::new(),
@@ -1350,6 +1356,7 @@ impl Settings {
         self.clipboard_history_excluded_apps = history_only;
         self.shelf_device = normalize_shelf_device(self.shelf_device.take());
         self.incognito_until = self.incognito_until.filter(|&until| until > 0);
+        self.shared_pinned_apps = self.shared_pinned_apps.take().map(normalize_pinned_apps);
         self.hidden_apps = normalize_hidden_apps(std::mem::take(&mut self.hidden_apps));
         self.shared_hidden_apps = self.shared_hidden_apps.take().map(normalize_app_keys);
         self.apps_hide_off = normalize_device_list(std::mem::take(&mut self.apps_hide_off));

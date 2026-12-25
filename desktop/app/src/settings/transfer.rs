@@ -212,6 +212,7 @@ pub const EXCLUDED_KEYS: &[(&str, &str)] = &[
     ("phoneBesideLast", "devices"),
     ("phoneBesideSide", "devices"),
     ("pinnedApps", "devices"),
+    ("sharedPinnedApps", "goes with pinnedApps"),
     ("railDevices", "devices"),
     ("shelfDevice", "devices"),
     ("webcamPhone", "devices"),

@@ -448,8 +448,9 @@ pub fn set_battery_low_threshold(threshold: u8) {
     change_runtime(|s| s.battery_low_threshold = clamped);
 }
 
-/// Most apps pinned on one phone.
-pub const MAX_PINNED_APPS: usize = 24;
+/// Most apps pinned on one phone, or on all of them together: far more than
+/// anyone pins, so joining the phones' pins (#1628) leaves none out.
+pub const MAX_PINNED_APPS: usize = 200;
 
 /// Every phone's pinned apps (#477), by device ID: package names, in order.
 pub fn pinned_apps_all() -> std::collections::HashMap<String, Vec<String>> {
@@ -460,14 +461,65 @@ pub fn set_pinned_apps_all(pins: std::collections::HashMap<String, Vec<String>>)
     change_runtime(|s| s.pinned_apps = pins);
 }
 
-/// `device`'s pinned apps, in the order the user gave them (new pins go last).
-pub fn pinned_apps(device: &str) -> Vec<String> {
-    read_runtime(|s| s.pinned_apps.get(device).cloned()).unwrap_or_default()
+/// The apps pinned on every phone (#1628), in order, or `None` while each
+/// phone has its own.
+pub fn shared_pinned_apps() -> Option<Vec<String>> {
+    read_runtime(|s| s.shared_pinned_apps.clone())
 }
 
-/// Pins `pkg` on `device` (last, up to [`MAX_PINNED_APPS`]) or unpins it.
+pub fn set_shared_pinned_apps(shared: Option<Vec<String>>) {
+    change_runtime(|s| s.shared_pinned_apps = shared);
+}
+
+/// Makes the pinned apps and their order the same on every phone (#1628), or
+/// each phone's own again. Turned on, the pins of the `paired` phones are
+/// joined, phone after phone. Turned off, every phone keeps the pins it has
+/// now, as a list of its own.
+pub fn set_pin_apps_everywhere(paired: &[String], on: bool) {
+    change_runtime(|s| {
+        if on {
+            if s.shared_pinned_apps.is_none() {
+                let lists = paired.iter().filter_map(|device| s.pinned_apps.get(device));
+                s.shared_pinned_apps = Some(normalize_pinned_apps(lists.flatten().cloned().collect()));
+            }
+        } else if let Some(shared) = s.shared_pinned_apps.take() {
+            // Phones no longer paired follow too, as for hidden apps.
+            let known: Vec<String> = s.pinned_apps.keys().chain(paired).cloned().collect();
+            s.pinned_apps = if shared.is_empty() {
+                std::collections::HashMap::new()
+            } else {
+                known.into_iter().map(|device| (device, shared.clone())).collect()
+            };
+        }
+    });
+}
+
+/// Pinned apps shared by the phones as they may be kept: no blank key, each
+/// key once, at most [`MAX_PINNED_APPS`].
+pub fn normalize_pinned_apps(keys: Vec<String>) -> Vec<String> {
+    let mut kept = normalize_app_keys(keys);
+    kept.truncate(MAX_PINNED_APPS);
+    kept
+}
+
+/// `device`'s pinned apps, in the order the user gave them (new pins go last):
+/// every phone's while they're shared.
+pub fn pinned_apps(device: &str) -> Vec<String> {
+    read_runtime(|s| s.shared_pinned_apps.as_ref().or_else(|| s.pinned_apps.get(device)).cloned())
+        .unwrap_or_default()
+}
+
+/// Pins `pkg` on `device` (last, up to [`MAX_PINNED_APPS`]) or unpins it: on
+/// every phone while pins are shared.
 pub fn set_app_pinned(device: &str, pkg: &str, on: bool) {
     change_runtime(|s| {
+        if let Some(shared) = &mut s.shared_pinned_apps {
+            shared.retain(|p| p != pkg);
+            if on && shared.len() < MAX_PINNED_APPS {
+                shared.push(pkg.to_owned());
+            }
+            return;
+        }
         let map = &mut s.pinned_apps;
         let list = map.entry(device.to_owned()).or_default();
         list.retain(|p| p != pkg);
@@ -481,12 +533,14 @@ pub fn set_app_pinned(device: &str, pkg: &str, on: bool) {
 }
 
 /// Moves the pinned app `key` on `device` to where the pinned app `to` is
-/// (#1623); the ones between make room. Naming the neighbour rather than a
-/// number keeps pins the page leaves out (hidden, or turned off) in place.
-/// Whether anything moved.
+/// (#1623), on every phone while pins are shared; the ones between make room.
+/// Naming the neighbour rather than a number keeps pins the page leaves out
+/// (hidden, turned off, or not on this phone) in place. Whether anything moved.
 pub fn move_pinned_app(device: &str, key: &str, to: &str) -> bool {
     change_runtime(|s| {
-        let Some(list) = s.pinned_apps.get_mut(device) else { return false };
+        let Some(list) = s.shared_pinned_apps.as_mut().or_else(|| s.pinned_apps.get_mut(device)) else {
+            return false;
+        };
         let place = |wanted: &str| list.iter().position(|p| p == wanted);
         let (Some(from), Some(to)) = (place(key), place(to)) else { return false };
         if from == to {
@@ -1083,6 +1137,7 @@ impl Settings {
         set_own_name(self.own_name.clone());
         set_device_nicknames(self.device_nicknames.clone());
         set_pinned_apps_all(self.pinned_apps.clone());
+        set_shared_pinned_apps(self.shared_pinned_apps.clone());
         set_hidden_apps_all(self.hidden_apps.clone());
         set_shared_hidden_apps(self.shared_hidden_apps.clone());
         set_incognito_until(self.incognito_until);

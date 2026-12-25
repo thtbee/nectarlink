@@ -91,8 +91,32 @@ QtObject {
     // Apps pinned to the top of the Apps page (#477), by device.
     property int pinsRevision: 0
     property var pins: ({})
-    function pinnedApps(device) { return JSON.stringify(pins[device] || []) }
+    // Every phone's pinned apps while they're shared (#1628), otherwise null.
+    property var sharedPins: null
+    function pinsAppsEverywhere() { return sharedPins !== null }
+    function setPinsAppsEverywhere(on) {
+        if (on === pinsAppsEverywhere())
+            return
+        if (on) {
+            const all = []
+            Object.keys(pins).forEach(d => pins[d].forEach(k => { if (all.indexOf(k) < 0) all.push(k) }))
+            sharedPins = all
+        } else {
+            const next = {}
+            Object.keys(pins).forEach(d => next[d] = sharedPins)
+            pins = next
+            sharedPins = null
+        }
+        pinsRevision++
+    }
+    function pinnedApps(device) { return JSON.stringify(sharedPins || pins[device] || []) }
     function setAppPinned(device, key, on) {
+        if (sharedPins) {
+            const rest = sharedPins.filter(k => k !== key)
+            sharedPins = on ? rest.concat([key]) : rest
+            pinsRevision++
+            return
+        }
         const next = Object.assign({}, pins)
         const list = (next[device] || []).filter(k => k !== key)
         next[device] = on ? list.concat([key]) : list
@@ -100,14 +124,17 @@ QtObject {
         pinsRevision++
     }
     function movePinnedApp(device, key, to) {
-        const list = (pins[device] || []).slice()
+        const list = (sharedPins || pins[device] || []).slice()
         const from = list.indexOf(key)
         const at = list.indexOf(to)
         if (from < 0 || at < 0 || from === at)
             return
         list.splice(from, 1)
         list.splice(at, 0, key)
-        pins = Object.assign({}, pins, { [device]: list })
+        if (sharedPins)
+            sharedPins = list
+        else
+            pins = Object.assign({}, pins, { [device]: list })
         pinsRevision++
     }
     // Settings to a file and back (#1607): what checking a file answers, and the calls.

@@ -45,6 +45,63 @@ fn a_pinned_app_moves_to_anothers_place() {
 }
 
 #[test]
+fn pinning_on_every_phone_joins_the_pins_and_leaves_each_phone_its_own() {
+    let _store = ScopedStore::new();
+    let keys = |list: &[&str]| -> Vec<String> { list.iter().map(|k| (*k).to_owned()).collect() };
+    let paired = keys(&["tablet", "phone", "bare"]);
+    set_pinned_apps_all(
+        [
+            ("phone".into(), keys(&["com.a", "com.b"])),
+            ("tablet".into(), keys(&["com.c", "com.a"])),
+            ("gone".into(), keys(&["com.old"])),
+        ]
+        .into(),
+    );
+    assert_eq!(shared_pinned_apps(), None, "each phone on its own unless asked");
+    // On: joined in the phones' order, without one that's no longer paired.
+    set_pin_apps_everywhere(&paired, true);
+    for device in ["phone", "tablet", "bare", "paired-later"] {
+        assert_eq!(pinned_apps(device), ["com.c", "com.a", "com.b"], "{device}");
+    }
+    // Pinning, moving and unpinning reach every phone, whichever it's done on.
+    set_app_pinned("bare", "com.d", true);
+    assert!(move_pinned_app("paired-later", "com.d", "com.c"));
+    set_app_pinned("tablet", "com.a", false);
+    for device in ["phone", "tablet", "bare"] {
+        assert_eq!(pinned_apps(device), ["com.d", "com.c", "com.b"], "{device}");
+    }
+    // On again changes nothing.
+    set_pin_apps_everywhere(&paired, true);
+    assert_eq!(pinned_apps("phone"), ["com.d", "com.c", "com.b"]);
+    // Off: every phone keeps its pins, and goes its own way.
+    set_pin_apps_everywhere(&paired, false);
+    assert_eq!(shared_pinned_apps(), None);
+    for device in ["phone", "tablet", "bare", "gone"] {
+        assert_eq!(pinned_apps(device), ["com.d", "com.c", "com.b"], "{device}");
+    }
+    assert!(move_pinned_app("phone", "com.b", "com.d"));
+    set_app_pinned("tablet", "com.c", false);
+    assert_eq!(pinned_apps("phone"), ["com.b", "com.d", "com.c"]);
+    assert_eq!(pinned_apps("tablet"), ["com.d", "com.b"]);
+    assert_eq!(pinned_apps("bare"), ["com.d", "com.c", "com.b"]);
+    // Off again leaves them alone.
+    set_pin_apps_everywhere(&paired, false);
+    assert_eq!(pinned_apps("tablet"), ["com.d", "com.b"]);
+}
+
+#[test]
+fn pinning_on_every_phone_starts_and_ends_empty_too() {
+    let _store = ScopedStore::new();
+    set_pinned_apps_all(std::collections::HashMap::new());
+    set_pin_apps_everywhere(&["phone".to_owned()], true);
+    assert_eq!(shared_pinned_apps(), Some(Vec::new()), "on, with nothing pinned yet");
+    set_app_pinned("phone", "com.a", true);
+    set_app_pinned("phone", "com.a", false);
+    set_pin_apps_everywhere(&["phone".to_owned()], false);
+    assert!(pinned_apps_all().is_empty(), "a phone with none is left out");
+}
+
+#[test]
 fn hidden_apps_are_kept_for_each_phone_and_shown_again_cleanly() {
     let _store = ScopedStore::new();
     set_hidden_apps_all(std::collections::HashMap::new());
@@ -145,6 +202,7 @@ fn hidden_apps_are_tidied_when_read() {
     let settings = Settings {
         hidden_apps: hidden,
         shared_hidden_apps: Some(vec!["com.a".into(), String::new(), "com.a".into()]),
+        shared_pinned_apps: Some(vec!["com.b".into(), " ".into(), "com.a".into(), "com.b".into()]),
         apps_hide_off: vec!["phone".into(), "".into(), "phone".into()],
         ..Settings::default()
     }
@@ -154,6 +212,7 @@ fn hidden_apps_are_tidied_when_read() {
         std::collections::HashMap::from([("phone".to_owned(), vec!["com.a".to_owned(), "com.b".to_owned()])])
     );
     assert_eq!(settings.shared_hidden_apps, Some(vec!["com.a".to_owned()]));
+    assert_eq!(settings.shared_pinned_apps, Some(vec!["com.b".to_owned(), "com.a".to_owned()]));
     assert_eq!(settings.apps_hide_off, ["phone"]);
 }
 
@@ -663,7 +722,7 @@ fn runtime_values_set_from_many_threads_at_once_all_stay() {
             scope.spawn(move || {
                 // Each thread uses the test's store, not the app's.
                 SCOPED_STORE.with(|scoped| *scoped.borrow_mut() = Some(store));
-                for i in 0..50 {
+                for i in 0..MAX_PINNED_APPS + 5 {
                     set_app_pinned(&format!("phone{t}"), &format!("com.app{i}"), true);
                     set_nickname(&format!("phone{t}"), Some(format!("Phone {t}")));
                 }

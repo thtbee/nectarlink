@@ -186,6 +186,8 @@ Right-click an app (or long-press it, or press the Menu key) and choose **Pin to
 
 Each phone has its own pinned apps, and their order stays across restarts.
 
+To have the same ones everywhere, open the **More** menu (`...`) beside the search box and turn on **Pin the same apps on all phones** (off by default). The phones' pins are joined, and from then on pinning, unpinning and moving an app counts for every phone paired with this PC, one you pair later included. A phone that doesn't have an app leaves it out; install it there and it's pinned. When you turn it off, each phone keeps the pins it has now.
+
 ### Hiding Apps from the Apps Page
 
 To keep **Apps** short, right-click an app (or long-press it, or press the Menu key) and choose **Hide from this page**. The app stays on the phone, turned on and working; it just leaves the page, **Pinned** and **Recent** included. To get it back, open the **More** menu (`...`) beside the search box, choose **Show hidden apps**, and pick **Show on this page** from the app's menu. While they're shown, hidden apps are faded and marked **Hidden**. Showing them lasts until you leave the page.

@@ -653,6 +653,14 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "movePinnedApp"]
         fn move_pinned_app(self: Pin<&mut Preferences>, device_id: &QString, key: &QString, to: &QString);
+        /// Whether every phone has the same pinned apps, in the same order (#1628).
+        #[qinvokable]
+        #[cxx_name = "pinsAppsEverywhere"]
+        fn pins_apps_everywhere(self: &Preferences) -> bool;
+        /// Makes the pinned apps the same on every phone, or each phone's own (#1628).
+        #[qinvokable]
+        #[cxx_name = "setPinsAppsEverywhere"]
+        fn set_pins_apps_everywhere(self: Pin<&mut Preferences>, on: bool);
         /// Saves the preferences to a settings file (#1607), from a picker's
         /// `file:` URL, in the background. Says whether it did.
         #[qinvokable]
@@ -1486,6 +1494,17 @@ impl qobject::Preferences {
         {
             return;
         }
+        let next = self.pins_revision().wrapping_add(1);
+        self.as_mut().set_pins_revision(next);
+        self.save();
+    }
+
+    pub fn pins_apps_everywhere(&self) -> bool {
+        crate::settings::shared_pinned_apps().is_some()
+    }
+
+    pub fn set_pins_apps_everywhere(mut self: Pin<&mut Self>, on: bool) {
+        crate::settings::set_pin_apps_everywhere(&paired_in_order(), on);
         let next = self.pins_revision().wrapping_add(1);
         self.as_mut().set_pins_revision(next);
         self.save();
@@ -2412,6 +2431,7 @@ impl qobject::Preferences {
             keep_screen_off: crate::settings::keep_screen_off_phones(),
             device_nicknames: crate::settings::device_nicknames(),
             pinned_apps: crate::settings::pinned_apps_all(),
+            shared_pinned_apps: crate::settings::shared_pinned_apps(),
             hidden_apps: crate::settings::hidden_apps_all(),
             shared_hidden_apps: crate::settings::shared_hidden_apps(),
             apps_hide_off: crate::settings::apps_hide_off_phones(),

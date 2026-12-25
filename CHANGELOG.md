@@ -25,6 +25,10 @@ change things that need a step from you, and its notes say so.
 - **Hide an app on all your phones at once.** Turn on **Hide the same apps on all phones** in the Apps
   page's **More** menu. Off by default. Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#1628](https://github.com/thtbee/nectarlink/issues/1628)).
+- **The same pinned apps on all your phones,** in the same order. Turn on **Pin the same apps on all
+  phones** in the Apps page's **More** menu. Off by default. Thanks to
+  [@jed84](https://github.com/jed84) for the idea
+  ([#1628](https://github.com/thtbee/nectarlink/issues/1628)).
 - **See the battery of every connected device** on its sidebar button and in the tray. Turn it off in
   **Settings › Appearance**. Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#1019](https://github.com/thtbee/nectarlink/issues/1019)) and to

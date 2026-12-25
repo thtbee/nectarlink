@@ -25,6 +25,8 @@ missing.
   可自由调整已固定应用的顺序
 - Hide an app on all your phones at once
   可在所有手机上同时隐藏同一个应用
+- The same pinned apps on all your phones
+  可让所有手机固定相同的应用，顺序也一致
 - See the battery of every connected device
   可查看每台已连接设备的电量
 - Back up a phone's contacts
