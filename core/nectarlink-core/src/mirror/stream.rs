@@ -394,14 +394,17 @@ impl Shared {
     }
 
     /// Stops showing (and playing) a mirroring of `peer` here (kept until
-    /// the readers see it).
-    pub(crate) fn stop_showing(&self, peer: &DeviceId, mirroring: u32) {
+    /// the readers see it). Returns whether there was one.
+    pub(crate) fn stop_showing(&self, peer: &DeviceId, mirroring: u32) -> bool {
         let stops = self.mirror_stops.lock().unwrap_or_else(|e| e.into_inner());
+        let mut shown = false;
         for op in [mirror::OP_VIDEO, mirror::OP_AUDIO] {
             if let Some(signal) = stops.get(&(*peer, mirroring, op)) {
                 signal.notify_one();
+                shown = true;
             }
         }
+        shown
     }
 
     /// Stops showing (and playing) all mirror sessions of `peer` here and

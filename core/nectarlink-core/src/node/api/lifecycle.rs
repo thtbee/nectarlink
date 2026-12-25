@@ -167,6 +167,7 @@ impl Node {
             update_hints: Mutex::new(HashMap::new()),
             lan_discovery: Mutex::new(None),
             discovery_fast: std::sync::atomic::AtomicBool::new(false),
+            pairing_transport: transport_config(&config.transport, KEEP_ALIVE_INTERVAL, IDLE_TIMEOUT_SHORT),
             screen_interactive: std::sync::atomic::AtomicBool::new(true),
             screen_on: Arc::new(Notify::new()),
             mdns_switch: Mutex::new(None),

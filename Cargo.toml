@@ -130,5 +130,7 @@ swarm-discovery = { path = "third_party/swarm-discovery" }
 # iroh's UDP sockets, which keep a busy connection's packets and come back after a failed
 # rebind: third_party/netwatch/NECTARLINK.md.
 netwatch = { path = "third_party/netwatch" }
+# iroh, whose connection to a sleeping phone can go quiet: third_party/iroh/NECTARLINK.md.
+iroh = { path = "third_party/iroh" }
 # cxx-qt-build's QML step, on all cores and in batches: third_party/qt-build-utils/NECTARLINK.md.
 qt-build-utils = { path = "third_party/qt-build-utils" }

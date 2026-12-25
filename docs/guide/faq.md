@@ -70,7 +70,7 @@ Yes. Every Android permission is optional, and NectarLink's capability matrix ad
 
 ### How much battery does NectarLink use on my phone?
 
-Connected and idle, NectarLink keeps one connection open and wakes only when something happens. We haven't measured the drain on enough phones to give a number: Android's battery screen shows it for yours. Mirroring and **Phone as webcam** use the video encoder, and more battery, only while they run.
+Connected and idle, NectarLink keeps one connection open and wakes only when something happens. On your local network, with the phone's screen off, that connection takes a packet about every 50 seconds. We haven't measured the drain on enough phones to give a number: Android's battery screen shows it for yours. Mirroring and **Phone as webcam** use the video encoder, and more battery, only while they run.
 
 ### Does NectarLink work on Linux or Windows 7?
 

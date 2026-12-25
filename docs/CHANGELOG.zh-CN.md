@@ -229,6 +229,8 @@ missing.
   相邻电脑上的大写锁定会恢复到你离开时的状态
 - A shared file that can't be copied for lack of space isn't copied again every minute
   因空间不足无法复制的分享文件，不会再每分钟重复复制
+- A connected phone can sleep with its screen off
+  手机熄屏闲置时，保持连接也能进入休眠
 - A PC no longer stays out of reach after a network change on Windows
   Windows 上网络变化后，电脑不会再一直连不上
 - Mirroring no longer crashes on a phone without Android's own screen sharing prompt

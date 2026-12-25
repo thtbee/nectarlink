@@ -23,7 +23,12 @@ impl Node {
     /// A reason over 300 bytes is cut short.
     pub async fn mirror_end(&self, peer: DeviceId, mirroring: u32, reason: Option<String>) {
         let reason = reason.map(|r| crate::mirror::cap_reason(&r)).filter(|r| !r.is_empty());
-        self.shared.stop_showing(&peer, mirroring);
+        let shown = self.shared.stop_showing(&peer, mirroring);
+        if !shown && self.shared.is_phone() {
+            // The phone ended what it was sending. Kept as going on, it would keep the link
+            // from resting (`session/rest.rs`).
+            self.shared.remove_outgoing_mirror_session(&peer, mirroring);
+        }
         if mirroring == crate::MIRROR_SCREEN {
             lock(&self.shared.pc_camera_views).remove(&peer);
         }

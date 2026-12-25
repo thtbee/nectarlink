@@ -251,7 +251,8 @@ impl Node {
     /// peer queries are still answered immediately and lookups remain intact,
     /// while periodic mDNS announcements/queries slow from [`MDNS_SLOW`] to
     /// [`MDNS_SCREEN_OFF`], and offline devices are dialed less often
-    /// ([`BACKOFF_MAX_SCREEN_OFF`]). Turning the screen back on restores
+    /// ([`BACKOFF_MAX_SCREEN_OFF`]). A connection nothing runs over goes quiet
+    /// ([`crate::session::REST_KEEP_ALIVE`]). Turning the screen back on restores
     /// [`MDNS_SLOW`] and dials them right away.
     pub fn set_screen_interactive(&self, interactive: bool) {
         let was = self.shared.screen_interactive.swap(interactive, std::sync::atomic::Ordering::Relaxed);
@@ -260,6 +261,9 @@ impl Node {
         }
         if was != interactive {
             self.shared.localsend.on_screen_interactive_changed(interactive);
+            for session in self.shared.live_sessions() {
+                session.screen_changed();
+            }
             if interactive {
                 self.shared.screen_on.notify_waiters();
                 // Dials were spaced further apart with the screen off: look again now.

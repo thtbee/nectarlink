@@ -222,6 +222,10 @@ pub(super) async fn handle(
             let ping: Ping = env.body()?;
             session.send(Envelope::new(types::PONG, &ping)?.reply_to(env.id)).await?;
         }
+        types::LINK_REST => {
+            let rest: LinkRest = env.body()?;
+            session.peer_screen(rest.screen_off);
+        }
         types::EVENT_BATTERY => {
             let battery = env.body::<Battery>()?.sanitized();
             shared.emit(NodeEvent::Battery { device: peer, battery });

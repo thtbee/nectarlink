@@ -13,8 +13,8 @@ use iroh::{
     Endpoint, EndpointAddr, RelayMap, RelayMode, Watcher,
     address_lookup::{DnsAddressLookup, MemoryLookup, PkarrResolver},
     endpoint::{
-        ConnectError, ConnectingError, Connection, ConnectionError, PortmapperConfig, QuicTransportConfig,
-        VarInt, presets,
+        Accepting, ConnectError, ConnectingError, Connection, ConnectionError, PortmapperConfig,
+        QuicTransportConfig, VarInt, presets,
     },
     endpoint_info::{EndpointInfo, UserData},
     protocol::{AcceptError, ProtocolHandler, Router},
@@ -85,13 +85,17 @@ const USB_DIAL_GRACE: Duration = Duration::from_secs(6);
 /// notification snapshots and multi-peer capability/state bursts without lagging
 /// UI or FFI subscribers.
 const EVENT_CAPACITY: usize = 2048;
-/// A connection with no traffic for this long is dead, and a quiet one gets a
-/// keep-alive this often. Both match iroh's own per-path limits (it pings an
-/// idle path every 5 s and drops one silent for 15 s), so a device that
-/// drops off shows as offline within ~15 s. Shorter kept the phone's Wi-Fi
-/// and CPU from ever sleeping on a connected phone.
+/// A quiet path gets a keep-alive this often, as iroh does by itself. The
+/// session's heartbeat takes a peer that stays silent for gone within about 18 s.
+/// A link to a phone that sleeps rests instead ([`crate::session::REST_KEEP_ALIVE`]).
 pub(crate) const KEEP_ALIVE_INTERVAL: Duration = Duration::from_secs(5);
-const IDLE_TIMEOUT: Duration = Duration::from_secs(15);
+/// A connection with no traffic for this long is dead. Fixed for the whole
+/// connection when it's made, as the shorter of what the two sides say, so it has to
+/// allow for a link that rests; versions before 0.1.8 say 15 s, and never rest.
+const IDLE_TIMEOUT: Duration = session::REST_IDLE;
+/// The same where no heartbeat looks after the connection and it never rests: pairing,
+/// and an incoming connection whose handshake stops halfway.
+const IDLE_TIMEOUT_SHORT: Duration = Duration::from_secs(15);
 /// How often this device asks the LAN who's there (mDNS). Answers to others'
 /// queries go out at once either way, so only a device showing a nearby list
 /// (pairing) needs to ask often; asking every 700 ms all the time kept phones
@@ -135,6 +139,7 @@ const BASE_CAPABILITIES: &[&str] = &[
     capabilities::NOTIFY_POSTED_SAME_PICTURES,
     capabilities::NOTIFY_CHAT_ID,
     capabilities::CHAT_MESSAGES,
+    capabilities::LINK_REST,
 ];
 
 /// What a server without a screen (`DeviceKind::Server`, #731) offers of
@@ -146,6 +151,7 @@ const HEADLESS_BASE_CAPABILITIES: &[&str] = &[
     capabilities::FILES_TRANSFER,
     capabilities::UPDATE_HINT,
     capabilities::DIAG_LINK,
+    capabilities::LINK_REST,
 ];
 
 /// Offered by every phone and tablet: proximity awareness (#862), judged by
@@ -249,6 +255,8 @@ pub(crate) struct Shared {
     pub id: DeviceId,
     secret: iroh::SecretKey,
     pub endpoint: Endpoint,
+    /// How a connection made to pair is kept ([`IDLE_TIMEOUT_SHORT`]).
+    pub(crate) pairing_transport: QuicTransportConfig,
     pub store: Store,
     pub platform: Arc<dyn Platform>,
     pub local: RwLock<LocalState>,
@@ -702,7 +710,20 @@ impl Drop for Handshake<'_> {
 #[derive(Debug, Clone)]
 struct SessionProtocol(Weak<Shared>);
 
+/// Finishes the handshake of an incoming connection, which may not take as long as a
+/// connection that rests may be silent.
+async fn accept_in_time(accepting: Accepting) -> Result<Connection, AcceptError> {
+    match tokio::time::timeout(IDLE_TIMEOUT_SHORT, accepting).await {
+        Ok(conn) => Ok(conn?),
+        Err(_) => Err(AcceptError::from_err(Error::Timeout)),
+    }
+}
+
 impl ProtocolHandler for SessionProtocol {
+    async fn on_accepting(&self, accepting: Accepting) -> Result<Connection, AcceptError> {
+        accept_in_time(accepting).await
+    }
+
     async fn accept(&self, conn: Connection) -> Result<(), AcceptError> {
         let Some(shared) = self.0.upgrade() else { return Err(AcceptError::from_err(Error::Offline)) };
         let peer = crate::device_id(&conn.remote_id());
@@ -748,6 +769,10 @@ impl ProtocolHandler for SessionProtocol {
 struct PairProtocol(Weak<Shared>);
 
 impl ProtocolHandler for PairProtocol {
+    async fn on_accepting(&self, accepting: Accepting) -> Result<Connection, AcceptError> {
+        accept_in_time(accepting).await
+    }
+
     async fn accept(&self, conn: Connection) -> Result<(), AcceptError> {
         let Some(shared) = self.0.upgrade() else { return Err(AcceptError::from_err(Error::Offline)) };
         if !shared.verify_usb_connection(&conn).await {

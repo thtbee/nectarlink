@@ -75,6 +75,9 @@ pub mod types {
     pub const PC_POWER: &str = "pc.power";
     pub const PC_WAKE_INFO: &str = "pc.wake_info";
     pub const LINK_OPEN: &str = "link.open";
+    /// A phone's screen went off or came on, so an idle link can rest
+    /// (docs/protocol/v0.md §7.1.1). Sent only to a device offering `link.rest`.
+    pub const LINK_REST: &str = "link.rest";
     pub const TASK_NOTIFY: &str = "task.notify";
     pub const PHOTOS_NEW: &str = "photos.new";
     pub const PHOTOS_ALBUMS: &str = "photos.albums";

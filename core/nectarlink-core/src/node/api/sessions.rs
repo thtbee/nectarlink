@@ -39,6 +39,20 @@ impl Node {
         self.connected(peer).map_or(0, |s| s.heartbeat_pings.load(std::sync::atomic::Ordering::Relaxed))
     }
 
+    /// Whether this side of the link with `peer` rests (tests).
+    #[doc(hidden)]
+    pub fn link_rests(&self, peer: &DeviceId) -> bool {
+        self.shared.session(peer).is_some_and(|s| s.is_resting())
+    }
+
+    /// The packets this device sent `peer` and got from it on the current connection,
+    /// QUIC's own included (tests and benchmarks).
+    #[doc(hidden)]
+    pub fn link_packets(&self, peer: &DeviceId) -> Option<(u64, u64)> {
+        let stats = self.shared.session(peer)?.conn.stats();
+        Some((stats.udp_tx.datagrams, stats.udp_rx.datagrams))
+    }
+
     /// What the current session with `peer` carried on its control stream
     /// since it started, by message type, busiest first (empty when not
     /// connected). Types and counts only.

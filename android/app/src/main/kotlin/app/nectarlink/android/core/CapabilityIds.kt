@@ -297,6 +297,12 @@ object CapabilityIds {
     const val LINK_OPEN = "link.open"
 
     /**
+     * Lets an idle link rest while a phone's screen is off (`link.rest`). Sent by phone/android,
+     * pc/windows, pc/linux, pc/macos, server.
+     */
+    const val LINK_REST = "link.rest"
+
+    /**
      * Shares its media players for remote control (a phone: needs notification access). Sent by
      * phone/android, pc/windows, pc/linux. Needed by media.phone_control: phone, media.pc_control:
      * desktop. Comes with the notification_access permission.
@@ -900,6 +906,7 @@ object CapabilityIds {
         INPUT_MAGNIFIER,
         INPUT_POSITIONS,
         LINK_OPEN,
+        LINK_REST,
         MEDIA_CONTROL,
         MEDIA_REMOTE,
         MEDIA_STREAM,

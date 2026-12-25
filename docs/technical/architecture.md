@@ -244,8 +244,8 @@ NectarLink uses `iroh` (`1.3`) to run a single QUIC + TLS 1.3 endpoint per devic
 
 Configured in `core/nectarlink-core/src/node/endpoint.rs` (the two timeouts are constants in `node/mod.rs`, the windows come from `TransportTuning` in `config.rs`):
 
-- `KEEP_ALIVE_INTERVAL`: `5 s` (`Duration::from_secs(5)`)
-- `IDLE_TIMEOUT`: `15 s` (`Duration::from_secs(15)`, matching iroh's per-path limits so an offline device shows within ~15 s without preventing phones from sleeping)
+- `KEEP_ALIVE_INTERVAL`: `5 s` for each path. While a phone's screen is off and nothing runs over the link, `REST_KEEP_ALIVE`: `50 s` (`session/rest.rs`)
+- `IDLE_TIMEOUT`: `180 s` (`REST_IDLE`), so a link to a sleeping phone can rest. The session's heartbeat finds an offline device sooner: within ~18 s, or ~70 s while the link rests. Pairing connections keep `15 s`
 - `stream_window`: `16 MiB` per stream
 - `connection_window`: `32 MiB` per connection (`NECTARLINK_WINDOW_MB` changes both windows)
 
