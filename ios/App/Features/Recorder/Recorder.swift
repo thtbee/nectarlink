@@ -25,6 +25,8 @@ final class Recorder {
     private(set) var markers: [Recording.Marker] = []
     /// Why the last one ended by itself, or never began.
     private(set) var problem: String?
+    /// The user said no to the microphone, now or once: only Settings can change it.
+    private(set) var isRefused = false
 
     var isOn: Bool { phase != .idle }
     var holdsNodeAwake: Bool { isOn }
@@ -63,9 +65,13 @@ final class Recorder {
         guard phase == .idle else { return }
         phase = .starting
         problem = nil
+        isRefused = false
         markers = []
         self.pc = pc
-        guard await access() else { return end(String(localized: "recorder.no_access", defaultValue: "Allow the microphone to record.")) }
+        guard await access() else {
+            isRefused = true
+            return end(String(localized: "recorder.no_access", defaultValue: "Allow the microphone to record."))
+        }
         await store.open()
         do {
             began = .now

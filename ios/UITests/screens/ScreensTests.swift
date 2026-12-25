@@ -182,6 +182,9 @@ final class HomeScreensTests: ScreenCase {
         launch("connected", ["history"], language: "ar")
         expect("home.pc")
         picture("home-arabic")
+        launch("connected", ["history"], language: "fa")
+        expect("home.pc")
+        picture("home-persian")
     }
 }
 
@@ -637,6 +640,12 @@ final class HistoryScreensTests: ScreenCase {
         launch("connected", ["history"], at: "timeline", language: "ar")
         expect("timeline.entry.9")
         picture("timeline-arabic")
+        launch("connected", ["history"], at: "timeline", language: "fa")
+        expect("timeline.entry.9")
+        picture("timeline-persian")
+        launch(at: "settings", language: "fa")
+        expect("settings.pc.studio-pc")
+        picture("settings-persian")
     }
 }
 

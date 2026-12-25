@@ -132,7 +132,7 @@ private struct MicCard: View {
             if isOn { SoundMeter { mic.level } }
             if case .ended(let id, let why) = mic.phase, id == pc.id {
                 NLErrorLine(why)
-                if MicCenter.isRefused {
+                if mic.isRefused {
                     NLButton(String(localized: "action.open_settings", defaultValue: "Open Settings"), kind: .secondary) {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }

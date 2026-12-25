@@ -189,7 +189,7 @@ struct Pad: View {
             }
         }
         .overlay {
-            shape.strokeBorder(isDragging ? theme.colors.primary : ink.outline, lineWidth: isDragging ? 2 : 1)
+            shape.strokeBorder(isDragging ? theme.colors.primary : isEnabled ? ink.outline : ink.line, lineWidth: isDragging ? 2 : 1)
                 .allowsHitTesting(false)
         }
         .clipShape(shape)
@@ -217,7 +217,7 @@ struct ScrollStripView: View {
             let travel = max(0, (space.size.height - 48) / 2)
             ZStack {
                 if isEnabled { shape.fill(theme.colors.card) }
-                shape.strokeBorder(last == nil ? ink.outline : theme.colors.primary, lineWidth: last == nil ? 1 : 2)
+                shape.strokeBorder(!isEnabled ? ink.line : last == nil ? ink.outline : theme.colors.primary, lineWidth: last == nil ? 1 : 2)
                 Capsule().fill(ink.line).frame(width: 2).padding(.vertical, NLSpace.sm)
                 Capsule()
                     .fill(!isEnabled ? ink.line : last == nil ? ink.outline : theme.colors.primary)
