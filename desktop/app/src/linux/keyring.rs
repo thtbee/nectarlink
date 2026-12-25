@@ -38,10 +38,7 @@ use std::{
     collections::HashMap,
     io,
     path::Path,
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
+    sync::{Arc, Mutex},
     time::Duration,
 };
 
@@ -220,6 +217,12 @@ fn boot_id() -> Option<String> {
     (!boot.is_empty()).then_some(boot)
 }
 
+/// Whether the start has to wait for the keyring: the device key is sealed with it, or
+/// its file can't be read, so nobody knows.
+pub fn has_to_wait(data_dir: &Path) -> bool {
+    matches!(nectarlink_core::stored_key_method(data_dir), Ok(Some(METHOD_ID)) | Err(_))
+}
+
 /// Whether the device key in `data_dir` is sealed with this protector.
 pub fn is_sealed(data_dir: &Path) -> bool {
     nectarlink_core::stored_key_method(data_dir).is_ok_and(|method| method == Some(METHOD_ID))
@@ -227,14 +230,20 @@ pub fn is_sealed(data_dir: &Path) -> bool {
 
 /// The app stopped waiting for [`open`] and runs with the key in its file: what
 /// [`open`] still does mustn't change the files under it.
-static GIVEN_UP: AtomicBool = AtomicBool::new(false);
+/// Held while the files are sealed, so the two never overlap.
+static GIVEN_UP: Mutex<bool> = Mutex::new(false);
 
-/// Goes on without a keyring that hangs, for this run. Only while the device key
-/// isn't sealed.
-pub fn give_up(data_dir: &Path) -> Chosen {
-    GIVEN_UP.store(true, Ordering::SeqCst);
+/// Goes on without a keyring that hangs, for this run. `None` when the device key was
+/// sealed just before that: then it's the keyring's, and the start waits for it. Blocks
+/// while the files are being sealed.
+pub fn give_up(data_dir: &Path) -> Option<Chosen> {
+    let mut given_up = GIVEN_UP.lock().unwrap_or_else(|e| e.into_inner());
+    if has_to_wait(data_dir) {
+        return None;
+    }
+    *given_up = true;
     let wished = Wish::read(data_dir).is_some_and(|wish| wish.into);
-    Chosen::plain(if wished { Place::AfterRestart } else { Place::File })
+    Some(Chosen::plain(if wished { Place::AfterRestart } else { Place::File }))
 }
 
 /// Whether a keyring runs in this session. Asks the message bus, not the keyring.
@@ -327,7 +336,9 @@ fn move_in(dir: &Path, keyring: &impl Keyring, boot: Option<&str>, wish: Wish) -
     if boot.is_none() || wish.boot.as_deref() == boot {
         return Ok(Chosen::plain(Place::AfterRestart));
     }
-    if GIVEN_UP.load(Ordering::SeqCst) {
+    // Until everything is sealed: the app must not start with the plain key meanwhile.
+    let given_up = GIVEN_UP.lock().unwrap_or_else(|e| e.into_inner());
+    if *given_up {
         return Ok(Chosen::plain(Place::AfterRestart));
     }
     let protector = SecretServiceProtector::from_key(key);
@@ -940,6 +951,13 @@ mod tests {
         turn_on_with(dir.path(), &keyring, Some("boot-1")).unwrap();
         assert_eq!(start(dir.path(), &keyring, "boot-2").place, Place::Keyring);
         (dir, keyring, plain)
+    }
+
+    #[test]
+    fn a_start_never_goes_on_without_the_keyring_once_the_key_is_sealed() {
+        let (dir, _keyring, _plain) = sealed_folder();
+        assert!(has_to_wait(dir.path()));
+        assert!(give_up(dir.path()).is_none(), "the sealing was done just before the time was up");
     }
 
     #[test]
