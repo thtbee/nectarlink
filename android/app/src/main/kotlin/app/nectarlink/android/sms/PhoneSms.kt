@@ -655,7 +655,8 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             if (!granted(context, Manifest.permission.SEND_SMS)) {
                 false
             } else {
-                val recipients = asStored(context, to.map { it.trim() }.filter { it.isNotEmpty() })
+                val cleaned = to.map { it.trim() }.filter { it.isNotEmpty() }
+                val recipients = asStored(context, cleaned, preferDirect = cleaned.size < 2 || attachments.isEmpty())
                 if (recipients.isEmpty()) {
                     false
                 } else {
@@ -681,28 +682,54 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
         }
 
         /**
-         * [to] written as the phone's conversations write each number ([SmsAddress.storedForm]),
+         * [to] written as the phone's active conversations write each number ([SmsAddress.storedForm]),
          * so a text sent from a PC is filed in the conversation it belongs to (#1616). As it is
          * without access to the messages.
          */
-        private fun asStored(context: Context, to: List<String>): List<String> {
+        private fun asStored(context: Context, to: List<String>, preferDirect: Boolean = true): List<String> {
             if (to.isEmpty() || !canRead(context)) return to
-            val stored = runCatching {
+            val canonical = runCatching {
                 context.contentResolver.query(
                     Uri.parse("content://mms-sms/canonical-addresses"),
-                    arrayOf("address"),
+                    arrayOf("_id", "address"),
                     null,
                     null,
                     null,
-                )?.use { c -> buildList { while (c.moveToNext()) c.getString(0)?.let(::add) } }
+                )?.use { c ->
+                    buildMap {
+                        while (c.moveToNext()) c.getString(1)?.let { put(c.getLong(0), it) }
+                    }
+                }
             }.getOrNull().orEmpty()
-            if (stored.isEmpty()) return to
+            if (canonical.isEmpty()) return to
+            val activeRows = runCatching {
+                val uri = Uri.parse("content://mms-sms/conversations?simple=true")
+                val columns = arrayOf(Telephony.Threads.RECIPIENT_IDS, Telephony.Threads.MESSAGE_COUNT)
+                val cursor = runCatching { context.contentResolver.query(uri, columns, null, null, null) }
+                    .getOrElse { context.contentResolver.query(uri, arrayOf(Telephony.Threads.RECIPIENT_IDS), null, null, null) }
+                cursor?.use { c ->
+                    val counted = c.columnCount == columns.size
+                    buildList {
+                        while (c.moveToNext()) {
+                            if (counted && !c.isNull(1) && c.getInt(1) == 0) continue
+                            add(c.getString(0))
+                        }
+                    }
+                }
+            }.getOrNull()
+            val (preferred, fallback) = if (activeRows != null) {
+                val (direct, group) = SmsAddress.activeConversationAddresses(activeRows, canonical)
+                if (preferDirect) direct to group else group to direct
+            } else {
+                emptyList<String>() to canonical.values.toList()
+            }
+            if (preferred.isEmpty() && fallback.isEmpty()) return to
             val country = countryIso(context)
             val e164 = HashMap<String, String?>()
             val international = { number: String ->
                 e164.getOrPut(number) { runCatching { PhoneNumberUtils.formatNumberToE164(number, country) }.getOrNull() }
             }
-            return to.map { SmsAddress.storedForm(it, stored, international) }
+            return to.map { SmsAddress.storedForm(it, preferred, fallback, international) }
         }
 
         /**
@@ -718,7 +745,8 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             attachments: List<SmsAttachment> = emptyList(),
             sim: String? = null,
         ): Boolean = try {
-            val recipients = asStored(context, to.map { it.trim() }.filter { it.isNotEmpty() }).distinct()
+            val cleaned = to.map { it.trim() }.filter { it.isNotEmpty() }
+            val recipients = asStored(context, cleaned, preferDirect = cleaned.size < 2).distinct()
             when {
                 !granted(context, Manifest.permission.SEND_SMS) -> false
                 recipients.size < 2 -> send(context, recipients, body, attachments, sim)
