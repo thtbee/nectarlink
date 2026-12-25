@@ -58,16 +58,23 @@ the first real one has to show. What goes over the air is in [the protocol](../p
 - **Without pairing:** connect, and no more. Rings and hellos need an encrypted link.
 - **Look like the PC:** advertise the same service and take the iPhone's hello. It can't make the
   ring that has to follow, so the iPhone doesn't count the setup as done.
-- **Make the system ask about pairing,** by touching the service. On Linux NectarLink answers only
-  during the three minutes of a setup; at any other time the desktop's own agent decides. On Windows
-  and macOS the system asks, and the app has no say in it. Whether that can be repeated again and
-  again isn't written down. Microsoft's pages on
-  [GATT servers](https://learn.microsoft.com/en-us/windows/uwp/devices-sensors/gatt-server) don't say
-  what an app's protected service brings up; the call that would hand such questions to the app
-  ([`TryRegisterForAllInboundPairingRequests`](https://learn.microsoft.com/en-us/uwp/api/windows.devices.enumeration.deviceinformationpairing.tryregisterforallinboundpairingrequests))
-  "only works with Windows 10 IoT Core". Apple's
+- **Make the system ask about pairing.** Connecting is enough for that: the other device starts a
+  pairing, and needs nothing of the service for it. Android has a public call that does it
+  ([`createBond`](https://developer.android.com/reference/android/bluetooth/BluetoothDevice#createBond())).
+  Touching the service brings it up too: Apple's
   [guide](https://developer.apple.com/library/archive/documentation/NetworkingInternetWeb/Conceptual/CoreBluetooth_concepts/BestPracticesForSettingUpYourIOSDeviceAsAPeripheral/BestPracticesForSettingUpYourIOSDeviceAsAPeripheral.html)
-  says that touching a protected value starts pairing and names no limit. So it has to be tried (13).
+  says that a protected value starts pairing. So hiding the protected parts would only help against
+  a device that touches them by accident.
+  - On Linux NectarLink answers only during the three minutes of a setup; at any other time the
+    desktop's own agent decides.
+  - On Windows and macOS the system asks, and the app has no say in it. The call that would hand such
+    questions to an app on Windows
+    ([`TryRegisterForAllInboundPairingRequests`](https://learn.microsoft.com/en-us/uwp/api/windows.devices.enumeration.deviceinformationpairing.tryregisterforallinboundpairingrequests))
+    "only works with Windows 10 IoT Core". Neither system tells the app that a pairing was refused, so
+    it can't pause after one. If it could, a stranger could switch the doorbell off that way.
+  - Whether the question comes again and again isn't written down in the pages of
+    [Microsoft](https://learn.microsoft.com/en-us/windows/uwp/devices-sensors/gatt-server) or Apple.
+    It has to be tried (13).
 
 ## What the tests prove
 
@@ -119,7 +126,7 @@ Nothing below is proven yet.
 | 10 | Notifications over Bluetooth and the doorbell run side by side for a day | Whether Windows shares the connection |
 | 11 | The iPhone's battery after a day with it on, against a day with it off | The waits in `RING_AGAIN` |
 | 12 | Linux: pairing from the iPhone shows our question on GNOME and KDE, and the desktop's own one doesn't come up as well | `agent` in `linux/doorbell.rs` |
-| 13 | Windows and macOS: a second phone that isn't paired touches the service ten times in a row. How often does the system ask, and does it stop after a no? | If it doesn't stop: run the service only while something waits, or turn it off for a while after a no |
+| 13 | Windows and macOS: an unpaired device that asks to pair over and over brings up few questions, and none after a no. [How to try it](#trying-check-13), without an iPhone | Not being connectable while every iPhone with a doorbell is connected, on the condition below |
 | 14 | Linux: BlueZ asks with a number for a real iPhone, also on an adapter from before Bluetooth 4.2 | `request_authorization` in `linux/doorbell.rs` refuses a device without one |
 | 15 | Linux: the iPhone comes back by itself although the service's ID isn't in the advertisement any more | `service_uuids` in `linux/doorbell.rs`; then the ID has to stay, and the protocol page has to say so |
 | 16 | iOS keeps the PC in its list under Settings, and removing it there ends the doorbell on both sides, also when the app wasn't running then | `accessoryRemoved` in `AccessoryRadio.swift` |
@@ -130,3 +137,27 @@ Nothing below is proven yet.
 | 21 | iOS asks before an app takes a PC out of its list (developers report that since iOS 26). A no leaves the PC there, wakes nothing, and iOS's own list shows the PC again at the next setup | `removeLeftOvers` in `AccessoryRadio.swift` |
 | 22 | Windows: a paired iPhone that walks away without a word is noticed, and "Wake" says at once that it isn't near | What `NotifyValueForSubscribedClientAsync` answers in `windows/doorbell.rs`; `SessionStatusChanged` beside it |
 | 23 | macOS takes the service with a protected characteristic that's only notified | `mac_doorbell.mm`, the permissions of the ring |
+
+### Trying check 13
+
+It needs no iPhone: a Windows PC with Bluetooth and any Android phone that was never paired with it.
+`iphone-test.exe doorbell` keeps the service up as the app does, for ten minutes at most, and prints
+who comes. It's in the artifact of the workflow "iPhone test program", with
+[the steps](../../tools/iphone-test/README.md#another-test-a-strange-phone-at-the-doorbell). Windows
+tells no program about its own questions, so a person counts them. They show
+
+1. how many come for ten tries nobody answers, and whether they pile up;
+2. whether a no ends them, and for how long;
+3. what the lock screen shows.
+
+For a Mac there's no such program yet.
+
+If it doesn't stop, the best way out is not to be connectable while every iPhone with a doorbell is
+connected. They lose nothing by that, and nobody else can connect meanwhile. While one of them is
+away the PC has to be connectable again, so it's a limit and no cure.
+
+It hangs on one condition: **the PC must surely notice when an iPhone leaves.** If it misses that, the
+iPhone can't come back, and its rings are lost. Apple's pages name only an unsubscription as what an
+app hears, not a connection that broke. On Windows check 22 has to show it. There it also has to be
+tried whether a connected device still gets rings once the advertising stopped: Microsoft's pages
+don't say, and developers report both.

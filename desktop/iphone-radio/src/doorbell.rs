@@ -24,6 +24,10 @@ pub trait Desk: Send + Sync {
     /// `from` said which iPhone it is; whether this PC knows it.
     fn hello(&self, from: &str, hello: &[u8]) -> bool;
 
+    /// `from` turned the rings on. Told by Windows alone, and nothing hangs on it: an
+    /// iPhone is there once it said hello.
+    fn listens(&self, _from: &str) {}
+
     fn gone(&self, from: &str);
 
     /// A device wants to pair and shows this number: is it the user's iPhone?
