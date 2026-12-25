@@ -431,9 +431,9 @@ change things that need a step from you, and its notes say so.
   you're setting up, never to another PC.
 - **Translated texts name switches and buttons as they're written.** Many texts pointed to one by another
   name; they now use the word that's on it. In Indonesian the **Fluent** theme keeps its name.
+  The steps for restricted settings and for Pixel, Samsung and Huawei batteries use the makers' own names.
 - **Notification history kept for more than a day is still there after a restart** of the app on the PC.
   Each start cut it to the last day.
-  The steps for restricted settings and for Pixel, Samsung and Huawei batteries use the makers' own names.
 - **The Redmi Note 12 Pro 4G shares its screen in H.264.** Its H.265 picture arrived as blocks of colour and
   green at every **Mirror quality** but **Smoother**. Thanks to [@Rajdave69](https://github.com/Rajdave69) for the
   report ([#1560](https://github.com/thtbee/nectarlink/issues/1560)).
