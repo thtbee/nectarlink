@@ -520,8 +520,158 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) -> Result<(), String> {
 }
 
 /// How Caps Lock is on the keyboard of the PC that types here by position.
+///
+/// `CAPS_IO` serializes OS Caps Lock reads/toggles across [`press_position`],
+/// [`forget_caps`], and the async `"caps-lock-back"` worker so a leave restore
+/// can never run out of order against a key press or quick re-entry.
+/// `CAPS_STATE` is held only to read/update in-memory ownership (never across
+/// OS I/O or `desktop_ready()`), so [`forget_caps_soon`] never blocks the event
+/// loop or Qt thread. Lock order: `CAPS_IO` -> `CAPS_STATE`.
 #[cfg(any(windows, target_os = "linux"))]
-static CAPS_THERE: Mutex<Option<(DeviceId, crate::pointer_flow::CapsThere)>> = Mutex::new(None);
+#[derive(Default)]
+struct CapsState {
+    /// Idle peer's Caps Lock record and whether [`forget_caps_soon`] asked to
+    /// put it back.
+    idle: Option<(DeviceId, crate::pointer_flow::CapsThere, bool)>,
+    /// Peer whose key press is currently in flight and whether a leave asked to
+    /// restore Caps Lock as soon as that press finishes.
+    in_flight: Option<(DeviceId, bool)>,
+}
+
+#[cfg(any(windows, target_os = "linux"))]
+static CAPS_IO: Mutex<()> = Mutex::new(());
+
+#[cfg(any(windows, target_os = "linux"))]
+static CAPS_STATE: Mutex<CapsState> = Mutex::new(CapsState { idle: None, in_flight: None });
+
+#[cfg(any(windows, target_os = "linux"))]
+fn caps_desktop_ready() -> bool {
+    #[cfg(windows)]
+    {
+        platform::input::desktop_ready()
+    }
+    #[cfg(not(windows))]
+    {
+        true
+    }
+}
+
+#[cfg(any(windows, target_os = "linux"))]
+fn put_caps_back_with(
+    there: &crate::pointer_flow::CapsThere,
+    is_on: impl FnOnce() -> Option<bool>,
+    turn_over: impl FnOnce(),
+) {
+    if there.to_put_back(is_on) {
+        turn_over();
+    }
+}
+
+#[cfg(any(windows, target_os = "linux"))]
+#[allow(clippy::too_many_arguments)]
+fn apply_press_position(
+    io: &Mutex<()>,
+    state: &Mutex<CapsState>,
+    peer: DeviceId,
+    at: u16,
+    caps: bool,
+    is_on: impl Fn() -> Option<bool>,
+    press: impl FnOnce(),
+    turn_over: impl Fn(),
+    desktop_ready: impl FnOnce() -> bool,
+) {
+    use nectarlink_core::key_positions;
+    let _io = io.lock().unwrap_or_else(|e| e.into_inner());
+    let (mut there, prev_to_restore) = {
+        let mut guard = state.lock().unwrap_or_else(|e| e.into_inner());
+        let (there, prev) = match guard.idle.take() {
+            Some((from, there, false)) if from == peer => (there, None),
+            Some((_, other, _)) => (Default::default(), Some(other)),
+            None => (Default::default(), None),
+        };
+        guard.in_flight = Some((peer, false));
+        (there, prev)
+    };
+    if let Some(other) = prev_to_restore {
+        put_caps_back_with(&other, &is_on, &turn_over);
+    }
+    if at == key_positions::CAPS_LOCK {
+        there.pressed(caps, &is_on, press, &turn_over);
+    } else {
+        there.before(caps, &is_on, &turn_over);
+        press();
+    }
+    let forgotten = {
+        let mut guard = state.lock().unwrap_or_else(|e| e.into_inner());
+        let forgotten = guard.in_flight.take().is_some_and(|(from, flag)| from == peer && flag);
+        if !forgotten {
+            guard.idle = Some((peer, there, false));
+            return;
+        }
+        forgotten
+    };
+    if forgotten {
+        if desktop_ready() {
+            put_caps_back_with(&there, &is_on, &turn_over);
+        } else {
+            let mut guard = state.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.idle.is_none() {
+                guard.idle = Some((peer, there, false));
+            }
+        }
+    }
+}
+
+/// Schedules Caps Lock restoration for `peer` without blocking on OS I/O.
+/// Returns `true` when the caller should spawn a worker to run
+/// [`finish_pending_caps_restore`]; returns `false` if a press is in flight
+/// (which will restore on exit) or `peer` had no tracked Caps Lock state.
+#[cfg(any(windows, target_os = "linux"))]
+fn request_caps_forget(state: &Mutex<CapsState>, peer: DeviceId) -> bool {
+    let mut guard = state.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((from, forgotten)) = guard.in_flight.as_mut()
+        && *from == peer
+    {
+        *forgotten = true;
+        return false;
+    }
+    if let Some((from, _, pending)) = guard.idle.as_mut()
+        && *from == peer
+        && !*pending
+    {
+        *pending = true;
+        return true;
+    }
+    false
+}
+
+/// Finishes an async restore requested by [`request_caps_forget`], serialized
+/// on `io` so it cannot interleave with [`apply_press_position`].
+#[cfg(any(windows, target_os = "linux"))]
+fn finish_pending_caps_restore(
+    io: &Mutex<()>,
+    state: &Mutex<CapsState>,
+    peer: DeviceId,
+    only_if_pending: bool,
+    desktop_ready: impl FnOnce() -> bool,
+    is_on: impl FnOnce() -> Option<bool>,
+    turn_over: impl FnOnce(),
+) {
+    let _io = io.lock().unwrap_or_else(|e| e.into_inner());
+    let taken = {
+        let mut guard = state.lock().unwrap_or_else(|e| e.into_inner());
+        guard.idle.take_if(|(from, _, pending)| *from == peer && (!only_if_pending || *pending))
+    };
+    let Some((from, there, _)) = taken else { return };
+    if !desktop_ready() {
+        let mut guard = state.lock().unwrap_or_else(|e| e.into_inner());
+        if guard.idle.is_none() {
+            guard.idle = Some((from, there, false));
+        }
+        return;
+    }
+    put_caps_back_with(&there, is_on, turn_over);
+}
 
 /// A key of another PC's keyboard, by where it is on it (#1450): this PC's
 /// own keyboard language says what it does.
@@ -532,58 +682,32 @@ fn press_position(peer: DeviceId, at: u16, mods: &[nectarlink_core::KeyMod], alt
     if key_positions::is_modifier(at) {
         return input::press_alone(at, mods);
     }
-    // Taken out rather than held locked while a key is pressed.
-    let known = CAPS_THERE.lock().unwrap_or_else(|e| e.into_inner()).take();
-    let mut there = match known {
-        Some((from, there)) if from == peer => there,
-        Some((_, others)) => {
-            put_caps_back(&others);
-            Default::default()
-        }
-        None => Default::default(),
-    };
-    let press = || input::press_position(at, mods, altgr);
-    if at == key_positions::CAPS_LOCK {
-        there.pressed(caps, input::caps_lock_on, press, input::press_caps_lock);
-    } else {
-        there.before(caps, input::caps_lock_on, input::press_caps_lock);
-        press();
-    }
-    *CAPS_THERE.lock().unwrap_or_else(|e| e.into_inner()) = Some((peer, there));
-}
-
-/// Turns this PC's Caps Lock back to how it was, if another PC's keys changed
-/// it and nobody has since.
-#[cfg(any(windows, target_os = "linux"))]
-fn put_caps_back(there: &crate::pointer_flow::CapsThere) {
-    if there.to_put_back(platform::input::caps_lock_on) {
-        platform::input::press_caps_lock();
-    }
-}
-
-/// What `peer`'s keys did to Caps Lock here, taken off the record. Not while
-/// the lock screen shows, which takes no key from here: that's kept for when
-/// its mouse comes again.
-#[cfg(any(windows, target_os = "linux"))]
-fn take_caps(peer: DeviceId) -> Option<crate::pointer_flow::CapsThere> {
-    let known = CAPS_THERE.lock().unwrap_or_else(|e| e.into_inner()).take_if(|(from, _)| *from == peer);
-    #[cfg(windows)]
-    let known = if known.is_some() && !platform::input::desktop_ready() {
-        *CAPS_THERE.lock().unwrap_or_else(|e| e.into_inner()) = known;
-        None
-    } else {
-        known
-    };
-    known.map(|(_, there)| there)
+    apply_press_position(
+        &CAPS_IO,
+        &CAPS_STATE,
+        peer,
+        at,
+        caps,
+        input::caps_lock_on,
+        || input::press_position(at, mods, altgr),
+        input::press_caps_lock,
+        caps_desktop_ready,
+    );
 }
 
 /// The mouse of `peer` comes: this PC's Caps Lock is as it was again, and that
 /// keyboard's is asked anew.
 pub(crate) fn forget_caps(peer: DeviceId) {
     #[cfg(any(windows, target_os = "linux"))]
-    if let Some(there) = take_caps(peer) {
-        put_caps_back(&there);
-    }
+    finish_pending_caps_restore(
+        &CAPS_IO,
+        &CAPS_STATE,
+        peer,
+        false,
+        caps_desktop_ready,
+        platform::input::caps_lock_on,
+        platform::input::press_caps_lock,
+    );
     #[cfg(not(any(windows, target_os = "linux")))]
     let _ = peer;
 }
@@ -592,8 +716,18 @@ pub(crate) fn forget_caps(peer: DeviceId) {
 /// window's: Caps Lock takes a moment, so not on that one.
 pub(crate) fn forget_caps_soon(peer: DeviceId) {
     #[cfg(any(windows, target_os = "linux"))]
-    if let Some(there) = take_caps(peer) {
-        nectarlink_core::threads::spawn("caps-lock-back", move || put_caps_back(&there));
+    if request_caps_forget(&CAPS_STATE, peer) {
+        nectarlink_core::threads::spawn("caps-lock-back", move || {
+            finish_pending_caps_restore(
+                &CAPS_IO,
+                &CAPS_STATE,
+                peer,
+                true,
+                caps_desktop_ready,
+                platform::input::caps_lock_on,
+                platform::input::press_caps_lock,
+            );
+        });
     }
     #[cfg(not(any(windows, target_os = "linux")))]
     let _ = peer;
@@ -893,5 +1027,72 @@ mod tests {
         // The driver leaving resets it, and the next device starts clean.
         assert!(end_pointer_turn(&last, peer_b));
         assert!(!take_pointer_turn(&last, peer_a));
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    #[test]
+    fn caps_forget_during_press_restores_without_blocking_caller() {
+        let io = Mutex::new(());
+        let state = Mutex::new(CapsState::default());
+        let peer = DeviceId([0x81; 32]);
+        let caps_on = AtomicBool::new(false);
+        let toggle = || {
+            caps_on.fetch_xor(true, Ordering::SeqCst);
+        };
+        let is_on = || Some(caps_on.load(Ordering::SeqCst));
+
+        // While `press_position` is mid-key with Caps Lock toggled ON, a leave
+        // arrives (`request_caps_forget`). `CAPS_STATE` must be free so the
+        // leave never blocks, and `apply_press_position` restores Caps Lock
+        // before returning instead of leaving it flipped ON.
+        apply_press_position(
+            &io,
+            &state,
+            peer,
+            0x1E, // A
+            true,
+            is_on,
+            || {
+                assert!(state.try_lock().is_ok(), "CAPS_STATE must not be held across key I/O");
+                assert!(caps_on.load(Ordering::SeqCst), "Caps Lock was synced ON for the key");
+                assert!(!request_caps_forget(&state, peer), "in-flight press owns the restore");
+            },
+            toggle,
+            || true,
+        );
+        assert!(!caps_on.load(Ordering::SeqCst), "Caps Lock must be restored to OFF after mid-press leave");
+        assert!(state.lock().unwrap().idle.is_none());
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    #[test]
+    fn caps_reentry_before_async_restore_does_not_invert_caps_lock() {
+        let io = Mutex::new(());
+        let state = Mutex::new(CapsState::default());
+        let peer = DeviceId([0x82; 32]);
+        let caps_on = AtomicBool::new(false);
+        let toggle = || {
+            caps_on.fetch_xor(true, Ordering::SeqCst);
+        };
+        let is_on = || Some(caps_on.load(Ordering::SeqCst));
+
+        // Peer types with Caps Lock ON, then leaves (queues async restore).
+        apply_press_position(&io, &state, peer, 0x1E, true, is_on, || {}, toggle, || true);
+        assert!(caps_on.load(Ordering::SeqCst));
+        assert!(request_caps_forget(&state, peer));
+
+        // Before the async restore worker acquires `io`, the peer re-enters and
+        // types a key with Caps Lock ON. The press restores the old visit first,
+        // syncs Caps Lock ON for the new visit, and the late worker is a no-op
+        // instead of toggling Caps Lock back OFF mid-visit.
+        apply_press_position(&io, &state, peer, 0x1E, true, is_on, || {}, toggle, || true);
+        assert!(caps_on.load(Ordering::SeqCst));
+        finish_pending_caps_restore(&io, &state, peer, true, || true, is_on, toggle);
+        assert!(caps_on.load(Ordering::SeqCst), "stale async restore must not invert active visit");
+
+        // When the peer finally leaves cleanly, Caps Lock goes back OFF.
+        assert!(request_caps_forget(&state, peer));
+        finish_pending_caps_restore(&io, &state, peer, true, || true, is_on, toggle);
+        assert!(!caps_on.load(Ordering::SeqCst));
     }
 }
