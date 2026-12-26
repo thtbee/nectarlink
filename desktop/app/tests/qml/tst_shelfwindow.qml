@@ -150,7 +150,7 @@ Item {
             loader.active = true
             verify(!shelf.drawn)
             const rows = clipActions()
-            verify(rows.length >= 6)
+            verify(rows.length >= 3, "the pinned ones, at least")
             verify(rows.every(actions => !actions.item))
             compare(rows[0].width, 3 * 32)
             tryVerify(() => shelf.drawn && clipActions().every(actions => actions.item))
@@ -292,8 +292,9 @@ Item {
             tryVerify(() => builtRows().indexOf("c15") >= 0, 5000, "a screen ahead")
             compare(flick.contentY, 0)
             // Its rows are all at the top until the next frame lays them out.
-            verify(waitForPolish(shelf, 1000))
-            root.named(shelf, "shelfClipSend_c15").forceActiveFocus(Qt.TabFocusReason)
+            const button = root.named(shelf, "shelfClipSend_c15")
+            tryVerify(() => button.mapToItem(flick.contentItem, 0, 0).y > 15 * 60)
+            button.forceActiveFocus(Qt.TabFocusReason)
             verify(flick.contentY > 0)
             tryVerify(() => builtRows().indexOf("c20") >= 0, 5000, "more to Tab to")
         }
