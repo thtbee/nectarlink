@@ -141,6 +141,16 @@ pub(crate) fn gallery_device() -> Option<DeviceId> {
     gallery_state(|s| s.device)
 }
 
+/// Android's IDs say what an item is, an iPhone's don't: its videos have a length.
+pub(super) fn is_video(item: &PhotoItem) -> bool {
+    item.duration.is_some() || item.id.starts_with("video:")
+}
+
+/// Whether `id` in the gallery is a video.
+pub(crate) fn gallery_has_video(id: &str) -> bool {
+    id.starts_with("video:") || gallery_state(|s| s.items.iter().any(|item| item.id == id && is_video(item)))
+}
+
 /// The whole gallery as rows, for a page showing nothing yet.
 #[cfg(test)]
 pub fn view() -> View {
@@ -331,7 +341,7 @@ fn item_row(s: &GalleryState, item: &PhotoItem, prev_date: i64) -> ItemRow {
         width: item.width,
         height: item.height,
         duration: item.duration.unwrap_or(0),
-        is_video: item.duration.is_some() || item.id.starts_with("video:"),
+        is_video: is_video(item),
         album: item.album.clone().unwrap_or_default(),
         thumb: s.thumbs.get(&item.id).map(|p| crate::icons::file_url(p)).unwrap_or_default(),
         full_url: full_url_of(s, &item.id),

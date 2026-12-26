@@ -18393,8 +18393,8 @@ What it needs
     <name>PhotosPage</name>
     <message>
         <location filename="../qml/components/PhotosDeleteSheet.qml" line="19"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1087"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1541"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1092"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1546"/>
         <source>Move to the phone&apos;s trash?</source>
         <translation>به سطل زباله گوشی برود؟</translation>
     </message>
@@ -18419,18 +18419,18 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/PhotosDeleteSheet.qml" line="35"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="280"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1087"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1542"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="286"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1092"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1547"/>
         <source>Delete</source>
         <translation>حذف</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosMoveSheet.qml" line="28"/>
         <location filename="../qml/components/PhotosMoveSheet.qml" line="45"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="276"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="305"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1064"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="282"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="311"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1069"/>
         <source>Move</source>
         <translation>انتقال</translation>
     </message>
@@ -18647,7 +18647,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/PhotosViewerStage.qml" line="131"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1505"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1510"/>
         <source>Play video</source>
         <translation>پخش ویدیو</translation>
     </message>
@@ -18668,7 +18668,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="34"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="800"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="805"/>
         <source>Photos</source>
         <translation>عکس‌ها</translation>
     </message>
@@ -18689,268 +18689,268 @@ What it needs
         <translation>برای بردنشان به سطل زباله گوشی دوباره بزنید</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="268"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1036"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="274"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1041"/>
         <source>Open</source>
         <translation>باز کردن</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="270"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1023"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1514"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="276"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1028"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1519"/>
         <source>Copy</source>
         <translation>کپی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="273"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1052"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1555"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="279"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1057"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1560"/>
         <source>Save</source>
         <translation>ذخیره</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="275"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="281"/>
         <source>Save as JPEG</source>
         <translation>ذخیره به‌صورت JPEG</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="277"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="304"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="283"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="310"/>
         <source>Save to folder…</source>
         <translation>ذخیره در پوشه…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="278"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1074"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1526"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="284"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1079"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1531"/>
         <source>Share</source>
         <translation>اشتراک‌گذاری</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="295"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="301"/>
         <source>Rotate left</source>
         <translation>چرخاندن به چپ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="297"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="303"/>
         <source>Rotate right</source>
         <translation>چرخاندن به راست</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="300"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="306"/>
         <source>Open in Photos</source>
         <translation>باز کردن در عکس‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="361"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="874"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="366"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="879"/>
         <source>All photos</source>
         <translation>همه عکس‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="365"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="370"/>
         <source>Album</source>
         <translation>آلبوم</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="762"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="767"/>
         <source>Choose default folder for saved photos</source>
         <translation>انتخاب پوشه پیش‌فرض برای عکس‌های ذخیره‌شده</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="778"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="783"/>
         <source>Save to folder</source>
         <translation>ذخیره در پوشه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="803"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1188"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="808"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1193"/>
         <source>%1 isn&apos;t connected</source>
         <translation>‏%1 وصل نیست</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="805"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="810"/>
         <source>Pair your phone to browse photos and albums.</source>
         <translation>برای مرور عکس‌ها و آلبوم‌ها، گوشی‌تان را جفت کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="806"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="811"/>
         <source>NectarLink can&apos;t show an iPhone&apos;s photos on this PC yet.</source>
         <translation>‏NectarLink هنوز نمی‌تواند عکس‌های iPhone را روی این کامپیوتر نشان بدهد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="807"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1195"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="812"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1200"/>
         <source>Open NectarLink on it to see its photos here.</source>
         <translation>برای دیدن عکس‌هایش اینجا، NectarLink را روی آن باز کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="808"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1196"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="813"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1201"/>
         <source>Connect %1 to view photos.</source>
         <translation>برای دیدن عکس‌ها، %1 را وصل کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="833"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="838"/>
         <source>Albums</source>
         <translation>آلبوم‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="850"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="855"/>
         <source>Refresh</source>
         <translation>تازه‌سازی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="956"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="961"/>
         <source>%1+ items</source>
         <translation>بیش از %L1 مورد</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="957"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="962"/>
         <source>1 item</source>
         <translation>۱ مورد</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="957"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="962"/>
         <source>%n items</source>
         <translation>
             <numerusform>%Ln مورد</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="986"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="991"/>
         <source>Cancel selection</source>
         <translation>لغو انتخاب</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="995"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1000"/>
         <source>%n selected · limit reached</source>
         <translation>
             <numerusform>%Ln مورد انتخاب شده · به حد رسید</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="996"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1001"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%Ln مورد انتخاب شده</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="997"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1002"/>
         <source>Select items</source>
         <translation>انتخاب موارد</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="997"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1002"/>
         <source>Click items to select</source>
         <translation>برای انتخاب، روی موارد کلیک کنید</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1004"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1009"/>
         <source>Select first %1</source>
         <translation>انتخاب %L1 مورد اول</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1005"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1010"/>
         <source>Select loaded (%1)</source>
         <translation>انتخاب بارگذاری‌شده‌ها (%L1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1005"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1010"/>
         <source>Select all</source>
         <translation>انتخاب همه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1051"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1056"/>
         <source>Save (%1)</source>
         <translation>ذخیره (%L1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1099"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1568"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1104"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1573"/>
         <source>More</source>
         <translation>بیشتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1134"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1139"/>
         <source>%1 is asleep. Open NectarLink on it to load more.</source>
         <translation>‏%1 در حالت خواب است. برای بارگذاری بیشتر، NectarLink را روی آن باز کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1135"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1140"/>
         <source>Sent. Choose more photos on %1.</source>
         <translation>ارسال شد. روی %1 عکس‌های بیشتری انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1136"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1141"/>
         <source>%1 shares only the photos you chose.</source>
         <translation>‏%1 فقط عکس‌هایی را که انتخاب کرده‌اید به اشتراک می‌گذارد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1148"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1153"/>
         <source>Choose more</source>
         <translation>انتخاب بیشتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1177"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1182"/>
         <source>Still loading. Keep NectarLink open on %1.</source>
         <translation>هنوز در حال بارگذاری. NectarLink را روی %1 باز نگه دارید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1178"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1183"/>
         <source>Still loading. A large library takes a while.</source>
         <translation>هنوز در حال بارگذاری. اگر عکس‌ها زیاد باشند کمی طول می‌کشد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1185"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1190"/>
         <source>Photos are off for %1</source>
         <translation>عکس‌ها برای %1 خاموش است</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1186"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1191"/>
         <source>Allow photos on %1</source>
         <translation>اجازه عکس‌ها در %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1189"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1194"/>
         <source>Couldn&apos;t load photos</source>
         <translation>عکس‌ها بارگذاری نشدند</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1191"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1196"/>
         <source>Turn on Photos in Settings.</source>
         <translation>«عکس‌ها» را در تنظیمات روشن کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1193"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1198"/>
         <source>Allow photos on %1.</source>
         <translation>در %1 به عکس‌ها اجازه بدهید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1197"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1202"/>
         <source>Couldn&apos;t load photos.</source>
         <translation>عکس‌ها بارگذاری نشدند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosVideo.qml" line="184"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1199"/>
+        <location filename="../qml/components/PhotosVideo.qml" line="185"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1204"/>
         <source>Try again</source>
         <translation>تلاش دوباره</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosVideo.qml" line="191"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="302"/>
+        <location filename="../qml/components/PhotosVideo.qml" line="192"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="308"/>
         <source>Open in the default player</source>
         <translation>باز کردن در پخش‌کنندهٔ پیش‌فرض</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1213"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1218"/>
         <source>No photos or videos</source>
         <translation>عکس یا ویدیویی نیست</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1452"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1457"/>
         <source>Back to gallery</source>
         <translation>برگشت به گالری</translation>
     </message>
@@ -18989,16 +18989,21 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="171"/>
+        <source>%1 couldn&apos;t open this video. If it&apos;s kept in the cloud, the phone needs the internet to fetch it.</source>
+        <translation>%1 نتوانست این ویدیو را باز کند. اگر در فضای ابری نگه‌داری می‌شود، گوشی برای گرفتن آن به اینترنت نیاز دارد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="172"/>
         <source>Windows needs the HEVC Video Extensions from the Microsoft Store to play this video here.</source>
         <translation>برای پخش این ویدیو در اینجا، ویندوز به HEVC Video Extensions از Microsoft Store نیاز دارد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosVideo.qml" line="172"/>
+        <location filename="../qml/components/PhotosVideo.qml" line="173"/>
         <source>This PC can&apos;t decode this video&apos;s format. Another player may.</source>
         <translation>این رایانه نمی‌تواند قالب این ویدیو را رمزگشایی کند. شاید پخش‌کنندهٔ دیگری بتواند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosVideo.qml" line="173"/>
+        <location filename="../qml/components/PhotosVideo.qml" line="174"/>
         <source>This video can&apos;t be played here. Another player may play it.</source>
         <translation>این ویدیو اینجا پخش نمی‌شود. شاید پخش‌کنندهٔ دیگری پخشش کند.</translation>
     </message>

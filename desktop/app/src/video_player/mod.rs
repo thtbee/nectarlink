@@ -38,6 +38,8 @@ pub(crate) enum Failure {
     Missing,
     /// It changed on the phone while it played.
     Changed,
+    /// It's there, but the phone can't open it: from the cloud without the internet, say.
+    Unread,
     /// This PC has no decoder for its format.
     NoDecoder,
     /// Windows has none for HEVC: an extension from its Store.
@@ -57,6 +59,7 @@ impl Failure {
             Failure::Denied => "denied",
             Failure::Missing => "missing",
             Failure::Changed => "changed",
+            Failure::Unread => "unread",
             Failure::NoDecoder => "decoder",
             Failure::NoHevc => "hevc",
             Failure::CantPlay | Failure::Closed => "format",
@@ -70,6 +73,7 @@ impl From<Error> for Failure {
             Error::PhoneAway => Failure::Away,
             Error::Denied | Error::NotPaired | Error::Unsupported => Failure::Denied,
             Error::NotFound => Failure::Missing,
+            Error::Protocol(_) => Failure::Unread,
             _ => Failure::Offline,
         }
     }
@@ -129,7 +133,7 @@ pub(crate) struct View {
     pub stream: String,
     /// "opening", "waiting", "playing", "paused", "ended", "failed", or "".
     pub phase: &'static str,
-    /// Why it failed: "offline", "away", "denied", "missing", "changed",
+    /// Why it failed: "offline", "away", "denied", "missing", "changed", "unread",
     /// "decoder", "hevc" or "format".
     pub problem: &'static str,
     pub slow: bool,
@@ -196,7 +200,7 @@ fn stream(number: u64) -> String {
 /// has a player, and the phone sends parts of a file (0.1.8 on).
 pub(crate) fn can_play(item: &str) -> bool {
     HAS_PLAYER
-        && item.starts_with("video:")
+        && crate::photos::gallery_has_video(item)
         && crate::photos::gallery_device().is_some_and(|device| {
             core_host::node().is_some_and(|node| node.peer_offers(device, nectarlink_core::PHOTOS_STREAM))
         })
@@ -451,6 +455,7 @@ mod tests {
             (Error::PhoneAway, "away"),
             (Error::Denied, "denied"),
             (Error::NotFound, "missing"),
+            (Error::Protocol("internal: can't read it".into()), "unread"),
             (Error::Offline, "offline"),
             (Error::Timeout, "offline"),
         ] {

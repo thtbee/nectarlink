@@ -243,10 +243,16 @@ Item {
     readonly property bool canCopySelection: selectedCount > 0
         && (fileClipboard || (selectedCount === 1 && !singleSelectedIsVideo))
 
+    // An iPhone's IDs don't say what an item is.
+    function isVideoId(id) {
+        const row = Photos.rowOf(id)
+        return row >= 0 && !!(JSON.parse(Photos.itemAt(row)) || {}).isVideo
+    }
+
     function canCopy(ids) {
         if (ids.length === 0 || Photos.saving)
             return false
-        return fileClipboard ? canTransfer : (ids.length === 1 && !ids[0].startsWith("video:"))
+        return fileClipboard ? canTransfer : (ids.length === 1 && !isVideoId(ids[0]))
     }
 
     // The photos the menu acts on, and the phone they're on.
@@ -353,8 +359,7 @@ Item {
     // System image copy on other platforms only supports a single still.
     readonly property bool singleSelectedIsVideo: {
         if (selectedCount !== 1 || Photos.revision < 0) return false
-        const id = selectedIds[0]
-        return id.indexOf("video:") === 0
+        return isVideoId(selectedIds[0])
     }
 
     readonly property string currentAlbumName: {
