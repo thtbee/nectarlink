@@ -142,7 +142,13 @@ impl Shared {
         self.runtime.spawn(async move { shared.deliver_transfer_cancels(&session, vec![id]).await });
     }
 
-    fn emit_cancelled_queued_file_transfer(&self, q_item: &crate::QueueItem, payload: &crate::QueuePayload) {
+    /// Tells the apps of queued send `q_item` as a transfer in `state`, if it's one of files.
+    fn emit_queued_file_transfer(
+        &self,
+        q_item: &crate::QueueItem,
+        payload: &crate::QueuePayload,
+        state: transfer::TransferState,
+    ) {
         let is_file_item = matches!(
             payload,
             crate::QueuePayload::Files { .. }
@@ -182,12 +188,40 @@ impl Shared {
             total: q_item.bytes_total,
             done: q_item.bytes_done,
             reading: None,
-            state: transfer::TransferState::Cancelled,
+            state,
             recording,
             markers,
             open_on_arrival,
             share_on_arrival: payload.share_on_arrival(),
         }));
+    }
+
+    /// Takes one file out of a queued send that hasn't begun, so the others go without
+    /// it; the only one left takes the send with it. `false` when it's too late.
+    pub(crate) fn cancel_queued_file(self: &Arc<Self>, id: &str, index: usize, name: &str) -> Result<bool> {
+        // Its files are being read from what another app opened, which goes by their
+        // places: it's about to be sent.
+        if self.open_sources.has(id) {
+            return Ok(false);
+        }
+        match self.store.drop_queued_file(id, index, name)? {
+            crate::store::DroppedFile::TooLate => return Ok(false),
+            crate::store::DroppedFile::Last => return self.cancel_queue_or_transfer(id),
+            crate::store::DroppedFile::Dropped => {}
+        }
+        // Its row among the transfers, if it has one, tells of the files still to go.
+        let paused = lock(&self.transfers).get(id).map(|ctrl| *ctrl.paused.borrow());
+        if let Some(paused) = paused
+            && let Ok(Some((item, payload, ..))) = self.store.get_queue_item(id)
+            && item.status == crate::QueueStatus::Waiting
+        {
+            let state =
+                if paused { transfer::TransferState::Paused } else { transfer::TransferState::Waiting };
+            self.emit_queued_file_transfer(&item, &payload, state);
+        }
+        self.emit(NodeEvent::QueueChanged);
+        self.queue_notify.notify_waiters();
+        Ok(true)
     }
 
     /// Registers an incoming transfer control entry for `(id, peer)`, returning
@@ -462,7 +496,7 @@ impl Shared {
             self.emit(NodeEvent::QueueChanged);
             self.queue_notify.notify_waiters();
             if !was_running_outgoing {
-                self.emit_cancelled_queued_file_transfer(&q_item, &payload);
+                self.emit_queued_file_transfer(&q_item, &payload, transfer::TransferState::Cancelled);
             }
         }
         // Still shown as unfinished with no record (#1055): end the row too.
@@ -583,7 +617,7 @@ impl Shared {
             self.queue_notify.notify_waiters();
             let was_running = target.as_ref().is_some_and(|(_, _, _, running)| *running);
             if !was_running {
-                self.emit_cancelled_queued_file_transfer(q_item, payload);
+                self.emit_queued_file_transfer(q_item, payload, transfer::TransferState::Cancelled);
             }
         }
 

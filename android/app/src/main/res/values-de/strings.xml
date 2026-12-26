@@ -2106,7 +2106,14 @@
     <string name="chat_send">Senden</string>
     <string name="chat_save">Speichern</string>
     <string name="chat_editing">Nachricht bearbeiten</string>
-    <string name="chat_offline">Verbinde dich mit %1$s, um Nachrichten zu senden.</string>
+    <string name="chat_waits">Nachrichten warten hier und gehen raus, sobald %1$s verbunden ist.</string>
+    <string name="chat_state_waiting">Wartet auf Senden</string>
+    <string name="chat_state_failed">Nicht gesendet</string>
+    <string name="chat_action_select">Text auswählen</string>
+    <string name="chat_delete_text_waiting">%1$s hat sie noch nicht und bekommt sie auch nicht.</string>
+    <string name="chat_clear_waiting">Noch wartende Nachrichten werden nicht gesendet.</string>
+    <string name="chat_cancel_file">%1$s abbrechen</string>
+    <string name="chat_cancel_too_late">Diese Dateien sind schon unterwegs. Abbrechen stoppt alle.</string>
     <string name="chat_too_old">Aktualisiere NectarLink auf %1$s, um Nachrichten zu senden.</string>
     <string name="chat_too_long">Eine Nachricht darf bis zu %1$d Zeichen haben.</string>
     <string name="chat_not_connected">%1$s ist nicht verbunden.</string>

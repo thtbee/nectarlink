@@ -5,7 +5,8 @@
 //! are timeline entries of kind `message`, so the model reads them from the
 //! timeline and follows its changes. The files, photos and recordings that
 //! went between the two show among them as attachments, from the same
-//! timeline.
+//! timeline; those still to go come from the send queue and stand where they
+//! were added, one row for each send, until the timeline has it.
 
 use std::{
     path::{Path, PathBuf},
@@ -14,17 +15,30 @@ use std::{
 
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QByteArray, QHash, QHashPair_i32_QByteArray, QModelIndex, QString, QUrl, QVariant};
-use nectarlink_core::{DeviceId, LinkState, TimelineEntry, TimelineKind, TimelineQuery};
+use nectarlink_core::{
+    DeviceId, LinkState, NoteState, QueueItem, QueueKind, QueueStatus, TimelineEntry, TimelineKind,
+    TimelineQuery, TransferState,
+};
 use serde_json::json;
 
 use super::{
     Edit, diff,
     timeline::{self, Attachment},
 };
-use crate::{bridge::app::show_message, chat, core_host, i18n::tr, state::Changes};
+use crate::{
+    bridge::app::show_message,
+    chat, core_host,
+    i18n::tr,
+    state::{AppState, Changes},
+    transfers,
+};
 
 /// Items read at first, and how many more each `loadMore` adds.
 const PAGE_SIZE: u32 = 200;
+
+/// The files of one waiting send the page is given to list and cancel alone. A send can
+/// have 5,000; cancelling one brings the next into the list.
+const LISTED_FILES: usize = 200;
 
 /// The timeline kinds the chat shows: notes, and what was sent as files.
 const KINDS: [TimelineKind; 4] =
@@ -64,6 +78,8 @@ pub mod qobject {
         #[qproperty(i32, count)]
         /// The chat has notes on this PC, to clear (files alone stay).
         #[qproperty(bool, has_notes)]
+        /// Some of the notes shown haven't gone out yet.
+        #[qproperty(bool, has_waiting_notes)]
         /// Older items can be loaded.
         #[qproperty(bool, has_more)]
         /// A note is on its way.
@@ -115,12 +131,18 @@ pub mod qobject {
         #[cxx_name = "rowCount"]
         fn row_count(self: &ChatModel, parent: &QModelIndex) -> i32;
 
-        /// Sends `text` as a note to the device shown.
+        /// Writes `text` as a note to the device shown: it goes out now, or once it connects.
         #[qinvokable]
         fn send(self: Pin<&mut ChatModel>, text: &QString);
         /// Changes the text of a note this PC sent.
         #[qinvokable]
         fn edit(self: &ChatModel, note_id: &QString, text: &QString);
+        /// Lets a note that couldn't be sent wait to go out again.
+        #[qinvokable]
+        fn retry_note(self: &ChatModel, note_id: &QString);
+        /// Cancels file `index`, called `name`, of the queued send `queue_id`; its others go.
+        #[qinvokable]
+        fn cancel_queued_file(self: &ChatModel, queue_id: &QString, index: i32, name: &QString);
         /// Deletes a note, here and on the device.
         #[qinvokable]
         fn remove(self: &ChatModel, note_id: &QString);
@@ -175,14 +197,44 @@ pub mod qobject {
 /// A note, or a file, photo or recording that went between the two.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Row {
+    /// For a send still in the queue, what the timeline will have once it's sent, with
+    /// its place in the queue, negative, as the ID.
     entry: TimelineEntry,
     /// A note's ID ("" for an attachment).
     note_id: String,
     attachment: Option<Attachment>,
+    /// Files still to go.
+    queued: Option<Queued>,
     prev_timestamp: i64,
 }
 
+/// How a send in the queue stands.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Queued {
+    id: String,
+    /// "waiting", "sending", "paused" or "failed".
+    state: &'static str,
+    /// In thousandths, of its bytes.
+    progress: u32,
+    /// Why it failed.
+    reason: String,
+    /// The files that can be cancelled one by one, the first [`LISTED_FILES`]; none for a
+    /// single file or once the sending began.
+    files: Vec<String>,
+    file_count: usize,
+}
+
 impl Row {
+    /// Stays the same while the row is shown, also as its files go from the queue to the
+    /// timeline: both know the send by its transfer's ID.
+    fn key(&self) -> String {
+        match (&self.queued, &self.entry.ref_id) {
+            (Some(queued), _) => format!("send:{}", queued.id),
+            (None, Some(id)) if self.attachment.is_some() && !self.entry.incoming => format!("send:{id}"),
+            _ => self.entry.id.to_string(),
+        }
+    }
+
     fn kind(&self) -> &'static str {
         match self.entry.kind {
             TimelineKind::Message => "note",
@@ -198,6 +250,7 @@ pub struct ChatModelRust {
     supported: bool,
     count: i32,
     has_notes: bool,
+    has_waiting_notes: bool,
     has_more: bool,
     sending: bool,
     revision: i32,
@@ -215,6 +268,7 @@ impl Default for ChatModelRust {
             supported: false,
             count: 0,
             has_notes: false,
+            has_waiting_notes: false,
             has_more: false,
             sending: false,
             revision: 0,
@@ -240,6 +294,13 @@ const ROLES: &[&str] = &[
     "canShowInFolder",
     "media",
     "mediaUrl",
+    "noteState",
+    "queueId",
+    "queueState",
+    "progress",
+    "reason",
+    "files",
+    "fileCount",
 ];
 const USER_ROLE: i32 = 0x0100;
 
@@ -247,6 +308,7 @@ fn role_value(row: &Row, role: &str) -> QVariant {
     let text = |s: &str| QVariant::from(&QString::from(s));
     let e = &row.entry;
     let a = row.attachment.as_ref();
+    let q = row.queued.as_ref();
     match role {
         "entryId" => text(&e.id.to_string()),
         "kind" => text(row.kind()),
@@ -263,6 +325,17 @@ fn role_value(row: &Row, role: &str) -> QVariant {
         "canShowInFolder" => QVariant::from(&a.is_some_and(|a| a.can_show_in_folder)),
         "media" => text(a.map_or("", |a| a.media)),
         "mediaUrl" => text(a.map_or("", |a| &a.media_url)),
+        "noteState" => text(match e.note_state() {
+            NoteState::Sent => "",
+            NoteState::Waiting => "waiting",
+            NoteState::Failed => "failed",
+        }),
+        "queueId" => text(q.map_or("", |q| &q.id)),
+        "queueState" => text(q.map_or("", |q| q.state)),
+        "progress" => QVariant::from(&(q.map_or(0.0, |q| f64::from(q.progress) / 1000.0))),
+        "reason" => text(q.map_or("", |q| &q.reason)),
+        "files" => text(&q.map_or_else(|| "[]".to_owned(), |q| json!(q.files).to_string())),
+        "fileCount" => QVariant::from(&(q.map_or(0, |q| q.file_count) as i32)),
         _ => QVariant::default(),
     }
 }
@@ -291,11 +364,103 @@ fn build_rows(newest_first: &[TimelineEntry]) -> Vec<Row> {
                 }
                 _ => return None,
             };
-            let row = Row { entry: e.clone(), note_id, attachment, prev_timestamp: prev };
+            let row = Row { entry: e.clone(), note_id, attachment, queued: None, prev_timestamp: prev };
             prev = e.timestamp;
             Some(row)
         })
         .collect()
+}
+
+/// The files, photos and recordings still to go to `peer`, in the order the chat has them.
+fn queued_files(s: &AppState, peer: DeviceId) -> Vec<(TimelineEntry, Queued)> {
+    let mut sends: Vec<_> = s
+        .send_queue
+        .iter()
+        .filter(|item| item.peer == peer && item.kind.is_file_based())
+        .map(|item| {
+            let paused = s
+                .transfers
+                .iter()
+                .any(|t| t.transfer.id == item.id && t.transfer.state == TransferState::Paused);
+            (sent_entry(item), queued(item, paused))
+        })
+        .collect();
+    sends.sort_by_key(|(entry, _)| (entry.timestamp, entry.id.unsigned_abs()));
+    sends
+}
+
+/// The timeline entry `item` will have once it's sent, as far as the chat shows it.
+fn sent_entry(item: &QueueItem) -> TimelineEntry {
+    // A folder opens as one, once it's sent. Of several files the first gives the picture,
+    // and a second says there are more, without looking for thousands on the disk.
+    let shown = if item.kind == QueueKind::Folder { 0 } else { 2 };
+    let paths: Vec<_> = item.files.iter().take(shown).map(|f| f.path.to_string_lossy()).collect();
+    TimelineEntry {
+        id: -item.seq,
+        kind: if item.kind == QueueKind::Recording { TimelineKind::Recording } else { TimelineKind::File },
+        device_id: item.peer,
+        device_name: item.peer_name.clone(),
+        incoming: false,
+        timestamp: item.created_at / 1000,
+        title: item.title.clone(),
+        detail: String::new(),
+        target: paths.join("\n"),
+        size_bytes: item.bytes_total,
+        duration_secs: 0,
+        ref_id: Some(item.id.clone()),
+        clip_available: false,
+    }
+}
+
+fn queued(item: &QueueItem, paused: bool) -> Queued {
+    let (state, reason) = match &item.status {
+        QueueStatus::Failed { error } | QueueStatus::Expired { error } => {
+            ("failed", transfers::queue_reason(error))
+        }
+        _ if paused => ("paused", String::new()),
+        QueueStatus::Sending => ("sending", String::new()),
+        QueueStatus::Waiting => ("waiting", String::new()),
+    };
+    let done = item.bytes_done.min(item.bytes_total);
+    let one_by_one = item.files.len() > 1 && !item.started && item.status != QueueStatus::Sending;
+    Queued {
+        id: item.id.clone(),
+        state,
+        progress: if item.bytes_total == 0 {
+            0
+        } else {
+            (done as f64 / item.bytes_total as f64 * 1000.0) as u32
+        },
+        reason,
+        files: if one_by_one {
+            item.files.iter().take(LISTED_FILES).map(|f| f.name.clone()).collect()
+        } else {
+            Vec::new()
+        },
+        file_count: item.files.len(),
+    }
+}
+
+/// Puts the sends still in the queue among `rows`, where they were added. One the
+/// timeline has already was sent a moment ago, and is only there.
+fn with_queued(mut rows: Vec<Row>, sends: Vec<(TimelineEntry, Queued)>) -> Vec<Row> {
+    let sent: std::collections::HashSet<String> = rows
+        .iter()
+        .filter(|r| r.attachment.is_some() && !r.entry.incoming)
+        .filter_map(|r| r.entry.ref_id.clone())
+        .collect();
+    rows.extend(sends.into_iter().filter(|(_, queued)| !sent.contains(&queued.id)).map(|(entry, queued)| {
+        let attachment = Some(timeline::attachment(&entry));
+        Row { entry, note_id: String::new(), attachment, queued: Some(queued), prev_timestamp: 0 }
+    }));
+    // The timeline's own order, and what's queued in the same second after it: that's
+    // where it will be, with the newest ID, once it's sent.
+    rows.sort_by_key(|r| (r.entry.timestamp, r.queued.is_some(), r.entry.id.unsigned_abs()));
+    let mut prev = 0;
+    for row in &mut rows {
+        row.prev_timestamp = std::mem::replace(&mut prev, row.entry.timestamp);
+    }
+    rows
 }
 
 /// The newest `limit` entries of lists read newest first, one per kind (each
@@ -325,6 +490,7 @@ impl cxx_qt::Initialize for qobject::ChatModel {
             Changes::TIMELINE | Changes::DEVICES | Changes::CAPABILITIES | Changes::STATUS,
             Self::refresh,
         );
+        super::subscribe(self.qt_thread(), Changes::QUEUE | Changes::TRANSFERS, Self::refresh_queue);
     }
 }
 
@@ -338,8 +504,15 @@ struct Loaded {
 
 impl Loaded {
     fn read(node: &nectarlink_core::Node, peer: DeviceId, limit: u32) -> Loaded {
+        // The queue first: a send goes on the timeline before it leaves the queue, so one
+        // that's through meanwhile is in one of the two, and never in neither.
+        let sends = core_host::host().hub.read(|s| queued_files(s, peer));
         let (entries, has_more) = read_chat(node, peer, limit);
-        Loaded { rows: build_rows(&entries), has_notes: node.has_chat_notes(peer).unwrap_or(false), has_more }
+        Loaded {
+            rows: with_queued(build_rows(&entries), sends),
+            has_notes: node.has_chat_notes(peer).unwrap_or(false),
+            has_more,
+        }
     }
 }
 
@@ -373,6 +546,37 @@ impl qobject::ChatModel {
                 });
             },
         );
+    }
+
+    /// The send queue changed, several times a second while files go: shows how far they
+    /// are. Files added, sent or gone take the chat read again, which has them on the
+    /// timeline by then; until it's read a row stays as it is, so none blinks.
+    fn refresh_queue(mut self: Pin<&mut Self>) {
+        let Some(peer) = self.peer() else { return };
+        let sends = core_host::host().hub.read(|s| queued_files(s, peer));
+        let same = self
+            .rows
+            .iter()
+            .filter_map(|r| r.queued.as_ref())
+            .map(|q| (&q.id, &q.files, q.file_count))
+            .eq(sends.iter().map(|(_, q)| (&q.id, &q.files, q.file_count)));
+        if !same {
+            return self.refresh();
+        }
+        let root = QModelIndex::default();
+        for (_, queued) in sends {
+            let at = self.rows.iter().position(|r| r.queued.as_ref().is_some_and(|q| q.id == queued.id));
+            let Some(row) = at.filter(|&row| self.rows[row].queued.as_ref() != Some(&queued)) else {
+                continue;
+            };
+            let old = self.rows[row].clone();
+            self.as_mut().rust_mut().rows[row].queued = Some(queued);
+            let roles = super::changed_roles(ROLES, USER_ROLE, |r| {
+                (role_value(&old, r), role_value(&self.rows[row], r))
+            });
+            let index = self.index(row as i32, 0, &root);
+            self.as_mut().data_changed(&index, &index, &roles);
+        }
     }
 
     fn reload(mut self: Pin<&mut Self>) {
@@ -411,9 +615,10 @@ impl qobject::ChatModel {
     fn show(mut self: Pin<&mut Self>, loaded: Loaded) {
         let Loaded { rows: new, has_notes, has_more } = loaded;
         self.as_mut().set_has_notes(has_notes);
+        self.as_mut().set_has_waiting_notes(new.iter().any(|r| r.entry.note_state() == NoteState::Waiting));
         self.as_mut().set_has_more(has_more);
         let root = QModelIndex::default();
-        for edit in diff(&self.rows, &new, |r| r.entry.id) {
+        for edit in diff(&self.rows, &new, Row::key) {
             match edit {
                 Edit::Remove(row) => {
                     let r = row as i32;
@@ -470,6 +675,18 @@ impl qobject::ChatModel {
     pub fn edit(&self, note_id: &QString, text: &QString) {
         if let Some(peer) = self.peer() {
             chat::edit(peer, String::from(note_id), String::from(text));
+        }
+    }
+
+    pub fn retry_note(&self, note_id: &QString) {
+        if let Some(peer) = self.peer() {
+            chat::retry(peer, &String::from(note_id));
+        }
+    }
+
+    pub fn cancel_queued_file(&self, queue_id: &QString, index: i32, name: &QString) {
+        if let Ok(index) = u32::try_from(index) {
+            transfers::cancel_queued_file(&String::from(queue_id), index, &String::from(name));
         }
     }
 
@@ -530,7 +747,8 @@ impl qobject::ChatModel {
     }
 
     pub fn remove_attachment(&self, entry_id: &QString) {
-        if let Some((row, _)) = self.find_attachment(entry_id) {
+        // One still in the queue isn't on the timeline: it's cancelled there.
+        if let Some((row, _)) = self.find_attachment(entry_id).filter(|(row, _)| row.queued.is_none()) {
             timeline::remove(row.entry.id);
         }
     }
@@ -771,6 +989,90 @@ mod tests {
         assert_eq!(pictures[0]["incoming"], true);
         let gone = rows[3].attachment.as_ref().unwrap();
         assert!(gone.thumb_url.is_empty() && !gone.can_open && !gone.can_show_in_folder);
+    }
+
+    fn waiting(seq: i64, id: &str, names: &[&str], at: i64) -> QueueItem {
+        QueueItem {
+            id: id.into(),
+            seq,
+            peer: DeviceId([1; 32]),
+            peer_name: "Pixel".into(),
+            kind: QueueKind::Files,
+            status: QueueStatus::Waiting,
+            created_at: at * 1000 + 400,
+            expires_at: 0,
+            attempts: 0,
+            title: names[0].into(),
+            detail: String::new(),
+            bytes_total: 2048,
+            bytes_done: 0,
+            files_total: names.len() as u32,
+            files_done: 0,
+            files: names
+                .iter()
+                .map(|name| nectarlink_core::QueuedFileSpec {
+                    path: PathBuf::from("C:\\gone").join(name),
+                    uri: None,
+                    name: (*name).into(),
+                    folder: None,
+                    size: 1024,
+                    mtime_ms: 0,
+                    staged: false,
+                    blake3: None,
+                })
+                .collect(),
+            started: false,
+        }
+    }
+
+    fn sends(items: &[QueueItem]) -> Vec<(TimelineEntry, Queued)> {
+        items.iter().map(|item| (sent_entry(item), queued(item, false))).collect()
+    }
+
+    #[test]
+    fn files_that_wait_stand_where_they_were_added_and_stay_there_once_sent() {
+        let notes = [note(2, Some("chat:b"), 300, false), note(1, Some("chat:a"), 100, true)];
+        let queue = [waiting(7, "t1", &["a.pdf"], 200), waiting(8, "t2", &["b.pdf", "c.pdf"], 200)];
+        let before = with_queued(build_rows(&notes), sends(&queue));
+        let states: Vec<_> = before.iter().map(|r| r.queued.as_ref().map(|q| q.state)).collect();
+        assert_eq!(states, [None, Some("waiting"), Some("waiting"), None]);
+        let prev: Vec<_> = before.iter().map(|r| r.prev_timestamp).collect();
+        assert_eq!(prev, [0, 100, 200, 200]);
+        assert!(before[1].queued.as_ref().unwrap().files.is_empty(), "a single file is cancelled as it is");
+        assert_eq!(before[2].queued.as_ref().unwrap().files, ["b.pdf", "c.pdf"]);
+
+        // The first is through: the timeline has it, the queue still does for a moment.
+        let mut entry = sent(3, TimelineKind::File, 200, false, "C:\\gone\\a.pdf");
+        entry.ref_id = Some("t1".into());
+        entry.title = "a.pdf".into();
+        let entries = [notes[0].clone(), entry, notes[1].clone()];
+        for queue in [&queue[..], &queue[1..]] {
+            let after = with_queued(build_rows(&entries), sends(queue));
+            let keys = |rows: &[Row]| rows.iter().map(Row::key).collect::<Vec<_>>();
+            assert_eq!(keys(&after), keys(&before), "the same rows in the same places");
+            assert!(after[1].queued.is_none(), "once, as sent");
+            assert_eq!(diff(&before, &after, Row::key), [Edit::Change(1)]);
+        }
+    }
+
+    #[test]
+    fn a_queued_send_says_how_it_stands() {
+        let mut item = waiting(1, "t", &["a.pdf", "b.pdf"], 100);
+        item.status = QueueStatus::Sending;
+        item.started = true;
+        item.bytes_done = 512;
+        let going = queued(&item, false);
+        assert_eq!((going.state, going.progress), ("sending", 250));
+        assert!(going.files.is_empty(), "they go together by now");
+        assert_eq!(going.file_count, 2);
+        assert_eq!(queued(&item, true).state, "paused");
+        item.status = QueueStatus::Failed { error: "Device unreachable".into() };
+        let failed = queued(&item, true);
+        assert_eq!((failed.state, failed.reason.as_str()), ("failed", "Device unreachable"));
+        let many: Vec<String> = (0..600).map(|n| format!("{n}.jpg")).collect();
+        let many: Vec<&str> = many.iter().map(String::as_str).collect();
+        let many = queued(&waiting(2, "t", &many, 100), false);
+        assert_eq!((many.files.len(), many.file_count), (LISTED_FILES, 600));
     }
 
     #[test]

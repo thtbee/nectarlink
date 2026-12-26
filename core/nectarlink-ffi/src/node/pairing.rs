@@ -159,21 +159,32 @@ impl NectarlinkNode {
         .await
     }
 
-    /// Sends a note to device `id` in the chat between them (#698); its note ID.
+    /// Puts a note to device `id` in the chat between them (#698); its note ID. It goes
+    /// out at once when the device is connected and else when it next is: until then its
+    /// timeline entry has `waiting` or `sending` as its `target`. An error means it
+    /// wasn't kept.
     pub async fn send_chat(&self, id: String, text: String) -> Result<String> {
         let id = parse_id(&id)?;
         let node = self.node.clone();
         self.run(async move { Ok(node.send_chat(id, text).await?) }).await
     }
 
-    /// Changes a note this device sent device `id`.
+    /// Lets a note that couldn't be sent to device `id` (`failed` in its `target`) wait to
+    /// go out again.
+    pub fn retry_chat(&self, id: String, note_id: String) -> Result<()> {
+        Ok(self.node.retry_chat(parse_id(&id)?, &note_id)?)
+    }
+
+    /// Changes a note this device wrote to device `id`. One that still waits goes out with
+    /// the new text.
     pub async fn edit_chat(&self, id: String, note_id: String, text: String) -> Result<()> {
         let id = parse_id(&id)?;
         let node = self.node.clone();
         self.run(async move { Ok(node.edit_chat(id, note_id, text).await?) }).await
     }
 
-    /// Deletes a note in the chat with device `id`, on both.
+    /// Deletes a note in the chat with device `id`, on both. One that still waits never
+    /// shows there.
     pub async fn delete_chat(&self, id: String, note_id: String) -> Result<()> {
         let id = parse_id(&id)?;
         let node = self.node.clone();

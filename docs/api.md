@@ -304,7 +304,8 @@ Returns recent cross-device timeline items. Accepts optional query parameters `?
 `message` (a chat note). `photo` and `message` items are only
 there while **Notifications and messages** is on.
 `timestamp` is in Unix seconds, and `target` is the saved path (several are
-separated by newlines) or the link.
+separated by newlines) or the link. For a `message` it's empty, or `waiting` or
+`sending` until the other device has the note, or `failed` when it can't be sent.
 
 ### Notifications and messages
 

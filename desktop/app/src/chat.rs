@@ -3,11 +3,12 @@
 //! The chat with each paired device (#698): notes typed here show on the
 //! device and the other way round. The notes live on the timeline (see
 //! `bridge::chat`); this sends, changes and deletes them, and shows a
-//! notification for one that comes in while its chat isn't in front.
+//! notification for one that comes in while its chat isn't in front. One
+//! written while the device is away waits in the core until it connects.
 
 use std::sync::Mutex;
 
-use nectarlink_core::{DeviceId, Error, NodeEvent};
+use nectarlink_core::{DeviceId, Error, NodeEvent, TimelineEntry, TimelineKind, TimelineQuery};
 
 use crate::{
     bridge::app::{describe, show_message},
@@ -18,6 +19,11 @@ use crate::{
 
 /// The notifications' group; each device's latest note is keyed by its ID.
 pub const TOAST_GROUP: &str = "nectarlink-chat";
+
+/// The button that copies the note a notification shows.
+const ACTION_COPY: &str = "copy_note";
+/// How far back the note a notification shows is looked for.
+const RECENT_NOTES: u32 = 50;
 
 /// Where the Chat page is: the device it shows, and whether it's in front.
 struct Front {
@@ -60,7 +66,8 @@ fn clear_toast_if_in_front() {
     }
 }
 
-/// Sends `text` to `peer`; `done` gets the text back when it wasn't sent.
+/// Writes `text` to `peer`: it goes out now, or once the device connects. `done` gets
+/// the text back when it couldn't be kept.
 pub fn send(peer: DeviceId, text: String, done: impl FnOnce(Option<String>) + Send + 'static) {
     let Some(node) = core_host::node() else { return done(Some(text)) };
     core_host::spawn(async move {
@@ -72,6 +79,16 @@ pub fn send(peer: DeviceId, text: String, done: impl FnOnce(Option<String>) + Se
             }
         }
     });
+}
+
+/// Lets a note that couldn't be sent to `peer` wait to go out again.
+pub fn retry(peer: DeviceId, id: &str) {
+    let Some(node) = core_host::node() else { return };
+    match node.retry_chat(peer, id) {
+        // Sent or deleted already.
+        Ok(()) | Err(Error::NotFound) => {}
+        Err(e) => show_message(explain(&e)),
+    }
 }
 
 /// Changes the text of a note this PC sent `peer`.
@@ -127,7 +144,7 @@ fn received(device: DeviceId, text: &str) {
         attribution: "NectarLink".into(),
         icon: None,
         image: None,
-        actions: Vec::new(),
+        actions: vec![(ACTION_COPY.into(), tr!("Chat", "Copy text"))],
         reply: None,
         silent: false,
         progress: None,
@@ -136,14 +153,56 @@ fn received(device: DeviceId, text: &str) {
     });
 }
 
-/// What the user did with a chat notification: clicked, it opens the chat.
+/// What the user did with a chat notification: clicked, it opens the chat; its button
+/// copies the note.
 pub fn on_toast(event: &ToastEvent) {
-    if let ToastEvent::Opened { key, .. } = event {
-        match key.parse::<DeviceId>() {
+    match event {
+        ToastEvent::Opened { key, .. } => match key.parse::<DeviceId>() {
             Ok(device) => crate::bridge::app::show_chat(device),
             Err(_) => crate::bridge::app::request_activation(),
+        },
+        ToastEvent::Action { key, action, .. } if action == ACTION_COPY => {
+            if let Ok(device) = key.parse::<DeviceId>() {
+                copy_latest(device);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Copies the latest note `device` sent: the one its notification shows. Read from the
+/// chat, so it works from the notification centre after a restart too, and never brings
+/// back a note that was deleted since.
+fn copy_latest(device: DeviceId) {
+    let Some(node) = core_host::node() else { return };
+    let query = TimelineQuery {
+        kind: Some(TimelineKind::Message),
+        device: Some(device),
+        limit: RECENT_NOTES,
+        ..TimelineQuery::default()
+    };
+    let entries = match node.timeline_page(&query) {
+        Ok(page) => page.entries,
+        Err(e) => return tracing::warn!(error = %e, "can't read the note to copy"),
+    };
+    let Some(text) = latest_received(&entries) else {
+        return show_message(tr!("Chat", "That note was deleted."));
+    };
+    match crate::platform::clipboard::write(text) {
+        Ok(()) => show_message(tr!("App", "Copied to clipboard.")),
+        Err(reason) => {
+            tracing::warn!(reason, "can't copy a note");
+            show_message(tr!("App", "Couldn't copy to the clipboard."));
         }
     }
+}
+
+/// The text of the newest note the other device wrote, of entries newest first.
+fn latest_received(newest_first: &[TimelineEntry]) -> Option<&str> {
+    newest_first
+        .iter()
+        .find(|e| e.incoming && e.ref_id.as_deref().and_then(note_id).is_some())
+        .map(|e| e.detail.as_str())
 }
 
 #[cfg(test)]
@@ -155,5 +214,32 @@ mod tests {
         assert_eq!(note_id("chat:3f9a"), Some("3f9a"));
         assert_eq!(note_id("chat:"), None);
         assert_eq!(note_id("clip-1"), None);
+    }
+
+    #[test]
+    fn a_notifications_copy_takes_the_newest_note_of_the_device() {
+        let entry = |id: i64, ref_id: &str, incoming: bool| TimelineEntry {
+            id,
+            kind: TimelineKind::Message,
+            device_id: DeviceId([1; 32]),
+            device_name: "Pixel".into(),
+            incoming,
+            timestamp: id,
+            title: String::new(),
+            detail: format!("note {id}"),
+            target: String::new(),
+            size_bytes: 0,
+            duration_secs: 0,
+            ref_id: Some(ref_id.into()),
+            clip_available: false,
+        };
+        let entries = [
+            entry(4, "chat:d", false),
+            entry(3, "sms-1", true),
+            entry(2, "chat:b", true),
+            entry(1, "chat:a", true),
+        ];
+        assert_eq!(latest_received(&entries), Some("note 2"));
+        assert_eq!(latest_received(&entries[..2]), None);
     }
 }

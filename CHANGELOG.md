@@ -38,6 +38,18 @@ change things that need a step from you, and its notes say so.
   phones** in the Apps page's **More** menu. Off by default. Thanks to
   [@jed84](https://github.com/jed84) for the idea
   ([#1628](https://github.com/thtbee/nectarlink/issues/1628)).
+- **Write chat notes while your other device is away.** They wait in the chat, with a small clock, and go
+  out in order when it connects, also after a restart. You can still change or delete them until then.
+  Thanks to [@kedar284](https://github.com/kedar284) for the idea
+  ([#698](https://github.com/thtbee/nectarlink/issues/698)).
+- **See the files that wait in the chat, and cancel them there.** They stand where you added them. Of several
+  sent together you can cancel one, and the others still go. Thanks to
+  [@kedar284](https://github.com/kedar284) for the idea
+  ([#698](https://github.com/thtbee/nectarlink/issues/698)).
+- **Copy a chat note with one tap** on the phone, or from its notification on the phone and the PC. **Select
+  text** in a message's menu on the phone copies a part of it. Thanks to
+  [@kedar284](https://github.com/kedar284) for the idea
+  ([#698](https://github.com/thtbee/nectarlink/issues/698)).
 - **Copy the phone app's settings to another phone.** **Settings › Storage and privacy › Settings file**
   saves them to a small file, and **Import** on the other phone says how many change and asks first. For
   several phones, send the file from your PC and open it with NectarLink on each. Paired devices, keys,

@@ -5,7 +5,8 @@ import QtTest
 import app.nectarlink
 
 // A chat note sits on the right when this PC wrote it and on the left when
-// the device did; only this PC's can be changed, and either can be deleted.
+// the device did; only this PC's can be changed, and either can be deleted. A
+// clock says that one still waits, and part of its text can be copied.
 Item {
     id: root
     width: 600
@@ -20,10 +21,14 @@ Item {
         timestamp: 1700000000
     }
 
+    // Where a copied text is pasted.
+    TextEdit { id: pasted; y: 200; width: 200; height: 40 }
+
     SignalSpy { id: copySpy; target: note; signalName: "copyRequested" }
     SignalSpy { id: editSpy; target: note; signalName: "editRequested" }
     SignalSpy { id: deleteSpy; target: note; signalName: "deleteRequested" }
     SignalSpy { id: menuSpy; target: note; signalName: "menuRequested" }
+    SignalSpy { id: retrySpy; target: note; signalName: "retryRequested" }
 
     TestCase {
         name: "ChatNote"
@@ -33,6 +38,9 @@ Item {
             note.mine = true
             note.canEdit = true
             note.dayLabel = ""
+            note.noteState = ""
+            note.online = false
+            note.text = "Milk, eggs, bread"
             // As it is before anyone touches it.
             note.tapped = false
             root.forceActiveFocus()
@@ -40,6 +48,57 @@ Item {
             editSpy.clear()
             deleteSpy.clear()
             menuSpy.clear()
+            retrySpy.clear()
+        }
+
+        function test_a_waiting_note_has_a_clock_until_its_sent() {
+            const mark = findChild(note, "stateMark")
+            const plain = note.height
+            tryCompare(mark, "opacity", 0, 1000)
+            note.noteState = "waiting"
+            tryCompare(mark, "opacity", 1, 1000)
+            compare(note.height, plain, "nothing moves")
+            compare(note.stateText.length > 0, true, "said in words too")
+            verify(!findChild(note, "retryButton").visible)
+            note.noteState = ""
+            tryCompare(mark, "opacity", 0, 1000)
+        }
+
+        // Connected, it's gone in a moment: a clock would only flash.
+        function test_a_note_on_its_way_shows_the_clock_only_when_it_takes_long() {
+            note.online = true
+            note.noteState = "waiting"
+            wait(300)
+            compare(note.showWaiting, false)
+            tryCompare(note, "showWaiting", true, 4000)
+        }
+
+        function test_a_note_that_couldnt_be_sent_says_so_and_offers_to_try_again() {
+            note.noteState = "failed"
+            const time = findChild(note, "time")
+            verify(time.text.length > note.timeText.length, "in words, beside the time")
+            const retry = findChild(note, "retryButton")
+            verify(retry.visible)
+            retry.clicked()
+            compare(retrySpy.count, 1)
+        }
+
+        function test_part_of_a_note_is_selected_with_the_mouse_and_copied() {
+            const text = findChild(note, "noteText")
+            const from = text.positionToRectangle(6)
+            const to = text.positionToRectangle(10)
+            const y = from.y + from.height / 2
+            mousePress(text, from.x, y)
+            mouseMove(text, (from.x + to.x) / 2, y)
+            mouseMove(text, to.x, y)
+            mouseRelease(text, to.x, y)
+            compare(text.selectedText, "eggs")
+            verify(text.activeFocus, "Ctrl+C is the note's")
+            pasted.text = ""
+            keyClick(Qt.Key_C, Qt.ControlModifier)
+            pasted.forceActiveFocus()
+            pasted.paste()
+            compare(pasted.text, "eggs")
         }
 
         function test_this_pcs_notes_are_on_the_right_and_the_devices_on_the_left() {

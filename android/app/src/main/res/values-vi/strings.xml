@@ -2029,7 +2029,14 @@
     <string name="chat_send">Gửi</string>
     <string name="chat_save">Lưu</string>
     <string name="chat_editing">Đang sửa tin nhắn</string>
-    <string name="chat_offline">Kết nối với %1$s để gửi tin nhắn.</string>
+    <string name="chat_waits">Tin nhắn chờ ở đây và được gửi khi %1$s kết nối.</string>
+    <string name="chat_state_waiting">Đang chờ gửi</string>
+    <string name="chat_state_failed">Chưa gửi</string>
+    <string name="chat_action_select">Chọn văn bản</string>
+    <string name="chat_delete_text_waiting">%1$s chưa nhận được và sẽ không nhận được.</string>
+    <string name="chat_clear_waiting">Tin nhắn còn đang chờ sẽ không được gửi.</string>
+    <string name="chat_cancel_file">Hủy %1$s</string>
+    <string name="chat_cancel_too_late">Các tệp này đã đang được gửi. Hủy sẽ dừng tất cả.</string>
     <string name="chat_too_old">Cập nhật NectarLink trên %1$s để gửi tin nhắn.</string>
     <string name="chat_too_long">Tin nhắn có tối đa %1$d ký tự.</string>
     <string name="chat_not_connected">%1$s chưa được kết nối.</string>

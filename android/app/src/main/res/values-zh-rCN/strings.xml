@@ -1962,7 +1962,14 @@
     <string name="chat_send">发送</string>
     <string name="chat_save">保存</string>
     <string name="chat_editing">正在编辑消息</string>
-    <string name="chat_offline">连接 %1$s 后才能发送消息。</string>
+    <string name="chat_waits">消息会在这里等待，%1$s 连接后发出。</string>
+    <string name="chat_state_waiting">等待发送</string>
+    <string name="chat_state_failed">未发送</string>
+    <string name="chat_action_select">选择文本</string>
+    <string name="chat_delete_text_waiting">%1$s 还没有收到，也不会再收到。</string>
+    <string name="chat_clear_waiting">仍在等待的消息不会发送。</string>
+    <string name="chat_cancel_file">取消 %1$s</string>
+    <string name="chat_cancel_too_late">这些文件已在发送中。取消会停止全部文件。</string>
     <string name="chat_too_old">在 %1$s 上更新 NectarLink 后才能发送消息。</string>
     <string name="chat_too_long">一条消息最多 %1$d 个字符。</string>
     <string name="chat_not_connected">%1$s 未连接。</string>

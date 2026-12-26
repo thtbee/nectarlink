@@ -31,6 +31,12 @@ missing.
   可在所有手机上同时隐藏同一个应用
 - The same pinned apps on all your phones
   可让所有手机固定相同的应用，顺序也一致
+- Write chat notes while your other device is away
+  另一台设备未连接时也能写聊天消息，连接后自动发出
+- See the files that wait in the chat, and cancel them there
+  在聊天中查看等待发送的文件，并可直接取消
+- Copy a chat note with one tap
+  轻点一下即可复制聊天消息
 - Copy the phone app's settings to another phone
   可将手机应用的设置复制到另一部手机
 - See the battery of every connected device

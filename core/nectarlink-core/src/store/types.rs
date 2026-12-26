@@ -545,6 +545,20 @@ pub struct QueueItem {
     pub files_total: u32,
     pub files_done: u32,
     pub files: Vec<QueuedFileSpec>,
+    /// Sending its files began at least once. The other device knows them as one
+    /// transfer from then on, so they can only be cancelled together.
+    pub started: bool,
+}
+
+/// What came of taking one file out of a queued send ([`Store::drop_queued_file`]).
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum DroppedFile {
+    /// It's out; the others still go.
+    Dropped,
+    /// It's the only one left: the send itself is to be cancelled.
+    Last,
+    /// Not any more: the send began, is over, or doesn't list that file there.
+    TooLate,
 }
 
 /// Retention window for persisted notification-backed chat threads (90 days).

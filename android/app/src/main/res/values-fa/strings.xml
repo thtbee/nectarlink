@@ -1969,7 +1969,14 @@
     <string name="chat_send">ارسال</string>
     <string name="chat_save">ذخیره</string>
     <string name="chat_editing">ویرایش پیام</string>
-    <string name="chat_offline">برای فرستادن پیام به %1$s وصل شوید.</string>
+    <string name="chat_waits">پیام‌ها اینجا منتظر می‌مانند و وقتی %1$s وصل شود فرستاده می‌شوند.</string>
+    <string name="chat_state_waiting">در انتظار ارسال</string>
+    <string name="chat_state_failed">فرستاده نشد</string>
+    <string name="chat_action_select">انتخاب متن</string>
+    <string name="chat_delete_text_waiting">هنوز به %1$s نرسیده است و نخواهد رسید.</string>
+    <string name="chat_clear_waiting">پیام‌هایی که هنوز منتظرند فرستاده نمی‌شوند.</string>
+    <string name="chat_cancel_file">لغو %1$s</string>
+    <string name="chat_cancel_too_late">این فایل‌ها در راه‌اند. لغو، همه را متوقف می‌کند.</string>
     <string name="chat_too_old">برای فرستادن پیام، NectarLink را روی %1$s به‌روز کنید.</string>
     <string name="chat_too_long">پیام حداکثر می‌تواند %1$d نویسه باشد.</string>
     <string name="chat_not_connected">‏%1$s وصل نیست.</string>

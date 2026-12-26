@@ -8,6 +8,8 @@ import app.nectarlink
 // Chat: notes between this PC and the device shown on Home (#698), oldest
 // at the top. The device's on the left, this PC's on the right, and a box
 // to write one below. Opened from Home, or by clicking a note's notification.
+// What's written or sent while the device is away shows as waiting, and goes
+// once it connects.
 // Pictures sent between the two open in a viewer over the page (#766).
 Item {
     id: page
@@ -17,13 +19,17 @@ Item {
     visible: active
 
     readonly property string name: ChatModel.deviceName.length > 0 ? ChatModel.deviceName : deviceName
-    readonly property bool canWrite: ChatModel.online && ChatModel.supported
+    readonly property bool canWrite: ChatModel.supported
     // Why nothing can be written now ("" when it can).
-    readonly property string reason: !ChatModel.online ? qsTr("%1 isn't connected").arg(page.name)
-        : !ChatModel.supported ? qsTr("Update NectarLink on %1 to chat").arg(page.name)
-        : ""
+    readonly property string reason: ChatModel.supported ? "" : qsTr("Update NectarLink on %1 to chat").arg(page.name)
+    // Notes can be written, and wait.
+    readonly property bool notesWait: canWrite && !ChatModel.online && deviceId.length > 0
     // The note of this PC's being changed in the box ("" for none).
     property string editingId: ""
+    // It hasn't gone out, so it can be changed while the device is away too. One the
+    // device has can't: only this PC's copy would change.
+    property bool editingUnsent: false
+    readonly property bool canSave: canWrite && (editingId.length === 0 || ChatModel.online || editingUnsent)
     // The new note that was in the box when the change began: back after it.
     property string keptNote: ""
     // The device the box's text is for. What's typed to one stays when you
@@ -80,6 +86,11 @@ Item {
 
     Connections {
         target: ChatModel
+        // What waited goes out now.
+        function onOnlineChanged() {
+            if (ChatModel.online)
+                page.editingUnsent = false
+        }
         // Not sent: back in the box of the device it was for.
         function onSendFailed(device, text) {
             if (device !== page.deviceId)
@@ -116,10 +127,11 @@ Item {
         return unixSecs > 0 ? new Date(unixSecs * 1000).toDateString() : ""
     }
 
-    function startEditing(noteId, text) {
+    function startEditing(noteId, text, noteState) {
         if (editingId.length === 0)
             keptNote = input.text
         editingId = noteId
+        editingUnsent = !!noteState && !ChatModel.online
         input.text = text
         input.cursorPosition = input.length
         input.forceActiveFocus()
@@ -133,15 +145,17 @@ Item {
     }
 
     // Context menu for a note or attachment (#1302).
-    function openNoteMenu(source, x, y, noteId, text, canEdit) {
+    function openNoteMenu(source, x, y, noteId, text, canEdit, noteState) {
         const entries = [
             { key: "copy", label: qsTr("Copy text"), icon: Icons.copy }
         ]
+        if (noteState === "failed")
+            entries.push({ key: "retry", label: qsTr("Try again"), icon: Icons.refresh })
         if (canEdit)
             entries.push({ key: "edit", label: qsTr("Edit"), icon: Icons.edit })
         entries.push({ separator: true })
         entries.push({ key: "delete", label: qsTr("Delete"), icon: Icons.trash, danger: true })
-        itemMenu.target = { kind: "note", noteId: noteId, text: text }
+        itemMenu.target = { kind: "note", noteId: noteId, text: text, noteState: noteState }
         itemMenu.openAt(source, x, y, entries)
     }
     function openAttachmentMenu(source, x, y, entryId, canOpen, canShowInFolder) {
@@ -156,6 +170,21 @@ Item {
         itemMenu.target = { kind: "attachment", entryId: entryId }
         itemMenu.openAt(source, x, y, entries)
     }
+    // The same for files that still have to go.
+    function openQueuedMenu(source, x, y, queueId, queueState, fileCount) {
+        const entries = []
+        if (queueState === "failed")
+            entries.push({ key: "retry", label: qsTr("Try again"), icon: Icons.refresh })
+        else if (queueState === "paused")
+            entries.push({ key: "resume", label: qsTr("Resume"), icon: Icons.play })
+        if (entries.length > 0)
+            entries.push({ separator: true })
+        entries.push({ key: "cancel", icon: Icons.close, danger: true,
+                       label: queueState === "failed" ? qsTr("Remove from chat")
+                           : fileCount > 1 ? qsTr("Cancel all") : qsTr("Cancel") })
+        itemMenu.target = { kind: "queued", queueId: queueId }
+        itemMenu.openAt(source, x, y, entries)
+    }
     function menuChosen(key) {
         const t = itemMenu.target
         itemMenu.target = null
@@ -165,9 +194,18 @@ Item {
             if (key === "copy")
                 Messages.copy(t.text)
             else if (key === "edit")
-                page.startEditing(t.noteId, t.text)
+                page.startEditing(t.noteId, t.text, t.noteState)
+            else if (key === "retry")
+                ChatModel.retryNote(t.noteId)
             else if (key === "delete")
-                deleteSheet.openFor(t.noteId)
+                deleteSheet.openFor(t.noteId, t.noteState)
+        } else if (t.kind === "queued") {
+            if (key === "retry")
+                TransferList.retryQueueItem(t.queueId)
+            else if (key === "resume")
+                TransferList.resume(t.queueId)
+            else if (key === "cancel")
+                TransferList.cancelQueueItem(t.queueId)
         } else if (t.kind === "attachment") {
             if (key === "open")
                 ChatModel.openAttachment(t.entryId)
@@ -181,7 +219,7 @@ Item {
     // Enter: sends the note, or saves the one being changed.
     function submit() {
         const text = input.text
-        if (text.trim().length === 0 || tooLong || !canWrite)
+        if (text.trim().length === 0 || tooLong || !canSave)
             return
         if (editingId.length > 0) {
             ChatModel.edit(editingId, text)
@@ -222,8 +260,7 @@ Item {
             id: noteList
             objectName: "chatNoteList"
             anchors.top: parent.top
-            anchors.bottom: transfersCard.visible ? transfersCard.top
-                : editBar.visible ? editBar.top : composer.top
+            anchors.bottom: transfersCard.visible ? transfersCard.top : waitLine.top
             anchors.bottomMargin: 8
             width: parent.width
             clip: true
@@ -285,6 +322,13 @@ Item {
                 required property bool canShowInFolder
                 required property string media
                 required property string mediaUrl
+                required property string noteState
+                required property string queueId
+                required property string queueState
+                required property real progress
+                required property string reason
+                required property string files
+                required property int fileCount
                 readonly property string dayLabel: index === 0 || page.dayKey(timestamp) !== page.dayKey(prevTimestamp)
                     ? Format.day(timestamp * 1000) : ""
                 width: noteList.width
@@ -303,14 +347,19 @@ Item {
                         text: entry.text
                         timestamp: entry.timestamp
                         mine: !entry.incoming
-                        // Changing a note is for the device that wrote it, while the other has it too.
-                        canEdit: !entry.incoming && page.canWrite
+                        noteState: entry.noteState
+                        online: ChatModel.online
+                        // Changing a note is for the device that wrote it, while the change can
+                        // reach the other, or before the note itself did.
+                        canEdit: !entry.incoming && page.canWrite && (ChatModel.online || entry.noteState.length > 0)
                         editing: page.editingId === entry.noteId
                         dayLabel: entry.dayLabel
                         onCopyRequested: Messages.copy(entry.text)
-                        onEditRequested: page.startEditing(entry.noteId, entry.text)
-                        onDeleteRequested: deleteSheet.openFor(entry.noteId)
-                        onMenuRequested: (source, x, y) => page.openNoteMenu(source, x, y, entry.noteId, entry.text, chatNote.canEdit)
+                        onEditRequested: page.startEditing(entry.noteId, entry.text, entry.noteState)
+                        onRetryRequested: ChatModel.retryNote(entry.noteId)
+                        onDeleteRequested: deleteSheet.openFor(entry.noteId, entry.noteState)
+                        onMenuRequested: (source, x, y) => page.openNoteMenu(source, x, y, entry.noteId, entry.text,
+                                                                             chatNote.canEdit, entry.noteState)
                     }
                 }
                 Component {
@@ -328,25 +377,36 @@ Item {
                         media: entry.media
                         mediaUrl: entry.mediaUrl
                         dayLabel: entry.dayLabel
+                        queueState: entry.queueState
+                        progress: entry.progress
+                        reason: entry.reason
+                        files: entry.files
+                        fileCount: entry.fileCount
+                        onCancelRequested: TransferList.cancelQueueItem(entry.queueId)
+                        onCancelFileRequested: (index, name) => ChatModel.cancelQueuedFile(entry.queueId, index, name)
+                        onRetryRequested: TransferList.retryQueueItem(entry.queueId)
+                        onResumeRequested: TransferList.resume(entry.queueId)
                         onViewRequested: page.viewPicture(entry.entryId)
                         onOpenRequested: ChatModel.openAttachment(entry.entryId)
                         onShowInFolderRequested: ChatModel.showAttachmentInFolder(entry.entryId)
                         onRemoveRequested: ChatModel.removeAttachment(entry.entryId)
-                        onMenuRequested: (source, x, y) => page.openAttachmentMenu(source, x, y, entry.entryId, entry.canOpen, entry.canShowInFolder)
+                        onMenuRequested: (source, x, y) => entry.queueId.length > 0
+                            ? page.openQueuedMenu(source, x, y, entry.queueId, entry.queueState, entry.fileCount)
+                            : page.openAttachmentMenu(source, x, y, entry.entryId, entry.canOpen, entry.canShowInFolder)
                     }
                 }
             }
         }
 
-        // Files on their way to or from the device, or that didn't make it;
-        // each joins the chat once it's through.
+        // Files on their way from the device, or that didn't make it; each joins
+        // the chat once it's through. This PC's own show in the chat already.
         Rectangle {
             id: transfersCard
             objectName: "transfersCard"
             visible: transfersColumn.height > 0
             anchors.left: composer.left
             anchors.right: composer.right
-            anchors.bottom: editBar.visible ? editBar.top : composer.top
+            anchors.bottom: waitLine.top
             anchors.bottomMargin: 8
             height: transfersColumn.height
             radius: Theme.radiusMd
@@ -363,9 +423,40 @@ Item {
                     delegate: TransferItem {
                         required property string deviceId
                         width: transfersColumn.width
-                        visible: deviceId === page.deviceId && (active || status === "failed")
+                        visible: incoming && deviceId === page.deviceId && (active || status === "failed")
                     }
                 }
+            }
+        }
+
+        // While the device is away: what happens to a note written now.
+        Item {
+            id: waitLine
+            objectName: "waitLine"
+            anchors.left: composer.left
+            anchors.right: composer.right
+            anchors.bottom: editBar.visible ? editBar.top : composer.top
+            height: page.notesWait ? waitText.implicitHeight + 8 : 0
+            visible: height > 0
+            opacity: page.notesWait ? 1 : 0
+            clip: true
+            Behavior on height {
+                enabled: !Theme.reduceMotion && page.visible
+                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+            }
+            Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
+            Txt {
+                id: waitText
+                objectName: "waitText"
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                role: "bodySmall"
+                muted: true
+                wrapMode: Text.WordWrap
+                text: page.canSave ? qsTr("Notes wait here and go out when %1 connects.").arg(page.name)
+                    : qsTr("%1 isn't connected").arg(page.name)
             }
         }
 
@@ -411,7 +502,7 @@ Item {
         // Writing a note.
         Rectangle {
             id: composer
-            readonly property bool canSend: page.canWrite && !page.tooLong && input.text.trim().length > 0
+            readonly property bool canSend: page.canSave && !page.tooLong && input.text.trim().length > 0
                 && (page.editingId.length > 0 || !ChatModel.sending)
             anchors.left: parent.left
             anchors.right: parent.right
@@ -457,7 +548,7 @@ Item {
                     width: inputScroll.width
                     readOnly: !page.canWrite
                     Accessible.name: page.editingId.length > 0 ? qsTr("Editing note") : qsTr("Note to %1").arg(page.name)
-                    Accessible.description: page.reason
+                    Accessible.description: page.reason.length > 0 ? page.reason : page.notesWait ? waitText.text : ""
                     // Enter sends; Shift+Enter starts a new line; Esc stops changing a note.
                     Keys.onPressed: (event) => {
                         if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier)) {
@@ -610,7 +701,10 @@ Item {
                 role: "body"
                 muted: true
                 wrapMode: Text.WordWrap
-                text: qsTr("Deletes the notes on this PC. Files you sent each other stay, and %1 keeps its copy.").arg(page.name)
+                text: {
+                    const text = qsTr("Deletes the notes on this PC. Files you sent each other stay, and %1 keeps its copy.").arg(page.name)
+                    return ChatModel.hasWaitingNotes ? text + " " + qsTr("Notes still waiting won't be sent.") : text
+                }
             }
             Row {
                 anchors.right: parent.right
@@ -644,10 +738,12 @@ Item {
         id: deleteSheet
         objectName: "deleteNoteSheet"
         property string noteId: ""
+        property string noteState: ""
         cardWidth: 400
         onOpenedChanged: if (!opened) input.forceActiveFocus()
-        function openFor(id) {
+        function openFor(id, state) {
             noteId = id
+            noteState = state
             open()
             cancelDelete.forceActiveFocus()
         }
@@ -665,7 +761,9 @@ Item {
                 role: "body"
                 muted: true
                 wrapMode: Text.WordWrap
-                text: ChatModel.online
+                text: deleteSheet.noteState.length > 0
+                    ? qsTr("%1 doesn't have it yet, and won't get it.").arg(page.name)
+                    : ChatModel.online
                     ? qsTr("It's deleted on this PC and on %1.").arg(page.name)
                     : qsTr("It's deleted on this PC. %1 isn't connected, so it keeps its copy.").arg(page.name)
             }

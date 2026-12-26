@@ -25,6 +25,7 @@ const WAIT: Duration = Duration::from_secs(20);
 mod chaos;
 
 mod audio;
+mod chat;
 mod clipboard;
 mod communications;
 mod controls;

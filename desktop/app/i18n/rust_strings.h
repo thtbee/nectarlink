@@ -154,6 +154,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CallsPage", "No phone is paired with this PC over Bluetooth."), // desktop/app/src/linux/bt_hfp.rs
     QT_TRANSLATE_NOOP("CallsPage", "Pair your phone in this PC's Bluetooth settings to hear calls on this PC."), // desktop/app/src/linux/bt_hfp.rs
     QT_TRANSLATE_NOOP("Chat", "A note can have up to 8192 characters."), // desktop/app/src/chat.rs
+    QT_TRANSLATE_NOOP("Chat", "Copy text"), // desktop/app/src/chat.rs
     QT_TRANSLATE_NOOP("Chat", "Couldn't clear chat."), // desktop/app/src/bridge/chat.rs
     QT_TRANSLATE_NOOP("Chat", "New note"), // desktop/app/src/chat.rs
     QT_TRANSLATE_NOOP("Chat", "Saved %1."), // desktop/app/src/bridge/chat.rs
@@ -1260,6 +1261,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Transfers", "The folder chosen for received files isn't available, so they're saved in %1. Check Settings › Files."), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "The other device refused it"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "There's nothing to send in there."), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "These files are already on their way. Cancel stops them all."), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Voice recording"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Voice recording · %1 markers"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Voice recording · 1 marker"), // desktop/app/src/transfers.rs

@@ -481,6 +481,7 @@ impl Store {
             let _ = c.execute("DELETE FROM cancelled_transfers WHERE peer_id = ?1", [&peer_str]);
             let _ = c.execute("DELETE FROM chat_messages WHERE peer = ?1", [&peer_str]);
             let _ = c.execute("DELETE FROM chat_threads WHERE peer = ?1", [&peer_str]);
+            let _ = give_up_notes(c, id);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [account_key(id)]);
@@ -512,6 +513,7 @@ impl Store {
             tx.execute("DELETE FROM finished_transfers WHERE peer_id = ?1", [&peer_str])?;
             tx.execute("DELETE FROM chat_messages WHERE peer = ?1", [&peer_str])?;
             tx.execute("DELETE FROM chat_threads WHERE peer = ?1", [&peer_str])?;
+            give_up_notes(&tx, id)?;
             drop_unused_pictures(&tx)?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)])?;

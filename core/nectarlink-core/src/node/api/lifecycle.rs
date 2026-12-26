@@ -285,6 +285,7 @@ impl Node {
             ),
             clipboard_expiry: Arc::new(Notify::new()),
             queue_active_peers: Mutex::new(std::collections::HashSet::new()),
+            chat_senders: Mutex::new(HashMap::new()),
             queue_coordinator_ticks: std::sync::atomic::AtomicUsize::new(0),
             open_sources: Default::default(),
             data_dir: config.data_dir.clone(),

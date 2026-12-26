@@ -138,6 +138,14 @@ impl Node {
         self.shared.cancel_queue_or_transfer(id)
     }
 
+    /// Cancels one file of a queued send of several: file `index` of
+    /// [`QueueItem::files`](crate::QueueItem::files), `name` being its name there. The
+    /// others still go; the last one left takes the send with it. `false`, and nothing
+    /// changes, once the send [began](crate::QueueItem::started) or lists another file there.
+    pub fn cancel_queued_file(&self, id: &str, index: u32, name: &str) -> Result<bool> {
+        self.shared.cancel_queued_file(id, index as usize, name)
+    }
+
     /// Cancels all active (`Waiting` or `Sending`) items in the outgoing send queue
     /// (optionally filtered to `peer`) and returns the number of items cancelled.
     pub fn cancel_all_queue_items(&self, peer: Option<DeviceId>) -> Result<u32> {

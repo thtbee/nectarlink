@@ -114,35 +114,57 @@ impl Node {
 
     // ---- Chat (docs/protocol/chat.md) ----
 
-    /// Sends a note to `peer` in the chat between them (#698) and puts it on
-    /// this device's timeline; returns its ID. `peer` has to be connected and
-    /// offer `chat.messages`.
+    /// Puts a note to `peer` in the chat between them (#698), on this device's
+    /// timeline, and returns its ID. It goes out at once when `peer` is connected
+    /// and else when it next is, after the notes written before it; until `peer` has
+    /// it, its entry says it waits ([`crate::TimelineEntry::note_state`]).
+    ///
+    /// An error means the note wasn't kept, so writing it again can't send it twice:
+    /// `peer` isn't paired, or said when it last connected that it doesn't take notes.
     pub async fn send_chat(&self, peer: DeviceId, text: String) -> Result<String> {
         use nectarlink_protocol::messages::{ChatMessage, chat};
         let note = ChatMessage { id: crate::chat::new_id(), text };
         if !note.is_valid() {
             return Err(Error::Protocol("a chat note needs text, at most 8,192 characters".into()));
         }
-        if !self.shared.offers(&peer, chat::CAP)? {
+        let device = self.shared.store.peer(&peer)?.ok_or(Error::NotPaired)?;
+        // None known yet: it hasn't connected since it was paired.
+        if !device.caps.is_empty() && !device.caps.contains(chat::CAP) {
             return Err(Error::Unsupported);
         }
-        self.request(peer, Envelope::new(types::CHAT_MESSAGE, &note)?).await?.expect(types::OK)?;
-        crate::chat::record(&self.shared, peer, false, &note.id, &note.text);
+        crate::chat::record(&self.shared, peer, false, &note.id, &note.text)
+            .ok_or_else(|| Error::Storage("the note couldn't be kept".into()))?;
+        crate::chat::send_waiting(&self.shared, peer);
         Ok(note.id)
     }
 
-    /// Changes the text of a note this device sent `peer`. Here at once; on
-    /// `peer` if it's connected.
+    /// Lets a note that couldn't be sent to `peer` wait to go out again.
+    pub fn retry_chat(&self, peer: DeviceId, id: &str) -> Result<()> {
+        if !self.shared.store.retry_note(&peer, &crate::chat::ref_id(id))? {
+            return Err(Error::NotFound);
+        }
+        self.shared.emit(NodeEvent::TimelineChanged);
+        crate::chat::send_waiting(&self.shared, peer);
+        Ok(())
+    }
+
+    /// Changes the text of a note this device wrote to `peer`. Here at once. One
+    /// that still waits goes out with the new text; one `peer` has is changed there
+    /// only while it's connected.
     pub async fn edit_chat(&self, peer: DeviceId, id: String, text: String) -> Result<()> {
         let edit = nectarlink_protocol::messages::ChatEdit { id, text };
         if !edit.is_valid() {
             return Err(Error::Protocol("a chat note needs text, at most 8,192 characters".into()));
         }
-        if !self.shared.store.edit_chat_note(&peer, &crate::chat::ref_id(&edit.id), false, &edit.text)? {
-            return Err(Error::NotFound);
-        }
+        let state = self
+            .shared
+            .store
+            .edit_own_note(&peer, &crate::chat::ref_id(&edit.id), &edit.text)?
+            .ok_or(Error::NotFound)?;
         self.shared.emit(NodeEvent::TimelineChanged);
-        if let Some(session) = self.shared.session(&peer)
+        if state != crate::NoteState::Sent {
+            crate::chat::send_waiting(&self.shared, peer);
+        } else if let Some(session) = self.shared.session(&peer)
             && let Ok(env) = Envelope::new(types::CHAT_EDIT, &edit)
         {
             let _ = session.send(env).await;
@@ -151,16 +173,22 @@ impl Node {
     }
 
     /// Deletes a note in the chat with `peer`, either one's. Here at once; on
-    /// `peer` if it's connected.
+    /// `peer` if it's connected. One that still waits never shows on `peer`, or is
+    /// deleted there too when it was just on its way.
     pub async fn delete_chat(&self, peer: DeviceId, id: String) -> Result<()> {
         let delete = nectarlink_protocol::messages::ChatDelete { id };
-        if !delete.is_valid()
-            || !self.shared.store.delete_chat_note(&peer, &crate::chat::ref_id(&delete.id))?
-        {
+        if !delete.is_valid() {
             return Err(Error::NotFound);
         }
+        let state = self
+            .shared
+            .store
+            .delete_note_here(&peer, &crate::chat::ref_id(&delete.id))?
+            .ok_or(Error::NotFound)?;
         self.shared.emit(NodeEvent::TimelineChanged);
-        if let Some(session) = self.shared.session(&peer)
+        if state != crate::NoteState::Sent {
+            crate::chat::send_waiting(&self.shared, peer);
+        } else if let Some(session) = self.shared.session(&peer)
             && let Ok(env) = Envelope::new(types::CHAT_DELETE, &delete)
         {
             let _ = session.send(env).await;
@@ -173,16 +201,18 @@ impl Node {
         self.shared.store.has_chat_notes(&peer)
     }
 
-    /// Clears local notes in the chat with this device.
+    /// Clears local notes in the chat with this device. Those still waiting to go
+    /// are dropped: they never show on it.
     pub fn clear_chat_notes(&self, peer: DeviceId) -> Result<()> {
         if self.shared.store.clear_chat_notes(&peer)? > 0 {
             self.shared.emit(NodeEvent::TimelineChanged);
+            crate::chat::send_waiting(&self.shared, peer);
         }
         Ok(())
     }
 
     /// Sets the local age limit for chat notes and immediately applies it.
-    /// Zero disables this limit.
+    /// Zero disables this limit. A note that hasn't gone out stays, however old.
     pub fn set_chat_retention_days(&self, days: u32) -> Result<()> {
         if self.shared.store.set_chat_retention_days(days, crate::now_unix())? > 0 {
             self.shared.emit(NodeEvent::TimelineChanged);
@@ -306,6 +336,7 @@ impl Node {
         let deleted = self.shared.store.delete_timeline(id)?;
         if deleted {
             self.shared.emit(NodeEvent::TimelineChanged);
+            self.send_owed_note_deletes();
         }
         Ok(deleted)
     }
@@ -384,6 +415,7 @@ impl Node {
             crate::QueueKind::Link,
             crate::QueueKind::TaskNotify,
         ])?;
+        self.send_owed_note_deletes();
         self.shared.emit(NodeEvent::QueueChanged);
         self.shared.emit(NodeEvent::ClipboardHistoryChanged);
         self.shared.emit(NodeEvent::TimelineChanged);
@@ -393,6 +425,14 @@ impl Node {
             }
         }
         Ok(())
+    }
+
+    /// Notes that were on their way as they were deleted here go from the connected
+    /// devices too; the others hear of it when they connect.
+    fn send_owed_note_deletes(&self) {
+        for session in self.shared.live_sessions() {
+            crate::chat::send_waiting(&self.shared, session.peer);
+        }
     }
 
     fn resolve_timeline_clip(&self, entry: &mut crate::TimelineEntry) {

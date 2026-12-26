@@ -2105,7 +2105,14 @@
     <string name="chat_send">Gönder</string>
     <string name="chat_save">Kaydet</string>
     <string name="chat_editing">Mesaj düzenleniyor</string>
-    <string name="chat_offline">Mesaj göndermek için %1$s cihazına bağlanın.</string>
+    <string name="chat_waits">Mesajlar burada bekler ve %1$s bağlanınca gönderilir.</string>
+    <string name="chat_state_waiting">Gönderilmeyi bekliyor</string>
+    <string name="chat_state_failed">Gönderilmedi</string>
+    <string name="chat_action_select">Metin seç</string>
+    <string name="chat_delete_text_waiting">%1$s cihazına henüz ulaşmadı ve ulaşmayacak.</string>
+    <string name="chat_clear_waiting">Hâlâ bekleyen mesajlar gönderilmez.</string>
+    <string name="chat_cancel_file">%1$s dosyasını iptal et</string>
+    <string name="chat_cancel_too_late">Bu dosyalar zaten yolda. İptal, hepsini durdurur.</string>
     <string name="chat_too_old">Mesaj göndermek için %1$s cihazında NectarLink\'i güncelleyin.</string>
     <string name="chat_too_long">Bir mesaj en fazla %1$d karakter olabilir.</string>
     <string name="chat_not_connected">%1$s bağlı değil.</string>

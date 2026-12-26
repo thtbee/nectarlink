@@ -1985,7 +1985,14 @@
     <string name="chat_send">Отправить</string>
     <string name="chat_save">Сохранить</string>
     <string name="chat_editing">Изменение сообщения</string>
-    <string name="chat_offline">Подключите %1$s, чтобы отправлять сообщения.</string>
+    <string name="chat_waits">Сообщения ждут здесь и отправятся, когда подключится %1$s.</string>
+    <string name="chat_state_waiting">Ожидает отправки</string>
+    <string name="chat_state_failed">Не отправлено</string>
+    <string name="chat_action_select">Выделить текст</string>
+    <string name="chat_delete_text_waiting">На %1$s его ещё нет, и оно туда не попадёт.</string>
+    <string name="chat_clear_waiting">Сообщения, которые ещё ждут, не будут отправлены.</string>
+    <string name="chat_cancel_file">Отменить %1$s</string>
+    <string name="chat_cancel_too_late">Эти файлы уже отправляются. Отмена остановит их все.</string>
     <string name="chat_too_old">Обновите NectarLink на устройстве %1$s, чтобы отправлять сообщения.</string>
     <string name="chat_too_long">Сообщение может содержать до %1$d символов.</string>
     <string name="chat_not_connected">Нет подключения к %1$s.</string>

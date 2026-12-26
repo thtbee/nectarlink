@@ -155,6 +155,8 @@ impl Shared {
         // Only now: nothing the peer sends is handled before it's online here.
         session.start();
         self.queue_notify.notify_waiters();
+        // Notes written while it was away.
+        crate::chat::send_waiting(self, peer);
 
         // Unlock keys it was meant to forget while away. A task of its own: a
         // Linux forget waits for the phone's answer.

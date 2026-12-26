@@ -2127,7 +2127,14 @@
     <string name="chat_send">Надіслати</string>
     <string name="chat_save">Зберегти</string>
     <string name="chat_editing">Редагування повідомлення</string>
-    <string name="chat_offline">Підключіть %1$s, щоб надсилати повідомлення.</string>
+    <string name="chat_waits">Повідомлення чекають тут і надішлються, коли підключиться %1$s.</string>
+    <string name="chat_state_waiting">Очікує надсилання</string>
+    <string name="chat_state_failed">Не надіслано</string>
+    <string name="chat_action_select">Виділити текст</string>
+    <string name="chat_delete_text_waiting">На %1$s його ще немає, і воно туди не потрапить.</string>
+    <string name="chat_clear_waiting">Повідомлення, які ще чекають, не буде надіслано.</string>
+    <string name="chat_cancel_file">Скасувати %1$s</string>
+    <string name="chat_cancel_too_late">Ці файли вже надсилаються. Скасування зупинить їх усі.</string>
     <string name="chat_too_old">Оновіть NectarLink на пристрої %1$s, щоб надсилати повідомлення.</string>
     <string name="chat_too_long">Повідомлення може містити до %1$d символів.</string>
     <string name="chat_not_connected">Немає з\'єднання з %1$s.</string>

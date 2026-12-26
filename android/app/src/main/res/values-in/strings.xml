@@ -2025,7 +2025,14 @@
     <string name="chat_send">Kirim</string>
     <string name="chat_save">Simpan</string>
     <string name="chat_editing">Mengedit pesan</string>
-    <string name="chat_offline">Hubungkan ke %1$s untuk mengirim pesan.</string>
+    <string name="chat_waits">Pesan menunggu di sini dan dikirim saat %1$s terhubung.</string>
+    <string name="chat_state_waiting">Menunggu dikirim</string>
+    <string name="chat_state_failed">Tidak terkirim</string>
+    <string name="chat_action_select">Pilih teks</string>
+    <string name="chat_delete_text_waiting">%1$s belum menerimanya dan tidak akan menerimanya.</string>
+    <string name="chat_clear_waiting">Pesan yang masih menunggu tidak akan dikirim.</string>
+    <string name="chat_cancel_file">Batalkan %1$s</string>
+    <string name="chat_cancel_too_late">File ini sudah dalam perjalanan. Batal menghentikan semuanya.</string>
     <string name="chat_too_old">Perbarui NectarLink di %1$s untuk mengirim pesan.</string>
     <string name="chat_too_long">Satu pesan maksimal %1$d karakter.</string>
     <string name="chat_not_connected">%1$s tidak terhubung.</string>

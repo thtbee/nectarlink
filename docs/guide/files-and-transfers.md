@@ -61,7 +61,18 @@ The chat between two devices shows the files, photos and recordings they sent ea
 
 Hover a note on the PC (or right-click it, or press and hold on a touch screen) to copy its text, edit a note this PC sent, or delete that single note after confirming. On the phone, tap a message for the same. A long press there, or right-clicking or hovering a file on the PC, still offers Open, Show in folder or Share, and Remove from chat.
 
-**Clear chat**, in the PC's title bar or a chat's **⋮** on the phone, deletes all of the chat's notes on that device. Files stay, and the other device keeps its copy. To let old notes go on their own, pick a period under **Delete chat notes after** in the PC's **Settings › Storage and privacy**. Clearing the Timeline leaves chats alone.
+To copy a whole note on the phone, tap the small copy button beside its time. For a part of one, pick **Select text** in its menu; on the PC, select it with the mouse and press `Ctrl+C`. **Copy** in a phone's chat notification, or **Copy text** in the PC's, copies the newest note without opening the chat.
+
+#### While the Other Device Is Away
+
+You can write notes while the other device isn't connected. They show in the chat at once, with a small clock beside the time, and go out in the order you wrote them when it connects, also after a restart of either app. Until then you can still change or delete them. A note that hasn't gone out is never deleted by **Delete chat notes after**.
+
+Files, photos and recordings that wait show in the chat too, where you added them, each with **Cancel**. Several sent together are listed, three at first, and you can cancel one while the others still go. Once they're on their way, **Cancel** stops them all. One that couldn't be sent says why and offers to try again. They're the same items as in [Waiting to send](#offline-queue-and-the-waiting-to-send-panel).
+
+- If NectarLink on the other device is too old for notes, the ones that waited say **Not sent**. Update it there and pick **Try again** (**Retry** on the phone), or delete them.
+- When you remove a device, the notes that waited for it stay in the chat as **Not sent**, and don't go out by themselves if you pair it again. A phone paired again after a reinstall still gets them.
+
+**Clear chat**, in the PC's title bar or a chat's **⋮** on the phone, deletes all of the chat's notes on that device, and the ones that still wait aren't sent. Files stay, and the other device keeps its copy. To let old notes go on their own, pick a period under **Delete chat notes after** in the PC's **Settings › Storage and privacy**. Clearing the Timeline leaves chats alone.
 
 ### Browsing the Phone's Files in NectarLink
 

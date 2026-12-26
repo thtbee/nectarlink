@@ -1892,7 +1892,14 @@
     <string name="chat_send">إرسال</string>
     <string name="chat_save">حفظ</string>
     <string name="chat_editing">تعديل الرسالة</string>
-    <string name="chat_offline">اتصل بـ %1$s لإرسال الرسائل.</string>
+    <string name="chat_waits">تنتظر الرسائل هنا وتُرسل عندما يتصل %1$s.</string>
+    <string name="chat_state_waiting">في انتظار الإرسال</string>
+    <string name="chat_state_failed">لم تُرسل</string>
+    <string name="chat_action_select">تحديد النص</string>
+    <string name="chat_delete_text_waiting">لم تصل إلى %1$s بعد، ولن تصل إليه.</string>
+    <string name="chat_clear_waiting">لن تُرسل الرسائل التي ما زالت تنتظر.</string>
+    <string name="chat_cancel_file">إلغاء %1$s</string>
+    <string name="chat_cancel_too_late">هذه الملفات في طريقها بالفعل. يوقف الإلغاء إرسالها كلها.</string>
     <string name="chat_too_old">حدّث NectarLink على %1$s لإرسال الرسائل.</string>
     <string name="chat_too_long">الحد الأقصى لعدد أحرف الرسالة: %1$d</string>
     <string name="chat_not_connected">\u200F%1$s غير متصل.</string>

@@ -1295,3 +1295,77 @@ fn a_queued_item_that_cant_be_read_holds_up_nothing_and_can_be_removed() {
     store.remove_queue_item("newer").unwrap();
     assert!(store.list_send_queue(Some(&peer)).unwrap().is_empty());
 }
+
+#[test]
+fn a_file_is_taken_out_of_a_send_only_before_it_begins() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::open(dir.path()).unwrap();
+    let peer = DeviceId([0x58; 32]);
+    store.upsert_peer(&peer, &info("Pixel 9"), 100).unwrap();
+    let stage = dir.path().join("queue_staging").join("q");
+    std::fs::create_dir_all(&stage).unwrap();
+    let staged = |name: &str| {
+        let path = stage.join(name);
+        std::fs::write(&path, name).unwrap();
+        QueuedFileSpec {
+            path,
+            uri: None,
+            name: name.into(),
+            folder: None,
+            size: name.len() as u64,
+            mtime_ms: 1,
+            staged: true,
+            blake3: None,
+        }
+    };
+    let payload = QueuePayload::Files {
+        share_on_arrival: false,
+        files: vec![staged("a.txt"), staged("bb.txt"), staged("ccc.txt")],
+    };
+    let queued = store.enqueue_send_item("q", &peer, &payload, None, 1_000).unwrap();
+    assert!(!queued.started);
+
+    assert_eq!(store.drop_queued_file("q", 0, "bb.txt").unwrap(), DroppedFile::TooLate, "not there");
+    assert_eq!(store.drop_queued_file("q", 9, "a.txt").unwrap(), DroppedFile::TooLate);
+    assert_eq!(store.drop_queued_file("nope", 0, "a.txt").unwrap(), DroppedFile::TooLate);
+    assert_eq!(store.drop_queued_file("q", 0, "a.txt").unwrap(), DroppedFile::Dropped);
+    assert!(!stage.join("a.txt").exists() && stage.join("bb.txt").exists());
+    let (item, payload, ..) = store.get_queue_item("q").unwrap().unwrap();
+    assert_eq!((item.files_total, item.bytes_total, item.title.as_str()), (2, 13, "bb.txt (+1 more)"));
+    assert_eq!(payload.files_vec().len(), 2);
+
+    // A worker that read it before doesn't send what it had then.
+    assert!(!store.mark_files_sending("q", 3).unwrap());
+    assert_eq!(store.get_queue_item("q").unwrap().unwrap().0.status, QueueStatus::Waiting);
+    assert!(store.mark_files_sending("q", 2).unwrap());
+    // The connection went: it waits again, but the other device knows the files by now.
+    store.mark_queue_retry_or_wait("q", 0, 0, None).unwrap();
+    let (item, ..) = store.get_queue_item("q").unwrap().unwrap();
+    assert_eq!((item.status, item.started), (QueueStatus::Waiting, true));
+    assert!(store.list_send_queue(None).unwrap()[0].started);
+    assert_eq!(store.drop_queued_file("q", 0, "bb.txt").unwrap(), DroppedFile::TooLate);
+}
+
+#[test]
+fn the_last_file_left_is_the_send_itself() {
+    let store = Store::in_memory().unwrap();
+    let peer = DeviceId([0x59; 32]);
+    store.upsert_peer(&peer, &info("Pixel 9"), 100).unwrap();
+    let file = QueuedFileSpec {
+        path: PathBuf::from("a.txt"),
+        uri: None,
+        name: "a.txt".into(),
+        folder: None,
+        size: 1,
+        mtime_ms: 1,
+        staged: false,
+        blake3: None,
+    };
+    let payload = QueuePayload::Files { share_on_arrival: false, files: vec![file] };
+    store.enqueue_send_item("q", &peer, &payload, None, 1_000).unwrap();
+    assert_eq!(store.drop_queued_file("q", 0, "a.txt").unwrap(), DroppedFile::Last);
+    assert!(store.has_queue_item("q"), "cancelling it is the caller's");
+    let clip = QueuePayload::CameraRequest { request_id: "r".into(), mode: CameraCaptureMode::Photo };
+    store.enqueue_send_item("c", &peer, &clip, None, 1_000).unwrap();
+    assert_eq!(store.drop_queued_file("c", 0, "a.txt").unwrap(), DroppedFile::TooLate);
+}

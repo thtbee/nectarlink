@@ -4,6 +4,9 @@ package app.nectarlink.android.ui.chat
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
+import app.nectarlink.android.core.QueueItemUi
+import app.nectarlink.core.FfiQueueKind
+import app.nectarlink.core.FfiQueueStatus
 import app.nectarlink.core.TimelineEntry
 import app.nectarlink.core.TimelineKind
 import org.junit.Assert.assertEquals
@@ -41,8 +44,8 @@ class ChatNotesTest {
         imageDataUrl = null,
     )
 
-    private fun note(incoming: Boolean, timestamp: Long = 0L, id: String = "a") =
-        ChatNote(entryId = 1, noteId = id, text = "hi", incoming = incoming, timestamp = timestamp)
+    private fun note(incoming: Boolean, timestamp: Long = 0L, id: String = "a", state: NoteState = NoteState.Sent) =
+        ChatNote(entryId = 1, noteId = id, text = "hi", incoming = incoming, timestamp = timestamp, state = state)
 
     @Test
     fun `a note's id is what follows chat colon in its ref`() {
@@ -79,18 +82,46 @@ class ChatNotesTest {
     }
 
     @Test
-    fun `only this phone's notes can be changed, and only while it can reach the device`() {
-        assertEquals(listOf(NoteAction.Copy, NoteAction.Edit, NoteAction.Delete), noteActions(note(incoming = false), canSend = true))
-        assertEquals(listOf(NoteAction.Copy, NoteAction.Delete), noteActions(note(incoming = false), canSend = false))
-        assertEquals(listOf(NoteAction.Copy, NoteAction.Delete), noteActions(note(incoming = true), canSend = true))
+    fun `a note says whether it still waits, by what the core keeps in its target`() {
+        val timeline = listOf(
+            entry(1, timestamp = 1, incoming = false),
+            entry(2, timestamp = 2, incoming = false).copy(target = "waiting"),
+            entry(3, timestamp = 3, incoming = false).copy(target = "sending"),
+            entry(4, timestamp = 4, incoming = false).copy(target = "failed"),
+        )
+        assertEquals(
+            listOf(NoteState.Sent, NoteState.Waiting, NoteState.Waiting, NoteState.Failed),
+            chatNotes(timeline, "pc").map { it.state },
+        )
     }
 
     @Test
-    fun `the composer says why it can't send`() {
+    fun `only this phone's notes can be changed, while the change can reach the device or the note hasn't`() {
+        val mine = listOf(NoteAction.Copy, NoteAction.Select, NoteAction.Edit, NoteAction.Delete)
+        val fixed = listOf(NoteAction.Copy, NoteAction.Select, NoteAction.Delete)
+        assertEquals(mine, noteActions(note(incoming = false), online = true, tooOld = false))
+        assertEquals(fixed, noteActions(note(incoming = false), online = false, tooOld = false))
+        assertEquals(fixed, noteActions(note(incoming = false), online = true, tooOld = true))
+        assertEquals(fixed, noteActions(note(incoming = true), online = true, tooOld = false))
+        val waits = note(incoming = false, state = NoteState.Waiting)
+        assertEquals(mine, noteActions(waits, online = false, tooOld = false))
+        val failed = note(incoming = false, state = NoteState.Failed)
+        assertEquals(
+            listOf(NoteAction.Copy, NoteAction.Select, NoteAction.Retry, NoteAction.Delete),
+            noteActions(failed, online = false, tooOld = true),
+        )
+    }
+
+    @Test
+    fun `a new note can be written while the device is away, and a sent one not changed`() {
         assertNull(composerBlock(online = true, tooOld = false))
-        assertEquals(ComposerBlock.Offline, composerBlock(online = false, tooOld = false))
-        assertEquals(ComposerBlock.Offline, composerBlock(online = false, tooOld = true))
+        assertNull(composerBlock(online = false, tooOld = false))
+        assertEquals(ComposerBlock.TooOld, composerBlock(online = false, tooOld = true))
         assertEquals(ComposerBlock.TooOld, composerBlock(online = true, tooOld = true))
+        assertEquals(ComposerBlock.Offline, composerBlock(online = false, tooOld = false, editing = note(incoming = false)))
+        assertNull(composerBlock(online = true, tooOld = false, editing = note(incoming = false)))
+        val waits = note(incoming = false, state = NoteState.Waiting)
+        assertNull(composerBlock(online = false, tooOld = false, editing = waits))
     }
 
     @Test
@@ -198,6 +229,83 @@ class ChatNotesTest {
             attachmentActions(onPhone = true),
         )
         assertEquals(listOf(AttachmentAction.Remove), attachmentActions(onPhone = false))
+        // Nothing to take off the timeline yet.
+        assertEquals(listOf(AttachmentAction.Cancel), attachmentActions(onPhone = false, queued = true))
+    }
+
+    private fun queueItem(
+        id: String,
+        at: Long,
+        peer: String = "pc",
+        kind: FfiQueueKind = FfiQueueKind.FILES,
+        status: FfiQueueStatus = FfiQueueStatus.Waiting,
+        names: List<String> = emptyList(),
+        done: Long = 0,
+    ) = QueueItemUi(
+        id = id,
+        peerId = peer,
+        peerName = "Desk",
+        kind = kind,
+        title = "$id.pdf",
+        detail = "",
+        totalBytes = 1_000,
+        bytesDone = done,
+        filesTotal = maxOf(1, names.size),
+        createdAtMs = at * 1_000 + 300,
+        expiresAtMs = 0,
+        attempts = 0,
+        status = status,
+        error = (status as? FfiQueueStatus.Failed)?.error,
+        firstTargets = listOf("/p/$id.pdf"),
+        fileNames = names,
+    )
+
+    @Test
+    fun `files that wait stand where they were added and keep their place and key once sent`() {
+        val notes = listOf(entry(2, timestamp = 300, incoming = false), entry(1, timestamp = 100))
+        val queue = listOf(
+            queueItem("t1", at = 200),
+            queueItem("t2", at = 200, names = listOf("a.jpg", "b.jpg")),
+            queueItem("clip", at = 200, kind = FfiQueueKind.CLIPBOARD),
+            queueItem("other", at = 200, peer = "tablet"),
+        )
+        val before = chatItems(notes, "pc", queuedSends(queue, "pc", emptySet()))
+        assertEquals(listOf("note_n1", "send_t1", "send_t2", "note_n2"), before.map { it.key })
+        assertEquals(listOf("a.jpg", "b.jpg"), (before[2] as ChatAttachment).queued?.files)
+
+        // The first went: the timeline has it, and the queue still does for a moment.
+        val sent = file(3, timestamp = 200, incoming = false).copy(refId = "t1")
+        for (left in listOf(queue, queue.drop(1))) {
+            val after = chatItems(notes + sent, "pc", queuedSends(left, "pc", emptySet()))
+            assertEquals(before.map { it.key }, after.map { it.key })
+            assertNull("once, as sent", (after[1] as ChatAttachment).queued)
+        }
+    }
+
+    @Test
+    fun `a queued send says how far it is, whether it's paused and why it failed`() {
+        val queue = listOf(
+            queueItem("going", at = 1, status = FfiQueueStatus.Sending, done = 250),
+            queueItem("paused", at = 2, status = FfiQueueStatus.Sending, done = 500),
+            queueItem("failed", at = 3, status = FfiQueueStatus.Failed("Device unreachable")),
+            queueItem("waits", at = 4),
+        )
+        val sends = queuedSends(queue, "pc", setOf("paused")).map { it.queued!! }
+        assertEquals(
+            listOf(SendState.Sending, SendState.Paused, SendState.Failed, SendState.Waiting),
+            sends.map { it.state },
+        )
+        assertEquals(listOf(0.25f, 0.5f, null, null), sends.map { it.progress })
+        assertEquals("Device unreachable", sends[2].reason)
+    }
+
+    @Test
+    fun `progress moves on without reading the chat again, and a send that left stays until it's read`() {
+        val at = { done: Long -> queuedSends(listOf(queueItem("t", at = 1, status = FfiQueueStatus.Sending, done = done)), "pc", emptySet()) }
+        val items = chatItems(listOf(entry(1, timestamp = 1)), "pc", at(100))
+        val later = withProgress(items, at(900))
+        assertEquals(0.9f, (later[1] as ChatAttachment).queued?.progress)
+        assertEquals(items, withProgress(items, emptyList()))
     }
 
     @Test
