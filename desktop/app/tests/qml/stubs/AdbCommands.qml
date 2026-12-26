@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+pragma Singleton
+import QtQuick
+
+// Stands in for the Rust AdbCommands in QML tests. `print` is what a command prints;
+// `refusal` is what `run` and `save` answer.
+QtObject {
+    property bool enabled: false
+    property string state: "{}"
+    property string saved: "[]"
+    property string history: "[]"
+    property string refusal: ""
+    // The phones that are Android phones.
+    property var phones: ["phone-1", "phone-2"]
+    property string watched: ""
+    property int left: 0
+    // Each command run, as [phone, line], and the phones stopped or copied from.
+    property var ran: []
+    property var stopped: []
+    property var copied: []
+    property string text: ""
+    property int dropped: 0
+    property bool cut: false
+    property string added: ""
+
+    function reset() {
+        enabled = false; state = "{}"; saved = "[]"; history = "[]"; refusal = ""
+        watched = ""; left = 0; ran = []; stopped = []; copied = []
+        text = ""; dropped = 0; added = ""; cut = false
+    }
+    // Changes some of what the page shows of the phone it's open for.
+    function show(fields) {
+        state = JSON.stringify(Object.assign({
+            phone: watched, status: { kind: "ready", text: "Pixel is connected to adb by USB", action: "" },
+            running: false, started: false, cut: false, ended: { kind: "" }
+        }, fields))
+    }
+    function print(more) { text += more; added += more }
+    // Older output goes to make room.
+    function forget(count) {
+        text = text.slice(count)
+        dropped += count
+        cut = true
+    }
+
+    function turn(on) { enabled = on }
+    function watch(phone) {
+        watched = phone
+        if (phones.indexOf(phone) >= 0)
+            show({})
+        else
+            state = "{}"
+    }
+    function leave() { watched = ""; left += 1 }
+    function run(phone, line) {
+        if (refusal.length > 0)
+            return refusal
+        ran = ran.concat([[phone, line]])
+        history = JSON.stringify(JSON.parse(history).filter(l => l !== line).concat([line]))
+        dropped += text.length - added.length
+        text = ""
+        added = ""
+        show({ running: true, started: true })
+        return ""
+    }
+    function stop(phone) {
+        stopped = stopped.concat([phone])
+        show({ ended: { kind: "stopped" } })
+    }
+    function clearOutput(phone) {
+        dropped += text.length - added.length
+        text = ""
+        added = ""
+        show({})
+    }
+    function copyOutput(phone) { copied = copied.concat([phone]) }
+    function save(name, line) {
+        if (refusal.length > 0)
+            return refusal
+        const list = JSON.parse(saved)
+        saved = JSON.stringify(list.concat([{ id: "adb-" + (list.length + 1), name: name || line, command: line }]))
+        return ""
+    }
+    function remove(id) { saved = JSON.stringify(JSON.parse(saved).filter(c => c.id !== id)) }
+    function wholeOutput(phone) {
+        dropped = 0
+        added = ""
+        return text
+    }
+    function outputUpdate(phone) {
+        if (dropped === 0 && added.length === 0)
+            return ""
+        const update = JSON.stringify({ drop: dropped, add: added, cut: cut })
+        dropped = 0
+        added = ""
+        return update
+    }
+    function folder() { return "C:/Users/me/Downloads" }
+}
