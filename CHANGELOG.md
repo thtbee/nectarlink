@@ -56,6 +56,9 @@ change things that need a step from you, and its notes say so.
   permissions and folders never go in it, and an import never turns on password copying, file access or
   unlocking. Thanks to [@jerrywoo96](https://github.com/jerrywoo96) for the idea
   ([#1709](https://github.com/thtbee/nectarlink/issues/1709)).
+- **Hidden and turned-off apps have groups of their own** on the Apps page, after **All apps**, while they're
+  shown. Thanks to [@jed84](https://github.com/jed84) for the idea
+  ([#1745](https://github.com/thtbee/nectarlink/issues/1745)).
 - **See the battery of every connected device** in the device list at the bottom of the sidebar and in the tray.
   Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#1019](https://github.com/thtbee/nectarlink/issues/1019)).

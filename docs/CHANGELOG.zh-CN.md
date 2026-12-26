@@ -39,6 +39,8 @@ missing.
   轻点一下即可复制聊天消息
 - Copy the phone app's settings to another phone
   可将手机应用的设置复制到另一部手机
+- Hidden and turned-off apps have groups of their own
+  已隐藏和已停用的应用现在各自单独分组
 - See the battery of every connected device
   可查看每台已连接设备的电量
 - Back up a phone's contacts
