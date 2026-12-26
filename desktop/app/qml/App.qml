@@ -64,10 +64,11 @@ QtObject {
         }
     }
 
-    property var shelfWindow: null
-    readonly property Component shelfWindowComponent: Component {
-        ShelfWindow {}
+    readonly property ShelfHost shelfHost: ShelfHost {
+        onReleased: app.trayTrimTimer.restart()
     }
+    // While it's open.
+    readonly property var shelfWindow: shelfHost.window
 
     readonly property var shelfControls: JSON.parse(Preferences.shelfControls || "{}")
     property rect shelfEdgeZone: Qt.rect(0, 0, 0, 0)
@@ -146,22 +147,10 @@ QtObject {
     function syncShelfWindow() {
         if (ClipboardOverlays.shelfOpen) {
             trayTrimTimer.stop()
-            if (!app.shelfWindow) {
-                const w = shelfWindowComponent.createObject(app, {
-                    edgeZone: app.openingShelfFromEdge ? app.shelfEdgeZone : Qt.rect(0, 0, 0, 0),
-                    edgeOnLeft: Boolean(app.shelfControls.edgeLeft)
-                })
-                if (w) {
-                    app.shelfWindow = w
-                } else {
-                    console.warn("ShelfWindow createObject failed:", shelfWindowComponent.errorString())
-                }
-            }
+            shelfHost.open(app.openingShelfFromEdge ? app.shelfEdgeZone : Qt.rect(0, 0, 0, 0),
+                Boolean(app.shelfControls.edgeLeft))
         } else {
-            if (app.shelfWindow) {
-                app.shelfWindow.destroy()
-                app.shelfWindow = null
-            }
+            shelfHost.close()
             if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !ClipboardOverlays.mediaFlyoutOpen && !ClipboardOverlays.edgeDropOpen
                     && !Webcam.windowOpen)
                 trayTrimTimer.restart()

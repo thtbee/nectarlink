@@ -407,6 +407,9 @@ change things that need a step from you, and its notes say so.
 - **The Shelf opens with less work:** it builds only the clips near the screen. Thanks to
   [@jed84](https://github.com/jed84) for asking
   ([#1391](https://github.com/thtbee/nectarlink/issues/1391)).
+- **The Shelf reopens faster on Windows:** for half an hour after you close it, its window is kept ready,
+  hidden and without your clips. Thanks to [@jed84](https://github.com/jed84) for measuring it
+  ([#1391](https://github.com/thtbee/nectarlink/issues/1391)).
 - **Synced folders can be checked every 5 seconds.** It uses more of the phone's battery, and slows down
   for big folders and on battery saver. Thanks to [@liuyixin0302](https://github.com/liuyixin0302) for
   the idea ([#1599](https://github.com/thtbee/nectarlink/issues/1599)).

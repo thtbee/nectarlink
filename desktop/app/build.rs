@@ -265,6 +265,7 @@ const QML: &[&str] = &[
     "qml/components/ShelfClearSheet.qml",
     "qml/components/ShelfClipText.qml",
     "qml/components/ShelfDropBanner.qml",
+    "qml/components/ShelfHost.qml",
     "qml/components/ShelfEditSheet.qml",
     "qml/components/ShelfPickerSearch.qml",
     "qml/components/SettingsDevicesSection.qml",

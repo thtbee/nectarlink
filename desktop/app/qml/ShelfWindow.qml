@@ -4,8 +4,9 @@ import QtQuick
 import QtQuick.Window
 import app.nectarlink
 
-// The Shelf stays lightweight by using the shared clipboard history previews
-// and is only instantiated while ClipboardOverlays.shelfOpen is true. It takes focus
+// The Shelf stays lightweight by using the shared clipboard history previews. It's
+// made as it opens, and on Windows kept hidden for a while after (ShelfHost.qml),
+// so anything it remembers while open is put back in putAway(). It takes focus
 // when it opens and closes when focus goes elsewhere. Over a full-screen app it
 // opens without focus instead (taking it can minimise a game) until a click into
 // search or an edit needs the keyboard; while it has no focus, a click outside it
@@ -267,8 +268,10 @@ Window {
     minimumHeight: preferredMinHeight
     maximumWidth: 900
     maximumHeight: 1200
-    width: 440
-    height: 620
+    readonly property int firstWidth: 440
+    readonly property int firstHeight: 620
+    width: firstWidth
+    height: firstHeight
 
     function clampGeometry(rect, area) {
         const w = Math.min(area[2], Math.max(Math.min(preferredMinWidth, area[2]), Math.min(maximumWidth, rect[2])))
@@ -285,8 +288,8 @@ Window {
             : ClipboardOverlays.shelfWorkArea(...candidate))
         if (area[2] <= 0 || area[3] <= 0)
             return
-        const w = remembered ? remembered[2] : width
-        const h = remembered ? remembered[3] : height
+        const w = remembered ? remembered[2] : firstWidth
+        const h = remembered ? remembered[3] : firstHeight
         let rect = remembered || [area[0] + area[2] - w - 12, area[1] + Math.round((area[3] - h) / 2), w, h]
         if (edgeOpened)
             rect = [edgeOnLeft ? edgeZone.x : edgeZone.x + edgeZone.width - Math.min(w, area[2]),
@@ -422,7 +425,10 @@ Window {
     readonly property var visibleLiveClips: filter === "files" || !liveClip ? [] : [liveClip].filter(clipMatches)
     readonly property bool canReorder: visiblePinnedClips.length > 1
     // The clips as plain objects, read again whenever the model's rows change.
-    readonly property var history: ClipboardHistory.revision >= 0 ? ClipboardHistory.items() : []
+    readonly property var history: holdsClips && ClipboardHistory.revision >= 0 ? ClipboardHistory.items() : []
+    // Not while it's put away: no clip stays in a hidden window, and none is
+    // read again for one while the history changes.
+    property bool holdsClips: true
     readonly property var historyPolicy: JSON.parse(ClipboardOverlays.clipboardHistoryPolicy || "{}")
     // Timed incognito (#1611): when it ends, in Unix seconds, or 0; and the
     // whole minutes left, at least one, kept current while it shows.
@@ -464,7 +470,7 @@ Window {
     }
     readonly property var pinnedClips: history.filter(clip => clip.pinned)
     readonly property var recentClips: history.filter(clip => !clip.pinned)
-    readonly property var liveClip: history.length === 0 && ShelfItems.currentClip
+    readonly property var liveClip: holdsClips && history.length === 0 && ShelfItems.currentClip
         && !ShelfItems.currentClip.id ? ShelfItems.currentClip : null
     // An open clip that was deleted, or edited to one line, is open no more.
     property string openText: ""
@@ -836,12 +842,99 @@ Window {
         dropConfirmTimer.restart()
     }
 
-    Component.onCompleted: {
+    // It has drawn since it opened. The clips' buttons wait for that: they take
+    // longer to make than the rest of the rows (#1391).
+    property bool drawn: false
+    onFrameSwapped: {
+        if (drawn || closing)
+            return
+        drawn = true
+        ClipboardOverlays.noteShelfDrawn()
+    }
+
+    Component.onCompleted: present()
+
+    // Opened again after putAway(), as a new one would be.
+    function reopen(zone, onLeft) {
+        edgeZone = zone
+        edgeOnLeft = onLeft
+        closing = false
+        holdsClips = true
+        present()
+    }
+
+    // Closed, and kept for the next opening: hidden, without its clips, and
+    // with everything else as in a new one. `closing` stays on until then.
+    function putAway() {
+        closing = true
+        cancelAutoClose()
+        saveGeometry()
+        commitPendingSend()
+        visible = false
+
+        activateLater.stop()
+        activationCheck.stop()
+        geometryTimer.stop()
+        dropConfirmTimer.stop()
+        slideAnim.stop()
+        slideTransform.x = 0
+        trackingGeometry = false
+        geometryDirty = false
+        edgeZone = Qt.rect(0, 0, 0, 0)
+        edgeOnLeft = false
+        noActivate = false
+        focusRefused = false
+        keepOpen = false
+        wasActive = false
+        heldAway = false
+        droppedWhileHeld = false
+        keptByDrop = false
+        deviceDropHover = false
+        draggingClip = null
+        justDropped = false
+        undoCancelled = false
+        sendDeviceName = ""
+        sentToOnlineDevice = false
+        sentToMultipleDevices = false
+        sentAnyOfflineDevice = false
+
+        for (const menu of [deviceMenu, sendClipMenu, incognitoMenu, clearMenu, clipMenu]) {
+            menu.close()
+            menu.entries = []
+            menu.returnFocus = null
+        }
+        editSheet.close()
+        editSheet.editText.text = ""
+        clearSheet.close()
+        clearSheet.removePinned = false
+        selectedClip = null
+        lastTap = null
+        forgetOpenClip()
+        openScroll = 0
+        openHeight = 0
+        openShifted = 0
+        openFrom = 0
+        undoStartedAt = 0
+        pinnedBody.animateToggle = false
+        pickerAndSearch.search.text = ""
+        filter = "all"
+        contentFlick.cancelFlick()
+        contentFlick.contentY = 0
+        if (activeFocusItem && activeFocusItem !== contentItem)
+            activeFocusItem.focus = false
+        holdsClips = false
+        drawn = false
+        // Last, now that it's empty: what Qt drew of the clips goes, and the next
+        // opening gets a new native window, on the right screen and at its scale.
+        ClipboardOverlays.dropShelfSurface()
+    }
+
+    function present() {
         restoreGeometry()
         noActivate = ClipboardOverlays.shelfNoActivate
         ClipboardOverlays.styleShelfWindow()
         visible = true
-        Qt.callLater(() => { trackingGeometry = true })
+        Qt.callLater(() => { trackingGeometry = !closing })
         if (!noActivate)
             activateLater.start()
         if (!Theme.reduceMotion) {
@@ -1803,74 +1896,88 @@ Window {
                                             }
                                         }
 
-                                        Row {
+                                        Loader {
                                             id: clipActions
+                                            objectName: "shelfClipActions"
+                                            readonly property bool sends: Boolean(historyRow.clip && shelfWin.clipSendDevices.length > 0)
+                                            readonly property bool more: Boolean(historyRow.clip && historyRow.clip.id)
                                             anchors.right: parent.right
                                             anchors.rightMargin: 4
                                             y: (shelfWin.clipRowHeight - height) / 2
-                                            IconButton {
-                                                compact: true
-                                                iconPath: Icons.copy
-                                                label: qsTr("Copy clip")
-                                                Accessible.name: historyRow.accessibleClipName ? label + ", " + historyRow.accessibleClipName : label
-                                                onClicked: {
-                                                    if (!historyRow.clip)
-                                                        return
-                                                    if (historyRow.clip.id)
-                                                        shelfWin.copyHistoryClip(historyRow.clip.id)
-                                                    else
-                                                        ClipboardOverlays.activateShelfItem("clip", "copy", "")
-                                                }
-                                            }
-                                            IconButton {
-                                                id: sendButton
-                                                objectName: historyRow.clip
-                                                    ? ("shelfClipSend_" + (historyRow.clip.id || "live"))
-                                                    : ""
-                                                compact: true
-                                                iconPath: Icons.send
-                                                visible: Boolean(historyRow.clip && shelfWin.clipSendDevices.length > 0)
-                                                label: qsTr("Send clip")
-                                                Accessible.name: historyRow.accessibleClipName ? label + ", " + historyRow.accessibleClipName : label
-                                                onClicked: {
-                                                    if (!historyRow.clip)
-                                                        return
-                                                    shelfWin.selectedClip = historyRow.clip
-                                                    sendClipMenu.openAt(sendButton, 0, sendButton.height,
-                                                        shelfWin.sendMenuEntries(), Theme.focusVisible(sendButton))
-                                                }
-                                            }
-                                            IconButton {
-                                                id: moreButton
-                                                compact: true
-                                                iconPath: Icons.more
-                                                visible: Boolean(historyRow.clip && historyRow.clip.id)
-                                                label: qsTr("Clip actions")
-                                                Accessible.name: historyRow.accessibleClipName ? label + ", " + historyRow.accessibleClipName : label
-                                                onClicked: {
-                                                    if (!historyRow.clip)
-                                                        return
-                                                    const clip = historyRow.clip
-                                                    shelfWin.selectedClip = clip
-                                                    const pinIndex = shelfWin.visiblePinnedClips.findIndex(entry => entry.id === clip.id)
-                                                    const choices = []
-                                                    if (clip.id)
-                                                        choices.push({ key: "pin", label: clip.pinned ? qsTranslate("HomePage", "Unpin")
-                                                            : qsTranslate("HomePage", "Pin"), icon: Icons.pin })
-                                                    if (clip.id && clip.kind === "text")
-                                                        choices.push({ key: "edit", label: qsTr("Edit clip"), icon: Icons.edit })
-                                                    if (clip.pinned && shelfWin.canReorder) {
-                                                        choices.push({ key: "up", label: qsTranslate("RailDeviceStack", "Move up"), icon: Icons.chevronUp, enabled: pinIndex > 0 })
-                                                        choices.push({ key: "down", label: qsTranslate("RailDeviceStack", "Move down"), icon: Icons.chevronDown,
-                                                            enabled: pinIndex + 1 < shelfWin.visiblePinnedClips.length })
+                                            // Their room is kept before they're there.
+                                            width: height * (1 + (sends ? 1 : 0) + (more ? 1 : 0))
+                                            height: 32
+                                            active: shelfWin.drawn
+                                            // Between frames for the rows it opened with; the ones
+                                            // made later have theirs at once.
+                                            Component.onCompleted: asynchronous = !shelfWin.drawn
+                                            sourceComponent: Component {
+                                                Row {
+                                                    IconButton {
+                                                        compact: true
+                                                        iconPath: Icons.copy
+                                                        label: qsTr("Copy clip")
+                                                        Accessible.name: historyRow.accessibleClipName ? label + ", " + historyRow.accessibleClipName : label
+                                                        onClicked: {
+                                                            if (!historyRow.clip)
+                                                                return
+                                                            if (historyRow.clip.id)
+                                                                shelfWin.copyHistoryClip(historyRow.clip.id)
+                                                            else
+                                                                ClipboardOverlays.activateShelfItem("clip", "copy", "")
+                                                        }
                                                     }
-                                                    if (clip.id) {
-                                                        choices.push({ separator: true })
-                                                        choices.push({ key: "delete", label: qsTranslate("HomePage", "Delete"),
-                                                            icon: Icons.trash, danger: true })
+                                                    IconButton {
+                                                        id: sendButton
+                                                        objectName: historyRow.clip
+                                                            ? ("shelfClipSend_" + (historyRow.clip.id || "live"))
+                                                            : ""
+                                                        compact: true
+                                                        iconPath: Icons.send
+                                                        visible: clipActions.sends
+                                                        label: qsTr("Send clip")
+                                                        Accessible.name: historyRow.accessibleClipName ? label + ", " + historyRow.accessibleClipName : label
+                                                        onClicked: {
+                                                            if (!historyRow.clip)
+                                                                return
+                                                            shelfWin.selectedClip = historyRow.clip
+                                                            sendClipMenu.openAt(sendButton, 0, sendButton.height,
+                                                                shelfWin.sendMenuEntries(), Theme.focusVisible(sendButton))
+                                                        }
                                                     }
-                                                    clipMenu.openAt(moreButton, 0, moreButton.height, choices,
-                                                        Theme.focusVisible(moreButton))
+                                                    IconButton {
+                                                        id: moreButton
+                                                        compact: true
+                                                        iconPath: Icons.more
+                                                        visible: clipActions.more
+                                                        label: qsTr("Clip actions")
+                                                        Accessible.name: historyRow.accessibleClipName ? label + ", " + historyRow.accessibleClipName : label
+                                                        onClicked: {
+                                                            if (!historyRow.clip)
+                                                                return
+                                                            const clip = historyRow.clip
+                                                            shelfWin.selectedClip = clip
+                                                            const pinIndex = shelfWin.visiblePinnedClips.findIndex(entry => entry.id === clip.id)
+                                                            const choices = []
+                                                            if (clip.id)
+                                                                choices.push({ key: "pin", label: clip.pinned ? qsTranslate("HomePage", "Unpin")
+                                                                    : qsTranslate("HomePage", "Pin"), icon: Icons.pin })
+                                                            if (clip.id && clip.kind === "text")
+                                                                choices.push({ key: "edit", label: qsTr("Edit clip"), icon: Icons.edit })
+                                                            if (clip.pinned && shelfWin.canReorder) {
+                                                                choices.push({ key: "up", label: qsTranslate("RailDeviceStack", "Move up"), icon: Icons.chevronUp, enabled: pinIndex > 0 })
+                                                                choices.push({ key: "down", label: qsTranslate("RailDeviceStack", "Move down"), icon: Icons.chevronDown,
+                                                                    enabled: pinIndex + 1 < shelfWin.visiblePinnedClips.length })
+                                                            }
+                                                            if (clip.id) {
+                                                                choices.push({ separator: true })
+                                                                choices.push({ key: "delete", label: qsTranslate("HomePage", "Delete"),
+                                                                    icon: Icons.trash, danger: true })
+                                                            }
+                                                            clipMenu.openAt(moreButton, 0, moreButton.height, choices,
+                                                                Theme.focusVisible(moreButton))
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
