@@ -31,7 +31,7 @@ jobs:
   tests:
     name: iOS 26 (${{ matrix.share }})
     runs-on: xcode-27
-    timeout-minutes: 100
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       # Macs are few, and nobody waits for this.
@@ -111,7 +111,7 @@ jobs:
       # The Macs' image only has the newest iOS. Downloaded to a file and brought in from there: the
       # one macOS downloads and keeps by itself is the one that went.
       - name: Get iOS ${{ env.SYSTEM }}
-        timeout-minutes: 30
+        timeout-minutes: 45
         run: |
           set -euo pipefail
           runtime=com.apple.CoreSimulator.SimRuntime.iOS-${SYSTEM//./-}
@@ -122,6 +122,14 @@ jobs:
             xcodebuild -importPlatform "$image"
             rm -rf "$RUNNER_TEMP/system"
           fi
+          # The Mac then builds one store of Apple's libraries for all programs. A simulator that
+          # starts before it's there loads them for each program anew: the share sheet had taken
+          # 228 MB before it did anything, and the first test began after half an hour.
+          # This waits for the store, or builds it.
+          SECONDS=0
+          xcrun simctl runtime dyld_shared_cache update "$runtime" || xcrun simctl runtime dyld_shared_cache update --all
+          echo "Apple's shared libraries were ready after $SECONDS s" | tee -a "$GITHUB_STEP_SUMMARY"
+          find /Library/Developer/CoreSimulator/Caches/dyld -name '*sim_shared_cache*' -exec ls -lh {} + 2>/dev/null | head -20 || true
           has || { xcrun simctl list runtimes; echo "::error::no iOS $SYSTEM"; exit 1; }
           if ! xcrun simctl list devices available --json | jq -e --arg r "$runtime" --arg d "$DEVICE" \
               '.devices[$r] // [] | any(.name == $d)' >/dev/null; then
@@ -137,7 +145,7 @@ jobs:
         env:
           OUT: ${{ runner.temp }}/ios
         run: ios/scripts/test-units.sh "$RUNNER_TEMP/Products"
-      # On a new iOS 26 the share sheet once took 227 MB, and 37 another time.
+      # It has to stay low right after the simulator's first start, and later.
       - name: The share sheet's memory
         if: matrix.share == 'memory'
         timeout-minutes: 75
