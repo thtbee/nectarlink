@@ -371,8 +371,165 @@ fn explorer_folder(path: &std::path::Path) -> std::ffi::OsString {
     quoted
 }
 
-/// Opens a directory in File Explorer.
+/// Converts a `file://` URL reported by Explorer's `IWebBrowserApp::LocationURL`
+/// into a Windows path (`C:\...` or `\\server\share\...`).
+fn file_url_to_path(url: &str) -> Option<std::path::PathBuf> {
+    if !url.get(..7).is_some_and(|prefix| prefix.eq_ignore_ascii_case("file://")) {
+        return None;
+    }
+    let rest = &url[7..];
+    let decoded = percent_encoding::percent_decode_str(rest).decode_utf8().ok()?;
+    let path = if let Some(after_slash) = decoded.strip_prefix('/') {
+        let bytes = after_slash.as_bytes();
+        if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+            after_slash.replace('/', "\\")
+        } else {
+            return None;
+        }
+    } else if let Some(after_local) =
+        decoded.get(..10).filter(|prefix| prefix.eq_ignore_ascii_case("localhost/")).map(|_| &decoded[10..])
+    {
+        let bytes = after_local.as_bytes();
+        if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+            after_local.replace('/', "\\")
+        } else {
+            return None;
+        }
+    } else if !decoded.is_empty() {
+        format!(r"\\{}", decoded.replace('/', "\\"))
+    } else {
+        return None;
+    };
+    Some(std::path::PathBuf::from(path))
+}
+
+fn normalize_windows_folder(path: &std::path::Path) -> String {
+    let raw = path.to_string_lossy().replace('/', "\\");
+    let stripped = if let Some(unc) = raw.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{unc}")
+    } else if let Some(local) = raw.strip_prefix(r"\\?\") {
+        local.to_owned()
+    } else {
+        raw
+    };
+    let trimmed = stripped.trim_end_matches('\\');
+    // Keep the root backslash for drive roots (`C:\`).
+    if trimmed.len() == 2 && trimmed.as_bytes()[0].is_ascii_alphabetic() && trimmed.as_bytes()[1] == b':' {
+        format!(r"{trimmed}\")
+    } else {
+        trimmed.to_owned()
+    }
+}
+
+fn same_windows_folder(a: &std::path::Path, b: &std::path::Path) -> bool {
+    if normalize_windows_folder(a).eq_ignore_ascii_case(&normalize_windows_folder(b)) {
+        return true;
+    }
+    match (std::fs::canonicalize(a), std::fs::canonicalize(b)) {
+        (Ok(ca), Ok(cb)) => {
+            normalize_windows_folder(&ca).eq_ignore_ascii_case(&normalize_windows_folder(&cb))
+        }
+        _ => false,
+    }
+}
+
+/// Brings an already-open File Explorer window showing `path` in its active
+/// tab to the foreground instead of opening a duplicate window (#1758).
+fn focus_open_folder(path: &std::path::Path) -> bool {
+    use windows::{
+        Win32::{
+            Foundation::HWND,
+            System::{
+                Com::{CLSCTX_ALL, CoCreateInstance, IServiceProvider},
+                Variant::VARIANT,
+            },
+            UI::{
+                Shell::{IShellBrowser, IShellWindows, IWebBrowserApp, SID_STopLevelBrowser, ShellWindows},
+                WindowsAndMessaging::{
+                    ASFW_ANY, AllowSetForegroundWindow, FindWindowExW, IsIconic, SW_RESTORE,
+                    SetForegroundWindow, ShowWindow,
+                },
+            },
+        },
+        core::{Interface, PCWSTR},
+    };
+    super::with_com(|| {
+        // SAFETY: COM is initialized by `with_com`; standard ShellWindows query.
+        let Ok(windows) = (unsafe { CoCreateInstance::<_, IShellWindows>(&ShellWindows, None, CLSCTX_ALL) })
+        else {
+            return false;
+        };
+        // SAFETY: valid COM pointer.
+        let Ok(count) = (unsafe { windows.Count() }) else {
+            return false;
+        };
+        for index in 0..count {
+            let key = VARIANT::from(index);
+            // SAFETY: valid COM pointer with `index` in `0..count`.
+            let Ok(dispatch) = (unsafe { windows.Item(&key) }) else {
+                continue;
+            };
+            let Ok(browser) = dispatch.cast::<IWebBrowserApp>() else {
+                continue;
+            };
+            // SAFETY: valid COM pointer.
+            let Ok(url) = (unsafe { browser.LocationURL() }) else {
+                continue;
+            };
+            let url_str = url.display().to_string();
+            let Some(open_path) = file_url_to_path(&url_str) else {
+                continue;
+            };
+            if !same_windows_folder(&open_path, path) {
+                continue;
+            }
+            // SAFETY: valid COM pointer.
+            let Ok(raw_hwnd) = (unsafe { browser.HWND() }) else {
+                continue;
+            };
+            if raw_hwnd.0 == 0 {
+                continue;
+            }
+            let hwnd = HWND(raw_hwnd.0 as *mut std::ffi::c_void);
+            // On Windows 11 tabbed File Explorer, `IShellWindows` lists every open
+            // tab under the same top-level `HWND`. Focusing the window when `path`
+            // is in a background tab would surface a different folder, so check
+            // that this browser owns the active `ShellTabWindowClass` child.
+            // SAFETY: standard child-window lookup and Shell browser query.
+            let active_tab =
+                unsafe { FindWindowExW(Some(hwnd), None, w!("ShellTabWindowClass"), PCWSTR::null()) }.ok();
+            if let Some(active) = active_tab
+                && !active.0.is_null()
+            {
+                let tab = browser
+                    .cast::<IServiceProvider>()
+                    .ok()
+                    .and_then(|sp| unsafe { sp.QueryService::<IShellBrowser>(&SID_STopLevelBrowser) }.ok())
+                    .and_then(|sb| unsafe { sb.GetWindow() }.ok());
+                if tab != Some(active) {
+                    continue;
+                }
+            }
+            // SAFETY: restoring and focusing an existing top-level Explorer window.
+            unsafe {
+                let _ = AllowSetForegroundWindow(ASFW_ANY);
+                if IsIconic(hwnd).as_bool() {
+                    let _ = ShowWindow(hwnd, SW_RESTORE);
+                }
+                let _ = SetForegroundWindow(hwnd);
+            }
+            return true;
+        }
+        false
+    })
+}
+
+/// Opens a directory in File Explorer, focusing an already-open window
+/// showing `path` instead of spawning a duplicate (#1758).
 pub fn open_folder(path: &std::path::Path) -> Result<(), String> {
+    if focus_open_folder(path) {
+        return Ok(());
+    }
     use std::os::windows::process::CommandExt;
     let windows = super::admin_folder::windows_dir().ok_or("Windows didn't say where it is")?;
     std::process::Command::new(windows.join("explorer.exe"))
@@ -383,11 +540,13 @@ pub fn open_folder(path: &std::path::Path) -> Result<(), String> {
 }
 
 /// Opens `folder` in File Explorer with `files` (items inside it) selected,
-/// through `SHOpenFolderAndSelectItems`, or just opens it when none of them
-/// can be resolved (#1342).
+/// through `SHOpenFolderAndSelectItems` (which reuses an existing Explorer
+/// window for `folder`), or opens `folder` when none of them can be resolved
+/// (#1342, #1758).
 pub fn select_in_folder(folder: &std::path::Path, files: &[&std::path::Path]) -> Result<(), String> {
-    use windows::Win32::UI::Shell::{
-        Common::ITEMIDLIST, ILCreateFromPathW, ILFree, SHOpenFolderAndSelectItems,
+    use windows::Win32::UI::{
+        Shell::{Common::ITEMIDLIST, ILCreateFromPathW, ILFindLastID, ILFree, SHOpenFolderAndSelectItems},
+        WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow},
     };
     // Explorer's item lookup wants backslashes.
     let native = |path: &std::path::Path| HSTRING::from(path.to_string_lossy().replace('/', "\\"));
@@ -403,10 +562,22 @@ pub fn select_in_folder(folder: &std::path::Path, files: &[&std::path::Path]) ->
             .map(|file| unsafe { ILCreateFromPathW(&native(file)) })
             .filter(|item| !item.is_null())
             .collect();
-        let selected: Vec<*const ITEMIDLIST> = items.iter().map(|item| item.cast_const()).collect();
-        // SAFETY: every ID list is non-null and stays alive until freed below;
-        // an empty selection just opens the folder.
-        let result = unsafe { SHOpenFolderAndSelectItems(folder_id, Some(&selected), 0) };
+        if items.is_empty() {
+            // Passing `cidl == 0` to `SHOpenFolderAndSelectItems` would open
+            // `folder`'s parent and select `folder`; open `folder` directly instead.
+            // SAFETY: came from ILCreateFromPathW and is freed once.
+            unsafe { ILFree(Some(folder_id.cast_const())) };
+            return open_folder(folder);
+        }
+        // `SHOpenFolderAndSelectItems` expects child PIDLs relative to `folder_id`;
+        // `ILFindLastID` borrows inside each owning `items` entry freed below.
+        let selected: Vec<*const ITEMIDLIST> =
+            items.iter().map(|&item| unsafe { ILFindLastID(item.cast_const()).cast_const() }).collect();
+        // SAFETY: every ID list is non-null and stays alive until freed below.
+        let result = unsafe {
+            let _ = AllowSetForegroundWindow(ASFW_ANY);
+            SHOpenFolderAndSelectItems(folder_id, Some(&selected), 0)
+        };
         for item in items {
             // SAFETY: each came from ILCreateFromPathW and is freed once.
             unsafe { ILFree(Some(item.cast_const())) };
@@ -451,6 +622,46 @@ mod tests {
         assert_eq!(argument(r"D:\Photos,2024"), r#""D:\Photos,2024""#);
         assert_eq!(argument(r"D:\My photos\"), r#""D:\My photos""#);
         assert_eq!(argument(r"D:\"), r"D:\");
+    }
+
+    #[test]
+    fn explorer_location_urls_match_windows_folders() {
+        assert_eq!(
+            file_url_to_path("file:///C:/Users/me/Downloads/Nectarlink"),
+            Some(std::path::PathBuf::from(r"C:\Users\me\Downloads\Nectarlink"))
+        );
+        assert_eq!(
+            file_url_to_path("file:///C:/Users/My%20User/Downloads/caf%C3%A9"),
+            Some(std::path::PathBuf::from(r"C:\Users\My User\Downloads\café"))
+        );
+        assert_eq!(
+            file_url_to_path("file://localhost/D:/Photos"),
+            Some(std::path::PathBuf::from(r"D:\Photos"))
+        );
+        assert_eq!(
+            file_url_to_path("file://fileserver/share/Folder%20A"),
+            Some(std::path::PathBuf::from(r"\\fileserver\share\Folder A"))
+        );
+        assert_eq!(file_url_to_path("https://example.com"), None);
+        assert_eq!(file_url_to_path(""), None);
+
+        assert!(same_windows_folder(
+            std::path::Path::new(r"C:\Users\me\Downloads\Nectarlink"),
+            std::path::Path::new("c:/users/me/downloads/nectarlink/")
+        ));
+        assert!(same_windows_folder(
+            std::path::Path::new(r"\\?\C:\Users\me\Downloads\Nectarlink"),
+            std::path::Path::new(r"C:\Users\me\Downloads\Nectarlink")
+        ));
+        assert!(same_windows_folder(
+            std::path::Path::new(r"\\?\UNC\server\share\dir"),
+            std::path::Path::new(r"\\server\share\dir\")
+        ));
+        assert!(same_windows_folder(std::path::Path::new(r"C:\"), std::path::Path::new("c:/")));
+        assert!(!same_windows_folder(
+            std::path::Path::new(r"C:\Users\me\Downloads\Nectarlink"),
+            std::path::Path::new(r"C:\Users\me\Downloads\Nectarlink2")
+        ));
     }
 
     #[test]
