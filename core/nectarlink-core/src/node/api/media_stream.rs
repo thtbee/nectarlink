@@ -38,9 +38,10 @@ impl Node {
     pub async fn mirror_end(&self, peer: DeviceId, mirroring: u32, reason: Option<String>) {
         let reason = reason.map(|r| crate::mirror::cap_reason(&r)).filter(|r| !r.is_empty());
         let shown = self.shared.stop_showing(&peer, mirroring);
-        if !shown && self.shared.is_phone() {
-            // The phone ended what it was sending. Kept as going on, it would keep the link
-            // from resting (`session/rest.rs`).
+        if !shown {
+            // The sender (phone or PC) ended what it was sending. Kept as going on, it
+            // would keep the link from resting (`session/rest.rs`) and confuse
+            // reverse-direction PC-to-PC mirror toggles.
             self.shared.remove_outgoing_mirror_session(&peer, mirroring);
         }
         if mirroring == crate::MIRROR_SCREEN {
@@ -291,7 +292,7 @@ impl Node {
     /// back, and retries once on a new one.
     async fn open_mirror_stream(&self, peer: DeviceId, audio: bool) -> Result<crate::MirrorStream> {
         let first = self.connected_soon(&peer).await?;
-        match crate::mirror::open(&self.shared, &first, audio).await {
+        let opened = match crate::mirror::open(&self.shared, &first, audio).await {
             Err(err @ (Error::Offline | Error::Network(_))) => {
                 let next = self.connected_soon(&peer).await?;
                 if Arc::ptr_eq(&next, &first) {
@@ -300,7 +301,14 @@ impl Node {
                 crate::mirror::open(&self.shared, &next, audio).await
             }
             other => other,
+        };
+        if opened.is_ok() && !self.shared.is_phone() {
+            // Prompt-approved PC shares bypass `MIRROR_START`, so record the
+            // active outgoing share here too for session-replacement cleanup
+            // and resting-link checks (`session/rest.rs`).
+            self.shared.record_outgoing_mirror_session(peer, crate::MIRROR_SCREEN);
         }
+        opened
     }
 
     // ---- Webcam (docs/protocol/webcam.md) ----

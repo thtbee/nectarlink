@@ -334,3 +334,45 @@ async fn a_phone_cannot_send_a_pcs_mouse() {
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert!(pc.platform.mirror_asks.lock().unwrap().iter().all(|a| !a.starts_with("mouse")));
 }
+
+/// Stopping a PC's own share clears its outgoing mirror entry so a later
+/// reverse-direction view is not torn down when this PC turns its own share
+/// switch off (and so the link is not prevented from resting).
+#[tokio::test(flavor = "multi_thread")]
+async fn stopping_a_pcs_own_share_clears_outgoing_mirror_state() {
+    let (mut laptop, mut studio) = two_pcs().await;
+    let (laptop_id, studio_id) = (laptop.node.device_id(), studio.node.device_id());
+    studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, true).unwrap();
+    laptop.node.set_device_toggle(studio_id, PC_SCREEN_TOGGLE, true).unwrap();
+
+    // Studio shares its screen with Laptop, then Studio ends the share itself.
+    assert_eq!(ask(&laptop, &studio, screen()).await.unwrap(), PcViewAnswer::Starting);
+    let stream = show(&studio, &mut laptop).await;
+    studio.node.mirror_stop(laptop_id, MIRROR_SCREEN).await;
+    drop(stream);
+    wait_for(&mut laptop, "Laptop sees Studio's share end", |e| {
+        matches!(e, NodeEvent::Mirroring { on: false, .. }).then_some(())
+    })
+    .await;
+    // Wait for Laptop's deferred platform stop callback from Studio's stop before
+    // clearing `mirror_asks`, so it cannot arrive after the clear under load.
+    eventually("Laptop processed Studio's stop", || {
+        laptop.platform.mirror_asks.lock().unwrap().iter().any(|a| a == "stop 0")
+    })
+    .await;
+
+    // Later, Studio views Laptop's screen and turns its own PC_SCREEN_TOGGLE off.
+    // Studio is only looking now, so Laptop must not receive a stop.
+    assert_eq!(ask(&studio, &laptop, screen()).await.unwrap(), PcViewAnswer::Starting);
+    let _reverse_stream = show(&laptop, &mut studio).await;
+    laptop.platform.mirror_asks.lock().unwrap().clear();
+    studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, false).unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(
+        !laptop.platform.mirror_asks.lock().unwrap().iter().any(|a| a == "stop 0"),
+        "stale outgoing mirror entry on Studio must not stop its own view of Laptop"
+    );
+
+    laptop.node.shutdown().await;
+    studio.node.shutdown().await;
+}
