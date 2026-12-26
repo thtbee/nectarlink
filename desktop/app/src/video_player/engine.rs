@@ -37,10 +37,12 @@ pub(crate) trait Speaker {
     fn play(&self, pcm: Vec<u8>);
 }
 
+/// Opens a speaker for this many samples a second and channels.
+pub(crate) type OpenSpeaker = Box<dyn Fn(u32, u16) -> Option<Box<dyn Speaker>> + Send>;
+
 /// What the engine needs from outside.
 pub(crate) struct Outside {
-    /// Opens a speaker for this many samples a second and channels.
-    pub speaker: Box<dyn Fn(u32, u16) -> Option<Box<dyn Speaker>> + Send>,
+    pub speaker: OpenSpeaker,
     /// How long sound takes from [`Speaker::play`] to the ear.
     pub sound_delay: Duration,
     /// Whether enough of the file came to play on after it ran dry.
