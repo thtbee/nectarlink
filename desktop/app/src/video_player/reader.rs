@@ -131,6 +131,8 @@ impl VideoFile {
     }
 
     /// Whether enough came to play on after it ran dry.
+    // AVPlayer judges that itself.
+    #[cfg_attr(target_os = "macos", allow(dead_code))]
     pub(crate) fn has_enough(&self) -> bool {
         let state = self.0.lock();
         state.closed || state.failed.is_some() || state.window.has_enough()

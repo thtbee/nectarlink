@@ -12,19 +12,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::{Failure, Phase, Report};
-
-/// What a video is, known once it's open.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Facts {
-    pub duration_us: i64,
-    /// Quarter turns clockwise to show its pictures upright.
-    pub turns: u8,
-    /// The size of its pictures before they're turned; `None` without any.
-    pub size: Option<(u32, u32)>,
-    /// Samples a second and channels, with sound.
-    pub sound: Option<(u32, u16)>,
-}
+use super::{Control, Facts, Failure, Phase, Report, slow::Slow};
 
 /// A video file that's open. Used by one thread only.
 pub(crate) trait Source {
@@ -74,11 +62,6 @@ const DRY_US: i64 = 300_000;
 const TICK: Duration = Duration::from_millis(50);
 /// How often the position is told while it plays.
 const REPORT_EVERY: Duration = Duration::from_millis(100);
-/// The link is too slow for the video when it waits this long, or runs dry
-/// this often within [`SLOW_WITHIN`].
-const SLOW_AFTER: Duration = Duration::from_secs(8);
-const SLOW_TIMES: usize = 3;
-const SLOW_WITHIN: Duration = Duration::from_secs(60);
 
 struct State<P> {
     facts: Option<Facts>,
@@ -114,16 +97,6 @@ impl<P> Shared<P> {
     fn wait<'a>(&self, state: MutexGuard<'a, State<P>>) -> MutexGuard<'a, State<P>> {
         self.changed.wait(state).unwrap_or_else(|e| e.into_inner())
     }
-}
-
-/// How a player is steered, whatever plays it.
-pub(crate) trait Control: Send {
-    fn set_playing(&self, playing: bool);
-    fn seek(&self, to_us: i64);
-    /// 0 is silent, 1 as loud as the file.
-    fn set_volume(&self, volume: f32);
-    /// Tells its threads to end, and hands them over.
-    fn close(self: Box<Self>) -> Vec<JoinHandle<()>>;
 }
 
 /// A video playing on threads of its own.
@@ -386,8 +359,7 @@ struct Player<'a, W> {
     ready: bool,
     /// It ran dry: more than the first bit is needed this time.
     dry: bool,
-    waiting_since: Option<Instant>,
-    ran_dry: VecDeque<Instant>,
+    slow: Slow,
     /// The time of the last picture shown, and of the end of the sound played.
     shown: i64,
     played: i64,
@@ -415,8 +387,7 @@ impl<'a, W> Player<'a, W> {
             fresh: true,
             ready: false,
             dry: false,
-            waiting_since: None,
-            ran_dry: VecDeque::new(),
+            slow: Slow::default(),
             shown: 0,
             played: 0,
             awake: false,
@@ -473,7 +444,7 @@ impl<'a, W> Player<'a, W> {
             self.clock = Clock { at: state.from, since: None };
             (self.fresh, self.ready, self.dry) = (true, false, false);
             (self.shown, self.played) = (state.from, state.from);
-            self.waiting_since = Some(now);
+            self.slow.jumped();
             self.speaker = None;
         }
         if let Some(failure) = state.failure
@@ -497,9 +468,7 @@ impl<'a, W> Player<'a, W> {
         }
         if !self.ready {
             self.ready = self.is_ready(state, facts);
-            if self.ready {
-                (self.dry, self.waiting_since) = (false, None);
-            }
+            self.dry &= !self.ready;
         }
         if !self.ready || !state.playing {
             if self.clock.since.is_some() {
@@ -545,8 +514,6 @@ impl<'a, W> Player<'a, W> {
             self.clock.stop(now);
             self.speaker = None;
             (self.ready, self.dry) = (false, true);
-            self.waiting_since = Some(now);
-            self.ran_dry.push_back(now);
             turn.phase = Phase::Waiting;
             turn.next = Some(REPORT_EVERY);
             return turn;
@@ -604,10 +571,7 @@ impl<'a, W> Player<'a, W> {
     fn tell(&mut self, phase: Phase, facts: Option<Facts>) {
         self.stay_awake(matches!(phase, Phase::Playing | Phase::Waiting));
         let now = Instant::now();
-        self.ran_dry.retain(|at| now.duration_since(*at) < SLOW_WITHIN);
-        let waits = self.waiting_since.is_some_and(|since| now.duration_since(since) >= SLOW_AFTER);
-        let slow =
-            matches!(phase, Phase::Waiting | Phase::Playing) && (waits || self.ran_dry.len() >= SLOW_TIMES);
+        let slow = self.slow.tell(phase, now);
         let duration_us = facts.map_or(0, |facts| facts.duration_us);
         let position_us = match phase {
             Phase::Ended => duration_us,
@@ -843,7 +807,7 @@ mod tests {
     #[test]
     fn running_dry_again_and_again_says_the_link_is_slow() {
         let mut test = play(2500, None, 0);
-        for _ in 0..SLOW_TIMES {
+        for _ in 0..crate::video_player::slow::TIMES {
             test.wait_for(Phase::Playing);
             test.flows.store(false, Ordering::SeqCst);
             test.wait_for(Phase::Waiting);

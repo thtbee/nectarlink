@@ -63,8 +63,8 @@ use super::{
 use crate::{
     bridge::native::ffi,
     video_player::{
-        Failure, Report,
-        engine::{Control, Engine, Facts, Outside, Screen, Source, Speaker},
+        Control, Facts, Failure, Report,
+        engine::{Engine, Outside, Screen, Source, Speaker},
         reader::VideoFile,
     },
 };
@@ -375,6 +375,9 @@ impl VideoSource {
                     );
                     file.set_duration(source.duration_us as f64 / 1_000_000.0);
                     return Ok(source);
+                }
+                Err(Failure::NoDecoder) if look.is_some_and(|look| look.codec == Codec::Hevc) => {
+                    last = Failure::NoHevc;
                 }
                 Err(failure) => last = failure,
             }
@@ -797,7 +800,7 @@ mod tests {
         match open(bytes) {
             Ok(source) => Some(source),
             Err(failure) => {
-                assert_eq!(failure, Failure::NoDecoder, "{name}");
+                assert_eq!(failure, Failure::NoHevc, "{name}");
                 eprintln!("{name}: this PC has no HEVC decoder");
                 None
             }

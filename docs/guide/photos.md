@@ -39,6 +39,25 @@ The **Files** choice at the top of the left column shows the phone's folders ins
    - Click **Share** to send it on with the system's share sheet (Windows and macOS).
    - Click **Delete** (or press `Delete`), then **Move to the phone's trash?** (or `Delete` again) to delete the photo you're looking at. The viewer goes on to the next one.
 
+### Playing Videos
+
+On Windows and Mac, a video plays right in the viewer, read from the phone as it goes. Nothing is copied to the PC first or left there after. Open it and click the play button, or **Play video**.
+
+| Key | What it does |
+|---|---|
+| `Space`, or a click on the picture | Play or pause |
+| `Left` / `Right` | 5 seconds back or forward |
+| `Page Up` / `Page Down` | The previous or next photo or video |
+| `F11`, or a double click | Full screen; `Esc` leaves it |
+
+The bar under the picture has the time bar, the volume and mute. HDR videos show in normal colors. Slow motion plays at the speed it's saved in.
+
+- **More** (`⋯`) › **Open in the default player** copies the video to the PC and opens it in your own player, as before. **Save** keeps a copy.
+- On Windows, videos in HEVC (H.265), which many phones film in, need Microsoft's **HEVC Video Extensions** from the Microsoft Store.
+- When the connection is too slow for the video, it waits for more and says so. Over the internet, a 4K video rarely plays without breaks: save it instead.
+- It pauses when a call pauses your PC's media (**Settings › Calls**), and when you go to another page.
+- Both apps need version 0.1.8. With an older phone app, or on Linux, **Play video** opens the default player.
+
 ### Dragging Photos Out to File Explorer or Apps
 
 You do not need to click Save before using a photo in another Windows program:

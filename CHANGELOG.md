@@ -355,6 +355,12 @@ change things that need a step from you, and its notes say so.
 - **The phone app lists what it's made with.** **Settings › Help and about › Licenses** has NectarLink's own
   license and where its source is, then every font, icon set and library in the app with its license in full.
   It works offline.
+- **Play the phone's videos in Photos,** without copying them first. A video starts right in the viewer and is
+  read from the phone as it plays: jump around in it, change the volume, or watch it in full screen. Nothing
+  is saved on the PC. **More › Open in the default player** still copies it to your own player. On
+  Windows and Mac; on Windows, HEVC videos need Microsoft's HEVC Video Extensions. Both the PC and the
+  phone need this version. Thanks to [@princemalikxp](https://github.com/princemalikxp) for the idea
+  ([#1716](https://github.com/thtbee/nectarlink/issues/1716)).
 
 ### Changed
 

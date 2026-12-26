@@ -257,6 +257,9 @@ const QML: &[&str] = &[
     "qml/components/PhotosPhotoTile.qml",
     "qml/components/PhotosToolbarActions.qml",
     "qml/components/PhotosTransferCard.qml",
+    "qml/components/PhotosVideo.qml",
+    "qml/components/PhotosVideoControls.qml",
+    "qml/components/PhotosVideoWindow.qml",
     "qml/components/ProgressBar.qml",
     "qml/components/PhotosViewerStage.qml",
     "qml/components/ShelfClearSheet.qml",
@@ -983,6 +986,7 @@ fn main() {
         build_macos_beacon();
         build_macos_sysext();
         build_macos_vcam();
+        build_macos_video_player();
         println!("cargo:rustc-link-lib=framework=Accelerate");
         println!("cargo:rustc-link-lib=framework=AppKit");
         println!("cargo:rustc-link-lib=framework=Carbon");
@@ -999,6 +1003,7 @@ fn main() {
         println!("cargo:rustc-link-lib=framework=CoreVideo");
         println!("cargo:rustc-link-lib=framework=Foundation");
         println!("cargo:rustc-link-lib=framework=AVFoundation");
+        println!("cargo:rustc-link-lib=framework=QuartzCore");
         println!("cargo:rustc-link-lib=framework=Contacts");
         println!("cargo:rustc-link-lib=framework=CoreBluetooth");
         println!("cargo:rustc-link-lib=framework=UserNotifications");
@@ -1122,6 +1127,15 @@ fn build_macos_sysext() {
         .flag("-fobjc-arc")
         .flag("-std=c++17")
         .compile("nectarlink_mac_sysext");
+}
+
+fn build_macos_video_player() {
+    println!("cargo::rerun-if-changed=cpp/mac_video_player.mm");
+    cc::Build::new()
+        .file("cpp/mac_video_player.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_video_player");
 }
 
 fn build_macos_vcam() {

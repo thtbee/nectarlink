@@ -38,6 +38,7 @@ pub mod storage;
 pub mod toast;
 pub mod tray;
 pub mod vcam;
+pub(crate) mod video_source;
 pub mod wallpaper;
 pub mod widget;
 pub mod wifi;

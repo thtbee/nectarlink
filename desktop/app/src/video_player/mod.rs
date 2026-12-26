@@ -5,10 +5,11 @@
 //! the disk, and closing it ends the reads and frees the memory.
 //!
 //! [`reader`] is the file on the phone, the system opens and decodes it
-//! (`win/video_source.rs`), and [`engine`] plays what comes out.
+//! (`video_source.rs` of each). On a Mac AVFoundation plays it too; elsewhere
+//! [`engine`] plays what comes out.
 
-// Only Windows has a player so far; the tests run everywhere.
-#![cfg_attr(not(windows), allow(dead_code))]
+// Linux has no player yet; the tests run everywhere.
+#![cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 
 use std::{
     sync::{Mutex, MutexGuard},
@@ -20,13 +21,18 @@ use nectarlink_core::{DeviceId, Error};
 
 use crate::{core_host, state::Changes};
 
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub(crate) mod engine;
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 pub(crate) mod reader;
+#[cfg(any(windows, target_os = "macos", test))]
+pub(crate) mod slow;
 
 /// Why a video can't be played, or not on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+// A Mac has every decoder a phone films for.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub(crate) enum Failure {
     /// The phone isn't connected any more.
     Offline,
@@ -40,6 +46,8 @@ pub(crate) enum Failure {
     Changed,
     /// This PC has no decoder for its format.
     NoDecoder,
+    /// Windows has none for HEVC: an extension from its Store.
+    NoHevc,
     /// Another kind of file, or a broken one.
     CantPlay,
     /// It was closed here.
@@ -56,6 +64,7 @@ impl Failure {
             Failure::Missing => "missing",
             Failure::Changed => "changed",
             Failure::NoDecoder => "decoder",
+            Failure::NoHevc => "hevc",
             Failure::CantPlay | Failure::Closed => "format",
         }
     }
@@ -85,13 +94,34 @@ pub(crate) enum Phase {
     Failed(Failure),
 }
 
+/// What a video is, known once it's open.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Facts {
+    pub duration_us: i64,
+    /// Quarter turns clockwise to show its pictures upright.
+    pub turns: u8,
+    /// The size of its pictures before they're turned; `None` without any.
+    pub size: Option<(u32, u32)>,
+    /// Samples a second and channels, with sound.
+    pub sound: Option<(u32, u16)>,
+}
+
+/// How a player is steered, whatever plays it.
+pub(crate) trait Control: Send {
+    fn set_playing(&self, playing: bool);
+    fn seek(&self, to_us: i64);
+    /// 0 is silent, 1 as loud as the file.
+    fn set_volume(&self, volume: f32);
+    /// Tells its threads to end, and hands them over.
+    fn close(self: Box<Self>) -> Vec<JoinHandle<()>>;
+}
+
 /// How a player is doing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Report {
     pub phase: Phase,
     pub position_us: i64,
-    #[cfg(any(windows, test))]
-    pub facts: Option<engine::Facts>,
+    pub facts: Option<Facts>,
     /// The link brings the video slower than it plays.
     pub slow: bool,
 }
@@ -106,7 +136,7 @@ pub(crate) struct View {
     /// "opening", "waiting", "playing", "paused", "ended", "failed", or "".
     pub phase: &'static str,
     /// Why it failed: "offline", "away", "denied", "missing", "changed",
-    /// "decoder" or "format".
+    /// "decoder", "hevc" or "format".
     pub problem: &'static str,
     pub slow: bool,
     pub position_ms: f64,
@@ -118,7 +148,7 @@ pub(crate) struct View {
 }
 
 /// Whether this system has a player.
-const HAS_PLAYER: bool = cfg!(windows);
+const HAS_PLAYER: bool = cfg!(any(windows, target_os = "macos"));
 
 struct Open {
     /// Which one it is, so a report from one that was closed is told apart.
@@ -130,10 +160,10 @@ struct Open {
     playing: bool,
     /// Paused by the PC's rule for calls, not by the user.
     paused_for_call: bool,
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     file: reader::VideoFile,
-    #[cfg(windows)]
-    control: Box<dyn engine::Control>,
+    #[cfg(any(windows, target_os = "macos"))]
+    control: Box<dyn Control>,
 }
 
 struct State {
@@ -189,7 +219,7 @@ pub(crate) fn open(item: &str) {
     }
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 fn open_at(device: DeviceId, item: String, from_us: i64) {
     close();
     let mut state = lock();
@@ -224,11 +254,11 @@ fn open_at(device: DeviceId, item: String, from_us: i64) {
     changed();
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 fn open_at(_device: DeviceId, _item: String, _from_us: i64) {}
 
 /// A player's news, on its own thread.
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 fn reported(number: u64, report: Report) {
     {
         let mut state = lock();
@@ -256,7 +286,7 @@ impl State {
         let Some(open) = &mut self.open else { return };
         open.playing = playing;
         open.paused_for_call = false;
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         {
             if playing && open.report.phase == Phase::Ended {
                 open.control.seek(0);
@@ -324,7 +354,7 @@ pub(crate) fn seek(to_ms: f64) {
         return;
     }
     let to = (to_ms * 1000.0).max(0.0) as i64;
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     open.control.seek(to);
     // At once, so the time bar stays where it was let go.
     open.report.position_us = to;
@@ -349,7 +379,7 @@ pub(crate) fn set_muted(muted: bool) {
 fn change_sound(change: impl FnOnce(&mut State)) {
     let mut state = lock();
     change(&mut state);
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     if let Some(open) = &state.open {
         open.control.set_volume(state.loudness());
     }
@@ -361,7 +391,7 @@ fn change_sound(change: impl FnOnce(&mut State)) {
 pub(crate) fn close() {
     let open = lock().open.take();
     let Some(open) = open else { return };
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     {
         // First, so a decoder waiting for a part doesn't.
         open.file.close();
@@ -405,7 +435,6 @@ pub(crate) fn view() -> View {
     view.stream = stream(open.number);
     view.slow = open.report.slow;
     view.position_ms = open.report.position_us as f64 / 1000.0;
-    #[cfg(any(windows, test))]
     if let Some(facts) = open.report.facts {
         view.duration_ms = facts.duration_us as f64 / 1000.0;
         view.turns = facts.turns.into();
