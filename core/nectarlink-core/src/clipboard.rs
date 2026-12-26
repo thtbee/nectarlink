@@ -14,9 +14,13 @@ use nectarlink_protocol::{
 
 use crate::{Error, Result, error::net, events::NodeEvent, node::Shared, session::Session};
 
+mod exchanged;
 mod payload;
+mod picture;
 #[cfg(test)]
 mod tests;
+
+pub(crate) use exchanged::Exchanged;
 
 /// How long an image may take to arrive, or to be answered: generous, for
 /// a large screenshot on a slow link.
@@ -36,6 +40,16 @@ pub(crate) const RECEIVE_TOGGLE: &str = "clipboard_receive";
 /// Whether `peer`'s clipboard may be put on this device's.
 fn accepts(shared: &Shared, peer: &crate::DeviceId) -> bool {
     shared.toggle_on(peer, TOGGLE) && shared.toggle_on(peer, RECEIVE_TOGGLE)
+}
+
+/// Whether two PNG or JPEG files show the same picture, as NectarLink sees it when
+/// a copied picture comes back: also after another app saved it again, as a JPEG or
+/// without its transparency. False when either can't be read.
+pub fn same_picture(a: &[u8], b: &[u8]) -> bool {
+    match (picture::Picture::read(a), picture::Picture::read(b)) {
+        (Some(a), Some(b)) => a.shows_same(&b),
+        _ => false,
+    }
 }
 
 /// Handles `clip.set`. Returns false for other message types.
@@ -163,14 +177,20 @@ pub(crate) async fn send_image(
     };
     tokio::time::timeout(IMAGE_TIMEOUT, exchange).await.map_err(|_| Error::Timeout)??;
     if !skip_history {
-        record_image(shared, peer, image.mime, bytes.to_vec(), false).await;
+        record_image(shared, peer, image.mime, Arc::new(bytes.to_vec()), false).await;
     }
     Ok(())
 }
 
 /// Keeps a picture that went to or came from `peer` in the history and the Timeline, on
 /// a blocking thread: sealing and writing one takes a while.
-async fn record_image(shared: &Arc<Shared>, peer: DeviceId, mime: String, bytes: Vec<u8>, incoming: bool) {
+async fn record_image(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    mime: String,
+    bytes: Arc<Vec<u8>>,
+    incoming: bool,
+) {
     let shared = shared.clone();
     let _ = tokio::task::spawn_blocking(move || {
         let peer_name = shared.peer_name(&peer);
@@ -254,6 +274,9 @@ async fn take_image(
         payload::Refused::Size => (ErrorCode::BadMessage, "invalid image"),
         payload::Refused::EndedEarly => (ErrorCode::BadMessage, "the image ended early"),
     })?;
+    let bytes = Arc::new(bytes);
+    // Before it's on the clipboard, where another app can copy it again at once.
+    shared.exchanged_pictures.received(bytes.clone()).await;
     let platform = shared.platform.clone();
     let mime = image.mime;
     let no_history = image.no_history;

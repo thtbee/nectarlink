@@ -320,3 +320,119 @@ async fn clipboard_history_tracks_text_and_images_and_excludes_otps() {
     pc.node.clear_clipboard_history().unwrap();
     assert!(pc.node.clipboard_history(None).is_empty());
 }
+
+/// One picture as three clipboards hold it: the file that was copied, the JPEG another
+/// app made of it, and that JPEG as a PNG. No two have the same bytes.
+const COPIED: &[u8] = include_bytes!("../fixtures/pictures/copied.png");
+const AS_JPEG: &[u8] = include_bytes!("../fixtures/pictures/copied.jpg");
+const JPEG_AS_PNG: &[u8] = include_bytes!("../fixtures/pictures/copied-jpg.png");
+/// It made smaller, as Phone Link does with a large one.
+const SMALLER: &[u8] = include_bytes!("../fixtures/pictures/copied-smaller.png");
+/// Another picture, that differs in one digit.
+const A_MINUTE_LATER: &[u8] = include_bytes!("../fixtures/pictures/a-minute-later.png");
+
+fn pictures(device: &TestDevice) -> Vec<(String, Vec<u8>)> {
+    device.platform.images.lock().unwrap().clone()
+}
+
+/// What a PC's clipboard watcher does with a new copy: it goes to every other device.
+async fn copied(from: &TestDevice, file: &[u8], to: [&TestDevice; 2]) {
+    for device in to {
+        let (id, file) = (device.node.device_id(), file.to_vec());
+        with_timeout("copied image", from.node.send_copied_image(id, "image/png".into(), file, false, false))
+            .await
+            .expect("sent, or left out");
+    }
+}
+
+/// A Windows PC, a Mac and a phone, each paired with the other two (#1765).
+async fn three_devices() -> (TestDevice, TestDevice, TestDevice) {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut mac = device("MacBook", DeviceKind::Desktop).await;
+    let mut phone = device("Galaxy", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    pair_qr(&mut mac, &mut phone).await;
+    pair_qr(&mut pc, &mut mac).await;
+    (pc, mac, phone)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_picture_copied_again_by_other_apps_doesnt_go_round() {
+    let (pc, mac, phone) = three_devices().await;
+    copied(&pc, COPIED, [&phone, &mac]).await;
+    let arrived = [("image/png".to_owned(), COPIED.to_vec())];
+    assert_eq!(pictures(&phone), arrived);
+    assert_eq!(pictures(&mac), arrived);
+
+    // On each device another app puts it on the clipboard again, in another file.
+    for _ in 0..3 {
+        for to in [&pc, &mac] {
+            let send = phone.node.send_clipboard_image_live(
+                to.node.device_id(),
+                "image/jpeg".into(),
+                AS_JPEG.to_vec(),
+            );
+            with_timeout("phone's copy", send).await.expect("left out");
+        }
+        copied(&mac, JPEG_AS_PNG, [&pc, &phone]).await;
+        copied(&pc, JPEG_AS_PNG, [&phone, &mac]).await;
+        copied(&pc, SMALLER, [&phone, &mac]).await;
+    }
+    assert!(pictures(&pc).is_empty(), "nothing came back");
+    assert_eq!(pictures(&phone).len(), 1, "sent once");
+    assert_eq!(pictures(&mac).len(), 1, "sent once");
+
+    // Another picture goes, however alike, and what the user sends always does.
+    copied(&mac, A_MINUTE_LATER, [&pc, &phone]).await;
+    assert_eq!(pictures(&pc), [("image/png".to_owned(), A_MINUTE_LATER.to_vec())]);
+    assert_eq!(pictures(&phone).len(), 2);
+    let asked = pc.node.send_clipboard_image(phone.node.device_id(), "image/png".into(), COPIED.to_vec());
+    with_timeout("sent by the user", asked).await.expect("sent");
+    assert_eq!(pictures(&phone).len(), 3);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_older_device_that_sends_pictures_back_doesnt_keep_them_going() {
+    let (pc, mac, phone) = three_devices().await;
+    copied(&pc, COPIED, [&phone, &mac]).await;
+    for round in 1..=3 {
+        // 0.1.7 sends whatever it finds on its clipboard.
+        let back =
+            phone.node.send_clipboard_image(pc.node.device_id(), "image/jpeg".into(), AS_JPEG.to_vec());
+        with_timeout("back to the PC", back).await.expect("sent");
+        assert_eq!(pictures(&pc).len(), round, "the PC takes it");
+        // And an app on the PC copies that again.
+        copied(&pc, JPEG_AS_PNG, [&phone, &mac]).await;
+    }
+    assert_eq!(pictures(&phone).len(), 1, "the PC passes nothing on");
+    assert_eq!(pictures(&mac).len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_copied_picture_waits_for_a_device_only_once() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    phone.node.shutdown().await;
+    wait_for(&mut pc, "phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    let waiting = || -> Vec<String> {
+        pc.node.send_queue(Some(phone_id)).unwrap().into_iter().map(|item| item.id).collect()
+    };
+    let copy = |file: &[u8]| {
+        with_timeout(
+            "queued",
+            pc.node.send_copied_image(phone_id, "image/png".into(), file.to_vec(), false, false),
+        )
+    };
+    copy(COPIED).await.expect("queued");
+    let first = waiting();
+    assert_eq!(first.len(), 1);
+    // By its ID: a newer clip can also take the older one's place in the queue.
+    copy(JPEG_AS_PNG).await.expect("left out");
+    assert_eq!(waiting(), first, "the same one still waits");
+}

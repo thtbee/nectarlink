@@ -263,6 +263,8 @@ missing.
 
 ### Fixed
 
+- A copied picture is sent to each device once
+  复制的图片只会向每台设备发送一次，不再在设备间来回循环
 - Show in folder and Open folder use the File Explorer window that already shows the folder
   “在文件夹中显示”和“打开文件夹”会使用已打开该文件夹的资源管理器窗口，不再重复打开新窗口
 - A rare crash of the PC app while it draws its icons

@@ -85,6 +85,27 @@ fn the_same_text_copied_again_later_is_a_copy_of_its_own() {
     assert!(!same_copy(text("address"), None, at));
 }
 
+// #1765: an app that puts a picture back on the clipboard writes it as a bitmap, so its
+// bytes say nothing, and the watcher takes it for a new copy. The core tells it's the same.
+#[test]
+fn a_picture_another_app_copies_again_is_known_by_what_it_shows() {
+    let (width, height) = (200u32, 120u32);
+    for soft in [false, true] {
+        let bgra = (0..width * height)
+            .flat_map(|at| {
+                let (x, y) = (at % width, at / width);
+                [x as u8, (y * 2) as u8, ((x * y) / 97) as u8, if soft { 255 - x as u8 } else { 255 }]
+            })
+            .collect();
+        let sent = image::encode_png(&image::Bitmap { width, height, bgra }).expect("a PNG");
+        let on_clipboard = image::decode_received(&sent).expect("read as it's written here");
+        let back = Image::Bitmap(image::dibv5(&on_clipboard));
+        let print = |image: &Image| fingerprint(&Clip::Image(image.clone())).expect("a picture");
+        assert_ne!(print(&back), print(&Image::Png(sent.clone())), "a new copy to the watcher");
+        assert!(nectarlink_core::same_picture(&sent, &back.to_png().expect("converted")));
+    }
+}
+
 #[test]
 fn cf_html_and_rtf_round_trip() {
     let frag = "<p><b>Hello</b> <i>NectarLink</i> 🐝</p>";

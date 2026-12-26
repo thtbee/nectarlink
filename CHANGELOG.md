@@ -477,6 +477,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A copied picture is sent to each device once.** One picture could go round between a PC, a Mac and a phone,
+  again and again, when another app put it back on the clipboard as a copy of its own. NectarLink now knows a
+  picture by what it shows, also as a bitmap, a JPEG or smaller. Thanks to
+  [@herman925](https://github.com/herman925) for the report
+  ([#1765](https://github.com/thtbee/nectarlink/issues/1765)).
 - **Show in folder and Open folder use the File Explorer window that already shows the folder.** Each click
   opened another one. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1759](https://github.com/thtbee/nectarlink/pull/1759), [#1758](https://github.com/thtbee/nectarlink/issues/1758)).
