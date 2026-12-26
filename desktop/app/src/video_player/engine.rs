@@ -789,10 +789,17 @@ mod tests {
         }
     }
 
-    /// What comes out at each of these moments, in milliseconds: pictures and
-    /// pieces of sound by their numbers, and when it ended. The clock is moved
-    /// by hand, so a busy machine changes nothing.
-    fn at_moments(moments: impl Iterator<Item = u64>) -> (Vec<(u64, i64)>, Vec<(u64, i16)>, Option<u64>) {
+    /// What came out and when, in milliseconds: pictures and pieces of sound
+    /// by their numbers, and the end.
+    struct Out {
+        pictures: Vec<(u64, i64)>,
+        sound: Vec<(u64, i16)>,
+        ended: Option<u64>,
+    }
+
+    /// What comes out at each of these moments. The clock is moved by hand, so
+    /// a busy machine changes nothing.
+    fn at_moments(moments: impl Iterator<Item = u64>) -> Out {
         let outside = Outside {
             speaker: Box::new(|_, _| None),
             sound_delay: Duration::from_millis(60),
@@ -803,21 +810,22 @@ mod tests {
         let mut state = decoded();
         let mut player = Player::new(&outside, ());
         let start = Instant::now();
-        let (mut pictures, mut sound) = (Vec::new(), Vec::new());
+        let mut out = Out { pictures: Vec::new(), sound: Vec::new(), ended: None };
         for ms in moments {
             let turn = player.turn(&mut state, start + Duration::from_millis(ms));
-            pictures.extend(turn.picture.map(|picture| (ms, picture)));
-            sound.extend(turn.sound.iter().map(|pcm| (ms, i16::from_le_bytes([pcm[0], pcm[1]]))));
+            out.pictures.extend(turn.picture.map(|picture| (ms, picture)));
+            out.sound.extend(turn.sound.iter().map(|pcm| (ms, i16::from_le_bytes([pcm[0], pcm[1]]))));
             if turn.phase == Phase::Ended {
-                return (pictures, sound, Some(ms));
+                out.ended = Some(ms);
+                break;
             }
         }
-        (pictures, sound, None)
+        out
     }
 
     #[test]
     fn everything_comes_out_once_and_on_time() {
-        let (pictures, sound, ended) = at_moments((0..200).map(|n| n * 10));
+        let Out { pictures, sound, ended } = at_moments((0..200).map(|n| n * 10));
         assert_eq!(pictures, (0..25).map(|n| (n as u64 * 40, n)).collect::<Vec<_>>());
         // Sound goes out as much earlier as its way to the ear takes.
         let early = |n: i16| (n as u64 * 20).saturating_sub(60);
@@ -827,7 +835,7 @@ mod tests {
 
     #[test]
     fn after_a_stall_it_goes_on_where_the_clock_is() {
-        let (pictures, sound, ended) = at_moments((0..=20).chain(70..200).map(|n| n * 10));
+        let Out { pictures, sound, ended } = at_moments((0..=20).chain(70..200).map(|n| n * 10));
         // At 200 ms picture 5; half a second later 17, without those between.
         let after: Vec<_> = pictures.iter().skip_while(|(ms, _)| *ms < 200).take(3).collect();
         assert_eq!(after, [&(200, 5), &(700, 17), &(720, 18)]);
