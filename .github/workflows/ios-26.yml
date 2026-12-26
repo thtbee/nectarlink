@@ -144,7 +144,7 @@ jobs:
         env:
           OUT: ${{ runner.temp }}/ios
         run: ios/scripts/test-units.sh "$RUNNER_TEMP/Products"
-      # It has to stay low right after the simulator's first start, and later.
+      # One of the screen tests, but here it needs care of its own: see the script.
       - name: The share sheet's memory
         if: matrix.share == 'memory'
         timeout-minutes: 75
@@ -156,6 +156,7 @@ jobs:
         timeout-minutes: 75
         env:
           OUT: ${{ runner.temp }}/ios
+          LEAVE_OUT: FilesScreensTests/testTheShareSheetHandsALargeFileToTheApp # share: memory
         run: ios/scripts/test-screens.sh "$RUNNER_TEMP/Products" ${{ matrix.share }}/6
       - name: What the Mac says of a lost iOS
         if: ${{ failure() }}
