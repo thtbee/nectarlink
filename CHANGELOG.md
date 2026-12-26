@@ -59,6 +59,10 @@ change things that need a step from you, and its notes say so.
 - **Hidden and turned-off apps have groups of their own** on the Apps page, after **All apps**, while they're
   shown. Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#1745](https://github.com/thtbee/nectarlink/issues/1745)).
+- **Pick your PC's sound output on the phone, and set each one's volume.** Tap the output's name under the PC's
+  volume on Home or in **Deck**: a tap on one makes it the default, and its slider changes only its own
+  volume. On a Mac too. Both need this version. Thanks to [@EvanSunde](https://github.com/EvanSunde) for the idea
+  ([#1731](https://github.com/thtbee/nectarlink/issues/1731)).
 - **See the battery of every connected device** in the device list at the bottom of the sidebar and in the tray.
   Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#1019](https://github.com/thtbee/nectarlink/issues/1019)).

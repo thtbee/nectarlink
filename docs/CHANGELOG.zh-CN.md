@@ -41,6 +41,8 @@ missing.
   可将手机应用的设置复制到另一部手机
 - Hidden and turned-off apps have groups of their own
   已隐藏和已停用的应用现在各自单独分组
+- Pick your PC's sound output on the phone, and set each one's volume
+  可在手机上选择电脑的声音输出设备，并分别调节各自的音量
 - See the battery of every connected device
   可查看每台已连接设备的电量
 - Back up a phone's contacts
