@@ -98,7 +98,7 @@ impl Changes {
     /// (kept by crate::agents).
     pub const AGENTS: Changes = Changes(1 << 39);
     /// The video playing in the Photos viewer (kept by crate::video_player).
-    pub const VIDEO: Changes = Changes(1 << 40);
+    pub const VIDEO: Changes = Changes(1 << 41);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0
