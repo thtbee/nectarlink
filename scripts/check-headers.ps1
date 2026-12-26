@@ -26,7 +26,7 @@ function Test-NeedsPermission([string]$path, [string[]]$head) {
 }
 
 try {
-    $extensions = @(".rs", ".qml", ".cpp", ".h", ".hpp", ".ps1", ".sh", ".kt", ".kts")
+    $extensions = @(".rs", ".qml", ".cpp", ".h", ".hpp", ".ps1", ".sh", ".kt", ".kts", ".swift")
     # third_party/ is other projects' code under its own license (LICENSES/LICENSING.md).
     $paths = @(git ls-files --cached --others --exclude-standard)
     if ($LASTEXITCODE -ne 0) { throw "git ls-files exited with $LASTEXITCODE" }
