@@ -37,6 +37,9 @@ fn wait_for_linux_biometric(
     }
 }
 
+/// An output's ID, and the volume and mute asked for (#1731).
+type OutputChange = (String, Option<u8>, Option<bool>);
+
 #[derive(Debug, Default)]
 pub(super) struct RecordingPlatform {
     pub(super) rings: Mutex<Vec<bool>>,
@@ -113,6 +116,10 @@ pub(super) struct RecordingPlatform {
     pub(super) live_videos: Mutex<std::collections::HashMap<String, std::path::PathBuf>>,
     /// The photos' files that aren't needed any more.
     pub(super) photo_files_done: Mutex<Vec<std::path::PathBuf>>,
+    /// Reads opened for a PC, and those that ended.
+    pub(super) photo_reads: Mutex<(Vec<String>, Vec<String>)>,
+    /// Why a photo that's there can't be read.
+    pub(super) photo_unreadable: Mutex<Option<String>>,
     /// The formats each `open_photo` was told the PC shows.
     pub(super) photo_shows: Mutex<Vec<Vec<String>>>,
     pub(super) remote_inputs: Mutex<Vec<nectarlink_core::RemoteInput>>,
@@ -159,6 +166,12 @@ pub(super) struct RecordingPlatform {
     pub(super) pc_audio_changes: Mutex<Vec<(Option<u8>, Option<bool>)>>,
     pub(super) pc_audio_by_keys: Mutex<Vec<(Option<u8>, Option<bool>)>>,
     pub(super) pc_audio_outputs: Mutex<Vec<String>>,
+    /// This PC's outputs, how often they were read, what was asked of one, and
+    /// when the platform was told that someone looks, or nobody (#1731).
+    pub(super) pc_outputs: Mutex<Vec<nectarlink_core::PcOutput>>,
+    pub(super) pc_output_reads: std::sync::atomic::AtomicU32,
+    pub(super) pc_output_changes: Mutex<Vec<OutputChange>>,
+    pub(super) pc_outputs_watched: Mutex<Vec<bool>>,
     pub(super) tasks: Mutex<Vec<nectarlink_core::TaskNotify>>,
     pub(super) storage: Mutex<Option<nectarlink_core::FolderStorage>>,
     /// Bytes a file read from `storage` says it has beyond what it holds, as
@@ -909,6 +922,16 @@ impl Platform for RecordingPlatform {
         let name = path.file_name()?.to_string_lossy().into_owned();
         Some(OutgoingFile { name, folder: None, source: FileSource::Path(path) })
     }
+    fn open_photo_to_read(&self, id: &str) -> Result<Option<OutgoingFile>, String> {
+        self.photo_reads.lock().unwrap().0.push(id.to_owned());
+        if let Some(reason) = self.photo_unreadable.lock().unwrap().clone() {
+            return Err(reason);
+        }
+        Ok(self.open_photo(id, &[]).ok())
+    }
+    fn photo_read_over(&self, id: &str) {
+        self.photo_reads.lock().unwrap().1.push(id.to_owned());
+    }
     fn photos_open_slowly(&self) -> bool {
         self.photos_open_slowly.load(std::sync::atomic::Ordering::SeqCst)
     }
@@ -1226,7 +1249,31 @@ impl Platform for RecordingPlatform {
     }
     fn set_pc_audio_output(&self, _from: &nectarlink_core::DeviceId, id: &str) -> Result<(), String> {
         self.pc_audio_outputs.lock().unwrap().push(id.to_owned());
+        for output in self.pc_outputs.lock().unwrap().iter_mut() {
+            output.is_default = output.id == id;
+        }
         Ok(())
+    }
+    fn pc_outputs(&self) -> Vec<nectarlink_core::PcOutput> {
+        self.pc_output_reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.pc_outputs.lock().unwrap().clone()
+    }
+    fn set_pc_output(
+        &self,
+        _from: &nectarlink_core::DeviceId,
+        id: &str,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<(), String> {
+        self.pc_output_changes.lock().unwrap().push((id.to_owned(), volume, muted));
+        let mut outputs = self.pc_outputs.lock().unwrap();
+        let output = outputs.iter_mut().find(|o| o.id == id).ok_or("no such output")?;
+        output.volume = volume.or(output.volume);
+        output.muted = muted.or(output.muted);
+        Ok(())
+    }
+    fn watch_pc_outputs(&self, on: bool) {
+        self.pc_outputs_watched.lock().unwrap().push(on);
     }
     fn set_pc_radio(
         &self,

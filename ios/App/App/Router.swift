@@ -89,6 +89,9 @@ final class Router {
         }
     }
 
+    /// It's what the user looks at now: the last thing opened, with nothing over it.
+    func shows(_ destination: Destination) -> Bool { isClear && path.last == destination }
+
     /// Opens a screen on the tab that's showing.
     func open(_ destination: Destination) {
         switch tab {

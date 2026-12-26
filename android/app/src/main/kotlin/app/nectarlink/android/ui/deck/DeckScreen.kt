@@ -90,7 +90,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
-import app.nectarlink.android.ui.home.PcAudioOutputsDialog
+import app.nectarlink.android.ui.home.PcOutputsSheet
+import app.nectarlink.android.ui.home.pcDefaultOutput
+import app.nectarlink.android.ui.home.pcHardwareOutputs
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.kit.OutlinedButton
@@ -317,6 +319,7 @@ fun DeckScreen(
             // PC said how it's set: until then there's no volume to show or change.
             if (!isFullScreen && device.online && device.deckState != null) {
                 DeckAudioHeaderBar(
+                    pcId = device.id,
                     pcName = device.name,
                     liveState = liveState,
                     onSetPcAudio = { vol, muted -> core.setPcAudio(device.id, vol, muted) },
@@ -498,6 +501,7 @@ private object MaterialResource {
 
 @Composable
 private fun DeckAudioHeaderBar(
+    pcId: String,
     pcName: String,
     liveState: DeckState,
     onSetPcAudio: (volume: Int?, muted: Boolean?) -> Unit,
@@ -522,7 +526,8 @@ private fun DeckAudioHeaderBar(
         }
     }
     val shownVolume = draggingVolume?.roundToInt() ?: liveState.volume.toInt()
-    val defaultOutput = liveState.outputDevices.firstOrNull { it.isDefault } ?: liveState.outputDevices.firstOrNull()
+    val defaultOutput = pcDefaultOutput(liveState)
+    val outputCount = pcHardwareOutputs(liveState).size
     val volumeLabel = stringResource(R.string.pc_audio_volume)
 
     Surface(
@@ -582,7 +587,14 @@ private fun DeckAudioHeaderBar(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .clickable(role = Role.Button) { showOutputs = true }
+                        // One output is nothing to pick from, and the slider above is its volume.
+                        .then(
+                            if (outputCount > 1) {
+                                Modifier.clickable(role = Role.Button) { showOutputs = true }
+                            } else {
+                                Modifier
+                            },
+                        )
                         .padding(horizontal = 4.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -595,10 +607,10 @@ private fun DeckAudioHeaderBar(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    if (liveState.outputDevices.size > 1) {
+                    if (outputCount > 1) {
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "${liveState.outputDevices.size}",
+                            text = "$outputCount",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -616,14 +628,12 @@ private fun DeckAudioHeaderBar(
         }
     }
 
-    if (showOutputs && liveState.outputDevices.isNotEmpty()) {
-        PcAudioOutputsDialog(
+    if (showOutputs && outputCount > 0) {
+        PcOutputsSheet(
+            pcId = pcId,
             pcName = pcName,
-            devices = liveState.outputDevices.filterNot { it.id == "nectarlink:phone_speaker" },
-            onPick = { output ->
-                onPickOutput(output)
-                showOutputs = false
-            },
+            deckState = liveState,
+            onPick = onPickOutput,
             onDismiss = { showOutputs = false },
         )
     }

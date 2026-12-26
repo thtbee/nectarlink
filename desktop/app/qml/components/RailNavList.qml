@@ -37,7 +37,7 @@ Item {
     signal reorderSheetRequested
     signal itemFocused(Item item)
 
-    readonly property var defaultMovable: ["notifications", "messages", "calls", "photos", "apps", "deck", "guide"]
+    readonly property var defaultMovable: ["notifications", "messages", "calls", "photos", "apps", "deck", "guide", "adb"]
     readonly property var fullMovable: {
         let saved = []
         try { saved = JSON.parse(Preferences.railPages || "[]") } catch (e) { saved = [] }
@@ -57,7 +57,8 @@ Item {
     }
     readonly property var visibleMovable: {
         const hidden = Array.isArray(hiddenPages) ? hiddenPages : []
-        return fullMovable.filter(k => hidden.indexOf(k) < 0)
+        // The adb page is there only while adb commands are on (#1733).
+        return fullMovable.filter(k => hidden.indexOf(k) < 0 && (k !== "adb" || AdbCommands.enabled))
     }
     // The rail keeps Settings below the list (a very short window, where the
     // list scrolls): it's not one of the items here then.
@@ -107,6 +108,7 @@ Item {
         case "apps": return Icons.apps
         case "deck": return Icons.deck
         case "guide": return Icons.book
+        case "adb": return Icons.terminal
         case "settings": return Icons.settings
         default: return Icons.home
         }
@@ -122,6 +124,7 @@ Item {
         case "apps": return qsTr("Apps")
         case "deck": return qsTr("Deck")
         case "guide": return qsTr("Guide")
+        case "adb": return "adb"
         case "settings": return qsTr("Settings")
         default: return ""
         }

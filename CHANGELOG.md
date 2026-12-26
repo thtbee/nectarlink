@@ -62,6 +62,13 @@ change things that need a step from you, and its notes say so.
   permissions and folders never go in it, and an import never turns on password copying, file access or
   unlocking. Thanks to [@jerrywoo96](https://github.com/jerrywoo96) for the idea
   ([#1709](https://github.com/thtbee/nectarlink/issues/1709)).
+- **Hidden and turned-off apps have groups of their own** on the Apps page, after **All apps**, while they're
+  shown. Thanks to [@jed84](https://github.com/jed84) for the idea
+  ([#1745](https://github.com/thtbee/nectarlink/issues/1745)).
+- **Pick your PC's sound output on the phone, and set each one's volume.** Tap the output's name under the PC's
+  volume on Home or in **Deck**: a tap on one makes it the default, and its slider changes only its own
+  volume. On a Mac too. Both need this version. Thanks to [@EvanSunde](https://github.com/EvanSunde) for the idea
+  ([#1731](https://github.com/thtbee/nectarlink/issues/1731)).
 - **See the battery of every connected device** in the device list at the bottom of the sidebar and in the tray.
   Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#1019](https://github.com/thtbee/nectarlink/issues/1019)).
@@ -361,6 +368,19 @@ change things that need a step from you, and its notes say so.
 - **The phone app lists what it's made with.** **Settings › Help and about › Licenses** has NectarLink's own
   license and where its source is, then every font, icon set and library in the app with its license in full.
   It works offline.
+- **Play the phone's videos in Photos,** without copying them first. A video starts right in the viewer and is
+  read from the phone as it plays: jump around in it, change the volume, or watch it in full screen. Nothing
+  is saved on the PC. **More › Open in the default player** still copies it to your own player. On
+  Windows, HEVC videos need Microsoft's HEVC Video Extensions; on Linux it takes your distribution's FFmpeg.
+  Both the PC and the phone need this version. Thanks to [@princemalikxp](https://github.com/princemalikxp) for the idea
+  ([#1716](https://github.com/thtbee/nectarlink/issues/1716)).
+- **Run adb commands on the phone you picked, from the PC.** Turn on **adb commands** in **Settings ›
+  Connection**, and a page in the sidebar runs what you'd type after `adb`, over a cable or Wireless
+  debugging, with live output, **Stop** and commands you can save. NectarLink adds the phone itself, once
+  the phone has shown it's the right one. A saved command can also be a rule's action. Off by default, and
+  only from the PC: not from a phone, an AI agent or the Deck. Thanks to
+  [@s-shahriar](https://github.com/s-shahriar) for the idea
+  ([#1733](https://github.com/thtbee/nectarlink/issues/1733)).
 
 ### Changed
 
@@ -457,6 +477,14 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A copied picture is sent to each device once.** One picture could go round between a PC, a Mac and a phone,
+  again and again, when another app put it back on the clipboard as a copy of its own. NectarLink now knows a
+  picture by what it shows, also as a bitmap, a JPEG or smaller. Thanks to
+  [@herman925](https://github.com/herman925) for the report
+  ([#1765](https://github.com/thtbee/nectarlink/issues/1765)).
+- **Show in folder and Open folder use the File Explorer window that already shows the folder.** Each click
+  opened another one. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1759](https://github.com/thtbee/nectarlink/pull/1759), [#1758](https://github.com/thtbee/nectarlink/issues/1758)).
 - **A rare crash of the PC app while it draws its icons** ([#1755](https://github.com/thtbee/nectarlink/issues/1755)).
 - **On Linux, NectarLink no longer crashes now and then as it starts.** It gave Qt its options while other parts of
   the app were already reading theirs. They're now set before anything else runs.
@@ -1110,8 +1138,9 @@ change things that need a step from you, and its notes say so.
   ([#1694](https://github.com/thtbee/nectarlink/issues/1694)).
 - **A phone's download you dismiss on the PC stays away while it runs.** Its notification came back
   each time its progress changed. Now only its end shows, once. The same goes for one you swipe away
-  on the phone. Thanks to the person who reported it from the app
-  ([#1723](https://github.com/thtbee/nectarlink/issues/1723)).
+  on the phone. Thanks to the person who reported it from the app, and to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for finding what brought it back after a restart
+  ([#1723](https://github.com/thtbee/nectarlink/issues/1723), [#1761](https://github.com/thtbee/nectarlink/pull/1761)).
 - **A PC you pair again while it's connected no longer shows as offline** on the phone.
 - **A pairing that fails says why.** When you said the codes don't match, the other device could say the
   pairing was cancelled, and after a few minutes the reason on screen could change to an expired code.

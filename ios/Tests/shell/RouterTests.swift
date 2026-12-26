@@ -24,6 +24,27 @@ struct RouterTests {
         #expect(router.homePath == [.received])
     }
 
+    /// A note isn't told while its chat is what one looks at.
+    @Test func knowsWhatIsOnScreen() {
+        let router = Router()
+        router.jump(to: .home, .chat("a"))
+        #expect(router.shows(.chat("a")) && !router.shows(.chat("b")))
+        router.sheet = .sendFiles
+        #expect(!router.shows(.chat("a")), "under a sheet")
+        router.sheet = nil
+        router.tab = .remote
+        #expect(!router.shows(.chat("a")), "on another tab")
+        router.open(.chat("a"))
+        #expect(router.shows(.chat("a")))
+        router.open(.timeline)
+        #expect(!router.shows(.chat("a")), "under another page")
+    }
+
+    @Test func onlyTasksAndNotesShowABannerInTheApp() {
+        #expect(Notifier.showsInApp(Notifier.chatPrefix + "1") && Notifier.showsInApp(DeskReminders.prefix + "1"))
+        #expect(!Notifier.showsInApp("doorbell:waiting:pc") && !Notifier.showsInApp("link"))
+    }
+
     @Test func leavesTheScreensOfAPCThatIsGone() {
         let router = Router()
         router.homePath = [.timeline, .chat("a"), .received]

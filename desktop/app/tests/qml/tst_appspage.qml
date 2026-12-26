@@ -69,6 +69,7 @@ Item {
             Preferences.hideOff = ({})
             Preferences.pins = ({})
             Preferences.sharedPins = null
+            button("appsSearch").text = ""
             findChild(page, "appActions").close()
             findChild(page, "appsViewMenu").close()
             offer(true, true)
@@ -708,6 +709,172 @@ Item {
             settle(g)
             verify(g.contentY > g.originY + 500)
             compare(g.itemAtIndex(40).y - g.contentY, before)
+        }
+
+        // ---- Hidden and turned-off apps in groups of their own (#1745) ----
+
+        function group(name) {
+            const g = findChild(page, name)
+            verify(g !== null, name)
+            return g
+        }
+        function keysOf(section) { return page.sections[section].apps.map(a => page.appKey(a)) }
+        function sectionKeys() { return page.sections.map(s => s.key) }
+
+        function test_hiddenAndTurnedOffAppsFollowAllApps() {
+            // One that's hidden, one that's turned off, and one that's both.
+            const oldRadio = { key: "com.example.oldradio", pkg: "com.example.oldradio", label: "Old radio", icon: "", off: true }
+            showApps([chat, radio, oldRadio, workChat, services])
+            Preferences.setAppHidden("dev-1", "com.example.chat", true)
+            Preferences.setAppHidden("dev-1", "com.example.oldradio", true)
+            const g = grid()
+            settle(g)
+            // Hidden ones not shown: only the turned-off group is there.
+            compare(sectionKeys(), ["", "off"])
+            compare(keysOf(0), ["com.example.chat@10", "com.google.android.gms"])
+            compare(keysOf(1), ["com.example.radio"])
+            compare(g.count, 2)
+            verify(!group("hiddenGroup").visible)
+            compare(group("hiddenGroup").height, 0)
+            verify(group("offGroup").visible)
+
+            page.pickView("hidden")
+            settle(g)
+            compare(sectionKeys(), ["", "hidden", "off"])
+            compare(g.count, 2)
+            // Hidden and turned off shows once, with the hidden ones.
+            compare(keysOf(1), ["com.example.chat", "com.example.oldradio"])
+            compare(keysOf(2), ["com.example.radio"])
+            const groups = group("appGroups")
+            const hidden = group("hiddenGroup")
+            const off = group("offGroup")
+            verify(hidden.visible)
+            // Right after the grid's row, one below the other, in the room the grid keeps.
+            compare(groups.y, g.headerItem.height + g.cellHeight + g.originY - g.contentY)
+            compare(off.y, hidden.height)
+            compare(g.footerItem.height, hidden.height + off.height)
+            compare(hidden.cellAt(1).app.key, "com.example.oldradio")
+            compare(off.cellAt(0).app.key, "com.example.radio")
+
+            // The groups' apps have the same menu.
+            page.showActions(hidden.cellAt(0).app)
+            compare(button("hideButton").text, "Show on this page")
+            button("hideButton").clicked()
+            settle(g)
+            compare(keysOf(0), ["com.example.chat", "com.example.chat@10", "com.google.android.gms"])
+            compare(keysOf(1), ["com.example.oldradio"])
+        }
+
+        function test_withNothingHiddenOrTurnedOffThereAreNoGroups() {
+            showApps([chat, workChat, services])
+            const g = grid()
+            settle(g)
+            compare(sectionKeys(), [""])
+            compare(group("appGroups").height, 0)
+            compare(g.footerItem.height, 0)
+            // Turned-off apps left out: no group for them either.
+            showApps([chat, radio])
+            compare(sectionKeys(), ["", "off"])
+            page.pickView("off")
+            compare(sectionKeys(), [""])
+        }
+
+        function test_turningAnAppOffMovesItAndKeepsTheView() {
+            const list = manyApps("dev-1")
+            showApps(list)
+            const g = grid()
+            settle(g)
+            g.contentY = g.originY + 400
+            wait(0)
+            const before = g.contentY
+            const at = g.itemAtIndex(40).y - g.contentY
+            // The last app, below what's in view.
+            list[79].off = true
+            showApps(list)
+            settle(g)
+            compare(g.count, 79)
+            compare(keysOf(1), ["dev-1.app79"])
+            compare(g.contentY, before)
+            compare(g.itemAtIndex(40).y - g.contentY, at)
+            list[79].off = false
+            showApps(list)
+            settle(g)
+            compare(sectionKeys(), [""])
+            compare(g.count, 80)
+            compare(g.contentY, before)
+        }
+
+        function test_searchFindsAppsInTheGroups() {
+            Preferences.setAppHidden("dev-1", "com.example.chat", true)
+            page.pickView("hidden")
+            // Only turned-off apps match: the grid lists them, under their heading.
+            showApps([radio, workChat, services])
+            button("appsSearch").text = "Radio"
+            const g = grid()
+            settle(g)
+            compare(sectionKeys(), ["off"])
+            compare(listedKeys(), ["com.example.radio"])
+            compare(g.count, 1)
+            compare(group("appGroups").height, 0)
+            verify(g.headerItem.height > 0)
+            compare(findChild(g.headerItem, "leadHeading").text, "Turned off")
+            button("appsSearch").text = ""
+            settle(g)
+            compare(findChild(g.headerItem, "leadHeading").text, "All apps")
+        }
+
+        function test_theGroupsBuildOnlyWhatIsNearTheView() {
+            const list = manyApps("dev-1")
+            for (const a of list)
+                a.off = true
+            showApps([chat].concat(list))
+            const g = grid()
+            settle(g)
+            const off = group("offGroup")
+            compare(off.apps.length, 80)
+            const slots = []
+            for (let i = 0; i < off.children.length; ++i) {
+                if (off.children[i].json !== undefined)
+                    slots.push(off.children[i])
+            }
+            compare(slots.length, 80)
+            verify(slots[0].active)
+            verify(!slots[79].active)
+            // The last one is built, and in view, once it's asked for.
+            const last = off.cellAt(79)
+            verify(last !== null)
+            verify(slots[79].active)
+            verify(g.contentY > g.originY)
+            fuzzyCompare(slots[79].inView + slots[79].height, g.height, 1)
+        }
+
+        function test_tabGoesFromTheGridIntoTheGroups() {
+            Preferences.setAppHidden("dev-1", "com.example.chat", true)
+            page.pickView("hidden")
+            const g = grid()
+            settle(g)
+            compare(sectionKeys(), ["", "hidden", "off"])
+            const lastUsual = g.itemAtIndex(g.count - 1)
+            lastUsual.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Tab)
+            verify(group("hiddenGroup").cellAt(0).activeFocus)
+            keyClick(Qt.Key_Tab)
+            verify(group("offGroup").cellAt(0).activeFocus)
+            keyClick(Qt.Key_Backtab, Qt.ShiftModifier)
+            verify(group("hiddenGroup").cellAt(0).activeFocus)
+            keyClick(Qt.Key_Backtab, Qt.ShiftModifier)
+            verify(lastUsual.activeFocus)
+        }
+
+        // System apps is one list, with no groups.
+        function test_systemAppsStayOneList() {
+            offer(true, true, true)
+            Preferences.setAppHidden("dev-1", "com.example.chat", true)
+            page.showAll = true
+            showAllApps([bloat, radio, chatListed])
+            compare(sectionKeys(), [""])
+            compare(listedKeys(), ["com.example.bloat", "com.example.radio", "com.example.chat"])
+            compare(group("appGroups").height, 0)
         }
 
         // Hidden apps are kept for each phone, and System apps lists them all.

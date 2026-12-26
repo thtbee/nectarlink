@@ -27,8 +27,9 @@ use windows::{
                 D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC_0, D3D11_VIDEO_PROCESSOR_STREAM,
                 D3D11_VIDEO_USAGE_PLAYBACK_NORMAL, D3D11_VPIV_DIMENSION_TEXTURE2D,
                 D3D11_VPOV_DIMENSION_TEXTURE2D, ID3D11Device, ID3D11DeviceContext, ID3D11Multithread,
-                ID3D11Texture2D, ID3D11VideoContext, ID3D11VideoContext1, ID3D11VideoDevice,
-                ID3D11VideoProcessor, ID3D11VideoProcessorEnumerator, ID3D11VideoProcessorOutputView,
+                ID3D11RenderTargetView, ID3D11Texture2D, ID3D11VideoContext, ID3D11VideoContext1,
+                ID3D11VideoDevice, ID3D11VideoProcessor, ID3D11VideoProcessorEnumerator,
+                ID3D11VideoProcessorOutputView,
             },
             Dxgi::{
                 Common::{
@@ -43,6 +44,10 @@ use windows::{
     },
     core::{Interface, PCWSTR},
 };
+
+use nectarlink_desktop_logic::video_colors::PictureColors;
+
+use super::video_shader::VideoShader;
 
 static NEXT_EPOCH: AtomicU64 = AtomicU64::new(1);
 
@@ -135,6 +140,8 @@ struct ProcessorState {
 pub struct GpuVideoPublisher {
     output: Option<SharedOutput>,
     processor: Option<ProcessorState>,
+    /// What draws 10-bit and HDR pictures, and the shared texture to draw on.
+    shaded: Option<(VideoShader, ID3D11RenderTargetView)>,
     /// How long `publish` waits for the window to let go of the shared
     /// texture; 0 gives up at once.
     mutex_wait_ms: u32,
@@ -157,7 +164,7 @@ impl Default for GpuVideoPublisher {
 
 impl GpuVideoPublisher {
     pub fn new() -> Self {
-        Self { output: None, processor: None, mutex_wait_ms: 0 }
+        Self { output: None, processor: None, shaded: None, mutex_wait_ms: 0 }
     }
 
     /// How long the next `publish` calls wait while the window is copying the
@@ -233,16 +240,7 @@ impl GpuVideoPublisher {
             let device = source.GetDevice()?;
             let device_raw = device.as_raw() as usize;
 
-            let output_matches = self.output.as_ref().is_some_and(|o| {
-                o.device.as_raw() as usize == device_raw && (o.width, o.height) == (dst_w, dst_h)
-            });
-            if !output_matches {
-                if let Ok(multithread) = device.cast::<ID3D11Multithread>() {
-                    let _ = multithread.SetMultithreadProtected(true);
-                }
-                self.processor = None;
-                self.output = Some(create_shared_output(&device, dst_w, dst_h)?);
-            }
+            self.fit_output(&device, dst_w, dst_h)?;
             let output = self.output.as_ref().ok_or(E_FAIL)?;
 
             let proc_matches = self.processor.as_ref().is_some_and(|p| {
@@ -285,12 +283,72 @@ impl GpuVideoPublisher {
             let _ = output.mutex.ReleaseSync(0);
             blit_result?;
 
-            Ok(Some(PublishedFrame {
-                epoch: output.epoch,
-                handle: output.handle.0 as usize,
-                width: output.width,
-                height: output.height,
-            }))
+            Ok(Some(output.published()))
+        }
+    }
+
+    /// Makes the shared texture anew when the device or the size changed.
+    fn fit_output(&mut self, device: &ID3D11Device, width: u32, height: u32) -> windows::core::Result<()> {
+        let matches = self
+            .output
+            .as_ref()
+            .is_some_and(|o| o.device.as_raw() == device.as_raw() && (o.width, o.height) == (width, height));
+        if !matches {
+            if let Ok(multithread) = device.cast::<ID3D11Multithread>() {
+                // SAFETY: a plain call on a live device.
+                let _ = unsafe { multithread.SetMultithreadProtected(true) };
+            }
+            self.processor = None;
+            self.shaded = None;
+            // SAFETY: as in the function: plain calls on a live device.
+            self.output = Some(unsafe { create_shared_output(device, width, height)? });
+        }
+        Ok(())
+    }
+
+    /// As [`publish`](Self::publish), drawn with a shader of our own: for
+    /// 10-bit and HDR pictures, which come out as SDR.
+    pub(crate) fn publish_shaded(
+        &mut self,
+        (source, index): (&ID3D11Texture2D, u32),
+        visible: (u32, u32),
+        (width, height): (u32, u32),
+        colors: PictureColors,
+    ) -> windows::core::Result<Option<PublishedFrame>> {
+        if visible.0 == 0 || visible.1 == 0 || width == 0 || height == 0 {
+            return Err(E_FAIL.into());
+        }
+        // SAFETY: a plain call on a live texture.
+        let device = unsafe { source.GetDevice()? };
+        self.fit_output(&device, width, height)?;
+        let output = self.output.as_ref().ok_or(E_FAIL)?;
+        let (shader, target) = match &mut self.shaded {
+            Some(shaded) if shaded.0.is_on(&device) => shaded,
+            slot => {
+                let mut target = None;
+                // SAFETY: the texture was made to be drawn on, by this device.
+                unsafe { device.CreateRenderTargetView(&output.texture, None, Some(&mut target))? };
+                slot.insert((VideoShader::new(&device)?, target.ok_or(E_FAIL)?))
+            }
+        };
+        if !acquire_mutex_wait(&output.mutex, self.mutex_wait_ms)? {
+            return Ok(None);
+        }
+        let drawn = shader.draw((source, index), visible, target, (width, height), colors);
+        // SAFETY: taken just above.
+        let _ = unsafe { output.mutex.ReleaseSync(0) };
+        drawn?;
+        Ok(Some(output.published()))
+    }
+}
+
+impl SharedOutput {
+    fn published(&self) -> PublishedFrame {
+        PublishedFrame {
+            epoch: self.epoch,
+            handle: self.handle.0 as usize,
+            width: self.width,
+            height: self.height,
         }
     }
 }

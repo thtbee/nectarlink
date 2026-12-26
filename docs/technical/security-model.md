@@ -112,7 +112,7 @@ Implemented in `core/nectarlink-core/src/doorbell.rs` and `src/node/visit.rs`, s
 - **Over Bluetooth** a PC sends a counter and a tag made with a key the two exchanged in their session, and nothing else. A ring can't be made without the key or played again, and carries no name and nothing of what waits. It tells whoever listens nearby that this PC rang something. The iPhone keeps the key in its Keychain, on that device only.
 - **A ring gives nobody anything.** It makes the iPhone connect to its own PC, over the network, with its own key.
 - **A door of its own.** `VisitProtocol::accept` closes a key that isn't a paired device's with `CLOSE_UNPAIRED` before anything else, the same way `SessionProtocol` does, and one without a doorbell with `CLOSE_DENIED`. Connection attempts pass the same filter as for sessions.
-- **Less than a session.** In a visit the PC takes one question and no other message, stream or datagram (`Shared::visit_takes`). The iPhone takes only what can wait for it, under its own switches. One visit at a time, six a minute, 20 seconds at most, 2 MB each.
+- **Less than a session.** In a visit the PC takes one question and no other message, stream or datagram (`Shared::visit_takes`). The iPhone takes only what can wait for it, the chat's notes included, under its own switches. One visit at a time, six a minute, 20 seconds at most, 2 MB each.
 - **Looked at again.** The doorbell and the pairing are checked before each item, and ending either closes a visit that's going on.
 
 ## Authorization and the `CapabilityMatrix`
@@ -128,7 +128,7 @@ Implemented in `core/nectarlink-core/src/features/`. Every paired device has an 
 
 ### Inbound Enforcement
 
-Before a message or stream reaches a handler, `features::takes_message` and `takes_stream` (`features/roles.rs`) check what kind of device sent it. A phone answers requests for texts, calls, contacts, photos, its screen, camera, microphone, quick settings, media and unlock only from a PC; another phone or tablet shares notifications, clipboard, files, links and, with their switches on, control and storage. A PC takes `pc.power`, `pc.audio.set`, `pc.radio.set`, `media.command`, the Deck and `unlock.linux.v1.from-phone` from a phone only. Whether a peer is a phone or a PC is fixed when it's paired (`Store::update_info`); it's what the peer said then, so both pairing screens show it.
+Before a message or stream reaches a handler, `features::takes_message` and `takes_stream` (`features/roles.rs`) check what kind of device sent it. A phone answers requests for texts, calls, contacts, photos, its screen, camera, microphone, quick settings, media and unlock only from a PC; another phone or tablet shares notifications, clipboard, files, links and, with their switches on, control and storage. A PC takes `pc.power`, `pc.audio.set`, `pc.output.set`, `pc.radio.set`, `media.command`, the Deck and `unlock.linux.v1.from-phone` from a phone only. Whether a peer is a phone or a PC is fixed when it's paired (`Store::update_info`); it's what the peer said then, so both pairing screens show it.
 
 Each service's handler then checks the peer's persisted toggle (`Shared::toggle_on`) before doing anything, and denies the request when it's off or can't be read. `CapabilityMatrix` in `features/mod.rs` works out what each device can offer, for the UI and for what's advertised.
 

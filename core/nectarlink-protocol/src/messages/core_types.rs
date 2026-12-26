@@ -101,6 +101,8 @@ pub mod types {
     pub const PHOTOS_THUMBS_LIST: &str = "photos.thumbs.list";
     pub const PHOTOS_GET: &str = "photos.get";
     pub const PHOTOS_SENDING: &str = "photos.sending";
+    pub const PHOTOS_READ: &str = "photos.read";
+    pub const PHOTOS_READ_META: &str = "photos.read.meta";
     pub const PHOTOS_CHANGED: &str = "photos.changed";
     pub const PHOTOS_BACKUP_NOW: &str = "photos.backup.now";
     pub const PHOTOS_BACKUP_STATE: &str = "photos.backup.state";
@@ -190,6 +192,12 @@ pub mod types {
     pub const DOORBELL_OFFER: &str = "doorbell.offer";
     /// Either way: the doorbell between the two ended.
     pub const DOORBELL_FORGET: &str = "doorbell.forget";
+    /// Phone → PC: starts or stops [`PC_OUTPUTS`].
+    pub const PC_OUTPUTS_WATCH: &str = "pc.outputs.watch";
+    /// PC → phone: the PC's audio outputs with their volumes, not answered.
+    pub const PC_OUTPUTS: &str = "pc.outputs";
+    /// Phone → PC: changes one output's volume or mute.
+    pub const PC_OUTPUT_SET: &str = "pc.output.set";
     pub const PC_RADIO_SET: &str = "pc.radio.set";
     pub const STORAGE_LIST: &str = "storage.list";
     pub const STORAGE_ENTRIES: &str = "storage.entries";
@@ -636,10 +644,18 @@ impl SendNote {
     }
 }
 
+/// `doorbell.visit`: an iPhone asks what waits for it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DoorbellVisit {
+    /// It takes the chat's notes in a visit. Up to 0.1.7 no iPhone did.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub notes: bool,
+}
+
 /// `doorbell.waiting`: what waits on a PC for an iPhone that visits it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DoorbellWaiting {
-    /// Texts, links and small files the PC hands over right after this.
+    /// Texts, links, notes and small files the PC hands over right after this.
     #[serde(default)]
     pub coming: u32,
     /// Files too big for a visit, and their size together.

@@ -30,7 +30,7 @@ struct DeskScreen: View {
     @State private var trayHeight = 0.0
 
     private enum Opened: Identifiable {
-        case tasks, style
+        case tasks, style, outputs
         var id: Self { self }
     }
 
@@ -69,7 +69,7 @@ struct DeskScreen: View {
                     if isAwake {
                         DeskTray(
                             pc: model.pc, isNight: night.isNight, isSideways: height == .compact, showsMedia: style.showsMedia,
-                            toggleNight: { night.toggle() }, openTasks: { opened = .tasks }, openStyle: { opened = .style }, openRemote: { place = .remote },
+                            toggleNight: { night.toggle() }, openTasks: { opened = .tasks }, openStyle: { opened = .style }, openOutputs: { opened = .outputs }, openRemote: { place = .remote },
                             openDeck: { place = .deck }, leave: { dismiss() }
                         )
                         .padding(.horizontal, NLSpace.sm)
@@ -97,6 +97,7 @@ struct DeskScreen: View {
                 switch opened {
                 case .tasks: DeskTasksSheet(store: store)
                 case .style: DeskStyleSheet(style: $style) { self.opened = .tasks }
+                case .outputs: if let pc = model.pc { PcOutputsSheet(pcID: pc.id) }
                 }
             }
             .deskSheet(theme)
@@ -521,6 +522,7 @@ private struct DeskTray: View {
     let toggleNight: () -> Void
     let openTasks: () -> Void
     let openStyle: () -> Void
+    let openOutputs: () -> Void
     let openRemote: () -> Void
     let openDeck: () -> Void
     let leave: () -> Void
@@ -556,7 +558,7 @@ private struct DeskTray: View {
         if let pc {
             VStack(spacing: NLSpace.xs) {
                 if !pc.players.isEmpty { NowPlaying(pc: pc, isCompact: true) }
-                if pc.canUse("media.pc_audio"), pc.deckState != nil { VStack(spacing: 0) { VolumeRow(pc: pc) }.nlCardBackground() }
+                if pc.canUse("media.pc_audio"), pc.deckState != nil { VStack(spacing: 0) { VolumeRow(pc: pc, openOutputs: openOutputs) }.nlCardBackground() }
             }
         }
     }

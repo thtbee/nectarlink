@@ -4,7 +4,7 @@
 
 use iroh::endpoint::{Connection, presets};
 use nectarlink_core::{
-    Visit,
+    NoteState, Visit,
     doorbell::{Wants, hello, next_counter},
 };
 use nectarlink_protocol::{
@@ -14,6 +14,7 @@ use nectarlink_protocol::{
 };
 
 use super::{
+    chat::{notes, texts, told},
     doorbell::{Bluetooth, paired, set_up, sleeps},
     *,
 };
@@ -51,6 +52,25 @@ impl Rung {
 
     fn links(&self) -> Vec<String> {
         self.phone.platform.links.lock().unwrap().clone()
+    }
+
+    /// The PC's notes to the iPhone, and how far each got.
+    fn sent(&self) -> Vec<(String, NoteState)> {
+        notes(&self.pc, self.phone_id)
+    }
+
+    /// The same with the PC's app started again: it has nothing left to prove to the iPhone,
+    /// and rings only for what waits.
+    async fn with_the_pc_started_again(self) -> Rung {
+        let Rung { pc, phone, bluetooth, pc_id, phone_id, key } = self;
+        bluetooth.reaches(false);
+        pc.node.shutdown().await;
+        let TestDevice { node, dir, .. } = pc;
+        drop(node);
+        let pc = start_in(dir, "Desktop", DeviceKind::Desktop).await;
+        pc.node.set_doorbell(bluetooth.clone());
+        bluetooth.reaches(true);
+        Rung { pc, phone, bluetooth, pc_id, phone_id, key }
     }
 
     fn arrived(&self, name: &str) -> Option<Vec<u8>> {
@@ -101,6 +121,110 @@ async fn a_rung_iphone_takes_whats_small_and_stays_asleep() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_visit_brings_the_chats_notes() {
+    let mut r = asleep().await;
+    let mut ids = Vec::new();
+    for text in ["one", "two", "three"] {
+        ids.push(r.pc.node.send_chat(r.phone_id, text.into()).await.expect("it waits"));
+    }
+    r.pc.node.edit_chat(r.phone_id, ids[1].clone(), "two, changed".into()).await.unwrap();
+    r.pc.node.delete_chat(r.phone_id, ids[2].clone()).await.unwrap();
+    r.pc.node.open_link(r.phone_id, link(1)).await.unwrap();
+    told(&mut r.phone);
+
+    assert_eq!(r.visit().await.unwrap().received, 3);
+    // The visit ended only once each had its answer, so this is so now, and not in a while.
+    let arrived = ["one", "two, changed"];
+    assert_eq!(r.sent(), arrived.map(|text| (text.to_owned(), NoteState::Sent)));
+    assert_eq!(texts(&r.phone, r.pc_id), arrived);
+    assert_eq!(told(&mut r.phone), 2, "the app was told of each");
+    assert_eq!(r.links(), [link(1)]);
+    assert!(r.phone.node.is_suspended() && r.pc.node.is_asleep(&r.phone_id));
+
+    // Nothing is left for the next one, and nothing comes twice once the app is open.
+    assert_eq!(r.visit().await.unwrap(), Visit::default());
+    r.phone.node.resume().await;
+    eventually("connected", || r.pc.node.session_epoch(&r.phone_id).is_some()).await;
+    r.pc.node.send_chat(r.phone_id, "awake".into()).await.unwrap();
+    eventually("the next note", || texts(&r.phone, r.pc_id).len() == 3).await;
+    assert_eq!(texts(&r.phone, r.pc_id), ["one", "two, changed", "awake"]);
+}
+
+/// iOS ends it while the PC hasn't heard that the note arrived: it goes again, and shows once.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_note_whose_visit_was_cut_off_comes_once() {
+    let mut r = asleep().await;
+    r.pc.node.send_chat(r.phone_id, "on my way".into()).await.unwrap();
+    let mut hold = r.pc.node.hold_at("reply:ok");
+    let short = with_timeout("a visit", r.phone.node.visit(r.pc_id, Duration::from_secs(2)));
+    let (visit, ()) = tokio::join!(short, hold.reached());
+    assert_eq!(visit.expect("what the PC said").received, 0, "it wasn't finished");
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    drop(hold);
+    assert_eq!(texts(&r.phone, r.pc_id), ["on my way"], "it's there");
+    assert_eq!(r.sent(), [("on my way".to_owned(), NoteState::Waiting)], "and the PC can't know");
+
+    // Changed meanwhile, the iPhone gets the new text and still has one note.
+    let id = {
+        let query = nectarlink_core::TimelineQuery { device: Some(r.phone_id), ..Default::default() };
+        let entry = r.pc.node.timeline_page(&query).unwrap().entries.remove(0);
+        entry.ref_id.unwrap().trim_start_matches("chat:").to_owned()
+    };
+    r.pc.node.edit_chat(r.phone_id, id, "on my way home".into()).await.unwrap();
+    assert_eq!(r.visit().await.unwrap().received, 1);
+    assert_eq!(r.sent(), [("on my way home".to_owned(), NoteState::Sent)]);
+    assert_eq!(texts(&r.phone, r.pc_id), ["on my way home"]);
+    assert_eq!(told(&mut r.phone), 1);
+}
+
+/// An app from before asks without a word of notes. They wait for it to be opened, as they
+/// always did, and aren't taken for refused.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_older_iphone_gets_no_notes_in_a_visit() {
+    let r = asleep().await;
+    r.pc.node.send_chat(r.phone_id, "for later".into()).await.unwrap();
+    let (_endpoint, conn, _send) = asked(&r).await;
+    with_timeout("the visit ends", conn.closed()).await;
+    assert_eq!(r.sent(), [("for later".to_owned(), NoteState::Waiting)]);
+    assert!(texts(&r.phone, r.pc_id).is_empty());
+    r.phone.node.resume().await;
+    eventually("the note", || texts(&r.phone, r.pc_id) == ["for later"]).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn notes_ring_a_sleeping_iphone_once() {
+    let r = asleep().await.with_the_pc_started_again().await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let before = r.bluetooth.rings().len();
+    let mut ids = Vec::new();
+    ids.push(r.pc.node.send_chat(r.phone_id, "one".into()).await.unwrap());
+    eventually("a ring for the note", || r.bluetooth.rings().len() > before).await;
+    for text in ["two", "three"] {
+        ids.push(r.pc.node.send_chat(r.phone_id, text.into()).await.unwrap());
+    }
+    r.pc.node.edit_chat(r.phone_id, ids[0].clone(), "one, changed".into()).await.unwrap();
+    r.pc.node.delete_chat(r.phone_id, ids[1].clone()).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(r.bluetooth.rings().len(), before + 1, "once for all of them");
+}
+
+/// Without a doorbell nothing rings, and a note waits until the app is opened.
+#[tokio::test(flavor = "multi_thread")]
+async fn without_a_doorbell_a_note_waits_as_before() {
+    let (pc, phone, bluetooth, pc_id, phone_id) = paired().await;
+    bluetooth.reaches(true);
+    sleeps(&pc, &phone).await;
+    pc.node.send_chat(phone_id, "for later".into()).await.expect("it waits");
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert!(bluetooth.rings().is_empty());
+    assert!(phone.node.visit(pc_id, WITHIN).await.is_err());
+    assert_eq!(notes(&pc, phone_id), [("for later".to_owned(), NoteState::Waiting)]);
+    phone.node.resume().await;
+    eventually("the note", || texts(&phone, pc_id) == ["for later"]).await;
+    eventually("it's sent", || notes(&pc, phone_id)[0].1 == NoteState::Sent).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn it_hears_what_the_pcs_user_wants() {
     let r = asleep().await;
     r.bluetooth.reaches(true);
@@ -140,7 +264,7 @@ async fn what_the_pc_said_counts_when_time_is_up() {
 async fn opening_the_app_ends_a_visit() {
     let r = asleep().await;
     let src = tempfile::tempdir().unwrap();
-    let (mut names, mut links) = (Vec::new(), Vec::new());
+    let (mut names, mut links, mut written) = (Vec::new(), Vec::new(), Vec::new());
     // Right away, while it connects, and while things come.
     for (round, after) in [0, 5, 20, 45, 90].into_iter().enumerate() {
         if round > 0 {
@@ -149,6 +273,8 @@ async fn opening_the_app_ends_a_visit() {
         for n in 0..3 {
             links.push(link(round * 10 + n));
             r.pc.node.open_link(r.phone_id, links.last().unwrap().clone()).await.unwrap();
+            written.push(format!("{round}-{n}"));
+            r.pc.node.send_chat(r.phone_id, written.last().unwrap().clone()).await.unwrap();
             let name = format!("{round}-{n}.bin");
             let file = outgoing(src.path(), &name, &vec![n as u8; 200 * 1024]);
             r.pc.node.send_files(r.phone_id, vec![file]).await.unwrap();
@@ -168,6 +294,8 @@ async fn opening_the_app_ends_a_visit() {
             assert!(tokio::time::Instant::now() < deadline, "after {after} ms: {left:?}");
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
+        eventually("the notes are sent", || r.sent().iter().all(|(_, state)| *state == NoteState::Sent))
+            .await;
         for name in &names {
             eventually(name, || r.arrived(name).is_some_and(|b| b.len() == 200 * 1024)).await;
         }
@@ -178,6 +306,7 @@ async fn opening_the_app_ends_a_visit() {
     opened.sort();
     links.sort();
     assert_eq!(opened, links, "each link once");
+    assert_eq!(texts(&r.phone, r.pc_id), written, "each note once, in order");
     // With the app open there's nothing to visit for.
     assert!(matches!(r.visit().await, Err(Error::Declined)));
 }
@@ -419,17 +548,10 @@ async fn too_much_for_a_visit_waits_for_the_app() {
 /// Bluetooth has it back, and not in an hour as for what's too big for one.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_visit_that_was_cut_off_is_rung_for_again() {
-    let Rung { pc, phone, bluetooth, pc_id, phone_id, key } = asleep().await;
-    pc.node.send_clipboard(phone_id, "copied".into()).await.unwrap();
-    // Started again, the PC has nothing left to prove to the iPhone: it rings only for
-    // what waits. Nobody hears it for now.
-    bluetooth.reaches(false);
-    pc.node.shutdown().await;
-    let TestDevice { node, dir, .. } = pc;
-    drop(node);
-    let pc = start_in(dir, "Desktop", DeviceKind::Desktop).await;
-    pc.node.set_doorbell(bluetooth.clone());
-    let r = Rung { pc, phone, bluetooth, pc_id, phone_id, key };
+    let r = asleep().await.with_the_pc_started_again().await;
+    // Nobody hears it for now.
+    r.bluetooth.reaches(false);
+    r.pc.node.send_clipboard(r.phone_id, "copied".into()).await.unwrap();
 
     let (_endpoint, conn, _send) = asked(&r).await;
     conn.close(0u32.into(), b"out of reach");

@@ -83,7 +83,17 @@ PNG arrived; Android as a content URI from the app's own provider.
   record it in clipboard history or `Timeline`. These clips go only to a
   connected device offering `clip.no_history` and never wait in the send queue.
 - **No echoes.** A device does not send text it just received with
-  `clip.set`.
+  `clip.set`, and does not send a received image by itself, to any device, also
+  not when another app has put it on the clipboard again. Such a copy often has
+  other bytes (it was saved as a bitmap or JPEG, made smaller, or lost its
+  transparency), so images **SHOULD** be compared by what they show. An image that
+  already went to a device isn't sent there again by itself either, until some
+  time has passed. NectarLink remembers a received image for 2 minutes and a sent
+  one for 30 seconds, longer each time it comes back, and both for 5 seconds only
+  once something else went to that device. It keeps only hashes and averages of an
+  image, in memory. What the user sends themselves is always sent.
+  Version 0.1.7 and older compare an image's bytes at most, so a device can't
+  count on the others to stop one.
 - **Smart clipboard context chips (local only).** When a text clip arrives via
   `clip.set` and is not a one-time code (`otp::is_otp_clip`), `nectarlink-core`
   classifies it locally (`clip_kind::classify_clip`) into at most one suggestion

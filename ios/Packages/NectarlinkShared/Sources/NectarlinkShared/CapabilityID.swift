@@ -433,6 +433,10 @@ public enum CapabilityID {
     /// changes. Sent by pc/windows, pc/linux, pc/macos. Needed by media.pc_audio: desktop.
     public static let pcAudio = "pc.audio"
 
+    /// Lists its audio outputs with each one's volume and mute while a phone looks (`pc.outputs`),
+    /// and changes one's volume or mute (`pc.output.set`). Sent by pc/windows, pc/linux, pc/macos.
+    public static let pcAudioOutputs = "pc.audio.outputs"
+
     /// Locks or sleeps on request. Sent by pc/windows, pc/linux, pc/macos. Needed by
     /// device.pc_actions: desktop.
     public static let pcPower = "pc.power"
@@ -480,6 +484,10 @@ public enum CapabilityID {
 
     /// Shows a phone's new photos and gallery. Sent by pc/windows, pc/linux, pc/macos.
     public static let photosShow = "photos.show"
+
+    /// Sends a byte range of a photo or video, so a PC plays a video without copying it first. Sent
+    /// by phone/android, phone/ios.
+    public static let photosStream = "photos.stream"
 
     /// Moves photos and videos to its trash without asking on the phone (`photos.delete`). Sent by
     /// phone/android.
@@ -758,6 +766,7 @@ public enum CapabilityID {
         notifyShow,
         osHarmony,
         pcAudio,
+        pcAudioOutputs,
         pcPower,
         pcPowerHibernate,
         pcPowerRestart,
@@ -770,6 +779,7 @@ public enum CapabilityID {
         photosDeleteAsk,
         photosRead,
         photosShow,
+        photosStream,
         photosTrash,
         photosTrashCheck,
         presenceKnowsSleep,

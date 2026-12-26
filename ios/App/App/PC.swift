@@ -42,6 +42,8 @@ struct PC: Identifiable, Hashable, Sendable {
     var players: [MediaPlayer] = []
     var deck: DeckLayout?
     var deckState: DeckState?
+    /// Its audio outputs, each with its own volume. Only while their list is open.
+    var outputs: [PcOutput]?
     /// It's ringing because this iPhone asked it to.
     var isRinging = false
     /// The capabilities it announced when it last connected. See `offers`.
@@ -159,6 +161,7 @@ extension Array where Element == PC {
                     // What plays there isn't known any more, and it says so again when it's back.
                     pc.players = []
                     pc.isRinging = false
+                    pc.outputs = nil
                 }
             }
         case .peerInfoChanged(let id, let info):
@@ -189,6 +192,8 @@ extension Array where Element == PC {
             change(id) { $0.deck = layout }
         case .deckState(let id, let state):
             change(id) { $0.deckState = state }
+        case .pcOutputs(let id, let outputs):
+            change(id) { $0.outputs = outputs }
         default:
             break
         }

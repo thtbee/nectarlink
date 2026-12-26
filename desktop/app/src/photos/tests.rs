@@ -126,6 +126,19 @@ fn photo(i: usize) -> PhotoItem {
     }
 }
 
+#[test]
+fn an_iphones_video_is_known_by_its_length() {
+    let iphone = |duration| PhotoItem {
+        id: "9F983DBA-EC35-42B8-8773-B597CF782EDD:L0:001".into(),
+        duration,
+        ..photo(1)
+    };
+    assert!(is_video(&iphone(Some(4_200))) && !is_video(&iphone(None)));
+    // An Android phone may not know how long one is.
+    assert!(is_video(&PhotoItem { id: "video:12".into(), ..photo(1) }) && !is_video(&photo(1)));
+    assert!(gallery_has_video("video:12") && !gallery_has_video("media:none"));
+}
+
 /// A photo at `minute` past local noon on `day` days before a fixed day.
 fn photo_on(i: usize, day: i64, minute: i64) -> PhotoItem {
     let noon_utc = (20_000 - day) * DAY_MS + 12 * 3_600_000;

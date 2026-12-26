@@ -444,8 +444,10 @@ pub(crate) struct Shared {
     pub(crate) deck: crate::deck::Current,
     /// Stop signals for phone screens shown here, by phone.
     pub(crate) mirror_stops: Mutex<HashMap<MirrorStop, Arc<tokio::sync::Notify>>>,
-    /// Active outgoing mirror session IDs requested by peers (`(peer, session)`).
-    pub(crate) outgoing_mirror_sessions: Mutex<std::collections::HashSet<(DeviceId, u32)>>,
+    /// Active outgoing mirror session IDs requested by peers (`(peer, session)`),
+    /// each with the generation token of its newest start so an older stream
+    /// closing cannot clear a replacement share.
+    pub(crate) outgoing_mirror_sessions: Mutex<HashMap<(DeviceId, u32), u64>>,
     /// Peers granted one-time reverse-mirror consent for the current session.
     pub(crate) pc_mirror_sessions: Mutex<std::collections::HashSet<DeviceId>>,
     /// PCs allowed to use this PC's mouse and keyboard while they view its
@@ -496,6 +498,8 @@ pub(crate) struct Shared {
     pub(crate) clipboard_history: crate::clipboard_history::ClipboardHistoryStore,
     /// Smart suggestion for the most recently received text clip, if any.
     pub(crate) last_clip_suggestion: Mutex<Option<(DeviceId, crate::ClipSuggestion)>>,
+    /// The pictures copied to and from other devices lately, so none goes round.
+    pub(crate) exchanged_pictures: Arc<crate::clipboard::Exchanged>,
     pub(crate) private_clip_lifetime: std::time::Duration,
     /// LocalSend v2.1 discovery, server, and outgoing transfers.
     pub(crate) localsend: crate::localsend::LocalSendState,
@@ -561,6 +565,9 @@ pub(crate) struct Shared {
     /// The devices whose waiting notes are being sent now, and whether to look for more
     /// once that's done (`crate::chat::send_waiting`).
     pub(crate) chat_senders: Mutex<HashMap<DeviceId, bool>>,
+    /// Held while a note that came in is looked for and kept: the same one can come over a
+    /// visit that just ends and the session after it.
+    pub(crate) chat_keeping: Mutex<()>,
     /// Number of wake-up ticks executed by `run_queue_coordinator`.
     pub(crate) queue_coordinator_ticks: std::sync::atomic::AtomicUsize,
     /// Files being sent straight from what another app opened for this one, by
@@ -580,6 +587,8 @@ pub(crate) struct Shared {
     /// counted per peer so an early `FILES_OFFER` waits briefly for `PHOTOS_SENDING`.
     pub(crate) pending_photo_fetches: Mutex<HashMap<DeviceId, usize>>,
     pub(crate) pending_photo_notify: Arc<Notify>,
+    /// The `photos/read` streams each PC has open on this phone.
+    pub(crate) photo_reads: crate::photos::Reads,
     /// Destination `.nectarlink-incoming` roots remembered across restarts so
     /// orphaned partials in custom folders (photo backup, Save to PC) are swept
     /// and resumed after restart.

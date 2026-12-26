@@ -34,6 +34,10 @@ ring = "0.17"
 # clients too, which take rustls' default provider.
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
 rustls-pki-types = "1.15"
+# Read a copied picture row by row, to know it when it comes back in another
+# file (src/clipboard/picture.rs).
+png = "0.18"
+zune-jpeg = { version = "0.5.19", default-features = false, features = ["std", "x86", "neon"] }
 sha2.workspace = true
 socket2 = "0.6"
 tokio.workspace = true

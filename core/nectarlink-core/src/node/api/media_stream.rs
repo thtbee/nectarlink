@@ -38,9 +38,10 @@ impl Node {
     pub async fn mirror_end(&self, peer: DeviceId, mirroring: u32, reason: Option<String>) {
         let reason = reason.map(|r| crate::mirror::cap_reason(&r)).filter(|r| !r.is_empty());
         let shown = self.shared.stop_showing(&peer, mirroring);
-        if !shown && self.shared.is_phone() {
-            // The phone ended what it was sending. Kept as going on, it would keep the link
-            // from resting (`session/rest.rs`).
+        if !shown {
+            // The sender (phone or PC) ended what it was sending. Kept as going on, it
+            // would keep the link from resting (`session/rest.rs`) and confuse
+            // reverse-direction PC-to-PC mirror toggles.
             self.shared.remove_outgoing_mirror_session(&peer, mirroring);
         }
         if mirroring == crate::MIRROR_SCREEN {
@@ -163,6 +164,9 @@ impl Node {
 
     /// Sends a mirroring status to the viewer, by `code` (`mirror.notice`).
     pub async fn mirror_notice(&self, peer: DeviceId, mirroring: u32, code: &str) -> Result<()> {
+        if !self.shared.is_phone() && code == crate::MIRROR_NOTICE_PC_CAPTURE_FAILED {
+            self.shared.remove_outgoing_mirror_session(&peer, mirroring);
+        }
         let session = self.connected(&peer)?;
         crate::mirror::notice(&session, mirroring, code).await
     }

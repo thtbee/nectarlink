@@ -92,6 +92,7 @@ rest on a server.
 | `clip.share` | Sends the clipboard when the user taps "Send" | app update |
 | `clip.read.auto` | Sends clipboard changes automatically, in the background | Elevated |
 | `photos.read` | Announces new photos and screenshots, lists albums and items, serves thumbnails, and sends files on request ([photos](photos.md)) | photos permission |
+| `photos.stream` | Sends a byte range of a photo or video, so a PC plays a video without copying it first (`photos.read`, [photos](photos.md)) | photos permission (0.1.8) |
 | `photos.trash-check` | Says whether it can move photos to its trash: a phone with this and without `photos.trash` can't (unless it offers `photos.delete.ask`), and a PC doesn't offer Move | photos permission |
 | `photos.trash` | Moves photos and videos to its trash without asking on the phone (`photos.delete`, [photos](photos.md)) | photos permission, All files access, Android 11+ |
 | `photos.delete.ask` | Moves photos a PC deletes to the trash only after the user confirms on the phone; `photos.delete` answers `0` at once ([photos](photos.md)) | the Google Play build |
@@ -191,6 +192,7 @@ rest on a server.
 | `send.helper` | Takes a key for an iPhone's share sheet, which then sends without the app ([send-helper](send-helper.md)) | nothing yet: no release offers it |
 | `deck.actions` | Shares its Deck layout and live tile state and runs Deck actions ([deck](deck.md)) | app update |
 | `pc.audio` | Reports active audio output devices in `deck.state` and accepts `pc.audio.set` volume/mute changes ([deck](deck.md)) | app update |
+| `pc.audio.outputs` | Lists its audio outputs with each one's volume and mute while a phone looks (`pc.outputs`), and changes one's volume or mute (`pc.output.set`) ([deck](deck.md) §2.8) | app update |
 | `pc.radios` | Reports its Wi-Fi and Bluetooth in `deck.state` and turns them on or off for `pc.radio.set` ([deck](deck.md)) | app update; Windows and Linux, where the PC has either radio |
 | `camera.virtual` | Receives and decodes a phone's camera stream ([webcam](webcam.md)) | app update |
 | `camera.virtual.hevc` | Decodes H.265 webcam streams; without it a phone sends H.264 ([webcam](webcam.md)) | Windows, with an H.265 decoder |

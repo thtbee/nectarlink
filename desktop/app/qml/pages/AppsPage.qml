@@ -13,7 +13,8 @@ import app.nectarlink
 // lists every app on the phone, preinstalled ones too, to remove (keeping
 // their data or not) and restore them. Apps can be hidden from the page and
 // turned-off apps left out, both for each phone (#1606), or hidden on every
-// phone at once (#1628). Pinned apps are put
+// phone at once (#1628). While they're shown, hidden and turned-off apps have
+// groups of their own after All apps (#1745). Pinned apps are put
 // in order by dragging, or from an app's menu and the keyboard (#1623), for
 // each phone or the same on all of them (#1628).
 Item {
@@ -110,6 +111,8 @@ Item {
         })
     }
     signal pinnedFocusRequested(string key)
+    // A pinned app is being dragged, over whatever is below its row.
+    property bool draggingPin: false
     // Apps hidden from the page (#1606), kept for each phone.
     readonly property var hiddenKeys: {
         Preferences.pinsRevision
@@ -139,14 +142,72 @@ Item {
     readonly property string query: search.text.trim()
     // System apps lists every app on the phone, hidden ones too.
     readonly property var listed: listingAll ? allApps : apps.filter(a => page.kept(a))
-    readonly property var shown: query.length === 0 ? listed
+    readonly property var matching: query.length === 0 ? listed
         : listed.filter(a => AppController.textMatches(query, a.pkg, a.label))
+    // The groups the page shows them in, in order (#1745): the usual apps, then
+    // the hidden ones, then the turned-off ones. One that's both is with the
+    // hidden ones, and a group with nothing in it isn't there. System apps
+    // is a single list.
+    readonly property var sections: {
+        if (listingAll)
+            return [{ key: "", apps: matching }]
+        const usual = [], hidden = [], off = []
+        matching.forEach(a => (page.isHidden(a) ? hidden : a.off === true ? off : usual).push(a))
+        return [{ key: "", apps: usual }, { key: "hidden", apps: hidden }, { key: "off", apps: off }]
+            .filter(s => s.apps.length > 0)
+    }
+    // The grid holds the first group, whichever it is; the others follow it.
+    readonly property string leadKey: sections.length > 0 ? sections[0].key : ""
+    // The apps in the order they show.
+    readonly property var shown: sections.reduce((all, s) => all.concat(s.apps), [])
+    function sectionIndex(key) { return sections.findIndex(s => s.key === key) }
+    // The apps of a group that follows the grid; none for the one in it.
+    function followingApps(key) {
+        const at = sectionIndex(key)
+        return at > 0 ? sections[at].apps : []
+    }
+    function groupTitle(key) {
+        return key === "hidden" ? qsTr("Hidden", "Apps page heading: the apps hidden from this page")
+            : key === "off" ? qsTr("Turned off", "Apps page heading: the apps turned off on the phone")
+            : qsTr("All apps")
+    }
+    // An app as a row of a SyncModel.
+    function modelRows(list) { return list.map(a => Object.assign({ id: appKey(a) }, a)) }
     SyncModel { id: gridApps }
     SyncModel { id: systemApps }
     function syncApps() {
-        const rows = shown.map(a => Object.assign({ id: appKey(a) }, a))
-        gridApps.sync(listingAll ? [] : rows)
-        systemApps.sync(listingAll ? rows : [])
+        gridApps.sync(listingAll || sections.length === 0 ? [] : modelRows(sections[0].apps))
+        systemApps.sync(listingAll ? modelRows(shown) : [])
+    }
+    // Tab and Shift+Tab go through the apps in the order they show, from one
+    // group into the next, and bring the app into view. False at either end,
+    // where the usual order takes over.
+    function stepFocus(section, index, by) {
+        let s = section
+        let i = index + by
+        if (s < 0 || s >= sections.length)
+            return false
+        if (i >= sections[s].apps.length) {
+            s++
+            i = 0
+        } else if (i < 0) {
+            s--
+            i = s >= 0 ? sections[s].apps.length - 1 : 0
+        }
+        if (s < 0 || s >= sections.length)
+            return false
+        let cell = null
+        if (s === 0) {
+            grid.positionViewAtIndex(i, GridView.Contain)
+            grid.forceLayout()
+            cell = grid.itemAtIndex(i)
+        } else {
+            cell = (sections[s].key === "hidden" ? hiddenGroup : offGroup).cellAt(i)
+        }
+        if (!cell)
+            return false
+        cell.forceActiveFocus(by > 0 ? Qt.TabFocusReason : Qt.BacktabFocusReason)
+        return true
     }
     onShownChanged: syncApps()
     readonly property string loadState: Mirror.appsDevice !== deviceId ? ""
@@ -364,6 +425,7 @@ Item {
                 }
                 Field {
                     id: search
+                    objectName: "appsSearch"
                     anchors.left: searchIcon.right
                     anchors.leftMargin: 10
                     anchors.right: parent.right
@@ -544,10 +606,14 @@ Item {
             }
 
             header: Column {
+                id: head
                 // What the rows show, not whether they're seen: the page or the
                 // grid being hidden mustn't fold them away (#1627).
-                readonly property bool shown: page.query.length === 0
+                readonly property bool rows: page.query.length === 0
                     && (page.recentShown.length > 0 || page.pinned.length > 0)
+                // The grid starts with hidden or turned-off apps, which always
+                // have their heading (#1745).
+                readonly property bool shown: rows || page.leadKey.length > 0
                 width: grid.width
                 visible: shown
                 height: shown ? implicitHeight : 0
@@ -555,25 +621,25 @@ Item {
                 bottomPadding: 8
 
                 Txt {
-                    visible: page.pinned.length > 0
+                    visible: head.rows && page.pinned.length > 0
                     role: "label"
                     muted: true
                     text: qsTr("Pinned")
                 }
                 PinnedApps {
                     objectName: "pinnedApps"
-                    visible: page.pinned.length > 0
+                    visible: head.rows && page.pinned.length > 0
                     width: parent.width
                 }
-                Divider { width: grid.width; visible: page.pinned.length > 0 && page.recentShown.length > 0 }
+                Divider { width: grid.width; visible: head.rows && page.pinned.length > 0 && page.recentShown.length > 0 }
                 Txt {
-                    visible: page.recentShown.length > 0
+                    visible: head.rows && page.recentShown.length > 0
                     role: "label"
                     muted: true
                     text: qsTr("Recent")
                 }
                 Row {
-                    visible: page.recentShown.length > 0
+                    visible: head.rows && page.recentShown.length > 0
                     width: parent.width
                     clip: true
                     spacing: 0
@@ -586,19 +652,60 @@ Item {
                         }
                     }
                 }
-                Divider { width: grid.width }
+                Divider { width: grid.width; visible: head.rows }
                 Txt {
+                    objectName: "leadHeading"
                     topPadding: 4
                     role: "label"
                     muted: true
-                    text: qsTr("All apps")
+                    text: page.groupTitle(page.leadKey)
+                    Accessible.role: Accessible.Heading
+                    Accessible.name: text
                 }
             }
 
             delegate: AppCell {
                 required property string json
+                required property int index
                 app: JSON.parse(json)
+                section: 0
+                place: index
                 width: grid.cellWidth
+            }
+
+            // Room for the groups that follow the grid's apps.
+            footer: Item {
+                width: grid.width
+                height: groups.height
+            }
+        }
+
+        // The hidden and turned-off apps after the grid's (#1745). They scroll
+        // with the grid, in the room its footer keeps, but aren't in it: a view
+        // makes its footer before its apps, so Tab and screen readers would
+        // come to these first.
+        Item {
+            id: groups
+            objectName: "appGroups"
+            parent: grid
+            width: grid.width
+            height: offGroup.y + offGroup.height
+            // Right after the grid's last row, wherever the view counts from.
+            y: grid.originY + (grid.headerItem ? grid.headerItem.height : 0)
+                + Math.ceil(grid.count / columns) * grid.cellHeight - grid.contentY
+            readonly property int columns: Math.max(1, Math.floor(grid.width / Math.max(1, grid.cellWidth)))
+            z: page.draggingPin ? -1 : 0
+
+            AppGroup {
+                id: hiddenGroup
+                objectName: "hiddenGroup"
+                key: "hidden"
+            }
+            AppGroup {
+                id: offGroup
+                objectName: "offGroup"
+                key: "off"
+                y: hiddenGroup.height
             }
         }
 
@@ -676,6 +783,7 @@ Item {
         readonly property int columns: Math.max(1, Math.floor(width / Math.max(1, grid.cellWidth)))
         // The app being dragged (its place in the row), and where it is.
         property int dragFrom: -1
+        onDragFromChanged: page.draggingPin = dragFrom >= 0
         property point dragAt: Qt.point(0, 0)
         property point dragGrab: Qt.point(0, 0)
         readonly property int dragTo: dragFrom < 0 ? -1 : dropIndex(dragAt.x, dragAt.y)
@@ -777,9 +885,81 @@ Item {
         }
     }
 
+    // A group of apps after the grid's (#1745): a line, its heading, and its
+    // apps in the grid's own columns. Like the grid, it builds only the ones in
+    // or near the view.
+    component AppGroup: Item {
+        id: group
+        required property string key
+        readonly property var apps: page.followingApps(key)
+        readonly property int section: page.sectionIndex(key)
+        readonly property bool rtl: LayoutMirroring.enabled
+        readonly property real cellsTop: heading.y + heading.height + 8
+        // By its apps, not by whether it's seen, like the grid's header (#1627).
+        readonly property bool shown: apps.length > 0
+        width: groups.width
+        height: shown ? cellsTop + Math.ceil(rows.count / groups.columns) * grid.cellHeight : 0
+        visible: shown
+
+        // The app at `index`, scrolled into view.
+        function cellAt(index) {
+            const slot = slots.itemAt(index)
+            if (!slot)
+                return null
+            const top = groups.y + group.y + slot.y
+            if (top < 0)
+                grid.contentY += top
+            else if (top + slot.height > grid.height)
+                grid.contentY += top + slot.height - grid.height
+            return slot.item
+        }
+
+        onAppsChanged: rows.sync(page.modelRows(apps))
+        Component.onCompleted: rows.sync(page.modelRows(apps))
+        SyncModel { id: rows }
+
+        Divider { y: 8; width: parent.width }
+        Txt {
+            id: heading
+            y: 21
+            width: parent.width
+            role: "label"
+            muted: true
+            text: page.groupTitle(group.key)
+            Accessible.role: Accessible.Heading
+            Accessible.name: text
+        }
+        Repeater {
+            id: slots
+            model: rows
+            delegate: Loader {
+                id: slot
+                required property string json
+                required property int index
+                readonly property int column: index % groups.columns
+                readonly property real inView: groups.y + group.y + y
+                width: grid.cellWidth
+                height: grid.cellHeight
+                x: (group.rtl ? groups.columns - 1 - column : column) * width
+                y: group.cellsTop + Math.floor(index / groups.columns) * height
+                active: inView < grid.height + grid.cacheBuffer && inView + height > -grid.cacheBuffer
+                sourceComponent: AppCell {
+                    app: JSON.parse(slot.json)
+                    section: group.section
+                    place: slot.index
+                    width: slot.width
+                }
+            }
+        }
+    }
+
     component AppCell: Item {
         id: cell
         property var app: ({})
+        // Its group on the page and its place in it, for Tab; -1 in the pinned
+        // and recent rows.
+        property int section: -1
+        property int place: -1
         // Dragging and the keyboard move it (pinned apps, #1623).
         property bool movable: false
         property bool lifted: false
@@ -817,6 +997,14 @@ Item {
         Keys.onReturnPressed: page.activate(app)
         Keys.onEnterPressed: page.activate(app)
         Keys.onSpacePressed: page.activate(app)
+        Keys.onTabPressed: (event) => {
+            event.accepted = place >= 0 && (event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) === 0
+                && page.stepFocus(section, place, 1)
+        }
+        Keys.onBacktabPressed: (event) => {
+            event.accepted = place >= 0 && (event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) === 0
+                && page.stepFocus(section, place, -1)
+        }
         Keys.onPressed: (event) => {
             const shift = (event.modifiers & Qt.ShiftModifier) !== 0
             const ctrl = (event.modifiers & Qt.ControlModifier) !== 0

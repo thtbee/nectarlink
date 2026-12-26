@@ -222,12 +222,18 @@ impl UsbNonces {
 
 #[cfg(feature = "adb")]
 mod adb;
+#[cfg(feature = "adb")]
+mod phone;
 mod tunnel;
 #[cfg(feature = "adb")]
 mod workers;
 
 #[cfg(feature = "adb")]
 pub(crate) use adb::*;
+#[cfg(feature = "adb")]
+pub use phone::{AdbPhone, ForwardOwner, ProvedAdb};
+#[cfg(feature = "adb")]
+pub(crate) use phone::{find_phone, forward_owner};
 pub(crate) use tunnel::*;
 #[cfg(feature = "adb")]
 pub(crate) use workers::*;

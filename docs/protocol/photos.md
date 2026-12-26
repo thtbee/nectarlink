@@ -14,8 +14,9 @@ the PC asks, as an ordinary files transfer.
 | ID | Offered by | Meaning |
 |---|---|---|
 | `photos.read` | phone | Announces new photos, lists albums and items, serves thumbnails, and sends full files on request (needs the phone's photos permission) |
+| `photos.stream` | phone | Sends a byte range of a photo or video (since 0.1.8, with `photos.read`) |
 | `photos.show` | PC | Shows announced photos and the phone's gallery |
-| `photos.backup` | both | PC: says how its backup of the phone's photos is going, and looks for new ones when asked. Phone: shows that (§2.8) |
+| `photos.backup` | both | PC: says how its backup of the phone's photos is going, and looks for new ones when asked. Phone: shows that (§2.9) |
 
 A phone announces photos and library changes only to PCs that offer
 `photos.show`, and only while both devices allow it (the `photos` device
@@ -176,7 +177,43 @@ copies before the phone asks.
 
 Errors: `DENIED` when photos are off for the PC, `INTERNAL` when the phone couldn't delete them.
 
-### 2.8 `photos.backup.now` and `photos.backup.state`
+### 2.8 Reading a part of a file
+
+To play a video without copying it first, a PC reads it in ranges from a
+phone that offers `photos.stream`, on bidirectional streams of their own, one
+read each:
+
+```
+stream header  { svc: "photos", op: "read", v: 1 }
+t = "photos.read"       id = 1  b = { id: text, offset: uint, length: uint }        // PC to phone
+t = "photos.read.meta"  re = 1  b = { size: uint, modified: int, length: uint }     // phone to PC
+<length bytes>
+```
+
+`size` is the file's size in bytes and `modified` its last change (Unix
+milliseconds, 0 when unknown): if either differs from the read before, it is
+another file now, and the PC starts over or stops. The phone sends at most
+4 MiB (`length` is cut to that, and to the end of the file; past the end it is
+0), then the bytes, and finishes the stream. If it can't read them all, it
+resets the stream.
+
+Every read goes through the same checks as `photos.get`: the photos and files
+switches for the PC, and whether the phone is near it
+([proximity](proximity.md)). The phone serves 4 reads for one PC at once. Up to
+12 more wait their turn, and any beyond that is answered `BUSY`. A PC that no
+longer needs a read stops its stream, and the phone stops reading.
+
+Errors: `NOT_FOUND` when the phone has no such photo or video, `BAD_MESSAGE`
+for an ID that breaks the rules above, `UNSUPPORTED` when the phone doesn't
+offer `photos.stream`, `DENIED` when photos or files are off for the PC,
+`PHONE_AWAY`, `INTERNAL` when it's there but can't be read now.
+
+The file is the one `photos.get` sends without `jpeg` and `shows`: an edited
+video with its edits, a slow-motion one as it was filmed. A video that's only in
+the phone's cloud is fetched from there first, so the first answer can take
+minutes: the PC waits without a limit, and stopping its reads ends the fetch.
+
+### 2.9 `photos.backup.now` and `photos.backup.state`
 
 Since 0.1.8. A PC can keep copying a phone's new photos into a folder of its own.
 It does that with the requests above, it alone knows what it has already, and

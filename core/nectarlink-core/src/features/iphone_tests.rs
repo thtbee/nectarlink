@@ -21,6 +21,7 @@ const IPHONE: &[&str] = &[
     "presence.sleeps",
     "photos.backup",
     "photos.read",
+    "photos.stream",
     "photos.delete.ask",
     "contacts.read",
     "backup.contacts",

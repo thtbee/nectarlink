@@ -4,7 +4,7 @@ import Foundation
 import NectarlinkCore
 
 /// How a PC's backup of this iPhone's photos is going, as the PC said it last
-/// (docs/protocol/photos.md §2.8). The PC alone knows which photos it has.
+/// (docs/protocol/photos.md §2.9). The PC alone knows which photos it has.
 struct BackupStatus: Codable, Equatable, Sendable {
     enum Step: String, Codable, Sendable {
         case off, waiting, wifi, looking, copying, done, denied, full, folder, failed

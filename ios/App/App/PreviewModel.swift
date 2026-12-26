@@ -295,7 +295,7 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
         guard isThere else { return false }
         change({ screens in
             guard let item = screens.queue.firstIndex(where: { $0.id == id }) else { return }
-            screens.queue[item].files.remove(at: Int(index))
+            screens.queue[item].bytesTotal -= screens.queue[item].files.remove(at: Int(index)).size
             screens.queue[item].filesTotal -= 1
         }, [.queueChanged])
         return true
@@ -413,7 +413,33 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
     override func pcRestart(id: String) async throws { try note("restart") }
     override func pcShutdown(id: String) async throws { try note("shutDown") }
     override func setPcAudio(id: String, volume: UInt8?, muted: Bool?) async throws { try note("audio") }
-    override func setPcAudioOutput(id: String, output: String) async throws { try note("output") }
+    override func setPcAudioOutput(id: String, output: String) async throws {
+        try note("output")
+        let state = screens.withLock { screens -> DeckState? in
+            guard screens.outputs.contains(where: { $0.id == output }) else { return nil }
+            for index in screens.outputs.indices { screens.outputs[index].isDefault = screens.outputs[index].id == output }
+            return PreviewScreens.deckState(with: screens.outputs)
+        }
+        if let state { sendOutputs(id, state) }
+    }
+    override func watchPcOutputs(id: String, on: Bool) async throws {
+        try note(on ? "outputs.on" : "outputs.off")
+        if on { sendOutputs(id) }
+    }
+    override func setPcOutput(id: String, output: String, volume: UInt8?, muted: Bool?) async throws {
+        try note("output.set")
+        screens.withLock { screens in
+            guard let index = screens.outputs.firstIndex(where: { $0.id == output }) else { return }
+            if let volume { screens.outputs[index].volume = volume }
+            if let muted { screens.outputs[index].muted = muted }
+        }
+        sendOutputs(id)
+    }
+
+    private func sendOutputs(_ id: String, _ state: DeckState? = nil) {
+        let outputs = screens.withLock { $0.outputs }
+        Task { await send?((state.map { [.deckState(id: id, state: $0)] } ?? []) + [.pcOutputs(id: id, outputs: outputs)]) }
+    }
     override func setPcRadio(id: String, wifi: Bool?, bluetooth: Bool?) async throws { try note("radio") }
     override func mediaCommand(id: String, player: String, action: MediaAction, position: UInt64?) async throws { try note("media") }
 

@@ -178,6 +178,8 @@ targets:
         optional: true
       - path: Packages/NectarlinkDesign/Tests
         optional: true
+      - path: ../desktop/app/src/video_player/testdata/iphone-h264.mov
+        buildPhase: resources
     dependencies:
       - target: NectarLink
     settings:

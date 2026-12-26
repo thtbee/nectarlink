@@ -30,7 +30,7 @@ NativeWindow {
     property bool pendingHomeCustomize: false
     // The top-level pages; anything else shows Home.
     readonly property var pageKeys: ["home", "notifications", "timeline", "chat", "messages", "calls",
-        "photos", "apps", "deck", "guide", "settings"]
+        "photos", "apps", "deck", "guide", "settings"].concat(AdbCommands.enabled ? ["adb"] : [])
     readonly property string pageKey: pageKeys.indexOf(page) >= 0 ? page : "home"
     // Pages that send from their bottom right corner.
     readonly property bool chatShown: pageKey === "chat" || pageKey === "messages"
@@ -48,6 +48,7 @@ NativeWindow {
         case "apps": return base + "AppsPage.qml"
         case "deck": return base + "DeckPage.qml"
         case "guide": return base + "FeaturesGuidePage.qml"
+        case "adb": return base + "AdbPage.qml"
         case "settings": return base + "SettingsPage.qml"
         default: return base + "HomePage.qml"
         }
@@ -135,6 +136,14 @@ NativeWindow {
             window.applyHighlightNavigation(targetId)
         }
     }
+    // adb commands turned off (#1733): their page is gone.
+    Connections {
+        target: AdbCommands
+        function onEnabledChanged() {
+            if (!AdbCommands.enabled && window.page === "adb")
+                window.page = "home"
+        }
+    }
     Timer {
         id: highlightClearTimer
         interval: 2000
@@ -202,7 +211,8 @@ NativeWindow {
     property string notificationsDeviceFilter: ""
     readonly property bool showDevicePillBar: DeviceList.count > 1
         && (window.page === "home" || window.page === "notifications" || window.page === "messages"
-            || window.page === "calls" || window.page === "photos" || window.page === "apps")
+            || window.page === "calls" || window.page === "photos" || window.page === "apps"
+            || window.page === "adb")
     Connections {
         target: DeviceList
         function onCountChanged() {

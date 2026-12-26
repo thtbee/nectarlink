@@ -26,6 +26,7 @@ extern "C" {
 #include <stdexcept>
 #include <string>
 #include <system_error>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -513,6 +514,11 @@ struct Decoder
     AVPacket* packet = nullptr;
     AVPixelFormat format = AV_PIX_FMT_NONE;
     std::vector<uint8_t> interleaved_uv;
+    // A 10-bit software picture, as P010.
+    std::vector<uint16_t> wide_y;
+    std::vector<uint16_t> wide_uv;
+    // Plays a file: pictures may lean on later ones, and there's no hurry.
+    bool playback = false;
 
     ~Decoder()
     {
@@ -533,8 +539,11 @@ struct Decoder
 
     void open(const AVCodec* codec)
     {
-        context->thread_count = 1;
-        context->flags |= AV_CODEC_FLAG_LOW_DELAY;
+        // Each thread keeps a picture of its own in memory.
+        context->thread_count = playback && !device ? std::clamp(int(std::thread::hardware_concurrency()), 1, 8) : 1;
+        // A file may claim any size: no more than 8K, whichever way up.
+        if (playback) context->max_pixels = int64_t{8192} * 4320;
+        if (!playback) context->flags |= AV_CODEC_FLAG_LOW_DELAY;
         functions.check(functions.open(context, codec, nullptr), "Open video decoder");
         software = functions.frame_alloc();
         hardware = functions.frame_alloc();
@@ -597,6 +606,55 @@ NectarlinkDecodedNv12 decoded_picture(Decoder& decoder, AVFrame* picture)
             picture->color_range == AVCOL_RANGE_JPEG || picture->format == AV_PIX_FMT_YUVJ420P};
 }
 
+NectarlinkPlayedPicture played_picture(Decoder& decoder, AVFrame* picture)
+{
+    NectarlinkPlayedPicture played{};
+    if (picture->format == AV_PIX_FMT_P010 || picture->format == AV_PIX_FMT_YUV420P10) {
+        decoder.functions.check(decoder.functions.crop(picture, 0), "Crop decoded picture");
+        const int width = picture->width & ~1;
+        const int height = picture->height & ~1;
+        const bool planar = picture->format == AV_PIX_FMT_YUV420P10;
+        if (width <= 0 || height <= 0 || !picture->data[0] || !picture->data[1] || picture->linesize[0] < 2 * width
+            || picture->linesize[1] < (planar ? width : 2 * width)
+            || (planar && (!picture->data[2] || picture->linesize[2] < width)))
+            throw std::runtime_error("Unsupported decoded picture layout");
+        played = {picture->data[0], picture->data[1], width, height, picture->linesize[0], picture->linesize[1],
+                  true, false, 0, 0, 0};
+        if (planar) {
+            const auto row = [&](int plane, int number) {
+                return reinterpret_cast<const uint16_t*>(
+                    picture->data[plane] + static_cast<ptrdiff_t>(number) * picture->linesize[plane]);
+            };
+            decoder.wide_y.resize(static_cast<size_t>(width) * height);
+            decoder.wide_uv.resize(static_cast<size_t>(width) * (height / 2));
+            for (int y = 0; y < height; ++y) {
+                const auto* from = row(0, y);
+                auto* to = decoder.wide_y.data() + static_cast<size_t>(y) * width;
+                for (int x = 0; x < width; ++x) to[x] = static_cast<uint16_t>(from[x] << 6);
+            }
+            for (int y = 0; y < height / 2; ++y) {
+                const auto *u = row(1, y), *v = row(2, y);
+                auto* to = decoder.wide_uv.data() + static_cast<size_t>(y) * width;
+                for (int x = 0; x < width / 2; ++x) {
+                    to[2 * x] = static_cast<uint16_t>(u[x] << 6);
+                    to[2 * x + 1] = static_cast<uint16_t>(v[x] << 6);
+                }
+            }
+            played.y = reinterpret_cast<const uint8_t*>(decoder.wide_y.data());
+            played.uv = reinterpret_cast<const uint8_t*>(decoder.wide_uv.data());
+            played.stride_y = played.stride_uv = 2 * width;
+        }
+        played.full_range = picture->color_range == AVCOL_RANGE_JPEG;
+    } else {
+        const auto plain = decoded_picture(decoder, picture);
+        played = {plain.y, plain.uv, plain.width, plain.height, plain.stride_y, plain.stride_uv,
+                  false, plain.full_range, 0, 0, 0};
+    }
+    played.matrix = picture->colorspace;
+    played.transfer = picture->color_trc;
+    return played;
+}
+
 struct DecoderCandidate
 {
     AVCodecHWConfig configuration;
@@ -613,7 +671,17 @@ struct DecoderSelection
     bool software_attempted = false;
     std::unique_ptr<Decoder> current;
 
-    explicit DecoderSelection(bool hevc) : codec(functions.find_decoder(hevc ? "hevc" : "h264"))
+    const bool playback;
+
+    // FFmpeg's own AV1 decoder needs a graphics card, dav1d doesn't.
+    static const AVCodec* find(const Api& functions, const char* name)
+    {
+        const AVCodec* dav1d = std::strcmp(name, "av1") == 0 ? functions.find_decoder("libdav1d") : nullptr;
+        return dav1d ? dav1d : functions.find_decoder(name);
+    }
+
+    explicit DecoderSelection(const char* name, bool plays_files = false)
+        : codec(find(functions, name)), playback(plays_files)
     {
         if (!codec) throw std::runtime_error("Video decoder is unavailable");
         std::vector<DecoderCandidate> asleep;
@@ -641,6 +709,7 @@ struct DecoderSelection
             const auto& candidate = candidates[next_candidate++];
             try {
                 auto decoder = std::make_unique<Decoder>();
+                decoder->playback = playback;
                 decoder->initialize(codec, candidate.configuration, candidate.device);
                 current = std::move(decoder);
                 return;
@@ -651,6 +720,7 @@ struct DecoderSelection
         if (allow_software && !software_attempted) {
             software_attempted = true;
             auto decoder = std::make_unique<Decoder>();
+            decoder->playback = playback;
             decoder->initialize_software(codec);
             current = std::move(decoder);
             return;
@@ -945,7 +1015,7 @@ extern "C" bool nectarlink_video_encoder_set_bitrate(void* pointer, int bitrate)
 extern "C" void* nectarlink_video_decoder_create(bool hevc, char* error, size_t capacity)
 {
     try {
-        return new DecoderSelection(hevc);
+        return new DecoderSelection(hevc ? "hevc" : "h264");
     } catch (const std::exception& failure) {
         report(error, capacity, failure);
         return nullptr;
@@ -1031,6 +1101,79 @@ extern "C" void nectarlink_video_decoder_flush(void* pointer)
     decoder.functions.frame_unref(decoder.hardware);
     decoder.functions.frame_unref(decoder.software);
     decoder.functions.packet_unref(decoder.packet);
+}
+
+extern "C" void* nectarlink_video_player_create(const char* codec, char* error, size_t capacity)
+{
+    try {
+        return new DecoderSelection(codec, true);
+    } catch (const std::exception& failure) {
+        report(error, capacity, failure);
+        return nullptr;
+    }
+}
+
+extern "C" int nectarlink_video_player_send(void* pointer, const uint8_t* bytes, size_t length, int64_t time_us,
+                                          char* error, size_t capacity)
+{
+    try {
+        auto& decoder = static_cast<DecoderSelection*>(pointer)->active();
+        int result = 0;
+        if (!bytes || length == 0) {
+            result = decoder.functions.send_packet(decoder.context, nullptr);
+        } else {
+            if (length > static_cast<size_t>(std::numeric_limits<int>::max()) - AV_INPUT_BUFFER_PADDING_SIZE)
+                throw std::runtime_error("Video packet is too large");
+            decoder.functions.packet_unref(decoder.packet);
+            decoder.functions.check(decoder.functions.new_packet(decoder.packet, static_cast<int>(length)),
+                                    "Allocate compressed packet");
+            std::memcpy(decoder.packet->data, bytes, length);
+            decoder.packet->pts = time_us;
+            result = decoder.functions.send_packet(decoder.context, decoder.packet);
+        }
+        if (result == AVERROR(EAGAIN)) return 1;
+        if (result != AVERROR_EOF) decoder.functions.check(result, "Submit compressed packet");
+        return 0;
+    } catch (const std::exception& failure) {
+        report(error, capacity, failure);
+        return -1;
+    }
+}
+
+extern "C" int nectarlink_video_player_receive(void* pointer, NectarlinkPlayedPicture* played,
+                                             char* error, size_t capacity)
+{
+    try {
+        auto& decoder = static_cast<DecoderSelection*>(pointer)->active();
+        decoder.functions.frame_unref(decoder.hardware);
+        const int result = decoder.functions.receive_frame(decoder.context, decoder.hardware);
+        if (result == AVERROR(EAGAIN)) return 0;
+        if (result == AVERROR_EOF) return 2;
+        decoder.functions.check(result, "Receive decoded picture");
+        AVFrame* picture = decoder.hardware;
+        const int64_t time = picture->best_effort_timestamp;
+        if (decoder.device) {
+            // 10 bits stay 10 on their way out of the graphics card.
+            bool wide = false;
+            if (picture->hw_frames_ctx) {
+                const auto* frames = reinterpret_cast<const AVHWFramesContext*>(picture->hw_frames_ctx->data);
+                wide = frames->sw_format == AV_PIX_FMT_P010;
+            }
+            decoder.functions.frame_unref(decoder.software);
+            decoder.software->format = wide ? AV_PIX_FMT_P010 : AV_PIX_FMT_NV12;
+            decoder.functions.check(decoder.functions.transfer(decoder.software, decoder.hardware, 0),
+                                    "Download decoded picture");
+            decoder.functions.check(decoder.functions.copy_properties(decoder.software, decoder.hardware),
+                                    "Copy picture metadata");
+            picture = decoder.software;
+        }
+        *played = played_picture(decoder, picture);
+        played->time_us = time;
+        return 1;
+    } catch (const std::exception& failure) {
+        report(error, capacity, failure);
+        return -1;
+    }
 }
 
 extern "C" void* nectarlink_video_aac_encoder_create(int sample_rate, int channels, char* error, size_t capacity)

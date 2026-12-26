@@ -956,6 +956,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     waitingPosts.settle()
                     waitingScrolls.settle()
                     waitingLaser.settle()
+                    waitingOutputVolumes.settle()
                 }
                 startJob = null
                 runJob = null
@@ -1370,6 +1371,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     _pcMirrorSecureScreen.value = null
                 }
                 _pcMirrorCaptureFailed.value = event.id
+            }
+            // Core keeps them only while the list is open on this phone.
+            is Event.PcOutputs -> if (event.id in openPcOutputs) {
+                _pcOutputs.update { it + (event.id to event.outputs) }
             }
             is Event.PcMirrorSecureScreen -> {
                 if (event.on) {
@@ -3663,32 +3668,103 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** Makes [output], one of the PC's audio outputs, its default (`pc.audio.set { output }`). */
     fun setPcAudioOutput(id: String, output: String) {
-        // Shown at once; the PC's next state confirms it or puts it back.
-        _state.update { s ->
-            val current = s.device(id)?.deckState ?: return@update s
-            s.reduce(
-                Event.DeckState(
-                    id = id,
-                    state = current.copy(
-                        outputDevices = current.outputDevices.map {
-                            if (it.id == PHONE_SPEAKER_OUTPUT) it else it.copy(isDefault = it.id == output)
-                        },
-                    ),
-                ),
-            )
-        }
+        val before = _state.value.device(id)?.deckState?.outputDevices?.firstOrNull { it.isDefault }?.id
+        // Shown at once; the PC's next state confirms it.
+        _state.update { it.withDefaultOutput(id, output) }
         enqueueRemoteOp { node ->
             try {
                 node.setPcAudioOutput(id, output)
             } catch (e: NectarlinkException) {
-                if (e is NectarlinkException.Denied) {
-                    val name = _state.value.nameOf(id).orEmpty()
-                    _messages.tryEmit(context.getString(R.string.remote_denied_title, name))
-                } else if (e !is NectarlinkException.Offline) {
-                    _messages.tryEmit(describe(e))
+                // Nothing changed there, so the PC sends nothing: put back here.
+                if (before != null) _state.update { it.withDefaultOutput(id, before) }
+                val name = _state.value.nameOf(id).orEmpty()
+                when (e) {
+                    is NectarlinkException.Offline -> Unit
+                    is NectarlinkException.Denied ->
+                        _messages.tryEmit(context.getString(R.string.remote_denied_title, name))
+                    is NectarlinkException.Timeout, is NectarlinkException.Unsupported -> _messages.tryEmit(describe(e))
+                    // Windows can refuse it, and an output can be gone by now.
+                    else -> _messages.tryEmit(context.getString(R.string.pc_output_switch_failed, name))
                 }
             }
         }
+    }
+
+    private fun CoreState.withDefaultOutput(id: String, output: String): CoreState {
+        val current = device(id)?.deckState ?: return this
+        val outputs = current.outputDevices.map {
+            if (it.id == PHONE_SPEAKER_OUTPUT) it else it.copy(isDefault = it.id == output)
+        }
+        return reduce(Event.DeckState(id = id, state = current.copy(outputDevices = outputs)))
+    }
+
+    private val _pcOutputs = MutableStateFlow<Map<String, List<app.nectarlink.core.PcOutput>>>(emptyMap())
+
+    /** The outputs of the PCs whose list is open here, each with its own volume, by PC (#1731). */
+    val pcOutputs: StateFlow<Map<String, List<app.nectarlink.core.PcOutput>>> = _pcOutputs.asStateFlow()
+
+    /** The PCs whose list of outputs is open here. */
+    private val openPcOutputs = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /** Of the volumes of an output that wait, only the last is sent. */
+    private val waitingOutputVolumes = WaitingUpdates<Int>()
+
+    /**
+     * The list of PC [id]'s outputs is open here ([on]), or closed: the PC sends [pcOutputs]
+     * only meanwhile. A PC from before it says nothing, and its outputs show without volumes.
+     */
+    fun watchPcOutputs(id: String, on: Boolean) {
+        if (on) {
+            openPcOutputs.add(id)
+        } else {
+            openPcOutputs.remove(id)
+            _pcOutputs.update { it - id }
+        }
+        enqueueRemoteOp { node ->
+            try {
+                node.watchPcOutputs(id, on)
+            } catch (e: NectarlinkException) {
+                Log.d(TAG, "a PC's outputs aren't followed: ${e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    /** Sets the volume (`0..=100`) of [output], one of PC [id]'s [pcOutputs], and of no other (`pc.output.set`). */
+    fun setPcOutputVolume(id: String, output: String, volume: Int) {
+        val key = "$id $output"
+        val place = waitingOutputVolumes.add(key, volume.coerceIn(0, 100)) ?: return
+        val queued = enqueueRemoteOp { node ->
+            val level = place.take()
+            sendPcOutput(id) { node.setPcOutput(id, output, level.toUByte(), null) }
+        }
+        if (!queued) waitingOutputVolumes.settle(key)
+    }
+
+    /** Mutes or unmutes [output], one of PC [id]'s [pcOutputs], and no other. */
+    fun setPcOutputMuted(id: String, output: String, muted: Boolean) {
+        // Shown at once; the PC's next list confirms it.
+        showPcOutputMuted(id, output, muted)
+        enqueueRemoteOp { node ->
+            if (!sendPcOutput(id) { node.setPcOutput(id, output, null, muted) }) showPcOutputMuted(id, output, !muted)
+        }
+    }
+
+    private fun showPcOutputMuted(id: String, output: String, muted: Boolean) = _pcOutputs.update { all ->
+        val outputs = all[id] ?: return@update all
+        all + (id to outputs.map { if (it.id == output) it.copy(muted = muted) else it })
+    }
+
+    /** Runs [send], and says why when the PC didn't take it. */
+    private suspend fun sendPcOutput(id: String, send: suspend () -> Unit): Boolean = try {
+        send()
+        true
+    } catch (e: NectarlinkException) {
+        if (e is NectarlinkException.Denied) {
+            _messages.tryEmit(context.getString(R.string.remote_denied_title, _state.value.nameOf(id).orEmpty()))
+        } else if (e !is NectarlinkException.Offline) {
+            _messages.tryEmit(describe(e))
+        }
+        false
     }
 
     // ---- Phone storage (File Explorer on PC) ----
@@ -3902,7 +3978,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         /** Accepting the PC's clipboard, and sending this one when asked. */
         val CLIPBOARD_CAPABILITIES = listOf(CapabilityIds.CLIP_WRITE, CapabilityIds.CLIP_SHARE, CapabilityIds.MIRROR_CAPTURE, CapabilityIds.MIRROR_VIEW)
         /** With access to the phone's photos. */
-        val PHOTO_CAPABILITIES = listOf(CapabilityIds.PHOTOS_READ, CapabilityIds.PHOTOS_TRASH_CHECK)
+        val PHOTO_CAPABILITIES = listOf(CapabilityIds.PHOTOS_READ, CapabilityIds.PHOTOS_STREAM, CapabilityIds.PHOTOS_TRASH_CHECK)
     }
 }
 

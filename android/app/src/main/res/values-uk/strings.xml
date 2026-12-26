@@ -284,7 +284,6 @@
     <string name="clipboard_clear_text">Фрагменти на цьому телефоні буде видалено, зокрема й закріплені. На ПК вони залишаться.</string>
     <string name="clip_hidden">Скопійований текст</string>
     <string name="clip_hidden_hint">може бути особистим, натисніть, щоб показати</string>
-    <string name="clipboard_history_done">Готово</string>
     <string name="settings_clipboard_title">Буфер обміну</string>
     <string name="settings_clipboard_passwords">Синхронізувати скопійовані паролі</string>
     <string name="settings_clipboard_passwords_hint">Також надсилає те, що менеджери паролів позначають як приватне. Воно зникає з буфера обміну ПК за хвилину й ніколи не зберігається в історії.</string>
@@ -757,6 +756,10 @@
     <string name="pc_audio_outputs_title">Аудіовиходи на %1$s</string>
     <string name="pc_audio_default_badge">Типовий</string>
     <string name="pc_audio_outputs_hint">Натисніть, щоб відтворювати там звук %1$s.</string>
+    <string name="pc_output_volume">Гучність: %1$s</string>
+    <string name="pc_output_mute">Вимкнути звук: %1$s</string>
+    <string name="pc_output_unmute">Увімкнути звук: %1$s</string>
+    <string name="pc_output_switch_failed">Не вдалося перемкнути %1$s на цей вихід.</string>
     <string name="pc_audio_use_phone_speaker">Телефон як динамік</string>
     <string name="pc_audio_use_phone_speaker_sub">Відтворювати звук ПК на цьому телефоні</string>
     <string name="pc_audio_use_phone_speaker_on">Звук ПК транслюється на цей телефон</string>

@@ -373,7 +373,8 @@ mod tests {
 
     #[test]
     fn pairing_permissions_keys_updates_and_wiping_have_no_action() {
-        const NEVER: [&str; 12] = [
+        const NEVER: [&str; 13] = [
+            "adb",
             "pair",
             "unpair",
             "toggle",

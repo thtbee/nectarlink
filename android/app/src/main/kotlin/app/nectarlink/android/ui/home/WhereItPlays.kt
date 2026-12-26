@@ -53,6 +53,7 @@ import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.glassModalScrimColor
 import app.nectarlink.core.AudioOutputDevice
 import app.nectarlink.core.DeckState
+import app.nectarlink.core.PcOutput
 
 /** Online paired PC that can be shown as a destination for this phone's sound (#838). */
 @Immutable
@@ -168,13 +169,12 @@ internal fun pcTargets(
     deck: DeckState,
     thisPhoneTitle: String = "This phone",
     thisPhoneSubtitle: String = "Stream this PC's sound here",
+    levels: List<PcOutput>? = null,
 ): List<PlayTarget> {
     val streaming = isStreamingPcToPhone(deck)
-    val outputs = pcHardwareOutputs(deck)
-    val defaultOutput = outputs.firstOrNull { it.isDefault } ?: outputs.firstOrNull()
     return buildList {
-        outputs.forEach { out ->
-            val currentHardware = !streaming && out.id == defaultOutput?.id
+        pcListedOutputs(deck, levels).forEach { out ->
+            val currentHardware = !streaming && out.isDefault
             add(
                 PlayTarget(
                     id = "out:${out.id}",
@@ -355,7 +355,10 @@ internal fun PlaysOnRow(
     }
 }
 
-/** Bottom sheet listing where a PC's or this phone's media can play (#838). */
+/**
+ * Bottom sheet listing where a PC's or this phone's media can play (#838). With [levels], each
+ * of the PC's outputs has its own volume under its name (#1731).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun WhereItPlaysSheet(
@@ -363,6 +366,8 @@ internal fun WhereItPlaysSheet(
     note: String,
     onSelect: (PlayTarget) -> Unit,
     onDismiss: () -> Unit,
+    title: String = stringResource(R.string.media_where_title),
+    levels: PcOutputLevels? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val titleFocus = remember { FocusRequester() }
@@ -385,7 +390,7 @@ internal fun WhereItPlaysSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = stringResource(R.string.media_where_title),
+                text = title,
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier
                     .focusRequester(titleFocus)
@@ -405,7 +410,12 @@ internal fun WhereItPlaysSheet(
                         if (target.kind == PlayTarget.Kind.ANDROID_OUTPUT_PICKER) {
                             OtherOutputsRow(target = target, onClick = { onSelect(target) })
                         } else {
-                            TargetRadioRow(target = target, onSelect = { onSelect(target) })
+                            TargetRadioRow(
+                                target = target,
+                                onSelect = { onSelect(target) },
+                                output = levels?.of(target.deviceId)?.takeIf { target.kind == PlayTarget.Kind.PC_OUTPUT },
+                                levels = levels,
+                            )
                         }
                     }
                 }
@@ -429,6 +439,8 @@ internal fun WhereItPlaysSheet(
 private fun TargetRadioRow(
     target: PlayTarget,
     onSelect: () -> Unit,
+    output: PcOutput? = null,
+    levels: PcOutputLevels? = null,
 ) {
     val containerColor = if (target.selected) {
         MaterialTheme.colorScheme.secondaryContainer
@@ -449,52 +461,57 @@ private fun TargetRadioRow(
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = containerColor,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .selectable(
-                selected = target.selected,
-                enabled = target.enabled,
-                role = Role.RadioButton,
-                onClick = onSelect,
-            ),
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 52.dp)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            RadioButton(
-                selected = target.selected,
-                onClick = null,
-                enabled = target.enabled,
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = target.title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = titleColor,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.medium)
+                    .selectable(
+                        selected = target.selected,
+                        enabled = target.enabled,
+                        role = Role.RadioButton,
+                        onClick = onSelect,
+                    )
+                    .heightIn(min = 52.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                RadioButton(
+                    selected = target.selected,
+                    onClick = null,
+                    enabled = target.enabled,
                 )
-                target.subtitle?.let { sub ->
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = sub,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = subtitleColor,
+                        text = target.title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = titleColor,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    target.subtitle?.let { sub ->
+                        Text(
+                            text = sub,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = subtitleColor,
+                        )
+                    }
+                }
+                if (target.isDefaultBadge) {
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.pc_audio_default_badge),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
                     )
                 }
             }
-            if (target.isDefaultBadge) {
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    text = stringResource(R.string.pc_audio_default_badge),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+            // Not part of the choice above it: sliding it doesn't move the sound.
+            if (output != null && levels != null) {
+                PcOutputVolumeRow(output = output, levels = levels, ink = titleColor)
             }
         }
     }

@@ -185,3 +185,37 @@ fn only_the_last_notes_of_a_device_are_remembered() {
     assert!(!store.note_seen(&PC, "n1").unwrap(), "whole IDs, and not those of long ago");
     assert!(!store.note_seen(&DeviceId([9; 32]), "n199").unwrap());
 }
+
+/// What an iPhone is rung for: the newest note that waits, by when it was written.
+#[test]
+fn a_note_that_waits_is_rung_for_like_a_link() {
+    let store = Store::in_memory().unwrap();
+    let ms = |at: i64| at * 1000 + 999;
+    let newest = |now: i64| store.newest_waiting(&PC, true, now * 1000).unwrap();
+    assert_eq!(newest(NOW), None);
+    write(&store, PC, "a", "one", NOW);
+    write(&store, PC, "b", "two", NOW + 60);
+    write(&store, DeviceId([0x22; 32]), "c", "for another", NOW + 90);
+    assert_eq!(newest(NOW + 90), Some(ms(NOW + 60)));
+    assert_eq!(store.newest_waiting(&PC, false, NOW * 1000).unwrap(), None, "it takes no notes");
+    assert_eq!(store.waiting_note_sizes(&PC).unwrap(), [3, 3]);
+
+    // Changing one is nothing new, and neither is deleting one.
+    store.edit_own_note(&PC, "chat:a", "one, chängéd").unwrap().unwrap();
+    assert_eq!(newest(NOW + 90), Some(ms(NOW + 60)));
+    assert_eq!(store.waiting_note_sizes(&PC).unwrap(), [14, 3], "in bytes");
+    store.delete_note_here(&PC, "chat:b").unwrap().unwrap();
+    assert_eq!(newest(NOW + 90), Some(ms(NOW)));
+
+    // On its way without an answer it still waits. Two weeks on it isn't rung for any more,
+    // and still goes when the iPhone comes.
+    let on_its_way = next(&store);
+    assert_eq!(newest(NOW + 90), Some(ms(NOW)));
+    let two_weeks = 14 * 24 * 60 * 60;
+    assert_eq!(newest(NOW + two_weeks), Some(ms(NOW)));
+    assert_eq!(newest(NOW + two_weeks + 1), None);
+    assert_eq!(next(&store).id, on_its_way.id);
+    assert!(store.note_arrived(&PC, &on_its_way).unwrap());
+    assert_eq!(newest(NOW + 90), None);
+    assert!(store.waiting_note_sizes(&PC).unwrap().is_empty());
+}

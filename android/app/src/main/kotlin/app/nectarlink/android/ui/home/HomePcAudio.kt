@@ -10,20 +10,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,10 +44,6 @@ import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalHomeCardColors
 import app.nectarlink.android.ui.theme.bentoWell
-import app.nectarlink.android.ui.theme.glassModalContainerColor
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import app.nectarlink.core.AudioOutputDevice
 import app.nectarlink.core.DeckState
 import kotlin.math.roundToInt
 
@@ -81,11 +75,8 @@ internal fun PcAudioCardSection(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         var showOutputs by remember { mutableStateOf(false) }
-        val (streamingToPhone, hardwareOutputs, defaultOutput) = remember(deckState.outputDevices) {
-            val streaming = deckState.outputDevices.any { it.id == "nectarlink:phone_speaker" }
-            val hw = deckState.outputDevices.filterNot { it.id == "nectarlink:phone_speaker" }
-            val def = hw.firstOrNull { it.isDefault } ?: hw.firstOrNull()
-            Triple(streaming, hw, def)
+        val (streamingToPhone, hardwareOutputs, defaultOutput) = remember(deckState) {
+            Triple(isStreamingPcToPhone(deckState), pcHardwareOutputs(deckState), pcDefaultOutput(deckState))
         }
         val soundMuted by PcSoundMute.muted.collectAsStateWithLifecycle()
         SwitchTile(
@@ -129,7 +120,14 @@ internal fun PcAudioCardSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(role = Role.Button) { showOutputs = true }
+                    // One output is nothing to pick from, and the slider above is its volume.
+                    .then(
+                        if (hardwareOutputs.size > 1) {
+                            Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) { showOutputs = true }
+                        } else {
+                            Modifier
+                        },
+                    )
                     .padding(start = 38.dp, end = 4.dp, bottom = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -153,12 +151,12 @@ internal fun PcAudioCardSection(
             }
         }
         if (showOutputs) {
-            PcAudioOutputsDialog(
+            PcOutputsSheet(
+                pcId = pcId,
                 pcName = pcName,
-                devices = hardwareOutputs,
+                deckState = deckState,
                 onPick = { output ->
                     (context.applicationContext as? NectarlinkApplication)?.core?.setPcAudioOutput(pcId, output)
-                    showOutputs = false
                 },
                 onDismiss = { showOutputs = false },
             )
@@ -256,74 +254,4 @@ internal fun PcVolumeRow(
             color = ink,
         )
     }
-}
-
-@Composable
-internal fun PcAudioOutputsDialog(
-    pcName: String,
-    devices: List<AudioOutputDevice>,
-    onPick: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = glassModalContainerColor(),
-        title = { Text(stringResource(R.string.pc_audio_outputs_title, pcName)) },
-        text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-            ) {
-                Text(
-                    stringResource(R.string.pc_audio_outputs_hint, pcName),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                devices.forEach { out ->
-                    Surface(
-                        onClick = { if (!out.isDefault) onPick(out.id) },
-                        shape = MaterialTheme.shapes.medium,
-                        color = if (out.isDefault) {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                text = out.name,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = if (out.isDefault) {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                },
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (out.isDefault) {
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.pc_audio_default_badge),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.clipboard_history_done))
-            }
-        },
-    )
 }

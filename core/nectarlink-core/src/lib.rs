@@ -104,6 +104,7 @@ pub use calls::CallCommand;
 pub use clip_kind::{
     ClipKind, ClipSuggestion, classify_clip, maps_web_url, percent_encode, tracking_search_url,
 };
+pub use clipboard::same_picture;
 pub use clipboard_history::{
     ClipboardHistoryEntry, ClipboardItemKind, MAX_CLIPBOARD_AGE_SECS, MAX_CLIPBOARD_HISTORY,
 };
@@ -113,9 +114,9 @@ pub use deck::{
     COMMANDS_TOGGLE as DECK_COMMANDS_TOGGLE, DECK_ACTIONS, DeckAction, DeckConfig, DeckLayout, DeckPage,
     DeckPageConfig, DeckPress, DeckState, DeckTile, DeckTileConfig, INPUT_TOGGLE as DECK_INPUT_TOGGLE,
     MAX_DECK_ID_BYTES, MAX_DECK_LABEL_BYTES, MAX_DECK_PAGES, MAX_DECK_TILES_PER_PAGE, MAX_MACRO_DELAY_MS,
-    MAX_MACRO_STEPS, MAX_MACRO_TOTAL_DELAY_MS, MacroStep, PC_AUDIO, PC_RADIOS, deck_colors, deck_icons,
-    deck_kinds, format_shortcut, is_valid_app_path, is_valid_command, is_valid_deck_id, is_valid_http_url,
-    is_valid_shortcut, is_valid_snippet,
+    MAX_MACRO_STEPS, MAX_MACRO_TOTAL_DELAY_MS, MacroStep, PC_AUDIO, PC_AUDIO_OUTPUTS, PC_RADIOS, PcOutput,
+    deck_colors, deck_icons, deck_kinds, format_shortcut, is_valid_app_path, is_valid_command,
+    is_valid_deck_id, is_valid_http_url, is_valid_shortcut, is_valid_snippet,
 };
 pub use diag_ask::{PeerLog, PeerPart};
 pub use error::{Error, QueueFullError, QueueFullKind, Result, Side};
@@ -210,9 +211,9 @@ pub use nectarlink_protocol::{
         },
         mirror_keys, notify_limits, parse_app_key, parse_mac,
         photos::{
-            MAX_GET_ITEMS as PHOTO_MAX_GET_ITEMS, MAX_PAGE as PHOTO_MAX_PAGE,
+            MAX_GET_ITEMS as PHOTO_MAX_GET_ITEMS, MAX_PAGE as PHOTO_MAX_PAGE, MAX_READ as PHOTO_MAX_READ,
             MAX_THUMB_BATCH as PHOTO_MAX_THUMB_BATCH, MAX_THUMB_BYTES as PHOTO_MAX_THUMB_BYTES,
-            READ as PHOTOS_READ, SHOW as PHOTOS_SHOW,
+            READ as PHOTOS_READ, SHOW as PHOTOS_SHOW, STREAM as PHOTOS_STREAM,
         },
         platform::{ASSIST_BLOCKED as INPUT_ASSIST_BLOCKED, HARMONY as OS_HARMONY},
         ringer_modes, screen_limits,
@@ -254,6 +255,7 @@ pub use palette::{
     extract_artwork_scheme_rgba, scheme_from_seed_rgb, scheme_json, seed_from_grid, seed_from_pixels,
 };
 pub use pen::{PenContact, PenSample, PenTool};
+pub use photos::PhotoPart;
 pub use play_on_phone::PlayOnPhone;
 pub use proximity::{
     Gates as ProximityGates, Level as ProximityLevel, PcBeacon, Radio as ProximityRadio,
@@ -292,7 +294,7 @@ pub use transfer::{
     outgoing_paths, safe_file_name, save_received, storable_name,
 };
 #[cfg(feature = "adb")]
-pub use usb::DEFAULT_ADB_ADDR;
+pub use usb::{AdbPhone, DEFAULT_ADB_ADDR, ForwardOwner, ProvedAdb};
 pub use usb::{DEFAULT_USB_PORT, USB_PORT_COUNT};
 pub use wallpaper::Wallpaper;
 pub use webcam::{TOGGLE as WEBCAM_TOGGLE, WebcamSink};

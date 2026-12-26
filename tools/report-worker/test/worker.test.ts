@@ -86,7 +86,7 @@ async function get(github: GitHub, rid: string): Promise<Response> {
 }
 
 beforeEach(async () => {
-  for (const t of ["reports", "sigs", "queue", "salts", "senders", "days", "replies"]) {
+  for (const t of ["reports", "sigs", "queue", "filing", "salts", "senders", "days", "replies"]) {
     await env.DB.prepare(`DELETE FROM ${t}`).run();
   }
 });
@@ -218,6 +218,94 @@ describe("reports", () => {
     expect((await post(github, value)).status).toBe(200);
     const again = await post(github, value);
     expect(await again.json()).toMatchObject({ issue: 100 });
+    expect(github.issues).toHaveLength(1);
+  });
+
+  it("files a report once when it comes over both addresses at the same time", async () => {
+    const github = new FakeGitHub();
+    const value = report();
+    // The second comes while the first is still waiting for GitHub.
+    github.delayMs = 300;
+    const both = await Promise.all([1, 2].map(() => post(github, value)));
+    expect(both.map((r) => r.status)).toEqual([200, 200]);
+    expect(await both[0].json()).toEqual(await both[1].json());
+    expect(github.issues).toHaveLength(1);
+    // It counts once for the sender too.
+    const sent = await env.DB.prepare("SELECT count FROM senders").first<{ count: number }>();
+    expect(sent?.count).toBe(1);
+  });
+
+  it("takes a report again at once when it was neither filed nor queued", async () => {
+    const github = new FakeGitHub();
+    const value = report();
+    const off = { ...env, SENDER_DAILY: "0" };
+    expect((await post(github, value, { to: off })).status).toBe(429);
+    expect((await post(github, value)).status).toBe(200);
+    expect(github.issues).toHaveLength(1);
+  });
+
+  it("does not release another request's reclaimed filing claim", async () => {
+    let releaseFirst!: () => void;
+    let releaseSecond!: () => void;
+    let firstInFlight!: () => void;
+    let secondInFlight!: () => void;
+    const firstReady = new Promise<void>((r) => {
+      firstInFlight = r;
+    });
+    const secondReady = new Promise<void>((r) => {
+      secondInFlight = r;
+    });
+    let calls = 0;
+    const github = new FakeGitHub();
+    const baseCreate = github.createIssue.bind(github);
+    github.createIssue = async (t, b, l) => {
+      calls += 1;
+      if (calls === 1) {
+        firstInFlight();
+        await new Promise<void>((r) => {
+          releaseFirst = r;
+        });
+        throw new GitHubError(503);
+      }
+      secondInFlight();
+      await new Promise<void>((r) => {
+        releaseSecond = r;
+      });
+      return baseCreate(t, b, l);
+    };
+    const failingEnv: Env = {
+      ...env,
+      DB: {
+        prepare: (query: string) => {
+          if (query.startsWith("INSERT INTO queue")) {
+            throw new Error("queue write failed");
+          }
+          return env.DB.prepare(query);
+        },
+        batch: (statements: D1PreparedStatement[]) => env.DB.batch(statements),
+      } as D1Database,
+    };
+    const value = report();
+    // Request 1 claims `rid` at NOW and hangs on GitHub.
+    const first = post(github, value, { now: NOW, to: failingEnv }).catch(() => null);
+    await firstReady;
+    // Past REPORT_FILING (60 s), Request 2 reclaims `rid` and begins filing.
+    const second = post(github, value, { now: NOW + 65 });
+    await secondReady;
+    // Request 1 fails; its `finally` block must not delete Request 2's claim.
+    releaseFirst();
+    await first;
+    const row = await env.DB.prepare("SELECT at FROM filing WHERE rid = ?1").bind(value.rid).first<{ at: number }>();
+    expect(row?.at).toBe(NOW + 65);
+    // Request 3 arriving while Request 2 is in flight waits for Request 2 and
+    // gets the same single issue instead of filing a duplicate.
+    const third = post(github, value, { now: NOW + 65 });
+    await new Promise((r) => setTimeout(r, 30));
+    releaseSecond();
+    const [res2, res3] = await Promise.all([second, third]);
+    expect(res2.status).toBe(200);
+    expect(res3.status).toBe(200);
+    expect(await res2.json()).toEqual(await res3.json());
     expect(github.issues).toHaveLength(1);
   });
 

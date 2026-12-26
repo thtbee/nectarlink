@@ -48,6 +48,7 @@ final class IOSPlatform: Platform {
     private let openFile: @Sendable (String) -> Int32?
     private let facts: @Sendable () -> ReportDevice?
     private let photos: PhotoLibrary
+    private let reads: PhotoReads
     private let book: ContactBook
     /// Whether PCs may see this now. Asked for each call: the user can turn it off any time.
     private let isShared: @Sendable (PCAccess.Thing) -> Bool
@@ -66,6 +67,7 @@ final class IOSPlatform: Platform {
         self.screens = screens
         self.unlock = unlock
         self.photos = photos
+        reads = PhotoReads(version: { photos.version($0) }, find: { try photos.openToRead($0, stop: $1) })
         self.book = book
         self.isShared = isShared
         self.folders = folders
@@ -223,6 +225,19 @@ final class IOSPlatform: Platform {
         (try? lookAtPhotos()) == nil ? nil : photos.openLiveVideo(id)
     }
 
+    /// Each MB of a video the PC plays comes through here.
+    func openPhotoToRead(id: String) throws -> FileToSend? {
+        let isAllowed = (try? lookAtPhotos()) != nil
+        // From iCloud it can take minutes, and iOS would lock the iPhone meanwhile.
+        let awake = Task { @MainActor in
+            while (try? await Task.sleep(for: .seconds(20))) != nil { screens.photosAskedFor() }
+        }
+        defer { awake.cancel() }
+        return try reads.open(id, isAllowed: isAllowed)
+    }
+
+    func photoReadOver(id: String) { reads.over(id) }
+
     /// An original may have to come from iCloud first.
     func photosOpenSlowly() -> Bool { true }
 
@@ -312,7 +327,7 @@ enum IOSCapabilities {
         if VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC) { ids.append(CapabilityID.mirrorDecodeHevc) }
         if canUnlock { ids += [CapabilityID.unlockKey, CapabilityID.unlockLinuxKey] }
         // iOS asks on the iPhone before a photo is deleted.
-        if photos { ids += [CapabilityID.photosRead, CapabilityID.photosDeleteAsk] }
+        if photos { ids += [CapabilityID.photosRead, CapabilityID.photosStream, CapabilityID.photosDeleteAsk] }
         if screen { ids += [CapabilityID.mirrorCapture, CapabilityID.mirrorAudioPlayback] }
         if camera { ids.append(CapabilityID.cameraCapture) }
         if contacts { ids += [CapabilityID.contactsRead, CapabilityID.backupContacts] }

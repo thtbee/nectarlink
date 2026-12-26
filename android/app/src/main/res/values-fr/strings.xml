@@ -274,7 +274,6 @@
     <string name="clipboard_clear_text">Les éléments de ce téléphone sont supprimés, même épinglés. Vos PC gardent les leurs.</string>
     <string name="clip_hidden">Texte copié</string>
     <string name="clip_hidden_hint">peut être privé, touchez pour afficher</string>
-    <string name="clipboard_history_done">Terminé</string>
     <string name="settings_clipboard_title">Presse-papiers</string>
     <string name="settings_clipboard_passwords">Synchroniser les mots de passe copiés</string>
     <string name="settings_clipboard_passwords_hint">Envoie aussi ce que les gestionnaires de mots de passe marquent comme privé. L\'élément est effacé du presse-papiers du PC après une minute et n\'est jamais gardé dans l\'historique.</string>
@@ -700,6 +699,10 @@
     <string name="pc_audio_outputs_title">Sorties audio sur %1$s</string>
     <string name="pc_audio_default_badge">Par défaut</string>
     <string name="pc_audio_outputs_hint">Touchez-en une pour y diffuser le son de %1$s.</string>
+    <string name="pc_output_volume">Volume de %1$s</string>
+    <string name="pc_output_mute">Couper le son de %1$s</string>
+    <string name="pc_output_unmute">Rétablir le son de %1$s</string>
+    <string name="pc_output_switch_failed">%1$s n\'a pas pu passer à cette sortie.</string>
     <string name="pc_audio_use_phone_speaker">Utiliser le téléphone comme haut-parleur</string>
     <string name="pc_audio_use_phone_speaker_sub">Lire l\'audio du PC sur ce téléphone</string>
     <string name="pc_audio_use_phone_speaker_on">Diffusion de l\'audio du PC vers ce téléphone</string>

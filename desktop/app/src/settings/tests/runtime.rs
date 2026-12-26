@@ -302,11 +302,11 @@ fn rail_pages_order_is_normalized_moved_and_persisted() {
         "settings".into(),
         "messages".into(),
     ]);
-    assert_eq!(cleaned, ["photos", "messages", "notifications", "calls", "apps", "deck", "guide"]);
+    assert_eq!(cleaned, ["photos", "messages", "notifications", "calls", "apps", "deck", "guide", "adb"]);
 
     // Moving a movable page reorders; moving it back restores default (empty).
     let moved = with_rail_page_moved(Vec::new(), "photos", 0);
-    assert_eq!(moved, ["photos", "notifications", "messages", "calls", "apps", "deck", "guide"]);
+    assert_eq!(moved, ["photos", "notifications", "messages", "calls", "apps", "deck", "guide", "adb"]);
     assert!(!is_default_rail_pages(&moved));
     let back = with_rail_page_moved(moved.clone(), "photos", 3);
     assert!(back.is_empty(), "moving back to default stores empty");
@@ -330,7 +330,7 @@ fn rail_pages_order_is_normalized_moved_and_persisted() {
     fs::write(dir.path().join(FILE_NAME), r#"{ "railPages": ["deck", "home", "calls", "deck"] }"#).unwrap();
     assert_eq!(
         Settings::load(dir.path()).rail_pages,
-        ["deck", "calls", "notifications", "messages", "photos", "apps", "guide"]
+        ["deck", "calls", "notifications", "messages", "photos", "apps", "guide", "adb"]
     );
 }
 
@@ -473,6 +473,8 @@ fn set_runtime_values(s: &Settings) {
     );
     set_keep_popups_paused(s.keep_popups_paused);
     set_usb_debugging(s.usb_debugging);
+    set_adb_commands(s.adb_commands);
+    set_adb_saved_commands(s.adb_saved_commands.clone());
     set_notification_badge_all(s.notification_badge_all);
     set_mirror_quality(&s.mirror_quality);
     set_pc_screen_quality(s.pc_screen_resolution, s.pc_screen_fps);
@@ -536,6 +538,8 @@ fn assert_runtime_values(s: &Settings) {
     );
     assert_eq!(keep_popups_paused(), s.keep_popups_paused);
     assert_eq!(usb_debugging(), s.usb_debugging);
+    assert_eq!(adb_commands(), s.adb_commands);
+    assert_eq!(adb_saved_commands(), s.adb_saved_commands);
     assert_eq!(notification_badge_all(), s.notification_badge_all);
     assert_eq!(mirror_quality(), crate::mirror::Quality::parse(&s.mirror_quality));
     #[cfg(any(windows, target_os = "linux"))]
@@ -599,6 +603,12 @@ fn every_runtime_value_starts_at_the_default_and_reads_back_what_was_set() {
         clipboard_history_excluded_apps: vec!["Signal.exe".into()],
         keep_popups_paused: true,
         usb_debugging: false,
+        adb_commands: true,
+        adb_saved_commands: vec![crate::adb_commands::SavedAdbCommand {
+            id: "adb-1".into(),
+            name: "Model".into(),
+            command: "shell getprop ro.product.model".into(),
+        }],
         notification_badge_all: true,
         mirror_quality: "sharper".into(),
         pc_screen_resolution: 1080,
@@ -635,6 +645,7 @@ fn every_runtime_value_starts_at_the_default_and_reads_back_what_was_set() {
             "apps".into(),
             "deck".into(),
             "guide".into(),
+            "adb".into(),
         ],
         shelf_device: Some("ybndrfg8".into()),
         window_screen: Some("DP-1".into()),

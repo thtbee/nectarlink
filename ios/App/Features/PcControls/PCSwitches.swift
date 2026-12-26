@@ -14,6 +14,8 @@ struct PendingSwitches: Equatable, Sendable {
     var output: String?
     var wifi: Bool?
     var bluetooth: Bool?
+    /// What one output alone gets, by its ID.
+    var levels: [String: OutputLevel] = [:]
 
     var isEmpty: Bool { self == PendingSwitches() }
 
@@ -31,6 +33,17 @@ struct PendingSwitches: Equatable, Sendable {
         return shown
     }
 
+    func applied(to outputs: [PcOutput]) -> [PcOutput] {
+        outputs.map { output in
+            guard let level = levels[output.id] else { return output }
+            var shown = output
+            // What it can't set stays away.
+            if let volume = level.volume, output.volume != nil { shown.volume = volume }
+            if let muted = level.muted, output.muted != nil { shown.muted = muted }
+            return shown
+        }
+    }
+
     /// The PC is as asked: nothing is pending there any more.
     mutating func settle(with state: DeckState) {
         if volume == state.volume { volume = nil }
@@ -40,6 +53,15 @@ struct PendingSwitches: Equatable, Sendable {
         if let output, state.outputDevices.first(where: \.isDefault)?.id == output { self.output = nil }
     }
 
+    mutating func settle(with outputs: [PcOutput]) {
+        for output in outputs {
+            guard var level = levels[output.id] else { continue }
+            if level.volume == output.volume { level.volume = nil }
+            if level.muted == output.muted { level.muted = nil }
+            levels[output.id] = level == OutputLevel() ? nil : level
+        }
+    }
+
     /// `other` on top of this one.
     func merged(with other: PendingSwitches) -> PendingSwitches {
         PendingSwitches(
@@ -47,9 +69,35 @@ struct PendingSwitches: Equatable, Sendable {
             muted: other.muted ?? muted,
             output: other.output ?? output,
             wifi: other.wifi ?? wifi,
-            bluetooth: other.bluetooth ?? bluetooth
+            bluetooth: other.bluetooth ?? bluetooth,
+            levels: levels.merging(other.levels) { OutputLevel(volume: $1.volume ?? $0.volume, muted: $1.muted ?? $0.muted) }
         )
     }
+
+    /// What the PC is asked one after the other, so it's known which of it didn't work.
+    var parts: [PendingSwitches] {
+        let own = [
+            PendingSwitches(volume: volume, muted: muted), PendingSwitches(output: output),
+            PendingSwitches(wifi: wifi, bluetooth: bluetooth),
+        ]
+        let single = levels.sorted { $0.key < $1.key }.map { PendingSwitches(levels: [$0.key: $0.value]) }
+        return (own + single).filter { !$0.isEmpty }
+    }
+
+    fileprivate func send(to node: NectarlinkNode, pc: String) async throws {
+        if volume != nil || muted != nil { try await node.setPcAudio(id: pc, volume: volume, muted: muted) }
+        if let output { try await node.setPcAudioOutput(id: pc, output: output) }
+        if wifi != nil || bluetooth != nil { try await node.setPcRadio(id: pc, wifi: wifi, bluetooth: bluetooth) }
+        for (output, level) in levels {
+            try await node.setPcOutput(id: pc, output: output, volume: level.volume, muted: level.muted)
+        }
+    }
+}
+
+/// The volume and mute of one of the PC's outputs. Nil: as it is.
+struct OutputLevel: Equatable, Sendable {
+    var volume: UInt8?
+    var muted: Bool?
 }
 
 @MainActor
@@ -66,27 +114,34 @@ final class PCSwitches {
     /// `send` answers whether the PC took it.
     init(send: @escaping Send) { self.send = send }
 
-    convenience init(model: AppModel, pc: String) {
+    /// - Parameter failed: Shows what didn't work itself. Without it, the app says so.
+    convenience init(model: AppModel, pc: String, failed: (@MainActor (any Error, PendingSwitches) -> Void)? = nil) {
         self.init { change in
-            await model.perform(pc: pc) { node in
-                if change.volume != nil || change.muted != nil {
-                    try await node.setPcAudio(id: pc, volume: change.volume, muted: change.muted)
+            for part in change.parts {
+                do {
+                    try await model.attempt { try await part.send(to: $0, pc: pc) }
+                } catch {
+                    if error is CancellationError { return false }
+                    if let failed { failed(error, part) } else { model.report(error, pc: pc) }
+                    return false
                 }
-                if let output = change.output { try await node.setPcAudioOutput(id: pc, output: output) }
-                if change.wifi != nil || change.bluetooth != nil {
-                    try await node.setPcRadio(id: pc, wifi: change.wifi, bluetooth: change.bluetooth)
-                }
-                return true
-            } ?? false
+            }
+            return true
         }
     }
 
     func shown(_ state: DeckState) -> DeckState { pending.applied(to: state) }
+    func shown(_ outputs: [PcOutput]) -> [PcOutput] { pending.applied(to: outputs) }
 
     /// The PC's state changed.
     func reported(_ state: DeckState?) {
         guard let state, !pending.isEmpty else { return }
         pending.settle(with: state)
+    }
+
+    func reported(_ outputs: [PcOutput]?) {
+        guard let outputs, !pending.isEmpty else { return }
+        pending.settle(with: outputs)
     }
 
     func set(_ change: PendingSwitches) {

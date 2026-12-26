@@ -76,7 +76,9 @@ pub(crate) fn changes() -> u64 {
 }
 
 /// This PC's output devices or the default one changed. Costs nothing while
-/// nothing is held or left to put back.
+/// nothing is held or left to put back. Not on a Mac, where what's held goes by the
+/// default output, whichever it is.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub(crate) fn devices_changed() {
     CHANGES.fetch_add(1, Ordering::AcqRel);
     keeper().devices_changed(&Live, &NoteFile);
@@ -285,6 +287,7 @@ impl Keeper {
         }
     }
 
+    #[cfg_attr(target_os = "macos", allow(dead_code))]
     fn devices_changed(&mut self, speakers: &impl Speakers, note: &impl Note) {
         if self.closed || (self.changed.is_empty() && !self.holding()) {
             return;

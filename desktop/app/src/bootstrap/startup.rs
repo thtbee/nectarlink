@@ -263,6 +263,21 @@ impl Platform for DesktopPlatform {
     fn set_pc_audio_output(&self, _peer: &nectarlink_core::DeviceId, id: &str) -> Result<(), String> {
         deck::handle_set_output(id)
     }
+    fn pc_outputs(&self) -> Vec<nectarlink_core::PcOutput> {
+        deck::outputs()
+    }
+    fn set_pc_output(
+        &self,
+        _peer: &nectarlink_core::DeviceId,
+        id: &str,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<(), String> {
+        deck::handle_set_output_level(id, volume, muted)
+    }
+    fn watch_pc_outputs(&self, on: bool) {
+        platform::audio::watch_outputs(on);
+    }
     fn set_pc_radio(
         &self,
         _peer: &nectarlink_core::DeviceId,

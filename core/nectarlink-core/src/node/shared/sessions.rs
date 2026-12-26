@@ -264,6 +264,8 @@ impl Shared {
         self.stop_showing_all(peer);
         self.stop_webcam(peer);
         self.stop_mic(peer);
+        // It may have been the last phone that looked at this PC's outputs.
+        self.deck.outputs.tell(&self.platform);
         // A PC gone while its mouse was here can't send it back.
         if self.we_offer(crate::MIRROR_POINTER) {
             let peer = *peer;

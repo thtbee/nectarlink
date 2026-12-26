@@ -7,7 +7,11 @@
 #![allow(unsafe_code)]
 
 use std::{
-    sync::atomic::{AtomicU64, Ordering},
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        mpsc::Sender,
+    },
     time::{Duration, Instant},
 };
 
@@ -238,6 +242,25 @@ pub fn output_devices() -> Vec<nectarlink_core::AudioOutputDevice> {
     endpoints(eRender, eConsole, "Speakers")
 }
 
+/// This PC's active outputs, each with its own volume and mute, for a phone
+/// (#1731). Windows leaves out the ones that are unplugged or turned off.
+pub fn outputs() -> Vec<nectarlink_core::PcOutput> {
+    let _com = ComGuard::new();
+    output_devices()
+        .into_iter()
+        .map(|device| {
+            let state = output_state(&device.id);
+            nectarlink_core::PcOutput {
+                id: device.id,
+                name: device.name,
+                is_default: device.is_default,
+                volume: state.map(|(volume, _)| volume),
+                muted: state.map(|(_, muted)| muted),
+            }
+        })
+        .collect()
+}
+
 /// Lists active microphones on this PC, the default communications one
 /// (what calls record when none is chosen) first and marked `is_default`.
 pub fn input_devices() -> Vec<nectarlink_core::AudioOutputDevice> {
@@ -334,11 +357,26 @@ pub(crate) fn device_changes() -> u64 {
 /// long still shows where it is.
 const SETTLE_MOST: Duration = Duration::from_millis(500);
 
+/// Whether the volume of every output is followed, not just the default one's.
+static EVERY_OUTPUT: AtomicBool = AtomicBool::new(false);
+
+/// Where [`watch`]'s thread takes its notices.
+static WATCH: Mutex<Option<Sender<Notice>>> = Mutex::new(None);
+
+/// Follows the volume and mute of every output while `on`: a phone looks at
+/// them (#1731).
+pub fn watch_outputs(on: bool) {
+    EVERY_OUTPUT.store(on, Ordering::Release);
+    if let Some(watch) = WATCH.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        let _ = watch.send(Notice::Outputs);
+    }
+}
+
 /// Calls `changed` (on a worker thread, a moment after a burst of changes)
 /// whenever Windows reports a change to the default speaker's or
 /// microphone's volume or mute, or to the output devices (one plugged in or
-/// out, a new default). This replaces polling: nothing runs while nothing
-/// changes.
+/// out, a new default); and to any output's volume while [`watch_outputs`]
+/// asks for it. This replaces polling: nothing runs while nothing changes.
 pub fn watch(changed: fn()) {
     std::thread::Builder::new().name("audio-watch".into()).spawn(move || watch_thread(changed)).ok();
 }
@@ -362,6 +400,8 @@ enum Notice {
     Volume,
     /// Devices changed; the default ones may be different now.
     Devices,
+    /// Other volumes are to be followed now ([`watch_outputs`]).
+    Outputs,
 }
 
 impl IMMNotificationClient_Impl for DeviceEvents_Impl {
@@ -413,8 +453,10 @@ fn watch_thread(changed: fn()) {
         if enumerator.RegisterEndpointNotificationCallback(&devices).is_err() {
             return;
         }
+        *WATCH.lock().unwrap_or_else(|e| e.into_inner()) = Some(tx.clone());
         let volume: IAudioEndpointVolumeCallback = VolumeEvents(tx).into();
-        // The default speaker and microphone being watched.
+        // The default speaker and microphone being watched, and the other
+        // outputs while a phone looks at them.
         let mut watched: Vec<IAudioEndpointVolume> = Vec::new();
         let rewatch = |watched: &mut Vec<IAudioEndpointVolume>| {
             for ep in watched.drain(..) {
@@ -427,16 +469,34 @@ fn watch_thread(changed: fn()) {
                     watched.push(ep);
                 }
             }
+            if !EVERY_OUTPUT.load(Ordering::Acquire) {
+                return;
+            }
+            for output in output_devices().into_iter().filter(|output| !output.is_default) {
+                if let Ok(ep) = volume_of(&output.id)
+                    && ep.RegisterControlChangeNotify(&volume).is_ok()
+                {
+                    watched.push(ep);
+                }
+            }
         };
         rewatch(&mut watched);
         while let Ok(first) = rx.recv() {
+            if matches!(first, Notice::Outputs) {
+                rewatch(&mut watched);
+                // Whatever changed just before they were followed.
+                if EVERY_OUTPUT.load(Ordering::Acquire) {
+                    changed();
+                }
+                continue;
+            }
             // Settle: a slider drag or a device switch sends many at once.
             let mut devices_changed = matches!(first, Notice::Devices);
             let since = Instant::now();
             while let Some(left) = SETTLE_MOST.checked_sub(since.elapsed())
                 && let Ok(next) = rx.recv_timeout(left.min(Duration::from_millis(150)))
             {
-                devices_changed |= matches!(next, Notice::Devices);
+                devices_changed |= !matches!(next, Notice::Volume);
             }
             if devices_changed {
                 rewatch(&mut watched);
@@ -461,6 +521,9 @@ mod tests {
             assert!(output_state(&id).is_none_or(|(level, _)| level <= 100));
         }
         assert_eq!(output_state("{0.0.0.00000000}.{not-a-device}"), None);
+        let outputs = outputs();
+        assert_eq!(outputs.len(), devices.len());
+        assert!(outputs.iter().all(|o| o.volume.is_none_or(|level| level <= 100)));
         assert!(devices.iter().filter(|d| d.is_default).count() <= 1);
         for d in &devices {
             assert!(!d.id.is_empty());

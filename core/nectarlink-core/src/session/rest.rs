@@ -18,7 +18,7 @@
 //! that keeps its notifications quiet because its user is at the PC.
 
 use super::*;
-use iroh::endpoint::PathRest;
+use iroh::endpoint::{ConnectionStats, PathRest};
 
 /// How often the device whose screen is on sends a packet over a resting link. Under a minute,
 /// after which some firewalls forget a silent UDP flow.
@@ -72,20 +72,34 @@ impl Rest {
 pub(super) struct Carried {
     sent: u64,
     received: u64,
+    /// What went out that the other side answers: all but acknowledgements.
+    asked: u64,
 }
 
 impl Carried {
     pub(super) fn of(session: &Session) -> Self {
-        let stats = session.conn.stats();
-        Carried { sent: stats.udp_tx.datagrams, received: stats.udp_rx.datagrams }
+        Self::from_stats(&session.conn.stats())
+    }
+
+    fn from_stats(stats: &ConnectionStats) -> Self {
+        // Anything else that gets lost is followed by a probe with one of these.
+        let frames = &stats.frame_tx;
+        Carried {
+            sent: stats.udp_tx.datagrams,
+            received: stats.udp_rx.datagrams,
+            asked: frames.ping + frames.immediate_ack + frames.stream + frames.datagram,
+        }
     }
 
     pub(super) fn heard_since(self, before: Carried) -> bool {
         self.received > before.received
     }
 
-    pub(super) fn sent_since(self, before: Carried) -> bool {
-        self.sent > before.sent
+    /// Whether an answer is due. An acknowledgement gets none. A phone just awake answers a ping
+    /// after its own acknowledgement of it, and counting this side's of that answer had the
+    /// PC ask again 14 s later, several times over (#1729).
+    pub(super) fn asked_since(self, before: Carried) -> bool {
+        self.asked > before.asked
     }
 
     /// Few enough packets since `before` that nothing runs over the link.
@@ -101,17 +115,17 @@ impl Carried {
 /// What a look without a packet from the peer means.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Silence {
-    /// Nothing was sent either: a resting link.
+    /// Nothing was asked either: a resting link.
     Expected,
-    /// Something was sent, maybe only just now: the answer has until the next look.
+    /// Something that gets an answer was sent, maybe only just now: it has until the next look.
     Waiting,
     /// Ask with a ping.
     Probe,
 }
 
-/// `sent` since the last look, and whether that one was already [`Silence::Waiting`].
-pub(super) fn silence(resting: bool, sent: bool, waiting: bool) -> Silence {
-    match (resting, sent, waiting) {
+/// `asked` since the last look, and whether that one was already [`Silence::Waiting`].
+pub(super) fn silence(resting: bool, asked: bool, waiting: bool) -> Silence {
+    match (resting, asked, waiting) {
         (false, ..) | (true, _, true) => Silence::Probe,
         (true, true, false) => Silence::Waiting,
         (true, false, false) => Silence::Expected,
@@ -202,7 +216,7 @@ impl Shared {
         fn any<T>(set: &Mutex<T>, found: impl FnOnce(&T) -> bool) -> bool {
             found(&set.lock().unwrap_or_else(|e| e.into_inner()))
         }
-        any(&self.outgoing_mirror_sessions, |s| s.iter().any(|(to, _)| to == peer))
+        any(&self.outgoing_mirror_sessions, |s| s.keys().any(|(to, _)| to == peer))
             || any(&self.mirror_stops, |s| s.keys().any(|(from, ..)| from == peer))
             || any(&self.webcam_stops, |s| s.contains_key(peer))
             || any(&self.mic_stops, |s| s.contains_key(peer))
@@ -239,14 +253,33 @@ mod tests {
 
     #[test]
     fn keep_alives_and_a_message_are_quiet_and_a_stream_is_not() {
-        let at = |sent, received| Carried { sent, received };
+        let at = |sent, received| Carried { sent, received, asked: 0 };
         let before = at(1000, 5000);
         assert!(at(1000, 5000).quiet_since(before));
         assert!(at(1006, 5006).quiet_since(before));
         // Sound: 50 packets a second.
         assert!(!at(1000, 5350).quiet_since(before));
         assert!(!at(1350, 5020).quiet_since(before));
-        assert!(at(1001, 5000).sent_since(before) && !at(1001, 5000).heard_since(before));
-        assert!(at(1000, 5001).heard_since(before) && !at(1000, 5001).sent_since(before));
+        assert!(at(1000, 5001).heard_since(before) && !at(1001, 5000).heard_since(before));
+    }
+
+    /// The phone's answer to a ping came in, and all that goes out after is this side's
+    /// acknowledgement of it: nothing to wait for, or it would ping again (#1729).
+    #[test]
+    fn an_acknowledgement_waits_for_no_answer() {
+        let mut stats = ConnectionStats::default();
+        let answered = Carried::from_stats(&stats);
+        stats.udp_tx.datagrams += 1;
+        stats.frame_tx.path_acks += 1;
+        let acknowledged = Carried::from_stats(&stats);
+        assert_eq!(silence(true, acknowledged.asked_since(answered), false), Silence::Expected);
+
+        // A keep-alive and a message do get one.
+        stats.frame_tx.ping += 1;
+        let pinged = Carried::from_stats(&stats);
+        assert_eq!(silence(true, pinged.asked_since(acknowledged), false), Silence::Waiting);
+        stats.frame_tx.stream += 1;
+        let told = Carried::from_stats(&stats);
+        assert_eq!(silence(true, told.asked_since(pinged), false), Silence::Waiting);
     }
 }

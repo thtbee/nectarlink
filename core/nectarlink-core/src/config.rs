@@ -420,6 +420,27 @@ pub trait Platform: Send + Sync + 'static {
         None
     }
 
+    /// Open the photo or video `id` to read a part of it (`photos.read`): a
+    /// file that can be sought in, opened anew each time, as [`open_photo`](Self::open_photo)
+    /// without formats gives it. `None` when it's gone, `Err` (a reason for
+    /// logs) when it's there but can't be read now. A PC that plays a video
+    /// asks for each MB of it, so what's costly is best done once and kept
+    /// until a while after [`photo_read_over`](Self::photo_read_over). This may take as long as it
+    /// has to: the PC waits, or stops the read.
+    fn open_photo_to_read(&self, id: &str) -> Result<Option<crate::OutgoingFile>, String> {
+        Ok(self
+            .open_photo(id, &[])
+            .inspect_err(|reason| tracing::info!(reason, "a photo to read from can't be opened"))
+            .ok())
+    }
+
+    /// A read of `id` ended: called once for each
+    /// [`open_photo_to_read`](Self::open_photo_to_read), also while that is still
+    /// running, when the PC doesn't wait for it any more. It comes from another
+    /// thread, so when the PC gives up at once it can even be the first of the
+    /// two. Must not block.
+    fn photo_read_over(&self, _id: &str) {}
+
     /// Whether opening a photo can take long: one that's only in the cloud has
     /// to come from there first. A PC that asks for photos then hears at once
     /// that they're coming, and they're opened after that.
@@ -982,6 +1003,30 @@ pub trait Platform: Send + Sync + 'static {
     fn set_pc_audio_output(&self, _from: &nectarlink_protocol::DeviceId, _id: &str) -> Result<(), String> {
         Err("this device can't switch its audio output".into())
     }
+
+    /// This PC's audio outputs that are there now, each with its own volume
+    /// and mute (`pc.outputs`, `docs/protocol/deck.md` §2.8). Read only while
+    /// a phone looks at them. Call [`crate::Node::pc_outputs_changed`] after a change.
+    fn pc_outputs(&self) -> Vec<crate::PcOutput> {
+        Vec::new()
+    }
+
+    /// Change the volume (`0..=100`) and/or mute of `id`, one of
+    /// [`Self::pc_outputs`], and of no other output (`pc.output.set`). The
+    /// per-device permission has been checked.
+    fn set_pc_output(
+        &self,
+        _from: &nectarlink_protocol::DeviceId,
+        _id: &str,
+        _volume: Option<u8>,
+        _muted: Option<bool>,
+    ) -> Result<(), String> {
+        Err("this device has no audio outputs to set".into())
+    }
+
+    /// A phone looks at [`Self::pc_outputs`] now (`on`), or none does any
+    /// more: follow the volume of every output only meanwhile.
+    fn watch_pc_outputs(&self, _on: bool) {}
 
     /// List immediate children of `path` (`""` for the shared storage root) on
     /// this phone (`storage.list`, `docs/protocol/storage.md`).

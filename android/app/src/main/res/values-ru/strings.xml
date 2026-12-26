@@ -278,7 +278,6 @@
     <string name="clipboard_clear_text">Фрагменты на этом телефоне будут удалены, в том числе закреплённые. На ПК они останутся.</string>
     <string name="clip_hidden">Скопированный текст</string>
     <string name="clip_hidden_hint">может быть личным, нажмите, чтобы показать</string>
-    <string name="clipboard_history_done">Готово</string>
     <string name="settings_clipboard_title">Буфер обмена</string>
     <string name="settings_clipboard_passwords">Синхронизировать скопированные пароли</string>
     <string name="settings_clipboard_passwords_hint">Также передаёт то, что менеджеры паролей помечают личным. Через минуту оно исчезает из буфера обмена ПК и никогда не сохраняется в истории.</string>
@@ -739,6 +738,10 @@
     <string name="pc_audio_outputs_title">Аудиовыходы на %1$s</string>
     <string name="pc_audio_default_badge">По умолчанию</string>
     <string name="pc_audio_outputs_hint">Нажмите, чтобы звук %1$s играл там.</string>
+    <string name="pc_output_volume">Громкость: %1$s</string>
+    <string name="pc_output_mute">Выключить звук: %1$s</string>
+    <string name="pc_output_unmute">Включить звук: %1$s</string>
+    <string name="pc_output_switch_failed">Не удалось переключить %1$s на этот выход.</string>
     <string name="pc_audio_use_phone_speaker">Телефон как динамик</string>
     <string name="pc_audio_use_phone_speaker_sub">Воспроизводить звук ПК на этом телефоне</string>
     <string name="pc_audio_use_phone_speaker_on">Звук ПК передаётся на этот телефон</string>

@@ -271,9 +271,11 @@ impl DeckAction {
 }
 
 mod layout;
+pub(crate) mod outputs;
 mod validate;
 
 pub use layout::*;
+pub use outputs::{PC_AUDIO_OUTPUTS, PcOutput};
 pub use validate::*;
 
 /// Tile pictures by ID.
@@ -290,6 +292,8 @@ pub(crate) struct Current {
     local_images: Mutex<Images>,
     /// Each connected PC's tile pictures this phone has, by ID.
     peer_images: Mutex<HashMap<DeviceId, Images>>,
+    /// This PC's audio outputs with their volumes, for the phones that look (#1731).
+    pub(crate) outputs: Arc<outputs::State>,
 }
 
 impl Default for Current {
@@ -301,6 +305,7 @@ impl Default for Current {
             peer_states: Mutex::new(HashMap::new()),
             local_images: Mutex::new(HashMap::new()),
             peer_images: Mutex::new(HashMap::new()),
+            outputs: Arc::default(),
         }
     }
 }
@@ -392,6 +397,7 @@ impl Current {
     pub fn remove_peer(&self, peer: &DeviceId) {
         self.peer_layouts.lock().unwrap_or_else(|e| e.into_inner()).remove(peer);
         self.peer_states.lock().unwrap_or_else(|e| e.into_inner()).remove(peer);
+        self.outputs.remove_peer(peer);
     }
 
     /// `peer` isn't paired any more: its tile pictures go too, which are kept for the next
@@ -602,7 +608,8 @@ pub(crate) async fn set_pc_radio(
     Ok(())
 }
 
-/// Handles `deck.layout`, `deck.state`, `deck.press`, `pc.audio.set` and `pc.radio.set`.
+/// Handles `deck.layout`, `deck.state`, `deck.press`, `pc.audio.set`,
+/// `pc.radio.set` and the PC's outputs ([`outputs`]).
 pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
     let peer = session.peer;
     match env.t.as_str() {
@@ -650,7 +657,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             };
             session.send(reply.reply_to(env.id)).await?;
         }
-        _ => return Ok(false),
+        _ => return outputs::handle(shared, session, env).await,
     }
     Ok(true)
 }
@@ -722,6 +729,8 @@ async fn run_pc_audio_set(shared: &Arc<Shared>, peer: &DeviceId, req: PcAudioSet
                     state.muted = m;
                 }
                 let _ = shared.set_deck_state(state).await;
+                // The list of outputs says it too, where a phone looks at it.
+                outputs::changed(shared);
             }
             Envelope::empty(types::OK)
         }

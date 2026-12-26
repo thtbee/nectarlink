@@ -9,6 +9,9 @@ pub mod deck {
     pub const ACTIONS: &str = "deck.actions";
     /// Offered by PCs that share their active audio output devices and accept `pc.audio.set`.
     pub const PC_AUDIO: &str = "pc.audio";
+    /// Offered by PCs that list their audio outputs with each one's volume
+    /// while a phone looks, and change one's volume or mute (#1731).
+    pub const PC_AUDIO_OUTPUTS: &str = "pc.audio.outputs";
     /// Offered by PCs that report their Wi-Fi and Bluetooth in `deck.state`
     /// and turn them on or off for `pc.radio.set` (#636).
     pub const PC_RADIOS: &str = "pc.radios";
@@ -20,7 +23,7 @@ pub mod deck {
     pub const MAX_ID_BYTES: usize = 64;
     /// Maximum UTF-8 bytes in a page name or tile label.
     pub const MAX_LABEL_BYTES: usize = 64;
-    /// Maximum active audio output devices in a `DeckState`.
+    /// Maximum active audio output devices in a `DeckState` or a `PcOutputs`.
     pub const MAX_OUTPUT_DEVICES: usize = 32;
     /// Maximum `toggle` tiles on at once in a `DeckState`: every tile of every page.
     pub const MAX_TOGGLES_ON: usize = MAX_PAGES * MAX_TILES_PER_PAGE;
@@ -742,15 +745,115 @@ impl PcAudioSet {
         // The phone-speaker sentinels are a request of their own, not a volume
         // level to combine with mute or an output change.
         let phone_speaker_ok = !phone_speaker || (self.muted.is_none() && self.output.is_none());
-        let output_ok = self.output.as_deref().is_none_or(|id| {
-            !id.trim().is_empty()
-                && id.len() <= deck::MAX_DEVICE_ID_BYTES
-                && !id.chars().any(char::is_control)
-        });
+        let output_ok = self.output.as_deref().is_none_or(is_valid_output_id);
         (self.volume.is_some() || self.muted.is_some() || self.output.is_some())
             && vol_ok
             && phone_speaker_ok
             && output_ok
+    }
+}
+
+/// Whether `id` can be an audio output's ID (`docs/protocol/deck.md` §2.2).
+fn is_valid_output_id(id: &str) -> bool {
+    !id.trim().is_empty() && id.len() <= deck::MAX_DEVICE_ID_BYTES && !id.chars().any(char::is_control)
+}
+
+/// One of the PC's audio outputs with its own volume (`docs/protocol/deck.md`
+/// §2.8, #1731).
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PcOutput {
+    /// Only means something to the PC that sent it.
+    pub id: String,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub is_default: bool,
+    /// `0..=100`; left out when the output's volume can't be set (some HDMI
+    /// and digital outputs).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volume: Option<u8>,
+    /// Left out when the output can't be muted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub muted: Option<bool>,
+}
+
+/// Never prints the output's name or system ID in logs (protocol v0 §11).
+impl std::fmt::Debug for PcOutput {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PcOutput")
+            .field("is_default", &self.is_default)
+            .field("volume", &self.volume)
+            .field("muted", &self.muted)
+            .finish_non_exhaustive()
+    }
+}
+
+impl PcOutput {
+    /// `None` without a usable ID or name; a long name is cut and the volume
+    /// kept within `0..=100`.
+    pub fn sanitized(self) -> Option<Self> {
+        let device = AudioOutputDevice { id: self.id, name: self.name, is_default: self.is_default };
+        let AudioOutputDevice { id, name, is_default } = device.sanitized()?;
+        Some(PcOutput { id, name, is_default, volume: self.volume.map(|v| v.min(100)), muted: self.muted })
+    }
+}
+
+/// Body of `pc.outputs`: the PC's audio outputs that are there now.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PcOutputs {
+    #[serde(default)]
+    pub outputs: Vec<PcOutput>,
+}
+
+impl PcOutputs {
+    /// Leaves out what isn't usable, an ID that came before, and any past
+    /// [`deck::MAX_OUTPUT_DEVICES`].
+    pub fn sanitized(self) -> Self {
+        let mut outputs: Vec<PcOutput> = Vec::new();
+        for output in self.outputs.into_iter().filter_map(PcOutput::sanitized) {
+            if outputs.len() == deck::MAX_OUTPUT_DEVICES {
+                break;
+            }
+            if outputs.iter().all(|known| known.id != output.id) {
+                outputs.push(output);
+            }
+        }
+        PcOutputs { outputs }
+    }
+}
+
+/// Body of `pc.outputs.watch`: whether the phone's user looks at the PC's
+/// audio outputs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PcOutputsWatch {
+    pub on: bool,
+}
+
+/// Body of `pc.output.set`: changes the volume (`0..=100`) or mute of one of
+/// the PC's audio outputs, whether it's the default one or not.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PcOutputSet {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volume: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub muted: Option<bool>,
+}
+
+/// Never prints the output's system ID in logs (protocol v0 §11).
+impl std::fmt::Debug for PcOutputSet {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PcOutputSet")
+            .field("volume", &self.volume)
+            .field("muted", &self.muted)
+            .finish_non_exhaustive()
+    }
+}
+
+impl PcOutputSet {
+    pub fn is_valid(&self) -> bool {
+        is_valid_output_id(&self.id)
+            && (self.volume.is_some() || self.muted.is_some())
+            && self.volume.is_none_or(|v| v <= 100)
     }
 }
 

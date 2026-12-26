@@ -132,6 +132,107 @@ struct PCSwitchesTests {
 }
 
 @MainActor
+@Suite("PC outputs")
+struct PcOutputsTests {
+    private let levels = PreviewScreens.severalOutputs
+    private var state: DeckState { PreviewScreens.deckState(with: levels) }
+
+    @Test("by name, and none moves when another becomes the default")
+    func order() {
+        #expect(ListedOutput.all(state, levels: levels).map(\.id) == ["headphones", "display", "speakers"])
+        let switched = PendingSwitches(output: "headphones").applied(to: state)
+        let listed = ListedOutput.all(switched, levels: levels)
+        #expect(listed.map(\.id) == ["headphones", "display", "speakers"])
+        // The tap shows before the PC's list says so.
+        #expect(listed.filter(\.isDefault).map(\.id) == ["headphones"])
+        #expect(listed[0].volume == 65 && listed[0].muted == true && listed[1].volume == nil && listed[1].muted == nil)
+    }
+
+    @Test("without the PC's list its outputs are there, without volumes and without this iPhone")
+    func older() {
+        var state = state
+        state.outputDevices.append(AudioOutputDevice(id: "nectarlink:phone_speaker", name: "A", isDefault: false))
+        for levels in [nil, []] as [[PcOutput]?] {
+            let listed = ListedOutput.all(state, levels: levels)
+            #expect(listed.map(\.id) == ["headphones", "display", "speakers"])
+            #expect(listed.allSatisfy { $0.volume == nil && $0.muted == nil })
+            #expect(listed.filter(\.isDefault).map(\.id) == ["speakers"])
+        }
+    }
+
+    @Test("a volume shows on its own output until the PC says so, and never where it can't be set")
+    func pending() {
+        var pending = PendingSwitches(levels: ["speakers": OutputLevel(volume: 70), "display": OutputLevel(volume: 5, muted: true)])
+            .merged(with: PendingSwitches(levels: ["speakers": OutputLevel(muted: true)]))
+        #expect(pending.levels["speakers"] == OutputLevel(volume: 70, muted: true))
+        let shown = pending.applied(to: levels)
+        #expect(shown[2].volume == 70 && shown[2].muted == true && shown[1] == levels[1] && shown[0] == levels[0])
+        #expect(pending.applied(to: state) == state)
+        pending.settle(with: levels)
+        #expect(pending.levels["speakers"] == OutputLevel(volume: 70, muted: true))
+        pending.settle(with: shown)
+        #expect(pending.levels["speakers"] == nil)
+    }
+
+    @Test("the PC is asked for one thing after the other")
+    func parts() {
+        let all = PendingSwitches(volume: 1, output: "b", levels: ["b": OutputLevel(volume: 2), "a": OutputLevel(muted: true)])
+        #expect(all.parts == [
+            PendingSwitches(volume: 1), PendingSwitches(output: "b"),
+            PendingSwitches(levels: ["a": OutputLevel(muted: true)]), PendingSwitches(levels: ["b": OutputLevel(volume: 2)]),
+        ])
+        #expect(PendingSwitches().parts.isEmpty)
+    }
+
+    @MainActor
+    private final class Said {
+        var failures: [String] = []
+    }
+
+    @Test("a switch the PC can't do says so and puts the tick back")
+    func refused() async throws {
+        let model = PreviewModel.make()
+        let node = try #require(model.node as? PreviewNode)
+        node.screens.withLock { $0.errors["output"] = .Internal(reason: "no") }
+        let said = Said()
+        let switches = PCSwitches(model: model, pc: PreviewModel.studio) { error, change in
+            said.failures.append("\(change.output ?? ""): \(PcOutputsSheet.text(for: error, switching: true, pc: "Studio PC"))")
+        }
+        switches.set(PendingSwitches(output: "headphones"))
+        #expect(switches.shown(state).outputDevices.first(where: \.isDefault)?.id == "headphones")
+        for _ in 0..<200 where said.failures.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(said.failures == ["headphones: Studio PC couldn't switch to that output."])
+        for _ in 0..<200 where switches.shown(state) != state { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(switches.shown(state) == state)
+        // It's said on the list, not once more over the app.
+        #expect(model.lastError == nil)
+    }
+
+    @Test("each reason is said as it is")
+    func reasons() {
+        let denied = PcOutputsSheet.text(for: NectarlinkError.Denied, switching: true, pc: "Studio PC")
+        #expect(denied == Problem.describe(NectarlinkError.Denied, pc: "Studio PC"))
+        let gone = PcOutputsSheet.text(for: NectarlinkError.NotFound, switching: false, pc: "Studio PC")
+        #expect(gone == Problem.describe(NectarlinkError.NotFound, pc: "Studio PC"))
+    }
+
+    @Test("the PC is asked in turn, and its volumes go when nobody looks or it's gone")
+    func follows() async throws {
+        let model = PreviewModel.make()
+        let node = try #require(model.node as? PreviewNode)
+        node.screens.withLock { $0.outputs = PreviewScreens.severalOutputs }
+        let asked = { node.screens.withLock { $0.calls.filter { $0.hasPrefix("outputs.") } } }
+        // Closed and opened again at once.
+        for on in [true, false, true] { model.followOutputs(of: PreviewModel.studio, on) }
+        for _ in 0..<200 where asked().count < 3 || model.pc(PreviewModel.studio)?.outputs == nil { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(asked() == ["outputs.on", "outputs.off", "outputs.on"])
+        #expect(model.pc(PreviewModel.studio)?.outputs == PreviewScreens.severalOutputs)
+        model.apply([.linkChanged(id: PreviewModel.studio, link: .offline(lastSeen: 1))])
+        #expect(model.pc(PreviewModel.studio)?.outputs == nil)
+    }
+}
+
+@MainActor
 @Suite("Playing")
 struct NowPlayingTests {
     private var player: MediaPlayer { PreviewModel.pc().players[0] }
