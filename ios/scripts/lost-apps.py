@@ -24,6 +24,8 @@ LOST = re.compile(
     r"Failed to terminate app\.nectarlink:\d+"
     r"|Application 'app\.nectarlink' does not have a process ID"
     r"|Failed to get background assertion for target app with pid \d+"
+    # Xcode never got as far as starting it.
+    r"|Failed to launch <.*app\.nectarlink.*> via Xcode: Timed out while launching application via Xcode"
 )
 NO_SYSTEM = re.compile(
     r"cannot determine the runtime bundle|runtime=\{ [\w.-]+: \(null\) \}"
