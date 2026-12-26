@@ -91,10 +91,13 @@ final class FilesScreensTests: XCTestCase {
         see(opened, "Sent to Studio PC")
         see(opened, "Holiday.mov")
         picture(opened, "share-sent")
-        let peak = try XCTUnwrap(Double(String(contentsOf: report, encoding: .utf8))) / 1_048_576
+        let megabytes = try String(contentsOf: report, encoding: .utf8).split(separator: " ").compactMap { Double($0) }.map { $0 / 1_048_576 }
+        XCTAssertEqual(megabytes.count, 2)
+        let (before, peak) = (try XCTUnwrap(megabytes.first), try XCTUnwrap(megabytes.last))
+        print("NL-MEASURED share_extension_before_mb \(Int(before))")
         print("NL-MEASURED share_extension_peak_mb \(Int(peak))")
         // iOS stops it at about 120 MB on an iPhone; the simulator has no such limit.
-        XCTAssertLessThan(peak, 80)
+        XCTAssertLessThan(peak, 80, "it had used \(Int(before)) MB before it copied anything")
     }
 
     func testNothingReceived() {

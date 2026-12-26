@@ -71,6 +71,9 @@ final class ShareModel {
             return
         }
         phase = .copying(0)
+        #if DEBUG
+        Self.memoryBefore = Self.mostMemory() ?? 0
+        #endif
         work = Task {
             do {
                 let id = try await copy(to: outbox, for: pc)
@@ -139,7 +142,7 @@ final class ShareModel {
         phase = .copying(count)
         unanswered = id
         #if DEBUG
-        Self.noteMemory()
+        noteMemory()
         #endif
         DarwinSignal.outbox.post()
         let first = await answer(id, outbox, within: Self.answerTime, until: { _ in true })
@@ -200,7 +203,11 @@ final class ShareModel {
     }
 
     #if DEBUG
-    private static func noteMemory() {
+    /// `mostMemory` when the user tapped Send.
+    private static var memoryBefore: Int64 = 0
+
+    /// The most this extension has used so far, in bytes.
+    private static func mostMemory() -> Int64? {
         var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
         let result = withUnsafeMutablePointer(to: &info) { pointer in
@@ -208,8 +215,12 @@ final class ShareModel {
                 task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
             }
         }
-        guard result == KERN_SUCCESS, let group = AppGroup.container else { return }
-        try? Data(String(info.ledger_phys_footprint_peak).utf8).write(to: group.appending(path: ShareNotice.memoryFile))
+        return result == KERN_SUCCESS ? info.ledger_phys_footprint_peak : nil
+    }
+
+    private func noteMemory() {
+        guard let most = Self.mostMemory(), let group = AppGroup.container else { return }
+        try? Data("\(Self.memoryBefore) \(most)".utf8).write(to: group.appending(path: ShareNotice.memoryFile))
     }
     #endif
 
