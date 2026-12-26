@@ -198,15 +198,17 @@ impl AppState {
 
     /// The phone removed a notification that isn't in the feed. After the
     /// answer to the dismissal itself, that's the end of a cleared download,
-    /// and the next one under its key shows.
-    pub(super) fn cleared_removed(&mut self, device: DeviceId, key: &str) {
+    /// and the next one under its key shows. Returns whether an entry was
+    /// removed from `self.cleared` so the cleared store can persist it.
+    pub(super) fn cleared_removed(&mut self, device: DeviceId, key: &str) -> bool {
         let id = (device, key.to_owned());
         match self.cleared.get_mut(&id) {
-            Some(c) if c.download && c.echo => c.echo = false,
-            Some(c) if c.download => {
-                self.cleared.remove(&id);
+            Some(c) if c.download && c.echo => {
+                c.echo = false;
+                false
             }
-            _ => {}
+            Some(c) if c.download => self.cleared.remove(&id).is_some(),
+            _ => false,
         }
     }
 
