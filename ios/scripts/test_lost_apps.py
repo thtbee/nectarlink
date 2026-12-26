@@ -22,6 +22,11 @@ PASSED = ["Test Case '-[NectarLinkUITests.Screens testFine]' passed (5.1 seconds
 class LostApps(unittest.TestCase):
     def test_the_ones_the_simulator_lost_are_named(self):
         gone = "Application 'app.nectarlink' does not have a process ID"
+        late = (
+            "Failed to launch <XCUIApplicationImpl: 0x1 app.nectarlink at /x/NectarLink.app> via Xcode: "
+            "Timed out while launching application via Xcode."
+        )
+        self.assertEqual(script.lost(failed("testScan", late)), ["NectarLinkUITests/Screens/testScan"])
         log = PASSED + failed("testDoctor", LOST) + failed("testReport", gone)
         self.assertEqual(script.lost(log), ["NectarLinkUITests/Screens/testDoctor", "NectarLinkUITests/Screens/testReport"])
 
