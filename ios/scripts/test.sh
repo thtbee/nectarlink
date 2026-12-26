@@ -50,6 +50,9 @@ echo "NL-MEASURED app_build_seconds $((SECONDS - started))" >"$out/measured.txt"
 # A pairing code is good for five minutes: no PC before the phone is up.
 simulator_wait
 cat "$out/simulator.txt" >>"$out/measured.txt"
+# For the tests that read a video out of Photos, where nobody answers iOS's question.
+photos=
+if xcrun simctl privacy "$simulator" grant photos app.nectarlink; then photos=1; fi
 
 # A PC of its own, away from any NectarLink on this Mac. /tmp, because a socket's
 # path has to be short.
@@ -106,7 +109,7 @@ from_phone="from the iPhone $RANDOM$RANDOM"
 
 status=0
 # xcodebuild hands variables that start with TEST_RUNNER_ to the tests, without it.
-TEST_RUNNER_NL_FILES_PC=$files_pc TEST_RUNNER_NL_PC_LINK=$link TEST_RUNNER_NL_PC_TEXT=$from_pc TEST_RUNNER_NL_PHONE_TEXT=$from_phone \
+TEST_RUNNER_NL_PHOTOS=$photos TEST_RUNNER_NL_FILES_PC=$files_pc TEST_RUNNER_NL_PC_LINK=$link TEST_RUNNER_NL_PC_TEXT=$from_pc TEST_RUNNER_NL_PHONE_TEXT=$from_phone \
     xcode unit-tests test-without-building "${common[@]}" "${test_options[@]}" -only-testing:NectarLinkTests \
     -resultBundlePath "$out/unit.xcresult" || status=1
 if ! grep -qF "$from_phone" "$pc/files/clipboard.txt" 2>/dev/null; then

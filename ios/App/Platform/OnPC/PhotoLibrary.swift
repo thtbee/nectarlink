@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+import AVFoundation
 import Foundation
 import ImageIO
 import NectarlinkCore
 import Photos
+import Synchronization
 import UIKit
 import UniformTypeIdentifiers
 
@@ -231,6 +233,92 @@ struct PhotoLibrary: Sendable {
         } catch {
             try? FileManager.default.removeItem(at: folder)
             return nil
+        }
+    }
+
+    // MARK: Reading in parts
+
+    /// What `id` is now, or nil when this app doesn't see it (any more).
+    func version(_ id: String) -> PhotoReads.Version? {
+        assets([id]).first.map { PhotoReads.Version(changed: Self.changed($0)) }
+    }
+
+    /// The same file as `open` gives, to be read in parts for as long as it's kept: a video on this
+    /// iPhone where Photos has it, anything else as a copy, from iCloud when it's only there.
+    func openToRead(_ id: String, stop: PhotoReads.Stop) throws -> PhotoReads.File {
+        guard let asset = assets([id]).first else { throw ReadFailure.Failed(reason: "it's gone") }
+        let resources = PHAssetResource.assetResources(for: asset)
+        guard let resource = Self.original(asset, in: resources) else { throw ReadFailure.Failed(reason: "it has no file") }
+        let name = Self.name(resource, in: resources)
+        if asset.mediaType == .video, let video = Self.videoInPhotos(asset, resource) {
+            return .init(name: name, path: video.url.path(percentEncoded: false), access: video)
+        }
+        let folder = exports.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let file = folder.appending(path: "original", directoryHint: .notDirectory)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Self.copy(resource, to: file, stop: stop)
+            // The PC takes it for another video when this differs, should it be fetched once more.
+            let changed = Self.changed(asset) ?? asset.creationDate ?? .distantPast
+            try FileManager.default.setAttributes([.modificationDate: changed], ofItemAtPath: file.path(percentEncoded: false))
+            return .init(name: name, path: file.path(percentEncoded: false), copy: folder)
+        } catch {
+            try? FileManager.default.removeItem(at: folder)
+            throw ReadFailure.Failed(reason: "\((error as NSError).domain) \((error as NSError).code)")
+        }
+    }
+
+    /// Photos changes this date for more than edits, so only for one that has some.
+    private static func changed(_ asset: PHAsset) -> Date? { asset.hasAdjustments ? asset.modificationDate : nil }
+
+    /// The video's file in Photos' own folder, if that's what `resource` is and it's on this iPhone.
+    private static func videoInPhotos(_ asset: PHAsset, _ resource: PHAssetResource) -> AVURLAsset? {
+        let options = PHVideoRequestOptions()
+        // A slow-motion video as it's played is no file but a list of cuts: `photos.get` sends the original.
+        options.version = resource.type == .fullSizeVideo ? .current : .original
+        options.deliveryMode = .highQualityFormat
+        options.isNetworkAccessAllowed = false
+        let done = DispatchSemaphore(value: 0)
+        let found = Mutex<AVURLAsset?>(nil)
+        let request = PHImageManager.default().requestAVAsset(forVideo: asset, options: options) { video, _, _ in
+            found.withLock { $0 = video as? AVURLAsset }
+            done.signal()
+        }
+        guard done.wait(timeout: .now() + 20) == .success else {
+            PHImageManager.default().cancelImageRequest(request)
+            return nil
+        }
+        guard let video = found.withLock({ $0 }), video.url.isFileURL, let file = try? FileHandle(forReadingFrom: video.url) else { return nil }
+        defer { try? file.close() }
+        guard let length = try? file.seekToEnd(), length > 0 else { return nil }
+        // While the original is only in iCloud, Photos may have a smaller one here.
+        let size = Self.size(resource)
+        return size == 0 || size == length ? video : nil
+    }
+
+    private static func copy(_ resource: PHAssetResource, to file: URL, stop: PhotoReads.Stop) throws {
+        guard !stop.isStopped else { throw CancellationError() }
+        try Data().write(to: file)
+        let writing = try FileHandle(forWritingTo: file)
+        defer { try? writing.close() }
+        let options = PHAssetResourceRequestOptions()
+        options.isNetworkAccessAllowed = true
+        let done = DispatchSemaphore(value: 0)
+        // What came first counts: Photos may or may not say that a request it was told to end ended.
+        let ended = Mutex<(any Error)??>(nil)
+        let end: @Sendable ((any Error)?) -> Void = { error in
+            ended.withLock { if $0 == nil { $0 = .some(error) } }
+            done.signal()
+        }
+        let request = PHAssetResourceManager.default().requestData(for: resource, options: options) { part in
+            guard ended.withLock({ $0 == nil }) else { return }
+            do { try writing.write(contentsOf: part) } catch { end(error) }
+        } completionHandler: { end($0) }
+        stop.then { end(CancellationError()) }
+        done.wait()
+        if case let .some(.some(error)) = ended.withLock({ $0 }) {
+            PHAssetResourceManager.default().cancelDataRequest(request)
+            throw error
         }
     }
 

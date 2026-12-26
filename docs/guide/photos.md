@@ -56,6 +56,7 @@ The bar under the picture has the time bar, the volume and mute. HDR videos show
 - On Windows, videos in HEVC (H.265), which many phones film in, need Microsoft's **HEVC Video Extensions** from the Microsoft Store. On Linux it goes by your distribution's FFmpeg: some leave HEVC out. A video with surround sound, or sound other than AAC, opens in the default player there.
 - When the connection is too slow for the video, it waits for more and says so. Over the internet, a 4K video rarely plays without breaks: save it instead.
 - It pauses when a call pauses your PC's media (**Settings › Calls**), and when you go to another page.
+- An iPhone's videos play while NectarLink is open on it; it doesn't lock itself meanwhile. One that's only in iCloud comes to the iPhone first, which can take a while. An edited video plays with its edits.
 - Both apps need version 0.1.8. With an older phone app, **Play video** opens the default player.
 
 ### Dragging Photos Out to File Explorer or Apps
