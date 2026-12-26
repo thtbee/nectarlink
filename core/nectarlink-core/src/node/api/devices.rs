@@ -199,6 +199,31 @@ impl Node {
         self.shared.poke_usb();
     }
 
+    /// Finds `phone` in this PC's adb and has its own app prove that it's that phone, for
+    /// what the user runs on it through adb. `proved` is what this gave before: enough
+    /// while adb still has that same connection. Without it the phone is asked again.
+    /// `may_connect`: adb may also connect to the phone's Wireless debugging, where adb
+    /// found it at an address known to be the phone's. Nothing is turned on, paired or
+    /// asked on the phone.
+    pub async fn adb_phone(
+        &self,
+        phone: DeviceId,
+        proved: Option<&crate::ProvedAdb>,
+        may_connect: bool,
+    ) -> crate::AdbPhone {
+        crate::usb::find_phone(&self.shared, phone, proved, may_connect).await
+    }
+
+    /// Whose forward `adb forward` on `local` (`tcp:5000`) would replace or remove, when it
+    /// isn't `phone`'s own: NectarLink's tunnel, or another device's.
+    pub async fn adb_forward_owner(
+        &self,
+        phone: &crate::ProvedAdb,
+        local: &str,
+    ) -> Result<Option<crate::ForwardOwner>> {
+        crate::usb::forward_owner(&self.shared, phone, local).await
+    }
+
     /// What a "refresh" button does: reconnects to devices that aren't
     /// connected, and brings connected ones back in sync both ways (their
     /// notifications and media here, this device's there).

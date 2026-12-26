@@ -279,7 +279,7 @@ pub use transfer::{
     TransferFailure, TransferState, incoming_staging_sub_dir, is_from_app, mark_from_elsewhere,
     outgoing_paths, safe_file_name, save_received, storable_name,
 };
-pub use usb::{DEFAULT_ADB_ADDR, DEFAULT_USB_PORT, USB_PORT_COUNT};
+pub use usb::{AdbPhone, DEFAULT_ADB_ADDR, DEFAULT_USB_PORT, ForwardOwner, ProvedAdb, USB_PORT_COUNT};
 pub use wallpaper::Wallpaper;
 pub use webcam::{TOGGLE as WEBCAM_TOGGLE, WebcamSink};
 
