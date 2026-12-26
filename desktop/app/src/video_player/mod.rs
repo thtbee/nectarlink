@@ -441,6 +441,8 @@ pub(crate) fn view() -> View {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use super::*;
 
     #[test]
@@ -457,7 +459,7 @@ mod tests {
     }
 
     #[test]
-    fn without_a_video_nothing_happens() {
+    fn a_call_pauses_what_plays_and_without_a_video_nothing_happens() {
         // Each of these finds nothing open.
         toggle();
         pause();
@@ -468,6 +470,81 @@ mod tests {
         let view = view();
         assert_eq!((view.item.as_str(), view.phase, view.stream.as_str()), ("", "", ""));
         assert!(!can_play("video:1") && !can_play("image:1"));
+
+        // One test, as there's one player: a call pauses what plays, and only
+        // that plays on after it.
+        let asked = Arc::new(Mutex::new(Vec::new()));
+        let phone = reader::tests::Phone::with(vec![0; 10]);
+        let file = phone.file();
+        lock().open = Some(Open {
+            number: u64::MAX,
+            device: DeviceId([7; 32]),
+            item: "video:1".into(),
+            report: Report { phase: Phase::Playing, position_us: 5_000_000, facts: None, slow: false },
+            playing: true,
+            paused_for_call: false,
+            file: file.clone(),
+            control: Box::new(Asked(asked.clone())),
+        });
+        let take = || std::mem::take(&mut *asked.lock().unwrap());
+        pause_for_call();
+        assert_eq!((super::view().phase, take()), ("paused", vec!["pause".to_owned()]));
+        resume_after_call();
+        assert_eq!((super::view().phase, take()), ("playing", vec!["play".to_owned()]));
+        // Paused by the user, or played on by them during the call: left alone after it.
+        toggle();
+        pause_for_call();
+        resume_after_call();
+        assert_eq!((super::view().phase, take()), ("paused", vec!["pause".to_owned()]));
+        toggle();
+        pause_for_call();
+        toggle();
+        pause();
+        resume_after_call();
+        assert_eq!(super::view().phase, "paused");
+        assert_eq!(take(), ["play", "pause", "play", "pause"]);
+        // At the end, playing starts over.
+        let ended = Report { phase: Phase::Ended, position_us: 0, facts: None, slow: false };
+        reported(u64::MAX, ended);
+        assert_eq!(super::view().phase, "ended");
+        toggle();
+        assert_eq!(take(), ["seek 0", "play"]);
+        // News from one that was closed before changes nothing.
+        reported(
+            3,
+            Report { phase: Phase::Failed(Failure::Offline), position_us: 0, facts: None, slow: false },
+        );
+        assert_eq!(super::view().problem, "");
+        close();
+        assert_eq!((take(), super::view().phase), (vec!["close".to_owned()], ""));
+        assert_eq!(file.read(0, &mut [0]), Err(Failure::Closed));
+    }
+
+    /// Notes what a player is asked to do.
+    struct Asked(Arc<Mutex<Vec<String>>>);
+
+    impl Asked {
+        fn note(&self, what: String) {
+            self.0.lock().unwrap().push(what);
+        }
+    }
+
+    impl Control for Asked {
+        fn set_playing(&self, playing: bool) {
+            self.note(if playing { "play" } else { "pause" }.into());
+        }
+
+        fn seek(&self, to_us: i64) {
+            self.note(format!("seek {to_us}"));
+        }
+
+        // Another test turns the sound up and down meanwhile.
+        fn set_volume(&self, _: f32) {}
+
+        fn close(self: Box<Self>) -> Vec<JoinHandle<()>> {
+            self.note("close".into());
+            Vec::new()
+        }
     }
 
     #[test]
