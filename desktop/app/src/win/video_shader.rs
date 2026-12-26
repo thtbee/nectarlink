@@ -443,9 +443,14 @@ mod tests {
         }
         bytes.extend((512u16 << 6).to_le_bytes().repeat(64 * 32));
         let bind = D3D11_BIND_SHADER_RESOURCE.0;
-        let Ok(source) = texture(&device, (64, 64), DXGI_FORMAT_P010, bind, Some((&bytes, 128))) else {
-            eprintln!("this device has no P010 textures");
-            return;
+        let source = match texture(&device, (64, 64), DXGI_FORMAT_P010, bind, Some((&bytes, 128))) {
+            Ok(source) => source,
+            // CI's Windows has them: not skipped there.
+            Err(e) if std::env::var_os("CI").is_none() => {
+                eprintln!("this device has no P010 textures: {e}");
+                return;
+            }
+            Err(e) => panic!("no P010 texture: {e}"),
         };
         let (texture, view) = target(&device, (32, 24));
         let colors = PictureColors { transfer: Transfer::Hlg, bt2020: true, ..Default::default() };
