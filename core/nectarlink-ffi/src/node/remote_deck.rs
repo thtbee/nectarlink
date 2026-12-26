@@ -335,6 +335,30 @@ impl NectarlinkNode {
         self.run(async move { Ok(node.set_pc_audio_output(id, output).await?) }).await
     }
 
+    /// Asks a paired PC for its audio outputs, each with its own volume, now
+    /// and after every change (`on`), or to stop (#1731). They come as
+    /// `PcOutputs` events until then, or until the connection ends.
+    /// `Unsupported` from a PC that doesn't list them.
+    pub async fn watch_pc_outputs(&self, id: String, on: bool) -> Result<()> {
+        let id = parse_id(&id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.watch_pc_outputs(id, on).await?) }).await
+    }
+
+    /// Asks a paired PC to change the volume (`0..=100`) and/or mute of one of
+    /// its audio outputs, and of no other one (`pc.output.set`).
+    pub async fn set_pc_output(
+        &self,
+        id: String,
+        output: String,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<()> {
+        let id = parse_id(&id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.set_pc_output(id, output, volume, muted).await?) }).await
+    }
+
     /// Asks a connected paired peer on the target LAN to broadcast a Wake-on-LAN
     /// magic packet for `mac` (`wake.relay`).
     pub fn wake_via_relay(&self, relay_peer: String, mac: String, broadcast: Option<String>) -> Result<()> {

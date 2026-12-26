@@ -290,6 +290,35 @@ impl Node {
         crate::deck::set_pc_audio_output(&self.shared, &session, output).await
     }
 
+    /// Phone: asks a paired PC that offers `pc.audio.outputs` for its audio
+    /// outputs, each with its own volume, now and after every change (`on`),
+    /// or to stop (#1731). What comes is [`NodeEvent::PcOutputs`]. The PC
+    /// forgets it when the session ends.
+    pub async fn watch_pc_outputs(&self, peer: DeviceId, on: bool) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::deck::outputs::watch(&self.shared, &session, on).await
+    }
+
+    /// Asks a paired PC to change the volume (`0..=100`) and/or mute of one of
+    /// its audio outputs (by its `id` in [`NodeEvent::PcOutputs`]), and of no
+    /// other one (`pc.output.set`, #1731).
+    pub async fn set_pc_output(
+        &self,
+        peer: DeviceId,
+        output: String,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::deck::outputs::set(&self.shared, &session, output, volume, muted).await
+    }
+
+    /// PC: its audio outputs changed, or the volume or mute of one. The phones
+    /// that look at them get the new list; with none, nothing happens.
+    pub fn pc_outputs_changed(&self) {
+        crate::deck::outputs::changed(&self.shared);
+    }
+
     /// Asks a paired PC to turn its Wi-Fi and/or Bluetooth on or off
     /// (`pc.radio.set`, #636).
     pub async fn set_pc_radio(

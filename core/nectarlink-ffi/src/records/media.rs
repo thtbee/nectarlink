@@ -323,6 +323,35 @@ impl From<core::AudioOutputDevice> for AudioOutputDevice {
     }
 }
 
+/// One of a paired PC's audio outputs with its own volume (`docs/protocol/deck.md`).
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PcOutput {
+    /// Only means something to the PC it came from.
+    pub id: String,
+    pub name: String,
+    pub is_default: bool,
+    /// `0..=100`; `None` when its volume can't be set.
+    pub volume: Option<u8>,
+    /// `None` when it can't be muted.
+    pub muted: Option<bool>,
+}
+
+impl std::fmt::Debug for PcOutput {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PcOutput")
+            .field("is_default", &self.is_default)
+            .field("volume", &self.volume)
+            .field("muted", &self.muted)
+            .finish_non_exhaustive()
+    }
+}
+
+impl From<core::PcOutput> for PcOutput {
+    fn from(o: core::PcOutput) -> Self {
+        PcOutput { id: o.id, name: o.name, is_default: o.is_default, volume: o.volume, muted: o.muted }
+    }
+}
+
 /// What a mirroring video packet holds (docs/protocol/mirror.md).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum VideoPacketKind {

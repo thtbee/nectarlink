@@ -19,6 +19,7 @@ never sends commands, file paths, or URLs.
 |---|---|---|
 | `deck.actions` | desktop | Shares its Deck layout (`deck.layout`) and live state (`deck.state`) and accepts `deck.press` requests (`input.deck`) |
 | `pc.audio` | desktop | Reports active audio output devices in `deck.state` and accepts `pc.audio.set` requests (`media.pc_audio`) |
+| `pc.audio.outputs` | desktop | Lists its audio outputs with each one's volume and mute while a phone looks, and changes one's volume or mute (§2.8, #1731) |
 | `pc.radios` | desktop | Reports its Wi-Fi and Bluetooth in `deck.state` and accepts `pc.radio.set` requests (#636) |
 
 - **Per-device toggles on the PC:**
@@ -37,6 +38,9 @@ t = "deck.state"    b = DeckState                               // PC → phone,
 t = "deck.press"    id = n  b = { tile: text }                  // phone → PC
 t = "deck.image"    id = n  b = { id: text }                    // phone → PC, answered with deck.image.data
 t = "pc.audio.set"  id = n  b = { volume?: uint, muted?: bool } // phone → PC
+t = "pc.outputs.watch" id = n  b = { on: bool }                 // phone → PC
+t = "pc.outputs"    b = { outputs: [PcOutput] }                 // PC → phone, no reply
+t = "pc.output.set" id = n  b = { id: text, volume?: uint, muted?: bool } // phone → PC
 t = "audio.pcm"     b = AudioPcmFrame                           // PC → phone, no reply
 t = "ok"            re = n
 ```
@@ -142,7 +146,9 @@ AudioPcmFrame = {
 At least one of `volume`, `muted`, or `output` must be present. `output` follows
 the `AudioOutputDevice.id` rules (1..=256 UTF-8 bytes, no control characters).
 Windows sets it as the default for apps and system sounds (console and
-multimedia roles), Linux with `wpctl set-default` or `pactl set-default-sink`.
+multimedia roles), Linux with `wpctl set-default` or `pactl set-default-sink`,
+macOS with CoreAudio's default output device. Windows has no public way to do
+it; where it refuses, the PC answers `INTERNAL` and nothing changes.
 A PC that doesn't know `output` sees an empty request and answers `BAD_MESSAGE`.
 
 `keys` (left out when false) says the phone's volume buttons asked for the
@@ -240,3 +246,64 @@ doesn't have, `UNSUPPORTED` when it doesn't offer `deck.actions`, and
 `BAD_MESSAGE` for an ID that isn't 32 hex digits. A PC that doesn't know
 pictures never names one, and a phone that doesn't know them ignores the field
 and shows the icon.
+
+### 2.8 `pc.outputs.watch`, `pc.outputs` and `pc.output.set`
+
+The PC's audio outputs, each with a volume of its own (#1731), between a phone
+and a PC that offers `pc.audio.outputs`. A PC that doesn't offer it, and a
+phone that doesn't know it, keep the one volume of `deck.state` and
+`pc.audio.set`.
+
+```
+PcOutputsWatch = {
+  on: bool,                 // the phone's user looks at the list, or closed it
+}
+
+PcOutputs = {
+  outputs: [PcOutput],      // 0..=32, by name
+}
+
+PcOutput = {
+  id:          text,        // 1..=256 UTF-8 bytes, no control chars; only means something to this PC
+  name:        text,        // 1..=128 UTF-8 bytes
+  is_default?: bool,        // the PC's default output; left out when false
+  volume?:     uint,        // 0..=100; left out when it can't be set (many HDMI displays on a Mac)
+  muted?:      bool,        // left out when it can't be muted
+}
+
+PcOutputSet = {
+  id:      text,            // one of PcOutputs' IDs
+  volume?: uint,            // 0..=100; at least one of the two
+  muted?:  bool,
+}
+```
+
+A phone sends `pc.outputs.watch { on: true }` when its user opens the list. The
+PC answers `ok`, sends `pc.outputs`, and sends it again when an output comes or
+goes, another becomes the default, or a volume or mute changes, on the PC or
+from a phone. It leaves a list out that says the same as the last one, and
+keeps at least 100 ms between two. `on: false`, or the end of the session,
+stops it, so a phone asks again when it reconnects with the list open. While no
+phone looks, a PC neither reads nor sends the volumes of its outputs.
+
+The list holds the outputs that can play now: not the ones that are unplugged
+or turned off, and not the phone itself (`nectarlink:phone_speaker` in
+`deck.state`). The IDs are those of `DeckState.output_devices`, so
+`pc.audio.set { output }` makes one the default.
+
+`pc.output.set` changes that output only, the default one or not. The PC
+answers `ok` once it's set. A phone sends the steps of a slider that's dragged
+one after the other, each once the PC answered the one before, and leaves out
+those that a newer one has overtaken.
+
+The PC checks the ID against the outputs it has now, and never uses one that
+isn't among them. Permission: that of `pc.audio.set`, `pc_actions` or
+`remote_input` on for that phone. Turned off while the list is open, no more
+lists come.
+
+Errors:
+- `BAD_MESSAGE` when neither `volume` nor `muted` is there, `volume` is over 100, or `id` is invalid.
+- `UNSUPPORTED` when the PC doesn't offer `pc.audio.outputs`.
+- `DENIED` when both `pc_actions` and `remote_input` are off for the phone (closing the list is always allowed).
+- `NOT_FOUND` when the PC has no such output now.
+- `INTERNAL` when the system refused the change.

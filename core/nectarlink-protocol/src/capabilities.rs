@@ -404,6 +404,10 @@ pub const OS_HARMONY: &str = "os.harmony";
 /// changes. Sent by pc/windows, pc/linux, pc/macos. Needed by media.pc_audio: desktop.
 pub const PC_AUDIO: &str = "pc.audio";
 
+/// Lists its audio outputs with each one's volume and mute while a phone looks (`pc.outputs`), and
+/// changes one's volume or mute (`pc.output.set`). Sent by pc/windows, pc/linux, pc/macos.
+pub const PC_AUDIO_OUTPUTS: &str = "pc.audio.outputs";
+
 /// Locks or sleeps on request. Sent by pc/windows, pc/linux, pc/macos. Needed by device.pc_actions:
 /// desktop.
 pub const PC_POWER: &str = "pc.power";
@@ -694,6 +698,7 @@ pub const ALL: &[&str] = &[
     NOTIFY_SHOW,
     OS_HARMONY,
     PC_AUDIO,
+    PC_AUDIO_OUTPUTS,
     PC_POWER,
     PC_POWER_HIBERNATE,
     PC_POWER_RESTART,

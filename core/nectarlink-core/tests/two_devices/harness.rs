@@ -139,6 +139,12 @@ pub(super) struct RecordingPlatform {
     pub(super) pc_audio_changes: Mutex<Vec<(Option<u8>, Option<bool>)>>,
     pub(super) pc_audio_by_keys: Mutex<Vec<(Option<u8>, Option<bool>)>>,
     pub(super) pc_audio_outputs: Mutex<Vec<String>>,
+    /// This PC's outputs, how often they were read, what was asked of one, and
+    /// when the platform was told that someone looks, or nobody (#1731).
+    pub(super) pc_outputs: Mutex<Vec<nectarlink_core::PcOutput>>,
+    pub(super) pc_output_reads: std::sync::atomic::AtomicU32,
+    pub(super) pc_output_changes: Mutex<Vec<(String, Option<u8>, Option<bool>)>>,
+    pub(super) pc_outputs_watched: Mutex<Vec<bool>>,
     pub(super) tasks: Mutex<Vec<nectarlink_core::TaskNotify>>,
     pub(super) storage: Mutex<Option<nectarlink_core::FolderStorage>>,
     /// Bytes a file read from `storage` says it has beyond what it holds, as
@@ -1149,7 +1155,31 @@ impl Platform for RecordingPlatform {
     }
     fn set_pc_audio_output(&self, _from: &nectarlink_core::DeviceId, id: &str) -> Result<(), String> {
         self.pc_audio_outputs.lock().unwrap().push(id.to_owned());
+        for output in self.pc_outputs.lock().unwrap().iter_mut() {
+            output.is_default = output.id == id;
+        }
         Ok(())
+    }
+    fn pc_outputs(&self) -> Vec<nectarlink_core::PcOutput> {
+        self.pc_output_reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.pc_outputs.lock().unwrap().clone()
+    }
+    fn set_pc_output(
+        &self,
+        _from: &nectarlink_core::DeviceId,
+        id: &str,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<(), String> {
+        self.pc_output_changes.lock().unwrap().push((id.to_owned(), volume, muted));
+        let mut outputs = self.pc_outputs.lock().unwrap();
+        let output = outputs.iter_mut().find(|o| o.id == id).ok_or("no such output")?;
+        output.volume = volume.or(output.volume);
+        output.muted = muted.or(output.muted);
+        Ok(())
+    }
+    fn watch_pc_outputs(&self, on: bool) {
+        self.pc_outputs_watched.lock().unwrap().push(on);
     }
     fn set_pc_radio(
         &self,

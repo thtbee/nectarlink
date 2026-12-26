@@ -338,6 +338,12 @@ pub enum NodeEvent {
         device: DeviceId,
         state: crate::DeckState,
     },
+    /// The audio outputs of a paired PC this phone looks at, each with its
+    /// own volume ([`Node::watch_pc_outputs`](crate::Node::watch_pc_outputs), #1731).
+    PcOutputs {
+        device: DeviceId,
+        outputs: Vec<crate::PcOutput>,
+    },
     /// A paired device asked for this device's files while its toggle for them
     /// is off (`storage` on a phone, `pc_folders` on a PC). Emitted once per
     /// device, so the app can say so.

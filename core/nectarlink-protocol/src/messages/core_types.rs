@@ -164,6 +164,12 @@ pub mod types {
     pub const DECK_IMAGE: &str = "deck.image";
     pub const DECK_IMAGE_DATA: &str = "deck.image.data";
     pub const PC_AUDIO_SET: &str = "pc.audio.set";
+    /// Phone → PC: starts or stops [`PC_OUTPUTS`].
+    pub const PC_OUTPUTS_WATCH: &str = "pc.outputs.watch";
+    /// PC → phone: the PC's audio outputs with their volumes, not answered.
+    pub const PC_OUTPUTS: &str = "pc.outputs";
+    /// Phone → PC: changes one output's volume or mute.
+    pub const PC_OUTPUT_SET: &str = "pc.output.set";
     pub const PC_RADIO_SET: &str = "pc.radio.set";
     pub const STORAGE_LIST: &str = "storage.list";
     pub const STORAGE_ENTRIES: &str = "storage.entries";

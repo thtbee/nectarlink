@@ -932,6 +932,30 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device can't switch its audio output".into())
     }
 
+    /// This PC's audio outputs that are there now, each with its own volume
+    /// and mute (`pc.outputs`, `docs/protocol/deck.md` §2.8). Read only while
+    /// a phone looks at them. Call [`crate::Node::pc_outputs_changed`] after a change.
+    fn pc_outputs(&self) -> Vec<crate::PcOutput> {
+        Vec::new()
+    }
+
+    /// Change the volume (`0..=100`) and/or mute of `id`, one of
+    /// [`Self::pc_outputs`], and of no other output (`pc.output.set`). The
+    /// per-device permission has been checked.
+    fn set_pc_output(
+        &self,
+        _from: &nectarlink_protocol::DeviceId,
+        _id: &str,
+        _volume: Option<u8>,
+        _muted: Option<bool>,
+    ) -> Result<(), String> {
+        Err("this device has no audio outputs to set".into())
+    }
+
+    /// A phone looks at [`Self::pc_outputs`] now (`on`), or none does any
+    /// more: follow the volume of every output only meanwhile.
+    fn watch_pc_outputs(&self, _on: bool) {}
+
     /// List immediate children of `path` (`""` for the shared storage root) on
     /// this phone (`storage.list`, `docs/protocol/storage.md`).
     fn storage_list(&self, _path: &str) -> Result<Vec<crate::StorageEntry>, crate::StorageError> {

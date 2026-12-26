@@ -296,6 +296,8 @@ impl AppState {
             | NodeEvent::WakeInfoChanged { .. }
             | NodeEvent::DeckLayout { .. }
             | NodeEvent::DeckState { .. }
+            // Another PC's outputs: only a phone looks at them.
+            | NodeEvent::PcOutputs { .. }
             | NodeEvent::StorageRequested { .. }
             | NodeEvent::StorageChanged { .. }
             | NodeEvent::Webcam { .. }

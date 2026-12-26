@@ -213,6 +213,12 @@ pub enum Event {
         id: String,
         state: DeckState,
     },
+    /// The audio outputs of a paired PC this phone looks at (`watch_pc_outputs`),
+    /// each with its own volume (phones only).
+    PcOutputs {
+        id: String,
+        outputs: Vec<PcOutput>,
+    },
     /// A paired phone's camera started or stopped streaming as a webcam
     /// (PCs only).
     Webcam {
