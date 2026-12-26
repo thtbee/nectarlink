@@ -1282,3 +1282,67 @@ fn another_pc_is_never_taken_for_the_phone() {
     assert_eq!(id(phone_to_use(&one, None)), Some(2));
     assert_eq!(id(phone_to_use(&[pc], None)), None);
 }
+
+#[test]
+fn evicting_a_cleared_download_signals_notifications_change_for_persistence() {
+    let phone = DeviceId([9; 32]);
+    let download = |key: &str, when: i64, ongoing: bool| {
+        let mut n = note(key, when);
+        n.ongoing = ongoing;
+        n.live = Some(nectarlink_core::NotificationLive {
+            v: 1,
+            progress: Some(25),
+            max: Some(100),
+            indeterminate: false,
+            chip: None,
+            segments: Vec::new(),
+            points: Vec::new(),
+            chronometer: false,
+            countdown: false,
+        });
+        n
+    };
+
+    // Case 1: Ongoing download cleared on PC, then removed on phone -> must emit
+    // Changes::NOTIFICATIONS so notification_store persists the eviction.
+    let mut s = AppState::default();
+    s.apply(&NodeEvent::NotificationPosted { device: phone, notification: download("dl-1", 100, true) });
+    assert!(s.mark_cleared(phone, "dl-1"));
+    s.notifications.clear();
+    assert!(s.cleared.contains_key(&(phone, "dl-1".into())));
+
+    let changes = s.apply(&NodeEvent::NotificationRemoved { device: phone, key: "dl-1".into() });
+    assert!(changes.intersects(Changes::NOTIFICATIONS));
+    assert!(!s.cleared.contains_key(&(phone, "dl-1".into())));
+
+    // A non-ongoing download's first removal is the dismissal echo (`echo = true`)
+    // and keeps the entry; the second removal evicts it and emits NOTIFICATIONS.
+    s.apply(&NodeEvent::NotificationPosted { device: phone, notification: download("dl-2", 200, false) });
+    assert!(s.mark_cleared(phone, "dl-2"));
+    s.notifications.clear();
+    assert_eq!(s.apply(&NodeEvent::NotificationRemoved { device: phone, key: "dl-2".into() }), Changes::NONE);
+    assert!(s.cleared.contains_key(&(phone, "dl-2".into())));
+    assert!(
+        s.apply(&NodeEvent::NotificationRemoved { device: phone, key: "dl-2".into() })
+            .intersects(Changes::NOTIFICATIONS)
+    );
+    assert!(!s.cleared.contains_key(&(phone, "dl-2".into())));
+
+    // Case 2: Empty NotificationsReset pruning a cleared download must also emit
+    // Changes::NOTIFICATIONS even when `self.notifications` is already empty.
+    s.apply(&NodeEvent::NotificationPosted { device: phone, notification: download("dl-3", 300, true) });
+    assert!(s.mark_cleared(phone, "dl-3"));
+    s.notifications.clear();
+    let reset = s.apply(&NodeEvent::NotificationsReset { device: phone, items: Vec::new() });
+    assert!(reset.intersects(Changes::NOTIFICATIONS));
+    assert!(!s.cleared.contains_key(&(phone, "dl-3".into())));
+
+    // Case 3: Removing a device that still has entries in `self.cleared` must
+    // also emit Changes::NOTIFICATIONS even when `self.notifications` is empty.
+    s.apply(&NodeEvent::NotificationPosted { device: phone, notification: download("dl-4", 400, true) });
+    assert!(s.mark_cleared(phone, "dl-4"));
+    s.notifications.clear();
+    let removed = s.apply(&NodeEvent::DeviceRemoved(phone));
+    assert!(removed.intersects(Changes::NOTIFICATIONS));
+    assert!(!s.cleared.contains_key(&(phone, "dl-4".into())));
+}
