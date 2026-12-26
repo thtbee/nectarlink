@@ -22,7 +22,7 @@ use windows::{
                 ID3D11Device, ID3D11Multithread, ID3D11Texture2D, ID3D11VideoDevice,
             },
             Dxgi::{
-                Common::{DXGI_FORMAT_NV12, DXGI_SAMPLE_DESC},
+                Common::{DXGI_FORMAT, DXGI_FORMAT_NV12, DXGI_SAMPLE_DESC},
                 CreateDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE, DXGI_ERROR_NOT_FOUND, IDXGIAdapter1,
                 IDXGIDevice, IDXGIFactory1,
             },
@@ -72,13 +72,20 @@ pub struct DecodedFrame {
 }
 impl DecodedFrame {
     pub fn gpu_surface(&self) -> windows::core::Result<Option<(ID3D11Texture2D, u32)>> {
-        unsafe {
-            let buffer = self.sample.GetBufferByIndex(0)?;
-            let Ok(dxgi) = buffer.cast::<IMFDXGIBuffer>() else { return Ok(None) };
-            let mut texture: Option<ID3D11Texture2D> = None;
-            dxgi.GetResource(&ID3D11Texture2D::IID, std::ptr::from_mut(&mut texture).cast())?;
-            texture.map(|t| dxgi.GetSubresourceIndex().map(|i| (t, i))).transpose()
-        }
+        gpu_surface(&self.sample)
+    }
+}
+
+/// The texture a decoded sample is in, and which part of it; `None` when it's
+/// in memory.
+pub(crate) fn gpu_surface(sample: &IMFSample) -> windows::core::Result<Option<(ID3D11Texture2D, u32)>> {
+    // SAFETY: plain calls on a live sample; the texture is an owned reference.
+    unsafe {
+        let buffer = sample.GetBufferByIndex(0)?;
+        let Ok(dxgi) = buffer.cast::<IMFDXGIBuffer>() else { return Ok(None) };
+        let mut texture: Option<ID3D11Texture2D> = None;
+        dxgi.GetResource(&ID3D11Texture2D::IID, std::ptr::from_mut(&mut texture).cast())?;
+        texture.map(|t| dxgi.GetSubresourceIndex().map(|i| (t, i))).transpose()
     }
 }
 
@@ -248,7 +255,13 @@ pub(crate) fn graphics_cards() -> Vec<String> {
     adapters.into_iter().filter_map(card).collect()
 }
 
-fn gpu_device_manager(adapter: &VideoAdapter, codec: &str) -> windows::core::Result<IMFDXGIDeviceManager> {
+/// A Direct3D device on `adapter` for decoders to share, if it decodes
+/// `profile` into `format`.
+pub(crate) fn gpu_device_manager(
+    adapter: &VideoAdapter,
+    profile: windows::core::GUID,
+    format: DXGI_FORMAT,
+) -> windows::core::Result<IMFDXGIDeviceManager> {
     // SAFETY: plain Direct3D and Media Foundation calls with owned values.
     unsafe {
         let mut device: Option<ID3D11Device> = None;
@@ -265,12 +278,7 @@ fn gpu_device_manager(adapter: &VideoAdapter, codec: &str) -> windows::core::Res
         )?;
         let device = device.ok_or_else(|| windows::core::Error::from(E_FAIL))?;
         let video: ID3D11VideoDevice = device.cast()?;
-        let profile = match codec {
-            "h265" => D3D11_DECODER_PROFILE_HEVC_VLD_MAIN,
-            "av1" => D3D11_DECODER_PROFILE_AV1_VLD_PROFILE0,
-            _ => D3D11_DECODER_PROFILE_H264_VLD_NOFGT,
-        };
-        if !video.CheckVideoDecoderFormat(&profile, DXGI_FORMAT_NV12)?.as_bool() {
+        if !video.CheckVideoDecoderFormat(&profile, format)?.as_bool() {
             return Err(windows::core::Error::from(E_FAIL));
         }
         // The decoder uses the device from its own threads.
@@ -395,7 +403,12 @@ impl Decoder {
             if excluded.contains(&adapter.luid) {
                 continue;
             }
-            let result = gpu_device_manager(&adapter, codec).and_then(|manager| {
+            let profile = match codec {
+                "h265" => D3D11_DECODER_PROFILE_HEVC_VLD_MAIN,
+                "av1" => D3D11_DECODER_PROFILE_AV1_VLD_PROFILE0,
+                _ => D3D11_DECODER_PROFILE_H264_VLD_NOFGT,
+            };
+            let result = gpu_device_manager(&adapter, profile, DXGI_FORMAT_NV12).and_then(|manager| {
                 Self::create_with_manager(codec, Some(GpuDevice { adapter_luid: adapter.luid, manager }))
             });
             match result {

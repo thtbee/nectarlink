@@ -132,6 +132,11 @@ pub(super) fn gallery_changed() {
 
 /// The whole gallery as rows, for a page showing nothing yet.
 #[cfg(test)]
+/// The phone whose photos the gallery shows.
+pub(crate) fn gallery_device() -> Option<DeviceId> {
+    gallery_state(|s| s.device)
+}
+
 pub fn view() -> View {
     view_since(&[])
 }
