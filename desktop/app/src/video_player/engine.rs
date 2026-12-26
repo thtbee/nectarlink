@@ -760,10 +760,82 @@ mod tests {
         // A second of video takes a second: a slow machine only makes it longer.
         let took = shown.last().unwrap().0 - shown[0].0;
         assert!(took >= Duration::from_millis(900), "{took:?}");
-        // A machine that stalls skips what's too late to hear.
-        let heard = test.sound.try_iter().count();
-        assert!((40..=50).contains(&heard), "{heard} of 50 pieces of sound");
+        // How much of it depends on the machine: see the test below for that.
+        assert!((1..=50).contains(&test.sound.try_iter().count()));
         test.close();
+    }
+
+    /// A second of video that's decoded already.
+    fn decoded() -> State<i64> {
+        State {
+            facts: Some(Facts {
+                duration_us: 1_000_000,
+                turns: 0,
+                size: Some((2, 2)),
+                sound: Some((RATE, 2)),
+            }),
+            pictures: (0..25).map(|n| (n * PICTURE_US, n)).collect(),
+            sound: (0..50).map(|n| (n * PIECE_US, vec![n as i16; 1920])).collect(),
+            pictures_end: true,
+            sound_end: true,
+            failure: None,
+            seek: None,
+            from: 0,
+            jumps: 0,
+            playing: true,
+            volume: 1.0,
+            closing: false,
+            news: 0,
+        }
+    }
+
+    /// What comes out at each of these moments, in milliseconds: pictures and
+    /// pieces of sound by their numbers, and when it ended. The clock is moved
+    /// by hand, so a busy machine changes nothing.
+    fn at_moments(moments: impl Iterator<Item = u64>) -> (Vec<(u64, i64)>, Vec<(u64, i16)>, Option<u64>) {
+        let outside = Outside {
+            speaker: Box::new(|_, _| None),
+            sound_delay: Duration::from_millis(60),
+            has_enough: Box::new(|| true),
+            keep_awake: Box::new(|_| {}),
+            report: Box::new(|_| {}),
+        };
+        let mut state = decoded();
+        let mut player = Player::new(&outside, ());
+        let start = Instant::now();
+        let (mut pictures, mut sound) = (Vec::new(), Vec::new());
+        for ms in moments {
+            let turn = player.turn(&mut state, start + Duration::from_millis(ms));
+            pictures.extend(turn.picture.map(|picture| (ms, picture)));
+            sound.extend(turn.sound.iter().map(|pcm| (ms, i16::from_le_bytes([pcm[0], pcm[1]]))));
+            if turn.phase == Phase::Ended {
+                return (pictures, sound, Some(ms));
+            }
+        }
+        (pictures, sound, None)
+    }
+
+    #[test]
+    fn everything_comes_out_once_and_on_time() {
+        let (pictures, sound, ended) = at_moments((0..200).map(|n| n * 10));
+        assert_eq!(pictures, (0..25).map(|n| (n as u64 * 40, n)).collect::<Vec<_>>());
+        // Sound goes out as much earlier as its way to the ear takes.
+        let early = |n: i16| (n as u64 * 20).saturating_sub(60);
+        assert_eq!(sound, (0..50).map(|n| (early(n), n)).collect::<Vec<_>>());
+        assert_eq!(ended, Some(1000));
+    }
+
+    #[test]
+    fn after_a_stall_it_goes_on_where_the_clock_is() {
+        let (pictures, sound, ended) = at_moments((0..=20).chain(70..200).map(|n| n * 10));
+        // At 200 ms picture 5; half a second later 17, without those between.
+        let after: Vec<_> = pictures.iter().skip_while(|(ms, _)| *ms < 200).take(3).collect();
+        assert_eq!(after, [&(200, 5), &(700, 17), &(720, 18)]);
+        // Sound up to 260 ms was out; what ended before 700 is too late.
+        assert!(sound.iter().any(|(ms, n)| (*ms, *n) == (200, 13)));
+        assert_eq!(sound.iter().find(|(ms, _)| *ms == 700), Some(&(700, 34)));
+        assert!(sound.windows(2).all(|two| two[0].1 < two[1].1));
+        assert_eq!(ended, Some(1000));
     }
 
     #[test]
