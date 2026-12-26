@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import QtQuick
+import QtQuick.Window
 import QtTest
 import app.nectarlink
 
@@ -67,6 +68,14 @@ Item {
         return findAll(window.contentItem, it => typeof it.text === "string").map(it => it.text).join("\n")
     }
 
+    // Where focus goes as the Shelf closes.
+    Window {
+        id: other
+        width: 80
+        height: 60
+        visible: true
+    }
+
     Component {
         id: hostComponent
         ShelfHost { keeps: true }
@@ -120,6 +129,9 @@ Item {
             const window = openShelf()
             tryVerify(() => window.wasActive)
             tryVerify(() => window.trackingGeometry)
+            verify(!window.keepOpen && !window.closing)
+            // So that focus moving about in the tests doesn't close it.
+            window.keepOpen = true
             return window
         }
 
@@ -127,6 +139,8 @@ Item {
             host.close()
             compare(host.window, null)
             tryVerify(() => !host.leaving)
+            other.requestActivate()
+            tryVerify(() => other.active)
         }
 
         function test_the_next_opening_gets_the_same_window() {
@@ -242,7 +256,7 @@ Item {
             const window = openToUse()
             window.filter = "links"
             host.close()
-            openToUse()
+            openShelf()
             compare(host.window, window)
             compare(window.filter, "all")
             wait(0)
