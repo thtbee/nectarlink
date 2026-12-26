@@ -86,7 +86,7 @@ async function get(github: GitHub, rid: string): Promise<Response> {
 }
 
 beforeEach(async () => {
-  for (const t of ["reports", "sigs", "queue", "salts", "senders", "days", "replies"]) {
+  for (const t of ["reports", "sigs", "queue", "filing", "salts", "senders", "days", "replies"]) {
     await env.DB.prepare(`DELETE FROM ${t}`).run();
   }
 });
@@ -218,6 +218,29 @@ describe("reports", () => {
     expect((await post(github, value)).status).toBe(200);
     const again = await post(github, value);
     expect(await again.json()).toMatchObject({ issue: 100 });
+    expect(github.issues).toHaveLength(1);
+  });
+
+  it("files a report once when it comes over both addresses at the same time", async () => {
+    const github = new FakeGitHub();
+    const value = report();
+    // The second comes while the first is still waiting for GitHub.
+    github.delayMs = 300;
+    const both = await Promise.all([1, 2].map(() => post(github, value)));
+    expect(both.map((r) => r.status)).toEqual([200, 200]);
+    expect(await both[0].json()).toEqual(await both[1].json());
+    expect(github.issues).toHaveLength(1);
+    // It counts once for the sender too.
+    const sent = await env.DB.prepare("SELECT count FROM senders").first<{ count: number }>();
+    expect(sent?.count).toBe(1);
+  });
+
+  it("takes a report again at once when it was neither filed nor queued", async () => {
+    const github = new FakeGitHub();
+    const value = report();
+    const off = { ...env, SENDER_DAILY: "0" };
+    expect((await post(github, value, { to: off })).status).toBe(429);
+    expect((await post(github, value)).status).toBe(200);
     expect(github.issues).toHaveLength(1);
   });
 

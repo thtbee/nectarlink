@@ -63,9 +63,11 @@ const REPLIES_DAILY = 10;
 const SAME_REPLY = 600;
 /** A reply still being posted after this many seconds never will be. */
 const REPLY_POSTING = 60;
-/** How often, and how many times, to look whether the same reply got posted. */
-const REPLY_WAIT_MS = 250;
-const REPLY_WAITS = 20;
+/** A report still being filed after this many seconds never will be. */
+const REPORT_FILING = 60;
+/** How often, and how many times, to look whether the same report or reply got through. */
+const SAME_WAIT_MS = 250;
+const SAME_WAITS = 20;
 /** Times GitHub may refuse a waiting report before it's dropped. */
 const MAX_TRIES = 10;
 /** Most repeat detail comments posted on one open crash issue. */
@@ -150,17 +152,64 @@ async function receive(request: Request, env: Env, github: GitHub, now: number):
   if (typeof report === "string") return reply(400, { error: report });
 
   const bodyHash = hex(await sha256(report.body));
+  const before = await settled(env, report.rid, bodyHash);
+  if (before) return before;
+  // The app tries the service's other address when an answer takes too long: the same
+  // report again waits for what becomes of the first, and is filed only if that failed.
+  for (let waits = 0; !(await claimReport(env, report.rid, now)); waits++) {
+    const meanwhile = await settled(env, report.rid, bodyHash);
+    if (meanwhile) return meanwhile;
+    if (waits >= SAME_WAITS) return reply(503, { error: "busy" });
+    await new Promise((resolve) => setTimeout(resolve, SAME_WAIT_MS));
+  }
+  let answer: Response | undefined;
+  try {
+    answer = await take(report, bodyHash, request, env, github, now);
+    return answer;
+  } finally {
+    // Neither filed nor queued: it may be sent again at once.
+    if (!answer || answer.status >= 400) await releaseReport(env, report.rid);
+  }
+}
+
+/** The answer for a report that was filed or queued before, or `undefined` when it wasn't. */
+async function settled(env: Env, rid: string, bodyHash: string): Promise<Response | undefined> {
   const known = await env.DB.prepare(
     "SELECT rid, issue, reply_hash FROM reports WHERE rid = ?1 OR body_hash = ?2 ORDER BY rid = ?1 DESC LIMIT 1",
   )
-    .bind(report.rid, bodyHash)
+    .bind(rid, bodyHash)
     .first<{ rid: string; issue: number; reply_hash: string | null }>();
   // The same text under another ID isn't kept, so that one takes no replies.
-  if (known) return filed(env, { issue: known.issue, reply: known.rid === report.rid && known.reply_hash !== null });
-  if (await env.DB.prepare("SELECT 1 FROM queue WHERE rid = ?1").bind(report.rid).first()) {
+  if (known) return filed(env, { issue: known.issue, reply: known.rid === rid && known.reply_hash !== null });
+  if (await env.DB.prepare("SELECT 1 FROM queue WHERE rid = ?1").bind(rid).first()) {
     return reply(202, { queued: true });
   }
+  return undefined;
+}
 
+/** Marks a report as the one being filed. False when the same one came just now. */
+async function claimReport(env: Env, rid: string, now: number): Promise<boolean> {
+  const claimed = await env.DB.prepare(
+    "INSERT INTO filing (rid, at) VALUES (?1, ?2) ON CONFLICT (rid) DO UPDATE SET at = ?2 WHERE at <= ?2 - ?3",
+  )
+    .bind(rid, now, REPORT_FILING)
+    .run();
+  return claimed.meta.changes === 1;
+}
+
+async function releaseReport(env: Env, rid: string): Promise<void> {
+  await env.DB.prepare("DELETE FROM filing WHERE rid = ?1").bind(rid).run().catch(() => {});
+}
+
+/** Files or queues a report that's new, within the limits. */
+async function take(
+  report: Report,
+  bodyHash: string,
+  request: Request,
+  env: Env,
+  github: GitHub,
+  now: number,
+): Promise<Response> {
   const day = dayOf(now);
   const sender = await senderHash(env, day, request.headers.get("cf-connecting-ip") ?? "");
   const limit = Number(env.SENDER_DAILY);
@@ -381,8 +430,8 @@ async function receiveReply(rid: string, request: Request, env: Env, github: Git
       .bind(rid, textHash)
       .first<{ last_comment: number | null }>();
     if (last?.last_comment) return reply(200, { comment: last.last_comment });
-    if (waits >= REPLY_WAITS) return reply(503, { error: "busy" });
-    await new Promise((resolve) => setTimeout(resolve, REPLY_WAIT_MS));
+    if (waits >= SAME_WAITS) return reply(503, { error: "busy" });
+    await new Promise((resolve) => setTimeout(resolve, SAME_WAIT_MS));
   }
 
   const day = dayOf(now);
@@ -492,6 +541,7 @@ export async function sweep(env: Env, github: GitHub, now: number): Promise<void
     env.DB.prepare("DELETE FROM queue WHERE at < ?1").bind(now - QUEUE_DAYS * DAY),
     env.DB.prepare("DELETE FROM reports WHERE at < ?1").bind(now - KEEP_DAYS * DAY),
     env.DB.prepare("DELETE FROM sigs WHERE at < ?1").bind(now - KEEP_DAYS * DAY),
+    env.DB.prepare("DELETE FROM filing WHERE at < ?1").bind(now - DAY),
     env.DB.prepare("DELETE FROM salts WHERE day <> ?1").bind(today),
     env.DB.prepare("DELETE FROM senders WHERE day <> ?1").bind(today),
     env.DB.prepare("DELETE FROM replies WHERE day <> ?1").bind(today),
