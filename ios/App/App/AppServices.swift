@@ -593,8 +593,9 @@ final class AppServices {
             tasks.forget(pc)
             model.shareKeys?.unpaired(pc)
         case .chatReceived(let pc, let id, let text):
-            guard UIApplication.shared.applicationState != .active else { return }
-            model.notifier.post(id: "chat:\(id)", title: Self.name(of: pc, in: model), body: text, opens: .chat(pc))
+            // Also with the app woken by its doorbell, or open somewhere else in it.
+            guard !(UIApplication.shared.applicationState == .active && router.shows(.chat(pc))) else { return }
+            model.notifier.post(id: Notifier.chatPrefix + id, title: Self.name(of: pc, in: model), body: text, opens: .chat(pc))
         default: break
         }
     }

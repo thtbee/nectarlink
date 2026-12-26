@@ -103,12 +103,18 @@ final class Notifier: NSObject {
 }
 
 extension Notifier: UNUserNotificationCenterDelegate {
+    /// What a note's notification is called, before the note's ID.
+    nonisolated static let chatPrefix = "chat:"
+
+    nonisolated static func showsInApp(_ id: String) -> Bool { id.hasPrefix(DeskReminders.prefix) || id.hasPrefix(chatPrefix) }
+
     /// In the app its own banner says it.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        // A task's reminder comes when it's time, wherever in the app one is.
-        notification.request.identifier.hasPrefix(DeskReminders.prefix) ? [.banner, .sound] : []
+        // A task's reminder comes when it's time, wherever in the app one is. A note does unless
+        // its chat is open, and then it isn't posted at all.
+        Self.showsInApp(notification.request.identifier) ? [.banner, .sound] : []
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
