@@ -7,7 +7,7 @@
 #![allow(unsafe_code)]
 
 use std::{
-    ffi::c_void,
+    ffi::{CStr, c_char, c_void},
     sync::{Arc, Mutex},
     thread::JoinHandle,
     time::Instant,
@@ -38,12 +38,12 @@ struct Calls {
     read: unsafe extern "C" fn(*mut c_void, u64, *mut u8, u64) -> i64,
     picture: unsafe extern "C" fn(*mut c_void, *const u8, u32, u32, u64),
     news: unsafe extern "C" fn(*mut c_void, News),
+    said: unsafe extern "C" fn(*mut c_void, *const c_char),
     done: unsafe extern "C" fn(*mut c_void),
 }
 
 unsafe extern "C" {
-    fn nl_mac_video_open(calls: Calls, size: u64, from_us: i64, volume: f32, main_queue: bool)
-    -> *mut c_void;
+    fn nl_mac_video_open(calls: Calls, size: u64, from_us: i64, volume: f32) -> *mut c_void;
     fn nl_mac_video_play(video: *mut c_void, playing: bool);
     fn nl_mac_video_seek(video: *mut c_void, to_us: i64);
     fn nl_mac_video_volume(video: *mut c_void, volume: f32);
@@ -67,7 +67,7 @@ struct Told {
     paced: bool,
 }
 
-/// SAFETY for all four: `context` is the `Context` `nl_mac_video_open` got,
+/// SAFETY for all five: `context` is the `Context` `nl_mac_video_open` got,
 /// which `done`, the last call, lets go of.
 unsafe extern "C" fn read(context: *mut c_void, offset: u64, to: *mut u8, length: u64) -> i64 {
     // SAFETY: see above; the buffer is `length` bytes, already filled.
@@ -122,6 +122,12 @@ unsafe extern "C" fn news(context: *mut c_void, news: News) {
     (told.report)(Report { phase, position_us: news.position_us, facts, slow });
 }
 
+unsafe extern "C" fn said(_: *mut c_void, what: *const c_char) {
+    // SAFETY: a string that's there for the call.
+    let what = unsafe { CStr::from_ptr(what) }.to_string_lossy();
+    tracing::info!(%what, "a phone's video can't be played");
+}
+
 unsafe extern "C" fn done(context: *mut c_void) {
     // SAFETY: see above: made by `Arc::into_raw`, given back once.
     drop(unsafe { Arc::from_raw(context.cast::<Context>()) });
@@ -161,7 +167,7 @@ pub(crate) fn play(
         let stream = stream.clone();
         Box::new(move |bytes: &[u8], width, height| ffi::video_frame(&stream, width, height, bytes))
     };
-    let mut player = start(file, show, from_us, volume, report, true)?;
+    let mut player = start(file, show, from_us, volume, report)?;
     player.stream = Some(stream);
     Ok(Box::new(player))
 }
@@ -172,7 +178,6 @@ fn start(
     from_us: i64,
     volume: f32,
     report: Box<dyn Fn(Report) + Send>,
-    main_queue: bool,
 ) -> std::io::Result<MacPlayer> {
     let news = Mutex::new(Told { report, slow: Slow::default(), paced: false });
     let context = Arc::new(Context { file, show, news });
@@ -185,13 +190,12 @@ fn start(
         closed: false,
     }));
     let shared = steering.clone();
-    let opening =
-        std::thread::Builder::new().name("video-opener".into()).spawn(move || open(&shared, main_queue))?;
+    let opening = std::thread::Builder::new().name("video-opener".into()).spawn(move || open(&shared))?;
     Ok(MacPlayer { steering, stream: None, opening: Some(opening) })
 }
 
 /// Waits for the phone's first answer, then opens the player.
-fn open(steering: &Mutex<Steering>, main_queue: bool) {
+fn open(steering: &Mutex<Steering>) {
     let context = steering.lock().unwrap_or_else(|e| e.into_inner()).context.clone();
     let size = context.file.size();
     let mut steering = steering.lock().unwrap_or_else(|e| e.into_inner());
@@ -208,10 +212,10 @@ fn open(steering: &Mutex<Steering>, main_queue: bool) {
             return;
         }
     };
-    let calls = Calls { context: Arc::into_raw(context).cast_mut().cast(), read, picture, news, done };
+    let calls = Calls { context: Arc::into_raw(context).cast_mut().cast(), read, picture, news, said, done };
     // SAFETY: the context stays until `done`.
     unsafe {
-        let video = nl_mac_video_open(calls, size, steering.from_us, steering.volume, main_queue);
+        let video = nl_mac_video_open(calls, size, steering.from_us, steering.volume);
         if !steering.playing {
             nl_mac_video_play(video, false);
         }
@@ -277,144 +281,177 @@ impl Control for MacPlayer {
 
 #[cfg(test)]
 mod tests {
-    use std::{
-        sync::mpsc::{Receiver, channel},
-        time::Duration,
-    };
+    use std::{path::PathBuf, process::Command, sync::OnceLock, sync::mpsc::channel, time::Duration};
 
     use super::*;
     use crate::video_player::reader::tests::Phone;
 
-    type Picture = (Vec<u8>, u32, u32);
-
-    struct Test {
-        player: Option<Box<MacPlayer>>,
-        file: VideoFile,
-        pictures: Receiver<Picture>,
-        reports: Receiver<Report>,
-    }
-
-    fn open(bytes: &[u8], from_us: i64) -> Test {
-        let (shown, pictures) = channel();
-        let (told, reports) = channel();
-        let shown = Mutex::new(shown);
-        let file = Phone::with(bytes.to_vec()).file();
-        let show = Box::new(move |bytes: &[u8], width, height| {
-            let _ = shown.lock().unwrap().send((bytes.to_vec(), width, height));
-        });
-        let report = Box::new(move |report| {
-            let _ = told.send(report);
-        });
-        // No main loop runs in a test: a queue of the player's own.
-        let player = start(file.clone(), show, from_us, 0.0, report, false).unwrap();
-        Test { player: Some(Box::new(player)), file, pictures, reports }
-    }
-
-    impl Test {
-        fn wait_for(&self, phase: Phase) -> Report {
-            let until = Instant::now() + Duration::from_secs(60);
-            let mut last = None;
-            while let Ok(report) = self.reports.recv_timeout(until.saturating_duration_since(Instant::now()))
-            {
-                if report.phase == phase {
-                    return report;
-                }
-                last = Some(report);
+    /// `tests/mac_video_player_test.mm`, built once: the player in a program
+    /// with a main loop, which AVPlayer needs and `cargo test` doesn't have.
+    fn program() -> &'static PathBuf {
+        static BUILT: OnceLock<PathBuf> = OnceLock::new();
+        BUILT.get_or_init(|| {
+            let source = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/mac_video_player_test.mm");
+            let to = std::env::temp_dir().join(format!("nl-mac-video-{}", std::process::id()));
+            let mut clang = Command::new("clang++");
+            clang.args(["-fobjc-arc", "-std=c++17", "-O1", source, "-o"]).arg(&to);
+            for name in ["AVFoundation", "CoreMedia", "CoreVideo", "Foundation", "QuartzCore"] {
+                clang.args(["-framework", name]);
             }
-            panic!("never {phase:?}, but {last:?}");
-        }
-
-        fn picture(&self) -> Picture {
-            self.pictures.recv_timeout(Duration::from_secs(60)).unwrap()
-        }
+            let built = clang.output().unwrap();
+            assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+            to
+        })
     }
 
-    impl Drop for Test {
-        fn drop(&mut self) {
-            self.file.close();
-            if let Some(player) = self.player.take() {
-                for thread in player.close() {
-                    let _ = thread.join();
-                }
-            }
-        }
+    /// What the program printed for a test clip.
+    fn run(clip: &str, mode: &str) -> String {
+        let clip = format!("{}/src/video_player/testdata/{clip}", env!("CARGO_MANIFEST_DIR"));
+        let done = Command::new(program()).args([clip.as_str(), mode]).output().unwrap();
+        let said = String::from_utf8_lossy(&done.stdout).into_owned();
+        assert!(
+            done.status.success(),
+            "{clip} {mode}: {}\n{said}\n{}",
+            done.status,
+            String::from_utf8_lossy(&done.stderr)
+        );
+        said
     }
 
-    /// The color in the middle of a part of a picture, as red, green, blue.
-    fn color((rows, width, height): &Picture, x: f32, y: f32) -> [u8; 3] {
-        let at = (y * *height as f32) as usize * *width as usize + (x * *width as f32) as usize;
-        [rows[at * 4 + 2], rows[at * 4 + 1], rows[at * 4]]
+    /// The numbers of every line of this kind.
+    fn lines(said: &str, kind: &str) -> Vec<Vec<i64>> {
+        said.lines()
+            .filter_map(|line| line.strip_prefix(kind)?.strip_prefix(' '))
+            .map(|rest| rest.split(' ').map(|n| n.parse().unwrap()).collect())
+            .collect()
     }
 
-    fn near(got: [u8; 3], want: [u8; 3], what: &str) {
-        assert!(got.iter().zip(want).all(|(a, b)| a.abs_diff(b) <= 24), "{what}: {got:?} for {want:?}");
+    fn near(got: &[i64], want: [i64; 3], what: &str) {
+        assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() <= 24), "{what}: {got:?} for {want:?}");
     }
 
     #[test]
     fn portrait_videos_play_to_the_end_and_say_how_theyre_turned() {
-        for (name, bytes) in [
-            ("h264", include_bytes!("../video_player/testdata/portrait-h264.mp4").as_slice()),
-            ("hevc", include_bytes!("../video_player/testdata/portrait-hevc.mp4").as_slice()),
-        ] {
-            let test = open(bytes, 0);
-            let picture = test.picture();
-            assert_eq!((picture.1, picture.2), (320, 180), "{name}");
-            near(color(&picture, 0.25, 0.25), [255, 0, 0], name);
-            near(color(&picture, 0.75, 0.25), [0, 128, 0], name);
-            near(color(&picture, 0.25, 0.75), [0, 0, 255], name);
-            near(color(&picture, 0.75, 0.75), [255, 255, 255], name);
-            let end = test.wait_for(Phase::Ended);
-            let facts = end.facts.unwrap();
-            assert_eq!((facts.turns, facts.size), (1, Some((320, 180))), "{name}");
-            assert!((900_000..=1_100_000).contains(&facts.duration_us) && facts.sound.is_some(), "{name}");
+        for clip in ["portrait-h264.mp4", "portrait-hevc.mp4"] {
+            let said = run(clip, "play");
+            let pictures = lines(&said, "picture");
+            assert!(pictures.len() > 5, "{clip}: {} pictures", pictures.len());
+            let first = &pictures[0];
+            assert_eq!(first[..2], [320, 180], "{clip}");
+            // Eight colors, four across and two down: each quarter has two.
+            for (at, want) in [(0, [255, 0, 0]), (2, [0, 128, 0]), (4, [0, 0, 255]), (6, [255, 255, 255])] {
+                near(&first[2 + at * 3..][..3], want, clip);
+            }
+            let news = lines(&said, "news");
+            let [phase, turns, width, height, position, duration, sound] = news.last().unwrap()[..] else {
+                panic!("{said}")
+            };
+            assert_eq!((phase, turns, width, height, sound), (4, 1, 320, 180, 1), "{clip}");
+            assert!((900_000..=1_100_000).contains(&duration) && position > 800_000, "{clip}: {said}");
         }
     }
 
     #[test]
     fn hdr_comes_out_as_sdr() {
-        for (name, bytes) in [
-            ("hlg", include_bytes!("../video_player/testdata/hlg-hevc.mp4").as_slice()),
-            ("pq", include_bytes!("../video_player/testdata/pq-hevc.mp4").as_slice()),
-        ] {
-            let test = open(bytes, 0);
-            let picture = test.picture();
-            let [black, gray, white, bright] =
-                [0.125, 0.375, 0.625, 0.875].map(|x| color(&picture, x, 0.5)[1]);
-            let said = format!("{name}: {black} {gray} {white} {bright}");
-            assert!(black <= 12 && (50..=170).contains(&gray), "{said}");
-            assert!(white >= 170 && bright >= white, "{said}");
+        for clip in ["hlg-hevc.mp4", "pq-hevc.mp4"] {
+            let said = run(clip, "play");
+            let first = lines(&said, "picture").remove(0);
+            let [black, gray, white, bright] = [0, 1, 2, 3].map(|bar| first[2 + bar * 3 + 1]);
+            let shown = format!("{clip}: {black} {gray} {white} {bright}");
+            assert!(black <= 12 && (50..=170).contains(&gray), "{shown}");
+            assert!(white >= 170 && bright >= white, "{shown}");
         }
     }
 
     #[test]
-    fn a_pause_and_a_jump() {
-        let test = open(include_bytes!("../video_player/testdata/portrait-h264.mp4"), 0);
-        let player = test.player.as_ref().unwrap();
-        player.set_playing(false);
-        test.wait_for(Phase::Paused);
-        test.pictures.try_iter().count();
-        player.seek(500_000);
-        test.picture();
-        let until = Instant::now() + Duration::from_secs(60);
-        while test.wait_for(Phase::Paused).position_us != 500_000 {
-            assert!(Instant::now() < until);
-        }
-        player.set_playing(true);
-        test.wait_for(Phase::Ended);
+    fn it_pauses_jumps_and_plays_on() {
+        let said = run("portrait-h264.mp4", "jump");
+        assert!(said.lines().any(|line| line == "jumped"), "{said}");
+        let paused_there =
+            lines(&said, "news").iter().any(|news| news[0] == 3 && (news[4] - 500_000).abs() < 40_000);
+        assert!(paused_there, "{said}");
     }
 
     #[test]
-    fn a_broken_file_and_a_phone_that_went_away_say_so() {
-        let test = open(&[7; 5000], 0);
-        test.wait_for(Phase::Failed(Failure::CantPlay));
+    fn a_file_thats_no_video_fails_with_a_reason() {
+        let file = std::env::temp_dir().join(format!("nl-mac-no-video-{}", std::process::id()));
+        std::fs::write(&file, [7u8; 5000]).unwrap();
+        let done = Command::new(program()).arg(&file).arg("play").output().unwrap();
+        let _ = std::fs::remove_file(&file);
+        let said = String::from_utf8_lossy(&done.stdout);
+        assert_eq!(done.status.code(), Some(4), "{said}");
+        assert!(said.lines().any(|line| line.starts_with("said ")), "{said}");
+    }
 
+    #[test]
+    fn closing_it_lets_go_of_everything() {
+        let said = run("portrait-h264.mp4", "close");
+        assert!(said.lines().any(|line| line == "done"), "{said}");
+    }
+
+    /// What the player's calls find, and the pictures and reports they make.
+    #[test]
+    fn its_calls_reach_the_viewer() {
+        let (shown, pictures) = channel();
+        let (told, reports) = channel();
+        let shown = Mutex::new(shown);
+        let news_of = |phase, position_us| News {
+            phase,
+            turns: 1,
+            width: 2,
+            height: 2,
+            position_us,
+            duration_us: 1_000_000,
+            has_sound: true,
+        };
+        let file = Phone::with((0..100).collect()).file();
+        let context = Arc::new(Context {
+            file: file.clone(),
+            show: Box::new(move |rows, width, height| {
+                shown.lock().unwrap().send((rows.to_vec(), width, height)).unwrap();
+            }),
+            news: Mutex::new(Told {
+                report: Box::new(move |report| told.send(report).unwrap()),
+                slow: Slow::default(),
+                paced: false,
+            }),
+        });
+        let raw = Arc::into_raw(context.clone()).cast_mut().cast::<c_void>();
+        let mut buf = [0u8; 4];
+        // SAFETY: the context lives until `done`; the buffers are as long as
+        // they're said to be.
+        unsafe {
+            assert_eq!(read(raw, 10, buf.as_mut_ptr(), 4), 4);
+            assert_eq!(buf, [10, 11, 12, 13]);
+            assert_eq!(read(raw, 98, buf.as_mut_ptr(), 4), 2);
+            // Two rows of two, with four bytes between them.
+            let rows: Vec<u8> = (0..20).collect();
+            picture(raw, rows.as_ptr(), 2, 2, 12);
+            news(raw, news_of(2, 250_000));
+            file.close();
+            assert_eq!(read(raw, 0, buf.as_mut_ptr(), 4), -1);
+            news(raw, news_of(5, 300_000));
+            done(raw);
+        }
+        assert_eq!(Arc::strong_count(&context), 1, "given back");
+        let packed: Vec<u8> = (0..8).chain(12..20).collect();
+        assert_eq!(pictures.try_recv().unwrap(), (packed, 2, 2));
+        let report = reports.try_recv().unwrap();
+        assert_eq!((report.phase, report.position_us), (Phase::Playing, 250_000));
+        let facts = report.facts.unwrap();
+        assert_eq!((facts.turns, facts.size, facts.duration_us), (1, Some((2, 2)), 1_000_000));
+        assert_eq!(reports.try_recv().unwrap().phase, Phase::Failed(Failure::CantPlay));
+    }
+
+    #[test]
+    fn a_phone_that_went_away_says_so() {
         let phone = Phone::with(vec![0; 100]);
         *phone.fails.lock().unwrap() = Some(Failure::Offline);
         let (told, reports) = channel();
         let report = Box::new(move |report: Report| {
             let _ = told.send(report);
         });
-        let player = Box::new(start(phone.file(), Box::new(|_, _, _| {}), 0, 0.0, report, false).unwrap());
+        let player = Box::new(start(phone.file(), Box::new(|_, _, _| {}), 0, 0.0, report).unwrap());
         let report = reports.recv_timeout(Duration::from_secs(20)).unwrap();
         assert_eq!(report.phase, Phase::Failed(Failure::Offline));
         for thread in player.close() {

@@ -4,7 +4,7 @@
 // loader that asks Rust for each part, plays its sound, and hands the pictures
 // back as BGRA, HDR already made SDR. Rust's side is mac/video_source.rs.
 //
-// The player is steered on one queue (the main one in the app). Pictures and
+// The player is steered on the main queue, as AVPlayer wants. Pictures and
 // news come from a queue of its own, woken by a timer that rests while
 // nothing plays, so copying a picture never holds up the window.
 
@@ -48,6 +48,8 @@ struct NLVideoCalls {
     int64_t (*read)(void *context, uint64_t offset, uint8_t *buffer, uint64_t length);
     void (*picture)(void *context, const uint8_t *bgra, uint32_t width, uint32_t height, uint64_t stride);
     void (*news)(void *context, NLVideoNews news);
+    // Why it failed, for the log.
+    void (*said)(void *context, const char *what);
     // Nothing is called after this.
     void (*done)(void *context);
 };
@@ -109,18 +111,19 @@ int quarterTurns(CGAffineTransform t)
     bool _hasSound;
     // On the pictures queue.
     bool _resting;
+    bool _saidWhy;
     int _still;
     NLVideoNews _told;
     CFTimeInterval _toldAt;
 }
 
-- (instancetype)initWithCalls:(NLVideoCalls)calls size:(uint64_t)size mainQueue:(BOOL)mainQueue
+- (instancetype)initWithCalls:(NLVideoCalls)calls size:(uint64_t)size
 {
     if ((self = [super init])) {
         _calls = calls;
         _size = size;
-        _control = mainQueue ? dispatch_get_main_queue()
-                             : dispatch_queue_create("app.nectarlink.video.control", DISPATCH_QUEUE_SERIAL);
+        // AVPlayer belongs to the main thread.
+        _control = dispatch_get_main_queue();
         _pictures = dispatch_queue_create("app.nectarlink.video.pictures", DISPATCH_QUEUE_SERIAL);
         _reads = dispatch_queue_create("app.nectarlink.video.reads", DISPATCH_QUEUE_CONCURRENT);
         _reading = dispatch_group_create();
@@ -451,6 +454,15 @@ int quarterTurns(CGAffineTransform t)
     else
         news.phase = NLVideoWaiting;
 
+    if (news.phase == NLVideoFailed && !_saidWhy) {
+        _saidWhy = true;
+        NSError *error = item.error ?: player.error;
+        if (!error)
+            [_asset statusOfValueForKey:@"tracks" error:&error];
+        const char *what = error.description.UTF8String;
+        _calls.said(_calls.context, what ?: "it can't be played");
+    }
+
     const CFTimeInterval now = CACurrentMediaTime();
     const bool changed = news.phase != _told.phase || news.duration_us != _told.duration_us
         || news.width != _told.width;
@@ -485,10 +497,10 @@ int quarterTurns(CGAffineTransform t)
 
 extern "C" {
 
-void *nl_mac_video_open(NLVideoCalls calls, uint64_t size, int64_t from_us, float volume, bool main_queue)
+void *nl_mac_video_open(NLVideoCalls calls, uint64_t size, int64_t from_us, float volume)
 {
     @autoreleasepool {
-        NLVideo *video = [[NLVideo alloc] initWithCalls:calls size:size mainQueue:main_queue];
+        NLVideo *video = [[NLVideo alloc] initWithCalls:calls size:size];
         dispatch_async(video.controlQueue, ^{
             [video openAt:from_us volume:volume];
         });
