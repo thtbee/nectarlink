@@ -45,7 +45,9 @@ impl NectarlinkNode {
         self.run(async move { Ok(node.send_clipboard_image(id, mime, bytes).await?) }).await
     }
 
-    /// Sends an automatic image to a connected PC without queueing.
+    /// Sends an image that was just copied to a connected PC, without queueing. One
+    /// that came from another device, or already went to that PC lately, isn't sent
+    /// (#1765); that's no error.
     pub async fn send_clipboard_image_live(&self, id: String, mime: String, bytes: Vec<u8>) -> Result<()> {
         let id = parse_id(&id)?;
         let node = self.node.clone();

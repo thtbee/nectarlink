@@ -405,6 +405,7 @@ impl Node {
     pub fn clear_all_local_data(&self) -> Result<()> {
         self.shared.clipboard_history.clear()?;
         *self.shared.last_clip_suggestion.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        self.shared.exchanged_pictures.clear();
         self.shared.notifications.clear_all();
         self.shared.store.clear_all_history_and_cache()?;
         // Files waiting to send stay: they're only references, and the user

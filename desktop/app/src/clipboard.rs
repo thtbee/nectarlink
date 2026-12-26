@@ -362,7 +362,8 @@ pub fn start() {
 
 /// Connected phones and PCs (#432) that take this PC's clipboard (capable
 /// and allowed). A PC never sends back what it got from one: it ignores
-/// clipboard changes it made itself.
+/// clipboard changes it made itself, and the core knows a picture that another
+/// app put there again (#1765).
 fn receivers() -> Vec<DeviceId> {
     core_host::host().hub.read(|s| {
         s.devices
@@ -414,7 +415,7 @@ fn on_copy(clip: Clip, no_history: bool) {
         let Some(content) = Content::from_clip(clip).await else { return };
         for (device, content) in one_each(devices, content) {
             // Automatic: nothing to tell the user if a phone can't take it.
-            if let Err(e) = content.send(&node, device, skip_history, no_history).await {
+            if let Err(e) = content.send(&node, device, skip_history, no_history, true).await {
                 tracing::debug!(device = %device.short(), error = %e, "clipboard not sent");
             }
         }
@@ -457,12 +458,14 @@ impl Content {
         }
     }
 
+    /// Sends it to `device`: `automatic` when it was only copied, not sent by the user.
     async fn send(
         self,
         node: &Node,
         device: DeviceId,
         skip_history: bool,
         no_history: bool,
+        automatic: bool,
     ) -> Result<(), Error> {
         match self {
             Content::Text { text, html, rtf } => {
@@ -470,14 +473,12 @@ impl Content {
             }
             Content::Png(png) if png.len() as u64 > CLIP_MAX_IMAGE_BYTES => Err(Error::TooLarge),
             Content::Png(png) => {
-                node.send_clipboard_image_with_options(
-                    device,
-                    "image/png".into(),
-                    png,
-                    skip_history,
-                    no_history,
-                )
-                .await
+                let mime = "image/png".to_owned();
+                if automatic {
+                    node.send_copied_image(device, mime, png, skip_history, no_history).await
+                } else {
+                    node.send_clipboard_image_with_options(device, mime, png, skip_history, no_history).await
+                }
             }
         }
     }
@@ -538,7 +539,7 @@ pub fn send_now(device: DeviceId) {
         let Some(content) = Content::from_clip(clip).await else {
             return show_message(tr!("Clipboard", "That image can't be read."));
         };
-        match content.send(&node, device, skip_history, no_history).await {
+        match content.send(&node, device, skip_history, no_history, false).await {
             Ok(()) => {
                 if !crate::bridge::app::show_offline_queued_toast(device, None) {
                     show_message(tr!("Clipboard", "Sent to %1.", name));
