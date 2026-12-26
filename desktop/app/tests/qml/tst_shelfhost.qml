@@ -236,18 +236,22 @@ Item {
 
         function test_over_a_full_screen_app_after_it_had_focus() {
             const window = openToUse()
+            const search = root.named(window, "shelfSearch")
+            verify(search.activeFocus)
             closeShelf()
+            // Checked here: the off-screen platform gives even this window focus as it shows.
+            verify(!search.activeFocus && !search.focus)
             ClipboardOverlays.shelfNoActivate = true
             openShelf()
             verify(window.noActivate)
             verify(window.flags & Qt.WindowDoesNotAcceptFocus)
-            verify(!root.named(window, "shelfSearch").activeFocus)
         }
 
         function test_a_place_moved_to_is_remembered() {
             const window = openToUse()
             window.x = 100
             window.y = 120
+            tryVerify(() => window.geometryDirty && window.x === 100 && window.y === 120)
             closeShelf()
             compare(JSON.parse(Preferences.shelfGeometry).slice(0, 2), [100, 120])
         }
