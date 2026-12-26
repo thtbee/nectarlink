@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Windows' secure desktop (#1110). A User Account Control prompt, the
 //! Ctrl+Alt+Del screen and the lock screen show on a desktop of their own
 //! (Winlogon) that an app running as the user can neither capture nor send

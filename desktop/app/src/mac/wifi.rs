@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Wi-Fi stubs on macOS.
 
 /// Whether a Wi-Fi network is in range.

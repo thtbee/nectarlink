@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Global shortcuts on Wayland, through the desktop's own shortcut service
 //! (`org.freedesktop.portal.GlobalShortcuts`). The app names its shortcuts and
 //! suggests a key for each once; from then on the desktop keeps the keys, and

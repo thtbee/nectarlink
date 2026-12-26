@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Splits the screen tests into shares of about the same length.
 
     python3 ios/scripts/share-screen-tests.py <share>/<shares>     e.g. 2/4

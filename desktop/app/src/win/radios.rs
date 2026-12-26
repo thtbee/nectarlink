@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! This PC's Wi-Fi and Bluetooth radios, for phones (#636): whether each is
 //! on, and turning them on or off, through `Windows.Devices.Radios` (the
 //! same switches as Windows' quick settings and airplane mode).

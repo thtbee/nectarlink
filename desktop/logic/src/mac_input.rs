@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Pure logic for macOS synthetic input injection (`mac/input.rs`): virtual
 //! keycodes, cross-platform modifier mapping, display clamping, held-button
 //! tracking, double-click state, scroll conversion, and UTF-16 text chunking.

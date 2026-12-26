@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `Report`: QML singleton for Report a problem (`nectarlink_core::diag::report`).
 //! It gathers this PC's part off the UI thread and shows the exact text.
 //! Send hands that text to the report service (`diag::send`), which files

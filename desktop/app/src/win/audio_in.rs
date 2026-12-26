@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The PC's microphone as 16-bit mono PCM at a rate the caller picks, from
 //! the default communications microphone (WASAPI shared capture, converted
 //! by Windows): for a phone call's sound on this PC (`call.audio`). When

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Which video encoders failed to start on this PC, so screen sharing
 //! doesn't try them again on every start.
 //!

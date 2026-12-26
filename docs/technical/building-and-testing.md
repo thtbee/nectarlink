@@ -164,6 +164,10 @@ cargo xtask capabilities --check
 # materials (<Qt>/sbom, Qt 6.8 and later)
 cargo xtask notices THIRD-PARTY-NOTICES.txt --target x86_64-unknown-linux-gnu \
   --qt ~/Qt/6.12.0/gcc_64 --shipped path/to/package/usr/lib/nectarlink
+
+# Write the phone app's part of the same: our licenses, the fonts, the icons and the
+# core's crates. Gradle runs this and adds the libraries on the build's classpath
+cargo xtask notices --android notices.json
 ```
 
 ### 5. Android Native Library, Kotlin Bindings, and APK

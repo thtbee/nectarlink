@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // NectarLink's menu bar item on macOS: a native NSStatusItem in place of Qt's
 // QSystemTrayIcon, so it can show what's live (Nectar Island in the menu bar,
 // as macOS shows Live Activities): a call's time, a transfer's percentage, a

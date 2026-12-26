@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import SwiftUI
 
 /// Which view shows for each place in `Router`. Each feature puts its own screen in here.

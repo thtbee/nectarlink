@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! PC-owned Deck configuration, live state syncing, and action execution
 //! (`docs/protocol/deck.md`).
 

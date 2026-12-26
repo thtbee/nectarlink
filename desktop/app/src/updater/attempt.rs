@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What's kept of an update handed to [`TASK`], so one the task can't install
 //! isn't tried over and over: the app quits before it can hear how the task
 //! got on, so the attempt is written down first and forgotten once a version

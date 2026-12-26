@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <resources>
     <string name="app_quit">Quit NectarLink</string>
     <string name="app_quit_confirm_title">Quit NectarLink?</string>
@@ -94,6 +95,15 @@
     <string name="settings_dynamic_color">Colors from wallpaper</string>
     <string name="settings_dynamic_color_hint">Use your wallpaper\'s colors.</string>
     <string name="settings_about">About</string>
+    <!-- Settings > Help and about > Licenses. -->
+    <string name="licenses_title">Licenses</string>
+    <string name="licenses_hint">What NectarLink is made with, and under which licenses.</string>
+    <string name="licenses_own">NectarLink is free software. You may use, share and change it under the GNU General Public License, version 3 or later.</string>
+    <string name="licenses_source">Source code</string>
+    <string name="licenses_group_assets">Fonts and icons</string>
+    <string name="licenses_group_libraries">Android libraries</string>
+    <string name="licenses_group_crates">Rust libraries</string>
+    <string name="licenses_failed">The licenses couldn\'t be read.</string>
     <string name="settings_notifications">Notifications</string>
     <string name="notifications_title">Show notifications on your PC</string>
     <string name="notifications_off">NectarLink needs notification access to show this phone\'s notifications on your PC.</string>

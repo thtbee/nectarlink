@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // The NectarLink report service: takes a report from the app and files it as
 // an issue, so people without a GitHub account can send one.
 //

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! A pretend iPhone that gives its texts and phone book like a real one is
 //! said to: answers in pieces, beginnings instead of whole texts, and no old
 //! ones unless told.

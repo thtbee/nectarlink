@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The daemon's config file, `node.toml` (docs/guide/headless.md).
 //!
 //! Every key is optional. A key the daemon doesn't know is an error that

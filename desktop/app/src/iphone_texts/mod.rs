@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! An iPhone's texts, contacts and recent calls on this PC over Bluetooth, as
 //! an iPhone gives them to a car (docs/protocol/bluetooth.md, "An iPhone's
 //! texts"). A switch on the page of the iPhone's Bluetooth ([`crate::iphone_bridge`]),

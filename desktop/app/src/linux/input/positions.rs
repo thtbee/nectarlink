@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Keys of another PC's keyboard, by where they are on it (#1450): pressed
 //! here as key codes, so the desktop's own keyboard layout and input method
 //! say what they do.

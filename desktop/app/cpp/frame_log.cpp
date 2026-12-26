@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 #include "app_helpers_internal.h"
 
 #ifdef NECTARLINK_QML_DEBUG

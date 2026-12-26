@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Checks the Google Play and F-Droid builds of the phone app for what their
 store doesn't allow, so it can't slip back in unnoticed (docs/technical/app-stores.md).
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Ringing the PC ("find my PC" from the phone): the sound picked in
 //! Settings, or the Windows looping alarm sound, until stopped or for at
 //! most a minute.

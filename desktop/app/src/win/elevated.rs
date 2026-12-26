@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Starting a program with administrator rights (the UAC prompt) and
 //! following it (the installer and uninstaller, `crate::setup`).
 

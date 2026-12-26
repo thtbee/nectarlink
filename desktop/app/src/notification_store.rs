@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What the app keeps about notifications between runs: the user's rules
 //! for apps (and those apps' names), whether history is kept, the history
 //! itself, and the notifications cleared here, so they don't come back when

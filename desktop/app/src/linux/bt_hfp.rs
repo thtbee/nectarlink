@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Paired Bluetooth device inspection and Hands-Free Profile (HFP) call audio
 //! routing on Linux via BlueZ (`org.bluez` D-Bus `ObjectManager` with
 //! `bluetoothctl` fallback) and PipeWire/PulseAudio (`pactl set-card-profile`).

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The doorbell (docs/protocol/doorbell.md): this PC wakes NectarLink on a
 //! paired iPhone over Bluetooth. The core has the keys and says when to ring;
 //! this keeps the Bluetooth service iPhones connect to, knows which of them is

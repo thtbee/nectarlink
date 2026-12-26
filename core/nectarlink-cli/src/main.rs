@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `nectarlink`: a command-line client for development, testing and scripting.
 //!
 //! It runs its own node with its own identity (separate from the desktop

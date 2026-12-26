@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Builds the macOS virtual camera extension into OUT_DIR (default ./build):
 #   app.nectarlink.desktop.camera-extension.systemextension   the CoreMediaIO extension
 #   NectarLinkCamera.entitlements, HostApp.entitlements        rendered for TEAM_ID

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Keeps one iPhone connected and its [`Session`] going: opens the link, looks
 //! for the services, starts over when the iPhone comes back, Bluetooth is
 //! turned on again or this PC wakes. [`start`] runs it on a thread of its own;

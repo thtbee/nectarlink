@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Says in the log when the mouse on the device beside the PC runs late
 //! (#1450): the user sees a slow pointer for a second, and only times taken
 //! along the way tell where it waited.

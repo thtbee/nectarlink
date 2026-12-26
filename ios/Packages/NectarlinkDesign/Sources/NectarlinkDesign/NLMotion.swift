@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import SwiftUI
 
 /// The app's motion: springs move things, so a movement can be caught halfway, and durations are

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // What the floating windows (Nectar Island, the Shelf) need from AppKit: where
 // the primary screen's usable area is, and the window behavior Qt doesn't give.
 

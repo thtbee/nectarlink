@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 name: iOS design
 
 # The iPhone app's design package on its own: it compiles, its tests pass, and

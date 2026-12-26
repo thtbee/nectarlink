@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Reads this PC's physical Ethernet and Wi-Fi adapters with
 //! `GetAdaptersAddresses` and checks (read-only) whether Wake on Magic Packet
 //! is enabled in the network adapter class registry. Never modifies any

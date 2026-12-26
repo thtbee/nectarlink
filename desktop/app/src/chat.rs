@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The chat with each paired device (#698): notes typed here show on the
 //! device and the other way round. The notes live on the timeline (see
 //! `bridge::chat`); this sends, changes and deletes them, and shows a

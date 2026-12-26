@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The PC's screen magnifier, stepped from a paired phone (`input.magnifier`,
 //! `docs/protocol/remote.md` §3.3) or a Deck tile: the whole screen zoomed in
 //! around the pointer, the way a room-sized "zoom the monitor" remote does.

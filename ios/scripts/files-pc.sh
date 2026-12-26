@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # shellcheck shell=bash
 # A second PC for the file tests (ios/Tests/files/RealTransferTests.swift). Sourced by
 # test.sh. The simulator reads this Mac's files, so the tests get its folder:

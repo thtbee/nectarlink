@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 <#
 .SYNOPSIS
     Runs the same checks as CI: formatting, lints, tests (the QML ones too),

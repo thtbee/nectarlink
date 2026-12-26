@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The texts at hand, as conversations. In memory only: an iPhone gives a PC
 //! no history to go back to, and what it gave isn't kept on disk.
 

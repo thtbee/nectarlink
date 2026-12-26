@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! A fake asynchronous H.264 encoder MFT for tests. It keeps Microsoft's
 //! rules for asynchronous MFTs the way vendor encoders (Intel, AMD) do, and
 //! notes every call that breaks them:

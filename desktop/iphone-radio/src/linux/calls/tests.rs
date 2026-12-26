@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! A pretend PipeWire with a phone and its calls, and a BlueZ that connects it,
 //! both on one private bus.
 

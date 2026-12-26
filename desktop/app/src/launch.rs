@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What another launch of NectarLink asks the running one to do: show its
 //! window (Start menu, shortcuts), send files (Explorer's "Send to"), start
 //! a call or a text from a clicked link, or quit (the installer, before

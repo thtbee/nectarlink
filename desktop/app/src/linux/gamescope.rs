@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Gamescope sessions (Steam's Game Mode on SteamOS, Bazzite and similar).
 //!
 //! Gamescope is the whole display there. Its Xwayland root is black but for

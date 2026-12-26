@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 name: Comment guard
 
 # Removes texts from people outside the project that tell readers to paste a

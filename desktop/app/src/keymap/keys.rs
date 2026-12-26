@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Physical keys by name (#739): the web's `KeyboardEvent.code` names
 //! (`KeyW`, `Space`, `ShiftLeft`, `Digit1`) plus the mouse's buttons
 //! (`MouseLeft` to `MouseX2`). A key is where it sits on the keyboard, not

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The phone picture on Home (Settings › Appearance › Phone picture): the
 //! theme's own look, each phone's home-screen wallpaper, or one picture
 //! picked on this PC.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Unlock this PC with the phone (docs/adr/0009-unlock-with-phone.md), the app's
 //! half on Windows:
 //!

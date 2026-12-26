@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import Foundation
 
 /// What the extensions know of the app: the PCs, their state when the app last ran, and the

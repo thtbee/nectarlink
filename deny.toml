@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Dependency policy, enforced by `cargo deny check` (run by scripts/check.ps1).
 
 [graph]

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import Foundation
 
 /// One round of backing up: this iPhone stays awake while its PCs look for new photos and copy

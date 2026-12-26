@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Packs the release CLI for this machine's architecture, with what running it
 # as a headless node needs (#731):
 #   dist/Nectarlink-<version>-linux-<x86_64|aarch64>-cli.tar.xz

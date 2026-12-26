@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What each click on the tray icon does (#914): left-click, double-click,
 //! middle-click and middle double-click each run one [`TrayClickAction`], and
 //! a double-click never runs the single click's action as well.

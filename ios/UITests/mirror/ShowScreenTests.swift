@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import XCTest
 
 /// "Show my screen" in each state, with a made-up screen: Apple's own window needs a real iPhone.

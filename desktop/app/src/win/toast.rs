@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Phone notifications as Windows toasts, with the app's icon, its actions
 //! and an inline reply field.
 //!

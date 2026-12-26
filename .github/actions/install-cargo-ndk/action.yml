@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 name: Install cargo-ndk
 description: >-
   Puts cargo-ndk on an x64 Linux runner from its own release, checked against

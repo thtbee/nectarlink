@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Tells a Discord channel about a nightly or a release, through its webhook:
 a heading, the top changes as short points, and the link, with one role
 pinged. Notes come from commit and pull request titles, which anyone can

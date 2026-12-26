@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Fails if a pull request has a commit without a Developer Certificate of Origin
 sign-off (.github/CONTRIBUTING.md).
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Dragging files out of a mirror window onto the PC (D845).
 //!
 //! Android shows no other device a drag inside the phone's apps: a mirror

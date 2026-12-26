@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
 #[test]
 fn bearer_tokens_are_read_without_slicing_inside_a_character() {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! A phone app on this PC's desktop (Windows) or app menu (Linux), #370: a
 //! shortcut that starts NectarLink with `--task open-app:<phone>:<package>`,
 //! which the running copy (or this one) answers by opening the app in an app

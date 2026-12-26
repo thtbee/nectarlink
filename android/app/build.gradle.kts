@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
 import java.util.Properties
+import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
 import javax.inject.Inject
+import javax.xml.parsers.DocumentBuilderFactory
+import org.w3c.dom.Element
 
 plugins {
     alias(libs.plugins.android.application)
@@ -60,6 +67,14 @@ val cargoCommand: String = (findProperty("nectarlink.cargo") as String?) ?: run 
 /** The ABIs the Rust core is built for (`nectarlink.abis`): devices and the x86_64 emulator by default. */
 val rustAbis: List<String> =
     (findProperty("nectarlink.abis") as String?)?.split(",")?.map(String::trim) ?: listOf("arm64-v8a", "x86_64")
+
+/** The Rust target of each ABI. */
+val rustTargets: Map<String, String> = mapOf(
+    "arm64-v8a" to "aarch64-linux-android",
+    "armeabi-v7a" to "armv7-linux-androideabi",
+    "x86_64" to "x86_64-linux-android",
+    "x86" to "i686-linux-android",
+)
 
 /**
  * Whether the Play build keeps Assist on demand and Pause for banking apps
@@ -393,12 +408,238 @@ abstract class BundleFonts : DefaultTask() {
     }
 }
 
+// ---- Licenses ----
+//
+// Settings › Help and about › Licenses shows what the app is made with, each with its
+// license. Cargo lists our own licenses, the fonts and icons and the core's crates
+// (tools/xtask/src/notices/android.rs); the libraries come from the variant's own
+// classpath, so nothing is listed by hand. A library whose license isn't known stops
+// the build (android/licenses/README.md).
+
+/** Runs `cargo xtask notices --android` for the ABIs' [targets], or copies its list from [prebuilt]. */
+abstract class CoreNotices : DefaultTask() {
+    @get:Inject abstract val exec: ExecOperations
+    @get:Input abstract val cargoBinary: Property<String>
+    @get:Input abstract val targets: ListProperty<String>
+    @get:Optional @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val prebuilt: RegularFileProperty
+    @get:Internal abstract val workspace: DirectoryProperty
+    @get:OutputFile abstract val list: RegularFileProperty
+
+    @TaskAction
+    fun write() {
+        if (prebuilt.isPresent) {
+            prebuilt.get().asFile.copyTo(list.get().asFile, overwrite = true)
+            return
+        }
+        exec.exec {
+            workingDir = workspace.get().asFile
+            CargoPath.forCargo(cargoBinary.get())?.let { environment("PATH", it) }
+            commandLine(
+                buildList {
+                    addAll(listOf(cargoBinary.get(), "run", "--quiet", "--locked", "-p", "xtask", "--"))
+                    addAll(listOf("notices", "--android", list.get().asFile.path))
+                    targets.get().forEach { addAll(listOf("--target", it)) }
+                },
+            )
+        }
+    }
+}
+
+/** Reads the licenses libraries' POMs name: a library's own, or its parent's when it names none. */
+class PomLicenses(private val dependencies: DependencyHandler) {
+    private class Pom(val licenses: List<String>, val url: String, val parent: String?)
+
+    /** Each of [libraries] (`group:name:version`), with the licenses it names and its project's address. */
+    fun read(libraries: Set<String>): Map<String, Pair<List<String>, String>> {
+        val poms = HashMap<String, Pom>()
+        var wanted = libraries
+        while (wanted.isNotEmpty()) {
+            val loaded = load(wanted)
+            poms.putAll(loaded)
+            wanted = loaded.values.filter { it.licenses.isEmpty() }.mapNotNull { it.parent }.toSet() - poms.keys
+        }
+        return libraries.associateWith { library ->
+            val withParents = generateSequence(poms[library]) { pom -> pom.parent?.let { poms[it] } }.toList()
+            withParents.map { it.licenses }.firstOrNull { it.isNotEmpty() }.orEmpty() to
+                withParents.map { it.url }.firstOrNull { it.isNotEmpty() }.orEmpty()
+        }
+    }
+
+    private fun load(libraries: Set<String>): Map<String, Pom> {
+        val query = dependencies.createArtifactResolutionQuery()
+        for (library in libraries) {
+            val (group, name, version) = library.split(':')
+            query.forModule(group, name, version)
+        }
+        return query.withArtifacts(MavenModule::class.java, MavenPomArtifact::class.java).execute().resolvedComponents
+            .mapNotNull { component ->
+                component.getArtifacts(MavenPomArtifact::class.java).filterIsInstance<ResolvedArtifactResult>().firstOrNull()
+                    ?.let { component.id.displayName to parse(it.file) }
+            }
+            .toMap()
+    }
+
+    private fun parse(file: File): Pom {
+        val project = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).documentElement
+        val parent = children(project, "parent").firstOrNull()
+            ?.let { "${text(it, "groupId")}:${text(it, "artifactId")}:${text(it, "version")}" }
+        val licenses = children(project, "licenses").flatMap { children(it, "license") }
+            .map { text(it, "name") }.filter { it.isNotEmpty() }
+        // An address put together from properties isn't one to show.
+        return Pom(licenses, text(project, "url").takeIf { it.startsWith("http") && '$' !in it }.orEmpty(), parent)
+    }
+
+    private fun children(of: Element, name: String): List<Element> =
+        (0 until of.childNodes.length).mapNotNull { of.childNodes.item(it) as? Element }.filter { it.tagName == name }
+
+    private fun text(of: Element, name: String): String = children(of, name).firstOrNull()?.textContent?.trim().orEmpty()
+}
+
+/**
+ * Packs the licenses of all the app is made with into `<outputDir>/licenses`: `texts.txt`,
+ * every text once, and `index.json`, the entries with where their texts are in it (the
+ * offset and length in bytes). `ui/licenses/Notices.kt` reads them.
+ */
+abstract class BundleNotices : DefaultTask() {
+    /**
+     * The libraries on the variant's classpath, tab-separated: `group:name:version`, the
+     * licenses its POM names (joined with `|`), its project's address, then its files.
+     */
+    @get:Input abstract val libraries: ListProperty<String>
+    /** What [CoreNotices] wrote. */
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val core: RegularFileProperty
+    /** `android/licenses`: the licenses we know, and the texts libraries don't ship. */
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val known: DirectoryProperty
+    /** The repository's `LICENSES`. */
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val standard: DirectoryProperty
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    @Suppress("UNCHECKED_CAST")
+    fun bundle() {
+        val numbers = LinkedHashMap<String, Int>()
+        fun number(text: String): Int = numbers.getOrPut(text.replace("\r\n", "\n").trimEnd()) { numbers.size }
+        val entries = ArrayList<Map<String, Any>>()
+
+        val listed = json(core.get().asFile)
+        val coreTexts = listed.getValue("texts") as List<String>
+        for (entry in listed.getValue("entries") as List<Map<String, Any>>) {
+            entries.add(entry + ("texts" to (entry.getValue("texts") as List<Int>).map { number(coreTexts[it]) }))
+        }
+
+        val table = json(known.get().file("libraries.json").asFile)
+        val names = table.getValue("licenses") as Map<String, String>
+        val special = table.getValue("libraries") as Map<String, Map<String, Any>>
+        val problems = ArrayList<String>()
+        for (library in libraries.get().sorted()) {
+            val fields = library.split('\t')
+            val id = fields[0]
+            val coordinates = id.split(':')
+            if (coordinates.size != 3) {
+                problems.add("$id isn't a published library, so there's no license to read")
+                continue
+            }
+            val (group, name, version) = coordinates
+            val pom = fields[1].split('|').filter { it.isNotEmpty() }
+            val ours = special["$group:$name"] ?: special["$group:*"]
+            val license = when {
+                ours == null -> pom.singleOrNull()?.let { names[it] }
+                ours["pom"] == pom -> ours["license"] as String
+                else -> null
+            }
+            if (license == null) {
+                problems.add("$id: its POM says ${pom.joinToString(" and ").ifEmpty { "nothing" }}")
+                continue
+            }
+            val texts = fields.drop(3).flatMap { licenseFiles(File(it)) } +
+                (ours?.get("texts") as List<String>?).orEmpty().map { knownText(it) }
+            // The standard text, unless it has a place for the copyright holders' names.
+            val general = standard.get().file("$license.txt").asFile.takeIf { texts.isEmpty() && it.isFile }?.readText()
+            if (texts.isEmpty() && (general == null || "<year>" in general)) {
+                problems.add("$id: $license, but it doesn't ship the text")
+                continue
+            }
+            entries.add(
+                mapOf(
+                    "part" to "library",
+                    "name" to "$group:$name",
+                    "version" to version,
+                    "license" to license,
+                    "url" to fields[2],
+                    "texts" to (texts + listOfNotNull(general)).map { number(it) }.distinct(),
+                ),
+            )
+        }
+        if (problems.isNotEmpty()) {
+            throw GradleException(
+                "Libraries whose license isn't known (android/licenses/README.md says what to add):\n" +
+                    problems.joinToString("\n") { "  $it" },
+            )
+        }
+
+        val out = outputDir.get().asFile.resolve("licenses")
+        out.mkdirs()
+        val places = ArrayList<List<Int>>()
+        var at = 0
+        out.resolve("texts.txt").outputStream().buffered().use { file ->
+            for (text in numbers.keys) {
+                val bytes = text.encodeToByteArray()
+                file.write(bytes)
+                file.write('\n'.code)
+                places.add(listOf(at, bytes.size))
+                at += bytes.size + 1
+            }
+        }
+        out.resolve("index.json").writeText(JsonOutput.toJson(mapOf("entries" to entries, "texts" to places)))
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun json(file: File): Map<String, Any> = JsonSlurper().parseText(file.readText()) as Map<String, Any>
+
+    /** A text `libraries.json` names: `LICENSES/<file>` from the repository's, else one beside it. */
+    private fun knownText(name: String): String {
+        val folder = if (name.startsWith("LICENSES/")) standard else known
+        return folder.get().file(name.removePrefix("LICENSES/")).asFile.readText()
+    }
+
+    /** The license files a library ships, in its own file and, for an AAR, in the classes inside it. */
+    private fun licenseFiles(library: File): List<String> = ZipFile(library).use { zip ->
+        zip.entries().asSequence().toList().flatMap { entry ->
+            when {
+                entry.name == "classes.jar" -> ZipInputStream(zip.getInputStream(entry)).use { classes ->
+                    generateSequence { classes.nextEntry }.filter { isLicense(it.name) }
+                        .map { classes.readBytes().decodeToString() }.toList()
+                }
+                isLicense(entry.name) -> listOf(zip.getInputStream(entry).use { it.readBytes().decodeToString() })
+                else -> emptyList()
+            }
+        }
+    }
+
+    private fun isLicense(path: String): Boolean =
+        (path.startsWith("META-INF/") || '/' !in path) && !path.endsWith(".class") &&
+            Regex("(licen[cs]e|notice|copying|unlicense)([-_.].*)?|AL2\\.0|LGPL2\\.1", RegexOption.IGNORE_CASE)
+                .matches(path.substringAfterLast('/'))
+}
+
+val pomLicenses = PomLicenses(dependencies)
+
+/** What's on [classpath], as [BundleNotices.libraries] takes it. */
+fun librariesOn(classpath: Configuration): List<String> {
+    val files = classpath.incoming.artifacts.artifacts.groupBy({ it.id.componentIdentifier }, { it.file.path })
+    val poms = pomLicenses.read(files.keys.filterIsInstance<ModuleComponentIdentifier>().map { it.displayName }.toSet())
+    return files.map { (id, paths) ->
+        val (licenses, url) = poms[id.displayName] ?: (emptyList<String>() to "")
+        (listOf(id.displayName, licenses.joinToString("|"), url) + paths.sorted()).joinToString("\t")
+    }
+}
+
 val workspaceDir: Directory = rootProject.layout.projectDirectory.dir("..")
 
 /**
  * A folder with the core already built (`nectarlink.prebuiltCore`, from the
- * repository's root): `jniLibs/<abi>/libnectarlink_ffi.so` and the bindings in
- * `kotlin/`. CI builds them once for all its Android jobs; without it, and in
+ * repository's root): `jniLibs/<abi>/libnectarlink_ffi.so`, the bindings in
+ * `kotlin/` and what it's made with in `notices.json`. CI builds them once for all its Android jobs; without it, and in
  * every published build, Gradle builds them here.
  */
 val prebuiltCore: Directory? = (findProperty("nectarlink.prebuiltCore") as String?)?.let { workspaceDir.dir(it) }
@@ -450,9 +691,34 @@ androidComponents {
             description = "Packages the shared fonts as assets."
             this.fonts.set(workspaceDir.dir("assets/fonts"))
         }
+        val coreNotices = tasks.register<CoreNotices>("coreNotices$suffix") {
+            description = "Lists the licenses of the Rust core, the fonts and the icons."
+            cargoBinary.set(cargoCommand)
+            targets.set(rustAbis.map { abi -> rustTargets[abi] ?: error("no Rust target for $abi") })
+            inputs.files(workspaceDir.file("Cargo.toml"), workspaceDir.file("Cargo.lock"), workspaceDir.file("rust-toolchain.toml"))
+                .withPathSensitivity(PathSensitivity.RELATIVE)
+            inputs.dir(workspaceDir.dir("tools/xtask/src")).withPathSensitivity(PathSensitivity.RELATIVE)
+            inputs.dir(workspaceDir.dir("LICENSES")).withPathSensitivity(PathSensitivity.RELATIVE)
+            inputs.files(
+                workspaceDir.dir("core").asFileTree.matching { include("*/Cargo.toml") },
+                workspaceDir.dir("third_party").asFileTree.matching { include("*/Cargo.toml", "*/LICENSE*", "*/COPYING") },
+                workspaceDir.dir("assets/fonts").asFileTree.matching { include("OFL-*.txt") },
+            ).withPathSensitivity(PathSensitivity.RELATIVE)
+            if (prebuiltCore != null) prebuilt.set(prebuiltCore.file("notices.json"))
+            workspace.set(workspaceDir)
+            list.set(layout.buildDirectory.file("intermediates/notices/${variant.name}/core.json"))
+        }
+        val notices = tasks.register<BundleNotices>("bundleNotices$suffix") {
+            description = "Packages the licenses of everything the app is made with as assets."
+            libraries.set(provider { librariesOn(variant.runtimeConfiguration) })
+            core.set(coreNotices.flatMap { it.list })
+            known.set(rootProject.layout.projectDirectory.dir("licenses"))
+            standard.set(workspaceDir.dir("LICENSES"))
+        }
         variant.sources.jniLibs?.addGeneratedSourceDirectory(cargo, CargoNdkBuild::outputDir)
         variant.sources.java?.addGeneratedSourceDirectory(bindgen, UniffiBindgen::outputDir)
         variant.sources.assets?.addGeneratedSourceDirectory(fonts, BundleFonts::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(notices, BundleNotices::outputDir)
     }
 }
 

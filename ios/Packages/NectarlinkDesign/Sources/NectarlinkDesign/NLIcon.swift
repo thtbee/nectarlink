@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import SwiftUI
 
 /// The app's symbols (SF Symbols), one per thing, so the same thing looks the same on every

@@ -421,7 +421,7 @@ open a public issue.
 
 ## License
 
-- Desktop and Android apps, CLI: [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt),
+- Desktop and Android apps, CLI, MCP server: [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt),
   with an [app-store exception](LICENSES/APP-STORE-EXCEPTION.md)
 - Core libraries: [MPL-2.0](LICENSES/MPL-2.0.txt)
 - Protocol specification and documentation: [CC BY 4.0](LICENSES/CC-BY-4.0.txt)

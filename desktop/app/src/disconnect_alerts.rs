@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Disconnect alerts (#1245): an optional PC notification when a connected
 //! phone disconnects and stays disconnected past a short debounce, so brief
 //! reconnect blips and app quits stay quiet. Never for an iPhone: it

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What an iPhone tells a PC it is paired with over Bluetooth, with no app
 //! open on it: its notifications and calls (Apple Notification Center
 //! Service, [`ancs`]), what plays ([`ams`], Apple Media Service) and its

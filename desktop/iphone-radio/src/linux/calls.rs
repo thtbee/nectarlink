@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Calls on Linux. BlueZ connects the iPhone as a phone (the Hands-Free
 //! Profile), PipeWire plays the call and is its microphone, and says over the
 //! session's D-Bus which calls there are.

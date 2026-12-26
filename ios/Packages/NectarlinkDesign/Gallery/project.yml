@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # The design package on its own: every component on a few pages, and a test that takes pictures of
 # them. Not part of the app. `xcodegen` here, then run the Gallery scheme.
 name: Gallery

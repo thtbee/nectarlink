@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Phone-as-Microphone virtual audio source on Linux via PulseAudio / PipeWire
 //! `module-pipe-source`, including FIFO creation (`mkfifo`), non-blocking PCM
 //! writes, and RMS level metering.

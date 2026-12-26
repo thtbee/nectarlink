@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The Connection Doctor: why a phone can't reach this PC, in plain words,
 //! and a button to fix what can be fixed from here (the firewall, the
 //! network's profile, reconnecting).

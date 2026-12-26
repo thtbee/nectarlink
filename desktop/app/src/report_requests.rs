@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! A paired phone making a problem report asks for this PC's recent log
 //! (`diag.ask`, docs/protocol/diag.md). The log goes only when the user
 //! clicks Share on the notification; Don't share, dismissing it, or a

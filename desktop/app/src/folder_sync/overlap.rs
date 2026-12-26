@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Two rules that share a folder pass each other's files on: what one phone
 //! folder brings to the PC looks new to the other rule, which copies it to its
 //! own phone folder, and deletes it there when it's deleted here. So no two

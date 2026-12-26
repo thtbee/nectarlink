@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What a system's Bluetooth has to do for [`crate::runner`]: hold a link to
 //! one paired iPhone and run one [`Op`] at a time on it. Windows, Linux and
 //! the pretend iPhone each have one.

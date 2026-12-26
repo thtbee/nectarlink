@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Accents typed with a dead key (the Greek tone, ´ ` ^ ¨ ~ on many layouts)
 //! while the PC's mouse is on another device: the key itself types nothing,
 //! and the letter after it carries the accent (#1450). The keyboard layout

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //
 // CameraProvider.swift — CoreMediaIO Camera Extension (`CMIOExtensionProviderSource`)
 // exposing "NectarLink Webcam" to macOS video apps (Zoom, Teams, Meet, FaceTime, Photo Booth).

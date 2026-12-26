@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """The iPhone app's texts: every one in the code is in the String Catalog, in every language.
 
     python3 ios/scripts/check-strings.py            fails with a list of what's missing or wrong

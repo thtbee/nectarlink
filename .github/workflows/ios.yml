@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 name: iOS
 
 # The iPhone app: the Rust core for iPhones and the simulator, the app, its unit

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Runs the unit tests of an app that's already built for testing, without a PC: the few that
 # need one say so and are left out. test.sh builds the app and runs them all.
 #

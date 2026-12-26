@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import QtQuick
 
 // Which items of a list are selected, by ID. Ctrl (Cmd on a Mac) + click

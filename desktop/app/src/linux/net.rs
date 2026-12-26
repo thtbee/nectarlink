@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Watching for IP address and network route changes on Linux via a Netlink
 //! `NETLINK_ROUTE` socket (with a `/proc/net/route` fallback), debounced so a
 //! single network transition triggers a leading callback and coalesces trailing

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What the credential provider (in LogonUI, as SYSTEM) and the signed-in user's
 //! NectarLink say over the unlock pipe (docs/adr/0009-unlock-with-phone.md).
 //!

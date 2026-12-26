@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `Agents`: QML singleton for Settings > AI agents (crate::agents): the
 //! connected agents, their activity, the confirmation waiting for the user,
 //! and the setup snippet for each kind of client.

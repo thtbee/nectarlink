@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! A private D-Bus for tests, from `dbus-daemon`. Nothing on it is the
 //! user's: a test adds the services it needs.
 

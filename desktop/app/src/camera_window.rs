@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The phone's camera in a window of its own (Discussion 941): a window you
 //! can move, resize and keep on top, showing the stream the virtual webcam
 //! already gets.

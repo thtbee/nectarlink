@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # NectarLink's recipe for F-Droid, as it goes into fdroiddata
 # (https://gitlab.com/fdroid/fdroiddata, metadata/app.nectarlink.yml). It builds
 # the `fdroid` flavor: the GitHub build without its self-updater

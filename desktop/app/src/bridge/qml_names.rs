@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Checks that every property, function and signal the app's QML uses on a
 //! Rust singleton (`Updater.updateBusy`) is one the singleton has. QML finds
 //! a name that isn't there only when it runs that line, as `undefined` or a

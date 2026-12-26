@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What the settings keep by device ID, moved when a device gets a new one.
 
 use std::collections::HashMap;

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The pretend iPhone's texts through a pretend BlueZ: it takes the profiles,
 //! connects one, and hands over a socket.
 

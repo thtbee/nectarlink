@@ -1,10 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.ui
 
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+
+/**
+ * Where NectarLink's source is, as text (Settings › Help and about › Licenses): people who
+ * get the app from a store have to be told (LICENSES/APP-STORE-EXCEPTION.md). Every build
+ * shows it; only those with a [Link.REPO] open it.
+ */
+internal const val SOURCE_ADDRESS = "github.com/thtbee/nectarlink"
 
 /**
  * Every link the app itself opens, in one place and nowhere else: never in a

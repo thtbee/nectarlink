@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The PC shuts down or restarts, or the user signs out, while NectarLink
 //! runs. Quitting takes longer than the system gives (Windows ends a program
 //! within about 5 s of telling it), so what a quit saves is saved at once, and

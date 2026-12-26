@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `Prompts`: what asks the user to act now: this PC ringing, a phone asking
 //! to control this PC, view its screen or webcam, or play its sound, and the
 //! screen this PC shares.

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <resources>
     <string name="app_quit">NectarLink 종료</string>
     <string name="app_quit_confirm_title">NectarLink를 종료할까요?</string>
@@ -94,6 +95,14 @@
     <string name="settings_dynamic_color">배경화면 색상</string>
     <string name="settings_dynamic_color_hint">배경화면의 색상을 사용합니다.</string>
     <string name="settings_about">정보</string>
+    <string name="licenses_title">라이선스</string>
+    <string name="licenses_hint">NectarLink를 구성하는 소프트웨어와 그 라이선스.</string>
+    <string name="licenses_own">NectarLink는 자유 소프트웨어입니다. GNU General Public License 버전 3 이상에 따라 사용, 공유, 수정할 수 있습니다.</string>
+    <string name="licenses_source">소스 코드</string>
+    <string name="licenses_group_assets">글꼴 및 아이콘</string>
+    <string name="licenses_group_libraries">Android 라이브러리</string>
+    <string name="licenses_group_crates">Rust 라이브러리</string>
+    <string name="licenses_failed">라이선스를 읽을 수 없습니다.</string>
     <string name="settings_notifications">알림</string>
     <string name="notifications_title">PC에 알림 표시</string>
     <string name="notifications_off">이 휴대폰의 알림을 PC에 표시하려면 NectarLink에 알림 접근 권한이 필요합니다.</string>

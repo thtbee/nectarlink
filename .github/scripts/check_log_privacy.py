@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Keeps log lines in the Rust code private by construction.
 
 The activity log (nectarlink_core::diag) hides any field it doesn't know is

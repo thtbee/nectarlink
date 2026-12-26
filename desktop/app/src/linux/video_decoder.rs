@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! FFmpeg video decoding with owned NV12 output.
 
 #![allow(unsafe_code)]

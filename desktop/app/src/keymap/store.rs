@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Where key mapping profiles live (#739): one JSON file each, in
 //! `keymaps/<phone id>/` under the app's data folder, so they're the files
 //! people share. `keymaps/settings.json` remembers the rest: the profile

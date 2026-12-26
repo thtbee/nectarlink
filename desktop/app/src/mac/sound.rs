@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! macOS sound ringing ("find my PC" from phone): the sound picked in
 //! Settings, or the system Ping, through `afplay`. A picked sound that
 //! won't play falls back to Ping.

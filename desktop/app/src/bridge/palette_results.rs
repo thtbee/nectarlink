@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `PaletteResults`: the Command Palette's results as a Qt list model,
 //! updated in place as the query changes, so typing keeps the rows that
 //! still match (and their delegates) instead of building every row again.

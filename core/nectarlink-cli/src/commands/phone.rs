@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The phone's quick settings, a PC's Deck, and the demo phone.
 
 use crate::*;

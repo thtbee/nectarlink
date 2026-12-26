@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Find-My-PC audible alarm on Linux: loops the sound picked in Settings, or
 //! a synthesized two-tone 880 Hz / 1320 Hz RIFF/WAVE alarm, via `paplay`,
 //! `pw-play`, `aplay`, or `canberra-gtk-play` until stopped or 60 seconds

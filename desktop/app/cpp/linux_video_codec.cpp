@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 #ifdef NECTARLINK_BUILTIN_VIDEO
 #include "linux_video_builtin.h"
 #endif

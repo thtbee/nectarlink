@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.ui.settings
 
 import androidx.compose.foundation.layout.padding
@@ -46,6 +47,8 @@ internal fun SubPage(
             SettingsSub.RELAY -> RelaySettingsPage(env.state.awayMode)
             SettingsSub.RECEIVED_FOLDER -> ReceivedFolderPage()
             SettingsSub.STYLUS -> StylusPage()
+            // A long list, so it scrolls by itself: SettingsPageContent shows LicensesPage.
+            SettingsSub.LICENSES -> Unit
             SettingsSub.AWAY -> if (device != null) {
                 PageNote(stringResource(R.string.settings_away_intro, device.name), Modifier.padding(top = 2.dp))
                 SettingsGroup(null) {

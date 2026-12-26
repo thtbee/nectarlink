@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Real clicks on the X of a window with Windows' own title bar, like a
 //! mirror's, with the app's own kind of window (`cpp/native_window.cpp`) and
 //! its X right underneath (#1653). For a desktop nobody uses meanwhile: it

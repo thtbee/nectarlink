@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <resources>
     <string name="app_name">NectarLink</string>
 
@@ -89,6 +90,14 @@
     <string name="settings_dynamic_color">Кольори зі шпалер</string>
     <string name="settings_dynamic_color_hint">Використовувати кольори ваших шпалер.</string>
     <string name="settings_about">Про застосунок</string>
+    <string name="licenses_title">Ліцензії</string>
+    <string name="licenses_hint">З чого складається NectarLink і за якими ліцензіями.</string>
+    <string name="licenses_own">NectarLink — вільне програмне забезпечення. Його можна використовувати, поширювати й змінювати на умовах GNU General Public License версії 3 або новішої.</string>
+    <string name="licenses_source">Вихідний код</string>
+    <string name="licenses_group_assets">Шрифти й значки</string>
+    <string name="licenses_group_libraries">Бібліотеки Android</string>
+    <string name="licenses_group_crates">Бібліотеки Rust</string>
+    <string name="licenses_failed">Не вдалося прочитати ліцензії.</string>
     <string name="settings_notifications">Сповіщення</string>
     <string name="notifications_title">Показувати сповіщення на ПК</string>
     <string name="notifications_off">NectarLink потребує доступу до сповіщень, щоб показувати сповіщення цього телефона на ПК.</string>

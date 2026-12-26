@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Tests for whats_new_zh.py: python3 -m unittest discover -s .github/scripts"""
 
 import json

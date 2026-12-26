@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The pen tablet the phone's stylus draws on (`crate::pen_player`): a uinput
 //! device, "NectarLink Pen", that libinput and the compositor take for a
 //! display tablet, so drawing apps get its pressure, tilt, hover, side

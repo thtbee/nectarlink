@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `ChatModel`: the chat with one paired device (#698), oldest first, for the
 //! Chat page; and what the page asks of it (send, change, delete). The notes
 //! are timeline entries of kind `message`, so the model reads them from the

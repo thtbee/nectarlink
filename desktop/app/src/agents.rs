@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! AI agents (docs/agents/README.md): hosts the gateway from
 //! `nectarlink-actions`, serves it on `127.0.0.1` to `nectarlink mcp` and
 //! `nectarlink do`, keeps each agent's token file, and holds the

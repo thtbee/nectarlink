@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Focusing the previous external window and pasting into it, shared by
 //! Continuity Camera and double-clicking a clip on the Shelf (#1414).
 //!

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! "Test call audio" (Settings › Calls through this PC): runs the sound path
 //! of a call on this PC with no call, and shows what's going on.
 //!

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 param([ValidateSet('0', '1')][string]$AdminOnly = '1', [switch]$Existing)
 # Only Windows' own modules.
 $env:PSModulePath = "$PSHOME\Modules"

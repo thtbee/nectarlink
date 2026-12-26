@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
 #[test]
 fn a_private_copy_never_falls_back_to_an_unmarked_tool() {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `FolderSync`: QML singleton for Settings › Files › Synced folders
 //! (crate::folder_sync): what each rule's row says, and what the sheet needs
 //! to know before it adds or changes one. The rules themselves are saved by

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
 pub(super) const FUSE_KERNEL_VERSION: u32 = 7;
 pub(super) const FUSE_KERNEL_MINOR_VERSION: u32 = 27;

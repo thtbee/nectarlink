@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Capture a single window on Linux (via in-process X11 `XGetImage`, with `import` fallback),
 //! matching the public API of `desktop/app/src/win/window_capture.rs`.
 

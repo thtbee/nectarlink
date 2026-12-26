@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Dispatches remote touchpad, keyboard and presentation input from a paired
 //! phone to `win::input` and updates the laser pointer overlay state.
 

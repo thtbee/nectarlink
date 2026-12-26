@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <resources>
 <string name="app_name">NectarLink</string>
 <!-- Pairing -->
@@ -87,6 +88,14 @@
 <string name="settings_dynamic_color">Màu từ ảnh nền</string>
 <string name="settings_dynamic_color_hint">Dùng màu của ảnh nền.</string>
 <string name="settings_about">Giới thiệu</string>
+    <string name="licenses_title">Giấy phép</string>
+    <string name="licenses_hint">NectarLink được tạo nên từ những gì và theo giấy phép nào.</string>
+    <string name="licenses_own">NectarLink là phần mềm tự do. Bạn có thể dùng, chia sẻ và sửa đổi theo GNU General Public License, phiên bản 3 trở lên.</string>
+    <string name="licenses_source">Mã nguồn</string>
+    <string name="licenses_group_assets">Phông chữ và biểu tượng</string>
+    <string name="licenses_group_libraries">Thư viện Android</string>
+    <string name="licenses_group_crates">Thư viện Rust</string>
+    <string name="licenses_failed">Không đọc được các giấy phép.</string>
 <string name="settings_notifications">Thông báo</string>
 <string name="notifications_title">Hiển thị thông báo trên PC của bạn</string>
 <string name="notifications_off">NectarLink cần quyền truy cập thông báo để hiển thị thông báo của điện thoại này trên PC của bạn.</string>

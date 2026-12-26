@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.banking
 
 /** What [AssistOnDemand] does with the accessibility service; kept apart from Android so it can be tested. */

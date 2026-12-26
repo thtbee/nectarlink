@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // What the app asks macOS about the Mac itself: how it looks, its power, its
 // keyboard layout and its network, and when any of those change. Changes go to
 // the tray's action queue through nl_mac_tray_push_action, which works with the

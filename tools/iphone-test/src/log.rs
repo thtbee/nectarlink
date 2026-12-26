@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What the program saw: rows for its window, and the two files it writes
 //! when it's told to. `counts` has times, app names and yes or no, nothing
 //! else. Everything the iPhone said is only in `raw`, which stays on the PC.

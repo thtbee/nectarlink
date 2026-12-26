@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Runs the screen tests of an app that's already built for testing, all or a share of them.
 #
 #   ios/scripts/test-screens.sh <Build/Products> [<share>/<shares>]
@@ -23,13 +24,9 @@ printf '%s\n' "${tests[@]}"
 runs=("$products"/*.xctestrun)
 [ -f "${runs[0]}" ] || { echo "no .xctestrun in $products" >&2; exit 1; }
 
-# While a test looks for something, XCTest writes several lines to the app's log for each
-# value it reads, and xcodebuild takes them off the console slowly. On a busy Mac the app then
-# waits for the console until the test gives up. So the app under test logs nothing here.
-plutil -replace NectarLinkUITests.UITargetAppEnvironmentVariables.OS_ACTIVITY_MODE -string disable "${runs[0]}"
-
 # shellcheck source=ios/scripts/simulator.sh
 source scripts/simulator.sh
+no_app_log "${runs[0]}"
 simulator_start
 simulator_wait
 
@@ -58,14 +55,14 @@ status=0
 xcode ui-tests test-without-building -xctestrun "${runs[0]}" -destination "id=$simulator" \
     "${test_options[@]}" "${tests[@]}" -resultBundlePath "$out/ui.xcresult" || status=1
 
-# When nothing went wrong but that the simulator lost the app or its iOS, those tests get one more try:
+# When nothing went wrong but that the simulator lost the app or its iOS, or didn't get going, those tests get one more try:
 # see lost-apps.py. It stays visible, here and in the results of both tries. An app that
 # crashed wasn't lost.
 if [ $status != 0 ] && ! crashed && lost=$(python3 scripts/lost-apps.py "$out/ui-tests.log" "${tests[@]#-only-testing:}"); then
     again=()
     while IFS= read -r test; do
         again+=("-only-testing:$test")
-        echo "${GITHUB_ACTIONS:+::warning::}The simulator lost the app or its iOS in $test: once more."
+        echo "${GITHUB_ACTIONS:+::warning::}The simulator failed in $test: once more."
     done <<<"$lost"
     rm -rf "${out:?}/ui-again.xcresult"
     # An iOS that was gone is back within a few minutes, with the simulator shut down.

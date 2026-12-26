@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Notices when the phone's movements reach Windows and the pointer stays
 //! where it is all the same (#1643), and says in the log what could hold it.
 //! Windows takes such input without an error, so nothing else tells it from a

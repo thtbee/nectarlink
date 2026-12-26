@@ -312,7 +312,7 @@ x86_64 Linux 的稳定版和近期 Nightly 会预构建并放在 [`nectarlink` C
 
 ## 许可
 
-- 桌面与 Android 应用、CLI：[GPL-3.0-or-later](../LICENSES/GPL-3.0-or-later.txt)，附带[应用商店例外](../LICENSES/APP-STORE-EXCEPTION.md)
+- 桌面与 Android 应用、CLI、MCP 服务器：[GPL-3.0-or-later](../LICENSES/GPL-3.0-or-later.txt)，附带[应用商店例外](../LICENSES/APP-STORE-EXCEPTION.md)
 - 核心库：[MPL-2.0](../LICENSES/MPL-2.0.txt)
 - 协议规范与文档：[CC BY 4.0](../LICENSES/CC-BY-4.0.txt)
 

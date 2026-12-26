@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! macOS CoreMediaIO Camera Extension (`CMIOExtension`) discovery, registration,
 //! and CoreMediaIO frame sink for `"NectarLink Webcam"`.
 

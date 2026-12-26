@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! When to feed and drain an asynchronous Media Foundation encoder, kept
 //! apart from COM so it can be tested with scripted events and a made-up
 //! clock.

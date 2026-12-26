@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The PC's webcam for a phone viewing this PC (`mirror.camera`): finds a
 //! real capture device, never NectarLink's own virtual camera (the phone's
 //! camera on this PC), and reads its picture through GStreamer as BGRx

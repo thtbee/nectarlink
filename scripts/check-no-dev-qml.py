@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Checks that release builds of the desktop app have no debug-only code.
 
 Loading the app's QML from a folder (--qml-from, NECTARLINK_QML_FROM) and

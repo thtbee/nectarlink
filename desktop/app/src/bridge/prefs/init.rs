@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `Preferences::initialize` in steps: the settings read at startup set onto
 //! the properties, then the change handlers connected one settings area at a
 //! time. Every property is set before any handler is connected, so loading

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Signs a channel's feed (write-feed.py's output) into the envelope the apps
 # read, <channel>.sig.json (core/nectarlink-feed-signature).
 #

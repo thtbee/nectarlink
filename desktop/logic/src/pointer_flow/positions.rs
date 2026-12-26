@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Keys for another PC by where they are on the keyboard (#1450): what they
 //! type is that PC's keyboard language's to say, as if the keyboard were
 //! plugged in there. Each goes as one press, let go at once, so none stays

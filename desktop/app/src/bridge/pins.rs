@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What the bridge's QML singletons give QML, read from their source, for
 //! the tests that check it. `qml_names.rs` checks the names QML uses.
 

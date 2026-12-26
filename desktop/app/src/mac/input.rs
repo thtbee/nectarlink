@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! macOS activity detection and synthetic mouse/keyboard input via CoreGraphics
 //! (`docs/protocol/mirror.md` §4.1, `docs/protocol/remote.md`).
 //!

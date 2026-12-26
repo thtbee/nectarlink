@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `Appearance`: how the system looks, for QML's theme: dark or light,
 //! reduced motion, battery saver, the wallpaper's and the accent's colors,
 //! the paired phones' colors, and whether the system shows this app's

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The guide's pages for the reader: from the repository in debug builds,
 //! else the built-in text.
 

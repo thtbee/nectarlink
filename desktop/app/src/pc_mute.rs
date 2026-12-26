@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! This PC's speakers go quiet while its sound plays on a phone (#1082), so
 //! it isn't heard twice, and come back as they were afterwards: when the
 //! sound stops, when the phone goes away, and when NectarLink quits.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Bluetooth on Windows and Linux for [`nectarlink_iphone_bt`]: a link to an
 //! iPhone this PC is paired with ([`SystemRadio`]), and pairing one
 //! ([`search`], [`pair`]). A Mac needs none of it: there, iPhones are looked

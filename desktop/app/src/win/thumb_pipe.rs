@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! App side of the Windows File Explorer thumbnail provider (#1333):
 //!
 //! - writes `ThumbnailProvider = {256B36F7-F365-48E4-BF7D-070585F2E415}` under

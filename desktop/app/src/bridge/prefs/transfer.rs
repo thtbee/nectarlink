@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Settings to a file and back (#1607): the file is
 //! `crate::settings::transfer`'s; this reads and writes it for Settings and
 //! applies an imported one to the running app.

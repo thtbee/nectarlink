@@ -159,6 +159,8 @@ missing.
   可在首页开启或停止“手机作为麦克风”
 - The player's icon and the song's cover in your Discord status
   Discord 状态显示播放器图标，并可显示歌曲封面
+- The phone app lists what it's made with
+  手机应用新增许可证页面，列出所用的软件及其许可
 
 ### Changed
 
@@ -335,6 +337,8 @@ missing.
   用数据线连接的手机不再每分钟断开一次
 - Reconnect and Stop reconnecting on the PC's Home no longer trade places
   电脑首页的“重新连接”和“停止自动重连”按钮不再互换位置
+- Pairing again connects the two devices, also after Disconnect or Stop reconnecting
+  断开连接或停止自动重连后，重新配对会恢复连接
 - Settings changed just before Windows shuts down or restarts are kept
   Windows 关机或重启前刚改的设置会保留
 - The phone app says when your phone keeps closing it in the background

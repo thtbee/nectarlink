@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Explorer's "Send to" menu: a shortcut per paired phone, which starts
 //! NectarLink with `--send-to <device> <files…>`. On Windows the phones are
 //! also in the menu's first level ([`crate::win::send_menu`]), which starts it

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // GitHub, as the NectarLink Reports app: one repository, Issues only.
 
 export interface GitHub {

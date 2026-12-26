@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Text field hints go through `Theme.hintShown` (#857), which also hides
 //! them while an input method is composing. A bare `field.text.length === 0`
 //! check leaves the hint on top of pinyin that isn't committed yet.

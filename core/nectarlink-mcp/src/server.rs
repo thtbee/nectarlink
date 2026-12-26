@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The MCP server agents start over stdio (`nectarlink mcp --agent <name>`).
 //! Tools are the app's actions; with `Mode::Dispatch` there are only three
 //! (search, describe, run), for clients that cap how many tools they load.

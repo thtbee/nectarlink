@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The time, handed in so nothing here reads a clock, and the dates an iPhone
 //! writes.
 

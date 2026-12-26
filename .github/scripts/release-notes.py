@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Release notes for GitHub: a short summary in a paragraph, then the full
 list in a section that opens on a click.
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The notification-area (tray) icon and its menu, plus the system
 //! broadcasts a hidden top-level window receives: resume from sleep and
 //! theme/animation setting changes.

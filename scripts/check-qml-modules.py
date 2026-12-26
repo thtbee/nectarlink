@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Checks a packaged app's QML modules have everything they import.
 
 The packages ship only the QML modules the app loads. A module left out

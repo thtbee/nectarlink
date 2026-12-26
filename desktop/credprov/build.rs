@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Gives `nectarlink_credprov.dll` its version information and a Windows
 //! `RT_MESSAGETABLE` resource for Event ID 1000 (`%1`), so Event Viewer shows
 //! "NectarLink Unlock" entries verbatim without the "description cannot be

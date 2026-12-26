@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The app behind one of this PC's media sessions, for Open the player's app
 //! (#868, #1157): its processes, found from the session's app ID (a packaged
 //! app's ID, an executable's name or path, or a name the app chose for

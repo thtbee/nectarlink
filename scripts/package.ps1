@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 <#
 .SYNOPSIS
   Builds the Windows app and packs it into an installer.

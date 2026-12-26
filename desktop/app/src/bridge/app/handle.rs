@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Reaching `AppController` from any thread: its handle, quitting, and the
 //! page, device and dialer the main window shows.
 

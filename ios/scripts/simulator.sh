@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # shellcheck shell=bash
 # The simulator the tests run in. Sourced by test.sh and test-screens.sh, which have gone
 # to ios/ and set `out`. DEVICE and SYSTEM pick another one (default: iPhone 17, iOS 27.2).
@@ -36,18 +37,31 @@ simulator_wait() {
 # A quarter of an hour after its start, a service of Apple's in the iOS 27.2 simulator starts to
 # crash and start again, a dozen times and more. Each time the Mac writes a report, and it's so
 # slow meanwhile that tests get no answer. The app doesn't use it. What came of it is in
-# simulator.log.
+# simulator.log. A simulator that has just started doesn't always answer, so nothing here waits
+# for it longer than half a minute.
+in_simulator() {
+    perl -e 'my $child = fork; exec @ARGV or exit 127 unless $child;
+        $SIG{ALRM} = sub { kill "KILL", $child }; alarm 30;
+        waitpid $child, 0; exit($? ? 1 : 0)' xcrun simctl spawn "$simulator" "$@"
+}
 quiet_simulator() {
     local label
-    for label in $(xcrun simctl spawn "$simulator" launchctl list 2>/dev/null | awk '/intelligencetasksd/ { print $3 }'); do
+    for label in $(in_simulator launchctl list 2>/dev/null | awk '/intelligencetasksd/ { print $3 }'); do
         for domain in system user/foreground "user/$(id -u)"; do
-            if xcrun simctl spawn "$simulator" launchctl disable "$domain/$label" >>"$out/simulator.log" 2>&1; then
+            if in_simulator launchctl disable "$domain/$label" >>"$out/simulator.log" 2>&1; then
                 echo "switched off $domain/$label" >>"$out/simulator.log"
             fi
-            xcrun simctl spawn "$simulator" launchctl bootout "$domain/$label" >>"$out/simulator.log" 2>&1 || true
+            in_simulator launchctl bootout "$domain/$label" >>"$out/simulator.log" 2>&1 || true
         done
     done
-    echo "still there: $(xcrun simctl spawn "$simulator" launchctl list 2>/dev/null | grep -c intelligencetasksd || true)" >>"$out/simulator.log"
+    echo "still there: $(in_simulator launchctl list 2>/dev/null | grep -c intelligencetasksd || true)" >>"$out/simulator.log"
+}
+
+# While a test looks for something, XCTest writes several lines to the app's log for each
+# value it reads, and xcodebuild takes them off the console slowly. On a busy Mac the app then
+# waits for the console until the test gives up. So the app under test logs nothing here.
+no_app_log() {
+    plutil -replace NectarLinkUITests.UITargetAppEnvironmentVariables.OS_ACTIVITY_MODE -string disable "$1"
 }
 
 # One simulator, since copies of it would each start from nothing. And a test that hangs

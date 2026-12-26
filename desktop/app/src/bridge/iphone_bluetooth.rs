@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `IphoneBluetooth`: QML singleton for "iPhone over Bluetooth (Preview)": how
 //! each iPhone's bridge stands, and setting one up (`crate::iphone_bridge`).
 

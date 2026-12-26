@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <resources>
     <string name="app_name">NectarLink</string>
     <!-- Devices, notifications, privacy toggles, community, remaining labels -->
@@ -1536,6 +1537,14 @@
     <string name="settings_dynamic_color">Warna dari wallpaper</string>
     <string name="settings_dynamic_color_hint">Gunakan warna dari wallpaper Anda.</string>
     <string name="settings_about">Tentang</string>
+    <string name="licenses_title">Lisensi</string>
+    <string name="licenses_hint">Komponen pembentuk NectarLink dan lisensinya.</string>
+    <string name="licenses_own">NectarLink adalah perangkat lunak bebas. Anda boleh menggunakan, membagikan, dan mengubahnya berdasarkan GNU General Public License versi 3 atau yang lebih baru.</string>
+    <string name="licenses_source">Kode sumber</string>
+    <string name="licenses_group_assets">Font dan ikon</string>
+    <string name="licenses_group_libraries">Pustaka Android</string>
+    <string name="licenses_group_crates">Pustaka Rust</string>
+    <string name="licenses_failed">Lisensi tidak dapat dibaca.</string>
     <string name="settings_notifications">Notifikasi</string>
     <string name="notifications_title">Tampilkan notifikasi di PC Anda</string>
     <string name="notifications_off">NectarLink memerlukan akses notifikasi untuk menampilkan notifikasi ponsel ini di PC Anda.</string>

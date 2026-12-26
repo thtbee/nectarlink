@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The media tray icon on Linux (#911): a second Qt `QSystemTrayIcon` (a
 //! StatusNotifierItem where the desktop has one), beside NectarLink's own
 //! (`tray`). It shows what `crate::media_tray::view` works out, with the

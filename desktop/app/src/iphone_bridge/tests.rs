@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The pretend iPhone all the way into what the app shows: over the session
 //! and the conversions, as the core's events, folded into the app's state.
 

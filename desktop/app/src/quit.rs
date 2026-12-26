@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What quitting NectarLink would cut off (#814).
 //!
 //! Every way to quit (the keyboard, Settings, the palette, the tray, the

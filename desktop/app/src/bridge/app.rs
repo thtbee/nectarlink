@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `AppController`: app-wide state and commands for QML (core status, this
 //! PC, capabilities, the main window's page and device, the devices'
 //! switches, the Command Palette and the guide's reader, which move the page)

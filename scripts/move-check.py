@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Proves a commit (or a range) only moves code.
 
     python scripts/move-check.py [REV] [--allow-qstranslate CONTEXT]...
@@ -24,7 +25,8 @@ paired up one to one, across all files. A pair matches when the two lines are:
 
 These lines need no partner, added or removed (the structure a move needs):
 
-  - blank lines, and an SPDX license line in a file's first five lines;
+  - blank lines, and an SPDX license line or the app-store permission's in a
+    file's first five lines;
   - Rust: `use` statements (also over several lines) and `mod name;` lines,
     with or without visibility; `mod name {` and inherent `impl Type {`
     headers, with their closing `}` when that changes too;
@@ -90,7 +92,10 @@ CPP_NAMESPACE_OPEN = re.compile(r"^namespace(?:\s+[\w:]+)?\s*\{$")
 CPP_STATIC_PREFIX = re.compile(r"^static\s+")
 CLOSER = re.compile(r"^\}$")
 CPP_CLOSER = re.compile(r"^\}\s*(?://.*)?$")
-SPDX = re.compile(r"^(?://|#|/\*|<!--|--)\s*SPDX-License-Identifier:\s*\S+(?:\s*(?:\*/|-->))?$")
+SPDX = re.compile(
+    r"^(?://|#|/\*|<!--|--)\s*(?:SPDX-License-Identifier:\s*\S+"
+    r"|Additional permission: LICENSES/APP-STORE-EXCEPTION\.md)(?:\s*(?:\*/|-->))?$"
+)
 BUILD_RS_QML_START = re.compile(r"^const QML\w*: &\[&str\]\s*=")
 BUILD_RS_QML_LINE = re.compile(r'^(?:const QML\w*: &\[&str\]\s*=\s*)?(?:&\[)?\s*(?:"qml/[^"]+\.qml"\s*,?\s*)*(?:\]\s*;)?$')
 

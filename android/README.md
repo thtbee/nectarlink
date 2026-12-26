@@ -37,6 +37,14 @@ bindings in `core/nectarlink-ffi/kotlin-bindings.sha256` and fails when they
 change; after changing the ffi on purpose, run
 `python core/nectarlink-ffi/check-bindings.py --update`.
 
+## Licenses
+
+Settings › Help and about › Licenses lists what the app is made with, each with its
+license. The build puts it together: `cargo xtask notices --android` for the core, the
+fonts and the icons, and the libraries from the variant's own classpath. A library
+whose license isn't known stops the build; [`licenses/`](licenses/README.md) says what
+to add.
+
 ## Layout
 
 - `core/`: the bridge to the Rust core. `Core` owns the node and folds its

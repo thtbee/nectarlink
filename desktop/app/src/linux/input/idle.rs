@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! How long ago someone last used this PC's keyboard or mouse, from whatever
 //! the session offers: the compositor on Wayland (`ext-idle-notify`: KDE
 //! Plasma, Hyprland, Sway and others), Mutter on GNOME, and the X server's

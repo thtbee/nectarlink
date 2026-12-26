@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Links over classic Bluetooth to what an iPhone gives a car: its texts and
 //! phone book ([`nectarlink_iphone_texts`]). And the service of this PC's that
 //! an iPhone connects to when a text comes. Both live as long as [`Doors`].

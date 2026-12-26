@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! This PC's Wi-Fi and Bluetooth, for phones (#636): Wi-Fi through
 //! NetworkManager's `WirelessEnabled` (what `nmcli radio wifi` switches), and
 //! Bluetooth through BlueZ's adapter `Powered`. Either is left out when the

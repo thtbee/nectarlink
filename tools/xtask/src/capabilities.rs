@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `capabilities`: the capability IDs devices announce, from
 //! `docs/protocol/capabilities.json`, the single list of them. It writes one
 //! constant per ID for the core (`core/nectarlink-protocol/src/capabilities.rs`),

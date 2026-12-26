@@ -1,4 +1,5 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
+; Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 ;
 ; The NectarLink installer for Windows (built by scripts/package.ps1).
 ;

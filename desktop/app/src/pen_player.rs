@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The stylus of a phone or tablet viewing this PC's screen, played on a pen
 //! tablet of this PC's own (`docs/protocol/mirror.md` §4.2): a uinput tablet
 //! on Linux (`linux/pen.rs`), a synthetic pen on Windows (`win/pen.rs`).

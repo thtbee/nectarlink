@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Nectar Island in the macOS menu bar: what NectarLink's menu bar item shows
 //! while something is live, and where the Island's card opens under it. Kept
 //! apart from AppKit so the rules are tested on every system; `mac/tray.rs`

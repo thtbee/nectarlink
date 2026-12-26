@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // What /stats makes of the totals: which counts are failures, how versions
 // compare, and what changed since last week. Only sums, no database.
 

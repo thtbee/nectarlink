@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! XDG autostart management (`~/.config/autostart/nectarlink.desktop`) on Linux.
 
 use std::{

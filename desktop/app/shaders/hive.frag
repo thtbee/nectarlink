@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // The Hive theme's backdrop (and the installer's): a honeycomb that grows
 // outward from the logo, breathes slowly, and sends a soft pulse of light
 // outward every few seconds.

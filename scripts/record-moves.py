@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Checks the move commits of a refactor branch and the ports that follow main merges.
 
     python scripts/record-moves.py [--base main] [--write]   # vet the move commits

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The song's cover for the Discord status, off by default. Discord takes a
 //! public address, not a picture, so the cover has to be found online:
 //! MusicBrainz says which release a song is on, from its title and artist,

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Checks the iPhone app for what the App Store refuses, so it can't slip in unnoticed.
 
     python3 ios/scripts/check-ios-store-build.py <NectarLink.app>

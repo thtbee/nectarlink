@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! There's no system share sheet here, so the Photos page has no Share button.
 
 use std::path::PathBuf;

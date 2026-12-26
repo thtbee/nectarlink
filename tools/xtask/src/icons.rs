@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `cargo xtask icons [--check]`: the desktop app's icons, from
 //! `docs/design/icons.json`.
 //!

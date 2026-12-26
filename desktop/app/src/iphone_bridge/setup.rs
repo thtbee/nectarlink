@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Setting an iPhone up over Bluetooth: finding it, pairing with it in the
 //! system (both show a number), and saying what is left to do on it. One
 //! setup at a time; its page follows [`setup_view`].

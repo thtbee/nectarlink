@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Checks that the desktop app's QML still lays out in a right-to-left language.
 
     python scripts/check-qml-mirroring.py             # the app's QML

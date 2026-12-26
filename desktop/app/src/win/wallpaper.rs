@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The desktop wallpaper's seed color, for Bloom's wallpaper colors: the
 //! image is decoded and shrunk with WIC, and its colors are scored like
 //! Android scores a phone's wallpaper. A solid-color background is its own

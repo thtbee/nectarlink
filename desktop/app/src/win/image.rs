@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Image conversions for the clipboard, with WIC: what Windows apps copy
 //! (PNG, or a device-independent bitmap) to PNG for sending, and a PNG or
 //! JPEG from a phone to pixels for pasting.

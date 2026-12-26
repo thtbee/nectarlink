@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # Builds a macOS .app bundle and compressed .dmg installer for NectarLink Desktop:
 #   dist/Nectarlink-<version>-macos-<arch>.dmg
 #
@@ -518,10 +519,16 @@ rm -f "${DMG_PATH}"
 echo "Creating ${DMG_PATH}..."
 # ULMO (LZMA) is about a third smaller than UDZO (zlib). Macs read it from
 # macOS 10.15 on; the app needs 14.4.
-hdiutil create -volname "NectarLink ${VERSION}" \
-    -srcfolder "${DMG_SRC}" \
-    -ov -format ULMO \
-    "${DMG_PATH}" >/dev/null
+# It now and then fails with "Resource busy" while macOS still looks through the
+# image's files (Spotlight, XProtect), so it gets three tries.
+for try in 1 2 3; do
+    hdiutil create -volname "NectarLink ${VERSION}" \
+        -srcfolder "${DMG_SRC}" \
+        -ov -format ULMO \
+        "${DMG_PATH}" >/dev/null && break
+    [[ "${try}" -lt 3 ]] || { echo "error: hdiutil couldn't make ${DMG_PATH}" >&2; exit 1; }
+    sleep $((try * 10))
+done
 hdiutil verify -quiet "${DMG_PATH}"
 
 if [[ -n "${SIGN_IDENTITY}" ]]; then

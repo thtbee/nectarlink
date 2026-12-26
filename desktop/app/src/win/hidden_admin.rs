@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Gives the focus back to the desktop when a program running as
 //! administrator holds it without showing a window (#1643).
 //!

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Work that takes too long where it's asked for: the thread that hands out
 //! the core's events, or the interface's. A [`Worker`] runs its jobs one after
 //! another on a thread of its own; a [`Coalesced`] job runs once for many asks.

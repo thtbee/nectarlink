@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `POST /v1/page` and `POST /v1/page-action` (API level 2): a phone's
 //! Messages, Calls, Photos and Apps, and this PC's Deck, a page at a time, and
 //! the actions on them. Reading a page never acts. An action runs only with

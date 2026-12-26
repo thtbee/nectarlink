@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! One connection to an iPhone, without a radio: takes what was found and
 //! received ([`Session::found`], [`Session::notified`], [`Session::done`]),
 //! says what to do next ([`Session::next`]), one thing at a time, and gives
