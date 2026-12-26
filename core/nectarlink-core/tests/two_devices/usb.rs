@@ -1017,3 +1017,61 @@ async fn spoofed_usb_hello_is_not_trusted_without_matching_quic_identity() {
     pc.node.shutdown().await;
     phone.node.shutdown().await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_the_phone_itself_is_found_in_adb_for_the_users_commands() {
+    let mut phone = device("phone", DeviceKind::Phone).await;
+    let phone_id = phone.node.device_id();
+    let one = "PIXEL9 device transport_id:4\n";
+    let adb = MockAdbServer::answering(one, phones_provider(&phone)).await;
+    let mut pc = start_pc_with_adb(adb.addr).await;
+    assert_eq!(pc.node.adb_phone(phone_id, None, false).await, AdbPhone::Off, "not paired yet");
+    pair_qr(&mut pc, &mut phone).await;
+    let asked = || {
+        let recorded = adb.commands.lock().unwrap().clone();
+        recorded.iter().filter(|c| c.starts_with("shell:content query ")).count()
+    };
+
+    let before = asked();
+    let AdbPhone::Ready(proved) = with_timeout("proof", pc.node.adb_phone(phone_id, None, false)).await
+    else {
+        panic!("the phone didn't prove itself")
+    };
+    assert_eq!((proved.serial.as_str(), proved.wireless), ("PIXEL9", false));
+    assert!(asked() > before);
+
+    // The same connection isn't asked twice, unless it's asked to be.
+    let before = asked();
+    assert_eq!(pc.node.adb_phone(phone_id, Some(&proved), false).await, AdbPhone::Ready(proved.clone()));
+    assert_eq!(asked(), before);
+    pc.node.adb_phone(phone_id, None, false).await;
+    assert!(asked() > before);
+
+    // Another connection under that serial counts for nothing until it's asked.
+    adb.devices_tx.send("PIXEL9 device transport_id:5\n".to_owned()).unwrap();
+    let before = asked();
+    let again = pc.node.adb_phone(phone_id, Some(&proved), false).await;
+    assert!(matches!(&again, AdbPhone::Ready(now) if *now != proved), "{again:?}");
+    assert!(asked() > before);
+
+    adb.devices_tx.send("PIXEL9 unauthorized transport_id:6\n".to_owned()).unwrap();
+    assert_eq!(pc.node.adb_phone(phone_id, Some(&proved), false).await, AdbPhone::Unauthorized);
+    adb.devices_tx.send(String::new()).unwrap();
+    assert_eq!(pc.node.adb_phone(phone_id, Some(&proved), false).await, AdbPhone::NotThere);
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_that_says_it_is_another_is_never_taken_for_the_paired_one() {
+    let mut phone = device("phone", DeviceKind::Phone).await;
+    let other = nectarlink_core::DeviceId([0x5a; 32]);
+    let adb = MockAdbServer::start("PIXEL9 device model:Same_Model transport_id:4\n", other).await;
+    let mut pc = start_pc_with_adb(adb.addr).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let found = with_timeout("proof", pc.node.adb_phone(phone.node.device_id(), None, true)).await;
+    assert_eq!(found, AdbPhone::NotThere);
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}

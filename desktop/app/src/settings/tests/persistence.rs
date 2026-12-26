@@ -388,6 +388,7 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
             "apps".to_owned(),
             "deck".to_owned(),
             "guide".to_owned(),
+            "adb".to_owned(),
         ],
         hidden_rail_pages: vec!["deck".to_owned()],
         shelf_device: Some("ybndrfg8".to_owned()),
@@ -427,6 +428,12 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
             remove_deleted: true,
             ignore_patterns: vec!["*.tmp".into()],
             include_dotfiles: true,
+        }],
+        adb_commands: true,
+        adb_saved_commands: vec![crate::adb_commands::SavedAdbCommand {
+            id: "adb-1".into(),
+            name: "Unlock".into(),
+            command: "shell input text 4711".into(),
         }],
         automation_rules: vec![crate::automations::AutomationRule {
             id: "rule".into(),

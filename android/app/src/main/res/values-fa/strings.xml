@@ -286,7 +286,6 @@
     <string name="clipboard_clear_text">همه موارد این گوشی حذف می‌شوند، سنجاق‌شده‌ها هم. موارد کامپیوترهایتان سر جایشان می‌مانند.</string>
     <string name="clip_hidden">متن کپی‌شده</string>
     <string name="clip_hidden_hint">شاید خصوصی باشد، برای دیدن بزنید</string>
-    <string name="clipboard_history_done">تمام</string>
     <string name="settings_clipboard_title">کلیپ‌بورد</string>
     <string name="settings_clipboard_passwords">همگام‌سازی رمزهای کپی‌شده</string>
     <string name="settings_clipboard_passwords_hint">چیزهایی را هم می‌فرستد که برنامه‌های مدیریت رمز خصوصی علامت می‌زنند. بعد از یک دقیقه از کلیپ‌بورد کامپیوتر پاک می‌شود و هیچ‌وقت در تاریخچه نمی‌ماند.</string>
@@ -737,6 +736,10 @@
     <string name="pc_audio_outputs_title">خروجی‌های صدا در %1$s</string>
     <string name="pc_audio_default_badge">پیش‌فرض</string>
     <string name="pc_audio_outputs_hint">روی یکی بزنید تا صدای %1$s از آن پخش شود.</string>
+    <string name="pc_output_volume">صدای %1$s</string>
+    <string name="pc_output_mute">بی‌صدا کردن %1$s</string>
+    <string name="pc_output_unmute">باصدا کردن %1$s</string>
+    <string name="pc_output_switch_failed">%1$s نتوانست به آن خروجی برود.</string>
     <string name="pc_audio_use_phone_speaker">استفاده از گوشی به‌عنوان بلندگو</string>
     <string name="pc_audio_use_phone_speaker_sub">پخش صدای کامپیوتر روی این گوشی</string>
     <string name="pc_audio_use_phone_speaker_on">صدای کامپیوتر در حال پخش روی این گوشی است</string>

@@ -2499,6 +2499,8 @@ impl qobject::Preferences {
             keep_popups_paused: p.keep_popups_paused,
             popups_paused: p.keep_popups_paused && crate::notifications::paused(),
             usb_debugging: p.usb_debugging,
+            adb_commands: crate::settings::adb_commands(),
+            adb_saved_commands: crate::settings::adb_saved_commands(),
             bluetooth_link: p.bluetooth_link,
             notification_history_days: u32::try_from(p.notification_history_days).unwrap_or(1),
             notification_badge_all: p.notification_badge_all,

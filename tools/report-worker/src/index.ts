@@ -167,8 +167,9 @@ async function receive(request: Request, env: Env, github: GitHub, now: number):
     answer = await take(report, bodyHash, request, env, github, now);
     return answer;
   } finally {
-    // Neither filed nor queued: it may be sent again at once.
-    if (!answer || answer.status >= 400) await releaseReport(env, report.rid);
+    // Neither filed nor queued: it may be sent again at once, without
+    // clearing a newer claim that reclaimed `rid` after `REPORT_FILING`.
+    if (!answer || answer.status >= 400) await releaseReport(env, report.rid, now);
   }
 }
 
@@ -197,8 +198,8 @@ async function claimReport(env: Env, rid: string, now: number): Promise<boolean>
   return claimed.meta.changes === 1;
 }
 
-async function releaseReport(env: Env, rid: string): Promise<void> {
-  await env.DB.prepare("DELETE FROM filing WHERE rid = ?1").bind(rid).run().catch(() => {});
+async function releaseReport(env: Env, rid: string, at: number): Promise<void> {
+  await env.DB.prepare("DELETE FROM filing WHERE rid = ?1 AND at = ?2").bind(rid, at).run().catch(() => {});
 }
 
 /** Files or queues a report that's new, within the limits. */

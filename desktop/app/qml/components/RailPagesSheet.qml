@@ -18,7 +18,7 @@ Sheet {
 
     cardWidth: 440
 
-    readonly property var defaultMovable: ["notifications", "messages", "calls", "photos", "apps", "deck", "guide"]
+    readonly property var defaultMovable: ["notifications", "messages", "calls", "photos", "apps", "deck", "guide", "adb"]
     readonly property var fullMovable: {
         let saved = []
         try { saved = JSON.parse(Preferences.railPages || "[]") } catch (e) { saved = [] }
@@ -38,7 +38,8 @@ Sheet {
     }
     readonly property var visibleMovable: {
         const hidden = Array.isArray(hiddenPages) ? hiddenPages : []
-        return fullMovable.filter(k => hidden.indexOf(k) < 0)
+        // The adb page is there only while adb commands are on (#1733).
+        return fullMovable.filter(k => hidden.indexOf(k) < 0 && (k !== "adb" || AdbCommands.enabled))
     }
     readonly property var shownPages: ["home"].concat(visibleMovable).concat(["settings"])
     readonly property string shownKey: shownPages.join("\n")
@@ -59,6 +60,7 @@ Sheet {
         case "apps": return Icons.apps
         case "deck": return Icons.deck
         case "guide": return Icons.book
+        case "adb": return Icons.terminal
         case "settings": return Icons.settings
         default: return Icons.home
         }
@@ -74,6 +76,7 @@ Sheet {
         case "apps": return qsTr("Apps")
         case "deck": return qsTr("Deck")
         case "guide": return qsTr("Guide")
+        case "adb": return "adb"
         case "settings": return qsTr("Settings")
         default: return ""
         }

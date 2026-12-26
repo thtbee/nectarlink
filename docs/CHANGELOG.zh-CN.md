@@ -39,6 +39,10 @@ missing.
   轻点一下即可复制聊天消息
 - Copy the phone app's settings to another phone
   可将手机应用的设置复制到另一部手机
+- Hidden and turned-off apps have groups of their own
+  已隐藏和已停用的应用现在各自单独分组
+- Pick your PC's sound output on the phone, and set each one's volume
+  可在手机上选择电脑的声音输出设备，并分别调节各自的音量
 - See the battery of every connected device
   可查看每台已连接设备的电量
 - Back up a phone's contacts
@@ -167,6 +171,8 @@ missing.
   Discord 状态显示播放器图标，并可显示歌曲封面
 - The phone app lists what it's made with
   手机应用新增许可证页面，列出所用的软件及其许可
+- Run adb commands on the phone you picked, from the PC
+  可在电脑上对所选手机运行 adb 命令，默认关闭
 
 ### Changed
 

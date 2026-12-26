@@ -433,6 +433,10 @@ public enum CapabilityID {
     /// changes. Sent by pc/windows, pc/linux, pc/macos. Needed by media.pc_audio: desktop.
     public static let pcAudio = "pc.audio"
 
+    /// Lists its audio outputs with each one's volume and mute while a phone looks (`pc.outputs`),
+    /// and changes one's volume or mute (`pc.output.set`). Sent by pc/windows, pc/linux, pc/macos.
+    public static let pcAudioOutputs = "pc.audio.outputs"
+
     /// Locks or sleeps on request. Sent by pc/windows, pc/linux, pc/macos. Needed by
     /// device.pc_actions: desktop.
     public static let pcPower = "pc.power"
@@ -758,6 +762,7 @@ public enum CapabilityID {
         notifyShow,
         osHarmony,
         pcAudio,
+        pcAudioOutputs,
         pcPower,
         pcPowerHibernate,
         pcPowerRestart,

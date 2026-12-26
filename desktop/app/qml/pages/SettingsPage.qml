@@ -563,6 +563,7 @@ Item {
         case "unmute_pc": return qsTr("Unmute PC audio")
         case "run_command": return qsTr("Run command")
         case "deck_tile": return qsTr("Run Deck tile")
+        case "adb_command": return qsTr("Run adb command")
         case "notify":
         case "show_toast": return qsTr("Show notification")
         default: return (a || "").replace(/_/g, " ")

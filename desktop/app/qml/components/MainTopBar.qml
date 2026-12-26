@@ -42,6 +42,7 @@ Item {
                 ? (window.currentPage && window.currentPage.showingFiles === true ? qsTranslate("MainWindow", "Files") : qsTranslate("MainWindow", "Photos"))
             : window.page === "apps" ? qsTranslate("MainWindow", "Apps")
             : window.page === "deck" ? qsTranslate("MainWindow", "Deck")
+            : window.page === "adb" ? qsTranslate("MainWindow", "adb commands")
             : window.page === "guide" ? qsTranslate("MainWindow", "Features guide")
             : qsTranslate("MainWindow", "Settings")
         role: "headline"

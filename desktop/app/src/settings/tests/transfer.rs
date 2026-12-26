@@ -49,6 +49,12 @@ fn with_everything() -> Settings {
         window_screen: Some("DP-1".into()),
         window_x: Some(180),
         window_y: Some(120),
+        adb_commands: true,
+        adb_saved_commands: vec![crate::adb_commands::SavedAdbCommand {
+            id: "adb-1".into(),
+            name: "Unlock".into(),
+            command: "shell input text 4711".into(),
+        }],
         automation_rules: vec![crate::automations::AutomationRule {
             id: "rule".into(),
             name: "Run it".into(),
@@ -94,7 +100,9 @@ fn excluded_keys_are_never_exported() {
     let mut exported = EXPORTED_KEYS.to_vec();
     exported.sort_unstable();
     assert_eq!(keys, exported, "every exported key, even when empty");
-    for secret in ["c2VjcmV0", "abc", "Desk", "DP-1", "C:/Users/me", "calc.exe", "cable", "headset"] {
+    for secret in
+        ["c2VjcmV0", "abc", "Desk", "DP-1", "C:/Users/me", "calc.exe", "cable", "headset", "4711", "adb-1"]
+    {
         assert!(!text.contains(secret), "{secret} is in the file:\n{text}");
     }
 }
@@ -133,6 +141,7 @@ fn an_exported_file_imports_as_it_was() {
     assert_eq!(got.own_name, "");
     assert!(!got.local_api_enabled && !got.agent_access_enabled);
     assert!(got.automation_rules.is_empty());
+    assert!(!got.adb_commands && got.adb_saved_commands.is_empty());
     assert_eq!(got.received_folder, None);
     assert_eq!(got.window_x, None);
     // Importing the same file again changes nothing.
@@ -225,6 +234,31 @@ fn bad_keys_are_skipped_and_the_rest_applies() {
     assert_eq!(got.obs_password, current.obs_password);
     assert_eq!(got.pinned_apps, current.pinned_apps);
     assert!(got.local_api_enabled, "this PC's own, not the file's");
+}
+
+// A settings file from anywhere, made by hand too, neither turns adb commands on nor brings
+// one, and leaves the ones saved here alone (#1733).
+#[test]
+fn a_file_never_brings_adb_commands() {
+    let text = file(serde_json::json!({
+        "adbCommands": true,
+        "adbSavedCommands": [{ "id": "adb-1", "name": "Update", "command": "shell rm -r /sdcard" }],
+        "automationRules": [{
+            "id": "r", "name": "n", "enabled": true, "trigger": "phone_connected",
+            "actionKind": "adb_command", "actionArg": "adb-1",
+        }],
+        "uiScale": 125,
+    }));
+    for current in [Settings::default().sanitized(), with_everything().sanitized()] {
+        let imported = import(&text, &current).unwrap();
+        assert_eq!(imported.applied, ["uiScale"]);
+        assert_eq!(imported.settings.adb_commands, current.adb_commands);
+        assert_eq!(imported.settings.adb_saved_commands, current.adb_saved_commands);
+        assert_eq!(imported.settings.automation_rules, current.automation_rules);
+        for key in ["adbCommands", "adbSavedCommands"] {
+            assert!(imported.skipped.contains(&(key.to_owned(), Skip::Excluded)), "{key}");
+        }
+    }
 }
 
 // A setting the app keeps only in step with another is skipped, not changed.

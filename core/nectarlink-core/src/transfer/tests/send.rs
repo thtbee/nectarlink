@@ -244,6 +244,28 @@ async fn wait_for_network_path_exits_on_cancel_disconnect_pause_expiry_and_shutd
     .await;
     assert_eq!(cancelled, BluetoothWait::Cancelled);
 
+    // Wakes immediately with `Changed` when one file of a waiting multi-file
+    // send is cancelled and `queue_notify` fires.
+    let changed_flag = Arc::new(AtomicBool::new(false));
+    let changed_bg = changed_flag.clone();
+    let notify_bg = notify.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        changed_bg.store(true, Ordering::SeqCst);
+        notify_bg.notify_waiters();
+    });
+    let changed = wait_for_network_path(
+        || Some((true, CancellationToken::new())),
+        slow,
+        None,
+        &shutdown,
+        &notify,
+        None,
+        || changed_flag.load(Ordering::SeqCst).then_some(BluetoothWait::Changed),
+    )
+    .await;
+    assert_eq!(changed, BluetoothWait::Changed);
+
     // Wakes immediately on pause watch change. A dropped pause sender is not a
     // cancel: the wait stops watching it and keeps going without spinning.
     let (pause_tx, mut pause_rx) = tokio::sync::watch::channel(false);

@@ -282,7 +282,6 @@
     <string name="clipboard_clear_text">Die Einträge auf diesem Telefon werden gelöscht, auch angeheftete. Deine PCs behalten ihre.</string>
     <string name="clip_hidden">Kopierter Text</string>
     <string name="clip_hidden_hint">vielleicht privat, zum Anzeigen tippen</string>
-    <string name="clipboard_history_done">Fertig</string>
     <string name="settings_clipboard_title">Zwischenablage</string>
     <string name="settings_clipboard_passwords">Kopierte Passwörter synchronisieren</string>
     <string name="settings_clipboard_passwords_hint">Sendet auch, was Passwort-Manager als privat markieren. Es verschwindet nach einer Minute aus der Zwischenablage des PCs und landet nie im Verlauf.</string>
@@ -745,6 +744,10 @@
     <string name="pc_audio_outputs_title">Audioausgänge auf %1$s</string>
     <string name="pc_audio_default_badge">Standard</string>
     <string name="pc_audio_outputs_hint">Tippe auf ein Gerät, um den Ton von %1$s dort abzuspielen.</string>
+    <string name="pc_output_volume">Lautstärke von %1$s</string>
+    <string name="pc_output_mute">%1$s stummschalten</string>
+    <string name="pc_output_unmute">Stummschaltung von %1$s aufheben</string>
+    <string name="pc_output_switch_failed">%1$s konnte nicht zu diesem Ausgang wechseln.</string>
     <string name="pc_audio_use_phone_speaker">Telefon als Lautsprecher verwenden</string>
     <string name="pc_audio_use_phone_speaker_sub">PC-Audio auf diesem Telefon wiedergeben</string>
     <string name="pc_audio_use_phone_speaker_on">PC-Audio wird auf dieses Telefon gestreamt</string>

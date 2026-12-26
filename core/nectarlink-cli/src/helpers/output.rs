@@ -136,6 +136,9 @@ pub(crate) fn print_event(node: &Node, event: &NodeEvent) {
         NodeEvent::DeckState { device, state } => {
             say!("{}: deck state {}", name(device), summarize_deck_state(state));
         }
+        NodeEvent::PcOutputs { device, outputs } => {
+            say!("{}: {} audio output(s)", name(device), outputs.len());
+        }
         NodeEvent::Proximity { device, view } => match view {
             Some(v) => say!(
                 "{}: proximity {} ({}){}",

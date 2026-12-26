@@ -284,7 +284,6 @@
     <string name="clipboard_clear_text">Elementy schowka na tym telefonie zostaną usunięte, także przypięte. Komputery zachowają swoje.</string>
     <string name="clip_hidden">Skopiowany tekst</string>
     <string name="clip_hidden_hint">może być prywatne, dotknij, aby pokazać</string>
-    <string name="clipboard_history_done">Gotowe</string>
     <string name="settings_clipboard_title">Schowek</string>
     <string name="settings_clipboard_passwords">Synchronizuj skopiowane hasła</string>
     <string name="settings_clipboard_passwords_hint">Wysyła również treści oznaczone przez menedżery haseł jako prywatne. Są usuwane ze schowka komputera po minucie i nigdy nie trafiają do historii.</string>
@@ -757,6 +756,10 @@
     <string name="pc_audio_outputs_title">Wyjścia audio na urządzeniu %1$s</string>
     <string name="pc_audio_default_badge">Domyślne</string>
     <string name="pc_audio_outputs_hint">Dotknij wyjścia, aby odtwarzać przez nie dźwięk z urządzenia %1$s.</string>
+    <string name="pc_output_volume">Głośność: %1$s</string>
+    <string name="pc_output_mute">Wycisz: %1$s</string>
+    <string name="pc_output_unmute">Wyłącz wyciszenie: %1$s</string>
+    <string name="pc_output_switch_failed">Urządzenie %1$s nie mogło przełączyć się na to wyjście.</string>
     <string name="pc_audio_use_phone_speaker">Używaj telefonu jako głośnika</string>
     <string name="pc_audio_use_phone_speaker_sub">Odtwarzaj dźwięk z komputera na tym telefonie</string>
     <string name="pc_audio_use_phone_speaker_on">Przesyłanie dźwięku z komputera na ten telefon</string>

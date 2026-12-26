@@ -352,7 +352,10 @@ pub(super) async fn handle(
         t if t.starts_with("wallpaper.") && crate::wallpaper::handle(shared, session, &env).await? => {}
         t if (t.starts_with("proximity.") || t == nectarlink_protocol::messages::proximity::BEACON_STATE)
             && crate::proximity::handle(shared, session, &env).await? => {}
-        t if (t.starts_with("deck.") || t == types::PC_AUDIO_SET || t == types::PC_RADIO_SET)
+        t if (t.starts_with("deck.")
+            || t.starts_with("pc.output")
+            || t == types::PC_AUDIO_SET
+            || t == types::PC_RADIO_SET)
             && crate::deck::handle(shared, session, &env).await? => {}
         t if t.starts_with("storage.") && crate::storage::handle(shared, session, &env).await? => {}
         t if t.starts_with("unlock.linux.v1.")

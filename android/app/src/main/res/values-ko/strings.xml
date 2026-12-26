@@ -285,7 +285,6 @@
     <string name="clipboard_clear_text">고정된 항목을 포함해 이 휴대폰의 클립이 삭제됩니다. PC의 클립은 그대로 유지됩니다.</string>
     <string name="clip_hidden">복사한 텍스트</string>
     <string name="clip_hidden_hint">비공개일 수 있음, 탭하여 표시</string>
-    <string name="clipboard_history_done">완료</string>
     <string name="settings_clipboard_title">클립보드</string>
     <string name="settings_clipboard_passwords">복사한 비밀번호 동기화</string>
     <string name="settings_clipboard_passwords_hint">비밀번호 관리자가 비공개로 지정한 내용도 보냅니다. 1분 후 PC 클립보드에서 삭제되며 기록에 저장되지 않습니다.</string>
@@ -743,6 +742,10 @@
     <string name="pc_audio_outputs_title">%1$s의 오디오 출력</string>
     <string name="pc_audio_default_badge">기본</string>
     <string name="pc_audio_outputs_hint">탭하면 %1$s의 소리를 해당 기기에서 재생합니다.</string>
+    <string name="pc_output_volume">%1$s 음량</string>
+    <string name="pc_output_mute">%1$s 음소거</string>
+    <string name="pc_output_unmute">%1$s 음소거 해제</string>
+    <string name="pc_output_switch_failed">%1$s에서 해당 출력으로 전환하지 못했습니다.</string>
     <string name="pc_audio_use_phone_speaker">휴대폰을 스피커로 사용</string>
     <string name="pc_audio_use_phone_speaker_sub">이 휴대폰에서 PC 오디오 재생</string>
     <string name="pc_audio_use_phone_speaker_on">PC 오디오를 이 휴대폰으로 스트리밍 중</string>

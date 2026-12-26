@@ -150,7 +150,7 @@ async fn run_port_worker(
     }
 }
 
-async fn prove_serial(
+pub(super) async fn prove_serial(
     adb_addr: SocketAddr,
     serial: &str,
     pc: &DeviceId,

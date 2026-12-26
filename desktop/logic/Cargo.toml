@@ -21,5 +21,22 @@ serde_json.workspace = true
 tempfile.workspace = true
 tracing.workspace = true
 
+# An adb command and what it starts, ended together (adb_command/process.rs).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+] }
+
+# Starts itself again as adb, whose arguments a test harness would take for its own.
+[[test]]
+name = "fake_adb"
+harness = false
+
 [lints]
 workspace = true

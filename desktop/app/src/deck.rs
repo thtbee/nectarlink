@@ -64,7 +64,7 @@ fn sample_live_state() -> DeckState {
     let playing = MEDIA_PLAYING.load(Ordering::Relaxed);
     let (wifi, bluetooth) = platform::radios::read();
     let locked = platform::session_lock_state();
-    let mut output_devices = platform::audio::output_devices();
+    let mut output_devices = output_devices();
     if crate::pc_audio_stream::is_enabled() {
         output_devices.push(nectarlink_core::AudioOutputDevice {
             id: "nectarlink:phone_speaker".to_owned(),
@@ -83,6 +83,33 @@ fn sample_live_state() -> DeckState {
         bluetooth,
         locked,
     }
+}
+
+/// This PC's outputs as phones list them, the default one first.
+fn output_devices() -> Vec<nectarlink_core::AudioOutputDevice> {
+    // On a Mac, `output_devices` is only "the default output", for sounds
+    // played there; phones get the real ones.
+    #[cfg(target_os = "macos")]
+    {
+        let mut devices: Vec<_> = platform::audio::outputs()
+            .into_iter()
+            .map(|o| nectarlink_core::AudioOutputDevice { id: o.id, name: o.name, is_default: o.is_default })
+            .collect();
+        if !devices.is_empty() {
+            devices.sort_by(|a, b| b.is_default.cmp(&a.is_default).then_with(|| a.name.cmp(&b.name)));
+            return devices;
+        }
+    }
+    platform::audio::output_devices()
+}
+
+/// This PC's outputs with each one's own volume, for a phone that looks at
+/// them (`Platform::pc_outputs`, #1731). By name, so the list stays as it is
+/// when another one becomes the default.
+pub fn outputs() -> Vec<nectarlink_core::PcOutput> {
+    let mut outputs = platform::audio::outputs();
+    outputs.sort_by_cached_key(|o| (o.name.to_lowercase(), o.id.clone()));
+    outputs
 }
 
 /// Notes that this PC's session was locked or unlocked so connected phones get
@@ -186,8 +213,14 @@ pub fn init(data_dir: &Path) {
         // Windows reports audio changes as they happen; the poll only
         // picks up edits to deck.json while the Deck page is open.
         platform::audio::watch(|| {
+            // On a Mac what's held goes by the default output, whichever it is.
+            #[cfg(not(target_os = "macos"))]
             crate::speakers::devices_changed();
             core_host::spawn(refresh_live_state());
+            // A phone that looks at the outputs hears of it too (#1731).
+            if let Some(node) = core_host::node() {
+                node.pc_outputs_changed();
+            }
         });
         // Wi-Fi and Bluetooth switched on the PC itself, now and then (#636):
         // only while someone can see them (the Deck page, or a phone's Deck).
@@ -589,10 +622,28 @@ pub fn handle_set_radio(wifi: Option<bool>, bluetooth: Option<bool>) -> Result<(
 /// Makes `id`, one of this PC's real output devices, the default output, for a
 /// phone (`pc.audio.set { output }`). The phone speaker isn't a device to switch to.
 pub fn handle_set_output(id: &str) -> Result<(), String> {
-    if !platform::audio::output_devices().iter().any(|d| d.id == id) {
+    if !output_devices().iter().any(|d| d.id == id) {
         return Err("no such output device".into());
     }
     platform::audio::set_default_output_device(id)?;
+    core_host::spawn(async {
+        refresh_live_state().await;
+    });
+    Ok(())
+}
+
+/// Changes the volume and/or mute of `id`, one of [`outputs`], for a phone
+/// (`pc.output.set`, #1731). It can be the default one, whose level the Deck shows too.
+pub fn handle_set_output_level(id: &str, volume: Option<u8>, muted: Option<bool>) -> Result<(), String> {
+    if let Some(level) = volume {
+        // As for the PC's own volume: the next button press counts from it.
+        #[cfg(windows)]
+        crate::volume_keys::forget_burst();
+        platform::audio::set_output_volume(id, level)?;
+    }
+    if let Some(muted) = muted {
+        platform::audio::set_output_mute(id, muted)?;
+    }
     core_host::spawn(async {
         refresh_live_state().await;
     });

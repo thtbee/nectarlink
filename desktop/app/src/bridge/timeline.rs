@@ -11,7 +11,7 @@ use std::{path::Path, pin::Pin};
 
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QByteArray, QHash, QHashPair_i32_QByteArray, QList, QModelIndex, QString, QVariant};
-use nectarlink_core::{DeviceId, Error, LinkState, TimelineEntry, TimelineKind, TimelineQuery};
+use nectarlink_core::{DeviceId, Error, LinkState, NoteState, TimelineEntry, TimelineKind, TimelineQuery};
 use serde_json::json;
 
 use super::{Edit, diff};
@@ -756,6 +756,13 @@ fn describe_entry(
         (TimelineKind::Photo, _) => tr!("Timeline", "Saved from %1", dev),
         (TimelineKind::Recording, _) => tr!("Timeline", "Recorded on %1", dev),
         (TimelineKind::Session, _) => tr!("Timeline", "With %1", dev),
+        // The chat's own words for a note that isn't there yet (#698).
+        (TimelineKind::Message, false) if entry.note_state() == NoteState::Waiting => {
+            tr!("ChatNote", "Waiting to send")
+        }
+        (TimelineKind::Message, false) if entry.note_state() == NoteState::Failed => {
+            tr!("ChatNote", "Not sent")
+        }
         (_, true) => tr!("Timeline", "From %1", dev),
         (_, false) => tr!("Timeline", "Sent to %1", dev),
     };
@@ -1032,6 +1039,16 @@ mod tests {
             describe_entry(&note("milk\neggs"), "Pixel");
         assert_eq!((title.as_str(), subtitle.as_str()), ("milk", "From Pixel"));
         assert!(!can_open && !can_show && can_copy && can_send);
+        // One written here says how far it got.
+        for (target, expected) in [
+            ("waiting", "Waiting to send"),
+            ("sending", "Waiting to send"),
+            ("failed", "Not sent"),
+            ("", "Sent to Pixel"),
+        ] {
+            let own = TimelineEntry { incoming: false, target: target.into(), ..note("milk") };
+            assert_eq!(describe_entry(&own, "Pixel").1, expected, "{target}");
+        }
         assert_eq!(note_full_text(&note("milk\neggs")), "milk\neggs");
         assert_eq!(note_full_text(&note("milk")), "");
         let long = "word ".repeat(20);

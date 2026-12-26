@@ -244,6 +244,71 @@ describe("reports", () => {
     expect(github.issues).toHaveLength(1);
   });
 
+  it("does not release another request's reclaimed filing claim", async () => {
+    let releaseFirst!: () => void;
+    let releaseSecond!: () => void;
+    let firstInFlight!: () => void;
+    let secondInFlight!: () => void;
+    const firstReady = new Promise<void>((r) => {
+      firstInFlight = r;
+    });
+    const secondReady = new Promise<void>((r) => {
+      secondInFlight = r;
+    });
+    let calls = 0;
+    const github = new FakeGitHub();
+    const baseCreate = github.createIssue.bind(github);
+    github.createIssue = async (t, b, l) => {
+      calls += 1;
+      if (calls === 1) {
+        firstInFlight();
+        await new Promise<void>((r) => {
+          releaseFirst = r;
+        });
+        throw new GitHubError(503);
+      }
+      secondInFlight();
+      await new Promise<void>((r) => {
+        releaseSecond = r;
+      });
+      return baseCreate(t, b, l);
+    };
+    const failingEnv: Env = {
+      ...env,
+      DB: {
+        prepare: (query: string) => {
+          if (query.startsWith("INSERT INTO queue")) {
+            throw new Error("queue write failed");
+          }
+          return env.DB.prepare(query);
+        },
+        batch: (statements: D1PreparedStatement[]) => env.DB.batch(statements),
+      } as D1Database,
+    };
+    const value = report();
+    // Request 1 claims `rid` at NOW and hangs on GitHub.
+    const first = post(github, value, { now: NOW, to: failingEnv }).catch(() => null);
+    await firstReady;
+    // Past REPORT_FILING (60 s), Request 2 reclaims `rid` and begins filing.
+    const second = post(github, value, { now: NOW + 65 });
+    await secondReady;
+    // Request 1 fails; its `finally` block must not delete Request 2's claim.
+    releaseFirst();
+    await first;
+    const row = await env.DB.prepare("SELECT at FROM filing WHERE rid = ?1").bind(value.rid).first<{ at: number }>();
+    expect(row?.at).toBe(NOW + 65);
+    // Request 3 arriving while Request 2 is in flight waits for Request 2 and
+    // gets the same single issue instead of filing a duplicate.
+    const third = post(github, value, { now: NOW + 65 });
+    await new Promise((r) => setTimeout(r, 30));
+    releaseSecond();
+    const [res2, res3] = await Promise.all([second, third]);
+    expect(res2.status).toBe(200);
+    expect(res3.status).toBe(200);
+    expect(await res2.json()).toEqual(await res3.json());
+    expect(github.issues).toHaveLength(1);
+  });
+
   it("counts simultaneous reports against the same daily allowance", async () => {
     const github = new FakeGitHub();
     const results = await Promise.all(Array.from({ length: 7 }, () => post(github, report())));

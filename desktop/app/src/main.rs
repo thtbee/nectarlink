@@ -9,6 +9,7 @@
 // A GUI app: no console window in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod adb_commands;
 mod agents;
 mod app_badge;
 #[cfg(test)]
@@ -938,6 +939,8 @@ fn main() -> ExitCode {
     core_stop::quitting();
     tracing::info!(code, "shutting down");
     disconnect_alerts::shutdown();
+    // What the user runs through adb ends with the app.
+    adb_commands::shutdown();
     // Before the deadline below: a recording that isn't finished doesn't play.
     let saving = if core_stop::stopped() { core_stop::RECORDINGS_WITHIN } else { mirror::SAVE_WAIT };
     mirror::finish_recordings(saving);

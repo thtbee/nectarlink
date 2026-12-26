@@ -701,6 +701,9 @@ pub(super) enum BluetoothWait {
     Shutdown,
     Expired,
     Paused,
+    /// The waiting item's file list changed (e.g. one file was cancelled);
+    /// re-read the item from the queue.
+    Changed,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -972,6 +975,7 @@ pub(crate) async fn deliver_queued_files(
                     {
                         Some(BluetoothWait::Expired)
                     }
+                    Ok(Some((q, ..))) if q.files.len() != specs.len() => Some(BluetoothWait::Changed),
                     _ => None,
                 }
             },
@@ -980,6 +984,13 @@ pub(crate) async fn deliver_queued_files(
         match pre_wait {
             BluetoothWait::NetworkReady => break,
             BluetoothWait::Paused | BluetoothWait::Cancelled => continue,
+            BluetoothWait::Changed => {
+                if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
+                    continue;
+                }
+                shared.mark_transfer_idle(&item.id);
+                return;
+            }
             BluetoothWait::Shutdown => {
                 shared.mark_transfer_idle(&item.id);
                 return;
@@ -1336,7 +1347,7 @@ pub(crate) async fn deliver_queued_files(
                     bt_waiting = false;
                     continue;
                 }
-                BluetoothWait::Paused => continue,
+                BluetoothWait::Paused | BluetoothWait::Changed => continue,
                 BluetoothWait::Expired => {
                     expire_after_wait(shared, &item.id, current.expires_at).await;
                     shared.emit(NodeEvent::QueueChanged);

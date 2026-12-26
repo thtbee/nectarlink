@@ -53,6 +53,8 @@ import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.files.FileSizes
 import app.nectarlink.android.files.ReceivedFolder
+import app.nectarlink.android.ui.chat.NoteState
+import app.nectarlink.android.ui.chat.noteState
 import app.nectarlink.android.ui.home.appendTimelinePage
 import app.nectarlink.android.ui.home.clipDirection
 import app.nectarlink.android.ui.home.isPictureClip
@@ -445,7 +447,12 @@ private fun TimelineRow(
         add(RowMenuItem(stringResource(R.string.timeline_action_remove), onClick = onDelete))
     }
 
-    val direction = clipDirection(entry.incoming, entry.deviceName)
+    // A message written here says how far it got, in the chat's own words.
+    val direction = when (if (entry.kind == TimelineKind.MESSAGE && !entry.incoming) noteState(entry.target) else NoteState.Sent) {
+        NoteState.Waiting -> stringResource(R.string.chat_state_waiting)
+        NoteState.Failed -> stringResource(R.string.chat_state_failed)
+        NoteState.Sent -> clipDirection(entry.incoming, entry.deviceName)
+    }
     HistoryItemRow(
         icon = timelineIcon(entry),
         title = if (concealed) stringResource(R.string.clip_hidden) else timelineTitle(entry),

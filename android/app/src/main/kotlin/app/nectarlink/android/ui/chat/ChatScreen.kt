@@ -771,7 +771,8 @@ private fun AttachmentBubble(
     val size = if (attachment.sizeBytes > 0) FileSizes.short(context, attachment.sizeBytes) else null
     val missing = when {
         queued != null -> queuedText(queued)
-        onPhone -> null
+        // Sent from here: what went out may have been a copy made for the wait, gone since.
+        onPhone || mine -> null
         else -> stringResource(R.string.chat_file_missing)
     }
     val failed = queued?.state == SendState.Failed

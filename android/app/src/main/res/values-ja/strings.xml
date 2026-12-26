@@ -281,7 +281,6 @@
     <string name="clipboard_clear_text">ピン留めしたものを含め、このスマートフォンのクリップが削除されます。PC のクリップは残ります。</string>
     <string name="clip_hidden">コピーしたテキスト</string>
     <string name="clip_hidden_hint">非公開の可能性あり、タップして表示</string>
-    <string name="clipboard_history_done">完了</string>
     <string name="settings_clipboard_title">クリップボード</string>
     <string name="settings_clipboard_passwords">コピーしたパスワードを同期する</string>
     <string name="settings_clipboard_passwords_hint">また、パスワードマネージャーが非公開としてマークしているものも送信します。1分後にPCのクリップボードから消去され、履歴に残ることはありません。</string>
@@ -739,6 +738,10 @@
     <string name="pc_audio_outputs_title">%1$s のオーディオ出力</string>
     <string name="pc_audio_default_badge">デフォルト</string>
     <string name="pc_audio_outputs_hint">いずれかをタップすると、%1$sの音がそこで再生されます。</string>
+    <string name="pc_output_volume">%1$s の音量</string>
+    <string name="pc_output_mute">%1$s をミュート</string>
+    <string name="pc_output_unmute">%1$s のミュートを解除</string>
+    <string name="pc_output_switch_failed">%1$s はその出力に切り替えられませんでした。</string>
     <string name="pc_audio_use_phone_speaker">スマートフォンをスピーカーとして使用する</string>
     <string name="pc_audio_use_phone_speaker_sub">このスマートフォンでPCの音声を再生する</string>
     <string name="pc_audio_use_phone_speaker_on">PCの音声をこのスマートフォンにストリーミング中</string>

@@ -537,6 +537,118 @@ pub async fn kill_forward_tcp(server: SocketAddr, serial: &str, local_port: u16)
     Ok(())
 }
 
+/// The forwards of every device on this server, from `host:list-forward`:
+/// (serial, local, remote), as `adb forward --list` prints them.
+pub async fn list_forwards(server: SocketAddr) -> Result<Vec<(String, String, String)>, AdbError> {
+    let mut stream = connect_adb(server).await?;
+    send_command(&mut stream, "host:list-forward").await?;
+    Ok(parse_forwards(&read_payload(&mut stream).await?))
+}
+
+fn parse_forwards(list: &str) -> Vec<(String, String, String)> {
+    list.lines()
+        .filter_map(|line| {
+            let mut parts = line.split_whitespace().map(str::to_owned);
+            Some((parts.next()?, parts.next()?, parts.next()?))
+        })
+        .collect()
+}
+
+/// The version of the server at `server`, the number an adb program compares with its
+/// own before it does anything: a program of another version stops the server and starts
+/// its own.
+pub async fn server_version(server: SocketAddr) -> Result<u32, AdbError> {
+    let mut stream = connect_adb(server).await?;
+    send_command(&mut stream, "host:version").await?;
+    let version = read_payload(&mut stream).await?;
+    u32::from_str_radix(version.trim(), 16)
+        .map_err(|_| AdbError::Protocol("the adb server's version isn't a number".into()))
+}
+
+/// How long `adb version` may take: it only prints, and asks no server.
+const VERSION_LIMIT: Duration = Duration::from_secs(5);
+
+/// The version of the program at `adb`, to compare with [`server_version`]. `None` when it
+/// can't be run or says something this doesn't read. Blocks for a moment.
+pub fn program_version(adb: &std::path::Path) -> Option<u32> {
+    let mut cmd = std::process::Command::new(adb);
+    cmd.arg("version")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    let mut child = cmd.spawn().ok()?;
+    let deadline = std::time::Instant::now() + VERSION_LIMIT;
+    // A few lines, far less than a pipe holds, so it never waits for a reader.
+    while child.try_wait().ok()?.is_none() {
+        if std::time::Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            return None;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let mut said = String::new();
+    std::io::Read::read_to_string(&mut std::io::Read::take(child.stdout.take()?, 4096), &mut said).ok()?;
+    parse_program_version(&said)
+}
+
+/// `Android Debug Bridge version 1.0.41` gives 41.
+fn parse_program_version(said: &str) -> Option<u32> {
+    let version = said.lines().find_map(|line| line.trim().strip_prefix("Android Debug Bridge version "))?;
+    version.trim().rsplit('.').next()?.parse().ok()
+}
+
+/// The phones with Wireless debugging on that the adb server found on this network
+/// (`adb mdns services`), as the addresses it would connect to. Empty when it looks for
+/// none, or is too old to say.
+pub async fn wireless_debugging(server: SocketAddr) -> Vec<SocketAddr> {
+    let look = async {
+        let mut stream = connect_adb(server).await?;
+        send_command(&mut stream, "host:mdns:services").await?;
+        read_payload(&mut stream).await
+    };
+    look.await.map(|list| parse_wireless_debugging(&list)).unwrap_or_default()
+}
+
+/// Reads `<instance>\t<service>\t<ip>:<port>` lines. Only `_adb-tls-connect`: a phone showing a
+/// pairing code is `_adb-tls-pairing`, and `_adb._tcp` is the old kind that asks on the phone.
+fn parse_wireless_debugging(list: &str) -> Vec<SocketAddr> {
+    list.lines()
+        .filter_map(|line| {
+            let mut parts = line.split('\t').map(str::trim);
+            let (_, service, addr) = (parts.next()?, parts.next()?, parts.next()?);
+            service.starts_with("_adb-tls-connect.").then(|| addr.parse().ok()).flatten()
+        })
+        .collect()
+}
+
+/// How long the server may take to connect to a phone over the network.
+const CONNECT_LIMIT: Duration = Duration::from_secs(12);
+
+/// Has the adb server connect to the phone at `addr` (`adb connect`). Whether it did. It
+/// fails on a phone this PC isn't paired with in adb; it never pairs, and nothing is asked
+/// on the phone.
+pub async fn connect(server: SocketAddr, addr: SocketAddr) -> bool {
+    let ask = async {
+        let mut stream = connect_adb(server).await?;
+        send_command(&mut stream, &format!("host:connect:{addr}")).await?;
+        read_payload_inner(&mut stream).await
+    };
+    matches!(tokio::time::timeout(CONNECT_LIMIT, ask).await, Ok(Ok(said)) if connected(&said))
+}
+
+/// `connected to ..` or `already connected to ..`; a failure also comes as an answer.
+fn connected(said: &str) -> bool {
+    let said = said.trim();
+    said.starts_with("connected to ") || said.starts_with("already connected to ")
+}
+
 /// Streams device list changes from `host:track-devices` until `cancel` is
 /// triggered or the ADB server closes the connection.
 pub async fn track_devices<F>(
@@ -655,6 +767,47 @@ mod tests {
     }
 
     #[test]
+    fn a_server_and_a_program_of_the_same_version_say_the_same_number() {
+        let said =
+            "Android Debug Bridge version 1.0.41\nVersion 35.0.2-12147458\nInstalled as /usr/bin/adb\n";
+        assert_eq!(parse_program_version(said), Some(41));
+        assert_eq!(parse_program_version("Android Debug Bridge version 1.0.39\r\n"), Some(39));
+        assert_eq!(parse_program_version("hdc 3.1"), None);
+        assert_eq!(program_version(std::path::Path::new("no-such-adb-anywhere")), None);
+    }
+
+    #[test]
+    fn only_phones_with_wireless_debugging_on_are_found() {
+        let list = "adb-R5CT20-abc\t_adb-tls-connect._tcp\t192.168.1.40:37123\n\
+                    adb-R5CT20-abc\t_adb-tls-pairing._tcp\t192.168.1.40:41001\n\
+                    adb-OLD\t_adb._tcp\t192.168.1.41:5555\n\
+                    broken line\n\
+                    adb-X\t_adb-tls-connect._tcp\tnot-an-address\n";
+        assert_eq!(parse_wireless_debugging(list), ["192.168.1.40:37123".parse().unwrap()]);
+        assert!(parse_wireless_debugging("").is_empty());
+    }
+
+    #[test]
+    fn a_failed_connect_is_an_answer_too() {
+        assert!(connected("connected to 192.168.1.40:37123"));
+        assert!(connected("already connected to 192.168.1.40:37123"));
+        assert!(!connected("failed to connect to 192.168.1.40:37123"));
+        assert!(!connected("cannot connect to 192.168.1.40:37123: Connection refused (111)"));
+        assert!(!connected(""));
+    }
+
+    #[test]
+    fn forwards_are_read_with_the_device_they_belong_to() {
+        assert_eq!(
+            parse_forwards("PIXEL9 tcp:5000 tcp:53319\nOTHER tcp:6000 localabstract:x\n\n"),
+            [
+                ("PIXEL9".to_owned(), "tcp:5000".to_owned(), "tcp:53319".to_owned()),
+                ("OTHER".to_owned(), "tcp:6000".to_owned(), "localabstract:x".to_owned()),
+            ]
+        );
+    }
+
+    #[test]
     fn a_phone_without_udev_rules_has_no_permissions() {
         let devices = parse_devices_l(
             "List of devices attached\n\
@@ -670,10 +823,9 @@ mod tests {
     #[test]
     fn a_listening_server_answers_and_a_closed_port_does_not() {
         let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
-        let open = listener.local_addr().unwrap();
-        assert!(server_answers(open));
-        drop(listener);
-        assert!(!server_answers(open));
+        assert!(server_answers(listener.local_addr().unwrap()));
+        // Not the listener's own port once it's closed: another test can have it by then.
+        assert!(!server_answers(SocketAddr::from((Ipv4Addr::LOCALHOST, 1))));
     }
 
     #[test]

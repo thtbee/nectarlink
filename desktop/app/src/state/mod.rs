@@ -99,6 +99,9 @@ impl Changes {
     pub const AGENTS: Changes = Changes(1 << 39);
     /// How an iPhone's Bluetooth bridge stands, or its setup (kept by crate::iphone_bridge).
     pub const IPHONE_BLUETOOTH: Changes = Changes(1 << 40);
+    /// adb commands on a phone: what runs, whether adb reaches it, and the saved ones
+    /// (kept by crate::adb_commands).
+    pub const ADB_COMMANDS: Changes = Changes(1 << 41);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0

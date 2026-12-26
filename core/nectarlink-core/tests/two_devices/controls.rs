@@ -831,6 +831,180 @@ async fn a_pc_without_radio_controls_is_not_asked() {
     assert!(pc.platform.pc_radio_changes.lock().unwrap().is_empty());
 }
 
+fn pc_output(id: &str, name: &str, volume: u8, is_default: bool) -> nectarlink_core::PcOutput {
+    nectarlink_core::PcOutput {
+        id: id.into(),
+        name: name.into(),
+        is_default,
+        volume: Some(volume),
+        muted: Some(false),
+    }
+}
+
+/// The next list of a PC's outputs the phone gets that `fits`.
+async fn outputs_that(
+    phone: &mut TestDevice,
+    what: &str,
+    fits: impl Fn(&[nectarlink_core::PcOutput]) -> bool,
+) -> Vec<nectarlink_core::PcOutput> {
+    wait_for(phone, what, |e| match e {
+        NodeEvent::PcOutputs { outputs, .. } if fits(outputs) => Some(outputs.clone()),
+        _ => None,
+    })
+    .await
+}
+
+/// Waits until the PC's platform was told exactly this about whether someone looks.
+async fn watched_becomes(pc: &TestDevice, told: &[bool]) {
+    with_timeout("the PC hears whether someone looks", async {
+        while *pc.platform.pc_outputs_watched.lock().unwrap() != told {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await;
+}
+
+/// A phone that opens the list of the PC's outputs gets each one's own
+/// volume, changes one of them, and hears of what changes on the PC until it
+/// closes the list (#1731).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_sets_the_volume_of_each_of_the_pcs_outputs() {
+    use std::sync::atomic::Ordering::SeqCst;
+
+    use nectarlink_core::{DECK_ACTIONS, PC_AUDIO, PC_AUDIO_OUTPUTS};
+
+    let mut pc =
+        device_with("Desktop", DeviceKind::Desktop, &[DECK_ACTIONS, PC_AUDIO, PC_AUDIO_OUTPUTS]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[]).await;
+    let speakers = pc_output("{speakers}", "Speakers", 70, true);
+    let headset = pc_output("{headset}", "Headset", 30, false);
+    *pc.platform.pc_outputs.lock().unwrap() = vec![headset.clone(), speakers.clone()];
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+
+    // Nobody looks: a change on the PC is neither read nor sent.
+    pc.node.pc_outputs_changed();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(pc.platform.pc_output_reads.load(SeqCst), 0);
+    assert!(pc.platform.pc_outputs_watched.lock().unwrap().is_empty());
+
+    with_timeout("open the list", phone.node.watch_pc_outputs(pc_id, true)).await.unwrap();
+    let first = outputs_that(&mut phone, "the PC's outputs", |_| true).await;
+    assert_eq!(first, vec![headset.clone(), speakers.clone()]);
+
+    // One output's volume, and only that one's.
+    with_timeout("headset to 55", phone.node.set_pc_output(pc_id, "{headset}".into(), Some(55), None))
+        .await
+        .unwrap();
+    let after = outputs_that(&mut phone, "the headset at 55", |o| o[0].volume == Some(55)).await;
+    assert_eq!(after[1], speakers);
+    with_timeout("mute the headset", phone.node.set_pc_output(pc_id, "{headset}".into(), None, Some(true)))
+        .await
+        .unwrap();
+    outputs_that(&mut phone, "the headset muted", |o| o[0].muted == Some(true)).await;
+    assert_eq!(
+        *pc.platform.pc_output_changes.lock().unwrap(),
+        vec![("{headset}".to_owned(), Some(55), None), ("{headset}".to_owned(), None, Some(true))]
+    );
+    assert!(pc.platform.pc_audio_changes.lock().unwrap().is_empty(), "the PC's own volume is left alone");
+
+    // Another default: the list says so.
+    with_timeout("switch to the headset", phone.node.set_pc_audio_output(pc_id, "{headset}".into()))
+        .await
+        .unwrap();
+    let switched = outputs_that(&mut phone, "the headset as default", |o| o[0].is_default).await;
+    assert!(!switched[1].is_default);
+
+    // An ID the PC doesn't have now, and requests that make no sense.
+    let gone = phone.node.set_pc_output(pc_id, "{gone}".into(), Some(10), None).await;
+    assert!(matches!(gone, Err(Error::NotFound)), "{gone:?}");
+    for (volume, muted) in [(Some(101), None), (None, None)] {
+        let bad = phone.node.set_pc_output(pc_id, "{headset}".into(), volume, muted).await;
+        assert!(matches!(bad, Err(Error::Protocol(_))), "{bad:?}");
+    }
+    assert_eq!(pc.platform.pc_output_changes.lock().unwrap().len(), 2);
+
+    // Plugged in on the PC while the list is open.
+    pc.platform.pc_outputs.lock().unwrap().push(pc_output("{tv}", "TV", 100, false));
+    pc.node.pc_outputs_changed();
+    outputs_that(&mut phone, "the TV", |o| o.len() == 3).await;
+
+    // Closed: nothing more is read, and the PC stops following the volumes.
+    with_timeout("close the list", phone.node.watch_pc_outputs(pc_id, false)).await.unwrap();
+    watched_becomes(&pc, &[true, false]).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let reads = pc.platform.pc_output_reads.load(SeqCst);
+    pc.node.pc_outputs_changed();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(pc.platform.pc_output_reads.load(SeqCst), reads);
+}
+
+/// The outputs go by the permission the PC's volume has.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_without_pc_actions_doesnt_get_the_pcs_outputs() {
+    use nectarlink_core::{PC_AUDIO, PC_AUDIO_OUTPUTS};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PC_AUDIO, PC_AUDIO_OUTPUTS]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[]).await;
+    *pc.platform.pc_outputs.lock().unwrap() = vec![pc_output("{speakers}", "Speakers", 70, true)];
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    pc.node.set_device_toggle(phone_id, "pc_actions", false).unwrap();
+    assert!(matches!(phone.node.watch_pc_outputs(pc_id, true).await, Err(Error::Denied)));
+    let set = phone.node.set_pc_output(pc_id, "{speakers}".into(), Some(10), None).await;
+    assert!(matches!(set, Err(Error::Denied)), "{set:?}");
+    assert!(pc.platform.pc_output_changes.lock().unwrap().is_empty());
+    assert!(pc.platform.pc_outputs_watched.lock().unwrap().is_empty());
+
+    // Turned off while the list is open: no more lists.
+    pc.node.set_device_toggle(phone_id, "pc_actions", true).unwrap();
+    with_timeout("open the list", phone.node.watch_pc_outputs(pc_id, true)).await.unwrap();
+    outputs_that(&mut phone, "the PC's outputs", |_| true).await;
+    pc.node.set_device_toggle(phone_id, "pc_actions", false).unwrap();
+    pc.platform.pc_outputs.lock().unwrap()[0].volume = Some(5);
+    let mut events = phone.node.events();
+    pc.node.pc_outputs_changed();
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    while let Ok(event) = events.try_recv() {
+        assert!(!matches!(event, NodeEvent::PcOutputs { .. }), "sent with PC actions off");
+    }
+}
+
+/// A PC from before `pc.audio.outputs` isn't asked, and keeps the volume it
+/// has; a phone from before it never asks, so a newer PC sends it nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_without_its_outputs_volumes_keeps_the_one_volume() {
+    use nectarlink_core::PC_AUDIO;
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PC_AUDIO]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+    assert!(matches!(phone.node.watch_pc_outputs(pc_id, true).await, Err(Error::Unsupported)));
+    let set = phone.node.set_pc_output(pc_id, "{speakers}".into(), Some(10), None).await;
+    assert!(matches!(set, Err(Error::Unsupported)), "{set:?}");
+    with_timeout("the PC's volume", phone.node.set_pc_audio(pc_id, Some(40), None)).await.unwrap();
+    assert_eq!(*pc.platform.pc_audio_changes.lock().unwrap(), vec![(Some(40), None)]);
+}
+
+/// The phone going away closes the list on the PC too.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_pc_stops_following_its_outputs_when_the_phone_goes() {
+    use nectarlink_core::PC_AUDIO_OUTPUTS;
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PC_AUDIO_OUTPUTS]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[]).await;
+    *pc.platform.pc_outputs.lock().unwrap() = vec![pc_output("{speakers}", "Speakers", 70, true)];
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+    with_timeout("open the list", phone.node.watch_pc_outputs(pc_id, true)).await.unwrap();
+    outputs_that(&mut phone, "the PC's outputs", |_| true).await;
+    watched_becomes(&pc, &[true]).await;
+    phone.node.shutdown().await;
+    watched_becomes(&pc, &[true, false]).await;
+}
+
 /// What the phone allows a PC reaches the PC (`hello.update.allows`), its
 /// matrix says what's waiting on the phone, and the PC can ask the phone to
 /// show where to allow it (`perm.ask`).
