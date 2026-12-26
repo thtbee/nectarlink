@@ -457,6 +457,7 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A rare crash of the PC app while it draws its icons** ([#1755](https://github.com/thtbee/nectarlink/issues/1755)).
 - **On Linux, NectarLink no longer crashes now and then as it starts.** It gave Qt its options while other parts of
   the app were already reading theirs. They're now set before anything else runs.
 - **The animation that moves Home's cards no longer loses its values.** In our tests on a busy PC, Qt often
