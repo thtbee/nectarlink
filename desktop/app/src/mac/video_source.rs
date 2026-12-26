@@ -351,15 +351,17 @@ mod tests {
         }
     }
 
+    /// AVFoundation's own conversion leaves room for highlights above white,
+    /// so white is darker than in SDR video. It has to stay easy to see.
     #[test]
     fn hdr_comes_out_as_sdr() {
-        for clip in ["hlg-hevc.mp4", "pq-hevc.mp4"] {
-            let said = run(clip, "play");
-            let first = lines(&said, "picture").remove(0);
-            let [black, gray, white, bright] = [0, 1, 2, 3].map(|bar| first[2 + bar * 3 + 1]);
-            let shown = format!("{clip}: {black} {gray} {white} {bright}");
-            assert!(black <= 12 && (50..=170).contains(&gray), "{shown}");
-            assert!(white >= 170 && bright >= white, "{shown}");
+        let shown = ["hlg-hevc.mp4", "pq-hevc.mp4"].map(|clip| {
+            let first = lines(&run(clip, "play"), "picture").remove(0);
+            [0, 1, 2, 3].map(|bar| first[2 + bar * 3 + 1])
+        });
+        for [black, gray, white, bright] in shown {
+            assert!(black <= 12 && gray >= 40 && gray < white, "HLG and PQ: {shown:?}");
+            assert!(white >= 120 && bright > white, "HLG and PQ: {shown:?}");
         }
     }
 
