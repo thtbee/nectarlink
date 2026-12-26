@@ -283,7 +283,7 @@ When the PC is locked, pick **Unlock with phone** on the lock screen and touch t
 
 1. On the phone, in **Settings**, turn on **Unlock this PC with your fingerprint** under that PC. It needs Android 11 or newer with a fingerprint (or another strong biometric) set up.
 2. On the PC, in **Settings › Lock, unlock and wake**, turn on **Unlock this PC with the phone** for that phone. Windows asks for an administrator once: this adds NectarLink's sign-in option to the lock screen. It needs NectarLink in its default folder, Program Files, the only place Windows loads a sign-in option from that no one else can change. Installed somewhere else, the switch stays off and says so; reinstall NectarLink without changing **Installs in** (your settings and pairings stay).
-3. Type your Windows password there once and press **Set up**. The phone asks you to confirm with your fingerprint.
+3. Enter your Microsoft account password or local Windows account password and press **Set up**. Windows Hello PINs and passwordless accounts aren't supported. The phone asks you to confirm with your fingerprint.
 
 You can also start from the phone while the PC is locked: tap **Unlock PC** on the PC's card on the phone's Home, or **Power** on the **PC at a glance** widget and then **Unlock PC**, or the small **Unlock PC** widget, which unlocks in one tap. With more than one PC, the widget's first tap asks which PC it's for. The PC brings up the same fingerprint prompt, without picking NectarLink on the lock screen first.
 
@@ -293,7 +293,7 @@ If **Unlock PC** doesn't bring up the prompt, the phone says why: unlocking is o
 
 The lock screen's **Unlock with phone** only asks the NectarLink installed in Program Files, running as the account that is signed in. If it says NectarLink isn't running for this account, start NectarLink and lock the PC again. If it says NectarLink is running under another account, quit it and start it normally from your own account, not with **Run as administrator**. If it says something other than the installed NectarLink answered, use your password and restart NectarLink. Each time it can't reach NectarLink, the tile writes which check failed to the Windows Application event log (source "NectarLink Unlock"), without names or passwords.
 
-How it's kept: the PC stores your password encrypted, and the key to it lives only on the phone, inside its secure hardware, where it needs your fingerprint for every use. A new fingerprint on the phone, turning the switch off on either side, or unpairing ends it; change your Windows password and you set it up again. Five failed tries in 15 minutes pause it for 15 minutes: **Cancel** on the phone, too many wrong fingers, or a prompt nobody answered. A prompt the phone closed by itself doesn't count. Microsoft accounts that have no password (Windows Hello PIN only) can't use it.
+How it's kept: the PC stores your password encrypted, and the key to it lives only on the phone, inside its secure hardware, where it needs your fingerprint for every use. A new fingerprint on the phone, turning the switch off on either side, or unpairing ends it; change your Windows password and you set it up again. Five failed tries in 15 minutes pause it for 15 minutes: **Cancel** on the phone, too many wrong fingers, or a prompt nobody answered. A prompt the phone closed by itself doesn't count.
 
 ## What the Options Do
 

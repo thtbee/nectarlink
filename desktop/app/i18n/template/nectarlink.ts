@@ -19747,7 +19747,7 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/pages/SettingsPage.qml" line="740"/>
-        <source>Unlock the lock screen with your fingerprint on the phone. Off by default; asks for an administrator once.</source>
+        <source>Unlock this PC using your phone&apos;s fingerprint sensor. Off by default. Setup requires administrator approval once.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -19943,7 +19943,7 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/components/UnlockExtra.qml" line="145"/>
-        <source>That isn&apos;t this account&apos;s Windows password.</source>
+        <source>Check your account password and try again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -19983,13 +19983,13 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/components/UnlockExtra.qml" line="169"/>
-        <source>Type this account&apos;s Windows password once. It&apos;s kept locked with a key only the phone has, and the phone asks for your fingerprint every time.</source>
+        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../qml/components/UnlockExtra.qml" line="192"/>
         <location filename="../../qml/components/UnlockExtra.qml" line="200"/>
-        <source>Windows password</source>
+        <source>Account password</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

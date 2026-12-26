@@ -21911,8 +21911,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="740"/>
-        <source>Unlock the lock screen with your fingerprint on the phone. Off by default; asks for an administrator once.</source>
-        <translation>휴대폰의 지문으로 잠금 화면을 해제합니다. 기본적으로 꺼져 있으며, 처음 한 번 관리자 권한을 요청합니다.</translation>
+        <source>Unlock this PC using your phone&apos;s fingerprint sensor. Off by default. Setup requires administrator approval once.</source>
+        <translation>휴대폰의 지문 센서로 이 PC의 잠금을 해제합니다. 기본적으로 꺼져 있습니다. 설정할 때 관리자 승인이 한 번 필요합니다.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1157"/>
@@ -22107,8 +22107,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="145"/>
-        <source>That isn&apos;t this account&apos;s Windows password.</source>
-        <translation>이 계정의 Windows 비밀번호가 아닙니다.</translation>
+        <source>Check your account password and try again.</source>
+        <translation>계정 암호를 확인하고 다시 시도하세요.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="146"/>
@@ -22147,14 +22147,14 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="169"/>
-        <source>Type this account&apos;s Windows password once. It&apos;s kept locked with a key only the phone has, and the phone asks for your fingerprint every time.</source>
-        <translation>이 계정의 Windows 비밀번호를 한 번 입력하세요. 휴대폰만 가진 키로 잠겨 보관되며, 휴대폰에서 매번 지문을 요청합니다.</translation>
+        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported.</source>
+        <translation>Microsoft 계정 또는 Windows 로컬 계정의 암호를 입력하세요. Windows Hello PIN과 암호 없는 계정은 지원되지 않습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="192"/>
         <location filename="../qml/components/UnlockExtra.qml" line="200"/>
-        <source>Windows password</source>
-        <translation>Windows 비밀번호</translation>
+        <source>Account password</source>
+        <translation>계정 암호</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="208"/>

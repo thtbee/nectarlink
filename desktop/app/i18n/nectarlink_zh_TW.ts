@@ -21711,8 +21711,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="740"/>
-        <source>Unlock the lock screen with your fingerprint on the phone. Off by default; asks for an administrator once.</source>
-        <translation>用手機上的指紋解鎖螢幕鎖定。預設關閉；需要管理員確認一次。</translation>
+        <source>Unlock this PC using your phone&apos;s fingerprint sensor. Off by default. Setup requires administrator approval once.</source>
+        <translation>使用手機的指紋感應器解鎖這部電腦。預設為關閉。設定時需要系統管理員核准一次。</translation>
     </message>
     <message>
         <source>Calls, messages &amp; notifications</source>
@@ -22572,8 +22572,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="145"/>
-        <source>That isn&apos;t this account&apos;s Windows password.</source>
-        <translation>這不是此帳號的 Windows 密碼。</translation>
+        <source>Check your account password and try again.</source>
+        <translation>請確認帳戶密碼後再試一次。</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="146"/>
@@ -22612,14 +22612,14 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="169"/>
-        <source>Type this account&apos;s Windows password once. It&apos;s kept locked with a key only the phone has, and the phone asks for your fingerprint every time.</source>
-        <translation>輸入一次此帳號的 Windows 密碼。它由只有手機持有的金鑰鎖住，手機每次都會要求你的指紋。</translation>
+        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported.</source>
+        <translation>請輸入 Microsoft 帳戶或 Windows 本機帳戶的密碼。不支援 Windows Hello PIN 和無密碼帳戶。</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="192"/>
         <location filename="../qml/components/UnlockExtra.qml" line="200"/>
-        <source>Windows password</source>
-        <translation>Windows 密碼</translation>
+        <source>Account password</source>
+        <translation>帳戶密碼</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="208"/>

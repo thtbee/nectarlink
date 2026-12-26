@@ -22593,8 +22593,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="740"/>
-        <source>Unlock the lock screen with your fingerprint on the phone. Off by default; asks for an administrator once.</source>
-        <translation>Разблокируйте экран блокировки отпечатком пальца на телефоне. По умолчанию выключено; один раз запросит администратора.</translation>
+        <source>Unlock this PC using your phone&apos;s fingerprint sensor. Off by default. Setup requires administrator approval once.</source>
+        <translation>Разблокируйте этот компьютер сканером отпечатков пальцев на телефоне. По умолчанию отключено. При настройке потребуется однократное разрешение администратора.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1157"/>
@@ -22824,8 +22824,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="145"/>
-        <source>That isn&apos;t this account&apos;s Windows password.</source>
-        <translation>Это не пароль Windows этой учётной записи.</translation>
+        <source>Check your account password and try again.</source>
+        <translation>Проверьте пароль учётной записи и повторите попытку.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="146"/>
@@ -22864,14 +22864,14 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="169"/>
-        <source>Type this account&apos;s Windows password once. It&apos;s kept locked with a key only the phone has, and the phone asks for your fingerprint every time.</source>
-        <translation>Введите один раз пароль Windows этой учётной записи. Он хранится под ключом, который есть только у телефона, а телефон каждый раз запрашивает отпечаток.</translation>
+        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported.</source>
+        <translation>Введите пароль учётной записи Microsoft или локальной учётной записи Windows. ПИН-коды Windows Hello и учётные записи без пароля не поддерживаются.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="192"/>
         <location filename="../qml/components/UnlockExtra.qml" line="200"/>
-        <source>Windows password</source>
-        <translation>Пароль Windows</translation>
+        <source>Account password</source>
+        <translation>Пароль учётной записи</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="208"/>

@@ -143,7 +143,7 @@ Column {
                 unlockPassword.text = ""
                 const messages = {
                     done: qsTranslate("SettingsPage", "Done. On the lock screen, pick Unlock with phone, then confirm on the phone."),
-                    wrong_password: qsTranslate("SettingsPage", "That isn't this account's Windows password."),
+                    wrong_password: qsTranslate("SettingsPage", "Check your account password and try again."),
                     declined: qsTranslate("SettingsPage", "Not confirmed on the phone."),
                     phone_away: qsTranslate("SettingsPage", "The phone isn't connected on this network."),
                     phone_cant: qsTranslate("SettingsPage", "Turn on Unlock this PC with your fingerprint for this PC on the phone too."),
@@ -161,13 +161,14 @@ Column {
             }
         }
         Txt {
+            id: accountHelp
             width: parent.width - unlockSetup.leftPadding
             wrapMode: Text.WordWrap
             role: "bodySmall"
             muted: true
             text: unlockSetup.done
                 ? qsTranslate("SettingsPage", "Set up for this Windows account. Type the password again here if you change it.")
-                : qsTranslate("SettingsPage", "Type this account's Windows password once. It's kept locked with a key only the phone has, and the phone asks for your fingerprint every time.")
+                : qsTranslate("SettingsPage", "Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren't supported.")
         }
         Row {
             spacing: 8
@@ -190,7 +191,8 @@ Column {
                     echoMode: TextInput.Password
                     passwordCharacter: "•"
                     enabled: !unlockSetup.busy
-                    Accessible.name: qsTranslate("SettingsPage", "Windows password")
+                    Accessible.name: qsTranslate("SettingsPage", "Account password")
+                    Accessible.description: accountHelp.text
                     onAccepted: if (unlockSetUpButton.enabled) unlockSetUpButton.clicked()
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
@@ -198,7 +200,7 @@ Column {
                         visible: Theme.hintShown(unlockPassword) && !unlockPassword.activeFocus
                         role: "bodySmall"
                         muted: true
-                        text: qsTranslate("SettingsPage", "Windows password")
+                        text: qsTranslate("SettingsPage", "Account password")
                     }
                 }
             }

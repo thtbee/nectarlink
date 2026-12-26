@@ -22282,8 +22282,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="740"/>
-        <source>Unlock the lock screen with your fingerprint on the phone. Off by default; asks for an administrator once.</source>
-        <translation>افتح شاشة القفل ببصمة إصبعك على الهاتف. متوقف افتراضيًا؛ يطلب صلاحيات المسؤول مرة واحدة.</translation>
+        <source>Unlock this PC using your phone&apos;s fingerprint sensor. Off by default. Setup requires administrator approval once.</source>
+        <translation>افتح قفل هذا الكمبيوتر بمستشعر بصمة الإصبع على هاتفك. متوقف افتراضيًا. يتطلب الإعداد موافقة المسؤول مرة واحدة.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1157"/>
@@ -22478,8 +22478,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="145"/>
-        <source>That isn&apos;t this account&apos;s Windows password.</source>
-        <translation>هذه ليست كلمة مرور Windows لهذا الحساب.</translation>
+        <source>Check your account password and try again.</source>
+        <translation>تحقق من كلمة مرور حسابك وحاول مرة أخرى.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="146"/>
@@ -22518,14 +22518,14 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="169"/>
-        <source>Type this account&apos;s Windows password once. It&apos;s kept locked with a key only the phone has, and the phone asks for your fingerprint every time.</source>
-        <translation>اكتب كلمة مرور Windows لهذا الحساب مرة واحدة. تُحفظ مقفلة بمفتاح لا يملكه سوى الهاتف، ويطلب الهاتف بصمة إصبعك في كل مرة.</translation>
+        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported.</source>
+        <translation>أدخل كلمة مرور حساب Microsoft أو حساب Windows المحلي. لا تُدعم أرقام PIN الخاصة بـ Windows Hello ولا الحسابات بلا كلمة مرور.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="192"/>
         <location filename="../qml/components/UnlockExtra.qml" line="200"/>
-        <source>Windows password</source>
-        <translation>كلمة مرور Windows</translation>
+        <source>Account password</source>
+        <translation>كلمة مرور الحساب</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="208"/>

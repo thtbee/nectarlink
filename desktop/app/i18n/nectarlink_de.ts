@@ -21787,8 +21787,8 @@ Voraussetzungen
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="740"/>
-        <source>Unlock the lock screen with your fingerprint on the phone. Off by default; asks for an administrator once.</source>
-        <translation>Entsperre den Sperrbildschirm mit deinem Fingerabdruck am Telefon. Standardmäßig aus; fragt einmal nach einem Administrator.</translation>
+        <source>Unlock this PC using your phone&apos;s fingerprint sensor. Off by default. Setup requires administrator approval once.</source>
+        <translation>Entsperre diesen PC mit dem Fingerabdrucksensor deines Telefons. Standardmäßig aus. Die Einrichtung erfordert einmalig Administratorrechte.</translation>
     </message>
     <message>
         <source>Calls, messages &amp; notifications</source>
@@ -22653,8 +22653,8 @@ Voraussetzungen
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="145"/>
-        <source>That isn&apos;t this account&apos;s Windows password.</source>
-        <translation>Das ist nicht das Windows-Kennwort dieses Kontos.</translation>
+        <source>Check your account password and try again.</source>
+        <translation>Prüfe dein Kontokennwort und versuche es erneut.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="146"/>
@@ -22693,14 +22693,14 @@ Voraussetzungen
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="169"/>
-        <source>Type this account&apos;s Windows password once. It&apos;s kept locked with a key only the phone has, and the phone asks for your fingerprint every time.</source>
-        <translation>Gib einmal das Windows-Kennwort dieses Kontos ein. Es wird mit einem Schlüssel verschlossen, den nur das Telefon hat, und das Telefon fragt jedes Mal nach deinem Fingerabdruck.</translation>
+        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported.</source>
+        <translation>Gib das Kennwort deines Microsoft-Kontos oder deines lokalen Windows-Kontos ein. Windows Hello-PINs und kennwortlose Konten werden nicht unterstützt.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="192"/>
         <location filename="../qml/components/UnlockExtra.qml" line="200"/>
-        <source>Windows password</source>
-        <translation>Windows-Kennwort</translation>
+        <source>Account password</source>
+        <translation>Kontokennwort</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="208"/>

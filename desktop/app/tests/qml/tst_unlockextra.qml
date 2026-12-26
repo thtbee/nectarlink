@@ -161,6 +161,9 @@ Item {
             const field = findChild(cards, "unlockPassword")
             const button = findChild(cards, "unlockSetUpButton")
             verify(field !== null && button !== null)
+            compare(field.Accessible.name, "Account password")
+            verify(field.Accessible.description.includes("Microsoft account"))
+            verify(field.Accessible.description.includes("Windows Hello"))
             verify(!button.enabled)
 
             field.forceActiveFocus()
