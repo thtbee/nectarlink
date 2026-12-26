@@ -1403,37 +1403,37 @@
 <context>
     <name>AppsPage</name>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="304"/>
+        <location filename="../qml/pages/AppsPage.qml" line="365"/>
         <source>Install an app on %1</source>
         <translation>在 %1 上安装应用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="306"/>
+        <location filename="../qml/pages/AppsPage.qml" line="367"/>
         <source>Android apps (*.apk)</source>
         <translation>Android 应用 (*.apk)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="317"/>
+        <location filename="../qml/pages/AppsPage.qml" line="378"/>
         <source>Phone apps</source>
         <translation>手机应用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="318"/>
+        <location filename="../qml/pages/AppsPage.qml" line="379"/>
         <source>Open %1&apos;s apps here</source>
         <translation>在此打开 %1 的应用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="320"/>
+        <location filename="../qml/pages/AppsPage.qml" line="381"/>
         <source>Pair your phone to open its apps in windows on this PC.</source>
         <translation>配对手机后，即可在本机的窗口中打开其应用。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="173"/>
+        <location filename="../qml/pages/AppsPage.qml" line="234"/>
         <source>Opening apps in windows isn&apos;t supported on this phone.</source>
         <translation>此手机不支持在窗口中打开应用。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="175"/>
+        <location filename="../qml/pages/AppsPage.qml" line="236"/>
         <source>Opening apps in windows needs Android %1 or newer on the phone.</source>
         <translation>在窗口中打开应用需要手机运行 Android %1 或更高版本。</translation>
     </message>
@@ -1442,384 +1442,396 @@
         <translation type="vanished">在窗口中打开应用需要手机上正在运行 Elevated。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="179"/>
+        <location filename="../qml/pages/AppsPage.qml" line="240"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
         <translation>在手机上的 NectarLink 中设置无线调试，即可在此打开其应用。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="282"/>
+        <location filename="../qml/pages/AppsPage.qml" line="343"/>
         <source>Show turned-off apps</source>
         <translation>显示已停用的应用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="283"/>
+        <location filename="../qml/pages/AppsPage.qml" line="344"/>
         <source>Show hidden apps (%1)</source>
         <translation>显示已隐藏的应用 (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="283"/>
+        <location filename="../qml/pages/AppsPage.qml" line="344"/>
         <source>Show hidden apps</source>
         <translation>显示已隐藏的应用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="285"/>
+        <location filename="../qml/pages/AppsPage.qml" line="346"/>
         <source>Hide the same apps on all phones</source>
         <translation>在所有手机上隐藏相同的应用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="286"/>
+        <location filename="../qml/pages/AppsPage.qml" line="347"/>
         <source>Pin the same apps on all phones</source>
         <translation>在所有手机上固定相同的应用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="369"/>
+        <location filename="../qml/pages/AppsPage.qml" line="431"/>
         <source>Search apps</source>
         <translation>搜索应用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="373"/>
+        <location filename="../qml/pages/AppsPage.qml" line="435"/>
         <source>Search %1&apos;s apps</source>
         <translation>搜索 %1 的应用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="386"/>
+        <location filename="../qml/pages/AppsPage.qml" line="448"/>
         <source>System apps</source>
         <translation>系统应用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="387"/>
+        <location filename="../qml/pages/AppsPage.qml" line="449"/>
         <source>Lists every app on %1, preinstalled ones too</source>
         <translation>列出 %1 上的所有应用，包括预装应用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="396"/>
+        <location filename="../qml/pages/AppsPage.qml" line="458"/>
         <source>Install an app (.apk) on %1</source>
         <translation>在 %1 上安装应用 (.apk)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="403"/>
+        <location filename="../qml/pages/AppsPage.qml" line="465"/>
         <source>Refresh</source>
         <translation>刷新</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="413"/>
+        <location filename="../qml/pages/AppsPage.qml" line="475"/>
         <source>More</source>
         <translation>更多</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="459"/>
+        <location filename="../qml/pages/AppsPage.qml" line="521"/>
         <source>Right-click an app, or press and hold it, for what you can do with it.</source>
         <translation>右键点击应用或长按应用，可查看能对它执行的操作。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="499"/>
+        <location filename="../qml/pages/AppsPage.qml" line="561"/>
         <source>No apps match.</source>
         <translation>没有匹配的应用。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="500"/>
+        <location filename="../qml/pages/AppsPage.qml" line="562"/>
         <source>No apps to open.</source>
         <translation>没有可打开的应用。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="500"/>
+        <location filename="../qml/pages/AppsPage.qml" line="562"/>
         <source>The phone listed no apps.</source>
         <translation>手机没有列出任何应用。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="501"/>
+        <location filename="../qml/pages/AppsPage.qml" line="563"/>
         <source>Getting the phone&apos;s apps…</source>
         <translation>正在获取手机应用…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="508"/>
+        <location filename="../qml/pages/AppsPage.qml" line="570"/>
         <source>Try again</source>
         <translation>重试</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="558"/>
+        <location filename="../qml/pages/AppsPage.qml" line="624"/>
         <source>Pinned</source>
         <translation>已固定</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="570"/>
+        <location filename="../qml/pages/AppsPage.qml" line="636"/>
         <source>Recent</source>
         <translation>最近</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="591"/>
+        <location filename="../qml/pages/AppsPage.qml" line="172"/>
         <source>All apps</source>
         <translation>全部应用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="660"/>
+        <location filename="../qml/pages/AppsPage.qml" line="170"/>
+        <source>Hidden</source>
+        <comment>Apps page heading: the apps hidden from this page</comment>
+        <translation>已隐藏</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="171"/>
+        <source>Turned off</source>
+        <comment>Apps page heading: the apps turned off on the phone</comment>
+        <translation>已停用</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="767"/>
         <source>Drop to install on %1</source>
         <translation>拖放到此处以安装到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="801"/>
+        <location filename="../qml/pages/AppsPage.qml" line="981"/>
         <source>%1, hidden</source>
         <translation>%1，已隐藏</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="803"/>
+        <location filename="../qml/pages/AppsPage.qml" line="983"/>
         <source>%1, turned off</source>
         <translation>%1，已停用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="807"/>
+        <location filename="../qml/pages/AppsPage.qml" line="987"/>
         <source>%1, open</source>
         <translation>%1，打开</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="811"/>
+        <location filename="../qml/pages/AppsPage.qml" line="991"/>
         <source>Command+Shift+Left or Command+Shift+Right moves it.</source>
         <translation>按 Command+Shift+Left 或 Command+Shift+Right 可移动。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="812"/>
+        <location filename="../qml/pages/AppsPage.qml" line="992"/>
         <source>Ctrl+Shift+Left or Ctrl+Shift+Right moves it.</source>
         <translation>按 Ctrl+Shift+Left 或 Ctrl+Shift+Right 可移动。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="918"/>
-        <location filename="../qml/pages/AppsPage.qml" line="969"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1106"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1157"/>
         <source>Off</source>
         <translation>已停用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="918"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1106"/>
         <source>Hidden</source>
         <translation>已隐藏</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="968"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1156"/>
         <source>Removed</source>
         <translation>已移除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="968"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1156"/>
         <source>Data kept</source>
         <translation>已保留数据</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="969"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1157"/>
         <source>Preinstalled</source>
         <translation>预装</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="973"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1161"/>
         <source>%1, %2</source>
         <translation>%1，%2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1079"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1267"/>
         <source>Turned off on %1. Turn it on to open it.</source>
         <translation>已在 %1 上停用。启用后才能打开。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1089"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1277"/>
         <source>Removed from %1. Restore it to use it again.</source>
         <translation>已从 %1 移除。恢复后即可再次使用。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1090"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1278"/>
         <source>Uninstalled with its data kept. Install it again to get it back as it was.</source>
         <translation>已卸载，数据已保留。重新安装即可恢复原样。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1098"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1286"/>
         <source>Open in a window</source>
         <translation>在窗口中打开</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1111"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1299"/>
         <source>Unpin on all phones</source>
         <translation>在所有手机上取消固定</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1111"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1299"/>
         <source>Pin on all phones</source>
         <translation>在所有手机上固定</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1112"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1300"/>
         <source>Unpin</source>
         <translation>取消固定</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1112"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1300"/>
         <source>Pin to the top</source>
         <translation>固定到顶部</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1143"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1331"/>
         <source>Move left</source>
         <translation>左移</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1151"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1339"/>
         <source>Move right</source>
         <translation>右移</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1163"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1351"/>
         <source>Show on all phones</source>
         <translation>在所有手机上显示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1163"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1351"/>
         <source>Hide on all phones</source>
         <translation>在所有手机上隐藏</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1164"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1352"/>
         <source>Show on this page</source>
         <translation>在此页面显示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1164"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1352"/>
         <source>Hide from this page</source>
         <translation>从此页面隐藏</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1179"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1367"/>
         <source>Remove from desktop</source>
         <translation>从桌面移除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1179"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1367"/>
         <source>Remove from app menu</source>
         <translation>从应用菜单移除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1180"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1368"/>
         <source>Add to desktop</source>
         <translation>添加到桌面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1180"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1368"/>
         <source>Add to app menu</source>
         <translation>添加到应用菜单</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1197"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1385"/>
         <source>App info on the phone</source>
         <translation>在手机上查看应用信息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1206"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1394"/>
         <source>Force stop</source>
         <translation>强行停止</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1215"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1403"/>
         <source>Turn on</source>
         <translation>启用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1225"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1413"/>
         <source>Clear all of %1&apos;s data</source>
         <translation>清除 %1 的所有数据</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1226"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1414"/>
         <source>Clear storage</source>
         <translation>清除存储空间</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1235"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1423"/>
         <source>Its accounts, settings and files on the phone go. This can&apos;t be undone.</source>
         <translation>它在手机上的账号、设置和文件都会被删除，且无法撤销。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1244"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1432"/>
         <source>Turn off %1</source>
         <translation>停用 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1245"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1433"/>
         <source>Turn off</source>
         <translation>停用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1254"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1442"/>
         <source>It stays on the phone but won&apos;t run or show up until you turn it on again.</source>
         <translation>它会留在手机上，但在你重新启用之前不会运行，也不会显示。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1265"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1453"/>
         <source>Android and other apps may rely on %1.</source>
         <translation>Android 和其他应用可能依赖 %1。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1278"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1466"/>
         <source>Uninstall it from %1</source>
         <translation>从 %1 卸载</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1279"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1467"/>
         <source>Uninstall</source>
         <translation>卸载</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1301"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1489"/>
         <source>Remove %1 from %2</source>
         <translation>从 %2 移除 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1302"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1490"/>
         <source>Remove</source>
         <translation>移除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1317"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1505"/>
         <source>Android keeps a copy, so you can restore it from System apps.</source>
         <translation>Android 会保留一份副本，所以你可以在系统应用中恢复它。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1325"/>
-        <location filename="../qml/pages/AppsPage.qml" line="1330"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1513"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1518"/>
         <source>Keep its data</source>
         <translation>保留它的数据</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1326"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1514"/>
         <source>Its settings and files stay on the phone, for when it comes back.</source>
         <translation>它的设置和文件会留在手机上，等它回来时使用。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1341"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1529"/>
         <source>Restore</source>
         <translation>恢复</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="795"/>
+        <location filename="../qml/pages/AppsPage.qml" line="975"/>
         <source>%1 (Work)</source>
         <translation>%1（工作）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="178"/>
+        <location filename="../qml/pages/AppsPage.qml" line="239"/>
         <source>Opening apps in windows needs Elevated running on the phone. Set it up in NectarLink on the phone, or plug the phone into this PC with USB debugging on. A cable also needs adb on this PC: Settings › Install on a phone gets it.</source>
         <translation>在窗口中打开应用需要手机上正在运行 Elevated。请在手机上的 NectarLink 中设置，或在打开 USB 调试后把手机连接到这台电脑。使用数据线时，这台电脑还需要 adb：设置 › 安装到手机 可以获取。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="796"/>
+        <location filename="../qml/pages/AppsPage.qml" line="976"/>
         <source>%1 (Clone)</source>
         <translation>%1（分身）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="806"/>
+        <location filename="../qml/pages/AppsPage.qml" line="986"/>
         <source>%1 (Work), open</source>
         <translation>%1（工作），已打开</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="807"/>
+        <location filename="../qml/pages/AppsPage.qml" line="987"/>
         <source>%1 (Clone), open</source>
         <translation>%1（分身），已打开</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="882"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1070"/>
         <source>Clone</source>
         <translation>分身</translation>
     </message>

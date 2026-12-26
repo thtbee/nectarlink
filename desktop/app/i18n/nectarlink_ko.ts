@@ -1335,37 +1335,37 @@
 <context>
     <name>AppsPage</name>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="304"/>
+        <location filename="../qml/pages/AppsPage.qml" line="365"/>
         <source>Install an app on %1</source>
         <translation>%1에 앱 설치</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="306"/>
+        <location filename="../qml/pages/AppsPage.qml" line="367"/>
         <source>Android apps (*.apk)</source>
         <translation>Android 앱(*.apk)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="317"/>
+        <location filename="../qml/pages/AppsPage.qml" line="378"/>
         <source>Phone apps</source>
         <translation>휴대폰 앱</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="318"/>
+        <location filename="../qml/pages/AppsPage.qml" line="379"/>
         <source>Open %1&apos;s apps here</source>
         <translation>%1의 앱을 여기에서 열기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="320"/>
+        <location filename="../qml/pages/AppsPage.qml" line="381"/>
         <source>Pair your phone to open its apps in windows on this PC.</source>
         <translation>휴대폰을 페어링하면 이 PC의 창에서 휴대폰 앱을 열 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="173"/>
+        <location filename="../qml/pages/AppsPage.qml" line="234"/>
         <source>Opening apps in windows isn&apos;t supported on this phone.</source>
         <translation>이 휴대폰은 앱을 창으로 열기를 지원하지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="175"/>
+        <location filename="../qml/pages/AppsPage.qml" line="236"/>
         <source>Opening apps in windows needs Android %1 or newer on the phone.</source>
         <translation>앱을 창으로 열려면 휴대폰에 Android %1 이상이 필요합니다.</translation>
     </message>
@@ -1374,384 +1374,396 @@
         <translation type="vanished">앱을 창으로 열려면 휴대폰에서 Elevated가 실행 중이어야 합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="179"/>
+        <location filename="../qml/pages/AppsPage.qml" line="240"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
         <translation>여기에서 휴대폰 앱을 열려면 휴대폰의 NectarLink에서 무선 디버깅을 설정하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="282"/>
+        <location filename="../qml/pages/AppsPage.qml" line="343"/>
         <source>Show turned-off apps</source>
         <translation>꺼진 앱 표시</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="283"/>
+        <location filename="../qml/pages/AppsPage.qml" line="344"/>
         <source>Show hidden apps (%1)</source>
         <translation>숨긴 앱 표시 (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="283"/>
+        <location filename="../qml/pages/AppsPage.qml" line="344"/>
         <source>Show hidden apps</source>
         <translation>숨긴 앱 표시</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="285"/>
+        <location filename="../qml/pages/AppsPage.qml" line="346"/>
         <source>Hide the same apps on all phones</source>
         <translation>모든 휴대폰에서 같은 앱 숨기기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="286"/>
+        <location filename="../qml/pages/AppsPage.qml" line="347"/>
         <source>Pin the same apps on all phones</source>
         <translation>모든 휴대폰에서 같은 앱 고정</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="369"/>
+        <location filename="../qml/pages/AppsPage.qml" line="431"/>
         <source>Search apps</source>
         <translation>앱 검색</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="373"/>
+        <location filename="../qml/pages/AppsPage.qml" line="435"/>
         <source>Search %1&apos;s apps</source>
         <translation>%1의 앱 검색</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="386"/>
+        <location filename="../qml/pages/AppsPage.qml" line="448"/>
         <source>System apps</source>
         <translation>시스템 앱</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="387"/>
+        <location filename="../qml/pages/AppsPage.qml" line="449"/>
         <source>Lists every app on %1, preinstalled ones too</source>
         <translation>%1의 모든 앱을 기본 설치 앱까지 포함해 표시합니다</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="396"/>
+        <location filename="../qml/pages/AppsPage.qml" line="458"/>
         <source>Install an app (.apk) on %1</source>
         <translation>%1에 앱(.apk) 설치</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="403"/>
+        <location filename="../qml/pages/AppsPage.qml" line="465"/>
         <source>Refresh</source>
         <translation>새로고침</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="413"/>
+        <location filename="../qml/pages/AppsPage.qml" line="475"/>
         <source>More</source>
         <translation>더보기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="459"/>
+        <location filename="../qml/pages/AppsPage.qml" line="521"/>
         <source>Right-click an app, or press and hold it, for what you can do with it.</source>
         <translation>앱을 마우스 오른쪽 버튼으로 클릭하거나 길게 누르면 사용할 수 있는 작업이 표시됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="499"/>
+        <location filename="../qml/pages/AppsPage.qml" line="561"/>
         <source>No apps match.</source>
         <translation>일치하는 앱이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="500"/>
+        <location filename="../qml/pages/AppsPage.qml" line="562"/>
         <source>No apps to open.</source>
         <translation>열 수 있는 앱이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="500"/>
+        <location filename="../qml/pages/AppsPage.qml" line="562"/>
         <source>The phone listed no apps.</source>
         <translation>휴대폰에서 표시된 앱이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="501"/>
+        <location filename="../qml/pages/AppsPage.qml" line="563"/>
         <source>Getting the phone&apos;s apps…</source>
         <translation>휴대폰 앱을 가져오는 중…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="508"/>
+        <location filename="../qml/pages/AppsPage.qml" line="570"/>
         <source>Try again</source>
         <translation>다시 시도</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="558"/>
+        <location filename="../qml/pages/AppsPage.qml" line="624"/>
         <source>Pinned</source>
         <translation>고정됨</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="570"/>
+        <location filename="../qml/pages/AppsPage.qml" line="636"/>
         <source>Recent</source>
         <translation>최근</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="591"/>
+        <location filename="../qml/pages/AppsPage.qml" line="172"/>
         <source>All apps</source>
         <translation>모든 앱</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="660"/>
+        <location filename="../qml/pages/AppsPage.qml" line="170"/>
+        <source>Hidden</source>
+        <comment>Apps page heading: the apps hidden from this page</comment>
+        <translation>숨김</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="171"/>
+        <source>Turned off</source>
+        <comment>Apps page heading: the apps turned off on the phone</comment>
+        <translation>꺼짐</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="767"/>
         <source>Drop to install on %1</source>
         <translation>놓아서 %1에 설치</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="801"/>
+        <location filename="../qml/pages/AppsPage.qml" line="981"/>
         <source>%1, hidden</source>
         <translation>%1, 숨김</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="803"/>
+        <location filename="../qml/pages/AppsPage.qml" line="983"/>
         <source>%1, turned off</source>
         <translation>%1, 꺼짐</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="807"/>
+        <location filename="../qml/pages/AppsPage.qml" line="987"/>
         <source>%1, open</source>
         <translation>%1, 열림</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="811"/>
+        <location filename="../qml/pages/AppsPage.qml" line="991"/>
         <source>Command+Shift+Left or Command+Shift+Right moves it.</source>
         <translation>Command+Shift+Left 또는 Command+Shift+Right로 이동합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="812"/>
+        <location filename="../qml/pages/AppsPage.qml" line="992"/>
         <source>Ctrl+Shift+Left or Ctrl+Shift+Right moves it.</source>
         <translation>Ctrl+Shift+Left 또는 Ctrl+Shift+Right로 이동합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="918"/>
-        <location filename="../qml/pages/AppsPage.qml" line="969"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1106"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1157"/>
         <source>Off</source>
         <translation>꺼짐</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="918"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1106"/>
         <source>Hidden</source>
         <translation>숨김</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="968"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1156"/>
         <source>Removed</source>
         <translation>삭제됨</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="968"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1156"/>
         <source>Data kept</source>
         <translation>데이터 유지됨</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="969"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1157"/>
         <source>Preinstalled</source>
         <translation>기본 설치</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="973"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1161"/>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1079"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1267"/>
         <source>Turned off on %1. Turn it on to open it.</source>
         <translation>%1에서 꺼져 있습니다. 열려면 켜세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1089"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1277"/>
         <source>Removed from %1. Restore it to use it again.</source>
         <translation>%1에서 삭제되었습니다. 다시 사용하려면 복원하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1090"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1278"/>
         <source>Uninstalled with its data kept. Install it again to get it back as it was.</source>
         <translation>데이터를 유지한 채 제거되었습니다. 원래 상태로 되돌리려면 다시 설치하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1098"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1286"/>
         <source>Open in a window</source>
         <translation>창에서 열기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1111"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1299"/>
         <source>Unpin on all phones</source>
         <translation>모든 휴대폰에서 고정 해제</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1111"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1299"/>
         <source>Pin on all phones</source>
         <translation>모든 휴대폰에서 고정</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1112"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1300"/>
         <source>Unpin</source>
         <translation>고정 해제</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1112"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1300"/>
         <source>Pin to the top</source>
         <translation>맨 위에 고정</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1143"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1331"/>
         <source>Move left</source>
         <translation>왼쪽으로 이동</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1151"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1339"/>
         <source>Move right</source>
         <translation>오른쪽으로 이동</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1163"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1351"/>
         <source>Show on all phones</source>
         <translation>모든 휴대폰에 표시</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1163"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1351"/>
         <source>Hide on all phones</source>
         <translation>모든 휴대폰에서 숨기기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1164"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1352"/>
         <source>Show on this page</source>
         <translation>이 페이지에 표시</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1164"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1352"/>
         <source>Hide from this page</source>
         <translation>이 페이지에서 숨기기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1179"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1367"/>
         <source>Remove from desktop</source>
         <translation>바탕 화면에서 삭제</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1179"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1367"/>
         <source>Remove from app menu</source>
         <translation>앱 메뉴에서 삭제</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1180"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1368"/>
         <source>Add to desktop</source>
         <translation>바탕 화면에 추가</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1180"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1368"/>
         <source>Add to app menu</source>
         <translation>앱 메뉴에 추가</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1197"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1385"/>
         <source>App info on the phone</source>
         <translation>휴대폰의 앱 정보</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1206"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1394"/>
         <source>Force stop</source>
         <translation>강제 중지</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1215"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1403"/>
         <source>Turn on</source>
         <translation>켜기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1225"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1413"/>
         <source>Clear all of %1&apos;s data</source>
         <translation>%1의 데이터 모두 지우기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1226"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1414"/>
         <source>Clear storage</source>
         <translation>저장공간 지우기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1235"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1423"/>
         <source>Its accounts, settings and files on the phone go. This can&apos;t be undone.</source>
         <translation>휴대폰에 있는 이 앱의 계정, 설정, 파일이 삭제됩니다. 이 작업은 되돌릴 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1244"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1432"/>
         <source>Turn off %1</source>
         <translation>%1 끄기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1245"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1433"/>
         <source>Turn off</source>
         <translation>끄기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1254"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1442"/>
         <source>It stays on the phone but won&apos;t run or show up until you turn it on again.</source>
         <translation>휴대폰에 남아 있지만, 다시 켤 때까지 실행되거나 표시되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1265"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1453"/>
         <source>Android and other apps may rely on %1.</source>
         <translation>Android 및 다른 앱이 %1을(를) 사용하고 있을 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1278"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1466"/>
         <source>Uninstall it from %1</source>
         <translation>%1에서 제거</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1279"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1467"/>
         <source>Uninstall</source>
         <translation>제거</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1301"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1489"/>
         <source>Remove %1 from %2</source>
         <translation>%2에서 %1 삭제</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1302"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1490"/>
         <source>Remove</source>
         <translation>삭제</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1317"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1505"/>
         <source>Android keeps a copy, so you can restore it from System apps.</source>
         <translation>Android가 사본을 보관하므로 시스템 앱에서 복원할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1325"/>
-        <location filename="../qml/pages/AppsPage.qml" line="1330"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1513"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1518"/>
         <source>Keep its data</source>
         <translation>데이터 유지</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1326"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1514"/>
         <source>Its settings and files stay on the phone, for when it comes back.</source>
         <translation>앱을 다시 설치할 때를 위해 설정과 파일이 휴대폰에 남습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1341"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1529"/>
         <source>Restore</source>
         <translation>복원</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="795"/>
+        <location filename="../qml/pages/AppsPage.qml" line="975"/>
         <source>%1 (Work)</source>
         <translation>%1(업무용)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="178"/>
+        <location filename="../qml/pages/AppsPage.qml" line="239"/>
         <source>Opening apps in windows needs Elevated running on the phone. Set it up in NectarLink on the phone, or plug the phone into this PC with USB debugging on. A cable also needs adb on this PC: Settings › Install on a phone gets it.</source>
         <translation>앱을 창으로 열려면 휴대폰에서 Elevated가 실행 중이어야 합니다. 휴대폰의 NectarLink에서 설정하거나, USB 디버깅을 켠 상태로 휴대폰을 이 PC에 연결하세요. 케이블로 연결하려면 이 PC에 adb도 필요합니다. 설정 › 휴대폰에 설치에서 받을 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="796"/>
+        <location filename="../qml/pages/AppsPage.qml" line="976"/>
         <source>%1 (Clone)</source>
         <translation>%1(복제)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="806"/>
+        <location filename="../qml/pages/AppsPage.qml" line="986"/>
         <source>%1 (Work), open</source>
         <translation>%1(업무용), 열림</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="807"/>
+        <location filename="../qml/pages/AppsPage.qml" line="987"/>
         <source>%1 (Clone), open</source>
         <translation>%1(복제), 열림</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="882"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1070"/>
         <source>Clone</source>
         <translation>복제</translation>
     </message>

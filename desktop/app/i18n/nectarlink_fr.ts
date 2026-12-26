@@ -1335,419 +1335,431 @@
 <context>
     <name>AppsPage</name>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="304"/>
+        <location filename="../qml/pages/AppsPage.qml" line="365"/>
         <source>Install an app on %1</source>
         <translation>Installer une appli sur %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="306"/>
+        <location filename="../qml/pages/AppsPage.qml" line="367"/>
         <source>Android apps (*.apk)</source>
         <translation>Applications Android (*.apk)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="317"/>
+        <location filename="../qml/pages/AppsPage.qml" line="378"/>
         <source>Phone apps</source>
         <translation>Applications du téléphone</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="318"/>
+        <location filename="../qml/pages/AppsPage.qml" line="379"/>
         <source>Open %1&apos;s apps here</source>
         <translation>Ouvrir les applis de %1 ici</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="320"/>
+        <location filename="../qml/pages/AppsPage.qml" line="381"/>
         <source>Pair your phone to open its apps in windows on this PC.</source>
         <translation>Associez votre téléphone pour ouvrir ses applis dans des fenêtres sur ce PC.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="173"/>
+        <location filename="../qml/pages/AppsPage.qml" line="234"/>
         <source>Opening apps in windows isn&apos;t supported on this phone.</source>
         <translation>L&apos;ouverture d&apos;applis dans des fenêtres n&apos;est pas prise en charge sur ce téléphone.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="175"/>
+        <location filename="../qml/pages/AppsPage.qml" line="236"/>
         <source>Opening apps in windows needs Android %1 or newer on the phone.</source>
         <translation>L&apos;ouverture d&apos;applis dans des fenêtres nécessite Android %1 ou ultérieur sur le téléphone.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="179"/>
+        <location filename="../qml/pages/AppsPage.qml" line="240"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
         <translation>Configurez le débogage sans fil dans NectarLink sur le téléphone pour ouvrir ses applis ici.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="282"/>
+        <location filename="../qml/pages/AppsPage.qml" line="343"/>
         <source>Show turned-off apps</source>
         <translation>Afficher les applis désactivées</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="283"/>
+        <location filename="../qml/pages/AppsPage.qml" line="344"/>
         <source>Show hidden apps (%1)</source>
         <translation>Afficher les applis masquées (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="283"/>
+        <location filename="../qml/pages/AppsPage.qml" line="344"/>
         <source>Show hidden apps</source>
         <translation>Afficher les applis masquées</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="285"/>
+        <location filename="../qml/pages/AppsPage.qml" line="346"/>
         <source>Hide the same apps on all phones</source>
         <translation>Masquer sur tous les téléphones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="286"/>
+        <location filename="../qml/pages/AppsPage.qml" line="347"/>
         <source>Pin the same apps on all phones</source>
         <translation>Épingler sur tous les téléphones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="369"/>
+        <location filename="../qml/pages/AppsPage.qml" line="431"/>
         <source>Search apps</source>
         <translation>Rechercher des applis</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="373"/>
+        <location filename="../qml/pages/AppsPage.qml" line="435"/>
         <source>Search %1&apos;s apps</source>
         <translation>Rechercher dans les applis de %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="386"/>
+        <location filename="../qml/pages/AppsPage.qml" line="448"/>
         <source>System apps</source>
         <translation>Applis système</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="387"/>
+        <location filename="../qml/pages/AppsPage.qml" line="449"/>
         <source>Lists every app on %1, preinstalled ones too</source>
         <translation>Liste toutes les applis de %1, y compris celles préinstallées</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="396"/>
+        <location filename="../qml/pages/AppsPage.qml" line="458"/>
         <source>Install an app (.apk) on %1</source>
         <translation>Installer une appli (.apk) sur %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="403"/>
+        <location filename="../qml/pages/AppsPage.qml" line="465"/>
         <source>Refresh</source>
         <translation>Actualiser</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="413"/>
+        <location filename="../qml/pages/AppsPage.qml" line="475"/>
         <source>More</source>
         <translation>Plus</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="459"/>
+        <location filename="../qml/pages/AppsPage.qml" line="521"/>
         <source>Right-click an app, or press and hold it, for what you can do with it.</source>
         <translation>Faites un clic droit ou un appui long sur une appli pour voir les actions disponibles.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="499"/>
+        <location filename="../qml/pages/AppsPage.qml" line="561"/>
         <source>No apps match.</source>
         <translation>Aucune appli ne correspond.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="500"/>
+        <location filename="../qml/pages/AppsPage.qml" line="562"/>
         <source>No apps to open.</source>
         <translation>Aucune appli à ouvrir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="500"/>
+        <location filename="../qml/pages/AppsPage.qml" line="562"/>
         <source>The phone listed no apps.</source>
         <translation>Le téléphone n&apos;a listé aucune appli.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="501"/>
+        <location filename="../qml/pages/AppsPage.qml" line="563"/>
         <source>Getting the phone&apos;s apps…</source>
         <translation>Chargement des applis du téléphone…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="508"/>
+        <location filename="../qml/pages/AppsPage.qml" line="570"/>
         <source>Try again</source>
         <translation>Réessayer</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="558"/>
+        <location filename="../qml/pages/AppsPage.qml" line="624"/>
         <source>Pinned</source>
         <translation>Épinglées</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="570"/>
+        <location filename="../qml/pages/AppsPage.qml" line="636"/>
         <source>Recent</source>
         <translation>Récentes</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="591"/>
+        <location filename="../qml/pages/AppsPage.qml" line="172"/>
         <source>All apps</source>
         <translation>Toutes les applis</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="660"/>
+        <location filename="../qml/pages/AppsPage.qml" line="170"/>
+        <source>Hidden</source>
+        <comment>Apps page heading: the apps hidden from this page</comment>
+        <translation>Masquées</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="171"/>
+        <source>Turned off</source>
+        <comment>Apps page heading: the apps turned off on the phone</comment>
+        <translation>Désactivées</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="767"/>
         <source>Drop to install on %1</source>
         <translation>Déposer pour installer sur %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="801"/>
+        <location filename="../qml/pages/AppsPage.qml" line="981"/>
         <source>%1, hidden</source>
         <translation>%1, masquée</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="803"/>
+        <location filename="../qml/pages/AppsPage.qml" line="983"/>
         <source>%1, turned off</source>
         <translation>%1, désactivée</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="807"/>
+        <location filename="../qml/pages/AppsPage.qml" line="987"/>
         <source>%1, open</source>
         <translation>%1, ouverte</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="811"/>
+        <location filename="../qml/pages/AppsPage.qml" line="991"/>
         <source>Command+Shift+Left or Command+Shift+Right moves it.</source>
         <translation>Command+Maj+Gauche ou Command+Maj+Droite la déplace.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="812"/>
+        <location filename="../qml/pages/AppsPage.qml" line="992"/>
         <source>Ctrl+Shift+Left or Ctrl+Shift+Right moves it.</source>
         <translation>Ctrl+Maj+Gauche ou Ctrl+Maj+Droite la déplace.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="918"/>
-        <location filename="../qml/pages/AppsPage.qml" line="969"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1106"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1157"/>
         <source>Off</source>
         <translation>Désactivé</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="918"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1106"/>
         <source>Hidden</source>
         <translation>Masquée</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="968"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1156"/>
         <source>Removed</source>
         <translation>Retirée</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="968"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1156"/>
         <source>Data kept</source>
         <translation>Données gardées</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="969"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1157"/>
         <source>Preinstalled</source>
         <translation>Préinstallée</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="973"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1161"/>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1079"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1267"/>
         <source>Turned off on %1. Turn it on to open it.</source>
         <translation>Désactivée sur %1. Activez-la pour l&apos;ouvrir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1089"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1277"/>
         <source>Removed from %1. Restore it to use it again.</source>
         <translation>Retirée de %1. Restaurez-la pour l&apos;utiliser à nouveau.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1090"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1278"/>
         <source>Uninstalled with its data kept. Install it again to get it back as it was.</source>
         <translation>Désinstallée avec ses données gardées. Réinstallez-la pour la retrouver telle qu&apos;elle était.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1098"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1286"/>
         <source>Open in a window</source>
         <translation>Ouvrir dans une fenêtre</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1111"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1299"/>
         <source>Unpin on all phones</source>
         <translation>Désépingler sur tous les téléphones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1111"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1299"/>
         <source>Pin on all phones</source>
         <translation>Épingler sur tous les téléphones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1112"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1300"/>
         <source>Unpin</source>
         <translation>Désépingler</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1112"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1300"/>
         <source>Pin to the top</source>
         <translation>Épingler en haut</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1143"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1331"/>
         <source>Move left</source>
         <translation>Déplacer vers la gauche</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1151"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1339"/>
         <source>Move right</source>
         <translation>Déplacer vers la droite</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1163"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1351"/>
         <source>Show on all phones</source>
         <translation>Afficher sur tous les téléphones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1163"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1351"/>
         <source>Hide on all phones</source>
         <translation>Masquer sur tous les téléphones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1164"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1352"/>
         <source>Show on this page</source>
         <translation>Afficher sur cette page</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1164"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1352"/>
         <source>Hide from this page</source>
         <translation>Masquer de cette page</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1179"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1367"/>
         <source>Remove from desktop</source>
         <translation>Retirer du bureau</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1179"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1367"/>
         <source>Remove from app menu</source>
         <translation>Retirer du menu d&apos;applications</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1180"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1368"/>
         <source>Add to desktop</source>
         <translation>Ajouter au bureau</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1180"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1368"/>
         <source>Add to app menu</source>
         <translation>Ajouter au menu d&apos;applications</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1197"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1385"/>
         <source>App info on the phone</source>
         <translation>Infos de l&apos;appli sur le téléphone</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1206"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1394"/>
         <source>Force stop</source>
         <translation>Forcer l&apos;arrêt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1215"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1403"/>
         <source>Turn on</source>
         <translation>Activer</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1225"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1413"/>
         <source>Clear all of %1&apos;s data</source>
         <translation>Effacer toutes les données de %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1226"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1414"/>
         <source>Clear storage</source>
         <translation>Effacer le stockage</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1235"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1423"/>
         <source>Its accounts, settings and files on the phone go. This can&apos;t be undone.</source>
         <translation>Ses comptes, réglages et fichiers sur le téléphone sont supprimés. Action irréversible.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1244"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1432"/>
         <source>Turn off %1</source>
         <translation>Désactiver %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1245"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1433"/>
         <source>Turn off</source>
         <translation>Désactiver</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1254"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1442"/>
         <source>It stays on the phone but won&apos;t run or show up until you turn it on again.</source>
         <translation>Elle reste sur le téléphone mais ne s&apos;exécute ni n&apos;apparaît tant que vous ne la réactivez pas.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1265"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1453"/>
         <source>Android and other apps may rely on %1.</source>
         <translation>Android et d&apos;autres applis peuvent dépendre de %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1278"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1466"/>
         <source>Uninstall it from %1</source>
         <translation>La désinstaller de %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1279"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1467"/>
         <source>Uninstall</source>
         <translation>Désinstaller</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1301"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1489"/>
         <source>Remove %1 from %2</source>
         <translation>Retirer %1 de %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1302"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1490"/>
         <source>Remove</source>
         <translation>Retirer</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1317"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1505"/>
         <source>Android keeps a copy, so you can restore it from System apps.</source>
         <translation>Android en garde une copie, vous pouvez donc la restaurer depuis Applis système.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1325"/>
-        <location filename="../qml/pages/AppsPage.qml" line="1330"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1513"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1518"/>
         <source>Keep its data</source>
         <translation>Garder ses données</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1326"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1514"/>
         <source>Its settings and files stay on the phone, for when it comes back.</source>
         <translation>Ses paramètres et fichiers restent sur le téléphone, pour quand elle reviendra.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1341"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1529"/>
         <source>Restore</source>
         <translation>Restaurer</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="795"/>
+        <location filename="../qml/pages/AppsPage.qml" line="975"/>
         <source>%1 (Work)</source>
         <translation>%1 (Pro)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="178"/>
+        <location filename="../qml/pages/AppsPage.qml" line="239"/>
         <source>Opening apps in windows needs Elevated running on the phone. Set it up in NectarLink on the phone, or plug the phone into this PC with USB debugging on. A cable also needs adb on this PC: Settings › Install on a phone gets it.</source>
         <translation>L&apos;ouverture d&apos;applis dans des fenêtres nécessite Elevated sur le téléphone. Configurez-le dans NectarLink sur le téléphone ou branchez le téléphone en USB avec le débogage USB activé. Un câble nécessite aussi adb sur ce PC : Paramètres › Installer sur un téléphone le récupère.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="796"/>
+        <location filename="../qml/pages/AppsPage.qml" line="976"/>
         <source>%1 (Clone)</source>
         <translation>%1 (Clone)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="806"/>
+        <location filename="../qml/pages/AppsPage.qml" line="986"/>
         <source>%1 (Work), open</source>
         <translation>%1 (Pro), ouverte</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="807"/>
+        <location filename="../qml/pages/AppsPage.qml" line="987"/>
         <source>%1 (Clone), open</source>
         <translation>%1 (Clone), ouverte</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="882"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1070"/>
         <source>Clone</source>
         <translation>Clone</translation>
     </message>
