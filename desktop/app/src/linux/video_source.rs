@@ -755,11 +755,12 @@ mod tests {
         };
     }
 
-    /// `None` on a machine whose FFmpeg has no decoder for it.
+    /// `None` on a machine whose FFmpeg has no decoder for it. CI's has them
+    /// all: nothing is skipped there.
     fn open(name: &str, bytes: Vec<u8>) -> Option<VideoSource> {
         match VideoSource::open(Phone::with(bytes).file()) {
             Ok(source) => Some(source),
-            Err(Failure::NoDecoder) => {
+            Err(Failure::NoDecoder) if std::env::var_os("CI").is_none() => {
                 eprintln!("{name}: this machine's FFmpeg can't decode it");
                 None
             }

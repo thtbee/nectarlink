@@ -8,10 +8,7 @@
 
 use std::{
     ffi::c_void,
-    sync::{
-        Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
-    },
+    sync::{Arc, Mutex},
     thread::JoinHandle,
     time::Instant,
 };
