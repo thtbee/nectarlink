@@ -83,6 +83,11 @@ impl<T> ReadAhead<T> {
         self.fetching.contains(&block)
     }
 
+    /// Whether nothing is being fetched.
+    pub fn is_idle(&self) -> bool {
+        self.fetching.is_empty()
+    }
+
     /// Whether a reader waits for a block.
     pub fn is_waiting(&self) -> bool {
         self.needed.is_some()

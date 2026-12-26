@@ -130,12 +130,13 @@ impl VideoFile {
         self.0.fetch_more();
     }
 
-    /// Whether enough came to play on after it ran dry.
+    /// Whether enough came to play on after it ran dry. Also when the last part fetched ahead
+    /// didn't come: what's here plays, and the read after it asks again or says why it can't.
     // AVPlayer judges that itself.
     #[cfg_attr(target_os = "macos", allow(dead_code))]
     pub(crate) fn has_enough(&self) -> bool {
         let state = self.0.lock();
-        state.closed || state.failed.is_some() || state.window.has_enough()
+        state.closed || state.failed.is_some() || state.not_ahead_until.is_some() || state.window.has_enough()
     }
 
     /// Why it can't be read any more, if it can't.
@@ -179,8 +180,11 @@ impl VideoFile {
             if let Some(failure) = state.failed {
                 return Err(failure);
             }
-            if asked {
+            // With nothing on its way nobody would wake this: another reader moved on meanwhile.
+            if asked && !state.window.is_idle() {
                 state = self.0.changed.wait(state).unwrap_or_else(|e| e.into_inner());
+                // Another reader may have asked for a part elsewhere, which stops this one's.
+                asked = false;
             } else {
                 // It may be here by the time this looks again.
                 asked = true;
@@ -265,7 +269,10 @@ impl Shared {
             }
             let task = state.fetching.remove(&block);
             match part {
-                Ok(part) => state.take(block, part),
+                Ok(part) => {
+                    state.not_ahead_until = None;
+                    state.take(block, part);
+                }
                 Err(failure) => {
                     // One fetched ahead may work when it's needed.
                     if state.window.needs(block) {
@@ -461,6 +468,51 @@ pub(crate) mod tests {
         assert_eq!(file.read(BLOCK, &mut [0; 1]), Ok(1), "what's here plays on");
         assert_eq!(file.read(50 * BLOCK, &mut [0; 1]), Err(Failure::Offline));
         assert_eq!(file.failure(), Some(Failure::Offline));
+    }
+
+    /// The link goes while the player waits for enough to play on: it plays what came instead of
+    /// waiting for good, and then says why it can't go on.
+    #[test]
+    fn a_part_ahead_that_didnt_come_doesnt_keep_the_player_waiting() {
+        let phone = Phone::with(sample(100 * BLOCK as usize));
+        let file = phone.file();
+        file.size().unwrap();
+        until("the first few", || phone.reads.lock().unwrap().len() >= 5);
+        until("they came", || file.0.lock().fetching.is_empty());
+        // Three seconds are 30 blocks: far from enough.
+        file.set_duration(10.0);
+        until("more came", || file.0.lock().fetching.is_empty());
+        *phone.fails.lock().unwrap() = Some(Failure::Offline);
+        assert_eq!(file.read(4 * BLOCK, &mut [0; 1]), Ok(1));
+        until("the next one failed", || file.has_enough());
+        assert_eq!(file.failure(), None);
+        assert_eq!(file.read(60 * BLOCK, &mut [0; 1]), Err(Failure::Offline));
+    }
+
+    /// The Mac's player reads in several places at once.
+    #[test]
+    fn readers_far_apart_all_get_their_part() {
+        let bytes = sample(100 * BLOCK as usize);
+        let phone = Phone::with(bytes.clone());
+        let file = phone.file();
+        file.size().unwrap();
+        let readers: Vec<_> = (0..4u64)
+            .map(|reader| {
+                let (file, bytes) = (file.clone(), bytes.clone());
+                std::thread::spawn(move || {
+                    for step in 0..20 {
+                        let at = (reader * 24 + step) * BLOCK + 7;
+                        let mut buf = [0; 5];
+                        assert_eq!(file.read(at, &mut buf), Ok(5));
+                        assert_eq!(buf, bytes[at as usize..at as usize + 5]);
+                    }
+                })
+            })
+            .collect();
+        until("all of them", || readers.iter().all(|reader| reader.is_finished()));
+        for reader in readers {
+            reader.join().unwrap();
+        }
     }
 
     #[test]
