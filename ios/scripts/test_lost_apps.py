@@ -45,6 +45,8 @@ class LostApps(unittest.TestCase):
         self.assertIsNone(script.lost(PASSED, asked), "without its words, nothing says why")
         other = ["Device: SimDevice : iPhone 17 (6E25) : runtime={ com.apple.CoreSimulator.SimRuntime.iOS-26-5: (null) }, x"]
         self.assertEqual(script.lost(PASSED + other, asked), asked[1:])
+        busy = ["NectarLinkUITests-Runner (36546) encountered an error (The test runner failed to initialize for UI testing. (x))"]
+        self.assertEqual(script.lost(busy, asked), asked)
         real = failed("testShare", "XCTAssertTrue failed")
         self.assertIsNone(script.lost(PASSED + gone + real, asked))
 

@@ -12,8 +12,9 @@ others: this prints them, one per line, only when every test that failed did so 
 Otherwise it prints nothing and ends with 1.
 
 A downloaded iOS can also be gone for a moment, in the middle of the tests (ios-26.yml). The test
-that runs then never ends, and sometimes none after it starts: given the tests that were asked
-for, those are named too.
+that runs then never ends, and sometimes none after it starts. Or a simulator that has just
+started is so busy that the test program gives up before the first test. Given the tests that
+were asked for, those are named too.
 """
 
 import re
@@ -24,7 +25,10 @@ LOST = re.compile(
     r"|Application 'app\.nectarlink' does not have a process ID"
     r"|Failed to get background assertion for target app with pid \d+"
 )
-NO_SYSTEM = re.compile(r"cannot determine the runtime bundle|runtime=\{ [\w.-]+: \(null\) \}")
+NO_SYSTEM = re.compile(
+    r"cannot determine the runtime bundle|runtime=\{ [\w.-]+: \(null\) \}"
+    r"|test runner failed to initialize for UI testing"
+)
 ENDED = re.compile(r"^Test Case '-\[(\w+)\.(\w+) (\w+)\]' (passed|failed)")
 ERROR = re.compile(r"error: -\[(\w+)\.(\w+) (\w+)\] : (.*)")
 
