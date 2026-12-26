@@ -622,6 +622,13 @@ impl core::Platform for PlatformAdapter {
     fn open_live_video(&self, id: &str) -> Option<core::OutgoingFile> {
         file_to_send(self.0.open_live_video(id.to_owned())?).ok()
     }
+    fn open_photo_to_read(&self, id: &str) -> Result<Option<core::OutgoingFile>, String> {
+        let file = self.0.open_photo_to_read(id.to_owned()).map_err(|e| e.to_string())?;
+        file.map(file_to_send).transpose().map_err(|e| e.to_string())
+    }
+    fn photo_read_over(&self, id: &str) {
+        self.0.photo_read_over(id.to_owned());
+    }
     fn photos_open_slowly(&self) -> bool {
         self.0.photos_open_slowly()
     }

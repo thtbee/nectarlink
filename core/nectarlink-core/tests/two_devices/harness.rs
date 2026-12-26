@@ -116,6 +116,10 @@ pub(super) struct RecordingPlatform {
     pub(super) live_videos: Mutex<std::collections::HashMap<String, std::path::PathBuf>>,
     /// The photos' files that aren't needed any more.
     pub(super) photo_files_done: Mutex<Vec<std::path::PathBuf>>,
+    /// Reads opened for a PC, and those that ended.
+    pub(super) photo_reads: Mutex<(Vec<String>, Vec<String>)>,
+    /// Why a photo that's there can't be read.
+    pub(super) photo_unreadable: Mutex<Option<String>>,
     /// The formats each `open_photo` was told the PC shows.
     pub(super) photo_shows: Mutex<Vec<Vec<String>>>,
     pub(super) remote_inputs: Mutex<Vec<nectarlink_core::RemoteInput>>,
@@ -917,6 +921,16 @@ impl Platform for RecordingPlatform {
         let path = self.live_videos.lock().unwrap().get(id).cloned()?;
         let name = path.file_name()?.to_string_lossy().into_owned();
         Some(OutgoingFile { name, folder: None, source: FileSource::Path(path) })
+    }
+    fn open_photo_to_read(&self, id: &str) -> Result<Option<OutgoingFile>, String> {
+        self.photo_reads.lock().unwrap().0.push(id.to_owned());
+        if let Some(reason) = self.photo_unreadable.lock().unwrap().clone() {
+            return Err(reason);
+        }
+        Ok(self.open_photo(id, &[]).ok())
+    }
+    fn photo_read_over(&self, id: &str) {
+        self.photo_reads.lock().unwrap().1.push(id.to_owned());
     }
     fn photos_open_slowly(&self) -> bool {
         self.photos_open_slowly.load(std::sync::atomic::Ordering::SeqCst)

@@ -486,7 +486,7 @@ public enum CapabilityID {
     public static let photosShow = "photos.show"
 
     /// Sends a byte range of a photo or video, so a PC plays a video without copying it first. Sent
-    /// by phone/android.
+    /// by phone/android, phone/ios.
     public static let photosStream = "photos.stream"
 
     /// Moves photos and videos to its trash without asking on the phone (`photos.delete`). Sent by

@@ -420,6 +420,25 @@ pub trait Platform: Send + Sync + 'static {
         None
     }
 
+    /// Open the photo or video `id` to read a part of it (`photos.read`): a
+    /// file that can be sought in, opened anew each time, as [`open_photo`](Self::open_photo)
+    /// without formats gives it. `None` when it's gone, `Err` (a reason for
+    /// logs) when it's there but can't be read now. A PC that plays a video
+    /// asks for each MB of it, so what's costly is best done once and kept
+    /// until a while after [`photo_read_over`](Self::photo_read_over). This may take as long as it
+    /// has to: the PC waits, or stops the read.
+    fn open_photo_to_read(&self, id: &str) -> Result<Option<crate::OutgoingFile>, String> {
+        Ok(self
+            .open_photo(id, &[])
+            .inspect_err(|reason| tracing::info!(reason, "a photo to read from can't be opened"))
+            .ok())
+    }
+
+    /// A read of `id` ended: called once for each
+    /// [`open_photo_to_read`](Self::open_photo_to_read), also while that is still
+    /// running, when the PC doesn't wait for it any more. Must not block.
+    fn photo_read_over(&self, _id: &str) {}
+
     /// Whether opening a photo can take long: one that's only in the cloud has
     /// to come from there first. A PC that asks for photos then hears at once
     /// that they're coming, and they're opened after that.

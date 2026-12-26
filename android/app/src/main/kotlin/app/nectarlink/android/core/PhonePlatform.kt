@@ -199,6 +199,11 @@ internal class PhonePlatform(
     /** A motion photo's video is in the photo's own file. */
     override fun openLiveVideo(id: String): FileToSend? = null
 
+    override fun openPhotoToRead(id: String): FileToSend? = RecentPhotos.open(context, id)
+
+    /** Each read opens the content URI anew: nothing is kept for the next one. */
+    override fun photoReadOver(id: String) = Unit
+
     /** Photos open from their content URIs, without a copy. */
     override fun photosOpenSlowly(): Boolean = false
 

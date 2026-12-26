@@ -704,7 +704,7 @@ object CapabilityIds {
 
     /**
      * Sends a byte range of a photo or video, so a PC plays a video without copying it first. Sent
-     * by phone/android.
+     * by phone/android, phone/ios.
      */
     const val PHOTOS_STREAM = "photos.stream"
 

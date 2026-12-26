@@ -226,6 +226,16 @@ pub trait Platform: Send + Sync {
     /// The video of the Live Photo `id`, for a PC's backup; `null` for any
     /// other photo.
     fn open_live_video(&self, id: String) -> Option<FileToSend>;
+    /// A PC reads a part of the photo or video `id` (`photos.read`): the file
+    /// `open_photo` gives without `shows`, as one that can be sought in and
+    /// opened anew each time. `null` when it's gone, an error when it's there
+    /// but can't be read now. A PC that plays a video asks for each MB of it,
+    /// so do what's costly once and keep it until a while after
+    /// `photo_read_over`. This may block for as long as it takes.
+    fn open_photo_to_read(&self, id: String) -> Result<Option<FileToSend>, ReadFailure>;
+    /// A read of `id` ended: once for each `open_photo_to_read`, also while
+    /// that still runs, when the PC doesn't wait for it any more. Must not block.
+    fn photo_read_over(&self, id: String);
     /// Whether opening a photo can take long, as it may have to come from the
     /// cloud first. The PC then hears at once that photos are coming, and
     /// they're opened after that; otherwise it hears when they're open.

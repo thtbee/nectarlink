@@ -7,7 +7,10 @@
 use std::{
     collections::HashMap,
     io::SeekFrom,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU8, Ordering},
+    },
     time::{Duration, UNIX_EPOCH},
 };
 
@@ -685,6 +688,26 @@ impl Reads {
     }
 }
 
+/// Tells the platform once that a read it was asked to open a photo for is over.
+struct ReadOver {
+    platform: Arc<dyn crate::Platform>,
+    id: String,
+    state: Arc<AtomicU8>,
+}
+
+const NOT_ASKED: u8 = 0;
+const ASKED: u8 = 1;
+const OVER: u8 = 2;
+
+impl Drop for ReadOver {
+    fn drop(&mut self) {
+        // Over before the platform was asked: then it isn't any more.
+        if self.state.swap(OVER, Ordering::SeqCst) == ASKED {
+            self.platform.photo_read_over(&self.id);
+        }
+    }
+}
+
 impl Drop for OpenRead<'_> {
     fn drop(&mut self) {
         let mut pcs = self.reads.0.lock().unwrap_or_else(|e| e.into_inner());
@@ -722,7 +745,11 @@ async fn answer_read(shared: &Arc<Shared>, session: &Session, env: &Envelope, se
         Ok(read) if read.is_valid() => match shared.photo_reads.enter(session.peer) {
             Some(open) => {
                 let Ok(_turn) = open.turns.acquire().await else { return };
-                match open_range(shared, session, &read).await {
+                let state = Arc::new(AtomicU8::new(NOT_ASKED));
+                // Until the last byte is sent, or the PC stops the stream.
+                let _over =
+                    ReadOver { platform: shared.platform.clone(), id: read.id.clone(), state: state.clone() };
+                match open_range(shared, session, &read, state).await {
                     Ok((file, meta)) => {
                         let Ok(reply) = Envelope::new(types::PHOTOS_READ_META, &meta) else { return };
                         let reply = reply.reply_to(env.id).to_cbor();
@@ -748,6 +775,7 @@ async fn open_range(
     shared: &Arc<Shared>,
     session: &Session,
     read: &PhotoRead,
+    state: Arc<AtomicU8>,
 ) -> std::result::Result<(tokio::fs::File, PhotoReadMeta), Envelope> {
     let peer = session.peer;
     let on = || shared.toggle_on(&peer, TOGGLE) && shared.toggle_on(&peer, crate::transfer::TOGGLE);
@@ -763,10 +791,10 @@ async fn open_range(
     let platform = shared.platform.clone();
     let id = read.id.clone();
     let opened = tokio::task::spawn_blocking(move || -> Result<(std::fs::File, u64, i64)> {
-        let file = platform.open_photo(&id, &[]).map_err(|reason| {
-            tracing::info!(reason, "a photo to read from can't be opened");
-            Error::NotFound
-        })?;
+        if state.compare_exchange(NOT_ASKED, ASKED, Ordering::SeqCst, Ordering::SeqCst).is_err() {
+            return Err(Error::Cancelled);
+        }
+        let file = platform.open_photo_to_read(&id).map_err(Error::Internal)?.ok_or(Error::NotFound)?;
         let file = match file.source {
             FileSource::File(file) => file,
             FileSource::Path(path) => std::fs::File::open(path)?,

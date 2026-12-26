@@ -206,7 +206,12 @@ longer needs a read stops its stream, and the phone stops reading.
 Errors: `NOT_FOUND` when the phone has no such photo or video, `BAD_MESSAGE`
 for an ID that breaks the rules above, `UNSUPPORTED` when the phone doesn't
 offer `photos.stream`, `DENIED` when photos or files are off for the PC,
-`PHONE_AWAY`.
+`PHONE_AWAY`, `INTERNAL` when it's there but can't be read now.
+
+The file is the one `photos.get` sends without `jpeg` and `shows`: an edited
+video with its edits, a slow-motion one as it was filmed. A video that's only in
+the phone's cloud is fetched from there first, so the first answer can take
+minutes: the PC waits without a limit, and stopping its reads ends the fetch.
 
 ### 2.9 `photos.backup.now` and `photos.backup.state`
 

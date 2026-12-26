@@ -477,7 +477,7 @@ pub const PHOTOS_READ: &str = "photos.read";
 pub const PHOTOS_SHOW: &str = "photos.show";
 
 /// Sends a byte range of a photo or video, so a PC plays a video without copying it first. Sent by
-/// phone/android.
+/// phone/android, phone/ios.
 pub const PHOTOS_STREAM: &str = "photos.stream";
 
 /// Moves photos and videos to its trash without asking on the phone (`photos.delete`). Sent by

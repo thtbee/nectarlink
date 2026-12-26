@@ -966,6 +966,64 @@ async fn a_pc_reads_a_video_in_parts() {
     phone.node.shutdown().await;
 }
 
+/// The phone hears of the end of every read it opened a video for, at once when the PC
+/// doesn't wait any more, though it's still opening it. And a video that's there but can't
+/// be read isn't called gone.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_phone_hears_when_a_read_is_over() {
+    use nectarlink_core::{PHOTOS_READ, PHOTOS_SHOW, PHOTOS_STREAM};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PHOTOS_SHOW]).await;
+    let mut phone = device_with("iPhone", DeviceKind::Phone, &[PHOTOS_READ, PHOTOS_STREAM]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let video = phone.dir.path().join("IMG_1.MOV");
+    std::fs::write(&video, data(5_000, 3)).unwrap();
+    // An iPhone's IDs name no kind.
+    let id = "9F983DBA-EC35-42B8-8773-B597CF782EDD:L0:001";
+    phone.platform.photos.lock().unwrap().insert(id.into(), video);
+    let platform = phone.platform.clone();
+    let counts = move || {
+        let reads = platform.photo_reads.lock().unwrap();
+        (reads.0.len(), reads.1.len())
+    };
+    let until = |what: &'static str, want: (usize, usize)| {
+        let counts = counts.clone();
+        with_timeout(what, async move {
+            while counts() != want {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+    };
+
+    with_timeout("a part", pc.node.photo_read(phone_id, id, 0, 100)).await.unwrap();
+    until("its end", (1, 1)).await;
+    let gone = with_timeout("gone", pc.node.photo_read(phone_id, "none", 0, 100)).await;
+    assert!(matches!(gone, Err(Error::NotFound)), "{gone:?}");
+    until("the end of one that's gone", (2, 2)).await;
+
+    // It takes long, as from the cloud: the PC gives up meanwhile.
+    let barrier = Arc::new(std::sync::Barrier::new(2));
+    *phone.platform.photo_barrier.lock().unwrap() = Some(barrier.clone());
+    let node = pc.node.clone();
+    let waiting = tokio::spawn(async move { node.photo_read(phone_id, id, 0, 100).await });
+    let opening = barrier.clone();
+    tokio::task::spawn_blocking(move || opening.wait()).await.unwrap();
+    assert_eq!(counts(), (3, 2));
+    waiting.abort();
+    until("the PC gave up", (3, 3)).await;
+    *phone.platform.photo_barrier.lock().unwrap() = None;
+    tokio::task::spawn_blocking(move || barrier.wait()).await.unwrap();
+    with_timeout("the next", pc.node.photo_read(phone_id, id, 0, 100)).await.unwrap();
+    until("the next one's end", (4, 4)).await;
+
+    *phone.platform.photo_unreadable.lock().unwrap() = Some("the cloud can't be reached".into());
+    let unread = with_timeout("unreadable", pc.node.photo_read(phone_id, id, 0, 100)).await;
+    assert!(matches!(unread, Err(Error::Protocol(_))), "{unread:?}");
+    until("the end of the one that failed", (5, 5)).await;
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 /// A phone from before `photos.stream` is never asked.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_older_phone_isnt_asked_for_parts() {
