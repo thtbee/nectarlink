@@ -39,7 +39,7 @@ jobs:
       matrix:
         # The unit tests are alone: after them the simulator lost the iOS it had just got. And
         # the shares are small, to be through before that happens (below): it leaves the Mac slow.
-        share: [units, 1, 2, 3, 4, 5, 6]
+        share: [units, memory, 1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -137,8 +137,15 @@ jobs:
         env:
           OUT: ${{ runner.temp }}/ios
         run: ios/scripts/test-units.sh "$RUNNER_TEMP/Products"
+      # On a new iOS 26 the share sheet once took 227 MB, and 37 another time.
+      - name: The share sheet's memory
+        if: matrix.share == 'memory'
+        timeout-minutes: 75
+        env:
+          OUT: ${{ runner.temp }}/ios
+        run: ios/scripts/test-share-memory.sh "$RUNNER_TEMP/Products"
       - name: Test the screens
-        if: matrix.share != 'units'
+        if: matrix.share != 'units' && matrix.share != 'memory'
         timeout-minutes: 75
         env:
           OUT: ${{ runner.temp }}/ios

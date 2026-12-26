@@ -57,6 +57,13 @@ quiet_simulator() {
     echo "still there: $(in_simulator launchctl list 2>/dev/null | grep -c intelligencetasksd || true)" >>"$out/simulator.log"
 }
 
+# While a test looks for something, XCTest writes several lines to the app's log for each
+# value it reads, and xcodebuild takes them off the console slowly. On a busy Mac the app then
+# waits for the console until the test gives up. So the app under test logs nothing here.
+no_app_log() {
+    plutil -replace NectarLinkUITests.UITargetAppEnvironmentVariables.OS_ACTIVITY_MODE -string disable "$1"
+}
+
 # One simulator, since copies of it would each start from nothing. And a test that hangs
 # is stopped and named, rather than holding up all the others until the job's time is over.
 # Eight minutes, because some go through 14 screens, and each opens the app for 13 seconds.
