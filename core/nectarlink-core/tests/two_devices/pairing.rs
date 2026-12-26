@@ -424,6 +424,30 @@ async fn a_device_paired_again_while_connected_stays_online() {
     phone.node.shutdown().await;
 }
 
+/// Paired again after "Stop reconnecting" on both (#1730, #1750): pairing turns
+/// reconnecting back on, so neither turns the other away.
+#[tokio::test(flavor = "multi_thread")]
+async fn pairing_again_turns_reconnecting_back_on() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    pc.node.set_reconnect(phone_id, false).unwrap();
+    wait_offline(&mut pc, phone_id).await;
+    wait_offline(&mut phone, pc_id).await;
+
+    pair_qr(&mut pc, &mut phone).await;
+    for dev in [&pc, &phone] {
+        assert!(dev.node.paired_devices().unwrap()[0].reconnect, "{} reconnects again", dev.name);
+    }
+    with_timeout("ring after pairing again", pc.node.ring(phone_id, true)).await.expect("the ring arrives");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 /// Nearby pairing between two devices that were paired before (#404): once
 /// after a normal unpair, and once after an unpair the PC never heard about,
 /// so the PC still has the phone.
