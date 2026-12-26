@@ -75,6 +75,19 @@ struct TimelineModelTests {
         #expect(TimelineModel.append([entry(2), entry(3)], to: [entry(1), entry(2)]).map(\.id) == [1, 2, 3])
     }
 
+    @Test("a note that waits or couldn't go doesn't say it was sent")
+    func notesOnTheirWay() {
+        func line(_ target: String, incoming: Bool = false) -> String {
+            PreviewScreens.note("n", "Hello", incoming: incoming, at: .now, target: target).meta(dayShown: true, concealed: false)
+        }
+        #expect(line("").hasPrefix("Sent to Studio PC"))
+        #expect(line("waiting").hasPrefix("Waiting for Studio PC") && line("sending").hasPrefix("Waiting for Studio PC"))
+        #expect(line("failed").hasPrefix("Not sent") && !line("failed").contains("Studio PC"))
+        #expect(line("", incoming: true).hasPrefix("From Studio PC"))
+        // A file's target is something else.
+        #expect(PreviewScreens.entry(1, .file, "a.zip", at: .now, incoming: false, target: "waiting").meta(dayShown: true, concealed: false).hasPrefix("Sent to"))
+    }
+
     @Test("rows are in groups by day")
     func days() async throws {
         var calendar = Calendar(identifier: .gregorian)

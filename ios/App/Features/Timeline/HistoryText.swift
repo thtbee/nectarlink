@@ -131,10 +131,22 @@ extension TimelineEntry {
         }
     }
 
+    /// Which way it went. A note that still waits, or couldn't go, wasn't sent to anyone yet.
+    private var way: String {
+        if kind == .message, !incoming {
+            switch NoteState(target: target) {
+            case .sent: break
+            case .waiting: return String(localized: "chat.waiting", defaultValue: "Waiting for \(deviceName)")
+            case .failed: return String(localized: "chat.not_sent", defaultValue: "Not sent")
+            }
+        }
+        return HistoryText.direction(incoming: incoming, device: deviceName)
+    }
+
     /// The second line. The day is over its group on the Timeline, so there only the time is left to say.
     func meta(dayShown: Bool, concealed: Bool) -> String {
         var parts = [
-            HistoryText.direction(incoming: incoming, device: deviceName),
+            way,
             dayShown ? HistoryText.time(timestamp) : HistoryText.when(timestamp),
         ]
         if sizeBytes > 0 { parts.append(HistoryText.size(sizeBytes)) }
