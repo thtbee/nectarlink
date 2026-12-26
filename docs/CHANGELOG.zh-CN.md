@@ -255,6 +255,8 @@ missing.
 
 ### Fixed
 
+- A rare crash of the PC app while it draws its icons
+  修复电脑端绘制图标时的偶发崩溃
 - On Linux, NectarLink no longer crashes now and then as it starts
   在 Linux 上启动时不再偶尔崩溃
 - The animation that moves Home's cards no longer loses its values
