@@ -738,7 +738,7 @@ Item {
         try { return JSON.parse(Preferences.automationRulesJson || "[]") } catch (e) { return [] }
     }
     readonly property int automationRuleCount: automationRules.length
-    readonly property string unlockDescription: qsTr("Unlock the lock screen with your fingerprint on the phone. Off by default; asks for an administrator once.")
+    readonly property string unlockDescription: qsTr("Unlock this PC using your phone's fingerprint sensor. Off by default. Setup requires administrator approval once.")
 
     OnDemand {
         id: textsBackupSaver

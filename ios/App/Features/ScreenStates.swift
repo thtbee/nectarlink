@@ -15,6 +15,8 @@ enum ScreenStates {
         /// Things in the Timeline, the clipboard history and the chat.
         case history
         case historyOff = "history-off"
+        /// In the chat: notes that wait or can't go, and files that wait.
+        case chatWaiting = "chat-waiting"
         /// Files under way, waiting and failed.
         case busy
         /// The PC takes no input from this iPhone yet, or is too old for it.
@@ -144,8 +146,19 @@ enum ScreenStates {
         guard let node = model.node as? PreviewNode else { return }
         switch state {
         case .history:
-            node.screens.withLock { $0.fill() }
+            let isAway = !model.pcs.contains { $0.isConnected }
+            node.screens.withLock {
+                $0.fill()
+                $0.isAway = isAway
+            }
             model.apply([.timelineChanged, .clipboardHistoryChanged])
+        case .chatWaiting:
+            node.screens.withLock {
+                $0.isAway = true
+                $0.timeline = PreviewScreens.waitingNotes
+                $0.queue = PreviewScreens.waitingFiles
+            }
+            model.apply([.timelineChanged, .queueChanged])
         case .historyOff:
             node.screens.withLock { $0.keepsClips = false }
         case .busy:
@@ -238,6 +251,8 @@ struct PreviewScreens: Sendable {
     var isCovered = false
     /// It's on this iPhone's network. Nil: not known yet.
     var isNear: Bool? = true
+    /// The PC isn't there: what's written waits for it.
+    var isAway = false
     /// How often the page looked whether it is.
     var looks = 0
     /// How its Bluetooth connection to this iPhone stands.
@@ -280,8 +295,33 @@ struct PreviewScreens: Sendable {
         )
     }
 
-    static func note(_ id: String, _ text: String, incoming: Bool, at date: Date) -> TimelineEntry {
-        entry(Int64(date.timeIntervalSince1970), .message, "", at: date, incoming: incoming, detail: text, ref: "chat:\(id)")
+    static func note(_ id: String, _ text: String, incoming: Bool, at date: Date, target: String = "") -> TimelineEntry {
+        entry(Int64(date.timeIntervalSince1970), .message, "", at: date, incoming: incoming, detail: text, target: target, ref: "chat:\(id)")
+    }
+
+    static var waitingNotes: [TimelineEntry] {
+        [
+            note("w3", "And the charger, please", incoming: false, at: .now.addingTimeInterval(-60), target: "waiting"),
+            note("w2", "Bring the blue folder on Friday", incoming: false, at: .now.addingTimeInterval(-300), target: "failed"),
+            note("w1", "Did you get the tickets?", incoming: true, at: .now.addingTimeInterval(-900)),
+        ]
+    }
+
+    static var waitingFiles: [FfiQueueItem] {
+        let soon = Int64(Date.now.timeIntervalSince1970 * 1000)
+        var several = item("w-files", 1, .files, "Garden 1.heic", .waiting, files: 3)
+        several.createdAt = soon - 30_000
+        several.bytesTotal = 9_300_000
+        several.files = (1...3).map { file("Garden \($0).heic", size: 3_100_000) }
+        var begun = item("w-begun", 2, .files, "Report.pdf", .waiting, files: 2)
+        begun.createdAt = soon - 20_000
+        begun.started = true
+        begun.files = [file("Report.pdf", size: 820_000), file("Notes.txt", size: 2_000)]
+        return [several, begun]
+    }
+
+    static func file(_ name: String, size: UInt64) -> FfiQueueFile {
+        FfiQueueFile(path: "", uri: nil, name: name, folder: nil, size: size, mtimeMs: 0, staged: false)
     }
 
     static func clip(_ id: String, _ text: String, at date: Date, kind: ClipboardItemKind = .text, pinned: Bool = false) -> ClipboardHistoryEntry {

@@ -124,7 +124,10 @@ internal class CoreTimeline(
         return items to hasMore
     }
 
-    /** Sends a note to [deviceId]; false (with a message, or the composer saying why) if it wasn't. */
+    /**
+     * Writes a note to [deviceId]: it goes out now, or once the device connects. False (with a
+     * message, or the composer saying why) if it couldn't be kept.
+     */
     suspend fun sendChat(deviceId: String, text: String): Boolean = withContext(Dispatchers.IO) {
         host.awaitStart()
         val currentNode = node ?: return@withContext false
@@ -134,6 +137,19 @@ internal class CoreTimeline(
         } catch (e: NectarlinkException) {
             onChatFailed(deviceId, e)
             false
+        }
+    }
+
+    /** Lets a note that couldn't be sent to [deviceId] wait to go out again. */
+    fun retryChat(deviceId: String, noteId: String) {
+        host.scope.launch(Dispatchers.IO) {
+            host.awaitStart()
+            try {
+                node?.retryChat(deviceId, noteId)
+            } catch (e: NectarlinkException) {
+                // Sent or deleted already: the chat shows that once it reads the timeline again.
+                if (e !is NectarlinkException.NotFound) host.message(host.describe(e))
+            }
         }
     }
 

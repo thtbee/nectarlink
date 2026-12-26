@@ -34,15 +34,18 @@ struct KeptStoresTests {
         #expect(DeskTaskStore(file: file).tasks == store.tasks)
     }
 
-    @Test func notesThatWaitForAPCKeepTheirOrder() throws {
+    @Test func notesThatWaitedForAPCStayUntilTheyCanBeRead() async throws {
         let file = try temporaryFolder().appending(path: "waiting.json")
-        ChatOutbox(file: file).add("one", for: "pc")
+        let note = ChatMove.Note(id: UUID(), pc: "pc", text: "one", written: .now)
+        try JSONEncoder().encode([note]).write(to: file)
         let open = try shut(file)
-        let outbox = ChatOutbox(file: file)
-        outbox.add("two", for: "pc")
+        var moved: [String] = []
+        let move = ChatMove(file: file)
+        await move.run(isKept: { _ in false }, keep: { moved.append($0.text) })
+        #expect(moved.isEmpty)
         try open()
-        outbox.add("three", for: "pc")
-        #expect(ChatOutbox(file: file).waiting(for: "pc").map(\.text) == ["one", "two", "three"])
+        await move.run(isKept: { _ in false }, keep: { moved.append($0.text) })
+        #expect(moved == ["one"] && !FileManager.default.fileExists(atPath: file.path))
     }
 
     @Test func aRecordingMadeMeanwhileJoinsTheOthers() async throws {

@@ -98,6 +98,34 @@ pub struct TimelineQuery {
     pub limit: u32,
 }
 
+/// `target` of a note this device wrote that hasn't left it yet.
+pub(crate) const NOTE_WAITING: &str = "waiting";
+/// `target` of a note that was on its way at least once, with no answer that it arrived:
+/// it's sent again, and the other device tells by its ID if it has it.
+pub(crate) const NOTE_SENDING: &str = "sending";
+/// `target` of a note that can't be sent.
+pub(crate) const NOTE_FAILED: &str = "failed";
+
+/// How far a note in the chat with a device got ([`TimelineEntry::note_state`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoteState {
+    /// The other device has it, or wrote it.
+    Sent,
+    /// It goes out once the other device is connected.
+    Waiting,
+    /// The other device doesn't take it: its app is too old for notes, or it was removed.
+    Failed,
+}
+
+/// The state `target` of a note stands for.
+pub(crate) fn note_state(target: &str) -> NoteState {
+    match target {
+        NOTE_WAITING | NOTE_SENDING => NoteState::Waiting,
+        NOTE_FAILED => NoteState::Failed,
+        _ => NoteState::Sent,
+    }
+}
+
 /// One row in the local timeline.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -121,7 +149,9 @@ pub struct TimelineEntry {
     /// Secondary detail (e.g. `"Folder · 4 files"`, `"text"` / `"image"`, host,
     /// resolution, or marker count).
     pub detail: String,
-    /// Local path(s) (newline-separated when multiple) or URL for links.
+    /// Local path(s) (newline-separated when multiple) or URL for links. For a chat's
+    /// note, `waiting` or `sending` until the other device has it, `failed` when it
+    /// can't be sent, else empty ([`Self::note_state`]).
     pub target: String,
     /// Total byte size for files, photos, and recordings (`0` otherwise).
     pub size_bytes: u64,
@@ -308,6 +338,12 @@ impl FileDetail {
 const APP_WINDOW_TITLE: &str = "App window #";
 
 impl TimelineEntry {
+    /// How far this note got; [`NoteState::Sent`] for any other entry.
+    #[must_use]
+    pub fn note_state(&self) -> NoteState {
+        if self.kind == TimelineKind::Message { note_state(&self.target) } else { NoteState::Sent }
+    }
+
     /// What this entry was, if it is a session; from what the core recorded
     /// (`target` and the direction), so it holds for entries made before
     /// this existed too.

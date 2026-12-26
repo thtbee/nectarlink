@@ -122,10 +122,9 @@ jobs:
             xcodebuild -importPlatform "$image"
             rm -rf "$RUNNER_TEMP/system"
           fi
-          # The Mac then builds one store of Apple's libraries for all programs. A simulator that
-          # starts before it's there loads them for each program anew: the share sheet had taken
-          # 228 MB before it did anything, and the first test began after half an hour.
-          # This waits for the store, or builds it.
+          # The Mac then builds a store of Apple's libraries for all programs. While it did, the
+          # simulator took 6 to 9 minutes to start instead of one and a half, and the first test
+          # began after half an hour. This waits for the store, or builds it.
           SECONDS=0
           xcrun simctl runtime dyld_shared_cache update "$runtime" || xcrun simctl runtime dyld_shared_cache update --all
           echo "Apple's shared libraries were ready after $SECONDS s" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -145,7 +144,7 @@ jobs:
         env:
           OUT: ${{ runner.temp }}/ios
         run: ios/scripts/test-units.sh "$RUNNER_TEMP/Products"
-      # It has to stay low right after the simulator's first start, and later.
+      # One of the screen tests, but here it needs care of its own: see the script.
       - name: The share sheet's memory
         if: matrix.share == 'memory'
         timeout-minutes: 75
@@ -157,6 +156,7 @@ jobs:
         timeout-minutes: 75
         env:
           OUT: ${{ runner.temp }}/ios
+          LEAVE_OUT: FilesScreensTests/testTheShareSheetHandsALargeFileToTheApp # share: memory
         run: ios/scripts/test-screens.sh "$RUNNER_TEMP/Products" ${{ matrix.share }}/6
       - name: What the Mac says of a lost iOS
         if: ${{ failure() }}

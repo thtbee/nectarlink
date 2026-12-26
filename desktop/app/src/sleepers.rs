@@ -156,6 +156,7 @@ mod tests {
             files_total: 1,
             files_done: 0,
             files: Vec::new(),
+            started: false,
         };
         let toast = dropped_toast(&item, "Anna's iPhone");
         assert_eq!((toast.device.as_str(), toast.key.as_str()), (TOAST_GROUP, "q-1"));

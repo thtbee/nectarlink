@@ -186,28 +186,186 @@ struct ChatTests {
         #expect(ChatArrival(before: first, newest: nil, items: [], atEnd: true) == .stay)
     }
 
-    @Test("notes written offline wait, go in order, and stay when one can't go")
-    func outbox() async throws {
-        let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString).appending(path: "waiting.json")
-        let outbox = ChatOutbox(file: file)
-        outbox.add("one", for: "pc")
-        outbox.add("two", for: "pc")
-        outbox.add("other", for: "laptop")
-        // Kept over a restart.
-        let again = ChatOutbox(file: file)
-        #expect(again.waiting(for: "pc").map(\.text) == ["one", "two"])
-        var sent: [String] = []
-        await again.flush("pc") { text in
-            if text == "two" { throw NectarlinkError.Offline }
-            sent.append(text)
+    @Test("a note says how far it got, and one from the PC never waits")
+    func states() {
+        func state(_ target: String, incoming: Bool = false) -> NoteState? {
+            ChatItem(PreviewScreens.note("a", "x", incoming: incoming, at: .now, target: target))?.state
         }
-        #expect(sent == ["one"])
-        #expect(again.waiting(for: "pc").map(\.text) == ["two"])
-        await again.flush("pc") { sent.append($0) }
-        #expect(sent == ["one", "two"])
-        again.drop(pc: "laptop")
-        #expect(ChatOutbox(file: file).notes.isEmpty)
-        try FileManager.default.removeItem(at: file.deletingLastPathComponent())
+        #expect(state("") == .sent && state("waiting") == .waiting && state("sending") == .waiting && state("failed") == .failed)
+        #expect(state("something new") == .sent && state("waiting", incoming: true) == .sent)
+    }
+
+    @Test("a change to a note the PC has needs the PC, any other can wait for it")
+    func draftOffline() {
+        #expect(ChatDraft(text: "x").canGo(isConnected: false))
+        #expect(!ChatDraft(text: "x", editing: "a").canGo(isConnected: false))
+        #expect(ChatDraft(text: "x", editing: "a").canGo(isConnected: true))
+        #expect(ChatDraft(text: "x", editing: "a", editsUnsent: true).canGo(isConnected: false))
+        #expect(!ChatDraft(text: " ").canGo(isConnected: true))
+        // It went out while it was being changed.
+        var draft = ChatDraft(text: "x", editing: "a", editsUnsent: true)
+        draft.keepUp(with: ChatItem.list([note("a", 1, incoming: false)], pc: PreviewModel.studio))
+        #expect(draft.editing == "a" && !draft.editsUnsent)
+    }
+
+    @Test("files that wait are in the chat where they'll be once sent, and never twice")
+    func queue() throws {
+        func item(_ id: String, _ seconds: Int64, _ kind: FfiQueueKind = .files, _ status: FfiQueueStatus = .waiting) -> FfiQueueItem {
+            var item = PreviewScreens.item(id, seconds, kind, "a.pdf", status, files: 1)
+            item.createdAt = seconds * 1000
+            return item
+        }
+        var other = item("x", 1)
+        other.deviceId = "another"
+        let sent = PreviewScreens.entry(9, .file, "a.pdf", at: Date(timeIntervalSince1970: 4), incoming: false, ref: "q1")
+        let queue = [item("q1", 3), item("q2", 2), item("q3", 2, .recording, .sending), item("l", 1, .link), item("c", 1, .clipboard), other]
+        let items = ChatItem.list([note("a", 2), sent], queue: queue, paused: ["q2"], pc: PreviewModel.studio)
+        #expect(items.map(\.id) == ["note-a", "send-q2", "send-q3", "send-q1"])
+        #expect(items.map { $0.queued?.state } == [nil, .paused, .sending, nil])
+        // The same item on screen before and after it went.
+        #expect(ChatItem.list([], queue: [item("q1", 3)], pc: PreviewModel.studio).map(\.id) == ["send-q1"])
+        let failed = try #require(ChatItem(item("f", 1, .files, .failed(error: "Device unreachable")), isPaused: false))
+        #expect(failed.queued?.state == .failed("Device unreachable"))
+    }
+
+    @Test("files can be cancelled one by one only while there are several and none went")
+    func queuedFiles() throws {
+        func files(_ edit: (inout FfiQueueItem) -> Void) throws -> [String] {
+            var item = try #require(PreviewScreens.waitingFiles.first)
+            edit(&item)
+            return try #require(ChatItem(item, isPaused: false)?.queued?.files)
+        }
+        #expect(try files { _ in } == ["Garden 1.heic", "Garden 2.heic", "Garden 3.heic"])
+        #expect(try files { $0.started = true }.isEmpty)
+        #expect(try files { $0.status = .sending }.isEmpty)
+        #expect(try files { $0.files.removeLast(2) }.isEmpty)
+    }
+}
+
+/// The notes an earlier version kept in a file of its own go to the core once.
+@MainActor
+@Suite("Moving waiting notes to the core")
+struct ChatMoveTests {
+    private struct Ended: Error {}
+
+    /// What the core keeps, and what the app would do with it.
+    @MainActor
+    private final class Core {
+        var kept: [TimelineEntry] = []
+        /// What it does with the next note: nothing special when empty.
+        var answers: [@MainActor (Core, ChatMove.Note) throws -> Void] = []
+
+        func keep(_ note: ChatMove.Note) throws {
+            if !answers.isEmpty { return try answers.removeFirst()(self, note) }
+            take(note)
+        }
+
+        func take(_ note: ChatMove.Note) {
+            var entry = PreviewScreens.note(UUID().uuidString, note.text, incoming: false, at: .now, target: "waiting")
+            entry.deviceId = note.pc
+            kept.append(entry)
+        }
+
+        func has(_ note: ChatMove.Note) -> Bool {
+            guard let handed = note.handed else { return false }
+            return ChatMove.isKept(note, handed: handed, among: kept)
+        }
+
+        func texts(_ pc: String) -> [String] { kept.filter { $0.deviceId == pc }.map(\.detail) }
+    }
+
+    /// The file as the version before wrote it.
+    private func leave(_ notes: [(pc: String, text: String)]) throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appending(path: "chat-waiting.json", directoryHint: .notDirectory)
+        let list = notes.map { ["id": UUID().uuidString, "pc": $0.pc, "text": $0.text, "written": 700_000_000.0] as [String: Any] }
+        try JSONSerialization.data(withJSONObject: list).write(to: file)
+        return file
+    }
+
+    /// A start of the app: a new one each time, as nothing is left in memory.
+    private func start(_ file: URL, _ core: Core) async {
+        await ChatMove(file: file).run(isKept: { core.has($0) }, keep: { try core.keep($0) })
+    }
+
+    private func isThere(_ file: URL) -> Bool { FileManager.default.fileExists(atPath: file.path) }
+
+    @Test("all of them go in the order they were written, and the file goes after the last")
+    func inOrder() async throws {
+        let file = try leave([("pc", "one"), ("laptop", "other"), ("pc", "two"), ("pc", "two")])
+        let core = Core()
+        await start(file, core)
+        // The same text twice was written twice.
+        #expect(core.texts("pc") == ["one", "two", "two"] && core.texts("laptop") == ["other"])
+        #expect(!isThere(file))
+        await start(file, core)
+        #expect(core.kept.count == 4)
+    }
+
+    @Test("the app ends before the core has the note: it goes at the next start")
+    func endsBefore() async throws {
+        let file = try leave([("pc", "one"), ("pc", "two")])
+        let core = Core()
+        core.answers = [{ core, note in core.take(note) }, { _, _ in throw Ended() }]
+        await start(file, core)
+        #expect(core.texts("pc") == ["one"] && isThere(file))
+        await start(file, core)
+        #expect(core.texts("pc") == ["one", "two"] && !isThere(file))
+    }
+
+    @Test("the app ends after the core took the note: it doesn't go twice")
+    func endsAfter() async throws {
+        let file = try leave([("pc", "one"), ("pc", "two")])
+        let core = Core()
+        core.answers = [{ core, note in
+            core.take(note)
+            throw Ended()
+        }]
+        await start(file, core)
+        #expect(core.texts("pc") == ["one"] && isThere(file))
+        await start(file, core)
+        #expect(core.texts("pc") == ["one", "two"] && !isThere(file))
+    }
+
+    @Test("one that can't go holds up those after it to the same PC, and no others")
+    func oneStays() async throws {
+        let file = try leave([("pc", "one"), ("laptop", "other"), ("pc", "two")])
+        let core = Core()
+        core.answers = [{ _, _ in throw NectarlinkError.Storage(reason: "full") }]
+        await start(file, core)
+        #expect(core.texts("pc").isEmpty && core.texts("laptop") == ["other"])
+        await start(file, core)
+        #expect(core.texts("pc") == ["one", "two"] && !isThere(file))
+    }
+
+    @Test("notes to a PC that was removed go with it")
+    func removedPC() async throws {
+        let file = try leave([("gone", "one"), ("gone", "two"), ("pc", "three")])
+        let core = Core()
+        core.answers = [{ _, _ in throw NectarlinkError.NotPaired }]
+        await start(file, core)
+        #expect(core.texts("gone").isEmpty && core.texts("pc") == ["three"] && !isThere(file))
+    }
+
+    @Test("an older note with the same words isn't taken for the one that's being moved")
+    func sameWords() async throws {
+        let file = try leave([("pc", "Milk")])
+        let core = Core()
+        var old = PreviewScreens.note("old", "Milk", incoming: false, at: .now.addingTimeInterval(-3600))
+        old.deviceId = "pc"
+        core.kept = [old]
+        core.answers = [{ _, _ in throw Ended() }]
+        await start(file, core)
+        await start(file, core)
+        #expect(core.texts("pc") == ["Milk", "Milk"])
+    }
+
+    @Test("without a file nothing happens")
+    func nothing() async {
+        let core = Core()
+        await start(FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).json"), core)
+        #expect(core.kept.isEmpty)
     }
 }
 

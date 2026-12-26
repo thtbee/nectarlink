@@ -451,6 +451,8 @@ pub struct TimelineEntry {
     pub timestamp: i64,
     pub title: String,
     pub detail: String,
+    /// Where it is (a path or link). For a chat's note: `waiting` or `sending` until the
+    /// other device has it, `failed` when it can't be sent, else empty.
     pub target: String,
     pub size_bytes: u64,
     pub duration_secs: u64,

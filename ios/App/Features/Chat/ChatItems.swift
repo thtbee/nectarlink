@@ -4,6 +4,45 @@
 import Foundation
 import NectarlinkCore
 
+/// How far a note got. The core keeps it in the `target` of its entry.
+enum NoteState: Equatable, Sendable {
+    /// The PC has it, or wrote it.
+    case sent
+    /// It goes out once the PC is connected.
+    case waiting
+    /// The PC doesn't take it: its app is too old for notes.
+    case failed
+
+    init(target: String) {
+        self = switch target {
+        case "waiting", "sending": .waiting
+        case "failed": .failed
+        default: .sent
+        }
+    }
+}
+
+/// Files in the chat that still have to go: what the core's send queue has of them.
+struct QueuedSend: Equatable, Sendable {
+    enum State: Equatable, Sendable {
+        case waiting
+        case sending
+        case paused
+        /// Why, as the core says it.
+        case failed(String)
+    }
+
+    /// The queue's ID for it, and the transfer's once it goes.
+    let id: String
+    let state: State
+    /// The files that can be cancelled one by one, by their place in the queue's list. None once
+    /// sending began: the PC knows them as one from then on.
+    let files: [String]
+
+    /// The files of one send that are listed. Cancelling one brings the next in.
+    static let listed = 200
+}
+
 /// Something in the chat with one PC: a note typed on either side, or a file sent between them.
 struct ChatItem: Identifiable, Equatable, Sendable {
     enum Content: Equatable, Sendable {
@@ -20,6 +59,10 @@ struct ChatItem: Identifiable, Equatable, Sendable {
     let incoming: Bool
     /// Unix seconds.
     let timestamp: Int64
+    /// How far a note got.
+    var state = NoteState.sent
+    /// Set while it's in the send queue.
+    var queued: QueuedSend?
 
     var noteID: String? {
         if case let .note(id, _) = content { id } else { nil }
@@ -32,8 +75,10 @@ struct ChatItem: Identifiable, Equatable, Sendable {
             let note = String(ref.dropFirst(Self.notePrefix.count))
             id = "note-\(note)"
             content = .note(noteID: note, text: entry.detail)
+            if !entry.incoming { state = NoteState(target: entry.target) }
         case .file, .photo, .recording:
-            id = "entry-\(entry.id)"
+            // The same as in the queue before, so it stays one item on screen.
+            id = if let ref = entry.refId, !ref.isEmpty, !entry.incoming { Self.sendID(ref) } else { "entry-\(entry.id)" }
             content = .file(name: entry.title, target: entry.target, size: entry.sizeBytes, kind: entry.kind)
         case .link:
             guard let url = URL(string: entry.target.isEmpty ? entry.title : entry.target) else { return nil }
@@ -47,19 +92,57 @@ struct ChatItem: Identifiable, Equatable, Sendable {
         timestamp = entry.timestamp
     }
 
+    /// Files of the send queue. Nil for anything else in it: links and copied text show once they went.
+    init?(_ item: FfiQueueItem, isPaused: Bool) {
+        let kind: TimelineKind
+        switch item.kind {
+        case .files, .folder: kind = .file
+        case .recording: kind = .recording
+        case .clipboard, .clipboardImage, .link, .handoffDocument, .taskNotify, .cameraRequest: return nil
+        }
+        let state: QueuedSend.State = switch item.status {
+        case let .failed(error), let .expired(error): .failed(error)
+        case _ where isPaused: .paused
+        case .sending: .sending
+        case .waiting: .waiting
+        }
+        let canPick = item.files.count > 1 && !item.started && item.status == .waiting
+        id = Self.sendID(item.id)
+        entryID = 0
+        content = .file(
+            name: QueueWords.title(item), target: item.files.count == 1 && item.kind != .folder ? item.files[0].path : "",
+            size: item.bytesTotal, kind: kind
+        )
+        incoming = false
+        timestamp = item.createdAt / 1000
+        queued = QueuedSend(id: item.id, state: state, files: canPick ? item.files.prefix(QueuedSend.listed).map(\.name) : [])
+    }
+
+    private static func sendID(_ transfer: String) -> String { "send-\(transfer)" }
+
     private static let notePrefix = "chat:"
 
     /// The timeline's kinds the chat shows.
     static let kinds: [TimelineKind] = [.message, .file, .photo, .recording, .link]
 
-    /// The chat with `pc` among `entries` (in any order), oldest first; each note once.
-    static func list(_ entries: [TimelineEntry], pc: String) -> [ChatItem] {
+    /// The chat with `pc` among `entries` (in any order) and the send `queue`, oldest first; each
+    /// thing once. What went a moment ago can be in both, and shows as sent.
+    static func list(_ entries: [TimelineEntry], queue: [FfiQueueItem] = [], paused: Set<String> = [], pc: String) -> [ChatItem] {
         var seen: Set<String> = []
-        return entries
+        let there = entries
             .filter { $0.deviceId == pc }
             .sorted { ($0.timestamp, $0.id) < ($1.timestamp, $1.id) }
             .compactMap { ChatItem($0) }
             .filter { seen.insert($0.id).inserted }
+        let waiting = queue
+            .filter { $0.deviceId == pc }
+            .sorted { $0.seq < $1.seq }
+            .compactMap { ChatItem($0, isPaused: paused.contains($0.id)) }
+            .filter { seen.insert($0.id).inserted }
+        // What's queued in the same second comes after what's there: that's where its entry will be.
+        return (there + waiting).enumerated()
+            .sorted { ($0.element.timestamp, $0.offset) < ($1.element.timestamp, $1.offset) }
+            .map(\.element)
     }
 
     /// The newest `limit` of several reads (each newest first, with whether it has more), and
@@ -85,6 +168,9 @@ struct ChatDraft: Equatable, Sendable {
     var text = ""
     /// The note being changed, when it isn't a new one.
     var editing: String?
+    /// The PC doesn't have that note yet, so it can be changed while the PC is away. One it has
+    /// would only change here.
+    var editsUnsent = false
 
     /// The draft as it's sent: without blank lines around it or trailing spaces.
     var note: String {
@@ -97,16 +183,25 @@ struct ChatDraft: Equatable, Sendable {
     var charactersOver: Int { max(0, note.unicodeScalars.count - Self.maxCharacters) }
     var canSend: Bool { !note.allSatisfy(\.isWhitespace) && charactersOver == 0 }
 
+    /// Whether it can go with the PC there or away. A new note waits for the PC.
+    func canGo(isConnected: Bool) -> Bool { canSend && (isConnected || editing == nil || editsUnsent) }
+
     /// `sent` arrived: what was typed since is the next note, and is never thrown away.
     mutating func arrived(_ sent: String) {
         if note == sent { text = "" }
         editing = nil
+        editsUnsent = false
     }
 
     /// The note being changed was deleted on the other side: nothing is left to change.
     mutating func keepUp(with items: [ChatItem]) {
-        guard let editing, !items.contains(where: { $0.noteID == editing }) else { return }
-        self = ChatDraft()
+        guard let editing else { return }
+        if let note = items.first(where: { $0.noteID == editing }) {
+            // It may have gone out meanwhile.
+            editsUnsent = note.state != .sent
+        } else {
+            self = ChatDraft()
+        }
     }
 }
 

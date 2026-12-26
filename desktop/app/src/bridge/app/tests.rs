@@ -190,6 +190,13 @@ fn list_models_keep_every_role_qml_reads() {
                 "canShowInFolder",
                 "media",
                 "mediaUrl",
+                "noteState",
+                "queueId",
+                "queueState",
+                "progress",
+                "reason",
+                "files",
+                "fileCount",
             ],
         ),
         (

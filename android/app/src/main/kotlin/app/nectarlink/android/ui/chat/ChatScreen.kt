@@ -11,11 +11,17 @@ import android.util.Size
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,8 +43,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -73,19 +83,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -97,6 +114,7 @@ import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.home.openTimelineFile
+import app.nectarlink.android.ui.home.queueReason
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.home.shareTimelineFile
@@ -106,10 +124,14 @@ import app.nectarlink.android.ui.kit.cardBorder
 import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.Motion
 import app.nectarlink.android.ui.theme.glassModalContainerColor
+import app.nectarlink.core.TransferStatus
 import java.io.File
 import java.io.InputStream
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -122,7 +144,8 @@ private const val NOTES_STEP = 250
  * recordings sent between the two among them. What the other device sent
  * sits on the left, this phone's on the right; a tap on a note copies,
  * changes or deletes it, one on a file opens, shares or removes it. Pictures
- * open in a viewer here and videos play here (#766).
+ * open in a viewer here and videos play here (#766). What's written or sent
+ * while the device is away shows as waiting, and goes once it connects.
  */
 @Composable
 fun ChatScreen(
@@ -136,16 +159,29 @@ fun ChatScreen(
     val revision by core.timelineRevision.collectAsStateWithLifecycle()
     val unsupported by core.chatUnsupported.collectAsStateWithLifecycle()
     var limit by remember(device.id) { mutableIntStateOf(NOTES_STEP) }
-    var items by remember(device.id) { mutableStateOf<List<ChatItem>>(emptyList()) }
+    var itemsRead by remember(device.id) { mutableStateOf<List<ChatItem>>(emptyList()) }
     var hasMore by remember(device.id) { mutableStateOf(false) }
     var loaded by remember(device.id) { mutableStateOf(false) }
 
-    LaunchedEffect(device.id, revision, limit) {
+    val sends by remember(core, device.id) {
+        core.state.map { state ->
+            val paused = state.transfers.filter { it.status is TransferStatus.Paused }.mapTo(HashSet()) { it.id }
+            queuedSends(state.sendQueue, device.id, paused)
+        }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(emptyList())
+    // Files added, sent or taken out: the chat is read again. How far they got is not.
+    val sendList = sends.map { it.transferId to it.queued?.files }
+    LaunchedEffect(device.id, revision, limit, sendList) {
+        // The queue as it was before the read: a send goes on the timeline before it leaves
+        // the queue, so one that's through meanwhile is in one of the two. Until it's read,
+        // the chat stays as it is, and nothing blinks.
+        val queued = sends
         val read = core.chatEntries(device.id, limit) ?: return@LaunchedEffect
-        items = chatItems(read.first, device.id)
+        itemsRead = chatItems(read.first, device.id, queued)
         hasMore = read.second
         loaded = true
     }
+    val items = remember(itemsRead, sends) { withProgress(itemsRead, sends) }
 
     // On screen while the app is in front: no notification for this chat, and none left over.
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -173,11 +209,13 @@ fun ChatScreen(
 
     // Known from what it offered when it connected, or from a note it turned down.
     val tooOld = device.id in unsupported || (device.online && !core.chatOffered(device.id))
-    val block = composerBlock(online = device.online, tooOld = tooOld)
     var draft by rememberSaveable(device.id) { mutableStateOf("") }
     var editingId by rememberSaveable(device.id) { mutableStateOf<String?>(null) }
+    val editingNote = editingId?.let { id -> items.firstOrNull { it is ChatNote && it.noteId == id } as ChatNote? }
+    val block = composerBlock(online = device.online, tooOld = tooOld, editing = editingNote)
     var sending by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<ChatNote?>(null) }
+    var selecting by remember { mutableStateOf<ChatNote?>(null) }
     // The pictures in the viewer and the one shown, or the video playing.
     var viewing by remember(device.id) { mutableStateOf<Pair<List<ChatAttachment>, Int>?>(null) }
     var playing by remember(device.id) { mutableStateOf<ChatAttachment?>(null) }
@@ -284,8 +322,13 @@ fun ChatScreen(
                                         AttachmentAction.Share ->
                                             if (target != null) shareTimelineFile(context, chatItem.kind, target)
                                         AttachmentAction.Remove -> core.deleteTimelineEntry(chatItem.entryId)
+                                        AttachmentAction.Cancel -> chatItem.queued?.let { core.cancelQueueItem(it.id) }
                                     }
                                 },
+                                onCancel = { core.cancelQueueItem(it) },
+                                onCancelFile = { id, file, name -> core.cancelQueuedFile(id, file, name) },
+                                onRetry = { core.retryQueueItem(it) },
+                                onResume = { core.resumeTransfer(it) },
                             )
                         }
                     }
@@ -295,10 +338,13 @@ fun ChatScreen(
                             note = note,
                             deviceName = device.name,
                             time = timeFormat.format(Date(note.timestamp * 1000L)),
-                            actions = noteActions(note, canSend = block == null),
+                            online = device.online,
+                            actions = noteActions(note, online = device.online, tooOld = tooOld),
                             onAction = { action ->
                                 when (action) {
                                     NoteAction.Copy -> PhoneClipboard.write(context, note.text)
+                                    NoteAction.Select -> selecting = note
+                                    NoteAction.Retry -> core.retryChat(device.id, note.noteId)
                                     NoteAction.Edit -> {
                                         editingId = note.noteId
                                         draft = note.text
@@ -368,6 +414,7 @@ fun ChatScreen(
                 draft = ""
             },
             block = block,
+            waits = !device.online && block == null,
             sending = sending,
             onSend = ::send,
             canAttach = canAttach(device.online, device.isAndroid, device::has),
@@ -385,7 +432,10 @@ fun ChatScreen(
     if (askClear) {
         ConfirmDialog(
             title = stringResource(R.string.chat_clear_title),
-            text = stringResource(R.string.chat_clear_text, device.name),
+            text = listOfNotNull(
+                stringResource(R.string.chat_clear_text, device.name),
+                if (items.any { it is ChatNote && it.state == NoteState.Waiting }) stringResource(R.string.chat_clear_waiting) else null,
+            ).joinToString(" "),
             confirm = stringResource(R.string.chat_clear),
             onConfirm = {
                 askClear = false
@@ -397,6 +447,8 @@ fun ChatScreen(
         )
     }
 
+    selecting?.let { note -> SelectTextDialog(note.text, onDismiss = { selecting = null }) }
+
     deleting?.let { note ->
         AlertDialog(
             onDismissRequest = { deleting = null },
@@ -405,7 +457,11 @@ fun ChatScreen(
             text = {
                 Text(
                     stringResource(
-                        if (device.online) R.string.chat_delete_text else R.string.chat_delete_text_offline,
+                        when {
+                            note.state != NoteState.Sent -> R.string.chat_delete_text_waiting
+                            device.online -> R.string.chat_delete_text
+                            else -> R.string.chat_delete_text_offline
+                        },
                         device.name,
                     ),
                 )
@@ -474,22 +530,49 @@ private fun bubbleShape(mine: Boolean): Shape = when {
     else -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 6.dp, bottomEnd = 20.dp)
 }
 
+/** Longer than a note takes to a connected device: until then it doesn't show as waiting. */
+private const val SHOW_WAITING_AFTER_MS = 2_000L
+
+/** How long the copy button shows that it copied. */
+private const val SHOW_COPIED_MS = 1_500L
+
+/**
+ * A note, with its time and a small copy button under the text. A clock before the time says it
+ * still waits for the device. TalkBack reads the note as one and finds the button beside it.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun NoteBubble(
     note: ChatNote,
     deviceName: String,
     time: String,
+    online: Boolean,
     actions: List<NoteAction>,
     onAction: (NoteAction) -> Unit,
 ) {
     val mine = !note.incoming
     var menuOpen by remember { mutableStateOf(false) }
-    val described = if (mine) {
+    // Connected, it's there in a moment: a clock would only flash.
+    var late by remember(note.state, online) { mutableStateOf(false) }
+    LaunchedEffect(note.state, online) {
+        if (note.state == NoteState.Waiting && online) {
+            delay(SHOW_WAITING_AFTER_MS)
+            late = true
+        }
+    }
+    val failed = note.state == NoteState.Failed
+    val waiting = note.state == NoteState.Waiting && (!online || late)
+    val stateText = when {
+        failed -> stringResource(R.string.chat_state_failed)
+        waiting -> stringResource(R.string.chat_state_waiting)
+        else -> null
+    }
+    val said = if (mine) {
         stringResource(R.string.chat_note_mine, time, note.text)
     } else {
         stringResource(R.string.chat_note_from, deviceName, time, note.text)
     }
+    val described = listOfNotNull(said, stateText).joinToString(". ")
     val optionsLabel = stringResource(R.string.chat_note_options)
     val shape = bubbleShape(mine)
     Box(Modifier.fillMaxWidth()) {
@@ -511,17 +594,44 @@ private fun NoteBubble(
                         onLongClick = { menuOpen = true },
                         onClick = { menuOpen = true },
                     )
-                    .clearAndSetSemantics { contentDescription = described },
+                    .semantics { contentDescription = described },
             ) {
-                Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 9.dp, bottom = 7.dp)) {
-                    Text(note.text, style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        time,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = LocalContentColor.current.copy(alpha = 0.72f),
-                        modifier = Modifier
-                            .align(Alignment.End)
-                            .padding(top = 2.dp),
+                Box {
+                    // Read as the description above, all in one.
+                    Column(
+                        Modifier
+                            .padding(start = 14.dp, end = 14.dp, top = 9.dp, bottom = 7.dp)
+                            .clearAndSetSemantics { },
+                    ) {
+                        Text(note.text, style = MaterialTheme.typography.bodyLarge)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            // The rest of the line is the copy button's.
+                            modifier = Modifier.align(Alignment.End).padding(top = 2.dp, end = 22.dp),
+                        ) {
+                            val quiet = if (failed) MaterialTheme.colorScheme.error else LocalContentColor.current.copy(alpha = 0.72f)
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = waiting || failed,
+                                enter = fadeIn(Motion.fade(Motion.FAST)),
+                                exit = fadeOut(Motion.fade(Motion.FAST)),
+                            ) {
+                                Icon(
+                                    painter = painterResource(if (failed) NectarIcons.Pref.Warning else NectarIcons.Schedule),
+                                    contentDescription = null,
+                                    tint = quiet,
+                                    modifier = Modifier.padding(end = 4.dp).size(12.dp),
+                                )
+                            }
+                            Text(
+                                if (failed) "$stateText · $time" else time,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = quiet,
+                            )
+                        }
+                    }
+                    CopyButton(
+                        onCopy = { onAction(NoteAction.Copy) },
+                        modifier = Modifier.align(Alignment.BottomEnd),
                     )
                 }
             }
@@ -533,6 +643,8 @@ private fun NoteBubble(
                                 stringResource(
                                     when (action) {
                                         NoteAction.Copy -> R.string.chat_action_copy
+                                        NoteAction.Select -> R.string.chat_action_select
+                                        NoteAction.Retry -> R.string.send_queue_retry
                                         NoteAction.Edit -> R.string.chat_action_edit
                                         NoteAction.Delete -> R.string.chat_action_delete
                                     },
@@ -551,10 +663,73 @@ private fun NoteBubble(
 }
 
 /**
+ * Copies a note: a small icon in the bubble's corner, on the line with the time, with a touch
+ * area of 48 dp around it that reaches up into the text's last line. It turns into a check for a
+ * moment once pressed.
+ */
+@Composable
+private fun CopyButton(onCopy: () -> Unit, modifier: Modifier = Modifier) {
+    var copies by remember { mutableIntStateOf(0) }
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copies) {
+        if (copies == 0) return@LaunchedEffect
+        copied = true
+        delay(SHOW_COPIED_MS)
+        copied = false
+    }
+    val label = stringResource(R.string.chat_action_copy)
+    val done = stringResource(R.string.clipboard_history_copied)
+    Box(
+        contentAlignment = Alignment.BottomEnd,
+        modifier = modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button) {
+                onCopy()
+                copies += 1
+            }
+            .semantics {
+                contentDescription = label
+                if (copied) stateDescription = done
+            },
+    ) {
+        Crossfade(copied, animationSpec = Motion.fade(Motion.FAST), label = "copied") { on ->
+            Icon(
+                painter = painterResource(if (on) NectarIcons.Check else NectarIcons.Copy),
+                contentDescription = null,
+                tint = LocalContentColor.current.copy(alpha = 0.6f),
+                modifier = Modifier.padding(end = 12.dp, bottom = 8.dp).size(14.dp),
+            )
+        }
+    }
+}
+
+/** A note's text, to select and copy a part of. */
+@Composable
+private fun SelectTextDialog(text: String, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = glassModalContainerColor(),
+        title = { Text(stringResource(R.string.chat_action_select)) },
+        text = {
+            SelectionContainer(Modifier.verticalScroll(rememberScrollState())) {
+                Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_done)) }
+        },
+    )
+}
+
+/**
  * A file, photo or recording in the chat, with its name and size. A picture
  * or video on this phone shows large; a tap opens a picture in the viewer and
  * plays a video here (#766). Anything else shows an icon, and a tap opens,
  * shares or removes it. A long press always offers those.
+ *
+ * One still in the send queue looks the same and says how it stands, with Cancel beside it.
+ * Several files are listed under it until they begin to go, each with a Cancel of its own.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -565,7 +740,12 @@ private fun AttachmentBubble(
     onView: () -> Unit,
     onPlay: () -> Unit,
     onAction: (AttachmentAction) -> Unit,
+    onCancel: (String) -> Unit,
+    onCancelFile: (String, Int, String) -> Unit,
+    onRetry: (String) -> Unit,
+    onResume: (String) -> Unit,
 ) {
+    val queued = attachment.queued
     val context = LocalContext.current
     val mine = !attachment.incoming
     val target = attachment.singleTarget
@@ -589,9 +769,15 @@ private fun AttachmentBubble(
     }
     var menuOpen by remember { mutableStateOf(false) }
     val size = if (attachment.sizeBytes > 0) FileSizes.short(context, attachment.sizeBytes) else null
-    val missing = if (onPhone) null else stringResource(R.string.chat_file_missing)
-    val meta = listOfNotNull(size, missing).joinToString(" · ")
+    val missing = when {
+        queued != null -> queuedText(queued)
+        onPhone -> null
+        else -> stringResource(R.string.chat_file_missing)
+    }
+    val failed = queued?.state == SendState.Failed
+    val meta = if (failed) missing.orEmpty() else listOfNotNull(size, missing).joinToString(" · ")
     val summary = listOfNotNull(attachment.name, size, missing).joinToString(", ")
+    val progress by animateFloatAsState(queued?.progress ?: 0f, Motion.standard<Float>(), label = "sent")
     val described = if (mine) {
         stringResource(R.string.chat_note_mine, time, summary)
     } else {
@@ -619,8 +805,8 @@ private fun AttachmentBubble(
                     Text(
                         meta,
                         style = MaterialTheme.typography.labelSmall,
-                        color = LocalContentColor.current.copy(alpha = 0.72f),
-                        maxLines = 1,
+                        color = if (failed) MaterialTheme.colorScheme.error else LocalContentColor.current.copy(alpha = 0.72f),
+                        maxLines = if (failed) 3 else 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
@@ -634,136 +820,248 @@ private fun AttachmentBubble(
             }
         }
     }
-    Box(Modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(0.82f)
-                .align(if (mine) Alignment.CenterEnd else Alignment.CenterStart),
-            contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart,
-        ) {
-            Surface(
-                shape = shape,
-                border = cardBorder(),
-                color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = if (mine) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .combinedClickable(
-                        onClickLabel = tapLabel,
-                        onLongClickLabel = optionsLabel,
-                        onLongClick = { menuOpen = true },
-                        onClick = {
-                            when (tap) {
-                                AttachmentTap.View -> onView()
-                                AttachmentTap.Play -> onPlay()
-                                AttachmentTap.Menu -> menuOpen = true
-                            }
-                        },
-                    )
-                    .clearAndSetSemantics { contentDescription = described },
+    val barColor = MaterialTheme.colorScheme.primary
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // Before the bubble, on the side that's free: it moves nothing when it goes.
+            if (queued != null) SendButtons(queued, attachment.name, onCancel, onRetry, onResume)
+            Box(
+                modifier = if (queued != null) Modifier.weight(1f, fill = false) else Modifier.fillMaxWidth(0.82f),
+                contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart,
             ) {
-                val large = thumbnail
-                if (large != null && tap != AttachmentTap.Menu) {
-                    // A picture or video on this phone, large.
-                    Column(Modifier.width(LARGE_PREVIEW_DP.dp).padding(4.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Image(
-                                bitmap = large,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(previewRatio(large.width, large.height))
-                                    .clip(RoundedCornerShape(16.dp)),
-                            )
-                            if (look == AttachmentLook.Video) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(52.dp)
-                                        .clip(RoundedCornerShape(26.dp))
-                                        .background(Color.Black.copy(alpha = 0.6f)),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        painter = painterResource(NectarIcons.Play),
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(NectarIconSize.Lg),
-                                    )
-                                }
-                            }
+                Surface(
+                    shape = shape,
+                    border = cardBorder(),
+                    color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = if (mine) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .drawWithContent {
+                            drawContent()
+                            if (queued?.progress != null) drawSent(progress, barColor)
                         }
-                        details(Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 4.dp))
-                    }
-                } else Row(
-                    modifier = Modifier.padding(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .combinedClickable(
+                            onClickLabel = tapLabel,
+                            onLongClickLabel = optionsLabel,
+                            onLongClick = { menuOpen = true },
+                            onClick = {
+                                when (tap) {
+                                    AttachmentTap.View -> onView()
+                                    AttachmentTap.Play -> onPlay()
+                                    AttachmentTap.Menu -> menuOpen = true
+                                }
+                            },
+                        )
+                        .clearAndSetSemantics { contentDescription = described },
                 ) {
-                    val tile = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))
-                    val image = thumbnail
-                    if (image != null) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Image(
-                                bitmap = image,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = tile,
-                            )
-                            if (look == AttachmentLook.Video) {
-                                Box(
+                    val large = thumbnail
+                    if (large != null && tap != AttachmentTap.Menu) {
+                        // A picture or video on this phone, large.
+                        Column(Modifier.width(LARGE_PREVIEW_DP.dp).padding(4.dp)) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Image(
+                                    bitmap = large,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
                                     modifier = Modifier
-                                        .size(24.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(Color.Black.copy(alpha = 0.55f)),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        painter = painterResource(NectarIcons.Play),
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(NectarIconSize.Xs),
-                                    )
+                                        .fillMaxWidth()
+                                        .aspectRatio(previewRatio(large.width, large.height))
+                                        .clip(RoundedCornerShape(16.dp)),
+                                )
+                                if (look == AttachmentLook.Video) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(52.dp)
+                                            .clip(RoundedCornerShape(26.dp))
+                                            .background(Color.Black.copy(alpha = 0.6f)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(NectarIcons.Play),
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(NectarIconSize.Lg),
+                                        )
+                                    }
                                 }
                             }
+                            details(Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 4.dp))
                         }
-                    } else {
-                        Box(
-                            modifier = tile.background(LocalContentColor.current.copy(alpha = 0.10f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                painter = painterResource(if (look == AttachmentLook.Audio) NectarIcons.Music else NectarIcons.File),
-                                contentDescription = null,
-                                modifier = Modifier.size(NectarIconSize.Lg),
-                            )
+                    } else Row(
+                        modifier = Modifier.padding(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val tile = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))
+                        val image = thumbnail
+                        if (image != null) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Image(
+                                    bitmap = image,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = tile,
+                                )
+                                if (look == AttachmentLook.Video) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(Color.Black.copy(alpha = 0.55f)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(NectarIcons.Play),
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(NectarIconSize.Xs),
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            Box(
+                                modifier = tile.background(LocalContentColor.current.copy(alpha = 0.10f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(if (look == AttachmentLook.Audio) NectarIcons.Music else NectarIcons.File),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(NectarIconSize.Lg),
+                                )
+                            }
                         }
+                        Spacer(Modifier.width(10.dp))
+                        details(Modifier.weight(1f, fill = false).padding(end = 6.dp))
                     }
-                    Spacer(Modifier.width(10.dp))
-                    details(Modifier.weight(1f, fill = false).padding(end = 6.dp))
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, shape = MaterialTheme.shapes.small, border = cardBorder()) {
+                    attachmentActions(onPhone = onPhone && target != null, queued = queued != null).forEach { action ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    stringResource(
+                                        when (action) {
+                                            AttachmentAction.Open -> R.string.timeline_action_open
+                                            AttachmentAction.Share -> R.string.chat_action_share
+                                            AttachmentAction.Remove -> R.string.chat_action_remove
+                                            AttachmentAction.Cancel ->
+                                                if (failed) R.string.chat_action_remove else R.string.action_cancel
+                                        },
+                                    ),
+                                )
+                            },
+                            onClick = {
+                                menuOpen = false
+                                onAction(action)
+                            },
+                        )
+                    }
                 }
             }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, shape = MaterialTheme.shapes.small, border = cardBorder()) {
-                attachmentActions(onPhone = onPhone && target != null).forEach { action ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                stringResource(
-                                    when (action) {
-                                        AttachmentAction.Open -> R.string.timeline_action_open
-                                        AttachmentAction.Share -> R.string.chat_action_share
-                                        AttachmentAction.Remove -> R.string.chat_action_remove
-                                    },
-                                ),
-                            )
-                        },
-                        onClick = {
-                            menuOpen = false
-                            onAction(action)
-                        },
+        }
+        if (queued != null && queued.files.isNotEmpty()) QueuedFiles(queued, onCancelFile)
+    }
+}
+
+/** How files in the send queue stand, in words. */
+@Composable
+private fun queuedText(queued: QueuedSend): String = when (queued.state) {
+    SendState.Waiting -> stringResource(R.string.chat_state_waiting)
+    SendState.Sending -> stringResource(R.string.send_queue_sending)
+    SendState.Paused -> stringResource(R.string.recorder_status_paused)
+    SendState.Failed -> queued.reason?.let { queueReason(it) } ?: stringResource(R.string.chat_state_failed)
+}
+
+/** Cancel beside files that still have to go, and Retry or Resume when they don't go by themselves. */
+@Composable
+private fun SendButtons(
+    queued: QueuedSend,
+    name: String,
+    onCancel: (String) -> Unit,
+    onRetry: (String) -> Unit,
+    onResume: (String) -> Unit,
+) {
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    if (queued.state == SendState.Failed || queued.state == SendState.Paused) {
+        val failed = queued.state == SendState.Failed
+        IconButton(onClick = { if (failed) onRetry(queued.id) else onResume(queued.id) }) {
+            Icon(
+                painter = painterResource(if (failed) NectarIcons.Refresh else NectarIcons.Play),
+                contentDescription = stringResource(if (failed) R.string.send_queue_retry else R.string.transfer_resume),
+                tint = quiet,
+                modifier = Modifier.size(NectarIconSize.Sm),
+            )
+        }
+    }
+    IconButton(onClick = { onCancel(queued.id) }) {
+        Icon(
+            painter = painterResource(NectarIcons.Close),
+            contentDescription = when {
+                queued.state == SendState.Failed -> stringResource(R.string.chat_action_remove)
+                queued.fileCount > 1 -> stringResource(R.string.send_queue_cancel_all)
+                else -> stringResource(R.string.chat_cancel_file, name)
+            },
+            tint = quiet,
+            modifier = Modifier.size(NectarIconSize.Sm),
+        )
+    }
+}
+
+/** The files listed at first under a send of several, and how many more each time it's asked. */
+private const val FEW_FILES = 3
+private const val MORE_FILES = 20
+
+/** The files of a send that waits, each with its own Cancel. */
+@Composable
+private fun QueuedFiles(queued: QueuedSend, onCancelFile: (String, Int, String) -> Unit) {
+    var shown by remember(queued.id) { mutableIntStateOf(FEW_FILES) }
+    Column(Modifier.fillMaxWidth(0.82f).padding(top = 2.dp), horizontalAlignment = Alignment.End) {
+        queued.files.take(shown).forEachIndexed { index, name ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    name,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                IconButton(onClick = { onCancelFile(queued.id, index, name) }) {
+                    Icon(
+                        painter = painterResource(NectarIcons.Close),
+                        contentDescription = stringResource(R.string.chat_cancel_file, name),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(NectarIconSize.Xs),
                     )
                 }
             }
         }
+        if (queued.files.size > shown) {
+            TextButton(onClick = { shown += MORE_FILES }) { Text(stringResource(R.string.timeline_action_load_more)) }
+        } else if (queued.fileCount > queued.files.size) {
+            Text(
+                stringResource(R.string.whats_new_more, queued.fileCount - queued.files.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 16.dp, top = 4.dp, bottom = 4.dp),
+            )
+        }
     }
+}
+
+/** A thin line along the bubble's bottom for how much went, drawn over it so it takes no room. */
+private fun DrawScope.drawSent(progress: Float, color: Color) {
+    val inset = 18.dp.toPx()
+    val width = size.width - 2 * inset
+    if (width <= 0f) return
+    val y = size.height - 4.dp.toPx()
+    val stroke = 2.dp.toPx()
+    drawLine(color.copy(alpha = 0.2f), Offset(inset, y), Offset(inset + width, y), stroke, StrokeCap.Round)
+    val done = width * progress.coerceIn(0f, 1f)
+    if (done <= 0f) return
+    // Filled from where reading starts.
+    val start = if (layoutDirection == LayoutDirection.Rtl) size.width - inset else inset
+    val end = if (layoutDirection == LayoutDirection.Rtl) start - done else start + done
+    drawLine(color, Offset(start, y), Offset(end, y), stroke, StrokeCap.Round)
 }
 
 /** The composer's attach button: photos and videos from the photo picker, or any files. */
@@ -892,6 +1190,7 @@ private fun Composer(
     editing: Boolean,
     onCancelEdit: () -> Unit,
     block: ComposerBlock?,
+    waits: Boolean,
     sending: Boolean,
     onSend: () -> Unit,
     canAttach: Boolean,
@@ -920,13 +1219,20 @@ private fun Composer(
                 }
             }
             val reason = when (block) {
-                ComposerBlock.Offline -> stringResource(R.string.chat_offline, device.name)
+                ComposerBlock.Offline -> stringResource(R.string.chat_not_connected, device.name)
                 ComposerBlock.TooOld -> stringResource(R.string.chat_too_old, device.name)
-                null -> null
+                null -> if (waits) stringResource(R.string.chat_waits, device.name) else null
             }
-            if (reason != null) {
+            // The last one, while it folds away.
+            var line by remember { mutableStateOf(reason.orEmpty()) }
+            LaunchedEffect(reason) { if (reason != null) line = reason }
+            AnimatedVisibility(
+                visible = reason != null,
+                enter = fadeIn(Motion.fade(Motion.FAST)) + expandVertically(Motion.standard()),
+                exit = fadeOut(Motion.fade(Motion.FAST)) + shrinkVertically(Motion.standard()),
+            ) {
                 Text(
-                    reason,
+                    reason ?: line,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 8.dp, bottom = 6.dp),
@@ -947,8 +1253,7 @@ private fun Composer(
                 OutlinedTextField(
                     value = draft,
                     onValueChange = onDraft,
-                    // Always there to type in: a short drop of the connection would take the keyboard
-                    // away in the middle of a sentence. Only Send waits.
+                    // Always there to type in, also while the device is away: a note waits for it.
                     placeholder = { Text(stringResource(R.string.chat_composer_hint, device.name)) },
                     maxLines = 6,
                     isError = over > 0,

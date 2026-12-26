@@ -2185,6 +2185,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     fun cancelQueueItem(id: String) = transfers.cancelQueueItem(id)
 
+    /** Cancels one file of a queued send of several ([CoreTransfers.cancelQueuedFile]). */
+    fun cancelQueuedFile(id: String, index: Int, name: String) = transfers.cancelQueuedFile(id, index, name)
+
     fun cancelAllQueueItems(peerId: String? = null) = transfers.cancelAllQueueItems(peerId)
 
     fun retryQueueItem(id: String) = transfers.retryQueueItem(id)
@@ -2658,7 +2661,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     suspend fun chatEntries(deviceId: String, limit: Int): Pair<List<TimelineEntry>, Boolean>? =
         timeline.chatEntries(deviceId, limit)
 
-    /** Sends a note to [deviceId]; false (with a message, or the composer saying why) if it wasn't. */
+    /**
+     * Writes a note to [deviceId]: it goes out now, or once the device connects. False (with a
+     * message, or the composer saying why) if it couldn't be kept.
+     */
     suspend fun sendChat(deviceId: String, text: String): Boolean = timeline.sendChat(deviceId, text)
 
     /** Changes a note this phone sent [deviceId]; false (with a message) if it couldn't. */
@@ -2667,6 +2673,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** Deletes a note in the chat with [deviceId], here and there. */
     fun deleteChat(deviceId: String, noteId: String) = timeline.deleteChat(deviceId, noteId)
+
+    /** Lets a note that couldn't be sent to [deviceId] wait to go out again. */
+    fun retryChat(deviceId: String, noteId: String) = timeline.retryChat(deviceId, noteId)
 
     fun setTimelineRetentionDays(days: UInt) = timeline.setRetentionDays(days)
 

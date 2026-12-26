@@ -404,6 +404,8 @@ fn merge_peer(conn: &Connection, stale: &DeviceId, winner: &DeviceId) -> rusqlit
         (notify_hidden_key(stale), notify_hidden_key(winner)),
         (crate::proximity::settings_key(stale), crate::proximity::settings_key(winner)),
         (crate::proximity::away_since_key(stale), crate::proximity::away_since_key(winner)),
+        (chat_seen_key(stale), chat_seen_key(winner)),
+        (chat_deletes_key(stale), chat_deletes_key(winner)),
     ] {
         conn.execute("UPDATE OR IGNORE meta SET key = ?2 WHERE key = ?1", [&old, &new])?;
         conn.execute("DELETE FROM meta WHERE key = ?1", [&old])?;

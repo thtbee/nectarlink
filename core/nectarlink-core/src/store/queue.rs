@@ -565,6 +565,7 @@ impl Store {
                         files_total: 0,
                         files_done: 0,
                         files: Vec::new(),
+                        started: false,
                     },
                     true,
                 ));
@@ -678,6 +679,7 @@ impl Store {
                 files_total,
                 files_done: 0,
                 files,
+                started: false,
             },
             true,
         ))
@@ -1003,6 +1005,72 @@ impl Store {
                 (None, None) => None,
             })
         })
+    }
+
+    /// [`Self::mark_queue_sending`] for a send of `files` files, whose sending begins now.
+    /// `false` also when it has another number of them by now: one was taken out
+    /// ([`Self::drop_queued_file`]), so what's about to go isn't what's wanted any more.
+    ///
+    /// That it began is a byte in `payload_blob`, which no file kind uses otherwise: a
+    /// column of its own would keep older versions from opening the database.
+    pub(crate) fn mark_files_sending(&self, id: &str, files: usize) -> Result<bool> {
+        self.with(|c| {
+            c.execute(
+                "UPDATE send_queue SET status = 'sending', error_msg = NULL, payload_blob = x'01'
+                 WHERE id = ?1 AND status IN ('waiting', 'sending') AND files_total = ?2",
+                params![id, i64::try_from(files).unwrap_or(i64::MAX)],
+            )
+            .map(|n| n > 0)
+        })
+    }
+
+    /// Takes file `index`, called `name`, out of a send that hasn't begun, so the others
+    /// go without it. Its staged copy is deleted.
+    pub(crate) fn drop_queued_file(&self, id: &str, index: usize, name: &str) -> Result<DroppedFile> {
+        let conn = self.lock_conn()?;
+        let tx = conn.unchecked_transaction()?;
+        let raw =
+            tx.query_row(&format!("{SELECT_SEND_QUEUE} WHERE id = ?1"), [id], raw_queue_row).optional()?;
+        let Some((item, mut payload, _, _)) =
+            raw.and_then(|mut raw| decode_queue_row(&tx, &self.queue_seal, &mut raw, false))
+        else {
+            return Ok(DroppedFile::TooLate);
+        };
+        let (QueuePayload::Files { files, .. } | QueuePayload::Folder { files, .. }) = &mut payload else {
+            return Ok(DroppedFile::TooLate);
+        };
+        if item.started
+            || item.status == QueueStatus::Sending
+            || files.get(index).is_none_or(|file| file.name != name)
+        {
+            return Ok(DroppedFile::TooLate);
+        }
+        if files.len() == 1 {
+            return Ok(DroppedFile::Last);
+        }
+        let dropped = files.remove(index);
+        let (title, detail) = payload.title_and_detail();
+        let (bytes_total, files_total) = payload.totals(None);
+        let json = serde_json::to_string(&payload).map_err(|e| Error::Internal(e.to_string()))?;
+        tx.execute(
+            "UPDATE send_queue SET title = ?2, detail = ?3, payload_json = ?4, bytes_total = ?5,
+                    files_total = ?6, staged_bytes = ?7
+             WHERE id = ?1",
+            params![
+                id,
+                title,
+                detail,
+                json,
+                i64::try_from(bytes_total).unwrap_or(i64::MAX),
+                i64::from(files_total),
+                i64::try_from(payload.staged_bytes(None)).unwrap_or(i64::MAX),
+            ],
+        )?;
+        tx.commit()?;
+        drop(conn);
+        // Once nothing refers to it any more.
+        remove_staged_copy(self.data_dir.as_deref(), id, &dropped);
+        Ok(DroppedFile::Dropped)
     }
 
     /// Transitions a queue item from `'waiting'` to `'sending'`.
@@ -1417,12 +1485,18 @@ pub(super) fn cleanup_staged_payload(data_dir: Option<&Path>, id: &str, payload:
     }
     if let Some(p) = payload {
         for spec in p.files_vec() {
-            let inside = spec.path.starts_with(&stage)
-                && !spec.path.components().any(|c| matches!(c, std::path::Component::ParentDir));
-            if spec.staged && inside {
-                let _ = std::fs::remove_file(&spec.path);
-            }
+            remove_staged_copy(data_dir, id, &spec);
         }
+    }
+}
+
+/// Deletes the copy made of one file of send `id`, if there is one in its own folder.
+fn remove_staged_copy(data_dir: Option<&Path>, id: &str, spec: &QueuedFileSpec) {
+    let Some(dir) = data_dir else { return };
+    let inside = spec.path.starts_with(dir.join("queue_staging").join(id))
+        && !spec.path.components().any(|c| matches!(c, std::path::Component::ParentDir));
+    if spec.staged && inside {
+        let _ = std::fs::remove_file(&spec.path);
     }
 }
 

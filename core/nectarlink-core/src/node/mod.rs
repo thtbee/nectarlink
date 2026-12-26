@@ -558,6 +558,9 @@ pub(crate) struct Shared {
     pub(crate) clipboard_expiry: Arc<Notify>,
     /// Each device and lane whose queue is being worked through now.
     pub(crate) queue_active_peers: Mutex<std::collections::HashSet<(DeviceId, crate::store::QueueLane)>>,
+    /// The devices whose waiting notes are being sent now, and whether to look for more
+    /// once that's done (`crate::chat::send_waiting`).
+    pub(crate) chat_senders: Mutex<HashMap<DeviceId, bool>>,
     /// Number of wake-up ticks executed by `run_queue_coordinator`.
     pub(crate) queue_coordinator_ticks: std::sync::atomic::AtomicUsize,
     /// Files being sent straight from what another app opened for this one, by

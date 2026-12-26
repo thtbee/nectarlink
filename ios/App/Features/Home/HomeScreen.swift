@@ -43,7 +43,7 @@ struct HomeScreen: View {
         .toolbar { PCSwitchItem() }
         .refreshable { await model.perform { await $0.refresh() } }
         .nlToast($message)
-        .onAppear { ChatOutbox.shared.attach(model) }
+        .onAppear { ChatMove.shared.attach(model) }
         .task { await crash.look(reports) }
         .task(id: model.queueRevision) {
             guard let items = try? await model.attempt({ try $0.sendQueue(peerId: nil) }), !Task.isCancelled else { return }

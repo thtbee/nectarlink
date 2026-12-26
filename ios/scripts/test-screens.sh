@@ -6,7 +6,8 @@
 #   ios/scripts/test-screens.sh <Build/Products> [<share>/<shares>]
 #
 # Each test opens the app anew, so together they take longer than everything else: CI
-# spreads them over several Macs. OUT is the folder for the results (default: ios/build).
+# spreads them over several Macs. OUT is the folder for the results (default: ios/build),
+# LEAVE_OUT names a test (<class>/<test>) that isn't run here.
 set -euo pipefail
 
 products=$(cd "${1:?the Build/Products folder of a build for testing}" && pwd)
@@ -17,7 +18,9 @@ mkdir -p "$out"
 rm -rf "${out:?}/ui.xcresult"
 
 tests=()
-while IFS= read -r test; do tests+=("-only-testing:$test"); done < <(python3 scripts/share-screen-tests.py "$share")
+while IFS= read -r test; do
+    [ "${test#*/}" = "${LEAVE_OUT:-}" ] || tests+=("-only-testing:$test")
+done < <(python3 scripts/share-screen-tests.py "$share")
 [ ${#tests[@]} -gt 0 ] || { echo "no screen tests in share $share" >&2; exit 1; }
 printf '%s\n' "${tests[@]}"
 

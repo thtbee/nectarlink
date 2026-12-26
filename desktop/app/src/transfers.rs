@@ -119,6 +119,19 @@ pub fn cancel_queue_item(id: &str) {
     cancel(id_owned);
 }
 
+/// Cancels one file of a queued send of several: file `index`, called `name`.
+pub fn cancel_queued_file(id: &str, index: u32, name: &str) {
+    let Some(node) = core_host::node() else { return };
+    match node.cancel_queued_file(id, index, name) {
+        Ok(true) => {}
+        // It began, or ended, since the list was drawn.
+        Ok(false) => {
+            show_message(tr!("Transfers", "These files are already on their way. Cancel stops them all."))
+        }
+        Err(e) => show_message(describe(&e)),
+    }
+}
+
 /// Cancels the queued items still to go for `device` (or every device when
 /// `None`): the ones the queue panel lists. An item already sending with its
 /// own row in Transfers is left alone; that row has its own cancel button.
@@ -185,7 +198,7 @@ fn picker_problem(outcome: &str) -> Option<String> {
 
 // Old queue rows carry the original English messages. Match only generated
 // labels, keeping file names, links and other user text as supplied.
-fn queue_reason(reason: &str) -> String {
+pub(crate) fn queue_reason(reason: &str) -> String {
     if let Some(name) = reason.strip_prefix("File was deleted before sending: ") {
         return tr!("Transfers", "File was deleted before sending: %1", name);
     }
@@ -746,6 +759,7 @@ mod tests {
             files_total: 1,
             files_done: 0,
             files: Vec::new(),
+            started: false,
         };
         let make_transfer = |id: &str| crate::state::TransferView {
             transfer: Transfer {

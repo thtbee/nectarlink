@@ -696,8 +696,28 @@ final class HistoryScreensTests: ScreenCase {
         field.tap()
         field.typeText("For later")
         element("chat.send").tap()
-        expect("chat.waiting")
+        // Said on the note itself: the core has it, and sends it when the PC is back.
+        expectText("Waiting for Studio PC")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'For later' AND label CONTAINS 'Waiting for'")).firstMatch.waitForExistence(timeout: 10))
         picture("chat-offline")
+    }
+
+    func testChatWhatWaits() {
+        launch("offline", ["chat-waiting"], at: "chat")
+        expect("chat.note-w3")
+        expectText("Not sent")
+        picture("chat-waiting")
+        // One of several files, while none of them went.
+        expect("chat.cancel_file.1").tap()
+        XCTAssertTrue(element("chat.cancel_file.2").waitForNonExistence(timeout: 10))
+        expectText("Garden 3.heic")
+        // A note that couldn't go waits again.
+        element("chat.retry").tap()
+        XCTAssertTrue(element("chat.retry").waitForNonExistence(timeout: 10))
+        picture("chat-waiting-after")
+        launch("offline", ["chat-waiting"], at: "chat", look: "graphite-dark")
+        expect("chat.note-w3")
+        picture("chat-waiting-graphite")
     }
 
     func testRightToLeft() {

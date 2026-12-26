@@ -2,6 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.core
 
+import app.nectarlink.core.FfiQueueFile
 import app.nectarlink.core.FfiQueueItem
 import app.nectarlink.core.FfiQueueKind
 import app.nectarlink.core.FfiQueueStatus
@@ -163,5 +164,38 @@ class ClipboardResendTest {
         )
         assertEquals(now, raw.toUi().createdAtMs)
         assertEquals(now + 86_400_000L, raw.toUi().expiresAtMs)
+    }
+
+    @Test
+    fun filesAreListedToCancelAloneOnlyBeforeTheyGo() {
+        val file = { name: String ->
+            FfiQueueFile(path = "/p/$name", uri = null, name = name, folder = null, size = 1uL, mtimeMs = 0L, staged = false)
+        }
+        val raw = FfiQueueItem(
+            id = "q",
+            seq = 1L,
+            deviceId = "pc",
+            deviceName = "Desk",
+            kind = FfiQueueKind.FILES,
+            status = FfiQueueStatus.Waiting,
+            createdAt = now,
+            expiresAt = 0L,
+            attempts = 0u,
+            title = "0.jpg (+299 more)",
+            detail = "300 files",
+            bytesTotal = 300uL,
+            bytesDone = 0uL,
+            filesTotal = 300u,
+            filesDone = 0u,
+            files = (0 until 300).map { file("$it.jpg") },
+            started = false,
+        )
+        val ui = raw.toUi()
+        assertEquals(LISTED_QUEUE_FILES, ui.fileNames.size)
+        assertEquals("0.jpg", ui.fileNames.first())
+        assertEquals(listOf("/p/0.jpg", "/p/1.jpg"), ui.firstTargets)
+        assertEquals(emptyList<String>(), raw.copy(started = true).toUi().fileNames)
+        assertEquals(emptyList<String>(), raw.copy(status = FfiQueueStatus.Sending).toUi().fileNames)
+        assertEquals(emptyList<String>(), raw.copy(files = listOf(file("a.jpg"))).toUi().fileNames)
     }
 }

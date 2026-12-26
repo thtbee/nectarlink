@@ -101,6 +101,13 @@ impl NectarlinkNode {
         Ok(self.node.cancel_queue_item(&id)?)
     }
 
+    /// Cancels one file of a queued send of several: file `index` of the item's `files`,
+    /// `name` being its name there. The others still go. False, with nothing changed, once
+    /// the send started.
+    pub fn cancel_queued_file(&self, id: String, index: u32, name: String) -> Result<bool> {
+        Ok(self.node.cancel_queued_file(&id, index, &name)?)
+    }
+
     /// Cancels and removes all active (`Waiting` and `Sending`) items in the outgoing
     /// send queue (optionally filtered to `peer_id`), returning the number of items cancelled.
     pub fn cancel_all_queue_items(&self, peer_id: Option<String>) -> Result<u32> {
