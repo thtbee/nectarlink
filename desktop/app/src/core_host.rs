@@ -288,6 +288,7 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
     #[cfg(target_os = "macos")]
     {
         caps.push(cap::PC_AUDIO.into());
+        caps.push(cap::PC_AUDIO_OUTPUTS.into());
         caps.push(cap::STORAGE_MOUNT.into());
         caps.push(cap::STORAGE_READ.into());
         // Its beacon is a rotating service UUID (#862).
@@ -301,6 +302,7 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
         caps.push(cap::STORAGE_READ.into());
         caps.push(cap::DECK_ACTIONS.into());
         caps.push(cap::PC_AUDIO.into());
+        caps.push(cap::PC_AUDIO_OUTPUTS.into());
         // Wi-Fi and Bluetooth for phones, where there are any (#636).
         if crate::platform::radios::available() {
             caps.push(cap::PC_RADIOS.into());
@@ -1894,7 +1896,7 @@ mod capability_tests {
         caps.push("call.audio.app");
         #[cfg(target_os = "macos")]
         {
-            caps.extend(["pc.audio", "storage.mount", "storage.read", "beacon.uuid"]);
+            caps.extend(["pc.audio", "pc.audio.outputs", "storage.mount", "storage.read", "beacon.uuid"]);
             if crate::platform::vcam::is_available() {
                 caps.extend(["camera.virtual", "camera.screen"]);
             }
@@ -1910,6 +1912,7 @@ mod capability_tests {
                 "storage.read",
                 "deck.actions",
                 "pc.audio",
+                "pc.audio.outputs",
             ]);
             if crate::platform::radios::available() {
                 caps.push("pc.radios");

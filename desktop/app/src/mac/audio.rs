@@ -5,7 +5,17 @@
 
 #![allow(unsafe_code)]
 
-use std::{ffi::c_void, mem::size_of, ptr};
+use std::{
+    ffi::c_void,
+    mem::size_of,
+    ptr,
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
+    time::{Duration, Instant},
+};
 
 type OSStatus = i32;
 type AudioObjectID = u32;
@@ -52,7 +62,27 @@ unsafe extern "C" {
         in_data_size: u32,
         in_data: *const c_void,
     ) -> OSStatus;
+    fn AudioObjectAddPropertyListener(
+        in_object_id: AudioObjectID,
+        in_address: *const AudioObjectPropertyAddress,
+        in_listener: PropertyListener,
+        in_client_data: *mut c_void,
+    ) -> OSStatus;
+    fn AudioObjectRemovePropertyListener(
+        in_object_id: AudioObjectID,
+        in_address: *const AudioObjectPropertyAddress,
+        in_listener: PropertyListener,
+        in_client_data: *mut c_void,
+    ) -> OSStatus;
 }
+
+/// `AudioObjectPropertyListenerProc`.
+type PropertyListener = unsafe extern "C" fn(
+    in_object_id: AudioObjectID,
+    in_number_addresses: u32,
+    in_addresses: *const AudioObjectPropertyAddress,
+    in_client_data: *mut c_void,
+) -> OSStatus;
 
 #[link(name = "AudioToolbox", kind = "framework")]
 unsafe extern "C" {
@@ -127,29 +157,38 @@ fn main_volume(dev: AudioObjectID, scope: u32) -> Option<u8> {
 fn coreaudio_speaker_state() -> Option<(u8, bool)> {
     let dev = default_output_device()?;
     let vol = main_volume(dev, K_AUDIO_OBJECT_PROPERTY_SCOPE_OUTPUT)?;
-    let mute_addr = AudioObjectPropertyAddress {
-        m_selector: K_AUDIO_DEVICE_PROPERTY_MUTE,
-        m_scope: K_AUDIO_OBJECT_PROPERTY_SCOPE_OUTPUT,
+    Some((vol, mute_of(dev).unwrap_or(false)))
+}
+
+/// Whether the output `dev` is muted, or `None` when it can't be.
+fn mute_of(dev: AudioObjectID) -> Option<bool> {
+    device_u32(dev, K_AUDIO_DEVICE_PROPERTY_MUTE, K_AUDIO_OBJECT_PROPERTY_SCOPE_OUTPUT)
+        .map(|muted| muted != 0)
+}
+
+/// A number `dev` says about itself, or `None` when it doesn't.
+fn device_u32(dev: AudioObjectID, selector: u32, scope: u32) -> Option<u32> {
+    let addr = AudioObjectPropertyAddress {
+        m_selector: selector,
+        m_scope: scope,
         m_element: K_AUDIO_OBJECT_PROPERTY_ELEMENT_MAIN,
     };
-    let mut muted: u32 = 0;
-    let mut mute_size = size_of::<u32>() as u32;
-    // SAFETY: stack-allocated `u32` matching `mute_size`.
-    let mute_status = unsafe {
-        AudioObjectGetPropertyData(
-            dev,
-            &mute_addr,
-            0,
-            ptr::null(),
-            &mut mute_size,
-            (&raw mut muted).cast::<c_void>(),
-        )
+    let mut value: u32 = 0;
+    let mut size = size_of::<u32>() as u32;
+    // SAFETY: stack-allocated `u32` matching `size`.
+    let status = unsafe {
+        AudioObjectGetPropertyData(dev, &addr, 0, ptr::null(), &mut size, (&raw mut value).cast::<c_void>())
     };
-    Some((vol, mute_status == 0 && muted != 0))
+    (status == 0).then_some(value)
 }
 
 fn coreaudio_set_volume(level: u8) -> Result<(), String> {
     let dev = default_output_device().ok_or_else(|| "no default output device".to_string())?;
+    set_volume_of(dev, level)
+}
+
+/// Sets the main volume (`0..=100`) of the output `dev`.
+fn set_volume_of(dev: AudioObjectID, level: u8) -> Result<(), String> {
     let addr = AudioObjectPropertyAddress {
         m_selector: K_AUDIO_HARDWARE_SERVICE_VIRTUAL_MAIN_VOLUME,
         m_scope: K_AUDIO_OBJECT_PROPERTY_SCOPE_OUTPUT,
@@ -172,6 +211,11 @@ fn coreaudio_set_volume(level: u8) -> Result<(), String> {
 
 fn coreaudio_set_mute(muted: bool) -> Result<(), String> {
     let dev = default_output_device().ok_or_else(|| "no default output device".to_string())?;
+    set_mute_of(dev, muted)
+}
+
+/// Mutes or unmutes the output `dev`.
+fn set_mute_of(dev: AudioObjectID, muted: bool) -> Result<(), String> {
     let addr = AudioObjectPropertyAddress {
         m_selector: K_AUDIO_DEVICE_PROPERTY_MUTE,
         m_scope: K_AUDIO_OBJECT_PROPERTY_SCOPE_OUTPUT,
@@ -307,11 +351,92 @@ pub fn output_devices() -> Vec<nectarlink_core::AudioOutputDevice> {
     }]
 }
 
-/// Lists only the system's default output (see [`output_devices`]), so there's
-/// nothing to switch to yet.
-pub fn set_default_output_device(_id: &str) -> Result<(), String> {
-    Err("switching the audio output isn't supported on macOS yet".into())
+/// The devices the Mac can play on, as its Sound settings list them.
+fn output_ids() -> Vec<AudioObjectID> {
+    all_devices()
+        .into_iter()
+        .filter(|&dev| channels(dev, K_AUDIO_OBJECT_PROPERTY_SCOPE_OUTPUT) > 0)
+        .filter(|&dev| {
+            let says = |selector, scope| device_u32(dev, selector, scope);
+            says(K_AUDIO_DEVICE_PROPERTY_IS_HIDDEN, K_AUDIO_OBJECT_PROPERTY_SCOPE_GLOBAL).unwrap_or(0) == 0
+                && says(K_AUDIO_DEVICE_PROPERTY_CAN_BE_DEFAULT, K_AUDIO_OBJECT_PROPERTY_SCOPE_OUTPUT)
+                    .unwrap_or(1)
+                    != 0
+        })
+        .collect()
 }
+
+/// The output with CoreAudio UID `id`, while it's there.
+fn output_with(id: &str) -> Result<AudioObjectID, String> {
+    output_ids()
+        .into_iter()
+        .find(|&dev| device_string(dev, K_AUDIO_DEVICE_PROPERTY_DEVICE_UID).as_deref() == Some(id))
+        .ok_or_else(|| "that output isn't there".to_owned())
+}
+
+/// The Mac's outputs, each with its own volume and mute, for a phone (#1731).
+/// An ID is the device's CoreAudio UID, which stays the same across restarts.
+/// One the Mac can't turn up or down (most HDMI displays) has no volume.
+pub fn outputs() -> Vec<nectarlink_core::PcOutput> {
+    let default = default_output_device();
+    output_ids()
+        .into_iter()
+        .filter_map(|dev| {
+            let id = device_string(dev, K_AUDIO_DEVICE_PROPERTY_DEVICE_UID)?;
+            let name = device_string(dev, K_AUDIO_OBJECT_PROPERTY_NAME).unwrap_or_else(|| id.clone());
+            Some(nectarlink_core::PcOutput {
+                id,
+                name,
+                is_default: Some(dev) == default,
+                volume: main_volume(dev, K_AUDIO_OBJECT_PROPERTY_SCOPE_OUTPUT),
+                muted: mute_of(dev),
+            })
+        })
+        .collect()
+}
+
+/// Sets the volume (`0..=100`) of the output `id`, and of no other.
+pub fn set_output_volume(id: &str, level: u8) -> Result<(), String> {
+    set_volume_of(output_with(id)?, level)
+}
+
+/// Mutes or unmutes the output `id`, and no other.
+pub fn set_output_mute(id: &str, muted: bool) -> Result<(), String> {
+    set_mute_of(output_with(id)?, muted)
+}
+
+/// Makes the output `id` the one the Mac plays on, as choosing it in the
+/// Sound settings does.
+pub fn set_default_output_device(id: &str) -> Result<(), String> {
+    let dev = output_with(id)?;
+    let addr = AudioObjectPropertyAddress {
+        m_selector: K_AUDIO_HARDWARE_PROPERTY_DEFAULT_OUTPUT_DEVICE,
+        m_scope: K_AUDIO_OBJECT_PROPERTY_SCOPE_GLOBAL,
+        m_element: K_AUDIO_OBJECT_PROPERTY_ELEMENT_MAIN,
+    };
+    // SAFETY: `dev` is a stack `AudioObjectID` of the size given.
+    let status = unsafe {
+        AudioObjectSetPropertyData(
+            K_AUDIO_OBJECT_SYSTEM_OBJECT,
+            &addr,
+            0,
+            ptr::null(),
+            size_of::<AudioObjectID>() as u32,
+            (&raw const dev).cast::<c_void>(),
+        )
+    };
+    if status == 0 {
+        Ok(())
+    } else {
+        Err(format!("CoreAudio couldn't switch the output (OSStatus {status})"))
+    }
+}
+
+const K_AUDIO_DEVICE_PROPERTY_IS_HIDDEN: u32 = u32::from_be_bytes(*b"hidn");
+const K_AUDIO_DEVICE_PROPERTY_CAN_BE_DEFAULT: u32 = u32::from_be_bytes(*b"dflt");
+const K_AUDIO_DEVICE_PROPERTY_VOLUME_SCALAR: u32 = u32::from_be_bytes(*b"volm");
+/// Any of a device's channels, for a listener.
+const K_AUDIO_OBJECT_PROPERTY_ELEMENT_WILDCARD: u32 = 0xFFFF_FFFF;
 
 const K_AUDIO_OBJECT_PROPERTY_SCOPE_INPUT: u32 = u32::from_be_bytes(*b"inpt");
 const K_AUDIO_HARDWARE_PROPERTY_DEVICES: u32 = u32::from_be_bytes(*b"dev#");
@@ -407,9 +532,14 @@ fn device_string(device: AudioObjectID, selector: u32) -> Option<String> {
 
 /// How many input channels `device` has (none for a speaker).
 fn input_channels(device: AudioObjectID) -> u32 {
+    channels(device, K_AUDIO_OBJECT_PROPERTY_SCOPE_INPUT)
+}
+
+/// How many channels `device` has in `scope` (input or output).
+fn channels(device: AudioObjectID, scope: u32) -> u32 {
     let addr = AudioObjectPropertyAddress {
         m_selector: K_AUDIO_DEVICE_PROPERTY_STREAM_CONFIGURATION,
-        m_scope: K_AUDIO_OBJECT_PROPERTY_SCOPE_INPUT,
+        m_scope: scope,
         m_element: K_AUDIO_OBJECT_PROPERTY_ELEMENT_MAIN,
     };
     let mut size = 0u32;
@@ -590,7 +720,142 @@ pub fn input_volume() -> Option<u8> {
     mic_volume()
 }
 
-pub fn watch(_changed: fn()) {}
+enum Notice {
+    /// A volume or mute changed.
+    Volume,
+    /// Devices changed; the default one may be different now.
+    Devices,
+    /// Other volumes are to be followed now ([`watch_outputs`]).
+    Outputs,
+}
+
+/// Where [`watch`]'s thread takes its notices.
+static WATCH: Mutex<Option<mpsc::Sender<Notice>>> = Mutex::new(None);
+/// Whether the volume of every output is followed, not just the default one's.
+static EVERY_OUTPUT: AtomicBool = AtomicBool::new(false);
+
+fn tell(notice: Notice) {
+    if let Some(watch) = WATCH.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        let _ = watch.send(notice);
+    }
+}
+
+/// Called by CoreAudio, on a thread of its own. Uses only statics, so it's
+/// fine for one that was on its way to arrive after it was removed.
+unsafe extern "C" fn heard(
+    object: AudioObjectID,
+    _number_addresses: u32,
+    _addresses: *const AudioObjectPropertyAddress,
+    _client_data: *mut c_void,
+) -> OSStatus {
+    tell(if object == K_AUDIO_OBJECT_SYSTEM_OBJECT { Notice::Devices } else { Notice::Volume });
+    0
+}
+
+/// Starts or stops listening to one property.
+fn listen(object: AudioObjectID, address: AudioObjectPropertyAddress, on: bool) {
+    // SAFETY: `address` lives through the call, and `heard` is a function
+    // that takes no client data.
+    let status = unsafe {
+        if on {
+            AudioObjectAddPropertyListener(object, &address, heard, ptr::null_mut())
+        } else {
+            AudioObjectRemovePropertyListener(object, &address, heard, ptr::null_mut())
+        }
+    };
+    // One that was unplugged has nothing left to stop.
+    if status != 0 && on {
+        tracing::debug!(status, "can't follow a sound property");
+    }
+}
+
+fn listen_to_volume(dev: AudioObjectID, on: bool) {
+    for selector in [K_AUDIO_DEVICE_PROPERTY_VOLUME_SCALAR, K_AUDIO_DEVICE_PROPERTY_MUTE] {
+        let address = AudioObjectPropertyAddress {
+            m_selector: selector,
+            m_scope: K_AUDIO_OBJECT_PROPERTY_SCOPE_OUTPUT,
+            m_element: K_AUDIO_OBJECT_PROPERTY_ELEMENT_WILDCARD,
+        };
+        listen(dev, address, on);
+    }
+}
+
+/// Follows the volume and mute of every output while `on`: a phone looks at
+/// them (#1731).
+pub fn watch_outputs(on: bool) {
+    EVERY_OUTPUT.store(on, Ordering::Release);
+    tell(Notice::Outputs);
+}
+
+/// Calls `changed` (on a worker thread, a moment after a burst of changes)
+/// when an output is plugged in or out, another becomes the default, or the
+/// default one's volume or mute changes; and for any output's while
+/// [`watch_outputs`] asks for it. Nothing runs while nothing changes.
+pub fn watch(changed: fn()) {
+    let (tx, rx) = mpsc::channel();
+    {
+        let mut watch = WATCH.lock().unwrap_or_else(|e| e.into_inner());
+        if watch.is_some() {
+            return;
+        }
+        *watch = Some(tx);
+    }
+    std::thread::Builder::new().name("audio-watch".into()).spawn(move || watch_thread(&rx, changed)).ok();
+}
+
+/// How long changes have to stop for, and the most a burst is waited out for:
+/// a slider that's dragged for long still shows where it is.
+const SETTLE: Duration = Duration::from_millis(150);
+const SETTLE_MOST: Duration = Duration::from_millis(500);
+
+fn watch_thread(rx: &mpsc::Receiver<Notice>, changed: fn()) {
+    for selector in [K_AUDIO_HARDWARE_PROPERTY_DEVICES, K_AUDIO_HARDWARE_PROPERTY_DEFAULT_OUTPUT_DEVICE] {
+        let address = AudioObjectPropertyAddress {
+            m_selector: selector,
+            m_scope: K_AUDIO_OBJECT_PROPERTY_SCOPE_GLOBAL,
+            m_element: K_AUDIO_OBJECT_PROPERTY_ELEMENT_MAIN,
+        };
+        listen(K_AUDIO_OBJECT_SYSTEM_OBJECT, address, true);
+    }
+    // The outputs whose volume is followed.
+    let mut watched: Vec<AudioObjectID> = Vec::new();
+    let rewatch = |watched: &mut Vec<AudioObjectID>| {
+        let wanted = if EVERY_OUTPUT.load(Ordering::Acquire) {
+            output_ids()
+        } else {
+            default_output_device().into_iter().collect()
+        };
+        for dev in watched.iter().filter(|dev| !wanted.contains(dev)) {
+            listen_to_volume(*dev, false);
+        }
+        for dev in wanted.iter().filter(|dev| !watched.contains(dev)) {
+            listen_to_volume(*dev, true);
+        }
+        *watched = wanted;
+    };
+    rewatch(&mut watched);
+    while let Ok(first) = rx.recv() {
+        if matches!(first, Notice::Outputs) {
+            rewatch(&mut watched);
+            // Whatever changed just before they were followed.
+            if EVERY_OUTPUT.load(Ordering::Acquire) {
+                changed();
+            }
+            continue;
+        }
+        let mut devices_changed = matches!(first, Notice::Devices);
+        let since = Instant::now();
+        while let Some(left) = SETTLE_MOST.checked_sub(since.elapsed())
+            && let Ok(next) = rx.recv_timeout(left.min(SETTLE))
+        {
+            devices_changed |= !matches!(next, Notice::Volume);
+        }
+        if devices_changed {
+            rewatch(&mut watched);
+        }
+        changed();
+    }
+}
 
 #[allow(dead_code)]
 pub fn start(_on_changed: impl Fn() + Send + Sync + 'static) {}
@@ -614,6 +879,19 @@ mod tests {
             assert!(vol <= 100);
         }
         assert!(mic_volume().is_none_or(|vol| vol <= 100));
+    }
+
+    #[test]
+    fn lists_the_outputs_without_changing_them() {
+        let outputs = outputs();
+        assert!(outputs.iter().filter(|o| o.is_default).count() <= 1);
+        for o in &outputs {
+            assert!(!o.id.is_empty() && !o.name.is_empty());
+            assert!(o.volume.is_none_or(|level| level <= 100));
+        }
+        assert!(set_output_volume("not-a-device", 10).is_err());
+        assert!(set_output_mute("not-a-device", true).is_err());
+        assert!(set_default_output_device("not-a-device").is_err());
     }
 
     #[test]
