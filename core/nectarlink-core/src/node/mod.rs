@@ -585,6 +585,8 @@ pub(crate) struct Shared {
     /// counted per peer so an early `FILES_OFFER` waits briefly for `PHOTOS_SENDING`.
     pub(crate) pending_photo_fetches: Mutex<HashMap<DeviceId, usize>>,
     pub(crate) pending_photo_notify: Arc<Notify>,
+    /// The `photos/read` streams each PC has open on this phone.
+    pub(crate) photo_reads: crate::photos::Reads,
     /// Destination `.nectarlink-incoming` roots remembered across restarts so
     /// orphaned partials in custom folders (photo backup, Save to PC) are swept
     /// and resumed after restart.

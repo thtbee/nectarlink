@@ -16493,12 +16493,14 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="178"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="203"/>
         <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Enter fullscreen (F11)</source>
         <translation>Masuk layar penuh (F11)</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="177"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="202"/>
         <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Exit fullscreen (F11)</source>
         <translation>Keluar layar penuh (F11)</translation>
@@ -17363,12 +17365,14 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="57"/>
         <location filename="../qml/components/NowPlayingTrack.qml" line="172"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="61"/>
         <source>Pause</source>
         <translation>Jeda</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="57"/>
         <location filename="../qml/components/NowPlayingTrack.qml" line="172"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="61"/>
         <source>Play</source>
         <translation>Putar</translation>
     </message>
@@ -17380,6 +17384,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/NowPlayingProgress.qml" line="27"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="89"/>
         <source>Playback position</source>
         <translation>Posisi pemutaran</translation>
     </message>
@@ -17405,11 +17410,13 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="123"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="169"/>
         <source>Unmute</source>
         <translation>Bunyikan</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="123"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="169"/>
         <source>Mute</source>
         <translation>Bisukan</translation>
     </message>
@@ -17444,6 +17451,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="137"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="188"/>
         <source>Volume</source>
         <translation>Volume</translation>
     </message>
@@ -20226,13 +20234,13 @@ Kebutuhannya
 <context>
     <name>PhotosPage</name>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="321"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="817"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="361"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="874"/>
         <source>All photos</source>
         <translation>Semua foto</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="325"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="365"/>
         <source>Album</source>
         <translation>Album</translation>
     </message>
@@ -20265,142 +20273,142 @@ Kebutuhannya
         <translation type="vanished">%1 TB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="705"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="762"/>
         <source>Choose default folder for saved photos</source>
         <translation>Pilih folder default untuk foto tersimpan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="721"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="778"/>
         <source>Save to folder</source>
         <translation>Simpan ke folder</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="33"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="743"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="34"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="800"/>
         <source>Photos</source>
         <translation>Foto</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="34"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="35"/>
         <source>Files</source>
         <translation>Berkas</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="240"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="275"/>
         <source>Save as JPEG</source>
         <translation>Simpan sebagai JPEG</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="746"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1131"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="803"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1188"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 tidak terhubung</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="748"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="805"/>
         <source>Pair your phone to browse photos and albums.</source>
         <translation>Pasangkan ponsel Anda untuk menelusuri foto dan album.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="749"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="806"/>
         <source>NectarLink can&apos;t show an iPhone&apos;s photos on this PC yet.</source>
         <translation>NectarLink belum bisa menampilkan foto iPhone di PC ini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="750"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1138"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="807"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1195"/>
         <source>Open NectarLink on it to see its photos here.</source>
         <translation>Buka NectarLink di sana untuk melihat fotonya di sini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="751"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1139"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="808"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1196"/>
         <source>Connect %1 to view photos.</source>
         <translation>Hubungkan %1 untuk melihat foto.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="776"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="833"/>
         <source>Albums</source>
         <translation>Album</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="793"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="850"/>
         <source>Refresh</source>
         <translation>Muat ulang</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="899"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="956"/>
         <source>%1+ items</source>
         <translation>%1+ item</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="900"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="957"/>
         <source>1 item</source>
         <translation>1 item</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="900"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="957"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n item</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="938"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="995"/>
         <source>%n selected · limit reached</source>
         <translation>
             <numerusform>%n dipilih · batas tercapai</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="939"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="996"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n dipilih</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1077"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1134"/>
         <source>%1 is asleep. Open NectarLink on it to load more.</source>
         <translation>%1 sedang tidur. Buka NectarLink di sana untuk memuat lebih banyak.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1078"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1135"/>
         <source>Sent. Choose more photos on %1.</source>
         <translation>Terkirim. Pilih foto lain di %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1079"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1136"/>
         <source>%1 shares only the photos you chose.</source>
         <translation>%1 hanya membagikan foto yang Anda pilih.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1091"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1148"/>
         <source>Choose more</source>
         <translation>Pilih lagi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1120"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1177"/>
         <source>Still loading. Keep NectarLink open on %1.</source>
         <translation>Masih memuat. Biarkan NectarLink terbuka di %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1121"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1178"/>
         <source>Still loading. A large library takes a while.</source>
         <translation>Masih memuat. Perpustakaan besar butuh waktu.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1134"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1191"/>
         <source>Turn on Photos in Settings.</source>
         <translation>Aktifkan Foto di Pengaturan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1136"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1193"/>
         <source>Allow photos on %1.</source>
         <translation>Izinkan foto di %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1140"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1197"/>
         <source>Couldn&apos;t load photos.</source>
         <translation>Tidak dapat memuat foto.</translation>
     </message>
@@ -20453,7 +20461,7 @@ Kebutuhannya
         <translation>Pilih</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="929"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="986"/>
         <source>Cancel selection</source>
         <translation>Batalkan pilihan</translation>
     </message>
@@ -20462,17 +20470,17 @@ Kebutuhannya
         <translation type="vanished">%1 dipilih</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="940"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="997"/>
         <source>Select items</source>
         <translation>Pilih item</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="940"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="997"/>
         <source>Click items to select</source>
         <translation>Klik item untuk memilih</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="948"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1005"/>
         <source>Select all</source>
         <translation>Pilih semua</translation>
     </message>
@@ -20481,75 +20489,75 @@ Kebutuhannya
         <translation type="vanished">Pilih 500 pertama</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="235"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="966"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1461"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="270"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1023"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1514"/>
         <source>Copy</source>
         <translation>Salin</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="243"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1017"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1473"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="278"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1074"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1526"/>
         <source>Share</source>
         <translation>Bagikan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="233"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="979"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="268"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1036"/>
         <source>Open</source>
         <translation>Buka</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosDeleteSheet.qml" line="35"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="245"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1030"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1489"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="280"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1087"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1542"/>
         <source>Delete</source>
         <translation>Hapus</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="994"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1051"/>
         <source>Save (%1)</source>
         <translation>Simpan (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="238"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="995"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1502"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="273"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1052"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1555"/>
         <source>Save</source>
         <translation>Simpan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="242"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="267"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="277"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="304"/>
         <source>Save to folder…</source>
         <translation>Simpan ke folder…</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosDeleteSheet.qml" line="19"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1030"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1488"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1087"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1541"/>
         <source>Move to the phone&apos;s trash?</source>
         <translation>Pindahkan ke sampah ponsel?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="53"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="56"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="54"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="57"/>
         <source>Press again to move it to the phone&apos;s trash</source>
         <translation>Tekan lagi untuk memindahkannya ke sampah ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="55"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="56"/>
         <source>Press again to move them to the phone&apos;s trash</source>
         <translation>Tekan lagi untuk memindahkan semuanya ke sampah ponsel</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosMoveSheet.qml" line="28"/>
         <location filename="../qml/components/PhotosMoveSheet.qml" line="45"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="241"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="268"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1007"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="276"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="305"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1064"/>
         <source>Move</source>
         <translation>Pindahkan</translation>
     </message>
@@ -20583,33 +20591,33 @@ Kebutuhannya
         <translation type="vanished">%1 dipilih · batas tercapai</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="947"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1004"/>
         <source>Select first %1</source>
         <translation>Pilih %1 pertama</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="948"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1005"/>
         <source>Select loaded (%1)</source>
         <translation>Pilih yang dimuat (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1042"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1515"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1099"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1568"/>
         <source>More</source>
         <translation>Lainnya</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1128"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1185"/>
         <source>Photos are off for %1</source>
         <translation>Foto dimatikan untuk %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1129"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1186"/>
         <source>Allow photos on %1</source>
         <translation>Izinkan foto di %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1132"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1189"/>
         <source>Couldn&apos;t load photos</source>
         <translation>Tidak dapat memuat foto</translation>
     </message>
@@ -20626,12 +20634,19 @@ Kebutuhannya
         <translation type="vanished">Tidak dapat memuat foto.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1142"/>
+        <location filename="../qml/components/PhotosVideo.qml" line="184"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1199"/>
         <source>Try again</source>
         <translation>Coba lagi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1156"/>
+        <location filename="../qml/components/PhotosVideo.qml" line="191"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="302"/>
+        <source>Open in the default player</source>
+        <translation>Buka di pemutar default</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1213"/>
         <source>No photos or videos</source>
         <translation>Tidak ada foto atau video</translation>
     </message>
@@ -20826,28 +20841,28 @@ Kebutuhannya
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1395"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1452"/>
         <source>Back to gallery</source>
         <translation>Kembali ke galeri</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="260"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="295"/>
         <source>Rotate left</source>
         <translation>Putar ke kiri</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="262"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="297"/>
         <source>Rotate right</source>
         <translation>Putar ke kanan</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosViewerStage.qml" line="113"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1449"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="131"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1505"/>
         <source>Play video</source>
         <translation>Putar video</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="265"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="300"/>
         <source>Open in Photos</source>
         <translation>Buka di Foto</translation>
     </message>
@@ -20866,12 +20881,12 @@ Kebutuhannya
         <translation>Memuat resolusi penuh…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosViewerStage.qml" line="164"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="181"/>
         <source>Previous photo</source>
         <translation>Foto sebelumnya</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosViewerStage.qml" line="177"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="194"/>
         <source>Next photo</source>
         <translation>Foto berikutnya</translation>
     </message>
@@ -20888,6 +20903,54 @@ Kebutuhannya
         <location filename="../qml/components/PhotosPhotoTile.qml" line="222"/>
         <source>Select photo</source>
         <translation>Pilih foto</translation>
+    </message>
+</context>
+<context>
+    <name>PhotosVideo</name>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="135"/>
+        <source>The connection is too slow to play this video without breaks.</source>
+        <translation>Koneksi terlalu lambat untuk memutar video ini tanpa jeda.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="166"/>
+        <source>%1 isn&apos;t connected any more.</source>
+        <translation>%1 tidak lagi terhubung.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="167"/>
+        <source>%1 is away from this PC. Its videos play again when it&apos;s near.</source>
+        <translation>%1 jauh dari PC ini. Videonya bisa diputar lagi saat ponsel dekat.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="168"/>
+        <source>%1 doesn&apos;t share its photos and files with this PC now.</source>
+        <translation>%1 saat ini tidak membagikan foto dan filenya dengan PC ini.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="169"/>
+        <source>This video isn&apos;t on the phone any more.</source>
+        <translation>Video ini sudah tidak ada di ponsel.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="170"/>
+        <source>This video changed on the phone while it played.</source>
+        <translation>Video ini berubah di ponsel saat diputar.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="171"/>
+        <source>Windows needs the HEVC Video Extensions from the Microsoft Store to play this video here.</source>
+        <translation>Windows memerlukan HEVC Video Extensions dari Microsoft Store untuk memutar video ini di sini.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="172"/>
+        <source>This PC can&apos;t decode this video&apos;s format. Another player may.</source>
+        <translation>PC ini tidak bisa mendekode format video ini. Pemutar lain mungkin bisa.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="173"/>
+        <source>This video can&apos;t be played here. Another player may play it.</source>
+        <translation>Video ini tidak bisa diputar di sini. Pemutar lain mungkin bisa.</translation>
     </message>
 </context>
 <context>

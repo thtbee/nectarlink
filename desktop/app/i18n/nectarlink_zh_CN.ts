@@ -16517,12 +16517,14 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="178"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="203"/>
         <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Enter fullscreen (F11)</source>
         <translation>进入全屏 (F11)</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="177"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="202"/>
         <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Exit fullscreen (F11)</source>
         <translation>退出全屏 (F11)</translation>
@@ -17471,12 +17473,14 @@ What it needs
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="57"/>
         <location filename="../qml/components/NowPlayingTrack.qml" line="172"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="61"/>
         <source>Pause</source>
         <translation>暂停</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="57"/>
         <location filename="../qml/components/NowPlayingTrack.qml" line="172"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="61"/>
         <source>Play</source>
         <translation>播放</translation>
     </message>
@@ -17488,6 +17492,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/NowPlayingProgress.qml" line="27"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="89"/>
         <source>Playback position</source>
         <translation>播放进度</translation>
     </message>
@@ -17513,11 +17518,13 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="123"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="169"/>
         <source>Unmute</source>
         <translation>取消静音</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="123"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="169"/>
         <source>Mute</source>
         <translation>静音</translation>
     </message>
@@ -17552,6 +17559,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="137"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="188"/>
         <source>Volume</source>
         <translation>音量</translation>
     </message>
@@ -20342,13 +20350,13 @@ What it needs
 <context>
     <name>PhotosPage</name>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="321"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="817"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="361"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="874"/>
         <source>All photos</source>
         <translation>所有照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="325"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="365"/>
         <source>Album</source>
         <translation>相册</translation>
     </message>
@@ -20381,142 +20389,142 @@ What it needs
         <translation type="vanished">%1 TB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="705"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="762"/>
         <source>Choose default folder for saved photos</source>
         <translation>选择保存照片的默认文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="721"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="778"/>
         <source>Save to folder</source>
         <translation>保存到文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="33"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="743"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="34"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="800"/>
         <source>Photos</source>
         <translation>照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="34"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="35"/>
         <source>Files</source>
         <translation>文件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="240"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="275"/>
         <source>Save as JPEG</source>
         <translation>保存为 JPEG</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="746"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1131"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="803"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1188"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 未连接</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="748"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="805"/>
         <source>Pair your phone to browse photos and albums.</source>
         <translation>配对手机即可浏览照片和相册。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="749"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="806"/>
         <source>NectarLink can&apos;t show an iPhone&apos;s photos on this PC yet.</source>
         <translation>NectarLink 暂时还不能在这台电脑上显示 iPhone 的照片。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="750"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1138"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="807"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1195"/>
         <source>Open NectarLink on it to see its photos here.</source>
         <translation>在它上面打开 NectarLink，即可在此查看其照片。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="751"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1139"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="808"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1196"/>
         <source>Connect %1 to view photos.</source>
         <translation>连接 %1 即可查看照片。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="776"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="833"/>
         <source>Albums</source>
         <translation>相册</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="793"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="850"/>
         <source>Refresh</source>
         <translation>刷新</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="899"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="956"/>
         <source>%1+ items</source>
         <translation>%1+ 个项目</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="900"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="957"/>
         <source>1 item</source>
         <translation>1 个项目</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="900"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="957"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n 项</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="938"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="995"/>
         <source>%n selected · limit reached</source>
         <translation>
             <numerusform>已选择 %n 项 · 已达上限</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="939"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="996"/>
         <source>%n selected</source>
         <translation>
             <numerusform>已选择 %n 项</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1077"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1134"/>
         <source>%1 is asleep. Open NectarLink on it to load more.</source>
         <translation>%1 正在睡眠。在它上面打开 NectarLink 以加载更多。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1078"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1135"/>
         <source>Sent. Choose more photos on %1.</source>
         <translation>已发送。请在 %1 上选择更多照片。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1079"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1136"/>
         <source>%1 shares only the photos you chose.</source>
         <translation>%1 仅共享你选择的照片。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1091"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1148"/>
         <source>Choose more</source>
         <translation>选择更多</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1120"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1177"/>
         <source>Still loading. Keep NectarLink open on %1.</source>
         <translation>仍在加载。请保持 %1 上的 NectarLink 打开。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1121"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1178"/>
         <source>Still loading. A large library takes a while.</source>
         <translation>仍在加载。照片较多时需要一些时间。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1134"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1191"/>
         <source>Turn on Photos in Settings.</source>
         <translation>请在设置中打开“照片”。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1136"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1193"/>
         <source>Allow photos on %1.</source>
         <translation>允许在 %1 上使用照片。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1140"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1197"/>
         <source>Couldn&apos;t load photos.</source>
         <translation>无法加载照片。</translation>
     </message>
@@ -20569,7 +20577,7 @@ What it needs
         <translation>选择</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="929"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="986"/>
         <source>Cancel selection</source>
         <translation>取消选择</translation>
     </message>
@@ -20578,17 +20586,17 @@ What it needs
         <translation type="vanished">已选择 %1 个</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="940"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="997"/>
         <source>Select items</source>
         <translation>选择项目</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="940"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="997"/>
         <source>Click items to select</source>
         <translation>点击项目以选择</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="948"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1005"/>
         <source>Select all</source>
         <translation>全选</translation>
     </message>
@@ -20597,75 +20605,75 @@ What it needs
         <translation type="vanished">选择前 500 项</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="235"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="966"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1461"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="270"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1023"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1514"/>
         <source>Copy</source>
         <translation>复制</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="243"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1017"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1473"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="278"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1074"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1526"/>
         <source>Share</source>
         <translation>分享</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="233"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="979"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="268"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1036"/>
         <source>Open</source>
         <translation>打开</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosDeleteSheet.qml" line="35"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="245"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1030"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1489"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="280"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1087"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1542"/>
         <source>Delete</source>
         <translation>删除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="994"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1051"/>
         <source>Save (%1)</source>
         <translation>保存（%1）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="238"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="995"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1502"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="273"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1052"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1555"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="242"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="267"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="277"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="304"/>
         <source>Save to folder…</source>
         <translation>保存到文件夹…</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosDeleteSheet.qml" line="19"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1030"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1488"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1087"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1541"/>
         <source>Move to the phone&apos;s trash?</source>
         <translation>移到手机回收站？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="53"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="56"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="54"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="57"/>
         <source>Press again to move it to the phone&apos;s trash</source>
         <translation>再按一次即可移到手机回收站</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="55"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="56"/>
         <source>Press again to move them to the phone&apos;s trash</source>
         <translation>再按一次即可将所选项目移到手机回收站</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosMoveSheet.qml" line="28"/>
         <location filename="../qml/components/PhotosMoveSheet.qml" line="45"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="241"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="268"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1007"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="276"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="305"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1064"/>
         <source>Move</source>
         <translation>移动</translation>
     </message>
@@ -20699,33 +20707,33 @@ What it needs
         <translation type="vanished">已选择 %1 个项目 · 已达上限</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="947"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1004"/>
         <source>Select first %1</source>
         <translation>选择前 %1 个项目</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="948"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1005"/>
         <source>Select loaded (%1)</source>
         <translation>选择已加载的项目（%1 项）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1042"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1515"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1099"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1568"/>
         <source>More</source>
         <translation>更多</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1128"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1185"/>
         <source>Photos are off for %1</source>
         <translation>%1 的照片功能已关闭</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1129"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1186"/>
         <source>Allow photos on %1</source>
         <translation>允许在 %1 上使用照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1132"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1189"/>
         <source>Couldn&apos;t load photos</source>
         <translation>无法加载照片</translation>
     </message>
@@ -20742,12 +20750,19 @@ What it needs
         <translation type="vanished">无法加载照片。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1142"/>
+        <location filename="../qml/components/PhotosVideo.qml" line="184"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1199"/>
         <source>Try again</source>
         <translation>重试</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1156"/>
+        <location filename="../qml/components/PhotosVideo.qml" line="191"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="302"/>
+        <source>Open in the default player</source>
+        <translation>用默认播放器打开</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1213"/>
         <source>No photos or videos</source>
         <translation>没有照片或视频</translation>
     </message>
@@ -20942,28 +20957,28 @@ What it needs
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1395"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1452"/>
         <source>Back to gallery</source>
         <translation>返回图库</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="260"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="295"/>
         <source>Rotate left</source>
         <translation>向左旋转</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="262"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="297"/>
         <source>Rotate right</source>
         <translation>向右旋转</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosViewerStage.qml" line="113"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1449"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="131"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1505"/>
         <source>Play video</source>
         <translation>播放视频</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="265"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="300"/>
         <source>Open in Photos</source>
         <translation>在照片中打开</translation>
     </message>
@@ -20982,12 +20997,12 @@ What it needs
         <translation>正在加载完整分辨率…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosViewerStage.qml" line="164"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="181"/>
         <source>Previous photo</source>
         <translation>上一张照片</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosViewerStage.qml" line="177"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="194"/>
         <source>Next photo</source>
         <translation>下一张照片</translation>
     </message>
@@ -21004,6 +21019,54 @@ What it needs
         <location filename="../qml/components/PhotosPhotoTile.qml" line="222"/>
         <source>Select photo</source>
         <translation>选择照片</translation>
+    </message>
+</context>
+<context>
+    <name>PhotosVideo</name>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="135"/>
+        <source>The connection is too slow to play this video without breaks.</source>
+        <translation>连接速度太慢，无法流畅播放此视频。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="166"/>
+        <source>%1 isn&apos;t connected any more.</source>
+        <translation>%1 已断开连接。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="167"/>
+        <source>%1 is away from this PC. Its videos play again when it&apos;s near.</source>
+        <translation>%1 不在这台电脑附近。靠近后即可继续播放其中的视频。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="168"/>
+        <source>%1 doesn&apos;t share its photos and files with this PC now.</source>
+        <translation>%1 目前未与这台电脑共享照片和文件。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="169"/>
+        <source>This video isn&apos;t on the phone any more.</source>
+        <translation>手机上已没有此视频。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="170"/>
+        <source>This video changed on the phone while it played.</source>
+        <translation>播放期间，手机上的此视频已更改。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="171"/>
+        <source>Windows needs the HEVC Video Extensions from the Microsoft Store to play this video here.</source>
+        <translation>Windows 需要 Microsoft Store 中的 HEVC 视频扩展才能在此播放此视频。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="172"/>
+        <source>This PC can&apos;t decode this video&apos;s format. Another player may.</source>
+        <translation>这台电脑无法解码此视频的格式。其他播放器或许可以。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="173"/>
+        <source>This video can&apos;t be played here. Another player may play it.</source>
+        <translation>无法在此播放此视频。其他播放器或许可以播放。</translation>
     </message>
 </context>
 <context>

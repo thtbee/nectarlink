@@ -3978,7 +3978,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         /** Accepting the PC's clipboard, and sending this one when asked. */
         val CLIPBOARD_CAPABILITIES = listOf(CapabilityIds.CLIP_WRITE, CapabilityIds.CLIP_SHARE, CapabilityIds.MIRROR_CAPTURE, CapabilityIds.MIRROR_VIEW)
         /** With access to the phone's photos. */
-        val PHOTO_CAPABILITIES = listOf(CapabilityIds.PHOTOS_READ, CapabilityIds.PHOTOS_TRASH_CHECK)
+        val PHOTO_CAPABILITIES = listOf(CapabilityIds.PHOTOS_READ, CapabilityIds.PHOTOS_STREAM, CapabilityIds.PHOTOS_TRASH_CHECK)
     }
 }
 

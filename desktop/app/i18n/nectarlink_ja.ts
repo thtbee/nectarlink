@@ -16561,12 +16561,14 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="178"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="203"/>
         <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Enter fullscreen (F11)</source>
         <translation>全画面表示にする (F11)</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="177"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="202"/>
         <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Exit fullscreen (F11)</source>
         <translation>全画面表示を終了 (F11)</translation>
@@ -17431,12 +17433,14 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="57"/>
         <location filename="../qml/components/NowPlayingTrack.qml" line="172"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="61"/>
         <source>Pause</source>
         <translation>一時停止</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="57"/>
         <location filename="../qml/components/NowPlayingTrack.qml" line="172"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="61"/>
         <source>Play</source>
         <translation>再生</translation>
     </message>
@@ -17448,6 +17452,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/NowPlayingProgress.qml" line="27"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="89"/>
         <source>Playback position</source>
         <translation>再生位置</translation>
     </message>
@@ -17473,11 +17478,13 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="123"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="169"/>
         <source>Unmute</source>
         <translation>ミュート解除</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="123"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="169"/>
         <source>Mute</source>
         <translation>ミュート</translation>
     </message>
@@ -17512,6 +17519,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="137"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="188"/>
         <source>Volume</source>
         <translation>音量</translation>
     </message>
@@ -20298,13 +20306,13 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>PhotosPage</name>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="321"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="817"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="361"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="874"/>
         <source>All photos</source>
         <translation>すべての写真</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="325"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="365"/>
         <source>Album</source>
         <translation>アルバム</translation>
     </message>
@@ -20337,142 +20345,142 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">%1 TB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="705"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="762"/>
         <source>Choose default folder for saved photos</source>
         <translation>保存した写真のデフォルトフォルダーを選択</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="721"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="778"/>
         <source>Save to folder</source>
         <translation>フォルダーに保存</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="33"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="743"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="34"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="800"/>
         <source>Photos</source>
         <translation>写真</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="34"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="35"/>
         <source>Files</source>
         <translation>ファイル</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="240"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="275"/>
         <source>Save as JPEG</source>
         <translation>JPEGで保存</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="746"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1131"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="803"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1188"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 は接続されていません</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="748"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="805"/>
         <source>Pair your phone to browse photos and albums.</source>
         <translation>スマートフォンをペアリングして、写真やアルバムを閲覧しましょう。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="749"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="806"/>
         <source>NectarLink can&apos;t show an iPhone&apos;s photos on this PC yet.</source>
         <translation>NectarLinkはまだ、このPCにiPhoneの写真を表示できません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="750"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1138"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="807"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1195"/>
         <source>Open NectarLink on it to see its photos here.</source>
         <translation>そちらでNectarLinkを開くと、写真がここに表示されます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="751"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1139"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="808"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1196"/>
         <source>Connect %1 to view photos.</source>
         <translation>%1に接続して写真を表示します。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="776"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="833"/>
         <source>Albums</source>
         <translation>アルバム</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="793"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="850"/>
         <source>Refresh</source>
         <translation>更新</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="899"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="956"/>
         <source>%1+ items</source>
         <translation>%1+ 件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="900"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="957"/>
         <source>1 item</source>
         <translation>1件</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="900"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="957"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n 件</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="938"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="995"/>
         <source>%n selected · limit reached</source>
         <translation>
             <numerusform>%n 件選択 · 上限に達しました</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="939"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="996"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n 件選択</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1077"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1134"/>
         <source>%1 is asleep. Open NectarLink on it to load more.</source>
         <translation>%1はスリープ中です。そちらでNectarLinkを開くと、続きを読み込みます。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1078"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1135"/>
         <source>Sent. Choose more photos on %1.</source>
         <translation>送信しました。%1で写真を追加で選んでください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1079"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1136"/>
         <source>%1 shares only the photos you chose.</source>
         <translation>%1は、選んだ写真だけを共有しています。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1091"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1148"/>
         <source>Choose more</source>
         <translation>さらに選択</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1120"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1177"/>
         <source>Still loading. Keep NectarLink open on %1.</source>
         <translation>まだ読み込み中です。%1でNectarLinkを開いたままにしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1121"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1178"/>
         <source>Still loading. A large library takes a while.</source>
         <translation>まだ読み込み中です。写真が多いと時間がかかります。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1134"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1191"/>
         <source>Turn on Photos in Settings.</source>
         <translation>設定で「写真」をオンにしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1136"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1193"/>
         <source>Allow photos on %1.</source>
         <translation>%1で写真を許可する。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1140"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1197"/>
         <source>Couldn&apos;t load photos.</source>
         <translation>写真を読み込めませんでした。</translation>
     </message>
@@ -20525,7 +20533,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>選択</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="929"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="986"/>
         <source>Cancel selection</source>
         <translation>選択を解除</translation>
     </message>
@@ -20534,17 +20542,17 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">%1 選択済み</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="940"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="997"/>
         <source>Select items</source>
         <translation>項目を選択</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="940"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="997"/>
         <source>Click items to select</source>
         <translation>項目をクリックして選択します</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="948"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1005"/>
         <source>Select all</source>
         <translation>すべて選択</translation>
     </message>
@@ -20553,75 +20561,75 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">最初の500件を選択</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="235"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="966"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1461"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="270"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1023"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1514"/>
         <source>Copy</source>
         <translation>コピー</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="243"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1017"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1473"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="278"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1074"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1526"/>
         <source>Share</source>
         <translation>共有</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="233"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="979"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="268"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1036"/>
         <source>Open</source>
         <translation>開く</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosDeleteSheet.qml" line="35"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="245"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1030"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1489"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="280"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1087"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1542"/>
         <source>Delete</source>
         <translation>削除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="994"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1051"/>
         <source>Save (%1)</source>
         <translation>保存 (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="238"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="995"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1502"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="273"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1052"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1555"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="242"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="267"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="277"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="304"/>
         <source>Save to folder…</source>
         <translation>フォルダーに保存…</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosDeleteSheet.qml" line="19"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1030"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1488"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1087"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1541"/>
         <source>Move to the phone&apos;s trash?</source>
         <translation>スマートフォンのゴミ箱に移動しますか？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="53"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="56"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="54"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="57"/>
         <source>Press again to move it to the phone&apos;s trash</source>
         <translation>もう一度押すとスマートフォンのゴミ箱に移動します</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="55"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="56"/>
         <source>Press again to move them to the phone&apos;s trash</source>
         <translation>もう一度押すと、選択した項目をスマートフォンのゴミ箱に移動します</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosMoveSheet.qml" line="28"/>
         <location filename="../qml/components/PhotosMoveSheet.qml" line="45"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="241"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="268"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1007"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="276"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="305"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1064"/>
         <source>Move</source>
         <translation>移動</translation>
     </message>
@@ -20655,33 +20663,33 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">%1 件を選択済み · 上限に達しました</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="947"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1004"/>
         <source>Select first %1</source>
         <translation>先頭の %1 件を選択</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="948"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1005"/>
         <source>Select loaded (%1)</source>
         <translation>読み込み済みを選択（%1 件）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1042"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1515"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1099"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1568"/>
         <source>More</source>
         <translation>その他</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1128"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1185"/>
         <source>Photos are off for %1</source>
         <translation>%1 の写真はオフになっています</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1129"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1186"/>
         <source>Allow photos on %1</source>
         <translation>%1で写真を許可する</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1132"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1189"/>
         <source>Couldn&apos;t load photos</source>
         <translation>写真を読み込めませんでした</translation>
     </message>
@@ -20698,12 +20706,19 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">写真を読み込めません。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1142"/>
+        <location filename="../qml/components/PhotosVideo.qml" line="184"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1199"/>
         <source>Try again</source>
         <translation>もう一度お試しください</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1156"/>
+        <location filename="../qml/components/PhotosVideo.qml" line="191"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="302"/>
+        <source>Open in the default player</source>
+        <translation>既定のプレーヤーで開く</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1213"/>
         <source>No photos or videos</source>
         <translation>写真・動画なし</translation>
     </message>
@@ -20898,28 +20913,28 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1395"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1452"/>
         <source>Back to gallery</source>
         <translation>ギャラリーに戻る</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="260"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="295"/>
         <source>Rotate left</source>
         <translation>左に回転</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="262"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="297"/>
         <source>Rotate right</source>
         <translation>右に回転</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosViewerStage.qml" line="113"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1449"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="131"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1505"/>
         <source>Play video</source>
         <translation>動画を再生</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="265"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="300"/>
         <source>Open in Photos</source>
         <translation>写真で開く</translation>
     </message>
@@ -20938,12 +20953,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>フル解像度を読み込み中…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosViewerStage.qml" line="164"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="181"/>
         <source>Previous photo</source>
         <translation>前の写真</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosViewerStage.qml" line="177"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="194"/>
         <source>Next photo</source>
         <translation>次の写真</translation>
     </message>
@@ -20960,6 +20975,54 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/components/PhotosPhotoTile.qml" line="222"/>
         <source>Select photo</source>
         <translation>写真を選択</translation>
+    </message>
+</context>
+<context>
+    <name>PhotosVideo</name>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="135"/>
+        <source>The connection is too slow to play this video without breaks.</source>
+        <translation>接続が遅いため、この動画は途切れずに再生できません。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="166"/>
+        <source>%1 isn&apos;t connected any more.</source>
+        <translation>%1 との接続が切れました。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="167"/>
+        <source>%1 is away from this PC. Its videos play again when it&apos;s near.</source>
+        <translation>%1 はこの PC から離れています。近くに戻ると動画を再生できます。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="168"/>
+        <source>%1 doesn&apos;t share its photos and files with this PC now.</source>
+        <translation>%1 は現在、写真とファイルをこの PC と共有していません。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="169"/>
+        <source>This video isn&apos;t on the phone any more.</source>
+        <translation>この動画はスマートフォンにありません。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="170"/>
+        <source>This video changed on the phone while it played.</source>
+        <translation>再生中にスマートフォン側でこの動画が変更されました。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="171"/>
+        <source>Windows needs the HEVC Video Extensions from the Microsoft Store to play this video here.</source>
+        <translation>この動画をここで再生するには、Microsoft Store の HEVC ビデオ拡張機能が必要です。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="172"/>
+        <source>This PC can&apos;t decode this video&apos;s format. Another player may.</source>
+        <translation>この PC ではこの動画の形式をデコードできません。別のプレーヤーなら再生できるかもしれません。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="173"/>
+        <source>This video can&apos;t be played here. Another player may play it.</source>
+        <translation>この動画はここでは再生できません。別のプレーヤーなら再生できるかもしれません。</translation>
     </message>
 </context>
 <context>

@@ -53,6 +53,13 @@ pub(crate) async fn accept_stream(
             crate::media::serve_file(shared, session.peer, send, recv).await;
         }
         Some(h)
+            if h.svc == nectarlink_protocol::messages::photos::SERVICE
+                && h.op == nectarlink_protocol::messages::photos::OP_READ
+                && h.v == nectarlink_protocol::messages::photos::VERSION =>
+        {
+            crate::photos::serve_read(shared, &session, send, recv).await;
+        }
+        Some(h)
             if h.svc == nectarlink_protocol::messages::mic::SERVICE
                 && h.op == nectarlink_protocol::messages::mic::OP_PCM
                 && h.v == nectarlink_protocol::messages::mic::VERSION =>

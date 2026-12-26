@@ -109,6 +109,28 @@ int main(int argc, char** argv)
     const auto packed = decoded_picture(decoder, planar);
     assert(packed.width == 4 && packed.height == 2 && packed.stride_uv == 6);
     assert(packed.uv == nv12);
+    // 10 bits, in planes: P010 has them at the top and the colors in pairs.
+    uint16_t wide_y[] = {64, 940, 1023, 0, 1, 2, 3, 4};
+    uint16_t wide_u[] = {512, 100};
+    uint16_t wide_v[] = {700, 1};
+    planar->width = 4;
+    planar->height = 2;
+    planar->format = AV_PIX_FMT_YUV420P10;
+    planar->color_trc = AVCOL_TRC_ARIB_STD_B67;
+    planar->colorspace = AVCOL_SPC_BT2020_NCL;
+    planar->data[0] = reinterpret_cast<uint8_t*>(wide_y);
+    planar->data[1] = reinterpret_cast<uint8_t*>(wide_u);
+    planar->data[2] = reinterpret_cast<uint8_t*>(wide_v);
+    planar->linesize[0] = 8;
+    planar->linesize[1] = 4;
+    planar->linesize[2] = 4;
+    const auto wide = played_picture(decoder, planar);
+    assert(wide.wide && wide.width == 4 && wide.height == 2 && wide.stride_y == 8 && wide.stride_uv == 8);
+    assert(wide.transfer == 18 && wide.matrix == 9 && !wide.full_range);
+    const auto* shifted = reinterpret_cast<const uint16_t*>(wide.y);
+    assert(shifted[0] == 64 << 6 && shifted[2] == 1023 << 6 && shifted[7] == 4 << 6);
+    const auto* pairs = reinterpret_cast<const uint16_t*>(wide.uv);
+    assert(pairs[0] == 512 << 6 && pairs[1] == 700 << 6 && pairs[2] == 100 << 6 && pairs[3] == 1 << 6);
     decoder.functions.frame_free(&planar);
 
     char error[256]{};

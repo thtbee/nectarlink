@@ -10,6 +10,9 @@
 #undef nectarlink_video_decoder_send
 #undef nectarlink_video_decoder_receive
 #undef nectarlink_video_decoder_flush
+#undef nectarlink_video_player_create
+#undef nectarlink_video_player_send
+#undef nectarlink_video_player_receive
 #undef nectarlink_video_encoder_create
 #undef nectarlink_video_encoder_destroy
 #undef nectarlink_video_encoder_next_device
@@ -46,6 +49,9 @@ struct Backend {
     decltype(&builtin_video_decoder_send) decoder_send;
     decltype(&builtin_video_decoder_receive) decoder_receive;
     decltype(&builtin_video_decoder_flush) decoder_flush;
+    decltype(&builtin_video_player_create) player_create;
+    decltype(&builtin_video_player_send) player_send;
+    decltype(&builtin_video_player_receive) player_receive;
     decltype(&builtin_video_encoder_create) encoder_create;
     decltype(&builtin_video_encoder_destroy) encoder_destroy;
     decltype(&builtin_video_encoder_next_device) encoder_next_device;
@@ -67,7 +73,8 @@ struct Backend {
 const Backend builtin = {
     builtin_video_decoder_create, builtin_video_decoder_destroy, builtin_video_decoder_next_device,
     builtin_video_decoder_backend, builtin_video_decoder_send, builtin_video_decoder_receive,
-    builtin_video_decoder_flush, builtin_video_encoder_create, builtin_video_encoder_destroy,
+    builtin_video_decoder_flush, builtin_video_player_create, builtin_video_player_send,
+    builtin_video_player_receive, builtin_video_encoder_create, builtin_video_encoder_destroy,
     builtin_video_encoder_next_device, builtin_video_encoder_backend, builtin_video_encoder_send,
     builtin_video_encoder_receive, builtin_video_encoder_request_keyframe, builtin_video_encoder_set_bitrate,
     builtin_video_aac_encoder_create, builtin_video_aac_encoder_destroy, builtin_video_aac_encoder_send,
@@ -93,6 +100,7 @@ std::unique_ptr<Backend> load_backend(const std::filesystem::path& path)
 #define LOAD(name) load_symbol(library.get(), result->name, "nectarlink_video_" #name)
     if (!(LOAD(decoder_create) && LOAD(decoder_destroy) && LOAD(decoder_next_device)
         && LOAD(decoder_backend) && LOAD(decoder_send) && LOAD(decoder_receive) && LOAD(decoder_flush)
+        && LOAD(player_create) && LOAD(player_send) && LOAD(player_receive)
         && LOAD(encoder_create) && LOAD(encoder_destroy) && LOAD(encoder_next_device)
         && LOAD(encoder_backend) && LOAD(encoder_send) && LOAD(encoder_receive)
         && LOAD(encoder_request_keyframe) && LOAD(encoder_set_bitrate)
@@ -190,6 +198,23 @@ extern "C" void nectarlink_video_decoder_flush(void* p)
 {
     auto* h = static_cast<Handle*>(p);
     h->backend->decoder_flush(h->object);
+}
+
+extern "C" void* nectarlink_video_player_create(const char* codec, char* error, size_t capacity)
+{
+    return create([&](const Backend& b) { return b.player_create(codec, error, capacity); },
+                  [](const Backend& b, void* p) { b.decoder_destroy(p); }, error, capacity);
+}
+extern "C" int nectarlink_video_player_send(void* p, const uint8_t* data, size_t len, int64_t time,
+                                            char* error, size_t n)
+{
+    auto* h = static_cast<Handle*>(p);
+    return h->backend->player_send(h->object, data, len, time, error, n);
+}
+extern "C" int nectarlink_video_player_receive(void* p, NectarlinkPlayedPicture* picture, char* error, size_t n)
+{
+    auto* h = static_cast<Handle*>(p);
+    return h->backend->player_receive(h->object, picture, error, n);
 }
 
 extern "C" void* nectarlink_video_encoder_create(bool hevc, int width, int height, int fps, int bitrate,

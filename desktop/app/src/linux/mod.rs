@@ -61,6 +61,7 @@ pub(crate) mod video_decoder;
 #[cfg(linux_ffmpeg_video)]
 pub(crate) mod video_encoder;
 pub(crate) mod video_probe;
+pub(crate) mod video_source;
 pub mod vmic;
 pub(crate) mod wake;
 pub mod wallpaper;

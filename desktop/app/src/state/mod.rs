@@ -97,11 +97,13 @@ impl Changes {
     /// AI agents: what they did, their settings, or a request for the user
     /// (kept by crate::agents).
     pub const AGENTS: Changes = Changes(1 << 39);
-    /// How an iPhone's Bluetooth bridge stands, or its setup (kept by crate::iphone_bridge).
-    pub const IPHONE_BLUETOOTH: Changes = Changes(1 << 40);
     /// adb commands on a phone: what runs, whether adb reaches it, and the saved ones
     /// (kept by crate::adb_commands).
-    pub const ADB_COMMANDS: Changes = Changes(1 << 41);
+    pub const ADB_COMMANDS: Changes = Changes(1 << 40);
+    /// The video playing in the Photos viewer (kept by crate::video_player).
+    pub const VIDEO: Changes = Changes(1 << 41);
+    /// How an iPhone's Bluetooth bridge stands, or its setup (kept by crate::iphone_bridge).
+    pub const IPHONE_BLUETOOTH: Changes = Changes(1 << 42);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0

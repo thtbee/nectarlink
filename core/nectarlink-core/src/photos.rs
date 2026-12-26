@@ -4,29 +4,39 @@
 //! serves thumbnails in batches, and sends full photos or videos (as a files
 //! transfer) when a PC asks for them.
 
-use std::sync::Arc;
+use std::{
+    collections::HashMap,
+    io::SeekFrom,
+    sync::{Arc, Mutex},
+    time::{Duration, UNIX_EPOCH},
+};
 
+use bytes::Bytes;
+use iroh::endpoint::{RecvStream, SendStream, VarInt};
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode,
     messages::{
         PhotoAlbum, PhotoAlbumsGet, PhotoAlbumsList, PhotoBackupNow, PhotoBackupState, PhotoDelete, PhotoGet,
-        PhotoItem, PhotoItems, PhotoListGet, PhotoNew, PhotoSending, PhotoThumb, PhotoThumbsGet,
-        PhotoThumbsList, PhotosChanged, PhotosDeleted, is_valid_photo_id, photos, types,
+        PhotoItem, PhotoItems, PhotoListGet, PhotoNew, PhotoRead, PhotoReadMeta, PhotoSending, PhotoThumb,
+        PhotoThumbsGet, PhotoThumbsList, PhotosChanged, PhotosDeleted, StreamHeader, is_valid_photo_id,
+        photos, types,
     },
+    read_frame, write_frame,
 };
+use tokio::io::{AsyncReadExt, AsyncSeekExt};
 
 use crate::{
     Error, Result,
     events::NodeEvent,
     node::Shared,
     session::Session,
-    transfer::{PhotoFiles, safe_file_name},
+    transfer::{FileSource, PhotoFiles, safe_file_name},
 };
 
 /// How long a phone may take to answer: reading a library with tens of
 /// thousands of photos, or one whose pictures are in the cloud, takes far
 /// longer than other requests. A connection that ends doesn't wait for it.
-const PHOTOS_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
+const PHOTOS_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// The device toggle that allows photos and gallery access for a device.
 pub(crate) const TOGGLE: &str = "photos";
@@ -154,6 +164,75 @@ pub(crate) async fn thumbs(
 /// Asks a phone for a photo or video; returns the transfer that brings it.
 pub(crate) async fn fetch(shared: &Shared, session: &Session, id: String) -> Result<String> {
     fetch_many(shared, session, vec![id]).await
+}
+
+/// A part of a photo or video on a phone ([`crate::Node::photo_read`]).
+#[derive(Clone, PartialEq, Eq)]
+pub struct PhotoPart {
+    /// The whole file's size.
+    pub size: u64,
+    /// The file's last change on the phone (Unix milliseconds, 0 when
+    /// unknown). With another size or change than before, it's another file.
+    pub modified: i64,
+    pub data: Bytes,
+}
+
+impl std::fmt::Debug for PhotoPart {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PhotoPart")
+            .field("size", &self.size)
+            .field("modified", &self.modified)
+            .field("bytes", &self.data.len())
+            .finish()
+    }
+}
+
+/// How long either side of a `photos/read` waits for the other to go on.
+const READ_TIMEOUT: Duration = Duration::from_secs(20);
+
+/// Reads up to `length` bytes of the photo or video `id`, from `offset`.
+pub(crate) async fn read(
+    shared: &Shared,
+    session: &Session,
+    id: &str,
+    offset: u64,
+    length: u64,
+) -> Result<PhotoPart> {
+    allowed(shared, &session.peer)?;
+    let read = PhotoRead { id: id.to_owned(), offset, length: length.min(photos::MAX_READ) };
+    if !read.is_valid() {
+        return Err(Error::Protocol("invalid photo ID".into()));
+    }
+    if !shared.offers(&session.peer, photos::STREAM)? {
+        return Err(Error::Unsupported);
+    }
+    let (mut send, mut recv) = session.open_bi().await?;
+    let header = StreamHeader { svc: photos::SERVICE.into(), op: photos::OP_READ.into(), v: photos::VERSION };
+    write_frame(&mut send, &Envelope::new(types::STREAM, &header)?.to_cbor()).await?;
+    write_frame(&mut send, &Envelope::new(types::PHOTOS_READ, &read)?.with_id(1).to_cbor()).await?;
+    let _ = send.finish();
+    // The phone may ask its user first when it can't tell that it's near, so
+    // the answer isn't timed: the caller gives up by dropping this.
+    let reply = match read_frame(&mut recv).await {
+        Ok(Some(bytes)) => Envelope::from_cbor(&bytes)?,
+        Ok(None) => return Err(Error::Offline),
+        Err(e) => return Err(e.into()),
+    };
+    let meta: PhotoReadMeta = reply.expect_body(types::PHOTOS_READ_META)?;
+    if meta.length > read.length || meta.length > meta.size.saturating_sub(offset) {
+        return Err(Error::Protocol("photos.read sent too much".into()));
+    }
+    let mut data = Vec::with_capacity(meta.length as usize);
+    while (data.len() as u64) < meta.length {
+        let left = meta.length as usize - data.len();
+        match tokio::time::timeout(READ_TIMEOUT, recv.read_chunk(left)).await {
+            Ok(Ok(Some(chunk))) => data.extend_from_slice(&chunk),
+            // Cut short: the phone couldn't read it all, or the link went.
+            Ok(Ok(None) | Err(_)) => return Err(Error::Offline),
+            Err(_) => return Err(Error::Timeout),
+        }
+    }
+    Ok(PhotoPart { size: meta.size, modified: meta.modified, data: data.into() })
 }
 
 /// Asks a phone for a photo to show, not to keep: one in a format not in
@@ -562,6 +641,188 @@ async fn send_photos(
         PhotoFiles::Open(files)
     };
     crate::transfer::send_photos_files(shared, peer, files, quiet).await
+}
+
+/// How many `photos/read` streams one PC gets served at once, and how many it
+/// may have open with the ones waiting their turn.
+const READS_AT_ONCE: usize = 4;
+const READS_OPEN: usize = 16;
+/// How much of a read goes to the PC at a time.
+const READ_PIECE: usize = 256 * 1024;
+/// The code a `photos/read` stream is reset with when it ends before the
+/// length its answer promised.
+const READ_BROKE_OFF: u32 = 1;
+
+/// The `photos/read` streams each PC has open, and the turns they take.
+#[derive(Default)]
+pub(crate) struct Reads(Mutex<HashMap<DeviceId, PcReads>>);
+
+struct PcReads {
+    open: usize,
+    turns: Arc<tokio::sync::Semaphore>,
+}
+
+/// One of a PC's open reads, counted until dropped.
+struct OpenRead<'a> {
+    reads: &'a Reads,
+    pc: DeviceId,
+    turns: Arc<tokio::sync::Semaphore>,
+}
+
+impl Reads {
+    /// `None` when `pc` has too many open.
+    fn enter(&self, pc: DeviceId) -> Option<OpenRead<'_>> {
+        let mut pcs = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        let entry = pcs.entry(pc).or_insert_with(|| PcReads {
+            open: 0,
+            turns: Arc::new(tokio::sync::Semaphore::new(READS_AT_ONCE)),
+        });
+        if entry.open >= READS_OPEN {
+            return None;
+        }
+        entry.open += 1;
+        Some(OpenRead { reads: self, pc, turns: entry.turns.clone() })
+    }
+}
+
+impl Drop for OpenRead<'_> {
+    fn drop(&mut self) {
+        let mut pcs = self.reads.0.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(entry) = pcs.get_mut(&self.pc) {
+            entry.open -= 1;
+            if entry.open == 0 {
+                pcs.remove(&self.pc);
+            }
+        }
+    }
+}
+
+/// Serves an incoming `photos/read` stream on the phone (its header already
+/// read): one range of one photo or video.
+pub(crate) async fn serve_read(
+    shared: Arc<Shared>,
+    session: &Session,
+    mut send: SendStream,
+    mut recv: RecvStream,
+) {
+    let Ok(Ok(Some(bytes))) = tokio::time::timeout(READ_TIMEOUT, read_frame(&mut recv)).await else {
+        return;
+    };
+    let Ok(env) = Envelope::from_cbor(&bytes) else { return };
+    // The PC stops the stream when it no longer needs the read: so does this.
+    let stopped = send.stopped();
+    tokio::select! {
+        () = answer_read(&shared, session, &env, &mut send) => {}
+        _ = stopped => {}
+    }
+}
+
+async fn answer_read(shared: &Arc<Shared>, session: &Session, env: &Envelope, send: &mut SendStream) {
+    let refusal = match env.expect_body::<PhotoRead>(types::PHOTOS_READ) {
+        Ok(read) if read.is_valid() => match shared.photo_reads.enter(session.peer) {
+            Some(open) => {
+                let Ok(_turn) = open.turns.acquire().await else { return };
+                match open_range(shared, session, &read).await {
+                    Ok((file, meta)) => {
+                        let Ok(reply) = Envelope::new(types::PHOTOS_READ_META, &meta) else { return };
+                        let reply = reply.reply_to(env.id).to_cbor();
+                        if write_frame(send, &reply).await.is_ok() {
+                            send_range(file, meta.length, send).await;
+                        }
+                        return;
+                    }
+                    Err(refusal) => refusal,
+                }
+            }
+            None => Envelope::error(ErrorCode::Busy, "too many reads at once"),
+        },
+        _ => Envelope::error(ErrorCode::BadMessage, "invalid photos.read"),
+    };
+    let _ = write_frame(send, &refusal.reply_to(env.id).to_cbor()).await;
+    let _ = send.finish();
+}
+
+/// The file `read` asks for, at its offset, once everything `photos.get` goes
+/// by allows it.
+async fn open_range(
+    shared: &Arc<Shared>,
+    session: &Session,
+    read: &PhotoRead,
+) -> std::result::Result<(tokio::fs::File, PhotoReadMeta), Envelope> {
+    let peer = session.peer;
+    let on = || shared.toggle_on(&peer, TOGGLE) && shared.toggle_on(&peer, crate::transfer::TOGGLE);
+    if on() {
+        crate::proximity::check(shared, session, crate::proximity::Trusted::Photos).await?;
+    }
+    if !on() {
+        return Err(Envelope::error(ErrorCode::Denied, "photos or files are off for this device"));
+    }
+    if !shared.we_offer(photos::READ) || !shared.we_offer(photos::STREAM) {
+        return Err(Envelope::error(ErrorCode::Unsupported, "this phone doesn't send parts of photos"));
+    }
+    let platform = shared.platform.clone();
+    let id = read.id.clone();
+    let opened = tokio::task::spawn_blocking(move || -> Result<(std::fs::File, u64, i64)> {
+        let file = platform.open_photo(&id, &[]).map_err(|reason| {
+            tracing::info!(reason, "a photo to read from can't be opened");
+            Error::NotFound
+        })?;
+        let file = match file.source {
+            FileSource::File(file) => file,
+            FileSource::Path(path) => std::fs::File::open(path)?,
+            FileSource::Uri(uri) => platform.open_uri(&uri).map_err(Error::Internal)?,
+        };
+        let meta = file.metadata()?;
+        let modified = meta
+            .modified()
+            .ok()
+            .and_then(|at| at.duration_since(UNIX_EPOCH).ok())
+            .and_then(|at| i64::try_from(at.as_millis()).ok())
+            .unwrap_or(0);
+        Ok((file, meta.len(), modified))
+    })
+    .await
+    .unwrap_or_else(|e| Err(Error::Internal(e.to_string())));
+    let cant_read = |e: &dyn std::fmt::Display| {
+        tracing::warn!(error = %e, "can't read a photo");
+        Envelope::error(ErrorCode::Internal, "can't read it")
+    };
+    let (file, size, modified) = match opened {
+        Ok(opened) => opened,
+        Err(Error::NotFound) => return Err(Envelope::error(ErrorCode::NotFound, "no such photo")),
+        Err(e) => return Err(cant_read(&e)),
+    };
+    let offset = read.offset.min(size);
+    let length = read.length.min(photos::MAX_READ).min(size - offset);
+    let mut file = tokio::fs::File::from_std(file);
+    if length > 0
+        && let Err(e) = file.seek(SeekFrom::Start(offset)).await
+    {
+        return Err(cant_read(&e));
+    }
+    Ok((file, PhotoReadMeta { size, modified, length }))
+}
+
+/// Sends the next `length` bytes of `file`, or resets the stream when they
+/// can't all be read, so the PC never takes a part for the whole.
+async fn send_range(mut file: tokio::fs::File, length: u64, send: &mut SendStream) {
+    let mut left = length as usize;
+    while left > 0 {
+        let mut piece = vec![0u8; left.min(READ_PIECE)];
+        if file.read_exact(&mut piece).await.is_err() {
+            let _ = send.reset(VarInt::from_u32(READ_BROKE_OFF));
+            return;
+        }
+        left -= piece.len();
+        match tokio::time::timeout(READ_TIMEOUT, send.write_chunk(piece.into())).await {
+            Ok(Ok(())) => {}
+            _ => {
+                let _ = send.reset(VarInt::from_u32(READ_BROKE_OFF));
+                return;
+            }
+        }
+    }
+    let _ = send.finish();
 }
 
 #[cfg(test)]

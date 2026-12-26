@@ -729,7 +729,7 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         Contact, ContactsListGet, ContactsList, ContactsChanged, PhotoNew, PhotoAlbum, PhotoAlbumsGet,
         PhotoAlbumsList, PhotoListGet, PhotoItem, PhotoItems, PhotoThumbsGet, PhotoDelete, PhotosDeleted,
         PhotoThumb, PhotoThumbsList, PhotoGet, PhotoSending, PhotosChanged, PhotoBackupNow, PhotoBackupStep,
-        PhotoBackupState, UpdateHint, LinkOpen, TaskNotify,
+        PhotoBackupState, PhotoRead, PhotoReadMeta, UpdateHint, LinkOpen, TaskNotify,
         RecordingMarker, FileEntry, FilesOffer, FilesAccept, FilesControl, FilesPaused, ClipSet, ClipImage,
         PeerIdentity,
         PadState, MouseButton, ButtonAction, KeyMod, SlideAction, TouchGesture, MagnifyAction,

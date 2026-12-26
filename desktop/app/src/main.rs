@@ -159,6 +159,7 @@ mod transfers;
 mod tray_clicks;
 mod update_relay;
 mod updater;
+mod video_player;
 pub(crate) use nectarlink_desktop_logic::version;
 #[cfg(any(windows, test))]
 mod volume_keys;
@@ -961,6 +962,7 @@ fn main() -> ExitCode {
         notification_store::flush(&host.data_dir);
     }
     quit.at(Step::Decoders);
+    video_player::shut_down();
     mirror::stop_decoders();
     quit.at(Step::PcSound);
     pc_audio_stream::stop();

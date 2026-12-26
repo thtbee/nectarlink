@@ -8,7 +8,8 @@ import app.nectarlink
 // Photos: the phone's gallery on the PC. Albums on the left, a virtualized
 // GridView of thumbnails grouped by day on the right, multi-select, Save (to
 // a chosen folder or Downloads\Nectarlink), Copy to clipboard, Open in the
-// Windows Photos app, and an in-app viewer with arrow-key navigation.
+// Windows Photos app, and an in-app viewer with arrow-key navigation, where a
+// phone's videos play too (PhotosVideo).
 // When the phone shares its storage, a Photos | Files switch heads the left
 // column, and Files shows the phone's folders (PhoneFilesPane, #761).
 Item {
@@ -130,7 +131,41 @@ Item {
     onViewerIndexChanged: if (viewerIndex < 0) viewerId = ""
     // The viewer's Delete asks once more too, for the photo it shows (#734).
     property bool confirmViewerDelete: false
-    onViewerIdChanged: confirmViewerDelete = false
+    onViewerIdChanged: {
+        confirmViewerDelete = false
+        // One video at a time, and only the one that's shown.
+        if (VideoPlayer.item.length > 0 && VideoPlayer.item !== viewerId)
+            VideoPlayer.close()
+    }
+    // The viewed video plays here, or was started and is paused.
+    readonly property bool videoStarted: viewerId.length > 0 && VideoPlayer.item === viewerId
+    property bool videoFullscreen: false
+    onVideoStartedChanged: if (!videoStarted) videoFullscreen = false
+    // Back from full screen the keys work here again.
+    onVideoFullscreenChanged: if (!videoFullscreen && windowShown) Window.window.requestActivate()
+    // Plays the viewed video here, or in the default player where this PC or
+    // an older phone app can't.
+    function playViewed() {
+        confirmViewerDelete = false
+        if (!viewedItem)
+            return
+        if (VideoPlayer.canPlay(viewedItem.id))
+            VideoPlayer.open(viewedItem.id)
+        else
+            Photos.openItem(viewedItem.id)
+    }
+    function openViewedElsewhere() {
+        videoFullscreen = false
+        VideoPlayer.pause()
+        if (viewedItem)
+            Photos.openItem(viewedItem.id)
+    }
+    // Another page is in front: it waits. The window closed to the tray: it's
+    // over, and nothing more is read.
+    onPhotosActiveChanged: if (!photosActive && videoStarted) VideoPlayer.pause()
+    readonly property bool windowShown: Window.window !== null && Window.window.visible
+    onWindowShownChanged: if (!windowShown && videoStarted) VideoPlayer.close()
+    Component.onDestruction: if (videoStarted) VideoPlayer.close()
     onConfirmViewerDeleteChanged: {
         if (confirmViewerDelete) {
             viewerDeleteTimer.restart()
@@ -263,6 +298,8 @@ Item {
                            enabled: true, hint: rotateRightShortcut.nativeText },
                          { separator: true },
                          { key: "open", label: qsTr("Open in Photos"), icon: Icons.openExternal, enabled: page.menuReady })
+        } else {
+            entries.push({ key: "open", label: qsTr("Open in the default player"), icon: Icons.openExternal, enabled: page.menuReady })
         }
         entries.push({ key: "saveToFolder", label: qsTr("Save to folder…"), icon: Icons.folder, enabled: page.menuConnected },
                      { key: "move", label: qsTr("Move"), icon: Icons.photo, enabled: page.menuConnected })
@@ -293,7 +330,10 @@ Item {
     function photoMenuChosen(key) {
         const ids = page.menuIds
         switch (key) {
-        case "open": Photos.openItem(ids[0]); break
+        case "open":
+            VideoPlayer.pause()
+            Photos.openItem(ids[0])
+            break
         case "rotateLeft": stage.stageImage.rotateLeft(); break
         case "rotateRight": stage.stageImage.rotateRight(); break
         case "copy": page.copyPhotoIds(ids); break
@@ -603,13 +643,30 @@ Item {
     // Keyboard shortcuts for viewer navigation and selection.
     Shortcut {
         sequence: "Left"
+        enabled: page.photosActive && (page.videoStarted || page.viewerStep(-1) >= 0)
+        onActivated: page.videoStarted ? stage.seekBy(-5000) : page.stepViewer(-1)
+    }
+    Shortcut {
+        sequence: "Right"
+        enabled: page.photosActive && (page.videoStarted || page.viewerStep(1) >= 0)
+        onActivated: page.videoStarted ? stage.seekBy(5000) : page.stepViewer(1)
+    }
+    // The way on from a video, whose arrow keys move in it.
+    Shortcut {
+        sequences: [StandardKey.MoveToPreviousPage]
         enabled: page.photosActive && page.viewerStep(-1) >= 0
         onActivated: page.stepViewer(-1)
     }
     Shortcut {
-        sequence: "Right"
+        sequences: [StandardKey.MoveToNextPage]
         enabled: page.photosActive && page.viewerStep(1) >= 0
         onActivated: page.stepViewer(1)
+    }
+    Shortcut {
+        sequence: "F11"
+        autoRepeat: false
+        enabled: page.photosActive && page.videoStarted && !page.actionDialogOpen
+        onActivated: page.videoFullscreen = true
     }
     Shortcut {
         sequence: "Esc"
@@ -1439,19 +1496,15 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(naturalWidth, viewerBar.width - 132)
 
-                // A video plays in the PC's own player.
                 Button {
                     objectName: "viewerPlay"
-                    visible: page.viewedItem !== null && page.viewedItem.isVideo
+                    visible: page.viewedItem !== null && page.viewedItem.isVideo && !page.videoStarted
                     variant: "tonal"
                     size: "sm"
                     iconPath: Icons.play
                     text: qsTr("Play video")
                     enabled: !Photos.saving
-                    onClicked: {
-                        page.confirmViewerDelete = false
-                        if (page.viewedItem) Photos.openItem(page.viewedItem.id)
-                    }
+                    onClicked: page.playViewed()
                 }
 
                 ToolbarIconButton {
@@ -1528,6 +1581,16 @@ Item {
             id: stage
             page: page
             viewerBar: viewerBar
+        }
+
+        Loader {
+            active: page.videoFullscreen && page.videoStarted
+            sourceComponent: PhotosVideoWindow {
+                over: page.Window.window
+                deviceName: page.deviceName
+                onLeft: page.videoFullscreen = false
+                onOpenElsewhere: page.openViewedElsewhere()
+            }
         }
     }
 

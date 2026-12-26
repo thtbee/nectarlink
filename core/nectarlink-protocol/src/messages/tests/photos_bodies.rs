@@ -216,4 +216,19 @@ mod tests {
         let back: PhotoBackupState = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
         assert_eq!(back, state);
     }
+
+    #[test]
+    fn a_range_read_names_one_valid_photo() {
+        let read = PhotoRead { id: "video:12".into(), offset: 5, length: photos::MAX_READ };
+        let env = Envelope::new(types::PHOTOS_READ, &read).unwrap();
+        let back: PhotoRead = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert!(back.is_valid());
+        assert_eq!(back, read);
+        for id in ["", "../x", "a/b", &"x".repeat(photos::MAX_ID_BYTES + 1)] {
+            assert!(!PhotoRead { id: id.into(), offset: 0, length: 1 }.is_valid(), "{id:?}");
+        }
+        let meta = PhotoReadMeta { size: 10, modified: 1_790_000_000_000, length: 5 };
+        let env = Envelope::new(types::PHOTOS_READ_META, &meta).unwrap();
+        assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<PhotoReadMeta>().unwrap(), meta);
+    }
 }

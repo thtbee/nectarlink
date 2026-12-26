@@ -59,6 +59,7 @@ const PHONE_TO_PC: &[&str] = &[
 const PC_SERVICES: &[&str] = &[
     nectarlink_protocol::messages::mirror::SERVICE,
     nectarlink_protocol::messages::media_watch::SERVICE,
+    nectarlink_protocol::messages::photos::SERVICE,
     nectarlink_protocol::messages::mic::SERVICE,
     nectarlink_protocol::messages::calls::AUDIO_SERVICE,
     nectarlink_protocol::messages::webcam::SERVICE,

@@ -485,6 +485,10 @@ public enum CapabilityID {
     /// Shows a phone's new photos and gallery. Sent by pc/windows, pc/linux, pc/macos.
     public static let photosShow = "photos.show"
 
+    /// Sends a byte range of a photo or video, so a PC plays a video without copying it first. Sent
+    /// by phone/android.
+    public static let photosStream = "photos.stream"
+
     /// Moves photos and videos to its trash without asking on the phone (`photos.delete`). Sent by
     /// phone/android.
     public static let photosTrash = "photos.trash"
@@ -775,6 +779,7 @@ public enum CapabilityID {
         photosDeleteAsk,
         photosRead,
         photosShow,
+        photosStream,
         photosTrash,
         photosTrashCheck,
         presenceKnowsSleep,

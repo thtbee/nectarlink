@@ -171,6 +171,8 @@ missing.
   Discord 状态显示播放器图标，并可显示歌曲封面
 - The phone app lists what it's made with
   手机应用新增许可证页面，列出所用的软件及其许可
+- Play the phone's videos in Photos
+  在照片查看器中直接播放手机里的视频，无需先复制
 - Run adb commands on the phone you picked, from the PC
   可在电脑上对所选手机运行 adb 命令，默认关闭
 

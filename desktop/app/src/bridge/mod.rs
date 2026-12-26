@@ -99,6 +99,8 @@ pub mod transfers;
 #[allow(unsafe_code)]
 pub mod updater;
 #[allow(unsafe_code)]
+pub mod video_player;
+#[allow(unsafe_code)]
 pub mod web_share;
 #[allow(unsafe_code)]
 pub mod webcam;

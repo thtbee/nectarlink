@@ -93,11 +93,29 @@ Item {
         }
     }
 
+    // The video, once it's started; in full screen it's in that window.
+    Loader {
+        id: videoLoader
+        objectName: "stageVideo"
+        anchors.fill: parent
+        active: page.videoStarted && !page.videoFullscreen
+        sourceComponent: PhotosVideo {
+            deviceName: page.deviceName
+            onFullscreenToggled: page.videoFullscreen = true
+            onOpenElsewhere: page.openViewedElsewhere()
+        }
+        onLoaded: item.forceActiveFocus()
+    }
+    function seekBy(ms) {
+        if (videoLoader.item)
+            videoLoader.item.seekBy(ms)
+    }
+
     // Video play button overlay in viewer.
     Rectangle {
         id: playOverlayBtn
         anchors.centerIn: parent
-        visible: page.viewedItem !== null && !!page.viewedItem.isVideo
+        visible: page.viewedItem !== null && !!page.viewedItem.isVideo && !page.videoStarted
         readonly property bool busy: Photos.saving && page.viewedItem !== null && Photos.busyItem === page.viewedItem.id
         enabled: !Photos.saving
         width: 76; height: 76
@@ -111,12 +129,11 @@ Item {
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: qsTranslate("PhotosPage", "Play video")
-        Accessible.onPressAction: if (playOverlayBtn.enabled && page.viewedItem) Photos.openItem(page.viewedItem.id)
+        Accessible.onPressAction: if (playOverlayBtn.enabled) page.playViewed()
         Keys.onPressed: (event) => {
             if (playOverlayBtn.enabled
                 && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
-                if (page.viewedItem)
-                    Photos.openItem(page.viewedItem.id)
+                page.playViewed()
                 event.accepted = true
             }
         }
@@ -148,7 +165,7 @@ Item {
         TapHandler {
             id: playTap
             enabled: playOverlayBtn.enabled
-            onTapped: if (page.viewedItem) Photos.openItem(page.viewedItem.id)
+            onTapped: page.playViewed()
         }
     }
 

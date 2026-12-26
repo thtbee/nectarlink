@@ -104,7 +104,7 @@ impl Drop for Counted {
 #[derive(Debug)]
 pub struct Player {
     queue: SyncSender<Vec<u8>>,
-    _counted: Counted,
+    _counted: Option<Counted>,
 }
 
 impl Player {
@@ -118,6 +118,22 @@ impl Player {
     /// (from [`super::audio::output_devices`]), or the default one when
     /// it's `None` or, for as long as it is, unplugged.
     pub fn start_on(device: Option<String>, rate: u32, channels: u16) -> std::io::Result<Player> {
+        Self::start_counted(device, rate, channels, Some(Counted::new()))
+    }
+
+    /// As [`Player::start`], for sound of this PC's own (a video in Photos):
+    /// Phone as speaker plays it like any other app's, so [`playing`] leaves
+    /// it out.
+    pub fn start_own(rate: u32, channels: u16) -> std::io::Result<Player> {
+        Self::start_counted(None, rate, channels, None)
+    }
+
+    fn start_counted(
+        device: Option<String>,
+        rate: u32,
+        channels: u16,
+        counted: Option<Counted>,
+    ) -> std::io::Result<Player> {
         let (queue, packets) = sync_channel(QUEUE);
         std::thread::Builder::new().name("mirror-sound".into()).spawn(move || {
             let mut failures = 0;
@@ -145,7 +161,7 @@ impl Player {
                 }
             }
         })?;
-        Ok(Player { queue, _counted: Counted::new() })
+        Ok(Player { queue, _counted: counted })
     }
 
     /// Hands over a packet without waiting (dropped if the player is far
