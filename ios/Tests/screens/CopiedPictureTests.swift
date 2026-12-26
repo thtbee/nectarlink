@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 
 /// What a copied picture becomes on its way to a PC.
 @Suite("Copied pictures")
-struct ClipPictureTests {
+struct CopiedPictureTests {
     /// 80 × 60: red on the left, blue on the right, or see-through there.
     static func file(_ type: UTType, turn: CGImagePropertyOrientation? = nil, seeThrough: Bool = false) throws -> Data {
         let alpha: CGImageAlphaInfo = seeThrough ? .premultipliedLast : .noneSkipLast
@@ -64,34 +64,34 @@ struct ClipPictureTests {
     @Test("a PNG or JPEG that stands upright goes as it is", arguments: [(UTType.png, "image/png"), (.jpeg, "image/jpeg")])
     func asItIs(type: UTType, mime: String) async throws {
         for file in [try Self.file(type), try Self.file(type, turn: .up)] {
-            #expect(await ClipPicture.make(from: file) == ClipPicture(mime: mime, data: file))
+            #expect(await CopiedPicture.make(from: file) == CopiedPicture(mime: mime, data: file))
         }
         let clear = try Self.file(.png, seeThrough: true)
-        #expect(await ClipPicture.make(from: clear)?.data == clear)
+        #expect(await CopiedPicture.make(from: clear)?.data == clear)
     }
 
     @Test("a turned photo is written upright, as a PC doesn't turn it", arguments: [UTType.jpeg, .heic])
     func turned(type: UTType) async throws {
         let file = try Self.file(type, turn: .right)
-        let picture = try #require(await ClipPicture.make(from: file))
+        let picture = try #require(await CopiedPicture.make(from: file))
         #expect(picture.mime == "image/jpeg" && picture.data.starts(with: [0xFF, 0xD8, 0xFF]))
         let seen = try Seen(picture.data)
         #expect(seen.width == 60 && seen.height == 80)
         #expect(seen.isRed(30, 10) && seen.isBlue(30, 70))
         // Nothing beside it says to turn it once more.
-        #expect(await ClipPicture.make(from: picture.data) == picture)
+        #expect(await CopiedPicture.make(from: picture.data) == picture)
     }
 
     @Test("other formats become a JPEG, or a PNG when they're see-through")
     func otherFormats() async throws {
         for type in [UTType.heic, .tiff] {
             let (file, clearFile) = try (Self.file(type), Self.file(type, seeThrough: true))
-            let picture = try #require(await ClipPicture.make(from: file))
+            let picture = try #require(await CopiedPicture.make(from: file))
             let seen = try Seen(picture.data)
             #expect(picture.mime == "image/jpeg" && seen.width == 80 && seen.height == 60)
             #expect(seen.isRed(10, 30) && seen.isBlue(70, 30))
 
-            let clear = try #require(await ClipPicture.make(from: clearFile))
+            let clear = try #require(await CopiedPicture.make(from: clearFile))
             let shows = try Seen(clear.data)
             #expect(clear.mime == "image/png" && clear.data.starts(with: [0x89, 0x50, 0x4E, 0x47]))
             #expect(shows.isRed(10, 30) && shows.pixel(70, 30)[3] == 0)
@@ -102,14 +102,14 @@ struct ClipPictureTests {
     func tooLarge() async throws {
         let file = try Self.file(.tiff), limit = 8_000
         #expect(file.count > limit)
-        let picture = try #require(await ClipPicture.make(from: file, limit: limit))
+        let picture = try #require(await CopiedPicture.make(from: file, limit: limit))
         #expect(picture.data.count <= limit)
-        #expect(await ClipPicture.make(from: file, limit: 10) == nil)
+        #expect(await CopiedPicture.make(from: file, limit: 10) == nil)
     }
 
     @Test("what's no picture isn't one")
     func noPicture() async {
-        #expect(await ClipPicture.make(from: Data("not a picture".utf8)) == nil)
-        #expect(await ClipPicture.make(from: Data()) == nil)
+        #expect(await CopiedPicture.make(from: Data("not a picture".utf8)) == nil)
+        #expect(await CopiedPicture.make(from: Data()) == nil)
     }
 }

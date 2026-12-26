@@ -116,7 +116,7 @@ final class PCActionRunner {
         switch copied {
         case .text(let text): return try await queued(pc) { try await $0.sendClipboard(id: pc, text: text) }
         case .image(let data):
-            guard let picture = await ClipPicture.make(from: data) else {
+            guard let picture = await CopiedPicture.make(from: data) else {
                 throw PCActionError(String(localized: "clip.nothing", defaultValue: "There's no text or picture to send on the clipboard."))
             }
             return try await queued(pc) { try await $0.sendClipboardImage(id: pc, mime: picture.mime, bytes: picture.data) }

@@ -292,13 +292,17 @@ struct PCActionTests {
 
     /// Photos copies a HEIC. Each time the user sends it, it goes, whatever went before.
     @Test func aCopiedPhotoGoesAsAJPEGEachTime() async throws {
-        let heic = try ClipPictureTests.file(.heic, turn: .right)
+        let heic = try CopiedPictureTests.file(.heic, turn: .right)
         let board = UIPasteboard.withUniqueName()
         defer { UIPasteboard.remove(withName: board.name) }
         board.setData(heic, forPasteboardType: UTType.heic.identifier)
         #expect(PCActionRunner.read(board) == .image(heic))
 
-        let provider = NSItemProvider(item: heic as NSData, typeIdentifier: UTType.heic.identifier)
+        let provider = NSItemProvider()
+        provider.registerDataRepresentation(for: .heic, visibility: .all) { give in
+            give(heic, nil)
+            return nil
+        }
         let node = PCNode()
         let model = makeModel()
         let pc = PreviewModel.pc()

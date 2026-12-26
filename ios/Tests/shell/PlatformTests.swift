@@ -99,7 +99,8 @@ struct AnnouncerTests {
     }
 }
 
-@Suite("Platform")
+/// One after the other: there's only one clipboard.
+@Suite("Platform", .serialized)
 struct PlatformTests {
     @Test func theRingIsASoundThatPlays() throws {
         let player = try AVAudioPlayer(data: Ringer.tone())
@@ -114,10 +115,10 @@ struct PlatformTests {
     }
 
     /// Byte for byte, so a PC knows it when it's sent back.
-    @Test func aPCsPictureLandsAsItCame() throws {
+    @Test @MainActor func aPCsPictureLandsAsItCame() throws {
         let board = Pasteboard()
         for (type, mime) in [(UTType.png, "image/png"), (.jpeg, "image/jpeg")] {
-            let file = try ClipPictureTests.file(type)
+            let file = try CopiedPictureTests.file(type)
             #expect(board.writeImage(file, mime: mime))
             #expect(PCActionRunner.read(.general) == .image(file))
         }

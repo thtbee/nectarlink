@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 ///
 /// A PC puts the pixels on its clipboard as they are, without the turn a JPEG may have written
 /// beside them. It also knows a picture that comes back by its pixels, so both have to agree.
-struct ClipPicture: Equatable, Sendable {
+struct CopiedPicture: Equatable, Sendable {
     /// `image/png` or `image/jpeg`.
     var mime: String
     var data: Data
@@ -21,22 +21,22 @@ struct ClipPicture: Equatable, Sendable {
     /// one that's too large are written anew: as PNG when it's see-through, or else as JPEG.
     /// Nil when it's no picture.
     @concurrent
-    static func make(from data: Data, limit: Int = ClipPicture.limit) async -> ClipPicture? {
+    static func make(from data: Data, limit: Int = CopiedPicture.limit) async -> CopiedPicture? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let type = CGImageSourceGetType(source).flatMap({ UTType($0 as String) }) else { return nil }
         let facts = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
         let isUpright = (facts?[kCGImagePropertyOrientation] as? Int ?? 1) == 1
         if isUpright, data.count <= limit, type == .png || type == .jpeg {
-            return ClipPicture(mime: type == .png ? "image/png" : "image/jpeg", data: data)
+            return CopiedPicture(mime: type == .png ? "image/png" : "image/jpeg", data: data)
         }
         let isSeeThrough = facts?[kCGImagePropertyHasAlpha] as? Bool == true
         for side in [8192, 4096, 2048] {
             guard let image = upright(source, side: side) else { return nil }
             if isSeeThrough, let png = write(image, .png), png.count <= limit {
-                return ClipPicture(mime: "image/png", data: png)
+                return CopiedPicture(mime: "image/png", data: png)
             }
             if !isSeeThrough, let jpeg = write(image, .jpeg), jpeg.count <= limit {
-                return ClipPicture(mime: "image/jpeg", data: jpeg)
+                return CopiedPicture(mime: "image/jpeg", data: jpeg)
             }
         }
         return nil

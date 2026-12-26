@@ -41,7 +41,7 @@ enum ClipPayload: Equatable, Sendable {
     @MainActor
     private static func picture(from provider: NSItemProvider) async -> ClipPayload? {
         for type in [UTType.png, .jpeg, .image] where provider.hasItemConformingToTypeIdentifier(type.identifier) {
-            if let data = await data(provider, type), let picture = await ClipPicture.make(from: data) {
+            if let data = await data(provider, type), let picture = await CopiedPicture.make(from: data) {
                 return .picture(mime: picture.mime, data: picture.data)
             }
         }
