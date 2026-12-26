@@ -100,7 +100,8 @@ day. Installs' count IDs are kept only as keyed hashes, apart from
 everything else, for 30 days (see the daily count above). Report text is stored only while a report waits in the queue (at most
 7 days); after that it lives only in the issue. Which report went to which
 issue is kept for 90 days, so a resend isn't filed twice, with the hash
-of its reply key and of its last reply. Replies a report had today are counted, and the count is
+of its reply key and of its last reply. A report's ID is also noted for a day as it comes in,
+so one sent to both addresses at the same moment is filed once. Replies a report had today are counted, and the count is
 deleted the next day.
 
 ## Abuse limits
