@@ -2,9 +2,9 @@
 //! One PC's screen on another PC (docs/protocol/mirror.md §9).
 
 use nectarlink_core::{
-    INPUT_INJECT, MIRROR_CAPTURE, MIRROR_CAPTURE_PC, MIRROR_DISPLAYS, MIRROR_NOTICE_PC_REFUSED,
-    MIRROR_SCREEN, MIRROR_VIEW, MirrorConfig, MirrorMouse, MirrorSend, MirrorStart, MirrorStream,
-    PC_MIRROR_TOGGLE, PC_SCREEN_TOGGLE, PacketKind, PcViewAnswer,
+    INPUT_INJECT, MIRROR_CAPTURE, MIRROR_CAPTURE_PC, MIRROR_DISPLAYS, MIRROR_NOTICE_PC_CAPTURE_FAILED,
+    MIRROR_NOTICE_PC_REFUSED, MIRROR_SCREEN, MIRROR_VIEW, MirrorConfig, MirrorMouse, MirrorSend, MirrorStart,
+    MirrorStream, PC_MIRROR_TOGGLE, PC_SCREEN_TOGGLE, PacketKind, PcViewAnswer,
 };
 
 use super::*;
@@ -333,4 +333,125 @@ async fn a_phone_cannot_send_a_pcs_mouse() {
     // Nothing to wait on for a move that must not come: give it time to.
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert!(pc.platform.mirror_asks.lock().unwrap().iter().all(|a| !a.starts_with("mouse")));
+}
+
+/// Stopping a PC's own share clears its outgoing mirror entry so a later
+/// reverse-direction view is not torn down when this PC turns its own share
+/// switch off (and so the link is not prevented from resting).
+#[tokio::test(flavor = "multi_thread")]
+async fn stopping_a_pcs_own_share_clears_outgoing_mirror_state() {
+    let (mut laptop, mut studio) = two_pcs().await;
+    let (laptop_id, studio_id) = (laptop.node.device_id(), studio.node.device_id());
+    studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, true).unwrap();
+    laptop.node.set_device_toggle(studio_id, PC_SCREEN_TOGGLE, true).unwrap();
+
+    // Studio shares its screen with Laptop, then Studio ends the share itself.
+    assert_eq!(ask(&laptop, &studio, screen()).await.unwrap(), PcViewAnswer::Starting);
+    let stream = show(&studio, &mut laptop).await;
+    studio.node.mirror_stop(laptop_id, MIRROR_SCREEN).await;
+    drop(stream);
+    wait_for(&mut laptop, "Laptop sees Studio's share end", |e| {
+        matches!(e, NodeEvent::Mirroring { on: false, .. }).then_some(())
+    })
+    .await;
+    // Wait for Laptop's deferred platform stop callback from Studio's stop before
+    // clearing `mirror_asks`, so it cannot arrive after the clear under load.
+    eventually("Laptop processed Studio's stop", || {
+        laptop.platform.mirror_asks.lock().unwrap().iter().any(|a| a == "stop 0")
+    })
+    .await;
+
+    // Later, Studio views Laptop's screen and turns its own PC_SCREEN_TOGGLE off.
+    // Studio is only looking now, so Laptop must not receive a stop.
+    assert_eq!(ask(&studio, &laptop, screen()).await.unwrap(), PcViewAnswer::Starting);
+    let _reverse_stream = show(&laptop, &mut studio).await;
+    laptop.platform.mirror_asks.lock().unwrap().clear();
+    studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, false).unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(
+        !laptop.platform.mirror_asks.lock().unwrap().iter().any(|a| a == "stop 0"),
+        "stale outgoing mirror entry on Studio must not stop its own view of Laptop"
+    );
+
+    laptop.node.shutdown().await;
+    studio.node.shutdown().await;
+}
+
+/// A prompt-approved PC share that ends through capture failure (closing the
+/// stream and sending `pc_capture_failed`, without `MIRROR_STOP` from the
+/// viewer) clears its outgoing mirror entry so a later reverse-direction view
+/// is not torn down when this PC turns its own share switch off.
+#[tokio::test(flavor = "multi_thread")]
+async fn prompt_approved_pc_share_capture_failure_clears_outgoing_mirror_state() {
+    let (mut laptop, mut studio) = two_pcs().await;
+    let (laptop_id, studio_id) = (laptop.node.device_id(), studio.node.device_id());
+    laptop.node.set_device_toggle(studio_id, PC_SCREEN_TOGGLE, true).unwrap();
+
+    // Prompt-approved share opens, then fails capture without MIRROR_STOP.
+    assert_eq!(ask(&laptop, &studio, screen()).await.unwrap(), PcViewAnswer::Asking);
+    studio.node.set_pc_mirror_session_allowed(laptop_id, true);
+    let failed_stream = show(&studio, &mut laptop).await;
+    failed_stream.close();
+    drop(failed_stream);
+    studio.node.mirror_notice(laptop_id, MIRROR_SCREEN, MIRROR_NOTICE_PC_CAPTURE_FAILED).await.unwrap();
+    wait_for(&mut laptop, "Laptop hears capture failed", |e| {
+        matches!(
+            e,
+            NodeEvent::MirrorNotice { code, .. } if code == MIRROR_NOTICE_PC_CAPTURE_FAILED
+        )
+        .then_some(())
+    })
+    .await;
+    // One-time permission expires after capture ends.
+    studio.node.set_pc_mirror_session_allowed(laptop_id, false);
+
+    // Studio now views Laptop and turns its own PC_SCREEN_TOGGLE off; Studio
+    // is only looking, so Laptop must not receive a stop.
+    assert_eq!(ask(&studio, &laptop, screen()).await.unwrap(), PcViewAnswer::Starting);
+    let _reverse_stream = show(&laptop, &mut studio).await;
+    laptop.platform.mirror_asks.lock().unwrap().clear();
+    studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, false).unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(
+        !laptop.platform.mirror_asks.lock().unwrap().iter().any(|a| a == "stop 0"),
+        "prompt-approved share ended by capture failure must not leave stale outgoing mirror state"
+    );
+
+    laptop.node.shutdown().await;
+    studio.node.shutdown().await;
+}
+
+/// Closing an older PC share stream after a replacement stream has opened must
+/// not clear the replacement share's outgoing mirror entry.
+#[tokio::test(flavor = "multi_thread")]
+async fn replacing_pc_share_stream_preserves_outgoing_mirror_state() {
+    let (mut laptop, mut studio) = two_pcs().await;
+    let (laptop_id, studio_id) = (laptop.node.device_id(), studio.node.device_id());
+    studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, true).unwrap();
+    laptop.node.set_device_toggle(studio_id, PC_SCREEN_TOGGLE, true).unwrap();
+
+    // Studio views Laptop so `only_looks` would trigger if Studio's outgoing
+    // mirror entry were mistakenly cleared.
+    assert_eq!(ask(&studio, &laptop, screen()).await.unwrap(), PcViewAnswer::Starting);
+    let reverse_stream = show(&laptop, &mut studio).await;
+
+    // Studio opens a stream to Laptop and replaces it before closing the first.
+    let first_stream = show(&studio, &mut laptop).await;
+    let replacement_stream = show(&studio, &mut laptop).await;
+    first_stream.close();
+    drop(first_stream);
+    tokio::time::sleep(Duration::from_millis(100)).await;
+
+    // Turning PC_SCREEN_TOGGLE off must still stop Studio's active outgoing share.
+    studio.platform.mirror_asks.lock().unwrap().clear();
+    studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, false).unwrap();
+    eventually("Studio stops active replacement share", || {
+        studio.platform.mirror_asks.lock().unwrap().iter().any(|a| a == "stop 0")
+    })
+    .await;
+    drop(replacement_stream);
+    drop(reverse_stream);
+
+    laptop.node.shutdown().await;
+    studio.node.shutdown().await;
 }

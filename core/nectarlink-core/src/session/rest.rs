@@ -202,7 +202,7 @@ impl Shared {
         fn any<T>(set: &Mutex<T>, found: impl FnOnce(&T) -> bool) -> bool {
             found(&set.lock().unwrap_or_else(|e| e.into_inner()))
         }
-        any(&self.outgoing_mirror_sessions, |s| s.iter().any(|(to, _)| to == peer))
+        any(&self.outgoing_mirror_sessions, |s| s.keys().any(|(to, _)| to == peer))
             || any(&self.mirror_stops, |s| s.keys().any(|(from, ..)| from == peer))
             || any(&self.webcam_stops, |s| s.contains_key(peer))
             || any(&self.mic_stops, |s| s.contains_key(peer))

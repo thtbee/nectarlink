@@ -212,8 +212,25 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -
     } else {
         None
     };
+    let outgoing = (!audio && is_local_desktop(shared)).then(|| {
+        let token = shared.record_outgoing_mirror_session(session.peer, mirror::SCREEN);
+        OutgoingSession { shared: shared.clone(), peer: session.peer, mirroring: mirror::SCREEN, token }
+    });
     let log = StreamLog { peer: session.peer, kind: if audio { "sound" } else { "screen" } };
-    Ok(MirrorStream::spawn_stream(send, recv, audio, paced, on_end, Some(log)))
+    Ok(MirrorStream::spawn_stream_inner(send, recv, audio, paced, on_end, Some(log), outgoing))
+}
+
+struct OutgoingSession {
+    shared: Arc<Shared>,
+    peer: DeviceId,
+    mirroring: u32,
+    token: u64,
+}
+
+impl Drop for OutgoingSession {
+    fn drop(&mut self) {
+        self.shared.remove_outgoing_mirror_session_if(&self.peer, self.mirroring, self.token);
+    }
 }
 
 /// Removes what a keyframe in `batch` replaces: sending it would only delay the
@@ -246,12 +263,24 @@ pub(crate) const AUDIO_PRIORITY: i32 = 2;
 
 impl MirrorStream {
     pub(crate) fn spawn_stream(
+        send: SendStream,
+        recv: RecvStream,
+        audio: bool,
+        paced: bool,
+        on_end: Option<(Arc<Shared>, i64, std::time::Instant)>,
+        log: Option<StreamLog>,
+    ) -> MirrorStream {
+        Self::spawn_stream_inner(send, recv, audio, paced, on_end, log, None)
+    }
+
+    fn spawn_stream_inner(
         mut send: SendStream,
         mut recv: RecvStream,
         audio: bool,
         paced: bool,
         on_end: Option<(Arc<Shared>, i64, std::time::Instant)>,
         log: Option<StreamLog>,
+        outgoing: Option<OutgoingSession>,
     ) -> MirrorStream {
         // Sound and video go out as soon as they're written; sound first.
         let _ = send.set_priority(if audio { AUDIO_PRIORITY } else { VIDEO_PRIORITY });
@@ -346,6 +375,7 @@ impl MirrorStream {
             if let Some((shared, row_id, started_at)) = on_end {
                 shared.finish_timeline_session(row_id, started_at.elapsed().as_secs().max(1));
             }
+            drop(outgoing);
         });
         MirrorStream { queue, closed, stop, ended_here, resyncing: Mutex::new(false), audio, link_rate }
     }
@@ -451,23 +481,39 @@ impl Shared {
         self.pc_control_sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(peer);
     }
 
-    pub(crate) fn record_outgoing_mirror_session(&self, peer: DeviceId, session: u32) {
-        self.outgoing_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).insert((peer, session));
+    pub(crate) fn record_outgoing_mirror_session(&self, peer: DeviceId, session: u32) -> u64 {
+        static NEXT_OUTGOING: AtomicU64 = AtomicU64::new(1);
+        let token = NEXT_OUTGOING.fetch_add(1, Ordering::Relaxed);
+        self.outgoing_mirror_sessions
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert((peer, session), token);
+        token
     }
 
     pub(crate) fn has_outgoing_mirror_session(&self, peer: &DeviceId, session: u32) -> bool {
-        self.outgoing_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).contains(&(*peer, session))
+        self.outgoing_mirror_sessions
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .contains_key(&(*peer, session))
     }
 
     pub(crate) fn remove_outgoing_mirror_session(&self, peer: &DeviceId, session: u32) {
         self.outgoing_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(&(*peer, session));
     }
 
+    pub(crate) fn remove_outgoing_mirror_session_if(&self, peer: &DeviceId, session: u32, token: u64) {
+        let mut map = self.outgoing_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner());
+        if map.get(&(*peer, session)).copied() == Some(token) {
+            map.remove(&(*peer, session));
+        }
+    }
+
     pub(crate) fn take_outgoing_mirror_sessions(&self, peer: &DeviceId) -> Vec<u32> {
-        let mut set = self.outgoing_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner());
-        let sessions: Vec<u32> = set.iter().filter(|(p, _)| p == peer).map(|(_, s)| *s).collect();
+        let mut map = self.outgoing_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner());
+        let sessions: Vec<u32> = map.keys().filter(|(p, _)| p == peer).map(|(_, s)| *s).collect();
         for s in &sessions {
-            set.remove(&(*peer, *s));
+            map.remove(&(*peer, *s));
         }
         sessions
     }
