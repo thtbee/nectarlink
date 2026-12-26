@@ -871,9 +871,6 @@ Window {
         saveGeometry()
         commitPendingSend()
         visible = false
-        // The next opening gets a new native window: nothing of what this one
-        // last showed, and the right screen and scale from the start.
-        ClipboardOverlays.dropShelfSurface()
 
         activateLater.stop()
         activationCheck.stop()
@@ -927,6 +924,9 @@ Window {
             activeFocusItem.focus = false
         holdsClips = false
         drawn = false
+        // Last, now that it's empty: what Qt drew of the clips goes, and the next
+        // opening gets a new native window, on the right screen and at its scale.
+        ClipboardOverlays.dropShelfSurface()
     }
 
     function present() {

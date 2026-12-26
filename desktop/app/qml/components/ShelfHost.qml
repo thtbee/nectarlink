@@ -58,8 +58,9 @@ QtObject {
         if (!closed)
             return
         leaving = null
-        // A drag out of it still runs: that one isn't used again.
-        if (!keeps || closed.nativeDragActive) {
+        // Not used again: one with a drag out of it still running, or one that
+        // closed before it could draw.
+        if (!keeps || closed.nativeDragActive || !closed.drawn) {
             closed.destroy()
             return
         }

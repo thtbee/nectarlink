@@ -76,8 +76,9 @@ pub mod ffi {
         fn keep_running_without_windows();
         /// Qt logical work area for the given Shelf rectangle (primary if it is empty).
         fn shelf_work_area(x: i32, y: i32, width: i32, height: i32) -> Vec<i32>;
-        /// Drops the native window of the hidden Qt Quick window with this
-        /// object name; Qt makes a new one when it shows again.
+        /// Frees what the hidden Qt Quick window with this object name no
+        /// longer shows, and drops its native window; Qt makes a new one when
+        /// it shows again.
         fn drop_hidden_surface(object_name: &str);
         /// Primary work area and current pointer in the same logical coordinates.
         #[cfg(windows)]

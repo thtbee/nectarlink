@@ -294,6 +294,31 @@ Item {
             compare(host.kept, null)
         }
 
+        // What was drawn of the clips goes with the native window, so there
+        // must be none left in it by then.
+        function test_it_is_empty_when_its_drawing_is_dropped() {
+            const window = openToUse()
+            let clips = -1
+            const seen = () => {
+                const calls = ClipboardOverlays.shelfCalls
+                if (calls.length > 0 && calls[calls.length - 1].name === "dropSurface")
+                    clips = window.history.length + root.findAll(window.contentItem,
+                        it => String(it.objectName).startsWith("shelfClipPreview_")).length
+            }
+            ClipboardOverlays.shelfCallsChanged.connect(seen)
+            closeShelf()
+            ClipboardOverlays.shelfCallsChanged.disconnect(seen)
+            compare(clips, 0)
+            verify(!window.visible)
+        }
+
+        function test_one_that_never_drew_is_not_kept() {
+            host.open(root.noZone, false)
+            verify(!host.window.drawn)
+            closeShelf()
+            compare(host.kept, null)
+        }
+
         function test_one_closed_during_a_drag_is_not_used_again() {
             const window = openToUse()
             window.nativeDragActive = true

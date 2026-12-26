@@ -162,8 +162,9 @@ pub mod qobject {
         /// floating panel on macOS.
         #[qinvokable]
         fn style_shelf_window(self: &ClipboardOverlays);
-        /// The hidden Shelf window lets go of its native window, so the next
-        /// opening starts with a new one (#1391).
+        /// The hidden, emptied Shelf window lets go of what was drawn of the
+        /// clips and of its native window, so the next opening starts with a
+        /// new one (#1391).
         #[qinvokable]
         fn drop_shelf_surface(self: &ClipboardOverlays);
         /// The Shelf drew its first frame since it opened: logs how long that took.

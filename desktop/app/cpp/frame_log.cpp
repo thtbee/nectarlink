@@ -670,8 +670,14 @@ void drop_hidden_surface(rust::Str object_name)
     const QString name = QString::fromUtf8(object_name.data(), static_cast<qsizetype>(object_name.size()));
     const auto windows = QGuiApplication::topLevelWindows();
     for (QWindow *window : windows) {
-        if (window->objectName() == name && !window->isVisible())
-            window->destroy();
+        if (window->objectName() != name || window->isVisible())
+            continue;
+        // Qt frees the drawings and textures of deleted items as it draws the
+        // next frame, which a hidden window never does: draw one, for nobody.
+        auto *quick = qobject_cast<QQuickWindow *>(window);
+        if (quick && quick->handle() && quick->isSceneGraphInitialized())
+            (void)quick->grabWindow();
+        window->destroy();
     }
 }
 
