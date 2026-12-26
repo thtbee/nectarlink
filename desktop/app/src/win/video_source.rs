@@ -594,8 +594,10 @@ fn pcm(sample: &IMFSample) -> windows::core::Result<Vec<i16>> {
             Vec::new()
         } else {
             std::slice::from_raw_parts(data, length as usize)
-                .chunks_exact(2)
-                .map(|two| i16::from_le_bytes([two[0], two[1]]))
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|two| i16::from_le_bytes(*two))
                 .collect()
         };
         buffer.Unlock()?;

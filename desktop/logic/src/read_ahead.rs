@@ -112,7 +112,7 @@ impl<T> ReadAhead<T> {
 
     /// The next block to fetch, now being fetched. Before the size is known,
     /// just the one a reader waits for.
-    pub fn next(&mut self) -> Option<u64> {
+    pub fn fetch_next(&mut self) -> Option<u64> {
         if self.fetching.len() >= AT_ONCE {
             return None;
         }
@@ -189,7 +189,7 @@ mod tests {
 
     fn fill(file: &mut ReadAhead<u64>) -> Vec<u64> {
         let mut fetched = Vec::new();
-        while let Some(block) = file.next() {
+        while let Some(block) = file.fetch_next() {
             file.arrived(block, block);
             fetched.push(block);
         }
@@ -201,7 +201,7 @@ mod tests {
         // 1 MB a second: 20 seconds ahead of the block being read.
         let (mut file, fetched) = filled(600, 600.0);
         assert_eq!(fetched, (0..=20).collect::<Vec<_>>());
-        assert_eq!(file.next(), None, "nothing more while nobody reads on");
+        assert_eq!(file.fetch_next(), None, "nothing more while nobody reads on");
         assert_eq!(file.read(3 * MB + 5), Some(&3));
         assert_eq!(fill(&mut file), [21, 22, 23]);
         // A heavy video goes by the limit, a light one by the least.
@@ -214,13 +214,13 @@ mod tests {
     #[test]
     fn before_the_size_is_known_only_whats_needed_comes() {
         let mut file = ReadAhead::<u64>::default();
-        assert_eq!(file.next(), None);
+        assert_eq!(file.fetch_next(), None);
         assert!(file.read(0).is_none());
-        assert_eq!(file.next(), Some(0));
-        assert_eq!(file.next(), None);
+        assert_eq!(file.fetch_next(), Some(0));
+        assert_eq!(file.fetch_next(), None);
         file.set_size(5 * MB + 1);
         file.arrived(0, 0);
-        assert_eq!((file.next(), file.next(), file.next()), (Some(1), Some(2), None));
+        assert_eq!((file.fetch_next(), file.fetch_next(), file.fetch_next()), (Some(1), Some(2), None));
     }
 
     #[test]
@@ -246,12 +246,12 @@ mod tests {
     fn a_jump_drops_what_was_on_its_way() {
         let (mut file, _) = filled(600, 600.0);
         file.read(2 * MB);
-        assert_eq!((file.next(), file.next()), (Some(21), Some(22)));
+        assert_eq!((file.fetch_next(), file.fetch_next()), (Some(21), Some(22)));
         assert!(file.drop_stale().is_empty(), "both are wanted");
         file.read(300 * MB);
-        assert_eq!(file.next(), None, "no room for the new place");
+        assert_eq!(file.fetch_next(), None, "no room for the new place");
         assert_eq!(file.drop_stale(), [21, 22]);
-        assert_eq!(file.next(), Some(300));
+        assert_eq!(file.fetch_next(), Some(300));
         assert!(file.drop_stale().is_empty());
         // One that comes anyway is kept: it was paid for.
         file.arrived(21, 21);
@@ -279,8 +279,8 @@ mod tests {
     fn a_failed_block_can_be_asked_for_again() {
         let mut file = ReadAhead::<u64>::default();
         file.read(0);
-        assert_eq!(file.next(), Some(0));
+        assert_eq!(file.fetch_next(), Some(0));
         file.failed(0);
-        assert_eq!(file.next(), Some(0));
+        assert_eq!(file.fetch_next(), Some(0));
     }
 }

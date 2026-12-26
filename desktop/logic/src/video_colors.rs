@@ -262,7 +262,7 @@ fn convert_row(
 ) {
     let luma = &picture.luma[y * picture.stride..];
     let chroma = &picture.chroma[y / 2 * picture.stride..];
-    for (pixel, &x) in out.chunks_exact_mut(4).zip(columns) {
+    for (pixel, &x) in out.as_chunks_mut::<4>().0.iter_mut().zip(columns) {
         let pair = x / 2 * 2;
         let (l, cb, cr) =
             (picture.sample(luma, x), picture.sample(chroma, pair), picture.sample(chroma, pair + 1));

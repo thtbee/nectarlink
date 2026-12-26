@@ -242,7 +242,7 @@ impl Shared {
                     .into_iter()
                     .filter_map(|block| state.fetching.remove(&block))
                     .collect();
-                (stale, state.window.next())
+                (stale, state.window.fetch_next())
             };
             // Outside the lock: stopping one and asking for one may call back.
             drop(stale);
