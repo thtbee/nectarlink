@@ -281,7 +281,6 @@
     <string name="clipboard_clear_text">Os itens deste celular são excluídos, até os fixados. Seus PCs mantêm os deles.</string>
     <string name="clip_hidden">Texto copiado</string>
     <string name="clip_hidden_hint">pode ser particular, toque para mostrar</string>
-    <string name="clipboard_history_done">Concluído</string>
     <string name="settings_clipboard_title">Área de transferência</string>
     <string name="settings_clipboard_passwords">Sincronizar senhas copiadas</string>
     <string name="settings_clipboard_passwords_hint">Envia também o que os gerenciadores de senhas marcam como privado. Sai da área de transferência do PC após um minuto e nunca é guardado no histórico.</string>
@@ -745,6 +744,10 @@
     <string name="pc_audio_outputs_title">Saídas de áudio em %1$s</string>
     <string name="pc_audio_default_badge">Padrão</string>
     <string name="pc_audio_outputs_hint">Toque em um para tocar o som de %1$s nele.</string>
+    <string name="pc_output_volume">Volume de %1$s</string>
+    <string name="pc_output_mute">Silenciar %1$s</string>
+    <string name="pc_output_unmute">Ativar o som de %1$s</string>
+    <string name="pc_output_switch_failed">%1$s não conseguiu mudar para essa saída.</string>
     <string name="pc_audio_use_phone_speaker">Usar o celular como alto-falante</string>
     <string name="pc_audio_use_phone_speaker_sub">Reproduzir o áudio do PC neste celular</string>
     <string name="pc_audio_use_phone_speaker_on">Transmitindo áudio do PC para este celular</string>

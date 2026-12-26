@@ -945,6 +945,10 @@
     <string name="pc_audio_outputs_title">Keluaran audio di %1$s</string>
     <string name="pc_audio_default_badge">Bawaan</string>
     <string name="pc_audio_outputs_hint">Ketuk salah satu untuk memutar suara %1$s di sana.</string>
+    <string name="pc_output_volume">Volume %1$s</string>
+    <string name="pc_output_mute">Bisukan %1$s</string>
+    <string name="pc_output_unmute">Bunyikan %1$s</string>
+    <string name="pc_output_switch_failed">%1$s tidak bisa beralih ke keluaran itu.</string>
     <string name="pc_audio_use_phone_speaker">Pakai ponsel sebagai speaker</string>
     <string name="pc_audio_use_phone_speaker_sub">Putar audio PC di ponsel ini</string>
     <string name="pc_audio_use_phone_speaker_on">Menyiarkan audio PC ke ponsel ini</string>
@@ -1731,7 +1735,6 @@
     <string name="clipboard_clear_text">Klip di ponsel ini dihapus, termasuk yang disematkan. PC Anda tetap menyimpan klipnya sendiri.</string>
     <string name="clip_hidden">Teks yang disalin</string>
     <string name="clip_hidden_hint">mungkin pribadi, ketuk untuk menampilkan</string>
-    <string name="clipboard_history_done">Selesai</string>
     <string name="settings_clipboard_title">Papan klip</string>
     <string name="settings_clipboard_passwords">Sinkronkan kata sandi yang disalin</string>
     <string name="settings_clipboard_passwords_hint">Juga mengirim teks yang ditandai privat oleh pengelola kata sandi. Teks dihapus dari papan klip PC setelah satu menit dan tidak pernah disimpan di riwayat.</string>

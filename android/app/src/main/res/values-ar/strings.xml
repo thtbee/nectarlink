@@ -280,7 +280,6 @@
     <string name="clipboard_clear_text">تُحذف العناصر الموجودة على هذا الهاتف، بما فيها المثبّتة. وتحتفظ أجهزة الكمبيوتر بعناصرها.</string>
     <string name="clip_hidden">نص منسوخ</string>
     <string name="clip_hidden_hint">قد يكون خاصًا، انقر لإظهاره</string>
-    <string name="clipboard_history_done">تم</string>
     <string name="settings_clipboard_title">الحافظة</string>
     <string name="settings_clipboard_passwords">مزامنة كلمات المرور المنسوخة</string>
     <string name="settings_clipboard_passwords_hint">يرسل أيضًا ما تصنّفه برامج إدارة كلمات المرور خاصًا. يُزال من حافظة الكمبيوتر بعد دقيقة، ولا يُحفظ في السجل أبدًا.</string>
@@ -748,6 +747,10 @@
     <string name="pc_audio_outputs_title">مخرجات الصوت على %1$s</string>
     <string name="pc_audio_default_badge">الافتراضي</string>
     <string name="pc_audio_outputs_hint">انقر على أحدها لتشغيل صوت %1$s من خلاله.</string>
+    <string name="pc_output_volume">مستوى صوت %1$s</string>
+    <string name="pc_output_mute">كتم صوت %1$s</string>
+    <string name="pc_output_unmute">إلغاء كتم صوت %1$s</string>
+    <string name="pc_output_switch_failed">تعذّر على %1$s التبديل إلى ذلك المخرج.</string>
     <string name="pc_audio_use_phone_speaker">استخدام الهاتف كمكبر صوت</string>
     <string name="pc_audio_use_phone_speaker_sub">تشغيل صوت الكمبيوتر على هذا الهاتف</string>
     <string name="pc_audio_use_phone_speaker_on">جارٍ بث صوت الكمبيوتر إلى هذا الهاتف</string>

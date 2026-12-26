@@ -507,14 +507,18 @@ private fun PcVolume(
     val playsOn = pcPlaysOnName(state, entry.pc.pcName, thisPhoneInline)
     PlaysOnRow(where = playsOn, onClick = { showWhere = true })
     if (showWhere) {
+        val levels = rememberPcOutputLevels(entry.pc.pc)
         val targets = pcTargets(
             deck = state,
+            levels = levels?.outputs,
             thisPhoneTitle = stringResource(R.string.media_where_this_phone),
             thisPhoneSubtitle = stringResource(R.string.media_where_stream_pc_here, entry.pc.pcName),
         )
         WhereItPlaysSheet(
             targets = targets,
             note = stringResource(R.string.media_where_note_pc, entry.pc.pcName),
+            // With one output, the slider on the page is its volume.
+            levels = levels?.takeIf { it.outputs.size > 1 },
             onSelect = { target ->
                 pcTargetActions(state, target).forEach { action ->
                     when (action) {
