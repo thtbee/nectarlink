@@ -279,7 +279,7 @@ pub(super) async fn heartbeat(session: &Arc<Session>, shared: &Weak<Shared>) {
     let rtt_every = (HEARTBEAT_INTERVAL.as_millis() / EVIDENCE_WINDOW.as_millis()).max(1) as u64;
     let mut ticks: u64 = 0;
     let mut last = Carried::of(session);
-    // A resting link sent something, and the last look found no answer yet.
+    // A resting link sent something that gets an answer, and the last look found none yet.
     let mut waiting = false;
     loop {
         let look = tokio::select! {
@@ -344,7 +344,7 @@ pub(super) async fn heartbeat(session: &Arc<Session>, shared: &Weak<Shared>) {
             continue;
         }
         if ticks > 1 {
-            match silence(resting, now.sent_since(before), waiting) {
+            match silence(resting, now.asked_since(before), waiting) {
                 Silence::Expected => continue,
                 Silence::Waiting => {
                     waiting = true;
