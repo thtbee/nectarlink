@@ -1,0 +1,384 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+//! What a command printed, as plain text: a terminal's codes are taken out, and only the
+//! end of a long output is kept ([`MAX_BYTES`], [`MAX_LINES`]), whatever runs and however long.
+
+/// The most text kept: 512 KB. A little more collects before the oldest lines go, so not
+/// every new line moves all the others.
+pub const MAX_BYTES: usize = 512 * 1024;
+/// The most lines kept.
+pub const MAX_LINES: usize = 4000;
+const SPARE_BYTES: usize = 64 * 1024;
+const SPARE_LINES: usize = 400;
+/// A longer line goes on on the next one: laying out a line of a megabyte would hold up
+/// the window.
+const MAX_LINE_CHARS: usize = 4000;
+/// A terminal title or the like that doesn't end by then wasn't one.
+const MAX_CODE_CHARS: usize = 1024;
+
+/// Where in a terminal's code the text is.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+enum Code {
+    #[default]
+    None,
+    /// After ESC.
+    Escape,
+    /// `ESC [ 31`, until its letter.
+    Control,
+    /// `ESC ] 0;title`, until BEL or `ESC \`, and how much of it there was.
+    Text(usize),
+    /// One character left, as in `ESC ( B`.
+    One,
+}
+
+/// What's new since the last [`Output::update`], for a view that has the rest already.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Update {
+    /// How much of what the view has goes, from its start, in UTF-16 units as Qt counts.
+    pub drop: usize,
+    /// What comes after the rest.
+    pub add: String,
+}
+
+impl Update {
+    pub fn is_empty(&self) -> bool {
+        self.drop == 0 && self.add.is_empty()
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct Output {
+    text: String,
+    /// The line breaks in `text`.
+    lines: usize,
+    /// Characters since the last one.
+    line_chars: usize,
+    /// The bytes at the end of `text` the view doesn't have yet.
+    unseen: usize,
+    /// What went since from the start of what it has, in UTF-16 units.
+    dropped: usize,
+    /// Older output is gone.
+    cut: bool,
+    /// The start of a character whose rest hasn't come.
+    partial: Vec<u8>,
+    code: Code,
+    /// A carriage return, which a line feed may follow.
+    returned: bool,
+}
+
+impl Output {
+    /// Adds what a program wrote, wherever it was cut.
+    pub fn push(&mut self, bytes: &[u8]) {
+        let mut data = std::mem::take(&mut self.partial);
+        data.extend_from_slice(bytes);
+        let whole = data.len() - unfinished(&data);
+        self.partial = data.split_off(whole);
+        let before = self.text.len();
+        for c in String::from_utf8_lossy(&data).chars() {
+            self.take(c);
+        }
+        self.unseen += self.text.len() - before;
+        self.trim();
+    }
+
+    /// The program ended: what it left unfinished doesn't join what comes after.
+    pub fn end(&mut self) {
+        self.partial.clear();
+        self.code = Code::None;
+        self.returned = false;
+    }
+
+    /// All of it that's kept.
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// Whether older output went to make room.
+    pub fn is_cut(&self) -> bool {
+        self.cut
+    }
+
+    /// Removes all of it.
+    pub fn clear(&mut self) {
+        self.remove(self.text.len());
+        self.cut = false;
+    }
+
+    /// What's new since this or [`Output::whole`] was last called.
+    pub fn update(&mut self) -> Update {
+        let add = self.text[self.text.len() - self.unseen..].to_owned();
+        self.unseen = 0;
+        Update { drop: std::mem::take(&mut self.dropped), add }
+    }
+
+    /// All of it, for a view that starts empty. The next [`Output::update`] goes on from here.
+    pub fn whole(&mut self) -> String {
+        self.unseen = 0;
+        self.dropped = 0;
+        self.text.clone()
+    }
+
+    fn take(&mut self, c: char) {
+        match self.code {
+            Code::None => self.plain(c),
+            Code::Escape => {
+                self.code = match c {
+                    '[' => Code::Control,
+                    ']' | 'P' | 'X' | '^' | '_' => Code::Text(0),
+                    '(' | ')' | '*' | '+' | '#' | '%' | ' ' => Code::One,
+                    '\u{1b}' => Code::Escape,
+                    _ => Code::None,
+                };
+                if c == '\n' {
+                    self.plain(c);
+                }
+            }
+            Code::Control => match c {
+                ' '..='?' => {}
+                '@'..='~' => self.code = Code::None,
+                _ => {
+                    self.code = Code::None;
+                    self.plain(c);
+                }
+            },
+            Code::Text(_) if c == '\u{1b}' => self.code = Code::Escape,
+            Code::Text(_) if matches!(c, '\u{7}' | '\u{9c}') => self.code = Code::None,
+            // Not a code after all, such as a file's bytes: the rest is text again.
+            Code::Text(n) if c == '\n' || n >= MAX_CODE_CHARS => {
+                self.code = Code::None;
+                self.plain(c);
+            }
+            Code::Text(n) => self.code = Code::Text(n + 1),
+            Code::One => self.code = Code::None,
+        }
+    }
+
+    fn plain(&mut self, c: char) {
+        // A code, or a character that doesn't show, leaves the line where it was.
+        self.code = match c {
+            '\u{1b}' => Code::Escape,
+            '\u{9b}' => Code::Control,
+            '\u{90}' | '\u{98}' | '\u{9d}' | '\u{9e}' | '\u{9f}' => Code::Text(0),
+            _ => Code::None,
+        };
+        if self.code != Code::None || turns_text(c) || (c.is_control() && !matches!(c, '\n' | '\r' | '\t')) {
+            return;
+        }
+        let returned = std::mem::replace(&mut self.returned, c == '\r');
+        match c {
+            '\r' => return,
+            '\n' => {
+                self.new_line();
+                return;
+            }
+            _ => {}
+        }
+        // A line written over, such as a progress: the new one goes under it.
+        if (returned && self.line_chars > 0) || self.line_chars >= MAX_LINE_CHARS {
+            self.new_line();
+        }
+        // Qt's text documents use these for themselves.
+        self.text.push(if ('\u{fdd0}'..='\u{fdef}').contains(&c) { '\u{fffd}' } else { c });
+        self.line_chars += 1;
+    }
+
+    fn new_line(&mut self) {
+        self.text.push('\n');
+        self.lines += 1;
+        self.line_chars = 0;
+    }
+
+    /// Drops the oldest lines once there are too many.
+    fn trim(&mut self) {
+        if self.text.len() <= MAX_BYTES + SPARE_BYTES && self.lines <= MAX_LINES + SPARE_LINES {
+            return;
+        }
+        let bytes = self.text.as_bytes();
+        let over = self.lines.saturating_sub(MAX_LINES);
+        let by_lines = match over {
+            0 => 0,
+            n => bytes.iter().enumerate().filter(|(_, b)| **b == b'\n').nth(n - 1).map_or(0, |(i, _)| i + 1),
+        };
+        let from = by_lines.max(self.text.len().saturating_sub(MAX_BYTES));
+        // At the start of a line; no line is longer than what's kept.
+        let cut = if from == by_lines {
+            from
+        } else {
+            bytes[from..].iter().position(|b| *b == b'\n').map_or(self.text.len(), |i| from + i + 1)
+        };
+        self.remove(cut);
+        self.cut = true;
+    }
+
+    /// Removes the first `cut` bytes.
+    fn remove(&mut self, cut: usize) {
+        let seen = self.text.len() - self.unseen;
+        let gone = cut.min(seen);
+        self.dropped += self.text[..gone].encode_utf16().count();
+        self.lines -= self.text.as_bytes()[..cut].iter().filter(|b| **b == b'\n').count();
+        self.text.drain(..cut);
+        self.unseen = self.unseen.min(self.text.len());
+        if self.text.is_empty() {
+            self.line_chars = 0;
+        }
+    }
+}
+
+/// How many bytes at the end of `data` begin a character that isn't all there.
+fn unfinished(data: &[u8]) -> usize {
+    for back in 1..=data.len().min(3) {
+        let needs = match data[data.len() - back] {
+            0x80..=0xbf => continue,
+            0xc2..=0xdf => 2,
+            0xe0..=0xef => 3,
+            0xf0..=0xf4 => 4,
+            _ => 1,
+        };
+        return if needs > back { back } else { 0 };
+    }
+    0
+}
+
+/// The characters that turn the text after them around, and can make a line read as
+/// something it isn't.
+fn turns_text(c: char) -> bool {
+    matches!(c, '\u{200e}' | '\u{200f}' | '\u{61c}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn shown(bytes: &[u8]) -> String {
+        let mut out = Output::default();
+        out.push(bytes);
+        out.text().to_owned()
+    }
+
+    #[test]
+    fn terminal_codes_go_and_text_stays() {
+        for (printed, expected) in [
+            ("\u{1b}[31mred\u{1b}[0m plain\n", "red plain\n"),
+            ("\u{1b}]0;title\u{7}after", "after"),
+            ("\u{1b}]8;;http://x\u{1b}\\link", "link"),
+            ("\u{1b}(Bx\u{1b}=y", "xy"),
+            ("a\u{9b}2Kb", "ab"),
+            ("a\u{8}b\u{7}c\0d\u{7f}e", "abcde"),
+            ("one\r\ntwo\r\r\nthree", "one\ntwo\nthree"),
+            ("10%\r20%\r\n", "10%\n20%\n"),
+            ("10%\r\u{1b}[K20%", "10%\n20%"),
+            ("tab\there", "tab\there"),
+            // Broken off in the middle: only the code goes.
+            ("\u{1b}[31\nnext", "\nnext"),
+            ("\u{1b}]never ends\nnext", "\nnext"),
+            ("safe\u{202e}txt.exe", "safetxt.exe"),
+            ("مرحبا 日本語 🙂", "مرحبا 日本語 🙂"),
+        ] {
+            assert_eq!(shown(printed.as_bytes()), expected, "{printed:?}");
+        }
+        assert_eq!(shown(b"bad \xff byte"), "bad \u{fffd} byte");
+        // A code without an end takes only so much with it.
+        let endless = format!("\u{1b}]{}", "x".repeat(5000));
+        assert!(shown(endless.as_bytes()).len() > 3000);
+    }
+
+    #[test]
+    fn it_reads_the_same_wherever_its_cut() {
+        let printed = "a\u{1b}[1;31mб\u{1b}]0;t\u{7}日本🙂\r\nend\rover".as_bytes();
+        let whole = shown(printed);
+        assert_eq!(whole, "aб日本🙂\nend\nover");
+        for at in 0..=printed.len() {
+            let mut out = Output::default();
+            out.push(&printed[..at]);
+            out.push(&printed[at..]);
+            assert_eq!(out.text(), whole, "cut at {at}");
+        }
+        let mut out = Output::default();
+        printed.iter().for_each(|b| out.push(&[*b]));
+        assert_eq!(out.text(), whole);
+    }
+
+    /// A view that applies each update to what it has, counting as Qt does.
+    #[derive(Default)]
+    struct View(Vec<u16>);
+
+    impl View {
+        fn apply(&mut self, update: &Update) {
+            self.0.drain(..update.drop);
+            self.0.extend(update.add.encode_utf16());
+        }
+        fn text(&self) -> String {
+            String::from_utf16(&self.0).unwrap()
+        }
+    }
+
+    #[test]
+    fn hours_of_output_keep_only_its_end_and_the_view_follows() {
+        let mut out = Output::default();
+        let mut view = View::default();
+        let mut n = 0u32;
+        for round in 0..400 {
+            let mut chunk = String::new();
+            for _ in 0..(round % 90) {
+                n += 1;
+                chunk.push_str(&format!("line {n} 🙂 {}\n", "ü".repeat((n % 300) as usize)));
+            }
+            out.push(chunk.as_bytes());
+            assert!(out.text().len() <= MAX_BYTES + SPARE_BYTES, "{}", out.text().len());
+            assert!(out.lines <= MAX_LINES + SPARE_LINES);
+            // The view looks now and then, and may have missed whole rounds.
+            if round % 7 == 0 {
+                view.apply(&out.update());
+                assert_eq!(view.text(), out.text(), "round {round}");
+            }
+        }
+        view.apply(&out.update());
+        assert_eq!(view.text(), out.text());
+        assert!(out.is_cut());
+        assert!(out.text().starts_with("line "), "from the start of a line");
+        assert!(out.text().trim_end().contains(&format!("line {n} ")), "to the last one");
+        assert!(out.update().is_empty());
+    }
+
+    #[test]
+    fn a_line_without_an_end_is_broken_and_bounded_too() {
+        let mut out = Output::default();
+        for _ in 0..100 {
+            out.push(&[b'x'; 32 * 1024]);
+        }
+        assert!(out.text().len() <= MAX_BYTES + SPARE_BYTES);
+        assert!(out.text().lines().all(|line| line.len() <= MAX_LINE_CHARS));
+    }
+
+    #[test]
+    fn clearing_empties_the_view_and_goes_on() {
+        let mut out = Output::default();
+        let mut view = View::default();
+        out.push("häß\n".as_bytes());
+        view.apply(&out.update());
+        out.push(b"unseen\n");
+        out.clear();
+        out.push(b"after");
+        view.apply(&out.update());
+        assert_eq!((view.text().as_str(), out.text()), ("after", "after"));
+        assert!(!out.is_cut());
+
+        // A new view starts from all of it.
+        let mut fresh = View::default();
+        fresh.apply(&Update { drop: 0, add: out.whole() });
+        out.push(b"wards");
+        fresh.apply(&out.update());
+        assert_eq!(fresh.text(), "afterwards");
+    }
+
+    #[test]
+    fn the_next_command_doesnt_go_on_a_broken_one() {
+        let mut out = Output::default();
+        out.push(b"\xe6\x97");
+        out.push(b"");
+        out.push(b"\x1b[3");
+        out.end();
+        out.push(b"1m\n");
+        assert_eq!(out.text(), "\u{fffd}1m\n");
+    }
+}

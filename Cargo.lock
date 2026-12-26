@@ -2720,6 +2720,7 @@ dependencies = [
 name = "nectarlink-desktop-logic"
 version = "0.1.7"
 dependencies = [
+ "libc",
  "nectarlink-core",
  "nectarlink-protocol",
  "pinyin",
@@ -2728,6 +2729,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "tracing",
+ "windows 0.101.0",
 ]
 
 [[package]]
