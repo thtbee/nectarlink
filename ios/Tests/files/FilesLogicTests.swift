@@ -297,6 +297,12 @@ struct PCActionTests {
         defer { UIPasteboard.remove(withName: board.name) }
         board.setData(heic, forPasteboardType: UTType.heic.identifier)
         #expect(PCActionRunner.read(board) == .image(heic))
+        // With a JPEG beside it, that one goes.
+        let jpeg = try CopiedPictureTests.file(.jpeg)
+        board.setItems([[UTType.heic.identifier: heic, UTType.jpeg.identifier: jpeg]])
+        #expect(PCActionRunner.read(board) == .image(jpeg))
+        board.setItems([["app.nectarlink.none": Data([1])]])
+        #expect(PCActionRunner.read(board) == nil)
 
         let provider = NSItemProvider()
         provider.registerDataRepresentation(for: .heic, visibility: .all) { give in

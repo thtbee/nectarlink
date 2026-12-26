@@ -127,9 +127,9 @@ final class PCActionRunner {
     /// bring both.
     static func read(_ board: UIPasteboard) -> Copied? {
         if board.hasStrings || board.hasURLs, let text = board.string ?? board.url?.absoluteString, !text.isEmpty { return .text(text) }
-        guard board.hasImages else { return nil }
-        let others = board.types.filter { UTType($0)?.conforms(to: .image) == true }
-        for type in [UTType.png.identifier, UTType.jpeg.identifier] + others {
+        // Not `hasImages`: to iOS, a HEIC on its own is no picture.
+        let pictures = board.types.filter { UTType($0)?.conforms(to: .image) == true }
+        for type in [UTType.png.identifier, UTType.jpeg.identifier].filter(pictures.contains) + pictures {
             if let data = board.data(forPasteboardType: type), !data.isEmpty { return .image(data) }
         }
         return nil
