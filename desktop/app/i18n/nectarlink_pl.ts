@@ -15931,12 +15931,14 @@ Wymagania
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="178"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="203"/>
         <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Enter fullscreen (F11)</source>
         <translation>Włącz tryb pełnoekranowy (F11)</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="177"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="202"/>
         <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Exit fullscreen (F11)</source>
         <translation>Wyłącz tryb pełnoekranowy (F11)</translation>
@@ -16868,12 +16870,14 @@ Wymagania
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="57"/>
         <location filename="../qml/components/NowPlayingTrack.qml" line="172"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="61"/>
         <source>Pause</source>
         <translation>Wstrzymaj</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="57"/>
         <location filename="../qml/components/NowPlayingTrack.qml" line="172"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="61"/>
         <source>Play</source>
         <translation>Odtwórz</translation>
     </message>
@@ -16885,6 +16889,7 @@ Wymagania
     </message>
     <message>
         <location filename="../qml/components/NowPlayingProgress.qml" line="27"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="89"/>
         <source>Playback position</source>
         <translation>Pozycja odtwarzania</translation>
     </message>
@@ -16900,11 +16905,13 @@ Wymagania
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="98"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="169"/>
         <source>Unmute</source>
         <translation>Wyłącz wyciszenie</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="98"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="169"/>
         <source>Mute</source>
         <translation>Wycisz</translation>
     </message>
@@ -16939,6 +16946,7 @@ Wymagania
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="112"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="188"/>
         <source>Volume</source>
         <translation>Głośność</translation>
     </message>
@@ -19717,13 +19725,13 @@ Wymagania
 <context>
     <name>PhotosPage</name>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="281"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="772"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="321"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="829"/>
         <source>All photos</source>
         <translation>Wszystkie zdjęcia</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="285"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="325"/>
         <source>Album</source>
         <translation>Album</translation>
     </message>
@@ -19756,65 +19764,65 @@ Wymagania
         <translation type="vanished">%1 TB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="664"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="721"/>
         <source>Choose default folder for saved photos</source>
         <translation>Wybierz domyślny folder do zapisywania zdjęć</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="680"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="737"/>
         <source>Save to folder</source>
         <translation>Zapisz w folderze</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="33"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="702"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="34"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="759"/>
         <source>Photos</source>
         <translation>Zdjęcia</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="34"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="35"/>
         <source>Files</source>
         <translation>Pliki</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="703"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1026"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="760"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1083"/>
         <source>%1 isn&apos;t connected</source>
         <translation>Brak połączenia z %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="705"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="762"/>
         <source>Pair your phone to browse photos and albums.</source>
         <translation>Sparuj telefon, aby przeglądać zdjęcia i albumy.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="706"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1033"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="763"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1090"/>
         <source>Connect %1 to view photos.</source>
         <translation>Połącz %1, aby wyświetlić zdjęcia.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="731"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="788"/>
         <source>Albums</source>
         <translation>Albumy</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="748"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="805"/>
         <source>Refresh</source>
         <translation>Odśwież</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="854"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="911"/>
         <source>%1+ items</source>
         <translation>Elementy: %1+</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="855"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="912"/>
         <source>1 item</source>
         <translation>1 element</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="855"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="912"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n element</numerusform>
@@ -19823,7 +19831,7 @@ Wymagania
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="893"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="950"/>
         <source>%n selected · limit reached</source>
         <translation>
             <numerusform>Zaznaczono %n · osiągnięto limit</numerusform>
@@ -19832,7 +19840,7 @@ Wymagania
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="894"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="951"/>
         <source>%n selected</source>
         <translation>
             <numerusform>Zaznaczono %n</numerusform>
@@ -19841,17 +19849,17 @@ Wymagania
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1029"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1086"/>
         <source>Turn on Photos in Settings.</source>
         <translation>Włącz „Zdjęcia” w ustawieniach.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1031"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1088"/>
         <source>Allow photos on %1.</source>
         <translation>Zezwól na dostęp do zdjęć na %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1034"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1091"/>
         <source>Couldn&apos;t load photos.</source>
         <translation>Nie udało się wczytać zdjęć.</translation>
     </message>
@@ -19906,7 +19914,7 @@ Wymagania
         <translation>Zaznacz</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="884"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="941"/>
         <source>Cancel selection</source>
         <translation>Anuluj zaznaczenie</translation>
     </message>
@@ -19915,17 +19923,17 @@ Wymagania
         <translation type="vanished">Zaznaczono: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="895"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="952"/>
         <source>Select items</source>
         <translation>Zaznacz elementy</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="895"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="952"/>
         <source>Click items to select</source>
         <translation>Klikaj elementy, aby je zaznaczyć</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="903"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="960"/>
         <source>Select all</source>
         <translation>Zaznacz wszystko</translation>
     </message>
@@ -19934,75 +19942,75 @@ Wymagania
         <translation type="vanished">Zaznacz pierwsze 500</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="198"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="921"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1355"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="233"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="978"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1408"/>
         <source>Copy</source>
         <translation>Kopiuj</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="204"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="972"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1367"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="239"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1029"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1420"/>
         <source>Share</source>
         <translation>Udostępnij</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="196"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="934"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="231"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="991"/>
         <source>Open</source>
         <translation>Otwórz</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosDeleteSheet.qml" line="35"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="206"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="985"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1383"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="241"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1042"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1436"/>
         <source>Delete</source>
         <translation>Usuń</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="949"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1006"/>
         <source>Save (%1)</source>
         <translation>Zapisz (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="201"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="950"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1396"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="236"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1007"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1449"/>
         <source>Save</source>
         <translation>Zapisz</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="203"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="228"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="238"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="265"/>
         <source>Save to folder…</source>
         <translation>Zapisz w folderze…</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosDeleteSheet.qml" line="19"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="985"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1382"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1042"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1435"/>
         <source>Move to the phone&apos;s trash?</source>
         <translation>Przenieść do kosza na telefonie?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="53"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="56"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="54"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="57"/>
         <source>Press again to move it to the phone&apos;s trash</source>
         <translation>Naciśnij ponownie, aby przenieść do kosza na telefonie</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="55"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="56"/>
         <source>Press again to move them to the phone&apos;s trash</source>
         <translation>Naciśnij ponownie, aby przenieść je do kosza na telefonie</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosMoveSheet.qml" line="28"/>
         <location filename="../qml/components/PhotosMoveSheet.qml" line="45"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="202"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="229"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="962"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="237"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="266"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1019"/>
         <source>Move</source>
         <translation>Przenieś</translation>
     </message>
@@ -20038,33 +20046,33 @@ Wymagania
         <translation type="vanished">Zaznaczono %1 · osiągnięto limit</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="902"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="959"/>
         <source>Select first %1</source>
         <translation>Zaznacz pierwsze %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="903"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="960"/>
         <source>Select loaded (%1)</source>
         <translation>Zaznacz wczytane (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="997"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1409"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1054"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1462"/>
         <source>More</source>
         <translation>Więcej</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1024"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1081"/>
         <source>Photos are off for %1</source>
         <translation>Zdjęcia są wyłączone dla %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1025"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1082"/>
         <source>Allow photos on %1</source>
         <translation>Zezwól na dostęp do zdjęć na %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1027"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1084"/>
         <source>Couldn&apos;t load photos</source>
         <translation>Nie udało się wczytać zdjęć</translation>
     </message>
@@ -20081,12 +20089,19 @@ Wymagania
         <translation type="vanished">Nie można wczytać zdjęć.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1036"/>
+        <location filename="../qml/components/PhotosVideo.qml" line="184"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1093"/>
         <source>Try again</source>
         <translation>Spróbuj ponownie</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1050"/>
+        <location filename="../qml/components/PhotosVideo.qml" line="191"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="263"/>
+        <source>Open in the default player</source>
+        <translation>Otwórz w domyślnym odtwarzaczu</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1107"/>
         <source>No photos or videos</source>
         <translation>Brak zdjęć i filmów</translation>
     </message>
@@ -20292,28 +20307,28 @@ Wymagania
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1289"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1346"/>
         <source>Back to gallery</source>
         <translation>Wróć do galerii</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="221"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="256"/>
         <source>Rotate left</source>
         <translation>Obróć w lewo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="223"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="258"/>
         <source>Rotate right</source>
         <translation>Obróć w prawo</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosViewerStage.qml" line="113"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1343"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="131"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1399"/>
         <source>Play video</source>
         <translation>Odtwórz film</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="226"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="261"/>
         <source>Open in Photos</source>
         <translation>Otwórz w aplikacji Zdjęcia</translation>
     </message>
@@ -20332,12 +20347,12 @@ Wymagania
         <translation>Wczytywanie pełnej rozdzielczości…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosViewerStage.qml" line="164"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="181"/>
         <source>Previous photo</source>
         <translation>Poprzednie zdjęcie</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosViewerStage.qml" line="177"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="194"/>
         <source>Next photo</source>
         <translation>Następne zdjęcie</translation>
     </message>
@@ -20354,6 +20369,54 @@ Wymagania
         <location filename="../qml/components/PhotosPhotoTile.qml" line="222"/>
         <source>Select photo</source>
         <translation>Zaznacz zdjęcie</translation>
+    </message>
+</context>
+<context>
+    <name>PhotosVideo</name>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="135"/>
+        <source>The connection is too slow to play this video without breaks.</source>
+        <translation>Połączenie jest zbyt wolne, aby odtwarzać ten film bez przerw.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="166"/>
+        <source>%1 isn&apos;t connected any more.</source>
+        <translation>%1 nie jest już połączony.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="167"/>
+        <source>%1 is away from this PC. Its videos play again when it&apos;s near.</source>
+        <translation>%1 jest daleko od tego komputera. Jego filmy będzie można odtwarzać, gdy znów będzie w pobliżu.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="168"/>
+        <source>%1 doesn&apos;t share its photos and files with this PC now.</source>
+        <translation>%1 nie udostępnia teraz zdjęć i plików temu komputerowi.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="169"/>
+        <source>This video isn&apos;t on the phone any more.</source>
+        <translation>Tego filmu nie ma już na telefonie.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="170"/>
+        <source>This video changed on the phone while it played.</source>
+        <translation>Ten film zmienił się na telefonie podczas odtwarzania.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="171"/>
+        <source>Windows needs the HEVC Video Extensions from the Microsoft Store to play this video here.</source>
+        <translation>Aby odtworzyć ten film tutaj, system Windows potrzebuje rozszerzeń wideo HEVC ze sklepu Microsoft Store.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="172"/>
+        <source>This PC can&apos;t decode this video&apos;s format. Another player may.</source>
+        <translation>Ten komputer nie potrafi zdekodować formatu tego filmu. Inny odtwarzacz może to umieć.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="173"/>
+        <source>This video can&apos;t be played here. Another player may play it.</source>
+        <translation>Tego filmu nie można tutaj odtworzyć. Inny odtwarzacz może go odtworzyć.</translation>
     </message>
 </context>
 <context>

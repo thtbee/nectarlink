@@ -15612,12 +15612,14 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="178"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="203"/>
         <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Enter fullscreen (F11)</source>
         <translation>전체 화면(F11)</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="177"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="202"/>
         <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Exit fullscreen (F11)</source>
         <translation>전체 화면 종료(F11)</translation>
@@ -16457,12 +16459,14 @@ What it needs
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="57"/>
         <location filename="../qml/components/NowPlayingTrack.qml" line="172"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="61"/>
         <source>Pause</source>
         <translation>일시 중지</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="57"/>
         <location filename="../qml/components/NowPlayingTrack.qml" line="172"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="61"/>
         <source>Play</source>
         <translation>재생</translation>
     </message>
@@ -16474,6 +16478,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/NowPlayingProgress.qml" line="27"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="89"/>
         <source>Playback position</source>
         <translation>재생 위치</translation>
     </message>
@@ -16489,11 +16494,13 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="98"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="169"/>
         <source>Unmute</source>
         <translation>음소거 해제</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="98"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="169"/>
         <source>Mute</source>
         <translation>음소거</translation>
     </message>
@@ -16528,6 +16535,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="112"/>
+        <location filename="../qml/components/PhotosVideoControls.qml" line="188"/>
         <source>Volume</source>
         <translation>볼륨</translation>
     </message>
@@ -19267,13 +19275,13 @@ What it needs
 <context>
     <name>PhotosPage</name>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="281"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="772"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="321"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="829"/>
         <source>All photos</source>
         <translation>모든 사진</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="285"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="325"/>
         <source>Album</source>
         <translation>앨범</translation>
     </message>
@@ -19306,96 +19314,96 @@ What it needs
         <translation type="vanished">%1 TB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="664"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="721"/>
         <source>Choose default folder for saved photos</source>
         <translation>저장된 사진의 기본 폴더 선택</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="680"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="737"/>
         <source>Save to folder</source>
         <translation>폴더에 저장</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="33"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="702"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="34"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="759"/>
         <source>Photos</source>
         <translation>사진</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="34"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="35"/>
         <source>Files</source>
         <translation>파일</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="703"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1026"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="760"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1083"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1이(가) 연결되어 있지 않음</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="705"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="762"/>
         <source>Pair your phone to browse photos and albums.</source>
         <translation>사진과 앨범을 보려면 휴대폰을 페어링하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="706"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1033"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="763"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1090"/>
         <source>Connect %1 to view photos.</source>
         <translation>사진을 보려면 %1을(를) 연결하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="731"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="788"/>
         <source>Albums</source>
         <translation>앨범</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="748"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="805"/>
         <source>Refresh</source>
         <translation>새로고침</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="854"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="911"/>
         <source>%1+ items</source>
         <translation>%1개 이상</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="855"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="912"/>
         <source>1 item</source>
         <translation>항목 1개</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="855"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="912"/>
         <source>%n items</source>
         <translation>
             <numerusform>항목 %n개</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="893"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="950"/>
         <source>%n selected · limit reached</source>
         <translation>
             <numerusform>%n개 선택됨 · 한도 도달</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="894"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="951"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n개 선택됨</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1029"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1086"/>
         <source>Turn on Photos in Settings.</source>
         <translation>설정에서 사진을 켜세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1031"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1088"/>
         <source>Allow photos on %1.</source>
         <translation>%1에서 사진 허용.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1034"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1091"/>
         <source>Couldn&apos;t load photos.</source>
         <translation>사진을 불러올 수 없습니다.</translation>
     </message>
@@ -19448,7 +19456,7 @@ What it needs
         <translation>선택</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="884"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="941"/>
         <source>Cancel selection</source>
         <translation>선택 취소</translation>
     </message>
@@ -19457,90 +19465,90 @@ What it needs
         <translation type="vanished">%1개 선택됨</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="895"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="952"/>
         <source>Select items</source>
         <translation>항목 선택</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="895"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="952"/>
         <source>Click items to select</source>
         <translation>항목을 클릭하여 선택</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="903"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="960"/>
         <source>Select all</source>
         <translation>모두 선택</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="198"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="921"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1355"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="233"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="978"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1408"/>
         <source>Copy</source>
         <translation>복사</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="204"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="972"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1367"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="239"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1029"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1420"/>
         <source>Share</source>
         <translation>공유</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="196"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="934"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="231"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="991"/>
         <source>Open</source>
         <translation>열기</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosDeleteSheet.qml" line="35"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="206"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="985"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1383"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="241"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1042"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1436"/>
         <source>Delete</source>
         <translation>삭제</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="949"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1006"/>
         <source>Save (%1)</source>
         <translation>저장(%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="201"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="950"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1396"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="236"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1007"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1449"/>
         <source>Save</source>
         <translation>저장</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="203"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="228"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="238"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="265"/>
         <source>Save to folder…</source>
         <translation>폴더에 저장…</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosDeleteSheet.qml" line="19"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="985"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1382"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1042"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1435"/>
         <source>Move to the phone&apos;s trash?</source>
         <translation>휴대폰 휴지통으로 이동할까요?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="53"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="56"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="54"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="57"/>
         <source>Press again to move it to the phone&apos;s trash</source>
         <translation>한 번 더 누르면 휴대폰 휴지통으로 이동합니다</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="55"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="56"/>
         <source>Press again to move them to the phone&apos;s trash</source>
         <translation>한 번 더 누르면 선택한 항목을 휴대폰 휴지통으로 이동합니다</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosMoveSheet.qml" line="28"/>
         <location filename="../qml/components/PhotosMoveSheet.qml" line="45"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="202"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="229"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="962"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="237"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="266"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1019"/>
         <source>Move</source>
         <translation>이동</translation>
     </message>
@@ -19574,33 +19582,33 @@ What it needs
         <translation type="vanished">%1개 선택됨 · 한도 도달</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="902"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="959"/>
         <source>Select first %1</source>
         <translation>처음 %1개 선택</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="903"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="960"/>
         <source>Select loaded (%1)</source>
         <translation>불러온 항목 선택(%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="997"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1409"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1054"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1462"/>
         <source>More</source>
         <translation>더보기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1024"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1081"/>
         <source>Photos are off for %1</source>
         <translation>%1의 사진 기능이 꺼져 있습니다</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1025"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1082"/>
         <source>Allow photos on %1</source>
         <translation>%1에서 사진 허용</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1027"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1084"/>
         <source>Couldn&apos;t load photos</source>
         <translation>사진을 불러올 수 없습니다</translation>
     </message>
@@ -19617,12 +19625,19 @@ What it needs
         <translation type="vanished">사진을 불러올 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1036"/>
+        <location filename="../qml/components/PhotosVideo.qml" line="184"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1093"/>
         <source>Try again</source>
         <translation>다시 시도</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1050"/>
+        <location filename="../qml/components/PhotosVideo.qml" line="191"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="263"/>
+        <source>Open in the default player</source>
+        <translation>기본 플레이어에서 열기</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1107"/>
         <source>No photos or videos</source>
         <translation>사진 또는 동영상 없음</translation>
     </message>
@@ -19816,28 +19831,28 @@ What it needs
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1289"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1346"/>
         <source>Back to gallery</source>
         <translation>갤러리로 돌아가기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="221"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="256"/>
         <source>Rotate left</source>
         <translation>왼쪽으로 회전</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="223"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="258"/>
         <source>Rotate right</source>
         <translation>오른쪽으로 회전</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosViewerStage.qml" line="113"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1343"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="131"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1399"/>
         <source>Play video</source>
         <translation>동영상 재생</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="226"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="261"/>
         <source>Open in Photos</source>
         <translation>사진 앱에서 열기</translation>
     </message>
@@ -19856,12 +19871,12 @@ What it needs
         <translation>원본 해상도 불러오는 중…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosViewerStage.qml" line="164"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="181"/>
         <source>Previous photo</source>
         <translation>이전 사진</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhotosViewerStage.qml" line="177"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="194"/>
         <source>Next photo</source>
         <translation>다음 사진</translation>
     </message>
@@ -19878,6 +19893,54 @@ What it needs
         <location filename="../qml/components/PhotosPhotoTile.qml" line="222"/>
         <source>Select photo</source>
         <translation>사진 선택</translation>
+    </message>
+</context>
+<context>
+    <name>PhotosVideo</name>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="135"/>
+        <source>The connection is too slow to play this video without breaks.</source>
+        <translation>연결이 느려서 이 동영상을 끊김 없이 재생할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="166"/>
+        <source>%1 isn&apos;t connected any more.</source>
+        <translation>%1의 연결이 끊어졌습니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="167"/>
+        <source>%1 is away from this PC. Its videos play again when it&apos;s near.</source>
+        <translation>%1이(가) 이 PC에서 멀리 있습니다. 가까워지면 동영상을 다시 재생할 수 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="168"/>
+        <source>%1 doesn&apos;t share its photos and files with this PC now.</source>
+        <translation>%1이(가) 지금은 이 PC와 사진 및 파일을 공유하지 않습니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="169"/>
+        <source>This video isn&apos;t on the phone any more.</source>
+        <translation>이 동영상은 더 이상 휴대전화에 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="170"/>
+        <source>This video changed on the phone while it played.</source>
+        <translation>재생하는 동안 휴대전화에서 이 동영상이 변경되었습니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="171"/>
+        <source>Windows needs the HEVC Video Extensions from the Microsoft Store to play this video here.</source>
+        <translation>여기에서 이 동영상을 재생하려면 Microsoft Store의 HEVC 비디오 확장이 필요합니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="172"/>
+        <source>This PC can&apos;t decode this video&apos;s format. Another player may.</source>
+        <translation>이 PC에서는 이 동영상 형식을 디코딩할 수 없습니다. 다른 플레이어에서는 재생될 수도 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhotosVideo.qml" line="173"/>
+        <source>This video can&apos;t be played here. Another player may play it.</source>
+        <translation>이 동영상은 여기에서 재생할 수 없습니다. 다른 플레이어에서는 재생될 수도 있습니다.</translation>
     </message>
 </context>
 <context>
