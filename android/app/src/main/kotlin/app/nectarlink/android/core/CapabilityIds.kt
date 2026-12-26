@@ -653,6 +653,12 @@ object CapabilityIds {
     const val PHOTOS_SHOW = "photos.show"
 
     /**
+     * Sends a byte range of a photo or video, so a PC plays a video without copying it first. Sent
+     * by phone/android.
+     */
+    const val PHOTOS_STREAM = "photos.stream"
+
+    /**
      * Moves photos and videos to its trash without asking on the phone (`photos.delete`). Sent by
      * phone/android.
      */
@@ -971,6 +977,7 @@ object CapabilityIds {
         PHOTOS_DELETE_ASK,
         PHOTOS_READ,
         PHOTOS_SHOW,
+        PHOTOS_STREAM,
         PHOTOS_TRASH,
         PHOTOS_TRASH_CHECK,
         PROXIMITY,

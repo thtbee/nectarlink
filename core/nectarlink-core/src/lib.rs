@@ -200,9 +200,9 @@ pub use nectarlink_protocol::{
         },
         mirror_keys, notify_limits, parse_app_key, parse_mac,
         photos::{
-            MAX_GET_ITEMS as PHOTO_MAX_GET_ITEMS, MAX_PAGE as PHOTO_MAX_PAGE,
+            MAX_GET_ITEMS as PHOTO_MAX_GET_ITEMS, MAX_PAGE as PHOTO_MAX_PAGE, MAX_READ as PHOTO_MAX_READ,
             MAX_THUMB_BATCH as PHOTO_MAX_THUMB_BATCH, MAX_THUMB_BYTES as PHOTO_MAX_THUMB_BYTES,
-            READ as PHOTOS_READ, SHOW as PHOTOS_SHOW,
+            READ as PHOTOS_READ, SHOW as PHOTOS_SHOW, STREAM as PHOTOS_STREAM,
         },
         platform::{ASSIST_BLOCKED as INPUT_ASSIST_BLOCKED, HARMONY as OS_HARMONY},
         ringer_modes, screen_limits,
@@ -242,6 +242,7 @@ pub use palette::{
     extract_artwork_scheme_rgba, scheme_from_seed_rgb, scheme_json, seed_from_grid, seed_from_pixels,
 };
 pub use pen::{PenContact, PenSample, PenTool};
+pub use photos::PhotoPart;
 pub use play_on_phone::PlayOnPhone;
 pub use proximity::{
     Gates as ProximityGates, Level as ProximityLevel, PcBeacon, Radio as ProximityRadio,

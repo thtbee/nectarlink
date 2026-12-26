@@ -57,6 +57,22 @@ impl Node {
         crate::photos::fetch(&self.shared, &session, id).await
     }
 
+    /// Reads up to `length` bytes of the photo or video `id` on a phone, from
+    /// `offset` (`photos.read`), at most
+    /// [`PHOTO_MAX_READ`](crate::PHOTO_MAX_READ) at once. Dropping the future
+    /// stops the phone reading. [`Error::Unsupported`] from a phone from
+    /// before 0.1.8, which sends whole files only.
+    pub async fn photo_read(
+        &self,
+        peer: DeviceId,
+        id: &str,
+        offset: u64,
+        length: u64,
+    ) -> Result<crate::PhotoPart> {
+        let session = self.connected(&peer)?;
+        crate::photos::read(&self.shared, &session, id, offset, length).await
+    }
+
     /// Asks a phone for a photo to show rather than keep; returns the
     /// transfer ID. `shows` lists the still image formats this PC can show
     /// (lowercase file extensions): a photo in another one (HEIC, say) comes

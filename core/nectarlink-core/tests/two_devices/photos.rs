@@ -742,3 +742,76 @@ async fn asked_for_photos_are_read_after_the_answer_and_go_to_the_chosen_folder(
     hold.release();
     wait_transfer(&mut pc, &id, "ended", |t| (t.state == TransferState::Cancelled).then_some(())).await;
 }
+
+/// A PC reads a video in parts: only what the phone has, within bounds, and
+/// checked again for every read.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_reads_a_video_in_parts() {
+    use nectarlink_core::{PHOTO_MAX_READ, PHOTOS_READ, PHOTOS_SHOW, PHOTOS_STREAM};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PHOTOS_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[PHOTOS_READ, PHOTOS_STREAM]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let video = phone.dir.path().join("VID_1.mp4");
+    let bytes = data(PHOTO_MAX_READ as usize + 300_000, 3);
+    std::fs::write(&video, &bytes).unwrap();
+    phone.platform.photos.lock().unwrap().insert("video:1".into(), video.clone());
+    let size = bytes.len() as u64;
+
+    let head = with_timeout("the start", pc.node.photo_read(phone_id, "video:1", 0, 1000)).await.unwrap();
+    assert_eq!((head.size, &head.data[..]), (size, &bytes[..1000]));
+    assert!(head.modified > 0);
+    let most = with_timeout("a lot", pc.node.photo_read(phone_id, "video:1", 10, u64::MAX)).await.unwrap();
+    assert_eq!(&most.data[..], &bytes[10..10 + PHOTO_MAX_READ as usize], "one read's worth");
+    assert_eq!(most.modified, head.modified);
+    let tail = with_timeout("the end", pc.node.photo_read(phone_id, "video:1", size - 100, 4096)).await;
+    assert_eq!(&tail.unwrap().data[..], &bytes[size as usize - 100..]);
+    for past in [size, size + 5, u64::MAX] {
+        let past = with_timeout("past it", pc.node.photo_read(phone_id, "video:1", past, 10)).await.unwrap();
+        assert!(past.data.is_empty() && past.size == size);
+    }
+
+    // Many at once take turns, and all come.
+    let many = (0..12u64).map(|i| {
+        let node = pc.node.clone();
+        tokio::spawn(async move { node.photo_read(phone_id, "video:1", i * 1000, 1000).await })
+    });
+    for (i, read) in many.collect::<Vec<_>>().into_iter().enumerate() {
+        let read = with_timeout("one of many", read).await.unwrap().unwrap();
+        assert_eq!(&read.data[..], &bytes[i * 1000..(i + 1) * 1000]);
+    }
+
+    // Only what the phone has.
+    let gone = pc.node.photo_read(phone_id, "video:2", 0, 10).await;
+    assert!(matches!(gone, Err(Error::NotFound)), "{gone:?}");
+    let bad = pc.node.photo_read(phone_id, "../VID_1.mp4", 0, 10).await;
+    assert!(matches!(bad, Err(Error::Protocol(_))), "{bad:?}");
+
+    // Another file in its place shows by its size or date.
+    std::fs::write(&video, &bytes[..5000]).unwrap();
+    let other = with_timeout("changed", pc.node.photo_read(phone_id, "video:1", 0, 10)).await.unwrap();
+    assert_eq!(other.size, 5000);
+
+    // Each switch `photos.get` goes by stops the next read, and back on it goes on.
+    for toggle in ["photos", "files"] {
+        phone.node.set_device_toggle(pc_id, toggle, false).unwrap();
+        let denied = with_timeout("denied", pc.node.photo_read(phone_id, "video:1", 0, 10)).await;
+        assert!(matches!(denied, Err(Error::Denied)), "{toggle}: {denied:?}");
+        phone.node.set_device_toggle(pc_id, toggle, true).unwrap();
+        with_timeout("again", pc.node.photo_read(phone_id, "video:1", 0, 10)).await.unwrap();
+    }
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// A phone from before `photos.stream` is never asked.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_older_phone_isnt_asked_for_parts() {
+    use nectarlink_core::{PHOTOS_READ, PHOTOS_SHOW};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PHOTOS_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[PHOTOS_READ]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let part = pc.node.photo_read(phone.node.device_id(), "video:1", 0, 10).await;
+    assert!(matches!(part, Err(Error::Unsupported)), "{part:?}");
+    assert!(phone.platform.photo_shows.lock().unwrap().is_empty());
+}

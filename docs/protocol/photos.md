@@ -14,6 +14,7 @@ the PC asks, as an ordinary files transfer.
 | ID | Offered by | Meaning |
 |---|---|---|
 | `photos.read` | phone | Announces new photos, lists albums and items, serves thumbnails, and sends full files on request (needs the phone's photos permission) |
+| `photos.stream` | phone | Sends a byte range of a photo or video (since 0.1.8, with `photos.read`) |
 | `photos.show` | PC | Shows announced photos and the phone's gallery |
 
 A phone announces photos and library changes only to PCs that offer
@@ -146,6 +147,37 @@ on the phone instead and answers 0 at once; once the user confirms, the items go
 copies before the phone asks.
 
 Errors: `DENIED` when photos are off for the PC, `INTERNAL` when the phone couldn't delete them.
+
+### 2.8 Reading a part of a file
+
+To play a video without copying it first, a PC reads it in ranges from a
+phone that offers `photos.stream`, on bidirectional streams of their own, one
+read each:
+
+```
+stream header  { svc: "photos", op: "read", v: 1 }
+t = "photos.read"       id = 1  b = { id: text, offset: uint, length: uint }        // PC to phone
+t = "photos.read.meta"  re = 1  b = { size: uint, modified: int, length: uint }     // phone to PC
+<length bytes>
+```
+
+`size` is the file's size in bytes and `modified` its last change (Unix
+milliseconds, 0 when unknown): if either differs from the read before, it is
+another file now, and the PC starts over or stops. The phone sends at most
+4 MiB (`length` is cut to that, and to the end of the file; past the end it is
+0), then the bytes, and finishes the stream. If it can't read them all, it
+resets the stream.
+
+Every read goes through the same checks as `photos.get`: the photos and files
+switches for the PC, and whether the phone is near it
+([proximity](proximity.md)). The phone serves 4 reads for one PC at once. Up to
+12 more wait their turn, and any beyond that is answered `BUSY`. A PC that no
+longer needs a read stops its stream, and the phone stops reading.
+
+Errors: `NOT_FOUND` when the phone has no such photo or video, `BAD_MESSAGE`
+for an ID that breaks the rules above, `UNSUPPORTED` when the phone doesn't
+offer `photos.stream`, `DENIED` when photos or files are off for the PC,
+`PHONE_AWAY`.
 
 ## 3. Privacy
 

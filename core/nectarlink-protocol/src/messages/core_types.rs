@@ -88,6 +88,8 @@ pub mod types {
     pub const PHOTOS_THUMBS_LIST: &str = "photos.thumbs.list";
     pub const PHOTOS_GET: &str = "photos.get";
     pub const PHOTOS_SENDING: &str = "photos.sending";
+    pub const PHOTOS_READ: &str = "photos.read";
+    pub const PHOTOS_READ_META: &str = "photos.read.meta";
     pub const PHOTOS_CHANGED: &str = "photos.changed";
     pub const PHOTOS_DELETE: &str = "photos.delete";
     pub const PHOTOS_DELETED: &str = "photos.deleted";

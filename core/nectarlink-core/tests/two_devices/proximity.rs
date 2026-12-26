@@ -374,7 +374,12 @@ async fn what_comes_in_while_the_phone_is_away_stays_on_it_until_its_back() {
 #[tokio::test(flavor = "multi_thread")]
 async fn sending_calling_and_photos_need_the_phone_near() {
     use nectarlink_core::{ProximityLevel, ProximitySettings, ProximityState};
-    let caps = [nectarlink_core::SMS_SEND, nectarlink_core::CALLS_DIAL, nectarlink_core::PHOTOS_READ];
+    let caps = [
+        nectarlink_core::SMS_SEND,
+        nectarlink_core::CALLS_DIAL,
+        nectarlink_core::PHOTOS_READ,
+        nectarlink_core::PHOTOS_STREAM,
+    ];
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
     let mut phone = device_with("Pixel", DeviceKind::Phone, &caps).await;
     pair_qr(&mut pc, &mut phone).await;
@@ -390,6 +395,11 @@ async fn sending_calling_and_photos_need_the_phone_near() {
     assert!(matches!(dialed, Err(Error::PhoneAway)), "{dialed:?}");
     let listed = with_timeout("photos", pc.node.photo_list(phone_id, None, None, 5)).await;
     assert!(matches!(listed, Err(Error::PhoneAway)), "{listed:?}");
+    let video = phone.dir.path().join("VID_1.mp4");
+    std::fs::write(&video, [7u8; 100]).unwrap();
+    phone.platform.photos.lock().unwrap().insert("video:1".into(), video);
+    let part = with_timeout("a part", pc.node.photo_read(phone_id, "video:1", 0, 10)).await;
+    assert!(matches!(part, Err(Error::PhoneAway)), "{part:?}");
     assert!(phone.platform.texts.lock().unwrap().is_empty());
 
     let network = ProximitySettings { level: ProximityLevel::Network, ..room };
@@ -397,6 +407,14 @@ async fn sending_calling_and_photos_need_the_phone_near() {
     pc_hears_proximity(&mut pc, phone_id, "near", |v| v.state == ProximityState::Near).await;
     with_timeout("send", pc.node.sms_send(phone_id, to, "hi".into())).await.unwrap();
     with_timeout("photos", pc.node.photo_list(phone_id, None, None, 5)).await.unwrap();
+    let part = with_timeout("a part", pc.node.photo_read(phone_id, "video:1", 0, 10)).await.unwrap();
+    assert_eq!(part.data.len(), 10);
+
+    // Away again: the next read is refused, not only the first.
+    phone.node.set_proximity_settings(pc_id, room).unwrap();
+    pc_hears_proximity(&mut pc, phone_id, "away", |v| v.state == ProximityState::Away).await;
+    let part = with_timeout("a part", pc.node.photo_read(phone_id, "video:1", 10, 10)).await;
+    assert!(matches!(part, Err(Error::PhoneAway)), "{part:?}");
 }
 
 /// Unpairing ends a mirroring as a lost connection does, and the limits set

@@ -295,6 +295,7 @@ impl Node {
             copied_on_from: config.copied_on_from.clone(),
             incoming_targets: Mutex::new(HashMap::new()),
             pending_photo_fetches: Mutex::new(HashMap::new()),
+            photo_reads: Default::default(),
             pending_photo_notify: Arc::new(Notify::new()),
             remembered_staging_roots: Mutex::new(load_remembered_staging_roots(&config.data_dir)),
             unresponsive_staging_roots: Mutex::new(HashMap::new()),

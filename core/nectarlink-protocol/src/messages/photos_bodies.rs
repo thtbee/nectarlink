@@ -14,6 +14,15 @@ pub mod photos {
     /// the user confirms on the phone (the Google Play build): `photos.delete`
     /// then answers `0` at once, and the PC says to look at the phone.
     pub const DELETE_ASKS: &str = "photos.delete.ask";
+    /// Offered by phones that send a byte range of a photo or video, so a PC
+    /// plays a video without copying it first.
+    pub const STREAM: &str = "photos.stream";
+    /// Stream service and operation for reading a range.
+    pub const SERVICE: &str = "photos";
+    pub const OP_READ: &str = "read";
+    pub const VERSION: u32 = 1;
+    /// The most one `photos.read` returns.
+    pub const MAX_READ: u64 = 4 * 1024 * 1024;
     /// A photo's ID: at most this many bytes.
     pub const MAX_ID_BYTES: usize = 64;
     /// A preview or thumbnail: a JPEG of at most this many bytes.
@@ -299,3 +308,27 @@ pub struct PhotoSending {
 /// Body of `photos.changed`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PhotosChanged {}
+
+/// Body of `photos.read` on a `photos/read` stream: `length` bytes of the
+/// photo or video `id`, from `offset`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PhotoRead {
+    pub id: String,
+    pub offset: u64,
+    pub length: u64,
+}
+
+impl PhotoRead {
+    pub fn is_valid(&self) -> bool {
+        is_valid_photo_id(&self.id)
+    }
+}
+
+/// Body of `photos.read.meta`: the file's size and last change (Unix
+/// milliseconds, 0 when unknown), and how many bytes follow.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PhotoReadMeta {
+    pub size: u64,
+    pub modified: i64,
+    pub length: u64,
+}

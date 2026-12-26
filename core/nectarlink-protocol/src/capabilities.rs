@@ -446,6 +446,10 @@ pub const PHOTOS_READ: &str = "photos.read";
 /// Shows a phone's new photos and gallery. Sent by pc/windows, pc/linux, pc/macos.
 pub const PHOTOS_SHOW: &str = "photos.show";
 
+/// Sends a byte range of a photo or video, so a PC plays a video without copying it first. Sent by
+/// phone/android.
+pub const PHOTOS_STREAM: &str = "photos.stream";
+
 /// Moves photos and videos to its trash without asking on the phone (`photos.delete`). Sent by
 /// phone/android.
 pub const PHOTOS_TRASH: &str = "photos.trash";
@@ -705,6 +709,7 @@ pub const ALL: &[&str] = &[
     PHOTOS_DELETE_ASK,
     PHOTOS_READ,
     PHOTOS_SHOW,
+    PHOTOS_STREAM,
     PHOTOS_TRASH,
     PHOTOS_TRASH_CHECK,
     PROXIMITY,
