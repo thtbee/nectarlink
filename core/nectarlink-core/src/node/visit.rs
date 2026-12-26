@@ -486,6 +486,7 @@ mod tests {
             files_total: names.len() as u32,
             files_done: 0,
             files: names.iter().map(file).collect(),
+            started: false,
         }
     }
 
