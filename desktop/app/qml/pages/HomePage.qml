@@ -442,6 +442,9 @@ Item {
         required property string proximityReason
         required property bool notifyHeldAway
 
+        // An iPhone whose app isn't open, and that nobody disconnected here.
+        readonly property bool asleep: !home.online && home.reconnect && Iphone.asleep(home.deviceId)
+
         // Dropped files go to the device on screen (and Messages shows it).
         // Kept while the page is hidden.
         Binding { target: page; property: "currentDeviceId"; value: home.deviceId; when: home.visible; restoreMode: Binding.RestoreNone }
@@ -480,7 +483,8 @@ Item {
 
         // How the phone is connected, for the phone card's chip and its one-row size.
         function linkIcon() {
-            return !home.online ? Icons.unlink
+            return home.asleep ? Icons.moon
+                : !home.online ? Icons.unlink
                 : home.path === "usb" || home.path === "usbnet" ? Icons.usb
                 : home.path === "bluetooth" ? Icons.bluetooth
                 : home.path === "relay" ? Icons.globe
@@ -489,6 +493,7 @@ Item {
         function linkText() {
             if (!home.online)
                 return !home.reconnect ? qsTr("Not reconnecting")
+                    : home.asleep ? qsTr("Asleep")
                     : home.lastSeen > 0 ? qsTr("Offline · %1").arg(page.relativeTime(home.lastSeen))
                                         : qsTr("Offline")
             // Seconds of delay say nothing useful, and a round trip of 0 isn't known yet.

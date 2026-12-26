@@ -59,6 +59,17 @@ pub struct PairedDevice {
     /// Whether it turned this device away because it was removed over there. Nothing
     /// dials it then, until it's paired again or the user asks for a refresh.
     pub removed_by_peer: bool,
+    /// Whether it's a device whose system stops the app whenever it isn't open (an
+    /// iPhone), connected or not. It comes and goes all day: nothing should run,
+    /// alert or count because it connected or disconnected.
+    pub sleeps: bool,
+    /// Whether it's asleep now ([`Node::is_asleep`](crate::Node::is_asleep)): not
+    /// connected, and not gone either.
+    pub asleep: bool,
+    /// On a device that sleeps: whether that one doesn't know such devices, so this
+    /// one doesn't reconnect to it until it's updated. Turning reconnecting on again
+    /// ([`Node::set_reconnect`](crate::Node::set_reconnect)) checks once.
+    pub too_old: bool,
 }
 
 /// A device found on the local network that could be paired with.
@@ -85,6 +96,9 @@ pub enum PairingFailure {
     /// The other device was reached but isn't showing its pairing screen,
     /// so it refused (nobody can start pairing with it uninvited, #514).
     NotPairing,
+    /// The other device's NectarLink is too old for this one, which sleeps: update it
+    /// there, then pair again. Nothing was stored.
+    TooOld,
     /// Anything else; the string is for logs.
     Other(String),
 }
@@ -215,6 +229,24 @@ pub enum NodeEvent {
     PhotosChanged {
         device: DeviceId,
     },
+    /// A phone asked for its photos to be backed up now; how that goes is told with
+    /// [`Node::tell_photo_backup`](crate::Node::tell_photo_backup).
+    PhotoBackupWanted {
+        device: DeviceId,
+    },
+    /// How a PC's backup of this phone's photos is going.
+    PhotoBackup {
+        device: DeviceId,
+        state: crate::PhotoBackupState,
+    },
+    /// A photo for a PC's backup is on its way, instead of a [`Transfer`](Self::Transfer)
+    /// for it: `sent` of `total` bytes. `over` when it ended, however it did.
+    PhotoBackupSending {
+        device: DeviceId,
+        sent: u64,
+        total: u64,
+        over: bool,
+    },
     /// A call on a phone rang, was answered or ended.
     Call {
         device: DeviceId,
@@ -249,7 +281,7 @@ pub enum NodeEvent {
     },
     /// A phone says something about a mirroring shown here (`mirror.notice`),
     /// by code (`mirror::NOTICE_*`), or this side does that the connection went
-    /// (`MIRROR_CONNECTION_LOST`); `Mirroring` with `on: false` follows that one.
+    /// (`MIRROR_CONNECTION_LOST`, or `MIRROR_PHONE_ASLEEP`); `Mirroring` with `on: false` follows that one.
     MirrorNotice {
         device: DeviceId,
         session: u32,
@@ -328,6 +360,37 @@ pub enum NodeEvent {
         device: DeviceId,
         removed: bool,
     },
+    /// A paired device that sleeps fell asleep or isn't asleep any more: it connected,
+    /// was away for 12 hours, or was told to stay disconnected
+    /// ([`PairedDevice::asleep`]). Right before the [`NodeEvent::LinkChanged`] it
+    /// belongs to.
+    AsleepChanged {
+        device: DeviceId,
+        asleep: bool,
+    },
+    /// The doorbell with a device ([`crate::doorbell`]) was set up, on a PC, or
+    /// ended, on both sides.
+    DoorbellChanged {
+        device: DeviceId,
+        set: bool,
+    },
+    /// A sleeping phone was woken and came by for what waits for it. It has no
+    /// session and counts as asleep all the while.
+    Visited {
+        device: DeviceId,
+    },
+    /// On a device that sleeps: a paired device turned out not to know such devices, or
+    /// to know them again ([`PairedDevice::too_old`]).
+    TooOldChanged {
+        device: DeviceId,
+        too_old: bool,
+    },
+    /// What the system should announce for this device changed
+    /// ([`Node::system_announcement`](crate::Node::system_announcement)).
+    LanAnnouncementChanged,
+    /// After [`Node::resume`](crate::Node::resume): the new sockets take nothing. The app
+    /// shuts the node down and starts it again.
+    NetworkStuck,
     /// A paired PC's Deck layout arrived or changed (`docs/protocol/deck.md`).
     DeckLayout {
         device: DeviceId,
@@ -425,6 +488,14 @@ pub enum NodeEvent {
     },
     /// The persistent outgoing send queue changed.
     QueueChanged,
+    /// Something queued for a device that sleeps waited as long as it may and won't be
+    /// sent. Files stay in the queue as expired, for sending them again
+    /// ([`Node::retry_queue_item`](crate::Node::retry_queue_item)); the rest is gone,
+    /// so `link` has a link's address.
+    QueueDropped {
+        item: crate::QueueItem,
+        link: Option<String>,
+    },
     /// Queued outgoing items were dropped because a device was unpaired.
     QueueDroppedOnUnpair {
         peer: DeviceId,

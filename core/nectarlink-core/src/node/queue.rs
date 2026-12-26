@@ -31,7 +31,55 @@ pub(crate) async fn wait_until_notified<T>(
     }
 }
 
-struct ActivePeerQueueGuard {
+impl Shared {
+    /// Drops what waited in the send queue as long as it may, and tells the apps.
+    /// Returns how many items that were.
+    pub(crate) fn expire_queue(&self, now_ms: i64) -> Result<usize> {
+        let expired = self.store.expire_queue_items(now_ms)?;
+        if expired.is_empty() {
+            return Ok(0);
+        }
+        self.emit(NodeEvent::QueueChanged);
+        let count = expired.len();
+        lock(&self.dropped_unheard).extend(expired.into_iter().filter(|e| e.sleeps));
+        // Nobody listens yet right after the start.
+        if self.events.receiver_count() > 0 {
+            self.tell_unheard_drops();
+        }
+        Ok(count)
+    }
+
+    /// Of a device that sleeps, the user hears what never reached it: it may not have
+    /// been opened for all that time. For the others the queue shows it.
+    pub(super) fn tell_unheard_drops(&self) {
+        let dropped = std::mem::take(&mut *lock(&self.dropped_unheard));
+        for crate::store::ExpiredItem { item, link, sleeps } in dropped {
+            // Stale by nature, and nobody waits for them.
+            let passing = matches!(item.kind, crate::QueueKind::TaskNotify | crate::QueueKind::CameraRequest);
+            if sleeps && !passing {
+                self.emit(NodeEvent::QueueDropped { item, link });
+            }
+        }
+    }
+}
+
+/// Holds a lane of `peer`'s queue while something but its own worker takes from it (a visit).
+/// `None` while it's worked on.
+pub(super) fn hold_lane(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    kind: crate::QueueKind,
+) -> Option<ActivePeerQueueGuard> {
+    use crate::store::QueueLane;
+    let lane = if kind.is_file_based() { QueueLane::Files } else { QueueLane::Messages };
+    lock(&shared.queue_active_peers).insert((peer, lane)).then(|| ActivePeerQueueGuard {
+        weak: Arc::downgrade(shared),
+        peer,
+        lane,
+    })
+}
+
+pub(super) struct ActivePeerQueueGuard {
     weak: Weak<Shared>,
     peer: DeviceId,
     lane: crate::store::QueueLane,
@@ -95,9 +143,7 @@ pub(super) fn run_queue_coordinator(weak: Weak<Shared>, cancel: CancellationToke
             notified.as_mut().enable();
 
             let now_ms = crate::now_unix_ms();
-            if shared.store.expire_stale_queue_items(now_ms).unwrap_or(0) > 0 {
-                shared.emit(NodeEvent::QueueChanged);
-            }
+            let _ = shared.expire_queue(now_ms);
             if let Ok(lanes) = shared.store.lanes_with_waiting_items(now_ms) {
                 for (peer, lane) in lanes {
                     if shared.session(&peer).is_some() {
@@ -199,9 +245,7 @@ async fn run_peer_queue(
         notified.as_mut().enable();
 
         let now_ms = crate::now_unix_ms();
-        if shared.store.expire_stale_queue_items(now_ms).unwrap_or(0) > 0 {
-            shared.emit(NodeEvent::QueueChanged);
-        }
+        let _ = shared.expire_queue(now_ms);
 
         let Some(session) = shared.session(&peer) else {
             let _ = shared.store.clear_send_queue_retry_delays(&peer);
@@ -299,7 +343,7 @@ async fn run_peer_queue(
     }
 }
 
-async fn deliver_queued_rpc(
+pub(super) async fn deliver_queued_rpc(
     shared: &Arc<Shared>,
     session: &Arc<Session>,
     item: &crate::QueueItem,

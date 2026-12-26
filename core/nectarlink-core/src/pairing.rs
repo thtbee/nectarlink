@@ -482,6 +482,7 @@ pub(crate) async fn join_qr(shared: &Arc<Shared>, uri: &PairingUri) -> Result<()
         let proof = proto::pair_proof(&uri.secret, &shared.id, &uri.id).to_vec();
         send_env(&mut send, Envelope::new(types::PAIR_REQUEST, &PairRequest { device, proof })?).await?;
         let accept: PairAccept = recv_env(&mut recv, STEP_TIMEOUT).await?.expect_body(types::PAIR_ACCEPT)?;
+        knows_sleep(shared, &accept.device)?;
         let confirmed =
             PairConfirmed { install_id: accept.device.install_id.clone(), account: accept.account };
         Ok((send, with_confirmed(accept.device, confirmed)))
@@ -516,6 +517,8 @@ pub(crate) async fn start_nearby(shared: &Arc<Shared>, peer: DeviceId) -> Result
         if nonce.n_b.len() != NONCE_LEN {
             return Err(Error::Protocol("a pairing nonce of the wrong length".into()));
         }
+        // Before the other side can work out the code, let alone show it.
+        knows_sleep(shared, &nonce.device)?;
         send_env(&mut send, Envelope::new(types::PAIR_REVEAL, &PairReveal { n_a: n_a.to_vec() })?).await?;
 
         // We are A (initiator), the host is B.
@@ -759,6 +762,7 @@ async fn accept_qr<'a>(
         send_env(send, Envelope::error(ErrorCode::Denied, "pairing code mismatch")).await?;
         return Err(Error::Denied);
     }
+    refuse_too_old(shared, &request.device, send).await?;
     let Some(claim) = shared.pairing.claim_qr(generation, peer) else {
         send_env(send, Envelope::error(ErrorCode::Busy, "another device is pairing with this code")).await?;
         return Err(Error::Denied);
@@ -805,6 +809,7 @@ async fn accept_nearby(
     };
     let commit: PairCommit = env.body().map_err(|e| (Error::from(e), Stage::Started))?;
     let peer_device = commit.device;
+    refuse_too_old(shared, &peer_device, send).await.map_err(|e| (e, Stage::Started))?;
     shared.note_discovered(peer, Some(peer_device.clone().sanitized().name));
     let n_b: [u8; NONCE_LEN] = rand::random();
     let nonce = PairNonce { device: local_device(shared), n_b: n_b.to_vec() };
@@ -863,6 +868,7 @@ async fn exchange_decisions(
     role: Role,
 ) -> Result<PairConfirmed> {
     let Comparison { peer, code, device, asked } = shown;
+    let device = DeviceInfo { app: None, ..device };
     let decision = shared.pairing.await_decision(peer, &code)?;
     shared.emit(NodeEvent::Pairing(PairingEvent::SasCode { peer, code, device, asked }));
 
@@ -918,9 +924,37 @@ async fn exchange_decisions(
 // ---- Helpers ----
 
 /// This device's description as pairing sends it before anything is
-/// confirmed: never with an install ID (the core keeps its secret apart).
+/// confirmed: never with an install ID (the core keeps its secret apart). With the
+/// app's version, which says that it knows devices that sleep ([`knows_sleep`]).
 fn local_device(shared: &Shared) -> DeviceInfo {
-    shared.local.read().unwrap_or_else(|e| e.into_inner()).device.clone()
+    let local = shared.local.read().unwrap_or_else(|e| e.into_inner());
+    #[cfg(feature = "test-support")]
+    if shared.sleep.says_as_0_1_7.load(std::sync::atomic::Ordering::Relaxed) {
+        return local.device.clone();
+    }
+    DeviceInfo { app: Some(local.app_version.clone()), ..local.device.clone() }
+}
+
+/// On a device that sleeps, whether `device` knows such devices: only versions that do
+/// say their version in pairing, whatever it is. Another one would run its rules for a
+/// phone that disconnects (lock the PC) each time this app is closed. Any other device
+/// pairs with every version.
+fn knows_sleep(shared: &Shared, device: &DeviceInfo) -> Result<()> {
+    if !shared.sleeps_here() || device.app.is_some() {
+        return Ok(());
+    }
+    tracing::info!("the other device doesn't know devices that sleep; not pairing with it");
+    Err(Error::VersionTooOld { side: crate::Side::Remote })
+}
+
+/// [`knows_sleep`] for a device that pairs with this one: it's told, and so is the user
+/// here.
+async fn refuse_too_old(shared: &Shared, device: &DeviceInfo, send: &mut SendStream) -> Result<()> {
+    if let Err(e) = knows_sleep(shared, device) {
+        send_env(send, Envelope::error(ErrorCode::VersionTooOld, "update NectarLink on this device")).await?;
+        return Err(fail(shared, e));
+    }
+    Ok(())
 }
 
 /// What this device tells `peer` once the pairing is confirmed: its install ID, and
@@ -974,6 +1008,7 @@ fn is_own_ip(ip: IpAddr, own: &[netdev::ipnet::IpNet]) -> bool {
 async fn dial(shared: &Arc<Shared>, peer: &DeviceId) -> Result<Connection> {
     let started = tokio::time::Instant::now();
     loop {
+        shared.use_sighting(peer);
         let mut addr = EndpointAddr::new(crate::public_key(peer)?);
         let usb_target = shared.usb_peer_or_pending_addr(peer);
         if let Some((usb_addr, _)) = usb_target {
@@ -1081,6 +1116,7 @@ fn fail(shared: &Shared, err: Error) -> Error {
         Error::Denied => PairingFailure::Rejected,
         Error::Declined => PairingFailure::Declined,
         Error::Cancelled => PairingFailure::Cancelled,
+        Error::VersionTooOld { side: crate::Side::Remote } => PairingFailure::TooOld,
         Error::Timeout | Error::Offline | Error::Network(_) => PairingFailure::Unreachable,
         other => PairingFailure::Other(other.to_string()),
     };
@@ -1254,6 +1290,7 @@ mod tests {
             accent: None,
             screen: None,
             install_id: install_id.map(str::to_owned),
+            app: None,
         }
     }
 

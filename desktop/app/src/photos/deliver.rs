@@ -160,6 +160,16 @@ fn complete_gallery_batch(
     cancelled: bool,
 ) {
     let batch_size = job.next_batch().len();
+    // Its phone fell asleep before it sent any: the same ones again once it's awake.
+    if saved.is_empty()
+        && !cancelled
+        && device == job.phone
+        && crate::sleepers::sleeps(&device)
+        && !is_online(device)
+    {
+        hold_gallery_download(job);
+        return;
+    }
     // Cancelling a batch stops the whole job; a Move goes on only with every item.
     if device != job.phone || cancelled || (job.moving && saved.len() != batch_size) {
         stop_gallery_download(&job);
@@ -234,7 +244,11 @@ fn complete_gallery_batch(
     }
     let end = job.processed + batch_size;
     gallery_state(|g| {
-        if whole && g.device == Some(job.phone) && job.rotation_quarter_turns.is_multiple_of(4) {
+        if whole
+            && !job.as_jpeg
+            && g.device == Some(job.phone)
+            && job.rotation_quarter_turns.is_multiple_of(4)
+        {
             for (id, path) in job.ids[job.processed..end].iter().zip(&final_paths) {
                 g.full_files.insert(id.clone(), path.clone());
             }

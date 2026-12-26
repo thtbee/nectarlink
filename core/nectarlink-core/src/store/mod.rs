@@ -31,6 +31,7 @@ pub(crate) const QUEUE_KEY_FILE: &str = "send_queue.key";
 mod chat;
 mod chat_notes;
 mod chat_seal;
+mod doorbell;
 mod peers;
 mod queue;
 mod relays;
@@ -43,6 +44,7 @@ mod unlock;
 pub(crate) use chat::*;
 pub(crate) use chat_notes::*;
 use chat_seal::*;
+pub(crate) use doorbell::Heard;
 pub(crate) use peers::*;
 pub use queue::*;
 pub use rows::*;
@@ -327,6 +329,12 @@ impl Store {
             peers: Mutex::default(),
             timeline_retention: Mutex::default(),
         })
+    }
+
+    /// Moves everything written into the database file itself and empties its log, once
+    /// whatever is being written is done.
+    pub fn checkpoint(&self) -> Result<()> {
+        self.with(|c| c.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(())))
     }
 
     fn with<T>(&self, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Result<T> {

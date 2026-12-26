@@ -609,6 +609,60 @@ pub(crate) async fn task_notify(
     }
 }
 
+/// Opens the link of a `link.open` from `peer`, if its switch allows that; the answer to it.
+/// `None` when it may not any more once its turn comes: that can take seconds.
+pub(crate) async fn open_sent_link(
+    shared: &Shared,
+    peer: DeviceId,
+    env: &Envelope,
+    still_may: impl Fn() -> bool,
+) -> Option<Envelope> {
+    let Ok(LinkOpen { url, title: sender_title }) = env.body() else {
+        return Some(Envelope::error(ErrorCode::BadMessage, "not a web link"));
+    };
+    let reply = if !valid_link(&url) {
+        Envelope::error(ErrorCode::BadMessage, "not a web link")
+    } else if !shared.toggle_on(&peer, LINKS_TOGGLE) {
+        Envelope::error(ErrorCode::Denied, "links are off for this device")
+    } else if !wait_for_link_turn(shared, peer).await {
+        tracing::warn!(peer = %peer.short(), "too many links at once");
+        Envelope::error(ErrorCode::Busy, "too many links at once")
+    } else if !still_may() {
+        return None;
+    } else {
+        let platform = shared.platform.clone();
+        let url_for_open = url.clone();
+        match tokio::task::spawn_blocking(move || platform.open_link(&peer, &url_for_open))
+            .await
+            .unwrap_or_else(|e| Err(e.to_string()))
+        {
+            Ok(()) => {
+                let (title, detail) =
+                    crate::handoff::timeline_link_title_and_detail(&url, sender_title.as_deref());
+                let _ = shared.record_timeline(crate::timeline::NewTimelineEntry {
+                    kind: crate::TimelineKind::Link,
+                    device_id: peer,
+                    device_name: shared.peer_name(&peer),
+                    incoming: true,
+                    timestamp: crate::now_unix(),
+                    title,
+                    detail,
+                    target: url,
+                    size_bytes: 0,
+                    duration_secs: 0,
+                    ref_id: None,
+                });
+                Envelope::empty(types::OK)
+            }
+            Err(reason) => {
+                tracing::warn!(reason, "can't open a link");
+                Envelope::error(ErrorCode::Internal, "can't open it")
+            }
+        }
+    };
+    Some(reply)
+}
+
 /// Waits until `peer` may open one more link. A queue that was waiting sends them one
 /// after another, so past the limit each only waits a second for its turn; many at once
 /// run out of time and are turned away.
@@ -740,45 +794,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             }
         }
         types::LINK_OPEN => {
-            let LinkOpen { url, title: sender_title } = env.body()?;
-            if !valid_link(&url) {
-                Envelope::error(ErrorCode::BadMessage, "not a web link")
-            } else if !shared.toggle_on(&peer, LINKS_TOGGLE) {
-                Envelope::error(ErrorCode::Denied, "links are off for this device")
-            } else if !wait_for_link_turn(shared, peer).await {
-                tracing::warn!(peer = %peer.short(), "too many links at once");
-                Envelope::error(ErrorCode::Busy, "too many links at once")
-            } else {
-                let platform = shared.platform.clone();
-                let url_for_open = url.clone();
-                match tokio::task::spawn_blocking(move || platform.open_link(&peer, &url_for_open))
-                    .await
-                    .unwrap_or_else(|e| Err(e.to_string()))
-                {
-                    Ok(()) => {
-                        let (title, detail) =
-                            crate::handoff::timeline_link_title_and_detail(&url, sender_title.as_deref());
-                        let _ = shared.record_timeline(crate::timeline::NewTimelineEntry {
-                            kind: crate::TimelineKind::Link,
-                            device_id: peer,
-                            device_name: shared.peer_name(&peer),
-                            incoming: true,
-                            timestamp: crate::now_unix(),
-                            title,
-                            detail,
-                            target: url,
-                            size_bytes: 0,
-                            duration_secs: 0,
-                            ref_id: None,
-                        });
-                        Envelope::empty(types::OK)
-                    }
-                    Err(reason) => {
-                        tracing::warn!(reason, "can't open a link");
-                        Envelope::error(ErrorCode::Internal, "can't open it")
-                    }
-                }
-            }
+            // One that can't be read is refused as any message that can't.
+            let _: LinkOpen = env.body()?;
+            open_sent_link(shared, peer, env, || shared.store.is_paired(&peer).unwrap_or(false))
+                .await
+                .unwrap_or_else(|| Envelope::error(ErrorCode::Unpaired, "no longer paired"))
         }
         types::TASK_NOTIFY => {
             let task: TaskNotify = env.body()?;

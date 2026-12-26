@@ -10,8 +10,8 @@ $GITHUB_OUTPUT. Modes:
   --all           build everything (a manual run, or a base we can't read)
 
 A pull request builds each part of the project its paths reach: the core
-crates, the desktop app, the Android app, the Linux packages, the report
-service or the PowerToys example. Root build settings (Cargo.toml, Cargo.lock,
+crates, the desktop app, the Android app, the iPhone app (ios.yml), the Linux
+packages, the report service or the PowerToys example. Root build settings (Cargo.toml, Cargo.lock,
 the toolchain), this workflow and paths this file doesn't know build
 everything, as on main. The
 jobs main doesn't require and that mostly catch platform-specific breakage
@@ -50,17 +50,19 @@ CHECKS_ONLY = re.compile(
 # the core embeds the design tokens and the changelog (its tests check both),
 # the Linux app embeds its tray icon from the Linux packaging, and the Windows
 # installers run `cargo xtask notices`. The desktop app's Qt-free logic
-# (desktop/logic) is tested with the core crates; its Home layout tests and
-# the Android app's read the shared Home layout cases.
+# (desktop/logic, and the iPhone's Bluetooth in desktop/iphone-*) is tested with
+# the core crates; its Home layout tests and the Android app's read the shared
+# Home layout cases.
 CORE = re.compile(
-    r"^(core/|tools/xtask/|desktop/logic/|docs/design/(tokens|home-layout-cases)\.json$|CHANGELOG\.md$|docs/CHANGELOG\.zh-CN\.md$"
+    r"^(core/|tools/xtask/|desktop/logic/|desktop/iphone-|tools/iphone-test/"
+    r"|docs/design/(tokens|home-layout-cases)\.json$|CHANGELOG\.md$|docs/CHANGELOG\.zh-CN\.md$"
     # The capability list, its Kotlin output and the pins its check reads.
     r"|docs/protocol/capabilities\.json$|desktop/app/src/core_host\.rs$"
     r"|android/app/src/main/kotlin/app/nectarlink/android/core/CapabilityIds\.kt$"
     r"|android/app/src/test/kotlin/app/nectarlink/android/core/CapabilityListPinTest\.kt$)"
 )
 DESKTOP = re.compile(
-    r"^(desktop/(?!packaging/)|scripts/|assets/|tools/xtask/"
+    r"^(desktop/(?!packaging/)|scripts/(?!build-ios-core\.sh$)|assets/|tools/xtask/"
     r"|desktop/packaging/linux/nectarlink-symbolic\.svg$"
     r"|core/nectarlink-(protocol|core|adb|actions|mcp|feed-signature)/)"
 )
@@ -81,6 +83,13 @@ PLAY = re.compile(
     r"^android/(app/src/(play|storeUpdates)/|app/src/main/AndroidManifest\.xml$|scripts/|gradle/"
     r"|(app/)?[^/]+\.(kts|properties|pro)$)"
 )
+# The iPhone app, built by ios.yml rather than ci.yml. It links ffi and what ffi
+# links; its tests pair with the command-line client. The core embeds the
+# changelog for What's new.
+IOS = re.compile(
+    r"^(ios/|scripts/build-ios-core\.sh$|scripts/(check-)?build-paths\.py$|tools/xtask/src/notices\.rs$|\.github/workflows/ios\.yml$|CHANGELOG\.md$|docs/CHANGELOG\.zh-CN\.md$"
+    r"|core/nectarlink-(protocol|core|adb|ffi|feed-signature|cli)/)"
+)
 # build-translations.sh reads the offered languages from i18n.rs.
 LINUX_PACKAGES = re.compile(
     r"^(desktop/packaging/linux/|desktop/app/i18n/|desktop/app/src/i18n\.rs$|assets/)"
@@ -88,6 +97,8 @@ LINUX_PACKAGES = re.compile(
 REPORT_SERVICE = re.compile(r"^tools/report-worker/")
 # The guide's PowerToys example is its own crate, outside the workspace.
 POWERTOYS = re.compile(r"^docs/guide/examples/powertoys/")
+# The guide's lock screen example, which the QML tests run.
+QML_EXAMPLES = re.compile(r"^docs/guide/examples/[^/]+\.qml$")
 
 # The platform code behind the jobs that only run on a pull request touching it.
 # The DMG's icon comes from assets/brand. The notices read the bundled Qt's
@@ -137,6 +148,7 @@ FLAGS = [
     "core",
     "desktop",
     "android",
+    "ios",
     "play",
     "linux_pkg",
     "worker",
@@ -183,9 +195,9 @@ def classify(paths, mode, root=Path(".")):
     if mode == "all":
         return everything(fast_profile=False)
     # The changelog is docs for publishing, but compiled into both apps, and the
-    # PowerToys example is code among the docs.
+    # PowerToys and lock screen examples are code among the docs.
     def built(p):
-        return not is_docs(p) or CORE.match(p) or POWERTOYS.match(p)
+        return not is_docs(p) or CORE.match(p) or POWERTOYS.match(p) or QML_EXAMPLES.match(p)
 
     if paths and not any(built(p) for p in paths):
         return nothing()
@@ -202,7 +214,8 @@ def classify(paths, mode, root=Path(".")):
     for p in code:
         known = any(
             r.match(p)
-            for r in (CHECKS_ONLY, CORE, DESKTOP, ANDROID, LINUX_PACKAGES, REPORT_SERVICE, POWERTOYS, MACOS_DESKTOP)
+            for r in (CHECKS_ONLY, CORE, DESKTOP, ANDROID, IOS, LINUX_PACKAGES, REPORT_SERVICE, POWERTOYS, QML_EXAMPLES,
+                      MACOS_DESKTOP)
         )
         if EVERYTHING.match(p) or not known:
             return everything(fast_profile=True)
@@ -219,9 +232,10 @@ def classify(paths, mode, root=Path(".")):
     out = {
         "code": True,
         "core": touched(CORE),
-        "desktop": touched(DESKTOP) or changelog,
+        "desktop": touched(DESKTOP) or touched(QML_EXAMPLES) or changelog,
         "android": touched(ANDROID) or changelog,
         "play": touched(PLAY),
+        "ios": touched(IOS),
         "linux_pkg": touched(LINUX_PACKAGES),
         "worker": touched(REPORT_SERVICE),
         "powertoys": touched(POWERTOYS),

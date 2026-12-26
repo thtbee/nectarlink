@@ -999,5 +999,6 @@ internal fun failureText(failure: PairingFailure): String = when (failure) {
     PairingFailure.Expired -> stringResource(R.string.pair_failed_expired)
     PairingFailure.Unreachable -> stringResource(R.string.pair_failed_unreachable)
     PairingFailure.NotPairing -> stringResource(R.string.pair_failed_not_pairing)
+    PairingFailure.TooOld -> stringResource(R.string.pair_failed_too_old)
     is PairingFailure.Other -> stringResource(R.string.pair_failed_other)
 }

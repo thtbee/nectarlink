@@ -50,6 +50,19 @@ Scope {
         onExited: code => root.available = root.locked && code === 0
     }
 
+    // While the screen is locked, the phone can start the unlock too: this prints
+    // "start" each time it does.
+    Process {
+        running: root.locked && root.available
+        command: ["nectarlink-desktop", "--linux-unlock-wait"]
+        stdout: SplitParser {
+            onRead: line => {
+                if (line === "start")
+                    root.start();
+            }
+        }
+    }
+
     PamContext {
         id: phone
         config: "nectarlink-phone-lock"

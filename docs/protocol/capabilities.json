@@ -2,6 +2,7 @@
   "$comment": "Every capability ID a device may announce in hello.caps and hello.update, the single list of them (docs/protocol/capabilities.md says what each does). sent_by: which kind of device sends it, on which OS; an app may send it only when it can provide it right now. needed_by: the features of the core's capability matrix (core/nectarlink-core/src/features/) that ask it of a side, as \"<feature>: <side>\" (a partial set by its limit's ID, Linux unlock as \"device.unlock on linux\"). permission: the Android permission it comes with. Keep the IDs sorted. `cargo xtask capabilities` writes the constants from it and checks it against the pinned lists; the core's tests check needed_by and permission.",
   "senders": {
     "phone/android": "The Android app, on a phone or a tablet (with the core's own IDs)",
+    "phone/ios": "The iPhone app (with the core's own IDs)",
     "pc/windows": "The desktop app on Windows (with the core's own IDs)",
     "pc/linux": "The desktop app on Linux (with the core's own IDs)",
     "pc/macos": "The desktop app on macOS (with the core's own IDs)",
@@ -22,7 +23,7 @@
     {
       "id": "backup.contacts",
       "doc": "Lets a PC read its contacts whole, as vCards, for a backup; only reads",
-      "sent_by": ["phone/android"],
+      "sent_by": ["phone/android", "phone/ios"],
       "needed_by": ["contacts.backup: phone"]
     },
     {
@@ -51,7 +52,7 @@
     {
       "id": "beacon.rotating",
       "doc": "Understands rotating beacons and takes the PC's beacon key (`pc.beacon_key`)",
-      "sent_by": ["phone/android"]
+      "sent_by": ["phone/android", "phone/ios"]
     },
     {
       "id": "beacon.uuid",
@@ -62,6 +63,16 @@
       "id": "beacon.wake",
       "doc": "Wants its PC's beacon: it wakes when the PC is near, or Android is looking for the beacon to set that up, so the PC broadcasts it then",
       "sent_by": ["phone/android"]
+    },
+    {
+      "id": "bridge.ios",
+      "doc": "Can take an iPhone's notifications, calls, music and battery level over Bluetooth, and tells that iPhone how it stands (`bridge.state`)",
+      "sent_by": ["pc/windows", "pc/linux"]
+    },
+    {
+      "id": "bridge.ios.calls",
+      "doc": "Can be an iPhone's hands-free set over Bluetooth: its calls with their sound, dialing and the keypad (`bridge.state`)",
+      "sent_by": ["pc/linux"]
     },
     {
       "id": "call.audio",
@@ -132,7 +143,7 @@
     {
       "id": "camera.capture",
       "doc": "Captures a photo or document scan on request",
-      "sent_by": ["phone/android"],
+      "sent_by": ["phone/android", "phone/ios"],
       "needed_by": ["camera.continuity: phone"]
     },
     {
@@ -150,7 +161,7 @@
     {
       "id": "camera.stream",
       "doc": "Streams a camera for webcam use",
-      "sent_by": ["phone/android"],
+      "sent_by": ["phone/android", "phone/ios"],
       "needed_by": ["camera.webcam: phone"],
       "permission": "camera"
     },
@@ -168,17 +179,17 @@
     {
       "id": "chat.messages",
       "doc": "Takes notes in the chat between two devices",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"]
     },
     {
       "id": "clip.image",
       "doc": "Accepts images on its clipboard",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"]
     },
     {
       "id": "clip.no_history",
       "doc": "Accepts live `no_history` text and images: they land on its clipboard without being recorded in clipboard history",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"]
     },
     {
       "id": "clip.read.auto",
@@ -189,19 +200,19 @@
     {
       "id": "clip.share",
       "doc": "Sends the clipboard when the user taps \"Send\"",
-      "sent_by": ["phone/android"],
+      "sent_by": ["phone/android", "phone/ios"],
       "needed_by": ["clipboard.limit.manual: phone"]
     },
     {
       "id": "clip.write",
       "doc": "Accepts clipboard content from another device (a server: when its config takes text)",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos", "server"],
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos", "server"],
       "needed_by": ["clipboard.pc_to_phone: phone", "pair.clipboard: peer", "pc.clipboard: peer", "clipboard.auto_phone_to_pc: server"]
     },
     {
       "id": "contacts.read",
       "doc": "Lists and searches contacts",
-      "sent_by": ["phone/android"],
+      "sent_by": ["phone/android", "phone/ios"],
       "needed_by": ["contacts.read: phone", "contacts.backup: phone"],
       "permission": "contacts"
     },
@@ -213,7 +224,7 @@
     {
       "id": "core.ping",
       "doc": "Answers `ping`",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos", "server"]
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos", "server"]
     },
     {
       "id": "deck.actions",
@@ -224,24 +235,29 @@
     {
       "id": "device.battery",
       "doc": "Sends `event.battery`",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"],
       "needed_by": ["device.battery: phone", "pair.battery: peer", "pc.battery: peer"]
     },
     {
       "id": "device.ring",
       "doc": "Rings on `device.ring`, even on silent",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos", "server"],
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos", "server"],
       "needed_by": ["device.find_phone: phone", "pair.ring: peer", "pc.ring: peer"]
     },
     {
       "id": "diag.link",
       "doc": "Answers link test streams (`sink` and `source`)",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos", "server"]
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos", "server"]
     },
     {
       "id": "diag.report",
       "doc": "Answers `diag.ask` with its part of a problem report; shares its log only when its user taps Share",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "doorbell",
+      "doc": "Can wake a sleeping iPhone's app over Bluetooth (`doorbell.setup`)",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"]
     },
     {
       "id": "elevated.usb",
@@ -257,7 +273,7 @@
     {
       "id": "files.transfer",
       "doc": "Sends and receives files",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos", "server"],
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos", "server"],
       "needed_by": ["files.send: phone", "files.send: desktop", "files.recordings: phone", "pair.files: peer", "pc.files: peer"]
     },
     {
@@ -297,13 +313,13 @@
     {
       "id": "link.open",
       "doc": "Opens web links sent to it",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"],
       "needed_by": ["device.links_to_pc: desktop", "device.links_to_phone: phone", "pair.links: peer", "pc.links: peer"]
     },
     {
       "id": "link.rest",
       "doc": "Lets an idle link rest while a phone's screen is off (`link.rest`)",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos", "server"]
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos", "server"]
     },
     {
       "id": "media.control",
@@ -315,7 +331,7 @@
     {
       "id": "media.remote",
       "doc": "Shows and controls other devices' media players",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"],
       "needed_by": ["media.phone_control: desktop", "media.pc_control: phone"]
     },
     {
@@ -327,7 +343,7 @@
     {
       "id": "media.watch",
       "doc": "Shows a PC's playback streamed to it (Play on phone)",
-      "sent_by": ["phone/android"],
+      "sent_by": ["phone/android", "phone/ios"],
       "needed_by": ["media.play_on_phone: phone"]
     },
     {
@@ -339,7 +355,7 @@
     {
       "id": "mic.stream",
       "doc": "Streams its microphone when its user agrees",
-      "sent_by": ["phone/android"],
+      "sent_by": ["phone/android", "phone/ios"],
       "needed_by": ["media.phone_mic: phone"]
     },
     {
@@ -384,7 +400,7 @@
     {
       "id": "mirror.audio.playback",
       "doc": "Streams audio from apps that allow playback capture",
-      "sent_by": ["phone/android"],
+      "sent_by": ["phone/android", "phone/ios"],
       "needed_by": ["mirroring.limit.audio_some_apps: phone"]
     },
     {
@@ -396,8 +412,8 @@
     {
       "id": "mirror.capture",
       "doc": "Streams its screen to a device that views it (a phone: with the system's capture prompt at Basic)",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux"],
-      "needed_by": ["mirroring.view: phone", "mirroring.control: phone", "mirroring.key_mapping: phone", "camera.webcam_screen: phone"]
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux"],
+      "needed_by": ["mirroring.view: phone", "mirroring.view_from_phone: phone", "mirroring.control: phone", "mirroring.key_mapping: phone", "camera.webcam_screen: phone"]
     },
     {
       "id": "mirror.capture.pc",
@@ -413,7 +429,7 @@
     {
       "id": "mirror.decode.hevc",
       "doc": "Decodes H.265 screen-mirroring streams",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux"]
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux"]
     },
     {
       "id": "mirror.displays",
@@ -451,7 +467,7 @@
     {
       "id": "mirror.pace",
       "doc": "Reports video packets as they arrive, and paces what it sends by those reports",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"]
     },
     {
       "id": "mirror.pen",
@@ -494,8 +510,14 @@
     {
       "id": "mirror.view",
       "doc": "Shows another device's screen",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"],
       "needed_by": ["mirroring.view: desktop", "mirror.windows: phone", "mirror.camera: phone", "mirroring.control: desktop", "mirroring.app_windows: desktop", "mirroring.key_mapping: desktop", "camera.webcam_screen: desktop", "pc.screen: here"]
+    },
+    {
+      "id": "mirror.view.ask",
+      "doc": "Takes a phone's `mirror.view.ask` and shows its screen as if its own user had asked for it",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["mirroring.view_from_phone: desktop"]
     },
     {
       "id": "mirror.virtual_display",
@@ -517,12 +539,12 @@
     {
       "id": "notify.chat_id",
       "doc": "Tells two chats of one name apart: a phone gives each conversation's ID, and refuses a reply or button meant for another chat than its notification shows now",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"]
     },
     {
       "id": "notify.hide",
       "doc": "Keeps the notifications of apps a PC hides, after `notify.hide`",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"]
     },
     {
       "id": "notify.live",
@@ -539,7 +561,7 @@
     {
       "id": "notify.posted.same_pictures",
       "doc": "Takes `notify.posted.same_pictures`: keeps a notification's picture and avatars across its updates, so they needn't be sent again",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"]
     },
     {
       "id": "notify.reply",
@@ -619,17 +641,22 @@
     {
       "id": "perm.ask",
       "doc": "Shows its user where to allow what a paired PC asks for (`perm.ask`)",
-      "sent_by": ["phone/android"]
+      "sent_by": ["phone/android", "phone/ios"]
+    },
+    {
+      "id": "photos.backup",
+      "doc": "Says how the backup of a phone's photos is going and looks for new ones when asked (a PC), or shows that (a phone)",
+      "sent_by": ["phone/ios", "pc/windows", "pc/linux", "pc/macos"]
     },
     {
       "id": "photos.delete.ask",
       "doc": "Moves photos a PC deletes to the trash only after the user confirms on the phone; `photos.delete` answers `0` at once",
-      "sent_by": ["phone/android"]
+      "sent_by": ["phone/android", "phone/ios"]
     },
     {
       "id": "photos.read",
       "doc": "Announces new photos and screenshots, lists albums and items, serves thumbnails, and sends files on request",
-      "sent_by": ["phone/android"],
+      "sent_by": ["phone/android", "phone/ios"],
       "needed_by": ["files.recent_photos: phone"],
       "permission": "photos"
     },
@@ -641,7 +668,7 @@
     {
       "id": "photos.stream",
       "doc": "Sends a byte range of a photo or video, so a PC plays a video without copying it first",
-      "sent_by": ["phone/android"]
+      "sent_by": ["phone/android", "phone/ios"]
     },
     {
       "id": "photos.trash",
@@ -652,6 +679,16 @@
       "id": "photos.trash-check",
       "doc": "Says whether it can move photos to its trash: a phone with this and without `photos.trash` can't (unless it offers `photos.delete.ask`), and a PC doesn't offer Move",
       "sent_by": ["phone/android"]
+    },
+    {
+      "id": "presence.knows-sleep",
+      "doc": "Knows devices that sleep (`presence.sleeps`): one of them that isn't connected isn't gone, so nothing alerts, runs a rule or dials it",
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos", "server"]
+    },
+    {
+      "id": "presence.sleeps",
+      "doc": "Its system stops the app whenever it isn't open (an iPhone): it isn't connected most of the time, and connects by itself when it's opened",
+      "sent_by": ["phone/ios"]
     },
     {
       "id": "proximity",
@@ -668,6 +705,11 @@
       "doc": "Saves and converts voice recordings from a phone",
       "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
       "needed_by": ["files.recordings: desktop"]
+    },
+    {
+      "id": "send.helper",
+      "doc": "Takes a key for an iPhone's share sheet, which then sends without the app",
+      "sent_by": []
     },
     {
       "id": "sms.delete",
@@ -722,26 +764,26 @@
     {
       "id": "storage.read",
       "doc": "Lists folders and reads files in its storage when a paired device asks (a phone: shared storage or picked folders)",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"],
       "needed_by": ["files.storage: phone", "files.browse_phone: phone"],
       "permission": "storage"
     },
     {
       "id": "storage.thumb",
       "doc": "Returns small JPEG thumbnails for photos and videos in its storage",
-      "sent_by": ["phone/android"]
+      "sent_by": ["phone/android", "phone/ios"]
     },
     {
       "id": "storage.write",
       "doc": "Creates folders, writes files, renames and deletes entries in its storage when a paired device asks",
-      "sent_by": ["phone/android"],
+      "sent_by": ["phone/android", "phone/ios"],
       "needed_by": ["files.storage: phone"],
       "permission": "storage"
     },
     {
       "id": "task.notify",
       "doc": "Sends or shows watched PC task notifications",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"]
     },
     {
       "id": "toggles.auto_brightness",
@@ -829,14 +871,20 @@
     {
       "id": "unlock.key",
       "doc": "Holds a wrapped unlock key for a paired Windows PC and releases it after a strong biometric",
-      "sent_by": ["phone/android"],
+      "sent_by": ["phone/android", "phone/ios"],
       "needed_by": ["device.unlock: phone", "device.unlock_from_phone: phone"]
+    },
+    {
+      "id": "unlock.linux.from-phone",
+      "doc": "Takes `unlock.linux.v1.from-phone` while its lock screen waits, so a paired iPhone can start a Linux unlock",
+      "sent_by": ["pc/linux"],
+      "needed_by": ["device.unlock_from_phone on linux: desktop"]
     },
     {
       "id": "unlock.linux.key",
       "doc": "Authorizes a paired Linux PC's session-unlock challenge with a biometric-backed signing key",
-      "sent_by": ["phone/android"],
-      "needed_by": ["device.unlock on linux: phone"]
+      "sent_by": ["phone/android", "phone/ios"],
+      "needed_by": ["device.unlock on linux: phone", "device.unlock_from_phone on linux: phone"]
     },
     {
       "id": "unlock.linux.pc",
@@ -859,7 +907,7 @@
     {
       "id": "update.hint",
       "doc": "Sends and takes `event.update` (new NectarLink builds)",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos", "server"]
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos", "server"]
     },
     {
       "id": "wallpaper.send",

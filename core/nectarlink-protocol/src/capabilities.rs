@@ -11,8 +11,8 @@ pub const ADB_PROOF: &str = "adb.proof";
 /// camera.webcam: desktop.
 pub const ADDON_VCAM: &str = "addon.vcam";
 
-/// Lets a PC read its contacts whole, as vCards, for a backup; only reads. Sent by phone/android.
-/// Needed by contacts.backup: phone.
+/// Lets a PC read its contacts whole, as vCards, for a backup; only reads. Sent by phone/android,
+/// phone/ios. Needed by contacts.backup: phone.
 pub const BACKUP_CONTACTS: &str = "backup.contacts";
 
 /// Keeps a backup of a phone's contacts as a file. Sent by pc/windows, pc/linux, pc/macos. Needed
@@ -32,7 +32,7 @@ pub const BACKUP_SHOW: &str = "backup.show";
 pub const BEACON_PROXIMITY: &str = "beacon.proximity";
 
 /// Understands rotating beacons and takes the PC's beacon key (`pc.beacon_key`). Sent by
-/// phone/android.
+/// phone/android, phone/ios.
 pub const BEACON_ROTATING: &str = "beacon.rotating";
 
 /// Phone: recognises a PC's beacon sent as a rotating service UUID. PC (macOS): broadcasts its
@@ -42,6 +42,14 @@ pub const BEACON_UUID: &str = "beacon.uuid";
 /// Wants its PC's beacon: it wakes when the PC is near, or Android is looking for the beacon to set
 /// that up, so the PC broadcasts it then. Sent by phone/android.
 pub const BEACON_WAKE: &str = "beacon.wake";
+
+/// Can take an iPhone's notifications, calls, music and battery level over Bluetooth, and tells
+/// that iPhone how it stands (`bridge.state`). Sent by pc/windows, pc/linux.
+pub const BRIDGE_IOS: &str = "bridge.ios";
+
+/// Can be an iPhone's hands-free set over Bluetooth: its calls with their sound, dialing and the
+/// keypad (`bridge.state`). Sent by pc/linux.
+pub const BRIDGE_IOS_CALLS: &str = "bridge.ios.calls";
 
 /// Carries a call's sound to a PC and the PC's microphone into the call (`call.audio.start`). Sent
 /// by phone/android. Needed by calls.audio: phone.
@@ -85,7 +93,7 @@ pub const CALL_SIMS: &str = "call.sims";
 /// calls.control: phone. Comes with the phone permission.
 pub const CALL_STATE: &str = "call.state";
 
-/// Captures a photo or document scan on request. Sent by phone/android. Needed by
+/// Captures a photo or document scan on request. Sent by phone/android, phone/ios. Needed by
 /// camera.continuity: phone.
 pub const CAMERA_CAPTURE: &str = "camera.capture";
 
@@ -97,8 +105,8 @@ pub const CAMERA_CONTINUITY: &str = "camera.continuity";
 /// Sent by pc/windows, pc/linux, pc/macos. Needed by camera.webcam_screen: desktop.
 pub const CAMERA_SCREEN: &str = "camera.screen";
 
-/// Streams a camera for webcam use. Sent by phone/android. Needed by camera.webcam: phone. Comes
-/// with the camera permission.
+/// Streams a camera for webcam use. Sent by phone/android, phone/ios. Needed by camera.webcam:
+/// phone. Comes with the camera permission.
 pub const CAMERA_STREAM: &str = "camera.stream";
 
 /// Receives and decodes a phone's camera stream. Sent by pc/windows, pc/linux, pc/macos. Needed by
@@ -108,59 +116,65 @@ pub const CAMERA_VIRTUAL: &str = "camera.virtual";
 /// Decodes H.265 webcam streams; without it a phone sends H.264. Sent by pc/windows.
 pub const CAMERA_VIRTUAL_HEVC: &str = "camera.virtual.hevc";
 
-/// Takes notes in the chat between two devices. Sent by phone/android, pc/windows, pc/linux,
-/// pc/macos.
+/// Takes notes in the chat between two devices. Sent by phone/android, phone/ios, pc/windows,
+/// pc/linux, pc/macos.
 pub const CHAT_MESSAGES: &str = "chat.messages";
 
-/// Accepts images on its clipboard. Sent by phone/android, pc/windows, pc/linux, pc/macos.
+/// Accepts images on its clipboard. Sent by phone/android, phone/ios, pc/windows, pc/linux,
+/// pc/macos.
 pub const CLIP_IMAGE: &str = "clip.image";
 
 /// Accepts live `no_history` text and images: they land on its clipboard without being recorded in
-/// clipboard history. Sent by phone/android, pc/windows, pc/linux, pc/macos.
+/// clipboard history. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
 pub const CLIP_NO_HISTORY: &str = "clip.no_history";
 
 /// Sends clipboard changes automatically, in the background. Sent by phone/android. Needed by
 /// clipboard.auto_phone_to_pc: phone.
 pub const CLIP_READ_AUTO: &str = "clip.read.auto";
 
-/// Sends the clipboard when the user taps "Send". Sent by phone/android. Needed by
+/// Sends the clipboard when the user taps "Send". Sent by phone/android, phone/ios. Needed by
 /// clipboard.limit.manual: phone.
 pub const CLIP_SHARE: &str = "clip.share";
 
 /// Accepts clipboard content from another device (a server: when its config takes text). Sent by
-/// phone/android, pc/windows, pc/linux, pc/macos, server. Needed by clipboard.pc_to_phone: phone,
-/// pair.clipboard: peer, pc.clipboard: peer, clipboard.auto_phone_to_pc: server.
+/// phone/android, phone/ios, pc/windows, pc/linux, pc/macos, server. Needed by
+/// clipboard.pc_to_phone: phone, pair.clipboard: peer, pc.clipboard: peer,
+/// clipboard.auto_phone_to_pc: server.
 pub const CLIP_WRITE: &str = "clip.write";
 
-/// Lists and searches contacts. Sent by phone/android. Needed by contacts.read: phone,
+/// Lists and searches contacts. Sent by phone/android, phone/ios. Needed by contacts.read: phone,
 /// contacts.backup: phone. Comes with the contacts permission.
 pub const CONTACTS_READ: &str = "contacts.read";
 
 /// Shows a phone's contacts. Sent by pc/windows, pc/linux, pc/macos.
 pub const CONTACTS_SHOW: &str = "contacts.show";
 
-/// Answers `ping`. Sent by phone/android, pc/windows, pc/linux, pc/macos, server.
+/// Answers `ping`. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos, server.
 pub const CORE_PING: &str = "core.ping";
 
 /// Shares its Deck layout and live tile state and runs Deck actions. Sent by pc/windows, pc/linux.
 /// Needed by input.deck: desktop.
 pub const DECK_ACTIONS: &str = "deck.actions";
 
-/// Sends `event.battery`. Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by
-/// device.battery: phone, pair.battery: peer, pc.battery: peer.
+/// Sends `event.battery`. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos. Needed
+/// by device.battery: phone, pair.battery: peer, pc.battery: peer.
 pub const DEVICE_BATTERY: &str = "device.battery";
 
-/// Rings on `device.ring`, even on silent. Sent by phone/android, pc/windows, pc/linux, pc/macos,
-/// server. Needed by device.find_phone: phone, pair.ring: peer, pc.ring: peer.
+/// Rings on `device.ring`, even on silent. Sent by phone/android, phone/ios, pc/windows, pc/linux,
+/// pc/macos, server. Needed by device.find_phone: phone, pair.ring: peer, pc.ring: peer.
 pub const DEVICE_RING: &str = "device.ring";
 
-/// Answers link test streams (`sink` and `source`). Sent by phone/android, pc/windows, pc/linux,
-/// pc/macos, server.
+/// Answers link test streams (`sink` and `source`). Sent by phone/android, phone/ios, pc/windows,
+/// pc/linux, pc/macos, server.
 pub const DIAG_LINK: &str = "diag.link";
 
 /// Answers `diag.ask` with its part of a problem report; shares its log only when its user taps
-/// Share. Sent by phone/android, pc/windows, pc/linux, pc/macos.
+/// Share. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
 pub const DIAG_REPORT: &str = "diag.report";
+
+/// Can wake a sleeping iPhone's app over Bluetooth (`doorbell.setup`). Sent by pc/windows,
+/// pc/linux, pc/macos.
+pub const DOORBELL: &str = "doorbell";
 
 /// Starts a USB-connected phone's Elevated helper over adb. Sent by pc/windows, pc/linux, pc/macos.
 pub const ELEVATED_USB: &str = "elevated.usb";
@@ -169,9 +183,9 @@ pub const ELEVATED_USB: &str = "elevated.usb";
 /// desktop.
 pub const FILES_BROWSE: &str = "files.browse";
 
-/// Sends and receives files. Sent by phone/android, pc/windows, pc/linux, pc/macos, server. Needed
-/// by files.send: phone, files.send: desktop, files.recordings: phone, pair.files: peer, pc.files:
-/// peer.
+/// Sends and receives files. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos,
+/// server. Needed by files.send: phone, files.send: desktop, files.recordings: phone, pair.files:
+/// peer, pc.files: peer.
 pub const FILES_TRANSFER: &str = "files.transfer";
 
 /// The phone's system won't run NectarLink's accessibility service, so Assist can't give
@@ -201,12 +215,13 @@ pub const INPUT_MAGNIFIER: &str = "input.magnifier";
 /// typing follows this one's own keyboard language. Sent by pc/windows, pc/linux.
 pub const INPUT_POSITIONS: &str = "input.positions";
 
-/// Opens web links sent to it. Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by
-/// device.links_to_pc: desktop, device.links_to_phone: phone, pair.links: peer, pc.links: peer.
+/// Opens web links sent to it. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
+/// Needed by device.links_to_pc: desktop, device.links_to_phone: phone, pair.links: peer, pc.links:
+/// peer.
 pub const LINK_OPEN: &str = "link.open";
 
 /// Lets an idle link rest while a phone's screen is off (`link.rest`). Sent by phone/android,
-/// pc/windows, pc/linux, pc/macos, server.
+/// phone/ios, pc/windows, pc/linux, pc/macos, server.
 pub const LINK_REST: &str = "link.rest";
 
 /// Shares its media players for remote control (a phone: needs notification access). Sent by
@@ -214,24 +229,24 @@ pub const LINK_REST: &str = "link.rest";
 /// desktop. Comes with the notification_access permission.
 pub const MEDIA_CONTROL: &str = "media.control";
 
-/// Shows and controls other devices' media players. Sent by phone/android, pc/windows, pc/linux,
-/// pc/macos. Needed by media.phone_control: desktop, media.pc_control: phone.
+/// Shows and controls other devices' media players. Sent by phone/android, phone/ios, pc/windows,
+/// pc/linux, pc/macos. Needed by media.phone_control: desktop, media.pc_control: phone.
 pub const MEDIA_REMOTE: &str = "media.remote";
 
 /// Streams a player's picture and sound to a phone that watches (Play on phone). Sent by
 /// pc/windows, pc/linux. Needed by media.play_on_phone: desktop.
 pub const MEDIA_STREAM: &str = "media.stream";
 
-/// Shows a PC's playback streamed to it (Play on phone). Sent by phone/android. Needed by
-/// media.play_on_phone: phone.
+/// Shows a PC's playback streamed to it (Play on phone). Sent by phone/android, phone/ios. Needed
+/// by media.play_on_phone: phone.
 pub const MEDIA_WATCH: &str = "media.watch";
 
 /// Takes a phone's microphone and plays it into an output. Sent by pc/windows, pc/linux, pc/macos.
 /// Needed by media.phone_mic: desktop.
 pub const MIC_LISTEN: &str = "mic.listen";
 
-/// Streams its microphone when its user agrees. Sent by phone/android. Needed by media.phone_mic:
-/// phone.
+/// Streams its microphone when its user agrees. Sent by phone/android, phone/ios. Needed by
+/// media.phone_mic: phone.
 pub const MIC_STREAM: &str = "mic.stream";
 
 /// Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and
@@ -262,7 +277,7 @@ pub const MIRROR_AUDIO: &str = "mirror.audio";
 /// pc/linux, pc/macos.
 pub const MIRROR_AUDIO_OPUS: &str = "mirror.audio.opus";
 
-/// Streams audio from apps that allow playback capture. Sent by phone/android. Needed by
+/// Streams audio from apps that allow playback capture. Sent by phone/android, phone/ios. Needed by
 /// mirroring.limit.audio_some_apps: phone.
 pub const MIRROR_AUDIO_PLAYBACK: &str = "mirror.audio.playback";
 
@@ -271,8 +286,9 @@ pub const MIRROR_AUDIO_PLAYBACK: &str = "mirror.audio.playback";
 pub const MIRROR_CAMERA: &str = "mirror.camera";
 
 /// Streams its screen to a device that views it (a phone: with the system's capture prompt at
-/// Basic). Sent by phone/android, pc/windows, pc/linux. Needed by mirroring.view: phone,
-/// mirroring.control: phone, mirroring.key_mapping: phone, camera.webcam_screen: phone.
+/// Basic). Sent by phone/android, phone/ios, pc/windows, pc/linux. Needed by mirroring.view: phone,
+/// mirroring.view_from_phone: phone, mirroring.control: phone, mirroring.key_mapping: phone,
+/// camera.webcam_screen: phone.
 pub const MIRROR_CAPTURE: &str = "mirror.capture";
 
 /// Shows its screen, with its sound, to another PC that asks, once its user agrees. Sent by
@@ -283,7 +299,7 @@ pub const MIRROR_CAPTURE_PC: &str = "mirror.capture.pc";
 /// pc/windows, pc/linux.
 pub const MIRROR_CAPTURE_SOUND: &str = "mirror.capture.sound";
 
-/// Decodes H.265 screen-mirroring streams. Sent by phone/android, pc/windows, pc/linux.
+/// Decodes H.265 screen-mirroring streams. Sent by phone/android, phone/ios, pc/windows, pc/linux.
 pub const MIRROR_DECODE_HEVC: &str = "mirror.decode.hevc";
 
 /// Lists its screens (`mirror.displays`) and shares the one a phone picks (`MirrorStart.display`).
@@ -311,7 +327,7 @@ pub const MIRROR_LOCK: &str = "mirror.lock";
 pub const MIRROR_NOTIFICATION_LINK: &str = "mirror.notification_link";
 
 /// Reports video packets as they arrive, and paces what it sends by those reports. Sent by
-/// phone/android, pc/windows, pc/linux, pc/macos.
+/// phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
 pub const MIRROR_PACE: &str = "mirror.pace";
 
 /// Takes the stylus of a phone viewing its screen as its pen tablet. Sent by pc/windows, pc/linux.
@@ -344,11 +360,15 @@ pub const MIRROR_SOUND: &str = "mirror.sound";
 /// as one multi-touch gesture. Sent by phone/android. Needed by mirroring.key_mapping: phone.
 pub const MIRROR_TOUCH_MULTI: &str = "mirror.touch.multi";
 
-/// Shows another device's screen. Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by
-/// mirroring.view: desktop, mirror.windows: phone, mirror.camera: phone, mirroring.control:
-/// desktop, mirroring.app_windows: desktop, mirroring.key_mapping: desktop, camera.webcam_screen:
-/// desktop, pc.screen: here.
+/// Shows another device's screen. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
+/// Needed by mirroring.view: desktop, mirror.windows: phone, mirror.camera: phone,
+/// mirroring.control: desktop, mirroring.app_windows: desktop, mirroring.key_mapping: desktop,
+/// camera.webcam_screen: desktop, pc.screen: here.
 pub const MIRROR_VIEW: &str = "mirror.view";
+
+/// Takes a phone's `mirror.view.ask` and shows its screen as if its own user had asked for it. Sent
+/// by pc/windows, pc/linux, pc/macos. Needed by mirroring.view_from_phone: desktop.
+pub const MIRROR_VIEW_ASK: &str = "mirror.view.ask";
 
 /// Runs apps on displays of their own, shown in windows on the PC. Sent by phone/android. Needed by
 /// mirroring.app_windows: phone.
@@ -364,12 +384,12 @@ pub const MIRROR_VOLUME: &str = "mirror.volume";
 pub const MIRROR_WINDOWS: &str = "mirror.windows";
 
 /// Tells two chats of one name apart: a phone gives each conversation's ID, and refuses a reply or
-/// button meant for another chat than its notification shows now. Sent by phone/android,
+/// button meant for another chat than its notification shows now. Sent by phone/android, phone/ios,
 /// pc/windows, pc/linux, pc/macos.
 pub const NOTIFY_CHAT_ID: &str = "notify.chat_id";
 
 /// Keeps the notifications of apps a PC hides, after `notify.hide`. Sent by phone/android,
-/// pc/windows, pc/linux, pc/macos.
+/// phone/ios, pc/windows, pc/linux, pc/macos.
 pub const NOTIFY_HIDE: &str = "notify.hide";
 
 /// Includes live progress, timer, and Android 16 Live Update metadata on mirrored notifications.
@@ -381,7 +401,8 @@ pub const NOTIFY_LIVE: &str = "notify.live";
 pub const NOTIFY_MIRROR: &str = "notify.mirror";
 
 /// Takes `notify.posted.same_pictures`: keeps a notification's picture and avatars across its
-/// updates, so they needn't be sent again. Sent by phone/android, pc/windows, pc/linux, pc/macos.
+/// updates, so they needn't be sent again. Sent by phone/android, phone/ios, pc/windows, pc/linux,
+/// pc/macos.
 pub const NOTIFY_POSTED_SAME_PICTURES: &str = "notify.posted.same_pictures";
 
 /// Accepts inline replies and actions on notifications. Sent by phone/android. Needed by
@@ -435,23 +456,28 @@ pub const PC_RADIOS: &str = "pc.radios";
 /// Wake-on-LAN. Sent by pc/windows, pc/linux.
 pub const PC_WAKE: &str = "pc.wake";
 
-/// Shows its user where to allow what a paired PC asks for (`perm.ask`). Sent by phone/android.
+/// Shows its user where to allow what a paired PC asks for (`perm.ask`). Sent by phone/android,
+/// phone/ios.
 pub const PERM_ASK: &str = "perm.ask";
 
+/// Says how the backup of a phone's photos is going and looks for new ones when asked (a PC), or
+/// shows that (a phone). Sent by phone/ios, pc/windows, pc/linux, pc/macos.
+pub const PHOTOS_BACKUP: &str = "photos.backup";
+
 /// Moves photos a PC deletes to the trash only after the user confirms on the phone;
-/// `photos.delete` answers `0` at once. Sent by phone/android.
+/// `photos.delete` answers `0` at once. Sent by phone/android, phone/ios.
 pub const PHOTOS_DELETE_ASK: &str = "photos.delete.ask";
 
 /// Announces new photos and screenshots, lists albums and items, serves thumbnails, and sends files
-/// on request. Sent by phone/android. Needed by files.recent_photos: phone. Comes with the photos
-/// permission.
+/// on request. Sent by phone/android, phone/ios. Needed by files.recent_photos: phone. Comes with
+/// the photos permission.
 pub const PHOTOS_READ: &str = "photos.read";
 
 /// Shows a phone's new photos and gallery. Sent by pc/windows, pc/linux, pc/macos.
 pub const PHOTOS_SHOW: &str = "photos.show";
 
 /// Sends a byte range of a photo or video, so a PC plays a video without copying it first. Sent by
-/// phone/android.
+/// phone/android, phone/ios.
 pub const PHOTOS_STREAM: &str = "photos.stream";
 
 /// Moves photos and videos to its trash without asking on the phone (`photos.delete`). Sent by
@@ -461,6 +487,15 @@ pub const PHOTOS_TRASH: &str = "photos.trash";
 /// Says whether it can move photos to its trash: a phone with this and without `photos.trash` can't
 /// (unless it offers `photos.delete.ask`), and a PC doesn't offer Move. Sent by phone/android.
 pub const PHOTOS_TRASH_CHECK: &str = "photos.trash-check";
+
+/// Knows devices that sleep (`presence.sleeps`): one of them that isn't connected isn't gone, so
+/// nothing alerts, runs a rule or dials it. Sent by phone/android, phone/ios, pc/windows, pc/linux,
+/// pc/macos, server.
+pub const PRESENCE_KNOWS_SLEEP: &str = "presence.knows-sleep";
+
+/// Its system stops the app whenever it isn't open (an iPhone): it isn't connected most of the
+/// time, and connects by itself when it's opened. Sent by phone/ios.
+pub const PRESENCE_SLEEPS: &str = "presence.sleeps";
 
 /// Sends (phone) or follows (PC) whether the phone is near the PC. Sent by phone/android,
 /// pc/windows, pc/linux, pc/macos.
@@ -472,6 +507,9 @@ pub const PROXIMITY_ASK: &str = "proximity.ask";
 /// Saves and converts voice recordings from a phone. Sent by pc/windows, pc/linux, pc/macos. Needed
 /// by files.recordings: desktop.
 pub const RECORDER: &str = "recorder";
+
+/// Takes a key for an iPhone's share sheet, which then sends without the app. Sent by nobody yet.
+pub const SEND_HELPER: &str = "send.helper";
 
 /// Deletes a conversation or some of its messages from the phone's messages when a PC asks, only
 /// after its user chose it. Sent by phone/android.
@@ -506,19 +544,21 @@ pub const SMS_SIMS: &str = "sms.sims";
 pub const STORAGE_MOUNT: &str = "storage.mount";
 
 /// Lists folders and reads files in its storage when a paired device asks (a phone: shared storage
-/// or picked folders). Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by
+/// or picked folders). Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos. Needed by
 /// files.storage: phone, files.browse_phone: phone. Comes with the storage permission.
 pub const STORAGE_READ: &str = "storage.read";
 
-/// Returns small JPEG thumbnails for photos and videos in its storage. Sent by phone/android.
+/// Returns small JPEG thumbnails for photos and videos in its storage. Sent by phone/android,
+/// phone/ios.
 pub const STORAGE_THUMB: &str = "storage.thumb";
 
 /// Creates folders, writes files, renames and deletes entries in its storage when a paired device
-/// asks. Sent by phone/android. Needed by files.storage: phone. Comes with the storage permission.
+/// asks. Sent by phone/android, phone/ios. Needed by files.storage: phone. Comes with the storage
+/// permission.
 pub const STORAGE_WRITE: &str = "storage.write";
 
-/// Sends or shows watched PC task notifications. Sent by phone/android, pc/windows, pc/linux,
-/// pc/macos.
+/// Sends or shows watched PC task notifications. Sent by phone/android, phone/ios, pc/windows,
+/// pc/linux, pc/macos.
 pub const TASK_NOTIFY: &str = "task.notify";
 
 /// Turns automatic brightness on or off. Sent by phone/android. Needed by toggles.auto_brightness:
@@ -574,11 +614,17 @@ pub const TOGGLES_VOLUMES: &str = "toggles.volumes";
 pub const TOGGLES_WIFI: &str = "toggles.wifi";
 
 /// Holds a wrapped unlock key for a paired Windows PC and releases it after a strong biometric.
-/// Sent by phone/android. Needed by device.unlock: phone, device.unlock_from_phone: phone.
+/// Sent by phone/android, phone/ios. Needed by device.unlock: phone, device.unlock_from_phone:
+/// phone.
 pub const UNLOCK_KEY: &str = "unlock.key";
 
+/// Takes `unlock.linux.v1.from-phone` while its lock screen waits, so a paired iPhone can start a
+/// Linux unlock. Sent by pc/linux. Needed by device.unlock_from_phone on linux: desktop.
+pub const UNLOCK_LINUX_FROM_PHONE: &str = "unlock.linux.from-phone";
+
 /// Authorizes a paired Linux PC's session-unlock challenge with a biometric-backed signing key.
-/// Sent by phone/android. Needed by device.unlock on linux: phone.
+/// Sent by phone/android, phone/ios. Needed by device.unlock on linux: phone,
+/// device.unlock_from_phone on linux: phone.
 pub const UNLOCK_LINUX_KEY: &str = "unlock.linux.key";
 
 /// Requests a biometric signature to unlock a Linux session. Sent by pc/linux. Needed by
@@ -593,8 +639,8 @@ pub const UNLOCK_PC: &str = "unlock.pc";
 /// Needed by device.unlock_from_phone: desktop.
 pub const UNLOCK_PC_FROM_PHONE: &str = "unlock.pc.from-phone";
 
-/// Sends and takes `event.update` (new NectarLink builds). Sent by phone/android, pc/windows,
-/// pc/linux, pc/macos, server.
+/// Sends and takes `event.update` (new NectarLink builds). Sent by phone/android, phone/ios,
+/// pc/windows, pc/linux, pc/macos, server.
 pub const UPDATE_HINT: &str = "update.hint";
 
 /// Sends its home-screen wallpaper to a PC that shows it on Home, or why it can't. Sent by
@@ -613,6 +659,8 @@ pub const ALL: &[&str] = &[
     BEACON_ROTATING,
     BEACON_UUID,
     BEACON_WAKE,
+    BRIDGE_IOS,
+    BRIDGE_IOS_CALLS,
     CALL_AUDIO,
     CALL_AUDIO_APP,
     CALL_AUDIO_TEST,
@@ -644,6 +692,7 @@ pub const ALL: &[&str] = &[
     DEVICE_RING,
     DIAG_LINK,
     DIAG_REPORT,
+    DOORBELL,
     ELEVATED_USB,
     FILES_BROWSE,
     FILES_TRANSFER,
@@ -689,6 +738,7 @@ pub const ALL: &[&str] = &[
     MIRROR_SOUND,
     MIRROR_TOUCH_MULTI,
     MIRROR_VIEW,
+    MIRROR_VIEW_ASK,
     MIRROR_VIRTUAL_DISPLAY,
     MIRROR_VOLUME,
     MIRROR_WINDOWS,
@@ -711,15 +761,19 @@ pub const ALL: &[&str] = &[
     PC_RADIOS,
     PC_WAKE,
     PERM_ASK,
+    PHOTOS_BACKUP,
     PHOTOS_DELETE_ASK,
     PHOTOS_READ,
     PHOTOS_SHOW,
     PHOTOS_STREAM,
     PHOTOS_TRASH,
     PHOTOS_TRASH_CHECK,
+    PRESENCE_KNOWS_SLEEP,
+    PRESENCE_SLEEPS,
     PROXIMITY,
     PROXIMITY_ASK,
     RECORDER,
+    SEND_HELPER,
     SMS_DELETE,
     SMS_GROUP,
     SMS_MARK_READ,
@@ -748,6 +802,7 @@ pub const ALL: &[&str] = &[
     TOGGLES_VOLUMES,
     TOGGLES_WIFI,
     UNLOCK_KEY,
+    UNLOCK_LINUX_FROM_PHONE,
     UNLOCK_LINUX_KEY,
     UNLOCK_LINUX_PC,
     UNLOCK_PC,

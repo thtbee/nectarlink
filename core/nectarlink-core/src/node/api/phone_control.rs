@@ -96,6 +96,9 @@ impl Node {
         if !self.shared.toggle_on(&peer, crate::media::TOGGLE) {
             return Err(Error::Denied);
         }
+        if let Some(result) = self.shared.bridged_media(peer, &player, action).await {
+            return result;
+        }
         let command = MediaCommand { player, action: action.as_str().into(), position };
         let env = Envelope::new(types::MEDIA_COMMAND, &command)?;
         self.request(peer, env).await?.expect(types::OK)?;
@@ -139,6 +142,9 @@ impl Node {
     /// Dismisses a phone's notification there. Many at once take turns, so
     /// the phone takes every one of them (#1209).
     pub async fn dismiss_notification(&self, peer: DeviceId, key: String) -> Result<()> {
+        if let Some(result) = self.shared.bridged_notification(peer, &key, None).await {
+            return result;
+        }
         let _turn = self.shared.notifications.dismiss_turn(peer).await;
         let env = Envelope::new(types::NOTIFY_DISMISS, &NotifyKey { key })?;
         self.request(peer, env).await?.expect(types::OK)?;
@@ -155,6 +161,9 @@ impl Node {
         action: String,
         reply: Option<String>,
     ) -> Result<()> {
+        if let Some(result) = self.shared.bridged_notification(peer, &key, Some(&action)).await {
+            return result;
+        }
         let (chat, label) = if self.shared.tells_chats_apart(&peer) {
             self.shared.notifications.shown_as(peer, &key, &action, reply.is_some())
         } else {

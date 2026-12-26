@@ -82,7 +82,7 @@ fn status(enabled: bool, online: bool, done: usize, activity: &Activity, phone: 
         return (tr!("PhotoBackup", "Off"), false);
     }
     match activity {
-        Activity::Problem(text) => (text.clone(), true),
+        Activity::Problem { text, .. } => (text.clone(), true),
         Activity::Looking => (tr!("PhotoBackup", "Looking for new photos…"), false),
         Activity::Copying { left } => (tr!("PhotoBackup", "Copying, %1 left", left), false),
         _ if !online => (tr!("PhotoBackup", "Waiting for %1", phone), false),
@@ -98,7 +98,7 @@ impl qobject::PhotoBackup {
         let phones: Vec<_> = core_host::host().hub.read(|s| {
             s.devices
                 .iter()
-                .filter(|d| !d.is_pc())
+                .filter(|d| !d.is_pc() && !s.rules_out(&d.id, "files.recent_photos"))
                 .map(|d| {
                     (
                         d.id,
@@ -194,7 +194,8 @@ mod tests {
         assert_eq!(status(true, false, 0, &Activity::Idle, "Pixel").0, "Waiting for Pixel");
         assert_eq!(status(true, true, 0, &Activity::Copying { left: 4 }, "Pixel").0, "Copying, 4 left");
         assert_eq!(status(true, true, 12, &Activity::Idle, "Pixel").0, "Up to date, 12 backed up");
-        let (text, problem) = status(true, true, 0, &Activity::Problem("Full".into()), "Pixel");
+        let full = Activity::Problem { step: nectarlink_core::PhotoBackupStep::Full, text: "Full".into() };
+        let (text, problem) = status(true, true, 0, &full, "Pixel");
         assert_eq!((text.as_str(), problem), ("Full", true));
     }
 }

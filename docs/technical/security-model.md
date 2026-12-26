@@ -90,6 +90,31 @@ Every operational session connects over `ALPN_SESSION` (`"nectarlink/0"`):
 2. Immediately upon connection acceptance (`SessionProtocol::accept` in `node/mod.rs`), the node looks up the remote `DeviceId` in the SQLite `peers` table (`store.is_paired(&peer_id)`).
 3. If the `DeviceId` is not present in `peers`, the connection is immediately terminated with application close code `CLOSE_UNPAIRED` (`1`) before any control stream or capability handler is invoked.
 
+## The Share Sheet's Key (`ALPN_SEND = "nectarlink-send/0"`)
+
+Implemented in `core/nectarlink-core/src/send_helper/`, specified in [`send-helper.md`](../protocol/send-helper.md). No release offers it yet.
+
+An iPhone's share sheet is a separate process that can't use the app's key. The app gives a PC a second Ed25519 public key inside its session (`send.helper.set`), for the share sheet to connect with:
+
+- **A door of its own.** `SendProtocol::accept` looks the key up in memory, among these keys only, and closes an unknown one with `CLOSE_UNPAIRED` before anything else, the same way `SessionProtocol` does. `nectarlink/0` and `nectarlink-pair/0` never look at these keys, so one opens no session and no pairing, and a paired device's own key doesn't open this door. A refusal leaves no line in the activity log, so strangers can't fill it. How often anyone may try isn't limited, as for the other two: turning one away costs a handshake and a look in memory.
+- **What it may do.** Offer files, put one text on the clipboard, or open one web link, each checked against that device's switches (`files`, `clipboard_receive`, `links`) by the same code as in a session. Recordings and files that would open by themselves are refused. Four streams at a time, ten texts and links a minute, one connection per key. The PC sends nothing but its answers.
+- **From where.** Only over a network the PC is on itself, judged as for unlocking (`Shared::is_unlock_local_ip`) and again for every stream: no relay, no tailnet.
+- **How it ends.** It's stored beside the pairing and deleted in the same transaction. The key is looked up again for every stream and every 30 seconds, and unpairing, `send.helper.clear`, a newer key or 30 days without the app close the connection, a running transfer included.
+- **Which keys.** Never the PC's own ID, a paired device's ID or another device's share key.
+- **In logs.** Neither half is ever written. What came this way has `via=share_sheet`.
+
+Someone who takes the secret half out of an unlocked iPhone can, from the PC's own network, add files to its download folder, set its clipboard and open web pages until the key ends. They can read and control nothing.
+
+## The Doorbell and Its Visits (`ALPN_VISIT = "nectarlink-visit/0"`)
+
+Implemented in `core/nectarlink-core/src/doorbell.rs` and `src/node/visit.rs`, specified in [`doorbell.md`](../protocol/doorbell.md). Off until an iPhone's user sets it up for one PC.
+
+- **Over Bluetooth** a PC sends a counter and a tag made with a key the two exchanged in their session, and nothing else. A ring can't be made without the key or played again, and carries no name and nothing of what waits. It tells whoever listens nearby that this PC rang something. The iPhone keeps the key in its Keychain, on that device only.
+- **A ring gives nobody anything.** It makes the iPhone connect to its own PC, over the network, with its own key.
+- **A door of its own.** `VisitProtocol::accept` closes a key that isn't a paired device's with `CLOSE_UNPAIRED` before anything else, the same way `SessionProtocol` does, and one without a doorbell with `CLOSE_DENIED`. Connection attempts pass the same filter as for sessions.
+- **Less than a session.** In a visit the PC takes one question and no other message, stream or datagram (`Shared::visit_takes`). The iPhone takes only what can wait for it, the chat's notes included, under its own switches. One visit at a time, six a minute, 20 seconds at most, 2 MB each.
+- **Looked at again.** The doorbell and the pairing are checked before each item, and ending either closes a visit that's going on.
+
 ## Authorization and the `CapabilityMatrix`
 
 Implemented in `core/nectarlink-core/src/features/`. Every paired device has an independent set of 28 per-device feature toggles stored in the `peer_toggles` SQLite table (`DEVICE_TOGGLES`). These local policy settings are distinct from wire capability IDs advertised in `hello.caps` (which describe what a device can technically provide); a device also shares which of its toggles are enabled for a peer via `hello.update.allows`.
@@ -103,7 +128,7 @@ Implemented in `core/nectarlink-core/src/features/`. Every paired device has an 
 
 ### Inbound Enforcement
 
-Before a message or stream reaches a handler, `features::takes_message` and `takes_stream` (`features/roles.rs`) check what kind of device sent it. A phone answers requests for texts, calls, contacts, photos, its screen, camera, microphone, quick settings, media and unlock only from a PC; another phone or tablet shares notifications, clipboard, files, links and, with their switches on, control and storage. A PC takes `pc.power`, `pc.audio.set`, `pc.output.set`, `pc.radio.set`, `media.command` and the Deck from a phone only. Whether a peer is a phone or a PC is fixed when it's paired (`Store::update_info`); it's what the peer said then, so both pairing screens show it.
+Before a message or stream reaches a handler, `features::takes_message` and `takes_stream` (`features/roles.rs`) check what kind of device sent it. A phone answers requests for texts, calls, contacts, photos, its screen, camera, microphone, quick settings, media and unlock only from a PC; another phone or tablet shares notifications, clipboard, files, links and, with their switches on, control and storage. A PC takes `pc.power`, `pc.audio.set`, `pc.output.set`, `pc.radio.set`, `media.command`, the Deck and `unlock.linux.v1.from-phone` from a phone only. Whether a peer is a phone or a PC is fixed when it's paired (`Store::update_info`); it's what the peer said then, so both pairing screens show it.
 
 Each service's handler then checks the peer's persisted toggle (`Shared::toggle_on`) before doing anything, and denies the request when it's off or can't be read. `CapabilityMatrix` in `features/mod.rs` works out what each device can offer, for the UI and for what's advertised.
 

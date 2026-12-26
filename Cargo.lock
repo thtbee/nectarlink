@@ -2010,6 +2010,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "iphone-test"
+version = "0.1.7"
+dependencies = [
+ "embed-resource",
+ "nectarlink-iphone-bt",
+ "nectarlink-iphone-radio",
+ "nectarlink-iphone-texts",
+ "windows 0.101.0",
+]
+
+[[package]]
 name = "ipnet"
 version = "2.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2734,6 +2745,9 @@ dependencies = [
  "nectarlink-core",
  "nectarlink-desktop-logic",
  "nectarlink-feed-signature",
+ "nectarlink-iphone-bt",
+ "nectarlink-iphone-radio",
+ "nectarlink-iphone-texts",
  "nectarlink-protocol",
  "nectarlink-vcam",
  "percent-encoding",
@@ -2798,6 +2812,33 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uniffi",
+]
+
+[[package]]
+name = "nectarlink-iphone-bt"
+version = "0.1.7"
+dependencies = [
+ "blake3",
+]
+
+[[package]]
+name = "nectarlink-iphone-radio"
+version = "0.1.7"
+dependencies = [
+ "nectarlink-iphone-bt",
+ "nectarlink-iphone-texts",
+ "tokio",
+ "tracing",
+ "windows 0.101.0",
+ "zbus",
+]
+
+[[package]]
+name = "nectarlink-iphone-texts"
+version = "0.1.7"
+dependencies = [
+ "blake3",
+ "tracing",
 ]
 
 [[package]]
@@ -3043,6 +3084,7 @@ dependencies = [
  "n0-watcher",
  "netdev 0.45.1",
  "netdev 0.46.3",
+ "netdev 0.48.1",
  "netlink-packet-core 0.8.2",
  "netlink-packet-route 0.31.0",
  "netlink-proto",

@@ -400,6 +400,8 @@ struct Reporter {
     last_queue: Instant,
     cumulative_sizes: Vec<u64>,
     update_queue: bool,
+    /// One for a PC's photo backup, which the phone shows as a whole.
+    backup: bool,
 }
 
 impl Reporter {
@@ -412,6 +414,7 @@ impl Reporter {
             last_queue: now,
             cumulative_sizes: Vec::new(),
             update_queue: false,
+            backup: false,
         }
     }
 
@@ -424,7 +427,29 @@ impl Reporter {
             })
             .collect();
         let now = Instant::now();
-        Reporter { shared, transfer, last: now, last_queue: now, cumulative_sizes, update_queue: true }
+        Reporter {
+            shared,
+            transfer,
+            last: now,
+            last_queue: now,
+            cumulative_sizes,
+            update_queue: true,
+            backup: false,
+        }
+    }
+
+    fn tell(&self) {
+        let t = &self.transfer;
+        self.shared.emit(if self.backup {
+            NodeEvent::PhotoBackupSending {
+                device: t.device,
+                sent: t.done,
+                total: t.total,
+                over: t.state.is_finished(),
+            }
+        } else {
+            NodeEvent::Transfer(t.clone())
+        });
     }
 
     fn files_completed(&self, done: u64) -> u32 {
@@ -433,7 +458,7 @@ impl Reporter {
 
     fn set(&mut self, state: TransferState) {
         self.transfer.state = state;
-        self.shared.emit(NodeEvent::Transfer(self.transfer.clone()));
+        self.tell();
         self.last = Instant::now();
     }
 
@@ -466,7 +491,7 @@ impl Reporter {
                 let _ = self.shared.store.update_queue_progress(&self.transfer.id, done, files_done);
                 self.last_queue = Instant::now();
             }
-            self.shared.emit(NodeEvent::Transfer(self.transfer.clone()));
+            self.tell();
             self.last = Instant::now();
         }
     }

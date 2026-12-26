@@ -9,6 +9,8 @@ Rectangle {
     id: chip
     property var feature: ({})
     property real maxWidth: parent ? parent.width : 0
+    // Whose feature it is, when it's set up on this PC (an iPhone's Bluetooth).
+    property string deviceId
 
     readonly property string label: {
         const s = feature || {}
@@ -24,11 +26,14 @@ Rectangle {
         case "enableToggle": return qsTr("Off")
         case "allowOnPhone": return qsTr("Allow on phone")
         case "updateApp": return qsTr("Update app")
+        case "setUpBluetooth": return qsTr("Set up Bluetooth")
         default: return s.state === "unsupported" ? unsupportedLabel(s.reason || "") : ""
         }
     }
-    // The core's UnsupportedReason, e.g. "windows:22000", "android:11", "harmonyos" or "headless".
+    // The core's UnsupportedReason, e.g. "windows:22000", "android:11", "harmonyos", "headless" or "iphone".
     function unsupportedLabel(reason) {
+        if (Iphone.out(feature))
+            return Iphone.label(feature)
         const [kind, needs] = reason.split(":")
         if (kind === "windows")
             return needs === "22000" ? qsTr("Needs Windows 11") : qsTr("Needs a newer Windows")
@@ -73,8 +78,10 @@ Rectangle {
             return qsTr("This feature is turned off for this device. Its switch is in the feature's section of Settings.")
         case "allowOnPhone":
             return qsTr("The phone hasn't allowed this for this PC yet. Settings › Permissions can ask it.")
+        case "setUpBluetooth":
+            return qsTr("An iPhone gives this to a PC over Bluetooth, with no app open. It takes about five minutes to set up.")
         default:
-            return label
+            return Iphone.out(s) ? Iphone.words(s) : label
         }
     }
 
@@ -124,6 +131,11 @@ Rectangle {
     // phone, how.
     function activate() {
         const s = feature || {}
+        if (lockKind === "setUpBluetooth") {
+            hideHelp()
+            Iphone.openBluetooth(deviceId)
+            return
+        }
         const page = lockKind === "enableAddon" ? "camera"
             : lockKind === "enableToggle" ? sectionForToggle(s.target || "")
             : lockKind === "allowOnPhone" ? "permissions"

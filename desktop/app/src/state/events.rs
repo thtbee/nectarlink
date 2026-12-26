@@ -94,6 +94,11 @@ impl AppState {
             NodeEvent::RemovedByPeer { device, removed } => {
                 self.update_device(device, |d| d.removed_by_peer = *removed)
             }
+            NodeEvent::AsleepChanged { device, asleep } => self.update_device(device, |d| {
+                d.asleep = *asleep;
+                // Only a device that sleeps is ever asleep.
+                d.sleeps |= *asleep;
+            }),
             NodeEvent::LinkChanged { device, link } => {
                 let tier_or_path_changed = self.device(device).is_some_and(|d| {
                     !matches!(
@@ -115,7 +120,12 @@ impl AppState {
                 // A device that comes back sends what plays and its toggles then.
                 if matches!(link, LinkState::Offline { .. }) {
                     changes |= self.set_toggles(*device, None);
-                    changes |= self.set_media(*device, Vec::new());
+                    // What plays on an iPhone comes over Bluetooth, with its app closed or not.
+                    let stays = self.media.iter().filter(|p| {
+                        p.device == *device && p.player.id == nectarlink_core::iphone_bridge::PLAYER
+                    });
+                    let stays: Vec<PlayerView> = stays.cloned().collect();
+                    changes |= self.set_media(*device, stays);
                     changes |= self.update_device_metrics(device, |d| d.proximity = None);
                     if self.laser.is_some_and(|(d, _, _)| d == *device) {
                         self.laser = None;
@@ -283,6 +293,10 @@ impl AppState {
             NodeEvent::ClipboardReceived { .. }
             | NodeEvent::PhotoAdded { .. }
             | NodeEvent::PhotosChanged { .. }
+            // crate::photo_backup
+            | NodeEvent::PhotoBackupWanted { .. }
+            | NodeEvent::PhotoBackup { .. }
+            | NodeEvent::PhotoBackupSending { .. }
             | NodeEvent::Call { .. }
             | NodeEvent::CallLogChanged { .. }
             | NodeEvent::ContactsChanged { .. }
@@ -316,6 +330,13 @@ impl AppState {
             | NodeEvent::PhoneWalked { .. }
             // Only a phone gets it.
             | NodeEvent::ProximityAsked { .. }
+            // crate::doorbell acts on them.
+            | NodeEvent::DoorbellChanged { .. }
+            | NodeEvent::Visited { .. }
+            // Only a phone that sleeps gets them.
+            | NodeEvent::TooOldChanged { .. }
+            | NodeEvent::NetworkStuck
+            | NodeEvent::LanAnnouncementChanged
             // crate::phone_picture keeps it.
             | NodeEvent::Wallpaper { .. } => Changes::NONE,
             NodeEvent::CameraCaptureReceived { .. } => Changes::TIMELINE,
@@ -324,7 +345,7 @@ impl AppState {
             // The note is on the timeline already (TimelineChanged).
             NodeEvent::ChatReceived { .. } => Changes::NONE,
             NodeEvent::LocalSendChanged => Changes::LOCALSEND,
-            NodeEvent::QueueChanged | NodeEvent::QueueDroppedOnUnpair { .. } => {
+            NodeEvent::QueueChanged | NodeEvent::QueueDropped { .. } | NodeEvent::QueueDroppedOnUnpair { .. } => {
                 Changes::QUEUE | Changes::TRANSFERS
             }
             // The gallery's own downloads (for its viewer, or the clipboard)

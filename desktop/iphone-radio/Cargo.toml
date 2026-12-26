@@ -1,0 +1,42 @@
+[package]
+name = "nectarlink-iphone-radio"
+description = "The Bluetooth of Windows and Linux for an iPhone's notifications: links to paired iPhones, and pairing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+nectarlink-iphone-bt.workspace = true
+nectarlink-iphone-texts.workspace = true
+tracing.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Devices_Bluetooth",
+    "Devices_Bluetooth_GenericAttributeProfile",
+    "Devices_Bluetooth_Rfcomm",
+    "Devices_Enumeration",
+    "Devices_Radios",
+    "Foundation",
+    "Foundation_Collections",
+    "Networking",
+    "Networking_Sockets",
+    "Storage_Streams",
+    "Win32_Networking_WinSock",
+    "Win32_System_Com",
+] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+tokio.workspace = true
+zbus.workspace = true
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+nectarlink-iphone-bt = { workspace = true, features = ["fake"] }
+nectarlink-iphone-texts = { workspace = true, features = ["fake"] }
+
+[lints]
+workspace = true

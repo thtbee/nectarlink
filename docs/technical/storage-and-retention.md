@@ -121,6 +121,8 @@ Whenever a user sends files, folders, links, clipboard payloads, voice recording
 | `QueueKind::TaskNotify` | `"task_notify"` | 24 hours (`86,400,000 ms`) | Long-running command/task completion alert (`QueuePayload::TaskNotify`) |
 | `QueueKind::CameraRequest` | `"camera_request"` | 2 minutes (`120,000 ms`) | Interactive remote camera capture request (`QueuePayload::CameraRequest`) |
 
+For a device that sleeps (`presence.sleeps`, an iPhone) files, folders, documents, recordings and links wait 14 days (`1,209,600,000 ms`, `QueueKind::ttl_ms_for`); the other kinds wait as long as for any device. Such a device may not be opened for all that time, so what runs out is also said, once, with `NodeEvent::QueueDropped`. It runs out while the app is closed too: that is said to the first who listens to the node's events after the start.
+
 ### Queue States (`QueueStatus`)
 
 ```text

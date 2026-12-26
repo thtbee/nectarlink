@@ -199,7 +199,11 @@ fn start_on(pick: Pick, mode_raw: &str) -> bool {
     let chosen = core_host::host().hub.read(|s| {
         match pick {
             Pick::Preferred(index) => {
-                crate::state::phone_to_use(&s.devices, s.devices.get(index).map(|d| d.id))
+                let shown = s.devices.get(index).map(|d| d.id);
+                // Not an iPhone that can't yet, while another phone can.
+                let can = |d: &crate::state::DeviceView| !s.rules_out(&d.id, "camera.continuity");
+                crate::state::phone_to_use_for(&s.devices, shown, can)
+                    .or_else(|| crate::state::phone_to_use(&s.devices, shown))
             }
             Pick::Exact(id) => s.devices.iter().find(|d| d.id == id),
         }

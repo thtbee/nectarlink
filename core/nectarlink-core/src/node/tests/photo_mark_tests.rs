@@ -17,6 +17,7 @@ async fn node(dir: &tempfile::TempDir) -> Node {
             accent: None,
             screen: None,
             install_id: None,
+            app: None,
         },
         "0.0.0-test",
     );

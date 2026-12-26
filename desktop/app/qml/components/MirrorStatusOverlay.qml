@@ -51,7 +51,9 @@ Rectangle {
             wrapMode: Text.WordWrap
             role: "body"
             muted: true
-            text: win.phase === "asking" && !win.info.app
+            text: win.phase === "asking" && win.info.iphone === true
+                  ? qsTranslate("MirrorWindow", "In NectarLink on %1, choose to share the screen.").arg(win.deviceName)
+                  : win.phase === "asking" && !win.info.app
                   ? qsTranslate("MirrorWindow", "Tap the notification on %1, then choose to share the entire screen.").arg(win.deviceName)
                   : win.phase === "ended" ? ((win.info.reason || "").length > 0 ? win.info.reason
                                             : win.info.app ? qsTranslate("MirrorWindow", "The app closed on %1.").arg(win.deviceName)

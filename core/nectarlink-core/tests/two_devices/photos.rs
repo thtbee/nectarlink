@@ -199,6 +199,50 @@ async fn gallery_albums_paging_thumbs_download_and_toggles() {
     assert!(matches!(pc.node.fetch_photos(phone_id, vec!["media:4".into()]).await, Err(Error::Denied)));
 }
 
+/// An iPhone shares the photos its user chose, answers slowly, and makes a
+/// JPEG of a HEIC photo when the PC keeps it as one.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_iphones_photos_say_theyre_chosen_and_come_as_jpeg_when_asked() {
+    use std::sync::atomic::Ordering;
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::PHOTOS_SHOW]).await;
+    let mut phone = device_with("iPhone", DeviceKind::Phone, &[nectarlink_core::PHOTOS_READ]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let page = pc.node.photo_page(phone_id, None, None, 10).await.unwrap();
+    assert!(!page.limited && page.items.len() == 5);
+
+    // Slower than any other request may be.
+    phone.platform.photos_limited.store(true, Ordering::SeqCst);
+    phone.platform.photos_slow_ms.store(11_000, Ordering::SeqCst);
+    let page = pc.node.photo_page(phone_id, None, None, 10).await.unwrap();
+    assert!(page.limited && page.items.len() == 5);
+    phone.platform.photos_slow_ms.store(0, Ordering::SeqCst);
+
+    let pixels = data(200_000, 9);
+    for (id, name) in [("media:1", "IMG_1.HEIC"), ("media:2", "VID_2.mp4"), ("media:3", "Shot_3.png")] {
+        let path = phone.dir.path().join(name);
+        std::fs::write(&path, &pixels).unwrap();
+        phone.platform.photos.lock().unwrap().insert(id.into(), path);
+    }
+    let ids = vec!["media:1".to_owned(), "media:2".to_owned(), "media:3".to_owned()];
+    let names = |files: &[std::path::PathBuf]| -> Vec<String> {
+        files.iter().map(|f| f.file_name().unwrap().to_string_lossy().into_owned()).collect()
+    };
+    let to = pc.dir.path().join("as-jpeg");
+    let id = with_timeout("as JPEG", pc.node.fetch_photos_as_jpeg_to(phone_id, ids.clone(), to.clone()))
+        .await
+        .unwrap();
+    let files = wait_transfer(&mut pc, &id, "the JPEGs", saved).await;
+    assert_eq!(names(&files), ["IMG_1.jpg", "VID_2.mp4", "Shot_3.png"]);
+    assert!(files.iter().all(|f| f.parent() == Some(to.as_path())), "{files:?}");
+
+    let to = pc.dir.path().join("as-they-are");
+    let id = with_timeout("as they are", pc.node.fetch_photos_to(phone_id, ids, to)).await.unwrap();
+    let files = wait_transfer(&mut pc, &id, "the originals", saved).await;
+    assert_eq!(names(&files), ["IMG_1.HEIC", "VID_2.mp4", "Shot_3.png"]);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn continuity_camera_photo_and_scan_flow() {
     use nectarlink_core::{CameraCaptureMode, CameraCaptureResultMeta};
@@ -743,6 +787,124 @@ async fn asked_for_photos_are_read_after_the_answer_and_go_to_the_chosen_folder(
     wait_transfer(&mut pc, &id, "ended", |t| (t.state == TransferState::Cancelled).then_some(())).await;
 }
 
+async fn back_up(
+    pc: &TestDevice,
+    phone: nectarlink_core::DeviceId,
+    id: &str,
+    to: &std::path::Path,
+) -> nectarlink_core::Result<String> {
+    pc.node.fetch_photo_for_backup(phone, id.to_owned(), true, to.to_owned()).await
+}
+
+/// What a photo backup and the phone it's of tell each other: the phone asks, the PC
+/// says how it goes, and what's on its way isn't among the phone's transfers.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_that_shows_its_backup_hears_how_it_goes() {
+    use nectarlink_core::{PhotoBackupState, PhotoBackupStep, TimelineKind, TimelineQuery};
+    use std::sync::atomic::Ordering;
+
+    const BACKUP: &str = "photos.backup";
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::PHOTOS_SHOW, BACKUP]).await;
+    let mut phone = device_with("iPhone", DeviceKind::Phone, &[nectarlink_core::PHOTOS_READ, BACKUP]).await;
+    phone.platform.photos_open_slowly.store(true, Ordering::SeqCst);
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    with_timeout("ask", phone.node.photo_backup_now(pc_id)).await.unwrap();
+    wait_for(&mut pc, "the phone's wish", |e| match e {
+        NodeEvent::PhotoBackupWanted { device } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    let state = PhotoBackupState {
+        step: PhotoBackupStep::Copying,
+        videos: true,
+        left: 3,
+        copied: 7,
+        held: 1,
+        finished: Some(1_790_000_000),
+    };
+    with_timeout("tell", pc.node.tell_photo_backup(phone_id, state.clone())).await.unwrap();
+    let told = wait_for(&mut phone, "how it goes", |e| match e {
+        NodeEvent::PhotoBackup { device, state } if *device == pc_id => Some(state.clone()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(told, state);
+
+    // One photo comes, though opening it takes longer than an answer may.
+    let path = phone.dir.path().join("IMG_1.HEIC");
+    let pixels = data(300_000, 5);
+    std::fs::write(&path, &pixels).unwrap();
+    phone.platform.photos.lock().unwrap().insert("media:1".into(), path.clone());
+    let barrier = Arc::new(std::sync::Barrier::new(2));
+    *phone.platform.photo_barrier.lock().unwrap() = Some(barrier.clone());
+    let to = pc.dir.path().join("Backup");
+    let id =
+        with_timeout("the answer, while it's opened", back_up(&pc, phone_id, "media:1", &to)).await.unwrap();
+    let opening = barrier.clone();
+    tokio::task::spawn_blocking(move || {
+        opening.wait();
+        opening.wait();
+    })
+    .await
+    .unwrap();
+    *phone.platform.photo_barrier.lock().unwrap() = None;
+    let files = wait_transfer(&mut pc, &id, "the photo", saved).await;
+    assert_eq!(std::fs::read(&files[0]).unwrap(), pixels);
+    let mut as_transfer = false;
+    let total = wait_for(&mut phone, "it's sent", |e| match e {
+        NodeEvent::PhotoBackupSending { device, sent, total, over: true } if *device == pc_id => {
+            assert_eq!(sent, total);
+            Some(*total)
+        }
+        NodeEvent::Transfer(_) => {
+            as_transfer = true;
+            None
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(total, pixels.len() as u64);
+    assert!(!as_transfer, "not one of the phone's transfers");
+    assert_eq!(*phone.platform.photo_files_done.lock().unwrap(), [path], "its copy can go");
+    let entries = phone.node.timeline_page(&TimelineQuery::default()).unwrap().entries;
+    assert!(entries.iter().all(|e| e.kind != TimelineKind::Photo), "nothing in the Timeline");
+
+    // A Live Photo brings its video, right after the photo.
+    let video = phone.dir.path().join("IMG_1.MOV");
+    std::fs::write(&video, data(5_000, 6)).unwrap();
+    phone.platform.live_videos.lock().unwrap().insert("media:1".into(), video);
+    let id = with_timeout("a Live Photo", back_up(&pc, phone_id, "media:1", &to)).await.unwrap();
+    let files = wait_transfer(&mut pc, &id, "both files", saved).await;
+    let sizes: Vec<u64> = files.iter().map(|f| std::fs::metadata(f).unwrap().len()).collect();
+    assert_eq!(sizes, [300_000, 5_000]);
+
+    // Gone meanwhile: the PC was told it comes, and hears that it doesn't.
+    let id = with_timeout("answer", back_up(&pc, phone_id, "media:gone", &to)).await.unwrap();
+    wait_transfer(&mut pc, &id, "ended", |t| (t.state == TransferState::Cancelled).then_some(())).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_that_doesnt_show_its_backup_isnt_told() {
+    use nectarlink_core::PhotoBackupState;
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::PHOTOS_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::PHOTOS_READ]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.tell_photo_backup(phone_id, PhotoBackupState::default()).await.unwrap();
+    assert!(matches!(phone.node.photo_backup_now(pc_id).await, Err(Error::Unsupported)));
+
+    // Its backup's photos are in its transfers, as they were.
+    let path = phone.dir.path().join("IMG_1.jpg");
+    std::fs::write(&path, data(1_000, 1)).unwrap();
+    phone.platform.photos.lock().unwrap().insert("media:1".into(), path);
+    let id = pc.node.fetch_photos_quietly(phone_id, vec!["media:1".into()]).await.unwrap();
+    wait_transfer(&mut phone, &id, "sent", |t| matches!(t.state, TransferState::Done { .. }).then_some(()))
+        .await;
+}
+
 /// A PC reads a video in parts: only what the phone has, within bounds, and
 /// checked again for every read.
 #[tokio::test(flavor = "multi_thread")]
@@ -800,6 +962,64 @@ async fn a_pc_reads_a_video_in_parts() {
         phone.node.set_device_toggle(pc_id, toggle, true).unwrap();
         with_timeout("again", pc.node.photo_read(phone_id, "video:1", 0, 10)).await.unwrap();
     }
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// The phone hears of the end of every read it opened a video for, at once when the PC
+/// doesn't wait any more, though it's still opening it. And a video that's there but can't
+/// be read isn't called gone.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_phone_hears_when_a_read_is_over() {
+    use nectarlink_core::{PHOTOS_READ, PHOTOS_SHOW, PHOTOS_STREAM};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PHOTOS_SHOW]).await;
+    let mut phone = device_with("iPhone", DeviceKind::Phone, &[PHOTOS_READ, PHOTOS_STREAM]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let video = phone.dir.path().join("IMG_1.MOV");
+    std::fs::write(&video, data(5_000, 3)).unwrap();
+    // An iPhone's IDs name no kind.
+    let id = "9F983DBA-EC35-42B8-8773-B597CF782EDD:L0:001";
+    phone.platform.photos.lock().unwrap().insert(id.into(), video);
+    let platform = phone.platform.clone();
+    let counts = move || {
+        let reads = platform.photo_reads.lock().unwrap();
+        (reads.0.len(), reads.1.len())
+    };
+    let until = |what: &'static str, want: (usize, usize)| {
+        let counts = counts.clone();
+        with_timeout(what, async move {
+            while counts() != want {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+    };
+
+    with_timeout("a part", pc.node.photo_read(phone_id, id, 0, 100)).await.unwrap();
+    until("its end", (1, 1)).await;
+    let gone = with_timeout("gone", pc.node.photo_read(phone_id, "none", 0, 100)).await;
+    assert!(matches!(gone, Err(Error::NotFound)), "{gone:?}");
+    until("the end of one that's gone", (2, 2)).await;
+
+    // It takes long, as from the cloud: the PC gives up meanwhile.
+    let barrier = Arc::new(std::sync::Barrier::new(2));
+    *phone.platform.photo_barrier.lock().unwrap() = Some(barrier.clone());
+    let node = pc.node.clone();
+    let waiting = tokio::spawn(async move { node.photo_read(phone_id, id, 0, 100).await });
+    let opening = barrier.clone();
+    tokio::task::spawn_blocking(move || opening.wait()).await.unwrap();
+    assert_eq!(counts(), (3, 2));
+    waiting.abort();
+    until("the PC gave up", (3, 3)).await;
+    *phone.platform.photo_barrier.lock().unwrap() = None;
+    tokio::task::spawn_blocking(move || barrier.wait()).await.unwrap();
+    with_timeout("the next", pc.node.photo_read(phone_id, id, 0, 100)).await.unwrap();
+    until("the next one's end", (4, 4)).await;
+
+    *phone.platform.photo_unreadable.lock().unwrap() = Some("the cloud can't be reached".into());
+    let unread = with_timeout("unreadable", pc.node.photo_read(phone_id, id, 0, 100)).await;
+    assert!(matches!(unread, Err(Error::Protocol(_))), "{unread:?}");
+    until("the end of the one that failed", (5, 5)).await;
     pc.node.shutdown().await;
     phone.node.shutdown().await;
 }

@@ -56,6 +56,7 @@ The bar under the picture has the time bar, the volume and mute. HDR videos show
 - On Windows, videos in HEVC (H.265), which many phones film in, need Microsoft's **HEVC Video Extensions** from the Microsoft Store. On Linux it goes by your distribution's FFmpeg: some leave HEVC out. A video with surround sound, or sound other than AAC, opens in the default player there.
 - When the connection is too slow for the video, it waits for more and says so. Over the internet, a 4K video rarely plays without breaks: save it instead.
 - It pauses when a call pauses your PC's media (**Settings › Calls**), and when you go to another page.
+- An iPhone's videos play while NectarLink is open on it; it doesn't lock itself meanwhile. One that's only in iCloud comes to the iPhone first, which can take a while. An edited video plays with its edits.
 - Both apps need version 0.1.8. With an older phone app, **Play video** opens the default player.
 
 ### Dragging Photos Out to File Explorer or Apps
@@ -72,6 +73,13 @@ You do not need to click Save before using a photo in another Windows program:
 2. On Windows, use **Copy** (`Ctrl+C`) to paste the original files into File Explorer. A supported single image can also paste into an image editor. Copy keeps the phone originals.
 3. Use **Save** to keep the originals on your PC, in the folder shown at the top of the page (click it to choose another), or **Save to folder…** under **More** (`⋯`) or in the Photos menu to choose a destination once. NectarLink fetches up to 200 items at a time and shows progress in the bottom-right card. When copying ends, the card stays open until you close it. It shows how many photos were copied, or how far a copy got if it stopped, and a **Show files** button that opens the folder with the copied files selected (on Linux, when the file manager supports selecting). If part of a batch cannot be saved to the chosen folder, the result reports what was saved and what remains.
 4. Use **Move** to save originals to the displayed destination and send them to the phone's trash. Move requires Android 11 or newer, an up-to-date NectarLink app, and **All files access**. NectarLink saves and verifies the destination before asking the phone to trash any originals.
+
+### Photos from an iPhone
+
+- An iPhone answers only while NectarLink is open on it. When it's asleep, the photos seen before stay on the page; open NectarLink on the iPhone to load more. A save that was running waits and goes on by itself.
+- **Photo backup** copies an iPhone's photos too: while NectarLink is open there, when you tap **Back up now** in its **Settings › Photo backup**, and at times while the iPhone charges. The iPhone decides when that is, and some days it isn't at all. The PC goes on where it stopped, so a large library takes a few visits, and no photo is copied twice. Photos kept in iCloud are fetched first. Photos stay in the format the iPhone took them in, and with **Include videos** the moving part of a Live Photo is kept beside it.
+- If you let NectarLink see only some of your photos, the page says so. **Choose more** asks the iPhone to show its list of photos.
+- iPhones take photos as HEIC, which many Windows apps don't open. **Settings › Photos › Save iPhone photos as JPEG** (off by default) has the iPhone make a JPEG of the same size, with its date and place, when you save one. With it off, **Save as JPEG** is in the Photos menu for HEIC photos. **Move** always keeps the original file.
 
 ### Deleting Photos from Your PC
 

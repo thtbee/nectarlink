@@ -134,6 +134,12 @@ fn retry_at_balanced(unproven: bool, showing: bool) -> bool {
     unproven && showing
 }
 
+/// Whether `device` is an iPhone or iPad. Each start of its screen asks its user to
+/// pick the screen again, so nothing here starts it by itself.
+fn is_iphone(device: &DeviceId) -> bool {
+    core_host::host().hub.read(|s| s.device(device).is_some_and(|d| d.is_iphone()))
+}
+
 /// Phones asked for a quality other than Balanced that haven't sent a picture yet.
 static UNPROVEN_QUALITY: Mutex<Option<std::collections::HashSet<DeviceId>>> = Mutex::new(None);
 
@@ -380,6 +386,10 @@ fn shows_stay_awake(session: u32, android: Option<u32>) -> bool {
 
 /// [`shows_stay_awake`] for `window`: whether it has a stay awake button.
 pub fn can_stay_awake(window: &Window) -> bool {
+    // An iPhone's app can't keep its screen on while another one is open.
+    if is_iphone(&window.device) {
+        return false;
+    }
     let android = core_host::host()
         .hub
         .read(|s| s.device(&window.device).and_then(|d| android_release(&d.info.os_ver)));
@@ -395,6 +405,16 @@ pub fn is_showing_screen(device: DeviceId) -> bool {
 /// for immediately seeding the webcam when tapping an open mirror window.
 pub fn latest_screen_frame(device: DeviceId) -> Option<(u32, u32, Vec<u8>)> {
     latest_bitmap(&Window::screen(device)).map(|b| (b.width, b.height, b.bgra))
+}
+
+/// The phone asked to show its screen here (`mirror.view.ask`). One that's showing or
+/// was asked for already comes to the front as it is.
+pub fn start_from_phone(device: DeviceId) {
+    if !is_showing_screen(device) {
+        start(device);
+    }
+    state(|s| s.focus_requested = Some(Window::screen(device)));
+    core_host::host().hub.changed(Changes::MIRROR);
 }
 
 /// Asks the phone, or another PC, for its screen.
@@ -622,7 +642,14 @@ fn request(window: Window, mut options: MirrorStart) {
             stop.await;
         }
         if let Err(e) = node.mirror_start(window.device, options).await {
+            let iphone = is_iphone(&window.device);
             let reason = match e {
+                Error::Offline if iphone => iphone_asleep_reason(&phone_name(window.device)),
+                Error::Unsupported if iphone && !crate::bridge::app::on_bluetooth(window.device) => tr!(
+                    "Mirror",
+                    "%1 can't share its screen yet. That needs iOS 27 or later and an up-to-date NectarLink.",
+                    phone_name(window.device)
+                ),
                 Error::Denied => tr!("Mirror", "Mirroring is turned off for this phone."),
                 Error::PhoneAway => tr!(
                     "Mirror",
@@ -721,6 +748,11 @@ fn end_reason(reason: &str) -> String {
     }
 }
 
+/// Why an iPhone's screen isn't here (any more), and what brings it back.
+fn iphone_asleep_reason(name: &str) -> String {
+    tr!("Mirror", "NectarLink isn't open on %1. Open it there and share the screen again.", name)
+}
+
 /// A phone's name as the app shows it.
 fn phone_name(device: DeviceId) -> String {
     core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| device.short())
@@ -773,6 +805,18 @@ fn screen_lit_notice(code: &str) -> Option<String> {
     })
 }
 
+/// What a window says when the connection took its mirroring along, by the notice's
+/// `code`; None for other notices.
+fn lost_reason(code: &str, name: &str) -> Option<String> {
+    match code {
+        nectarlink_core::MIRROR_CONNECTION_LOST => {
+            Some(tr!("Mirror", "The connection to %1 was lost.", name))
+        }
+        nectarlink_core::MIRROR_PHONE_ASLEEP => Some(iphone_asleep_reason(name)),
+        _ => None,
+    }
+}
+
 pub fn on_event(event: &NodeEvent) {
     if pc::on_event(event) {
         return;
@@ -784,9 +828,8 @@ pub fn on_event(event: &NodeEvent) {
                 let window = Window { device: *device, session: *session };
                 let reason = tr!("Mirror", "Mirroring stopped because %1 moved away.", phone_name(*device));
                 state(|s| s.end_reasons.insert(window, reason));
-            } else if code == nectarlink_core::MIRROR_CONNECTION_LOST {
+            } else if let Some(reason) = lost_reason(code, &phone_name(*device)) {
                 let window = Window { device: *device, session: *session };
-                let reason = tr!("Mirror", "The connection to %1 was lost.", phone_name(*device));
                 // What the phone said before that stands.
                 state(|s| {
                     s.end_reasons.entry(window).or_insert(reason);

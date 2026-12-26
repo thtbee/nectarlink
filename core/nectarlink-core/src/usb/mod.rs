@@ -60,6 +60,7 @@ pub const DEFAULT_USB_PORT: u16 = 53319;
 /// Android profile running NectarLink, since profiles share the phone's loopback.
 pub const USB_PORT_COUNT: u16 = 4;
 
+#[cfg(feature = "adb")]
 pub use nectarlink_adb::DEFAULT_ADB_ADDR;
 
 const MAGIC: &[u8; 4] = b"NLQU";
@@ -219,16 +220,23 @@ impl UsbNonces {
     }
 }
 
+#[cfg(feature = "adb")]
 mod adb;
+#[cfg(feature = "adb")]
 mod phone;
 mod tunnel;
+#[cfg(feature = "adb")]
 mod workers;
 
+#[cfg(feature = "adb")]
 pub(crate) use adb::*;
+#[cfg(feature = "adb")]
 pub use phone::{AdbPhone, ForwardOwner, ProvedAdb};
+#[cfg(feature = "adb")]
 pub(crate) use phone::{find_phone, forward_owner};
 pub(crate) use tunnel::*;
+#[cfg(feature = "adb")]
 pub(crate) use workers::*;
 
-#[cfg(test)]
+#[cfg(all(test, feature = "adb"))]
 mod tests;

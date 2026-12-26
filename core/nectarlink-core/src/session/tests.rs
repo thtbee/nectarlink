@@ -179,6 +179,7 @@ fn slow_phone_requests_run_beside_the_control_stream() {
         types::MIRROR_DISPLAYS,
         types::POINTER_WHERE,
         types::UNLOCK_REQUEST,
+        types::DOORBELL_SETUP,
     ] {
         assert!(is_background_rpc(t), "{t}");
     }

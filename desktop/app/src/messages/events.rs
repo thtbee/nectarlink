@@ -7,6 +7,8 @@ use super::*;
 /// conversation here when clicked.
 pub(super) const SMS_APPS: &[&str] = &[
     "com.google.android.apps.messaging",
+    // An iPhone's.
+    "com.apple.MobileSMS",
     "com.samsung.android.messaging",
     "com.android.messaging",
     "com.android.mms",
@@ -70,8 +72,12 @@ fn messages_available(device: DeviceId) -> bool {
 }
 
 pub(super) fn sms_available(s: &AppState, device: DeviceId) -> bool {
-    s.matrices.get(&device).and_then(|m| m.state("messages.sms"))
-        == Some(nectarlink_core::FeatureState::Available)
+    use nectarlink_core::FeatureState;
+    // An iPhone's, over Bluetooth, have their limits.
+    matches!(
+        s.matrices.get(&device).and_then(|m| m.state("messages.sms")),
+        Some(FeatureState::Available | FeatureState::Partial { .. })
+    )
 }
 
 /// Opens the waiting notification's conversation, if the phone's list has it

@@ -30,6 +30,8 @@ const PC_TO_PHONE: &[&str] = &[
     "deck.",
     types::PC_OUTPUTS,
     "unlock.",
+    "bridge.",
+    "doorbell.",
 ];
 
 /// What a PC takes from a phone or tablet only.
@@ -42,7 +44,15 @@ const PHONE_TO_PC: &[&str] = &[
     types::MEDIA_COMMAND,
     types::DECK_PRESS,
     types::DECK_IMAGE,
+    types::LINUX_UNLOCK_FROM_PHONE,
+    types::MIRROR_VIEW_ASK,
     types::ADB_PROVE,
+    types::SEND_HELPER_SET,
+    types::SEND_HELPER_CLEAR,
+    types::DOORBELL_SETUP,
+    types::DOORBELL_FORGET,
+    types::DOORBELL_VISIT,
+    types::DOORBELL_ENOUGH,
 ];
 
 /// The services a phone opens streams for with a PC only.
@@ -104,6 +114,7 @@ mod tests {
             types::WALLPAPER_WATCH,
             types::PHONE_TOGGLE_SET,
             types::MEDIA_COMMAND,
+            types::BRIDGE_STATE,
             types::PC_OUTPUTS,
             types::UNLOCK_REQUEST,
             types::LINUX_UNLOCK_SIGN,
@@ -136,6 +147,16 @@ mod tests {
             assert!(takes_message(PHONE, PHONE, t), "{t}");
         }
         assert!(takes_stream(PHONE, PHONE, "files") && takes_stream(PHONE, PHONE, "clip"));
+    }
+
+    /// The doorbell is between a phone and a PC, whoever ends it.
+    #[test]
+    fn a_doorbell_is_between_a_phone_and_a_pc() {
+        for t in [types::DOORBELL_SETUP, types::DOORBELL_FORGET] {
+            assert!(takes_message(PC, PHONE, t) && !takes_message(PC, PC, t), "{t}");
+        }
+        assert!(takes_message(PHONE, PC, types::DOORBELL_FORGET));
+        assert!(!takes_message(PHONE, PHONE, types::DOORBELL_FORGET));
     }
 
     #[test]

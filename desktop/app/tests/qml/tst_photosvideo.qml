@@ -168,7 +168,7 @@ Item {
             const text = findChild(video, "videoProblemText")
             const retry = findChild(video, "videoRetry"), other = findChild(video, "videoElsewhere")
             const seen = {}
-            for (const problem of ["offline", "away", "denied", "missing", "changed", "decoder", "hevc", "format"]) {
+            for (const problem of ["offline", "away", "denied", "missing", "changed", "unread", "decoder", "hevc", "format"]) {
                 VideoPlayer.phase = "failed"
                 VideoPlayer.problem = problem
                 verify(text.text.length > 0 && !seen[text.text], problem)

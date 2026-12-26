@@ -45,6 +45,7 @@
     <string name="pair_unreached_vpn">Ein VPN ist aktiv. Wenn es weiterhin nicht klappt, schalte es während der Kopplung aus.</string>
     <string name="pair_open_wifi">WLAN-Einstellungen</string>
     <string name="pair_failed_not_pairing">Das andere Gerät ist nicht bereit zum Koppeln. Öffne dort den Kopplungsbildschirm und versuche es erneut.</string>
+    <string name="pair_failed_too_old">NectarLink auf dem anderen Gerät ist zu alt. Aktualisiere es dort und kopple dann erneut.</string>
     <string name="pair_failed_other">Das ist kein NectarLink-Kopplungscode oder etwas ist schiefgelaufen.</string>
     <string name="your_pc">dein PC</string>
     <string name="camera_permission_needed">NectarLink benötigt die Kamera, um den Kopplungscode zu scannen. Es wird nichts aufgenommen.</string>

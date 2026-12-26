@@ -163,12 +163,12 @@ pub(crate) struct Session {
     /// Lets the session's task run ([`Session::start`]).
     registered: tokio::sync::Notify,
     pub(crate) cancel: CancellationToken,
+    /// The short visit of a sleeping iPhone, not a session.
+    visit: AtomicBool,
     /// This side closed it because the connection had gone ([`Session::was_cut`]).
     lost: AtomicBool,
-    /// Tests only (`test-support`): the first code and reason this side closed
-    /// the session with ([`Session::close`]), which QUIC doesn't keep for a
-    /// local close.
-    #[cfg(feature = "test-support")]
+    /// The first code and reason this side closed the session with
+    /// ([`Session::close`]), which QUIC doesn't keep for a local close.
     closed_with: Mutex<Option<(u32, String)>>,
 }
 
@@ -286,8 +286,8 @@ impl Session {
             traffic: Default::default(),
             registered: tokio::sync::Notify::new(),
             cancel: shared.cancel.child_token(),
+            visit: AtomicBool::new(false),
             lost: AtomicBool::new(false),
-            #[cfg(feature = "test-support")]
             closed_with: Mutex::new(None),
         });
 
@@ -312,7 +312,7 @@ impl Session {
                     _ = heartbeat(&s, &weak) => {}
                     _ = watch_paths(&s, &weak) => {}
                     _ = streams(&s, &weak) => {}
-                    _ = datagrams(&s, &weak) => {}
+                    _ = datagrams(&s, &weak), if !s.is_visit() => {}
                     _ = s.conn.closed() => {}
                 }
             }
@@ -328,6 +328,17 @@ impl Session {
     /// an app waiting for that would miss them.
     pub(crate) fn start(&self) {
         self.registered.notify_one();
+    }
+
+    /// [`Session::start`] for the short visit of a sleeping iPhone (`node/visit.rs`), which
+    /// takes only what that's for.
+    pub(crate) fn start_visit(&self) {
+        self.visit.store(true, Ordering::Release);
+        self.start();
+    }
+
+    pub(crate) fn is_visit(&self) -> bool {
+        self.visit.load(Ordering::Acquire)
     }
 
     pub fn rtt_ms(&self) -> u32 {
@@ -696,9 +707,28 @@ impl Session {
         self.lost.load(Ordering::Relaxed) || self.conn.close_reason().is_some_and(|reason| is_cut(&reason))
     }
 
+    /// Whether either side closed it with `reason`.
+    pub(crate) fn closed_because(&self, reason: &[u8]) -> bool {
+        use iroh::endpoint::ConnectionError;
+        match self.conn.close_reason() {
+            Some(ConnectionError::ApplicationClosed(close)) => close.reason.as_ref() == reason,
+            // Closed here, or not at all: QUIC doesn't keep what this side said.
+            Some(ConnectionError::LocallyClosed) | None => {
+                let said = self.closed_with.lock().unwrap_or_else(|e| e.into_inner());
+                said.as_ref().is_some_and(|(_, said)| said.as_bytes() == reason)
+            }
+            Some(_) => false,
+        }
+    }
+
+    /// Whether a message is still to be written, or an answer to come.
+    pub(crate) fn has_unsent(&self) -> bool {
+        self.outbox.capacity() < self.outbox.max_capacity()
+            || !self.pending.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
+    }
+
     /// Closes the connection with an application code.
     pub fn close(&self, code: u32, reason: &[u8]) {
-        #[cfg(feature = "test-support")]
         self.closed_with
             .lock()
             .unwrap_or_else(|e| e.into_inner())

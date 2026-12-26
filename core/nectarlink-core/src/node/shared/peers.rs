@@ -69,7 +69,8 @@ impl Shared {
 
     /// Whether `peer` was heard over mDNS on this network in the last `within`.
     pub(crate) fn heard_on_lan(&self, peer: &DeviceId, within: Duration) -> bool {
-        lock(&self.lan_heard).get(peer).is_some_and(|at| at.elapsed() < within)
+        // The system's search says when a device is gone, not again and again that it's here.
+        self.sleep.is_listed(peer) || lock(&self.lan_heard).get(peer).is_some_and(|at| at.elapsed() < within)
     }
 
     /// Whether this device may dial `addr` for `peer` with the switches as they are now.
@@ -146,7 +147,10 @@ impl Shared {
             let local = self.local.read().unwrap_or_else(|e| e.into_inner());
             DeviceFacts::new(&local.device, local.capabilities().into_iter().collect(), local.power)
         };
-        let remote = DeviceFacts::new(&record.info, record.caps, record.power);
+        let mut remote = DeviceFacts::new(&record.info, record.caps, record.power);
+        // It's about whichever of the two is the iPhone.
+        let mut local = local;
+        (local.bridge, remote.bridge) = (self.bridges.state(peer), self.bridges.state(peer));
         let usb_only = self.usb_only();
         let mut paths = if usb_only { Vec::new() } else { vec![ConnectionPath::Lan] };
         if self.usb_peer_addr(peer).is_some()
@@ -185,6 +189,17 @@ impl Shared {
         }
     }
 
+    /// Tells a peer what this device offers it now, and its power level if that changed too.
+    pub(in crate::node) async fn send_capabilities(&self, session: &Session, power: Option<PowerLevel>) {
+        let caps = Some(self.capabilities_for(&session.peer));
+        let update = HelloUpdate { caps, power, ..Default::default() };
+        if let Ok(env) = Envelope::new(types::HELLO_UPDATE, &update)
+            && let Err(e) = session.send(env).await
+        {
+            tracing::debug!(peer = %session.peer.short(), error = %e, "can't say what this device offers");
+        }
+    }
+
     /// Stores what a peer announced it allows this device, and recomputes
     /// its matrix. The matrix goes out even when it's the same (a switch
     /// behind another one that's off changes nothing in it), so Settings
@@ -195,6 +210,11 @@ impl Shared {
         if changed {
             self.emit_capabilities(peer, true);
         }
+    }
+
+    /// Whether `peer` has its switch `toggle` for this device on, if it said.
+    pub(crate) fn allows_us(&self, peer: &DeviceId, toggle: &str) -> Option<bool> {
+        lock(&self.peer_allows).get(peer).map(|allows| allows.contains(toggle))
     }
 
     /// Recomputes a device's capability matrix and emits it if it changed.
@@ -234,6 +254,9 @@ impl Shared {
             can_wake: stored.wake_info.as_ref().is_some_and(|w| !w.macs.is_empty()),
             reconnect: self.reconnects(&stored.id),
             removed_by_peer: self.removed_by_peer(&stored.id),
+            sleeps: peer_sleeps(&stored),
+            asleep: self.is_asleep(&stored.id),
+            too_old: self.is_too_old(&stored),
             id: stored.id,
             info: stored.info,
             paired_at: stored.paired_at,
@@ -248,7 +271,8 @@ impl Shared {
         info: DeviceInfo,
         account: Option<&str>,
     ) -> Result<()> {
-        let info = info.sanitized();
+        // The version was for the pairing alone; each session says it.
+        let info = DeviceInfo { app: None, ..info.sanitized() };
         let paired_at = crate::now_unix();
         let mut reassigned_queue = false;
         // The same physical device paired again (after a reinstall it has a new identity):
@@ -403,7 +427,7 @@ impl Shared {
             sup.cancel.cancel();
         }
         if let Some(session) = lock(&self.sessions).remove(peer) {
-            session.close(CLOSE_NORMAL, b"unpaired");
+            session.close(CLOSE_NORMAL, UNPAIRED);
         }
         if existed {
             self.renew_beacon_key().await;
@@ -423,6 +447,9 @@ impl Shared {
             self.memory.remove_endpoint_info(key);
         }
         lock(&self.links).remove(peer);
+        self.sleep.forget(peer);
+        self.drop_send_helper(peer);
+        self.end_visit(peer);
         lock(&self.lan_seen).remove(peer);
         lock(&self.lan_heard).remove(peer);
         lock(&self.mdns_retried).remove(peer);
@@ -433,6 +460,8 @@ impl Shared {
         lock(&self.router_peers).remove(peer);
         lock(&self.matrices).remove(peer);
         lock(&self.peer_allows).remove(peer);
+        self.bridges.forget(peer);
+        self.doorbell.gone(peer);
         lock(&self.remote).remove_peer(peer);
         // The session was taken out above, so `on_session_end` leaves this
         // here: a one-time "show my screen", say, must not outlive the pairing.

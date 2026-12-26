@@ -57,8 +57,15 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
     if env.t != types::CLIP_SET {
         return Ok(false);
     }
-    let peer = session.peer;
-    let reply = if !accepts(shared, &peer) {
+    let reply = take_text(shared, session.peer, env).await;
+    session.send(reply.reply_to(env.id)).await?;
+    Ok(true)
+}
+
+/// Puts the text of a `clip.set` from `peer` on the clipboard, if its switch allows that;
+/// the answer to it.
+pub(crate) async fn take_text(shared: &Arc<Shared>, peer: DeviceId, env: &Envelope) -> Envelope {
+    if !accepts(shared, &peer) {
         Envelope::error(ErrorCode::Denied, "the clipboard is off for this device")
     } else {
         match env.body::<ClipSet>() {
@@ -127,9 +134,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             }
             _ => Envelope::error(ErrorCode::BadMessage, "clipboard text is empty or too large"),
         }
-    };
-    session.send(reply.reply_to(env.id)).await?;
-    Ok(true)
+    }
 }
 
 /// Sends an image on its own stream and waits for the receiver's answer.

@@ -85,6 +85,7 @@ pub enum UpgradeAction {
     EnableDeviceToggle(&'static str),  // flip a per-device permission             (instant)
     AllowOnPhone(&'static str),        // the phone has to allow it for this PC    (instant)
     UpdateApp(Role),                   // that device's app is too old             (~2 min)
+    SetUpBluetooth,                    // the PC gets it from the iPhone over Bluetooth (~5 min)
 }
 
 pub enum UnsupportedReason {
@@ -94,6 +95,8 @@ pub enum UnsupportedReason {
     NotOnThisDevice,                   // right power level, still not offered (hardware/OEM)
     HarmonyOs,                         // Assist needed, and the phone says its system won't run it
     Headless,                          // the PC is a server without a screen (#731)
+    NotOnIphone,                       // iOS lets no app do it
+    NotYetOnIphone,                    // the iPhone app doesn't do it yet, and there's no newer one
 }
 ```
 
@@ -136,7 +139,7 @@ pub enum UnsupportedReason {
 
 A pair that isn't one phone (or tablet) and one desktop (or laptop) has every
 feature Unsupported (`DeviceKinds`). An `Unknown` device kind falls back to
-the OS (`android` → phone, `windows`/`macos`/`linux` → desktop).
+the OS (`android`/`ios` → phone, `windows`/`macos`/`linux` → desktop).
 
 A server (`nectarlink daemon`, #731) counts as a desktop. With a phone, only
 the features in `HEADLESS_FEATURES` apply: `device.find_phone`,
@@ -146,7 +149,7 @@ the features in `HEADLESS_FEATURES` apply: `device.find_phone`,
 whatever is announced. Apps before 0.1.7 read `server` as `Unknown` and so
 treat it as a PC, gated by what it announces.
 
-Two Android devices (a phone and a tablet, or two phones) get the features
+Two phones (or a phone and a tablet) get the features
 of `ANDROID_PAIR_FEATURES` instead, from this device's side: `pair.battery`
 and `pair.ring` (the other device's battery, and ringing it),
 `pair.notifications` (its notifications shown here: it offers
@@ -156,7 +159,9 @@ files and links), and `pair.control` (this device as the other one's
 touchpad and keyboard: it offers `input.inject`, with Elevated there, and
 lets this one in with its `remote_input` toggle). Their requirements name the other device (`Peer`) and
 this one (`Here`) rather than a role. Every other pair has them
-Unsupported, as two Android devices have the PC features.
+Unsupported, as two phones have the PC features. With an iPhone in the pair,
+`pair.notifications` and `pair.control` never work towards it
+(`NotOnIphone`), and it doesn't show another phone's notifications yet.
 
 Two PCs get `DESKTOP_PAIR_FEATURES` the same way (#432): `pc.battery` and
 `pc.ring` (the other PC's battery, and ringing it), `pc.clipboard`
@@ -169,13 +174,49 @@ Every PC offers `clip.write`; what one
 copies goes to the other while Sync clipboard is on, and a PC ignores
 clipboard changes it made itself, so nothing bounces back.
 
-## Android permissions
+## iPhone
 
-`PERMISSION_CAPS` names, for each Android permission the features use, the
-phone capabilities it unlocks. `phone_permissions(caps)` reads from what a
+An iPhone or iPad is `os = "ios"`, a phone or tablet with no power level
+(`n/a`). iOS has no Assist, no Elevated and no notification access, and some
+features come later, so the reasons that fit an Android phone would mislead.
+Every feature in `FEATURES` is in exactly one of three groups
+(`features/iphone.rs`, held to it by a test):
+
+- **Never** (`IPHONE_NEVER`): iOS lets no app do it. `NotOnIphone`, whatever
+  is announced.
+- **Later** (`IPHONE_LATER`): the app doesn't do it yet. `NotYetOnIphone`,
+  unless the phone announces one of the capabilities listed with the feature;
+  then it's worked out like any other, so a PC older than the iPhone app
+  doesn't hold it back.
+- **Works**: worked out like any other.
+
+Four of the second group don't wait for the app: `notifications.mirror`,
+`calls.alerts`, `calls.control` and `media.phone_control` come over Bluetooth
+with no app open ([the bridge](../protocol/bluetooth.md#an-iphones-notifications)).
+With a PC that offers `bridge.ios` they are `Locked` with `SetUpBluetooth`
+until the bridge to **this** iPhone works, then `Partial` with a limit that says
+what Bluetooth doesn't give. Only the PC's own switch for the phone counts
+besides that. Both devices know how it stands (`bridge.state`), so both work
+out the same.
+
+Where a requirement is checked for an iPhone, `Power`, `PowerAtLeast`,
+`AndroidAtLeast` and the permissions iOS doesn't have (notification access, Do
+Not Disturb, system settings, SMS, phone, storage) are impossible instead of
+something to unlock, and a feature of the second group never asks for an
+update. Photos and contacts it hasn't allowed are asked for like on any phone. An
+iPhone without `unlock.key` has no Face ID or Touch ID: `NotOnThisDevice`. `clipboard.auto_phone_to_pc` falls back to its one-tap form by itself.
+Adding a feature means sorting it for the iPhone too: the test fails until it
+is in one of the groups.
+
+## Phone permissions
+
+`PERMISSION_CAPS` names, for each permission the features use, the
+phone capabilities it unlocks. `phone_permissions(os, caps)` reads from what a
 phone announces whether it has each one (any of its capabilities announced),
 so a PC can list what a phone hasn't allowed (Settings › Power and permissions) without
-a message of its own. A core test keeps the list in step with `FEATURES`.
+a message of its own. For an iPhone it lists only the permissions iOS has: the
+ones its app asks for (photos, contacts), and any other it has. A core test keeps the list in step with
+`FEATURES`.
 
 ## Per-device toggles
 
@@ -222,3 +263,6 @@ The full registry is `FEATURES` in `core/nectarlink-core/src/features/registry.r
   "Elevated · ~2 min"). Tapping it opens the setup sheet for `upgrade.action`,
   and on success returns to the feature.
 - **Unsupported:** hidden in compact views, shown with the reason in settings.
+  For an iPhone the PC app leaves such cards, tiles and pages out of Home and
+  the rail, and says "iPhone doesn't allow this." or "Not on iPhone yet."
+  where the feature has a page or a row of its own.

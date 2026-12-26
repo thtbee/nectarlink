@@ -14,6 +14,7 @@ pub mod browser;
 pub mod bt_hfp;
 pub mod clipboard;
 pub mod doctor;
+pub mod doorbell;
 pub mod elevated;
 pub mod h264;
 pub mod http;

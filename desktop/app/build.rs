@@ -78,6 +78,8 @@ const QML: &[&str] = &[
     "qml/components/QuietCollect.qml",
     "qml/components/DoctorSheet.qml",
     "qml/components/WebShareSheet.qml",
+    "qml/components/DoorbellPairingSheet.qml",
+    "qml/components/IphoneBluetoothSheet.qml",
     "qml/components/ShareToSheet.qml",
     "qml/components/WhatsNewPanel.qml",
     "qml/components/PairingNotice.qml",
@@ -343,6 +345,7 @@ const QML_SINGLETONS: &[&str] = &[
     "qml/Theme.qml",
     "qml/Format.qml",
     "qml/Icons.qml",
+    "qml/Iphone.qml",
     "qml/StrokeIcons.qml",
     "qml/Links.qml",
     "qml/NotificationList.qml",
@@ -912,6 +915,7 @@ fn main() {
             "src/bridge/devices.rs",
             "src/bridge/folder_sync.rs",
             "src/bridge/history.rs",
+            "src/bridge/iphone_bluetooth.rs",
             "src/bridge/keymap.rs",
             "src/bridge/media.rs",
             "src/bridge/messages.rs",
@@ -986,6 +990,7 @@ fn main() {
         build_macos_status_item();
         build_macos_notify();
         build_macos_beacon();
+        build_macos_doorbell();
         build_macos_sysext();
         build_macos_vcam();
         build_macos_video_player();
@@ -1120,6 +1125,15 @@ fn build_macos_beacon() {
         .flag("-fobjc-arc")
         .flag("-std=c++17")
         .compile("nectarlink_mac_beacon");
+}
+
+fn build_macos_doorbell() {
+    println!("cargo::rerun-if-changed=cpp/mac_doorbell.mm");
+    cc::Build::new()
+        .file("cpp/mac_doorbell.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_doorbell");
 }
 
 fn build_macos_sysext() {

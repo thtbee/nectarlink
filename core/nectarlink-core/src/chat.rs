@@ -29,6 +29,10 @@
 //!   it was marked as on its way never leaves.
 //! - **Paired again after a reinstall:** the row goes to the new identity in the
 //!   transaction that merges the two, with its mark.
+//!
+//! A note for a sleeping iPhone rings its doorbell, as a text does, and goes along with the
+//! visit that follows ([`Turn`], `node/visit.rs`). Whoever sends to a device, its session or
+//! its visit, is the only one: two at once could show a note twice.
 
 use std::{sync::Arc, time::Duration};
 
@@ -119,6 +123,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
 /// Keeps a note `peer` sent, unless it's here already or was: sent again after a lost
 /// answer, it doesn't show twice, nor come back once it was deleted. The answer.
 fn keep_received(shared: &Shared, peer: DeviceId, note: ChatMessage) -> Result<Envelope> {
+    let _one_at_a_time = shared.chat_keeping.lock().unwrap_or_else(|e| e.into_inner());
     let here = shared.store.chat_note_exists(&peer, &ref_id(&note.id))?;
     if !here && shared.store.note_seen(&peer, &note.id)? {
         return Ok(Envelope::empty(types::OK));
@@ -141,6 +146,10 @@ fn keep_received(shared: &Shared, peer: DeviceId, note: ChatMessage) -> Result<E
 /// own. One runs for each device at most; asked while it runs, it looks once more before
 /// it ends, so what was noted meanwhile isn't left waiting.
 pub(crate) fn send_waiting(shared: &Arc<Shared>, peer: DeviceId) {
+    if shared.session(&peer).is_none() {
+        // An iPhone that sleeps can be woken for it.
+        shared.look_at_doorbell();
+    }
     {
         let mut senders = shared.chat_senders.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(again) = senders.get_mut(&peer) {
@@ -151,6 +160,37 @@ pub(crate) fn send_waiting(shared: &Arc<Shared>, peer: DeviceId) {
     }
     let sender = Sender { shared: Arc::downgrade(shared), peer, over: false };
     shared.runtime.spawn(async move { sender.run().await });
+}
+
+/// The right to send one device its notes, while it's held. A visit has it for as long as it
+/// hands them over; a session that comes meanwhile takes over after it.
+pub(crate) struct Turn {
+    shared: Arc<Shared>,
+    peer: DeviceId,
+}
+
+impl Turn {
+    /// `None` while someone else has it.
+    pub(crate) fn take(shared: &Arc<Shared>, peer: DeviceId) -> Option<Turn> {
+        let mut senders = shared.chat_senders.lock().unwrap_or_else(|e| e.into_inner());
+        if senders.contains_key(&peer) {
+            return None;
+        }
+        senders.insert(peer, false);
+        Some(Turn { shared: shared.clone(), peer })
+    }
+}
+
+impl Drop for Turn {
+    fn drop(&mut self) {
+        let again = {
+            let mut senders = self.shared.chat_senders.lock().unwrap_or_else(|e| e.into_inner());
+            senders.remove(&self.peer)
+        };
+        if again == Some(true) && self.shared.session(&self.peer).is_some() {
+            send_waiting(&self.shared, self.peer);
+        }
+    }
 }
 
 /// The task that sends one device's notes.
@@ -181,11 +221,11 @@ impl Sender {
             let session = shared.session(&self.peer);
             let error = match &session {
                 Some(session) => match send_next(&shared, session).await {
-                    Ok(true) => {
+                    Ok(Some(_)) => {
                         in_a_row = 0;
                         continue;
                     }
-                    Ok(false) => None,
+                    Ok(None) => None,
                     Err(e) => Some(e),
                 },
                 None => None,
@@ -223,16 +263,16 @@ impl Sender {
     }
 }
 
-/// Sends the deletes `session`'s peer is owed, or else its oldest waiting note. `false`
-/// when there's nothing (more) to send.
-async fn send_next(shared: &Arc<Shared>, session: &Arc<Session>) -> Result<bool> {
+/// Sends the deletes `session`'s peer is owed, or else its oldest waiting note: how many
+/// bytes of text went. `None` when there's nothing (more) to send.
+pub(crate) async fn send_next(shared: &Arc<Shared>, session: &Arc<Session>) -> Result<Option<u64>> {
     let (store, peer) = (&shared.store, session.peer);
     if !shared.offers(&peer, chat::CAP)? {
         // Only known now that it connected: its app is too old for notes.
         if store.waiting_notes_cant_go(&peer)? > 0 {
             shared.emit(NodeEvent::TimelineChanged);
         }
-        return Ok(false);
+        return Ok(None);
     }
 
     let owed = store.owed_note_deletes(&peer)?;
@@ -243,10 +283,10 @@ async fn send_next(shared: &Arc<Shared>, session: &Arc<Session>) -> Result<bool>
         // A delete has no answer; a ping behind it on the same ordered stream says it was read.
         session.request(Envelope::new(types::PING, &Ping { ts: 0 })?, REQUEST_TIMEOUT).await?;
         store.note_deletes_told(&peer, &owed)?;
-        return Ok(true);
+        return Ok(Some(0));
     }
 
-    let Some(note) = store.take_waiting_note(&peer)? else { return Ok(false) };
+    let Some(note) = store.take_waiting_note(&peer)? else { return Ok(None) };
     if note.tried {
         // It may have it with the text from before a change here. If not, this is ignored.
         let edit = ChatEdit { id: note.id.clone(), text: note.text.clone() };
@@ -267,5 +307,5 @@ async fn send_next(shared: &Arc<Shared>, session: &Arc<Session>) -> Result<bool>
     if settled {
         shared.emit(NodeEvent::TimelineChanged);
     }
-    Ok(true)
+    Ok(Some(note.text.len() as u64))
 }

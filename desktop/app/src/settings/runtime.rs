@@ -442,6 +442,15 @@ pub fn set_clear_photo_thumbnails_on_disconnect(on: bool) {
     crate::automations::sync_disconnect_waits();
 }
 
+/// Whether an iPhone's HEIC photos are saved as JPEG.
+pub fn iphone_photos_as_jpeg() -> bool {
+    read_runtime(|s| s.iphone_photos_as_jpeg)
+}
+
+pub fn set_iphone_photos_as_jpeg(on: bool) {
+    change_runtime(|s| s.iphone_photos_as_jpeg = on);
+}
+
 /// How loud a phone's sound plays here, `0..=100` of what it sends (#577).
 pub fn phone_sound_volume() -> u8 {
     read_runtime(|s| s.phone_sound_volume)
@@ -1213,5 +1222,6 @@ impl Settings {
         crate::bridge::native::ffi::set_hide_from_screen_capture(self.hide_from_screen_capture);
         set_ring_sound(self.ring_sound.clone());
         set_clear_photo_thumbnails_on_disconnect(self.clear_photo_thumbnails_on_disconnect);
+        set_iphone_photos_as_jpeg(self.iphone_photos_as_jpeg);
     }
 }

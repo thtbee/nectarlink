@@ -227,7 +227,15 @@ fn save_settings(update: impl FnOnce(&mut Settings)) {
 /// [`crate::state::phone_to_use`] says.
 pub fn selected_phone() -> Option<DeviceId> {
     let preferred = state(|s| s.preferred_phone);
-    core_host::host().hub.read(|app| crate::state::phone_to_use(&app.devices, preferred).map(|d| d.id))
+    core_host::host().hub.read(|app| {
+        // Not an iPhone that can't yet, while another phone can.
+        let can = |d: &crate::state::DeviceView| {
+            !app.rules_out(&d.id, "camera.webcam") || !app.rules_out(&d.id, "camera.webcam_screen")
+        };
+        crate::state::phone_to_use_for(&app.devices, preferred, can)
+            .or_else(|| crate::state::phone_to_use(&app.devices, preferred))
+            .map(|d| d.id)
+    })
 }
 
 /// Goes on with the chosen phone `old`, paired again as `new`.

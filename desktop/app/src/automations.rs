@@ -464,9 +464,15 @@ fn settle(phone: &DeviceId, mark: u64) {
 /// within [`GONE_FOR`] was never gone. A new
 /// round-trip time is neither, and nor is a move to another path: leaving
 /// home moves the phone to the internet without it disconnecting, and a
-/// "When phone connects: Lock PC" rule mustn't lock the PC then.
+/// "When phone connects: Lock PC" rule mustn't lock the PC then. For an iPhone,
+/// which is only connected while its app is open, neither ever runs.
 pub fn on_link_change(device: &DeviceId, change: LinkChange) {
     match change {
+        // A phone that sleeps comes and goes with its app, all day long: that
+        // says nothing about where it is, so neither rule runs for it.
+        LinkChange::Connected | LinkChange::Disconnected if crate::sleepers::sleeps(device) => {
+            waiting(|w| w.returned(device));
+        }
         LinkChange::Connected => {
             if !waiting(|w| w.returned(device)) {
                 fire_trigger(TRIGGER_PHONE_CONNECTED, device);
@@ -567,6 +573,38 @@ mod tests {
         settle(&PHONE, waiting(|w| w.last));
         assert_eq!(FIRED.with(|f| f.borrow().clone()), [TRIGGER_PHONE_DISCONNECTED]);
         PCS.with(|pcs| pcs.borrow_mut().clear());
+    }
+
+    /// A device that says it sleeps leaves whenever its app isn't open. This PC
+    /// tells such devices it knows that (`presence.knows-sleep`), so it must:
+    /// an iPhone pairs with no PC that doesn't.
+    #[test]
+    fn a_phone_that_sleeps_runs_no_rule_by_coming_or_going() {
+        let listed: serde_json::Value =
+            serde_json::from_str(include_str!("../../../docs/protocol/capabilities.json")).unwrap();
+        let knows = listed["capabilities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|cap| cap["id"] == nectarlink_protocol::capabilities::PRESENCE_KNOWS_SLEEP);
+        let sent_by = knows.expect("a PC says that it knows")["sent_by"].as_array().unwrap();
+        for pc in ["pc/windows", "pc/linux", "pc/macos"] {
+            assert!(sent_by.iter().any(|sender| sender == pc), "{pc}");
+        }
+
+        FIRED.with(|f| f.borrow_mut().clear());
+        waiting(|w| *w = Waiting::new());
+        crate::sleepers::SLEEPERS.with(|s| s.borrow_mut().push(PHONE));
+        for _ in 0..3 {
+            on_link_change(&PHONE, LinkChange::Connected);
+            on_link_change(&PHONE, LinkChange::Disconnected);
+            settle(&PHONE, waiting(|w| w.last));
+        }
+        assert!(FIRED.with(|f| f.borrow().is_empty()));
+        // What it says itself still counts: a call, its battery.
+        fire_trigger(TRIGGER_CALL_ENDED, &PHONE);
+        assert_eq!(FIRED.with(|f| f.borrow().clone()), [TRIGGER_CALL_ENDED]);
+        crate::sleepers::SLEEPERS.with(|s| s.borrow_mut().clear());
     }
 
     #[test]

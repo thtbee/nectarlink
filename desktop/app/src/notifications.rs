@@ -944,6 +944,14 @@ pub fn on_toast(event: ToastEvent) {
         ToastEvent::Opened { device, .. } if device == crate::disconnect_alerts::TOAST_GROUP => {
             return crate::bridge::app::request_activation();
         }
+        // Something waited too long for a sleeping phone: send it again, or open the app.
+        ToastEvent::Action { device, key, action } if device == crate::sleepers::TOAST_GROUP => {
+            return crate::sleepers::on_toast(key, Some(action));
+        }
+        ToastEvent::Opened { device, key } if device == crate::sleepers::TOAST_GROUP => {
+            return crate::sleepers::on_toast(key, None);
+        }
+        ToastEvent::Dismissed { device, .. } if device == crate::sleepers::TOAST_GROUP => return,
         // The mouse couldn't go over to a phone: only to read.
         ToastEvent::Dismissed { device, .. } | ToastEvent::Action { device, .. }
             if device == crate::beside_shortcuts::TOAST_GROUP =>

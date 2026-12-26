@@ -52,11 +52,19 @@ mod endpoint;
 mod lan;
 mod queue;
 mod shared;
+mod sleep;
+mod visit;
 
+pub(crate) use dial::closed_as_unpaired;
 use dial::*;
 use endpoint::*;
 use lan::*;
 pub(crate) use queue::*;
+pub use sleep::LanAnnouncement;
+pub(crate) use sleep::peer_sleeps;
+use sleep::*;
+pub(crate) use visit::{LATER, answer as answer_visit, enough as end_visit_soon};
+pub use visit::{VISIT_BYTES, Visit};
 
 const DIAL_TIMEOUT: Duration = Duration::from_secs(15);
 /// How long a peer has to confirm it read a transfer's cancel (see
@@ -139,6 +147,7 @@ const BASE_CAPABILITIES: &[&str] = &[
     capabilities::NOTIFY_POSTED_SAME_PICTURES,
     capabilities::NOTIFY_CHAT_ID,
     capabilities::CHAT_MESSAGES,
+    capabilities::PRESENCE_KNOWS_SLEEP,
     capabilities::LINK_REST,
 ];
 
@@ -151,11 +160,13 @@ const HEADLESS_BASE_CAPABILITIES: &[&str] = &[
     capabilities::FILES_TRANSFER,
     capabilities::UPDATE_HINT,
     capabilities::DIAG_LINK,
+    capabilities::PRESENCE_KNOWS_SLEEP,
     capabilities::LINK_REST,
 ];
 
-/// Offered by every phone and tablet: proximity awareness (#862), judged by
-/// the PC's beacon in either form.
+/// Offered by every phone and tablet but an iPhone or iPad, whose app doesn't run
+/// while it could tell: proximity awareness (#862), judged by the PC's beacon in
+/// either form.
 const PHONE_PROXIMITY: &[&str] = &[
     capabilities::PROXIMITY,
     capabilities::BEACON_PROXIMITY,
@@ -205,8 +216,13 @@ impl LocalState {
         } else if matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet) {
             // Takes a PC's beacon secret (`crate::beacon`).
             caps.push(capabilities::BEACON_ROTATING.to_owned());
-            // Judges nearness by it, in either form (`crate::proximity`).
-            caps.extend(PHONE_PROXIMITY.iter().map(|c| (*c).to_owned()));
+            if is_iphone(&self.device) {
+                // Its app is stopped whenever it isn't open (`sleep.rs`).
+                caps.push(capabilities::PRESENCE_SLEEPS.to_owned());
+            } else {
+                // Judges nearness by it, in either form (`crate::proximity`).
+                caps.extend(PHONE_PROXIMITY.iter().map(|c| (*c).to_owned()));
+            }
         } else {
             caps.push(capabilities::CAMERA_CONTINUITY.to_owned());
             caps.push(capabilities::PROXIMITY.to_owned());
@@ -226,10 +242,13 @@ impl LocalState {
     /// Whether this device offers `cap`: `capabilities()` without building the list.
     pub fn offers(&self, cap: &str) -> bool {
         let pc = matches!(self.device.kind, DeviceKind::Desktop | DeviceKind::Laptop | DeviceKind::Unknown);
+        let phone = matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet);
+        let iphone = is_iphone(&self.device);
         self.base_capabilities().contains(&cap)
             || (cap == capabilities::CAMERA_CONTINUITY && pc)
-            || ((cap == capabilities::BEACON_ROTATING || PHONE_PROXIMITY.contains(&cap))
-                && matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
+            || (cap == capabilities::BEACON_ROTATING && phone)
+            || (PHONE_PROXIMITY.contains(&cap) && phone && !iphone)
+            || (cap == capabilities::PRESENCE_SLEEPS && iphone)
             || (cap == capabilities::PROXIMITY && pc)
             || self.extra_capabilities.iter().any(|c| c == cap)
             || (self.adb && (cap == capabilities::ELEVATED_USB || cap == capabilities::ADB_PROOF))
@@ -244,7 +263,26 @@ struct Supervisor {
     /// ([`Shared::wake_supervisor_for_reconnect_on`]): the wait for a redial
     /// ends at once and the backoff starts over.
     reconnect_on: Arc<std::sync::atomic::AtomicBool>,
+    /// Set with a wake when a dial under way can't get through any more: this
+    /// device's sockets are other ones now, or the other device moved.
+    give_up_dial: Arc<std::sync::atomic::AtomicBool>,
     cancel: CancellationToken,
+}
+
+impl Supervisor {
+    /// Has the reconnect loop look again: with `now` it dials at once if there's no
+    /// session, and with `give_up` it leaves the dial under way for that.
+    fn restart(&self, now: bool, give_up: bool) {
+        use std::sync::atomic::Ordering::Relaxed;
+        if now {
+            self.own_change.store(true, Relaxed);
+            self.reconnect_on.store(true, Relaxed);
+        }
+        if give_up {
+            self.give_up_dial.store(true, Relaxed);
+        }
+        self.wake.notify_one();
+    }
 }
 
 /// See [`Node::set_waits_for_disconnect`].
@@ -343,6 +381,10 @@ pub(crate) struct Shared {
     /// them (`hello.update.allows`). Kept while it's away; unknown for
     /// peers before 0.1.7.
     peer_allows: Mutex<HashMap<DeviceId, std::collections::BTreeSet<String>>>,
+    /// A PC's Bluetooth bridges to its iPhones (`crate::iphone_bridge`).
+    pub(crate) bridges: crate::iphone_bridge::Bridges,
+    pub(crate) iphone_texts: crate::iphone_texts::State,
+    pub(crate) doorbell: crate::doorbell::State,
     pub(crate) away_mode: std::sync::atomic::AtomicBool,
     /// Only USB connections are allowed: nothing is dialed, accepted,
     /// announced or looked up over any network.
@@ -476,6 +518,7 @@ pub(crate) struct Shared {
     /// The adb serial, adb server, and local UDP bridge port each USB-tunnelled phone is on.
     pub(crate) usb_serials: Mutex<HashMap<DeviceId, (String, SocketAddr, u16)>>,
     /// PC: the adb server it uses, if any (`NodeConfig::adb_server`).
+    #[cfg(feature = "adb")]
     pub(crate) adb_server: Option<SocketAddr>,
     /// Online wireless adb serials (`adb connect`, Wireless debugging) seen by the adb
     /// watcher, paired with their adb server address. Used only to start Elevated without
@@ -500,6 +543,7 @@ pub(crate) struct Shared {
     pub(crate) usb_poke: Arc<tokio::sync::watch::Sender<u64>>,
     /// The adb forwards the port workers have open, removed when this node stops: adb's
     /// server keeps them otherwise, until the phone is unplugged.
+    #[cfg(feature = "adb")]
     pub(crate) usb_forwards: Mutex<std::collections::HashSet<(SocketAddr, String, u16)>>,
     /// The ports of the tunnel probes that are running ([`Shared::probe_usb_tunnel`]):
     /// besides this node's own port, only they talk to a tunnel.
@@ -521,6 +565,9 @@ pub(crate) struct Shared {
     /// The devices whose waiting notes are being sent now, and whether to look for more
     /// once that's done (`crate::chat::send_waiting`).
     pub(crate) chat_senders: Mutex<HashMap<DeviceId, bool>>,
+    /// Held while a note that came in is looked for and kept: the same one can come over a
+    /// visit that just ends and the session after it.
+    pub(crate) chat_keeping: Mutex<()>,
     /// Number of wake-up ticks executed by `run_queue_coordinator`.
     pub(crate) queue_coordinator_ticks: std::sync::atomic::AtomicUsize,
     /// Files being sent straight from what another app opened for this one, by
@@ -565,6 +612,15 @@ pub(crate) struct Shared {
     pub(crate) runtime: tokio::runtime::Handle,
     /// One Away mode change at a time.
     away_switch: tokio::sync::Mutex<()>,
+    /// Devices that sleep, this one or others (`sleep.rs`).
+    pub(crate) sleep: sleep::State,
+    /// The keys paired devices' share sheets have.
+    pub(crate) send_helpers: crate::send_helper::State,
+    /// Short visits of iPhones whose doorbell rang ([`visit`]).
+    visits: visit::State,
+    /// What ran out of time for a device that sleeps before anyone listened to this
+    /// node's events: told to the first who does ([`Node::events`]).
+    dropped_unheard: Mutex<Vec<crate::store::ExpiredItem>>,
     /// Tests only (`test-support`): lets a test unpin a connection that started
     /// pinned to its initial path.
     #[cfg(feature = "test-support")]
@@ -703,6 +759,9 @@ const USB_ONLY: &[u8] = b"usb only";
 /// word). Longer than a dial takes: one that began before the session came up can greet
 /// late.
 const KEPT_OVER_A_GREETING: Duration = Duration::from_secs(20);
+/// The same for a device that sleeps: someone can open its app, close it and open it again
+/// in less. Only two greetings that cross are settled as between any two devices.
+const KEPT_OVER_A_SLEEPERS_GREETING: Duration = Duration::from_secs(2);
 /// This many dials in a row turned away as unpaired mean the other device removed this
 /// one. Not the first: just after pairing, one device can dial before the other has
 /// stored it.
@@ -710,6 +769,11 @@ const REMOVED_AFTER: u32 = 3;
 /// The reason a device shutting down gives for a connection it turns away:
 /// the same as for the sessions it closes ([`Node::shutdown`]).
 const SHUTTING_DOWN: &[u8] = b"shutdown";
+/// The reason a device gives for closing a session over the internet as connecting
+/// over mobile data is turned off on it.
+const AWAY_OFF: &[u8] = b"away mode disabled";
+/// The reason a device gives to one it isn't paired with, or not any more.
+const UNPAIRED: &[u8] = b"unpaired";
 
 /// A session handshake under way with a peer ([`Shared::begin_handshake`]);
 /// dropped once the session is registered or the handshake failed.
@@ -737,7 +801,7 @@ struct SessionProtocol(Weak<Shared>);
 
 /// Finishes the handshake of an incoming connection, which may not take as long as a
 /// connection that rests may be silent.
-async fn accept_in_time(accepting: Accepting) -> Result<Connection, AcceptError> {
+pub(crate) async fn accept_in_time(accepting: Accepting) -> Result<Connection, AcceptError> {
     match tokio::time::timeout(IDLE_TIMEOUT_SHORT, accepting).await {
         Ok(conn) => Ok(conn?),
         Err(_) => Err(AcceptError::from_err(Error::Timeout)),
@@ -755,12 +819,14 @@ impl ProtocolHandler for SessionProtocol {
         if !shared.verify_usb_connection(&conn).await {
             tracing::debug!(peer = %peer.short(), "refusing session: USB hello identity mismatch");
             conn.close(VarInt::from_u32(ErrorCode::Denied.close_code()), b"usb identity mismatch");
-            return Err(AcceptError::from_err(Error::Denied));
+            return Ok(());
         }
         if !shared.store.is_paired(&peer).unwrap_or(false) {
             tracing::debug!(peer = %peer.short(), "refusing session from unpaired device");
-            conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), b"unpaired");
-            return Err(AcceptError::from_err(Error::NotPaired));
+            conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), UNPAIRED);
+            // Not as an error: iroh's router writes a warning for each, and anyone can
+            // cause as many as they like.
+            return Ok(());
         }
         // "Stop reconnecting": refused before the handshake, so the device
         // dialing never registers the session and shows this one online for a
@@ -776,7 +842,8 @@ impl ProtocolHandler for SessionProtocol {
             return Err(AcceptError::from_err(Error::Offline));
         }
         let hello = session::local_hello(&shared, &peer);
-        match session::handshake_listener(&conn, &hello).await {
+        let takes = |remote: &nectarlink_protocol::messages::Hello| shared.takes_hello(&peer, &conn, remote);
+        match session::handshake_listener(&conn, &hello, takes).await {
             Ok((send, recv, remote)) => {
                 shared.register_session(conn, peer, (send, recv), remote);
                 Ok(())
@@ -801,13 +868,15 @@ impl ProtocolHandler for PairProtocol {
     async fn accept(&self, conn: Connection) -> Result<(), AcceptError> {
         let Some(shared) = self.0.upgrade() else { return Err(AcceptError::from_err(Error::Offline)) };
         if !shared.verify_usb_connection(&conn).await {
+            tracing::debug!("refusing incoming pairing: USB hello identity mismatch");
             conn.close(VarInt::from_u32(ErrorCode::Denied.close_code()), b"usb identity mismatch");
-            return Err(AcceptError::from_err(Error::Denied));
+            return Ok(());
         }
         if !shared.wait_connection_allowed(&conn).await {
             tracing::debug!("refusing incoming pairing on non-LAN path while away_mode is off");
             conn.close(VarInt::from_u32(CLOSE_NORMAL), shared.path_refusal());
-            return Err(AcceptError::from_err(Error::Offline));
+            // Not an error either, as above.
+            return Ok(());
         }
         pairing::accept(shared, conn).await;
         Ok(())

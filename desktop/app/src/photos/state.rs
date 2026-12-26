@@ -87,8 +87,23 @@ pub fn on_event(event: &NodeEvent) {
         NodeEvent::PhotosChanged { device } if Some(*device) == page_device => {
             reload_quiet();
         }
-        NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } if Some(*device) == page_device => {
-            if gallery_state(|s| s.status != Status::Ready) {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } => {
+            resume_held_download(*device);
+            if Some(*device) != page_device {
+                return;
+            }
+            // What couldn't be fetched while it was away can be now.
+            let ready = gallery_state(|s| {
+                s.failed_thumbs.clear();
+                let ready = s.status == Status::Ready;
+                if !ready {
+                    s.status = Status::Loading;
+                }
+                ready
+            });
+            if ready {
+                spawn_thumb_workers();
+            } else {
                 reload();
             }
         }
@@ -119,9 +134,13 @@ pub fn on_event(event: &NodeEvent) {
             }
         }
         NodeEvent::DeviceRemoved(device) => {
+            if let Some(job) = gallery_state(|s| s.held.take_if(|job| job.phone == *device)) {
+                stop_gallery_download(&job);
+            }
             if Some(*device) == page_device {
                 gallery_state(|g| {
                     let download = g.download.take();
+                    let held = g.held.take();
                     let finished_download = g.finished_download.take();
                     let save_folder = g.save_folder.take();
                     let generation = g.generation.wrapping_add(1);
@@ -129,6 +148,7 @@ pub fn on_event(event: &NodeEvent) {
                     let active_thumb_rpcs = g.active_thumb_rpcs;
                     *g = GalleryState {
                         download,
+                        held,
                         finished_download,
                         save_folder,
                         generation,

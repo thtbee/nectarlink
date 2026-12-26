@@ -17,6 +17,7 @@ import socket
 import subprocess as sp
 import sys
 import tempfile
+import time
 
 SERVICE = "nectarlink-phone-lock"
 SOCKET = "nectarlink-phone-unlock.sock"
@@ -59,6 +60,44 @@ def authenticate(confdir, service, account, remote, account_only=False):
     print(result)
 
 
+def read_frame(stream):
+    with stream.makefile("rb") as reader:
+        header = reader.read(4)
+        if not header:
+            return None
+        assert len(header) == 4
+        length = int.from_bytes(header, "big")
+        assert 0 < length <= 2048
+        body = reader.read(length)
+        assert len(body) == length
+        return body
+
+
+def taps(path, count):
+    """A NectarLink whose phone starts `count` attempts on the line a lock screen holds."""
+    event = lambda name: json.dumps(dict(version=2, event=name)).encode() + b"\n"
+    with socket.socket(socket.AF_UNIX) as listener:
+        listener.bind(path)
+        os.chmod(path, 0o600)
+        listener.listen()
+        listener.settimeout(8)
+        print("ready", flush=True)
+        line, _ = listener.accept()
+        with line:
+            line.settimeout(8)
+            print(read_frame(line).decode(), flush=True)
+            line.sendall(event("waiting"))
+            for _ in range(int(count)):
+                line.sendall(event("start"))
+                stream, _ = listener.accept()
+                with stream:
+                    stream.settimeout(8)
+                    print(read_frame(stream).decode(), flush=True)
+                    stream.sendall(bytes.fromhex(sys.stdin.readline().strip()))
+                    stream.shutdown(socket.SHUT_WR)
+            sys.stdin.readline()  # Until the test has what it wants, then NectarLink quits.
+
+
 def relay(path, attempts):
     with socket.socket(socket.AF_UNIX) as listener, contextlib.ExitStack() as connections:
         listener.bind(path)
@@ -71,17 +110,7 @@ def relay(path, attempts):
             stream, _ = listener.accept()
             connections.enter_context(stream)
             stream.settimeout(8)
-            with stream.makefile("rb") as reader:
-                header = reader.read(4)
-                if not header:
-                    requests.append((stream, None))
-                    continue
-                assert len(header) == 4
-                length = int.from_bytes(header, "big")
-                assert 0 < length <= 2048
-                body = reader.read(length)
-                assert len(body) == length
-                requests.append((stream, body))
+            requests.append((stream, read_frame(stream)))
         print(json.dumps([json.loads(body) if body else None for _, body in requests]), flush=True)
         for stream, body in requests:
             if not body:
@@ -90,6 +119,16 @@ def relay(path, attempts):
             if response:
                 stream.sendall(bytes.fromhex(response))
             stream.shutdown(socket.SHUT_WR)
+
+
+def hangs(path, _attempts):
+    """A NectarLink that doesn't run any more, though the system still takes its connections."""
+    with socket.socket(socket.AF_UNIX) as listener:
+        listener.bind(path)
+        os.chmod(path, 0o600)
+        listener.listen()
+        print("ready", flush=True)
+        time.sleep(8)
 
 
 def hangup(path, _attempts):
@@ -134,6 +173,12 @@ def exercise(module):
             f"auth required {module} enrollment_dir={store} runtime_dir={runtime} allow_service=kde-fingerprint\n"
             f"account required {module} allow_service=kde-fingerprint\n"
         )
+        # One waits for a phone that's asleep, the other for the phone to start it.
+        for name, options in [("waits-asleep", "wait_asleep=yes"), ("from-phone", "start=phone wait_asleep=yes")]:
+            (conf / name).write_text(
+                f"auth required {module} enrollment_dir={store} runtime_dir={runtime} allow_service={name} {options}\n"
+                f"account required {module} allow_service={name}\n"
+            )
         (conf / "bad-argument").write_text(
             f"auth required {module} enrollment_dir={store} runtime_dir={runtime} allow_service=\n"
         )
@@ -148,7 +193,7 @@ def exercise(module):
             assert process.returncode == 0
             assert output.strip() == str(expected), (output, expected)
 
-        def sign(request):
+        def sign(request, key=test_key):
             assert request["version"] == 2 and request["operation"] == "sign"
             challenge = request["challenge"]
             assert challenge["pc"] == enrollment["pc"]
@@ -159,7 +204,7 @@ def exercise(module):
                 b"nectarlink/linux-unlock/v1\0" + bytes(challenge["pc"]) + bytes(challenge["phone"])
                 + challenge["uid"].to_bytes(4, "big") + bytes(challenge["nonce"])
             )
-            signature = sp.check_output(["openssl", "dgst", "-sha256", "-sign", test_key], input=transcript)
+            signature = sp.check_output(["openssl", "dgst", "-sha256", "-sign", key], input=transcript)
             return json.dumps(dict(version=2, signature=list(signature))).encode()
 
         @contextlib.contextmanager
@@ -216,6 +261,56 @@ def exercise(module):
             request, = json.loads(server.stdout.readline())
             send(server, sign(request))
             result(client, 0)  # Includes pam_setcred and pam_acct_mgmt with allow_service.
+        with broker() as server:
+            client = pam()
+            request, = json.loads(server.stdout.readline())
+            assert "wait_asleep" not in request
+            # The phone made a new key, as after Face ID was set up anew, that nobody confirmed here.
+            new_key = root / "new.key"
+            sp.run(["openssl", "ecparam", "-name", "prime256v1", "-genkey", "-noout", "-out", new_key], check=True)
+            send(server, sign(request, new_key))
+            result(client, PAM_AUTH_ERR)
+        with broker() as server:
+            client = pam(service="waits-asleep")
+            request, = json.loads(server.stdout.readline())
+            assert request["wait_asleep"] is True
+            send(server, sign(request))
+            result(client, 0)
+
+        def answer(server, payload=b""):
+            server.stdin.write(payload.hex() + "\n")
+            server.stdin.flush()
+
+        result(pam(service="from-phone"), PAM_AUTHINFO_UNAVAIL)  # NectarLink isn't running.
+        with broker(mode="hangs"):
+            asked = time.monotonic()
+            result(pam(service="from-phone"), PAM_AUTHINFO_UNAVAIL)  # It hangs: the stack may go on.
+            assert time.monotonic() - asked < 5
+        with broker(0, mode="taps") as server:
+            client = pam(service="from-phone")
+            line = json.loads(server.stdout.readline())
+            assert line == dict(version=2, operation="wait", phone=enrollment["phone"]), line
+            time.sleep(0.5)
+            assert client.poll() is None  # Nothing is asked until the phone starts it.
+            answer(server)
+            result(client, PAM_AUTHINFO_UNAVAIL)  # NectarLink quit: the stack may go on.
+        with broker(2, mode="taps") as server:
+            client = pam(service="from-phone")
+            server.stdout.readline()
+            first = json.loads(server.stdout.readline())
+            answer(server, reply)  # An old signature opens nothing, and the phone may start again.
+            second = json.loads(server.stdout.readline())
+            assert first["wait_asleep"] is True and second["wait_asleep"] is True
+            assert first["challenge"]["nonce"] != second["challenge"]["nonce"]
+            answer(server, sign(second))
+            result(client, 0)
+        with broker(5, mode="taps") as server:
+            client = pam(service="from-phone")
+            server.stdout.readline()
+            for _ in range(5):
+                server.stdout.readline()
+                answer(server, reply)
+            result(client, PAM_AUTH_ERR)  # Not for ever.
         for malformed in [b'{"success":true}', b'{"version":2,"signature":', b"", b" " * 1025]:
             with broker() as server:
                 client = pam()
@@ -262,7 +357,7 @@ def exercise(module):
             socket_path.symlink_to(alternate_socket)
             result(pam(), PAM_AUTH_ERR)
             alternate_socket.unlink()
-        print("Temporary PAM service accepted one fresh signature, also under an allowed kde-fingerprint service, reported a missing relay or enrollment as unavailable, and rejected replay, malformed replies, a relay that hung up, revoked or replaced enrollment, and mismatched bindings.")
+        print("Temporary PAM service accepted one fresh signature, also under an allowed kde-fingerprint service, waited for a sleeping phone and for the phone's own start where the service says so, reported a missing relay or enrollment as unavailable, and rejected replay, an unconfirmed new key, malformed replies, a relay that hung up, revoked or replaced enrollment, and mismatched bindings.")
 
 
 if __name__ == "__main__":
@@ -272,6 +367,10 @@ if __name__ == "__main__":
         authenticate(*sys.argv[2:], account_only=True)
     elif sys.argv[1] == "relay":
         relay(*sys.argv[2:])
+    elif sys.argv[1] == "taps":
+        taps(*sys.argv[2:])
+    elif sys.argv[1] == "hangs":
+        hangs(*sys.argv[2:])
     elif sys.argv[1] == "hangup":
         hangup(*sys.argv[2:])
     else:

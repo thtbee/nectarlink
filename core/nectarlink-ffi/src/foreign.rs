@@ -219,6 +219,34 @@ pub trait Platform: Send + Sync {
     /// extensions). A photo in another one goes as a JPEG of it named
     /// `….jpg`, where the phone can make one; otherwise as it is.
     fn open_photo(&self, id: String, shows: Vec<String>) -> Option<FileToSend>;
+    /// Like `open_photo` for a PC that keeps the photo and asked for JPEG: a
+    /// HEIC or HEIF photo at its full size, with its date and place, named
+    /// `….jpg`; anything else, or one that can't be converted, as it is.
+    fn open_photo_as_jpeg(&self, id: String) -> Option<FileToSend>;
+    /// The video of the Live Photo `id`, for a PC's backup; `null` for any
+    /// other photo.
+    fn open_live_video(&self, id: String) -> Option<FileToSend>;
+    /// A PC reads a part of the photo or video `id` (`photos.read`): the file
+    /// `open_photo` gives without `shows`, as one that can be sought in and
+    /// opened anew each time. `null` when it's gone, an error when it's there
+    /// but can't be read now. A PC that plays a video asks for each MB of it,
+    /// so do what's costly once and keep it until a while after
+    /// `photo_read_over`. This may block for as long as it takes.
+    fn open_photo_to_read(&self, id: String) -> Result<Option<FileToSend>, ReadFailure>;
+    /// A read of `id` ended: once for each `open_photo_to_read`, also while
+    /// that still runs, when the PC doesn't wait for it any more. It comes from
+    /// another thread, so it can even be the first of the two. Must not block.
+    fn photo_read_over(&self, id: String);
+    /// Whether opening a photo can take long, as it may have to come from the
+    /// cloud first. The PC then hears at once that photos are coming, and
+    /// they're opened after that; otherwise it hears when they're open.
+    fn photos_open_slowly(&self) -> bool;
+    /// The transfer that `open_photo` or `open_photo_as_jpeg` gave the file at
+    /// `path` for is over: a copy made for it can go. Must not block.
+    fn photo_file_done(&self, path: String);
+    /// Whether the user chose which photos the app may see, so there are more
+    /// on the phone than `photo_list` gives. PCs say so.
+    fn photos_limited(&self) -> bool;
     /// Opens a persisted content URI (passed earlier via `FileToSend::Uri`) as
     /// a detached readable file descriptor, or `null` when it can no longer be
     /// opened. The core takes ownership and closes it.
@@ -524,7 +552,8 @@ pub trait Platform: Send + Sync {
     fn device_input(&self, peer: String, input: DeviceInput) -> bool;
 }
 
-/// Encrypts the device key at rest (Android: a Keystore key).
+/// Encrypts the device key at rest (Android: a Keystore key, iOS: one in the
+/// Keychain).
 #[uniffi::export(with_foreign)]
 pub trait KeyProtector: Send + Sync {
     fn protect(&self, plaintext: Vec<u8>) -> Result<Vec<u8>>;

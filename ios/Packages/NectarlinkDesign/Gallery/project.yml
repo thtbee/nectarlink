@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+# The design package on its own: every component on a few pages, and a test that takes pictures of
+# them. Not part of the app. `xcodegen` here, then run the Gallery scheme.
+name: Gallery
+options:
+  bundleIdPrefix: app.nectarlink.gallery
+  deploymentTarget: { iOS: "26.0" }
+  developmentLanguage: en
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    CODE_SIGN_IDENTITY: "-"
+    GENERATE_INFOPLIST_FILE: YES
+    TARGETED_DEVICE_FAMILY: "1"
+packages:
+  NectarlinkDesign: { path: .. }
+targets:
+  Gallery:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: ../../../Resources
+        optional: true
+    dependencies:
+      - package: NectarlinkDesign
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.nectarlink.gallery
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Gallery
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  DesignTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [{ path: ../../../Tests/Design }]
+    dependencies:
+      - target: Gallery
+      - package: NectarlinkDesign
+    settings:
+      base: { PRODUCT_BUNDLE_IDENTIFIER: app.nectarlink.gallery.tests }
+  Shots:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Shots]
+    dependencies: [{ target: Gallery }]
+    settings:
+      base: { PRODUCT_BUNDLE_IDENTIFIER: app.nectarlink.gallery.shots }
+schemes:
+  Gallery:
+    build: { targets: { Gallery: all, DesignTests: [test], Shots: [test] } }
+    test: { targets: [DesignTests, Shots], gatherCoverageData: false }

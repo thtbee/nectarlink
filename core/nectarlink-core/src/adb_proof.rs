@@ -49,7 +49,19 @@ pub(crate) async fn ask(shared: &Shared, session: &Session) -> Result<bool> {
     Ok(proved && shared.platform.adb_may_be_connected())
 }
 
+/// Without adb there's no way to a phone: refused, as by a PC that has it off.
+#[cfg(not(feature = "adb"))]
+pub(crate) async fn handle(_: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
+    if env.t != types::ADB_PROVE {
+        return Ok(false);
+    }
+    let refusal = Envelope::error(ErrorCode::Unsupported, "this device doesn't use adb");
+    session.send(refusal.reply_to(env.id)).await?;
+    Ok(true)
+}
+
 /// The PC's side of `adb.prove`.
+#[cfg(feature = "adb")]
 pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
     if env.t != types::ADB_PROVE {
         return Ok(false);
@@ -72,6 +84,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
 
 /// Hands `nonce` back through the shell of whichever phone in adb is `session`'s. The one
 /// known to be it goes first; another phone's app answers with another ID, and is passed by.
+#[cfg(feature = "adb")]
 async fn hand_back(shared: &Shared, session: &Session, adb_addr: SocketAddr, nonce: &str) -> bool {
     let phone = session.peer;
     let known = shared
@@ -99,6 +112,7 @@ async fn hand_back(shared: &Shared, session: &Session, adb_addr: SocketAddr, non
 }
 
 /// `serials` with the one `known` to be the phone first, then those at one of its addresses.
+#[cfg(feature = "adb")]
 pub(crate) fn likely_first(mut serials: Vec<String>, known: Option<&str>, ips: &[IpAddr]) -> Vec<String> {
     serials.sort_by_key(|serial| {
         if known == Some(serial.as_str()) {
@@ -112,7 +126,7 @@ pub(crate) fn likely_first(mut serials: Vec<String>, known: Option<&str>, ips: &
     serials
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "adb"))]
 mod tests {
     use super::*;
 

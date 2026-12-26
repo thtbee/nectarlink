@@ -63,6 +63,8 @@ fn handle_get_devices() -> Reply {
                     "platform": d.info.os,
                     "online": online,
                     "link": link_kind,
+                    // Offline because its app isn't open, as an iPhone's is most of the day.
+                    "asleep": d.asleep,
                     "battery": d.battery.as_ref().map(battery_json),
                     "ringing": s.ringing_devices.contains(&d.id),
                     "smsAllowed": feature_access(s, d.id, "messages.sms"),

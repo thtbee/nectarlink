@@ -728,8 +728,8 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         CallAudioApps, CallSim, CallSims, ContactNumber,
         Contact, ContactsListGet, ContactsList, ContactsChanged, PhotoNew, PhotoAlbum, PhotoAlbumsGet,
         PhotoAlbumsList, PhotoListGet, PhotoItem, PhotoItems, PhotoThumbsGet, PhotoDelete, PhotosDeleted,
-        PhotoThumb, PhotoThumbsList, PhotoGet, PhotoSending, PhotosChanged, PhotoRead, PhotoReadMeta, UpdateHint,
-        LinkOpen, TaskNotify,
+        PhotoThumb, PhotoThumbsList, PhotoGet, PhotoSending, PhotosChanged, PhotoBackupNow, PhotoBackupStep,
+        PhotoBackupState, PhotoRead, PhotoReadMeta, UpdateHint, LinkOpen, TaskNotify,
         RecordingMarker, FileEntry, FilesOffer, FilesAccept, FilesControl, FilesPaused, ClipSet, ClipImage,
         PeerIdentity,
         PadState, MouseButton, ButtonAction, KeyMod, SlideAction, TouchGesture, MagnifyAction,
@@ -743,8 +743,9 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         StorageRename, StorageDelete, StorageChanged, StorageThumb, StorageThumbData, DiagAsk, DiagFacts, DiagDay, DiagCrash, DiagLogState,
         DiagPart, DiagLog, UnlockEnroll, UnlockWrapped, UnlockRequest, UnlockRelease, UnlockForget,
         LinuxUnlockEnroll, LinuxUnlockEnrolled, LinuxUnlockChallenge, LinuxUnlockSigned, LinuxUnlockForget,
-        ProximityGates, ProximityState, ProximityWatch, PcBeaconState, LinkTestAsk, LinkTestDone, LinkRest,
-        WallpaperWatch, Wallpaper,
+         ProximityGates, ProximityState, ProximityWatch, PcBeaconState, LinkTestAsk, LinkTestDone, LinkRest,
+         WallpaperWatch, Wallpaper, BridgePart, BridgeState, SendHelperSet, SendNote, DoorbellOffer,
+         DoorbellWaiting, DoorbellVisit,
     ]
 }
 

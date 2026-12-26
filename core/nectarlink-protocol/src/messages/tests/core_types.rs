@@ -63,7 +63,47 @@ mod tests {
             accent: None,
             screen: None,
             install_id: None,
+            app: None,
         }
+    }
+
+    /// The version in pairing: left out it's not on the wire at all, and 0.1.7,
+    /// which doesn't know it, reads the rest.
+    #[test]
+    fn a_device_says_its_version_only_where_it_is_set_and_older_readers_skip_it() {
+        #[derive(Debug, PartialEq, Serialize, Deserialize)]
+        struct Info017 {
+            name: String,
+            kind: DeviceKind,
+            os: String,
+            os_ver: String,
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            model: Option<String>,
+        }
+        let old = Info017 {
+            name: "Pixel 9".into(),
+            kind: DeviceKind::Phone,
+            os: "android".into(),
+            os_ver: "16".into(),
+            model: Some("Google Pixel 9".into()),
+        };
+        let bytes = |env: Envelope| env.to_cbor();
+        assert_eq!(
+            bytes(Envelope::new(types::PAIR_ACCEPT, &info()).unwrap()),
+            bytes(Envelope::new(types::PAIR_ACCEPT, &old).unwrap()),
+            "without a version, the same bytes as before"
+        );
+        let new = DeviceInfo { app: Some("0.1.8".into()), ..info() };
+        let env = Envelope::from_cbor(&bytes(Envelope::new(types::PAIR_ACCEPT, &new).unwrap())).unwrap();
+        assert_eq!(env.body::<Info017>().unwrap(), old);
+        assert_eq!(env.body::<DeviceInfo>().unwrap().sanitized().app.as_deref(), Some("0.1.8"));
+        let env = Envelope::from_cbor(&bytes(Envelope::new(types::PAIR_ACCEPT, &old).unwrap())).unwrap();
+        assert_eq!(env.body::<DeviceInfo>().unwrap().sanitized().app, None, "0.1.7 says none");
+        // A build that names itself oddly still says that it has one.
+        let odd = DeviceInfo { app: Some("\u{202E}\u{7}".into()), ..info() }.sanitized();
+        assert_eq!(odd.app.as_deref(), Some(""));
+        let long = DeviceInfo { app: Some("9".repeat(500)), ..info() }.sanitized();
+        assert_eq!(long.app.map(|v| v.len()), Some(MAX_DEVICE_OS_CHARS));
     }
 
     #[test]

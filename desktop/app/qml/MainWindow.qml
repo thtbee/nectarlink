@@ -96,6 +96,10 @@ NativeWindow {
         try { list = JSON.parse(Preferences.hiddenRailPages || "[]") } catch (e) { list = [] }
         return Array.isArray(list) ? list : []
     }
+    // Pages an iPhone has nothing for, while one is shown. They open from the
+    // Command Palette and links as well, and say so.
+    readonly property string emptyRailKey: Iphone.emptyPages(window.currentDeviceId).join("\n")
+    readonly property var emptyRailPages: emptyRailKey.length > 0 ? emptyRailKey.split("\n") : []
     onPageChanged: {
         if (AppController.currentPage !== page) AppController.currentPage = page
         whatsNewLoader.hide()
@@ -802,7 +806,7 @@ NativeWindow {
         anchors.left: parent.left
         height: parent.height
         page: window.page
-        hiddenPages: window.hiddenRailPages
+        hiddenPages: window.hiddenRailPages.concat(window.emptyRailPages)
         notificationsBadge: HomeDiscovery.notificationsBadge
         messagesBadge: HomeDiscovery.unreadMessagesBadge
         callsBadge: HomeDiscovery.missedCallsBadge
@@ -1173,6 +1177,20 @@ NativeWindow {
     // An AI agent asks the user to approve something (crate::agents).
     AgentConfirmSheet {}
     ShareToSheet {}
+
+    // An iPhone's Bluetooth setup and status, from wherever it's asked for.
+    Loader {
+        anchors.fill: parent
+        active: IphoneBluetooth.shown.length > 0 || Boolean(item && item.visible)
+        source: active ? "qrc:/qt/qml/app/nectarlink/qml/components/IphoneBluetoothSheet.qml" : ""
+    }
+
+    // An iPhone that pairs so this PC can wake it: both show a number.
+    Loader {
+        anchors.fill: parent
+        active: IphoneBluetooth.pairing !== "null" || Boolean(item && item.visible)
+        source: active ? "qrc:/qt/qml/app/nectarlink/qml/components/DoorbellPairingSheet.qml" : ""
+    }
 
     // Accessible reorder dialog opened from the sidebar's context menu (#1062).
     OnDemand {

@@ -166,6 +166,19 @@ pub enum Event {
     PhotosChanged {
         id: String,
     },
+    /// How a paired PC's backup of this phone's photos is going.
+    PhotoBackup {
+        id: String,
+        backup: PhotoBackup,
+    },
+    /// A photo for a PC's backup is on its way, which isn't told as a transfer:
+    /// `sent` of `total` bytes. `over` when it ended, however it did.
+    PhotoBackupSending {
+        id: String,
+        sent: u64,
+        total: u64,
+        over: bool,
+    },
     /// A paired phone asked to control this PC while `remote_input` is off
     /// (PCs only).
     RemoteInputRequested {
@@ -203,6 +216,24 @@ pub enum Event {
         id: String,
         removed: bool,
     },
+    /// iPhone: a paired PC turned out to be too old for a phone that sleeps, or was
+    /// updated since (`PairedDevice.too_old`). Also after a check that found it's still
+    /// too old.
+    TooOldChanged {
+        id: String,
+        too_old: bool,
+    },
+    /// iPhone: a paired PC ended the doorbell, or this iPhone did (`end_doorbell`).
+    /// Its key and its Bluetooth accessory can go.
+    DoorbellEnded {
+        id: String,
+    },
+    /// iPhone, after `resume`: the new sockets don't work. Shut the node down and start
+    /// it again.
+    NetworkStuck,
+    /// What Bonjour should announce for this device changed
+    /// (`NectarlinkNode::bonjour_announcement`).
+    LanAnnouncementChanged,
     /// A paired PC's Deck layout arrived or changed (phones only).
     DeckLayout {
         id: String,

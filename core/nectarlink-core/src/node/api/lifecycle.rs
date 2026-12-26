@@ -66,7 +66,7 @@ impl Node {
             tracing::warn!(error = %e, "can't clear the text of deleted chat messages");
         }
         let _ = store.reset_interrupted_sending();
-        let _ = store.expire_stale_queue_items(crate::now_unix_ms());
+        let dropped_unheard = store.expire_queue_items(crate::now_unix_ms()).unwrap_or_default();
         let _ = store.prune_cancelled_transfers(
             crate::now_unix().saturating_sub(crate::store::CANCELLED_TRANSFER_RETENTION_SECS),
         );
@@ -177,7 +177,7 @@ impl Node {
                 power: config.power,
                 extra_capabilities: config.capabilities.clone(),
                 battery: None,
-                adb: config.adb_server.is_some(),
+                adb: cfg!(feature = "adb") && config.adb_server.is_some(),
             }),
             pairing: PairingState::new(config.pair_other_devices_only),
             cancel: CancellationToken::new(),
@@ -209,6 +209,9 @@ impl Node {
             handshakes: Mutex::new(HashMap::new()),
             matrices: Mutex::new(HashMap::new()),
             peer_allows: Mutex::new(HashMap::new()),
+            bridges: Default::default(),
+            iphone_texts: Default::default(),
+            doorbell: Default::default(),
             away_mode: std::sync::atomic::AtomicBool::new(config.away_mode),
             usb_only: path_choice.usb_only,
             local_network: std::sync::atomic::AtomicBool::new(true),
@@ -269,6 +272,7 @@ impl Node {
             cable_only_there: path_choice.cable_only_there,
             bt_listener_port: std::sync::atomic::AtomicU16::new(0),
             usb_serials: Mutex::new(HashMap::new()),
+            #[cfg(feature = "adb")]
             adb_server: config.adb_server,
             wireless_adb_serials: Mutex::new(HashMap::new()),
             usb_helpers: Mutex::new(HashMap::new()),
@@ -277,6 +281,7 @@ impl Node {
             usb_nonces: crate::usb::UsbNonces::default(),
             usb_adb_ports: Mutex::new(std::collections::HashSet::new()),
             usb_poke: Arc::new(tokio::sync::watch::Sender::new(0)),
+            #[cfg(feature = "adb")]
             usb_forwards: Mutex::default(),
             usb_probe_ports: Mutex::default(),
             ignored_greetings: tokio::sync::watch::Sender::new(0),
@@ -287,6 +292,7 @@ impl Node {
             clipboard_expiry: Arc::new(Notify::new()),
             queue_active_peers: Mutex::new(std::collections::HashSet::new()),
             chat_senders: Mutex::new(HashMap::new()),
+            chat_keeping: Mutex::new(()),
             queue_coordinator_ticks: std::sync::atomic::AtomicUsize::new(0),
             open_sources: Default::default(),
             data_dir: config.data_dir.clone(),
@@ -306,6 +312,10 @@ impl Node {
             cancelled_transfers: Mutex::new(cancelled_transfers),
             runtime: tokio::runtime::Handle::current(),
             away_switch: tokio::sync::Mutex::new(()),
+            sleep: Default::default(),
+            send_helpers: Default::default(),
+            visits: Default::default(),
+            dropped_unheard: Mutex::new(dropped_unheard),
             #[cfg(feature = "test-support")]
             pin_first_path,
             #[cfg(feature = "test-support")]
@@ -313,6 +323,12 @@ impl Node {
             #[cfg(feature = "test-support")]
             session_ends: Default::default(),
         });
+
+        shared.sleep.keep_sockets(&endpoint);
+        shared.load_send_helpers()?;
+        if config.asleep {
+            shared.sleep.start_asleep();
+        }
 
         // Clean local app-data `incoming/` synchronously before accepting
         // sessions. Clean `downloads_dir/.nectarlink-incoming` with a bounded
@@ -381,13 +397,15 @@ impl Node {
                 retry_lan_discovery(&shared);
             }
         }
-        if shared.localsend.enabled() && !config.usb_only {
+        if shared.localsend.enabled() && !config.usb_only && !config.asleep {
             shared.localsend.start(&shared);
         }
 
         let router = Router::builder(endpoint)
             .accept(ALPN_SESSION, SessionProtocol(Arc::downgrade(&shared)))
             .accept(ALPN_PAIR, PairProtocol(Arc::downgrade(&shared)))
+            .accept(nectarlink_protocol::ALPN_SEND, crate::send_helper::SendProtocol(Arc::downgrade(&shared)))
+            .accept(nectarlink_protocol::ALPN_VISIT, visit::VisitProtocol(Arc::downgrade(&shared)))
             .incoming_filter(incoming_filter(
                 Arc::downgrade(&shared),
                 #[cfg(feature = "test-support")]
@@ -398,6 +416,7 @@ impl Node {
         if let Some(preferred_port) = config.usb_port {
             crate::usb::start_phone_listener(&shared, preferred_port);
         }
+        #[cfg(feature = "adb")]
         if let Some(adb_addr) = config.adb_server {
             crate::usb::start_adb_watcher(&shared, adb_addr);
         }
@@ -416,6 +435,7 @@ impl Node {
             shared.cancel.child_token(),
         );
         watch_relay_scope(&shared);
+        watch_long_sleeps(&shared);
         seal_chats(Arc::downgrade(&shared));
         crate::proximity::start(&shared);
         tracing::info!(device = %id.short(), lan = config.lan_discovery, away = config.away_mode, "node started");
@@ -596,7 +616,7 @@ impl Node {
             for session in self.shared.live_sessions() {
                 if !self.shared.is_connection_allowed(&session.conn) {
                     tracing::info!(peer = %session.peer.short(), "closing non-LAN session after disabling away_mode");
-                    session.close(CLOSE_NORMAL, b"away mode disabled");
+                    session.close(CLOSE_NORMAL, AWAY_OFF);
                 }
             }
             // Only what's dialled changes (remember_addrs keeps LAN addresses
@@ -638,6 +658,8 @@ impl Node {
                     session.close(CLOSE_NORMAL, USB_ONLY);
                 }
             }
+            self.shared.recheck_send_helpers();
+            self.shared.recheck_visits();
             // A LAN-only server and announcer, which the cable doesn't need.
             self.shared.localsend.stop(&self.shared);
         } else if self.shared.localsend.enabled() {
@@ -656,8 +678,10 @@ impl Node {
         });
     }
 
-    /// Stops all sessions and networking.
+    /// Stops all sessions and networking. Connected devices are told: that this one quit,
+    /// or, for a device that sleeps, that it's asleep ([`Node::suspend`]).
     pub async fn shutdown(&self) {
+        self.shared.say_asleep_before_stopping().await;
         self.shared.cancel.cancel();
         // No new sessions from here on: a handshake started before is closed, and
         // later ones are refused (`Shared::begin_handshake`, `register_session`).
@@ -667,10 +691,11 @@ impl Node {
         self.stop_ringing().await;
         crate::elevated_usb::stop_all(&self.shared);
         self.shared.localsend.stop(&self.shared);
+        #[cfg(feature = "adb")]
         crate::usb::remove_forwards(&self.shared).await;
         let sessions: Vec<_> = lock(&self.shared.sessions).drain().map(|(_, s)| s).collect();
         for session in sessions {
-            session.close(CLOSE_NORMAL, SHUTTING_DOWN);
+            session.close(CLOSE_NORMAL, self.shared.stopping_reason());
         }
         #[cfg(feature = "test-support")]
         self.shared.holds.pass("shutdown.sessions_closed").await;
@@ -690,7 +715,9 @@ impl Node {
 
     /// Subscribes to node events. Each subscriber gets its own stream.
     pub fn events(&self) -> broadcast::Receiver<NodeEvent> {
-        self.shared.events.subscribe()
+        let events = self.shared.events.subscribe();
+        self.shared.tell_unheard_drops();
+        events
     }
 
     /// The latest transfer states, rings and pairing step, as events: for an

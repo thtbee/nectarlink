@@ -50,6 +50,7 @@ mod device_gone;
 mod disconnect_alerts;
 mod discord_presence;
 mod doctor;
+mod doorbell;
 mod drag_files;
 mod feed;
 mod folder_sync;
@@ -65,6 +66,9 @@ mod hotspot;
 mod i18n;
 pub(crate) use nectarlink_desktop_logic::icons;
 mod input_share;
+mod iphone_bridge;
+mod iphone_calls;
+mod iphone_texts;
 mod keymap;
 mod launch;
 pub(crate) use nectarlink_desktop_logic::link_change;
@@ -141,6 +145,7 @@ mod session_end;
 mod settings;
 mod setup;
 mod sharing_sign;
+mod sleepers;
 mod speakers;
 mod startup;
 mod state;
@@ -367,6 +372,16 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     #[cfg(target_os = "linux")]
+    if options.linux_unlock_wait {
+        return match platform::phone_unlock::run_wait() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("nectarlink: phone unlock: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+    #[cfg(target_os = "linux")]
     if let Some(request) = options.linux_unlock_request {
         let request = match request {
             Ok(request) => request,
@@ -590,6 +605,7 @@ fn main() -> ExitCode {
     // Before the history is read, which drops what's older than that.
     state::set_history_days(startup_settings.notification_history_days);
     settings::set_clear_photo_thumbnails_on_disconnect(startup_settings.clear_photo_thumbnails_on_disconnect);
+    settings::set_iphone_photos_as_jpeg(startup_settings.iphone_photos_as_jpeg);
     if startup_settings.clear_photo_thumbnails_on_disconnect {
         photos::clear_cache_at(&data_dir);
         storage_thumbs::clear_cache_at(&data_dir);
@@ -655,7 +671,11 @@ fn main() -> ExitCode {
     core_host::spawn(async {
         if let Some(node) = core_host::wait_for_node().await {
             platform::ble_beacon::start(node.clone());
-            platform::bluetooth_link::start(node);
+            platform::bluetooth_link::start(node.clone());
+            iphone_bridge::start(&node, &core_host::host().data_dir);
+            iphone_texts::start(&node, &core_host::host().data_dir);
+            iphone_calls::start(&core_host::host().data_dir);
+            doorbell::start(&node);
         }
     });
     notification_store::load(&data_dir);

@@ -45,6 +45,7 @@
     <string name="pair_unreached_vpn">VPN jest włączony. Jeśli nadal nie działa, wyłącz go na czas parowania.</string>
     <string name="pair_open_wifi">Ustawienia Wi-Fi</string>
     <string name="pair_failed_not_pairing">Drugie urządzenie nie jest gotowe do parowania. Otwórz na nim ekran parowania i spróbuj ponownie.</string>
+    <string name="pair_failed_too_old">NectarLink na drugim urządzeniu jest za stary. Zaktualizuj go tam i sparuj ponownie.</string>
     <string name="pair_failed_other">To nie jest kod parowania NectarLink lub wystąpił błąd.</string>
     <string name="your_pc">Twój komputer</string>
     <string name="camera_permission_needed">NectarLink potrzebuje dostępu do aparatu, aby zeskanować kod parowania. Nic nie jest nagrywane.</string>

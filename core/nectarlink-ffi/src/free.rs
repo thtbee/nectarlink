@@ -53,6 +53,7 @@ fn log_word(word: &str) -> String {
 /// The update feed inside a signed envelope (`<channel>.sig.json`), or `None`
 /// unless its Ed25519 and ML-DSA-65 signatures hold against the keys built
 /// into the app.
+#[cfg(feature = "update-feed")]
 #[uniffi::export]
 pub fn open_signed_feed(envelope: Vec<u8>) -> Option<String> {
     nectarlink_feed_signature::open(&envelope).ok()
@@ -250,6 +251,17 @@ pub fn install_id_from(platform_id: String) -> Option<String> {
     core::install_id_from(&platform_id)
 }
 
+/// Moves a device key this phone can't open any more out of the way (it's kept,
+/// under another name), so the next start makes a new one: after a backup was
+/// restored to another phone, where the key that sealed it didn't come along.
+/// Every PC has to be paired again then. Only while no node runs on `data_dir`,
+/// and never because the key can't be read right now (a phone that wasn't
+/// unlocked since it restarted): that would lose every pairing.
+#[uniffi::export]
+pub fn set_device_key_aside(data_dir: String) -> Result<()> {
+    Ok(core::set_device_key_aside(std::path::Path::new(&data_dir))?)
+}
+
 /// What's new (#461), kept in `dir` (the app's data folder): at start, after
 /// an update or on a first install, so the dot shows when an update brought
 /// something not seen yet.
@@ -342,6 +354,22 @@ pub struct TimelineFileDetail {
     /// With only some of the files there: how many it was to be.
     pub partly_of: Option<u32>,
     pub localsend: bool,
+}
+
+/// The counter of a doorbell ring over Bluetooth, when it was made with `key` and is
+/// newer than `last`, the counter of the last one taken; none otherwise. Needs no node:
+/// iOS can wake the app before there is one.
+#[uniffi::export]
+pub fn doorbell_check_ring(key: Vec<u8>, last: u64, ring: Vec<u8>) -> Option<u64> {
+    core::doorbell::check_ring(&key.try_into().ok()?, last, &ring)
+}
+
+/// What to write to a PC's doorbell after each connection, or none when `key` isn't 32
+/// bytes. `counter` is the last one used plus one, or the time in Unix milliseconds if
+/// that's more.
+#[uniffi::export]
+pub fn doorbell_hello(key: Vec<u8>, counter: u64) -> Option<Vec<u8>> {
+    Some(core::doorbell::hello(&key.try_into().ok()?, counter).to_vec())
 }
 
 #[cfg(test)]

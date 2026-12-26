@@ -33,6 +33,11 @@ it("counts Canary separately from the Nightly it was built on", () => {
   expect(parsePing(ping({ app: app + "x" }))).toBe("app");
 });
 
+it("knows iOS, and no platform it isn't told", () => {
+  expect(parsePing(ping({ platform: "ios", os: "iOS 26.2", hardware: "iPhone 17" }))).toMatchObject({ platform: "ios" });
+  expect(parsePing(ping({ platform: "ipados" }))).toBe("platform");
+});
+
 async function send(value: unknown, ip = "198.51.100.7", now = NOW, to: Env = env): Promise<Response> {
   const text = JSON.stringify(value);
   const proof = await solve(hex(await sha256(text)), BITS, now);

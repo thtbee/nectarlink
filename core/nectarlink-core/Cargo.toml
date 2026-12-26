@@ -9,13 +9,15 @@ authors.workspace = true
 repository.workspace = true
 
 [dependencies]
-nectarlink-adb.workspace = true
+nectarlink-adb = { workspace = true, optional = true }
 nectarlink-protocol.workspace = true
 # unstable-custom-transports only opens the API for choosing a path (src/path_choice.rs).
 iroh = { workspace = true, features = ["unstable-custom-transports"] }
 iroh-relay = { version = "1.3", default-features = false }
 noq-proto.workspace = true
 iroh-mdns-address-lookup.workspace = true
+# iroh's own UDP sockets (third_party/netwatch), to make new ones when iOS took them away.
+netwatch = "0.19.3"
 material-colors.workspace = true
 n0-future.workspace = true
 rand.workspace = true
@@ -73,6 +75,10 @@ netwatch = "0.19.3"
 nectarlink-core = { path = ".", features = ["test-support", "opus"] }
 
 [features]
+default = ["adb"]
+# A PC's side of adb: watching for phones on a USB cable, and starting their
+# Elevated helper. Off in the phone apps, which only answer it.
+adb = ["dep:nectarlink-adb"]
 # The scale and transfer benchmarks and the refactor's perf probes
 # (tests/scale_tests.rs, tests/transfer_bench.rs, tests/perf_benches.rs, and the
 # store's lock timing):

@@ -1049,7 +1049,10 @@ impl qobject::AppController {
         let state = super::parse_device(device).and_then(|id| {
             core_host::host().hub.read(|s| s.matrices.get(&id).and_then(|m| m.state(&feature)))
         });
-        feature_state_map(state)
+        let mut map = feature_state_map(state);
+        // For words that depend on what the feature is.
+        map.insert(QString::from("feature"), QVariant::from(&QString::from(&feature)));
+        map
     }
 
     pub fn start_blocked(&self) -> bool {

@@ -1,0 +1,194 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+name: iOS 26
+
+# The app's tests on the oldest iOS it's for. ios.yml runs them on the newest one, on every
+# push; this is for once before a release. Nothing is built here: it takes the app and the
+# tests a run of ios.yml built, so it's the same app that passed there.
+#
+# To start it: push the commit to ios/on-26 (a run of ios.yml for it, not older than four
+# days, has to be there), or by hand once this file is on main.
+on:
+  push:
+    branches: [ios/on-26]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # Finds the app an earlier run built.
+  actions: read
+
+concurrency:
+  group: ios-26
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  SYSTEM: "26.5"
+  DEVICE: iPhone 17
+
+jobs:
+  tests:
+    name: iOS 26 (${{ matrix.share }})
+    runs-on: xcode-27
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      # Macs are few, and nobody waits for this.
+      max-parallel: 2
+      matrix:
+        # The unit tests are alone: after them the simulator lost the iOS it had just got. And
+        # the shares are small, to be through before that happens (below): it leaves the Mac slow.
+        share: [units, memory, 1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 50
+      # The newest run of this repository's own branches that built the same app: the last
+      # commit that changed anything it's made from.
+      - name: Find the app
+        id: app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for commit in $(git log -30 --format=%H); do
+            # Only this workflow, docs or scripts may have changed since.
+            if git diff --name-only "$commit" HEAD | grep -qvE '^(docs/|ios/scripts/|\.github/)'; then break; fi
+            # A commit can have several runs, and not each one built the app.
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ios.yml/runs?head_sha=$commit&per_page=20" --jq '
+              .workflow_runs[] | select(.repository.id == .head_repository.id) | .id')
+            for run in $runs; do
+              found=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=ios-test-products" \
+                --jq '[.artifacts[] | select(.expired | not)] | length')
+              [ "$found" -gt 0 ] || continue
+              echo "The app of $commit, from run $run" | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "run=$run" >> "$GITHUB_OUTPUT"
+              exit 0
+            done
+          done
+          echo "::error::No run of ios.yml has this app any more: push the commit to ios/integrate first."
+          exit 1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ios-test-products
+          run-id: ${{ steps.app.outputs.run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}
+      # These Macs lose the iOS they have just downloaded, for a moment or for good, in the middle
+      # of the tests: about 18 minutes after it came, macOS brings in the same one again. It isn't
+      # for want of room: 100 GB were free. watch.log says how much is and
+      # which iOS is there and what keeps the Mac busy, every 20 seconds, and lost-*.log what the Mac did when it went.
+      - name: Make room, and keep watch
+        run: |
+          mkdir -p "$RUNNER_TEMP/ios"
+          df -h /System/Volumes/Data
+          for xcode in /Applications/Xcode*.app; do
+            [ "$xcode" -ef "${DEVELOPER_DIR%/Contents/Developer}" ] || sudo rm -rf "$xcode"
+          done
+          xcrun simctl runtime delete all || true
+          df -h /System/Volumes/Data
+          cat >"$RUNNER_TEMP/watch.sh" <<'WATCH'
+          before=
+          while :; do
+            now=$(xcrun simctl list runtimes | grep -E '^iOS' | tr '\n' ';')
+            echo "$(date -u +%T) free: $(df -h /System/Volumes/Data | awk 'NR == 2 { print $4 }'), $now busy: $(
+              ps -Ao %cpu,comm -r | awk 'NR > 1 && NR < 5 { n = split($0, p, "/"); print $1 "% " p[n] }' | tr '\n' ';')"
+            if [ -n "$before" ] && [ -z "$now" ]; then
+              lost="$RUNNER_TEMP/ios/lost-$(date -u +%H%M%S).log"
+              {
+                xcrun simctl runtime list -v
+                log show --last 90s --style compact --predicate \
+                  'process == "simdiskimaged" OR process == "mobileassetd" OR process == "deleted" OR process == "com.apple.CoreSimulator.CoreSimulatorService"' |
+                  grep -v 'Failed to get a device identity' | cut -c1-600 | tail -5000
+              } >"$lost" 2>&1
+            fi
+            before=$now
+            sleep 20
+          done
+          WATCH
+          nohup bash "$RUNNER_TEMP/watch.sh" >"$RUNNER_TEMP/ios/watch.log" 2>&1 &
+      # The Macs' image only has the newest iOS. Downloaded to a file and brought in from there: the
+      # one macOS downloads and keeps by itself is the one that went.
+      - name: Get iOS ${{ env.SYSTEM }}
+        timeout-minutes: 45
+        run: |
+          set -euo pipefail
+          runtime=com.apple.CoreSimulator.SimRuntime.iOS-${SYSTEM//./-}
+          has() { [[ $(xcrun simctl list runtimes) == *"$runtime"* ]]; }
+          if ! has; then
+            xcodebuild -downloadPlatform iOS -buildVersion "$SYSTEM" -exportPath "$RUNNER_TEMP/system"
+            image=$(find "$RUNNER_TEMP/system" -name '*.dmg' | head -1)
+            xcodebuild -importPlatform "$image"
+            rm -rf "$RUNNER_TEMP/system"
+          fi
+          # The Mac then builds a store of Apple's libraries for all programs. While it did, the
+          # simulator took 6 to 9 minutes to start instead of one and a half, and the first test
+          # began after half an hour. This waits for the store, or builds it.
+          SECONDS=0
+          xcrun simctl runtime dyld_shared_cache update "$runtime" || xcrun simctl runtime dyld_shared_cache update --all
+          echo "Apple's shared libraries were ready after $SECONDS s" | tee -a "$GITHUB_STEP_SUMMARY"
+          find /Library/Developer/CoreSimulator/Caches/dyld -name '*sim_shared_cache*' -exec ls -lh {} + 2>/dev/null | head -20 || true
+          has || { xcrun simctl list runtimes; echo "::error::no iOS $SYSTEM"; exit 1; }
+          if ! xcrun simctl list devices available --json | jq -e --arg r "$runtime" --arg d "$DEVICE" \
+              '.devices[$r] // [] | any(.name == $d)' >/dev/null; then
+            xcrun simctl create "$DEVICE" "com.apple.CoreSimulator.SimDeviceType.${DEVICE// /-}" "$runtime"
+          fi
+      - name: Unpack the app
+        run: zstd -dc "$RUNNER_TEMP/products.tar.zst" | tar -xf - -C "$RUNNER_TEMP"
+      # Without the few that need a PC on this Mac: ios.yml has those, and the core is the same.
+      - name: Unit tests
+        if: matrix.share == 'units'
+        # On a new iOS the simulator can take half an hour until the first test begins.
+        timeout-minutes: 50
+        env:
+          OUT: ${{ runner.temp }}/ios
+        run: ios/scripts/test-units.sh "$RUNNER_TEMP/Products"
+      # One of the screen tests, but here it needs care of its own: see the script.
+      - name: The share sheet's memory
+        if: matrix.share == 'memory'
+        timeout-minutes: 75
+        env:
+          OUT: ${{ runner.temp }}/ios
+        run: ios/scripts/test-share-memory.sh "$RUNNER_TEMP/Products"
+      - name: Test the screens
+        if: matrix.share != 'units' && matrix.share != 'memory'
+        timeout-minutes: 75
+        env:
+          OUT: ${{ runner.temp }}/ios
+          LEAVE_OUT: FilesScreensTests/testTheShareSheetHandsALargeFileToTheApp # share: memory
+        run: ios/scripts/test-screens.sh "$RUNNER_TEMP/Products" ${{ matrix.share }}/6
+      - name: What the Mac says of a lost iOS
+        if: ${{ failure() }}
+        timeout-minutes: 5
+        run: |
+          xcrun simctl runtime list -v >"$RUNNER_TEMP/ios/runtimes.log" 2>&1 || true
+          tail -3 "$RUNNER_TEMP/ios/watch.log" || true
+      - name: The pictures
+        if: ${{ !cancelled() }}
+        run: |
+          [ ! -d "$RUNNER_TEMP/ios/ui.xcresult" ] || xcrun xcresulttool export attachments \
+            --path "$RUNNER_TEMP/ios/ui.xcresult" --output-path "$RUNNER_TEMP/ios/pictures/ui"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ios26-pictures-${{ matrix.share }}
+          path: ${{ runner.temp }}/ios/pictures
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ios26-logs-${{ matrix.share }}
+          path: |
+            ${{ runner.temp }}/ios/*.log
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ios26-results-${{ matrix.share }}
+          path: |
+            ${{ runner.temp }}/ios/*.xcresult
+          if-no-files-found: warn
+          retention-days: 7

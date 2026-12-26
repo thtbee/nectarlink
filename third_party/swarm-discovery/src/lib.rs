@@ -3,12 +3,15 @@
 #![allow(clippy::result_large_err)]
 
 mod guardian;
-mod receiver;
+#[doc(hidden)]
+pub mod heard;
+#[doc(hidden)]
+pub mod reading;
+#[doc(hidden)]
+pub mod receiver;
 mod sender;
 mod socket;
 mod updater;
-#[doc(hidden)]
-pub mod reading;
 
 use acto::{AcTokio, ActoHandle, ActoRef, ActoRuntime, SupervisionRef, TokioJoinHandle};
 use hickory_proto::rr::Name;

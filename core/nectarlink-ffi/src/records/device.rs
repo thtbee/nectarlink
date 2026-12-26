@@ -138,6 +138,10 @@ pub struct PairedDevice {
     /// Whether it removed this device over there. Nothing dials it until it's paired again.
     #[uniffi(default = false)]
     pub removed_by_peer: bool,
+    /// iPhone: its NectarLink is too old for a phone that sleeps, so this one doesn't
+    /// reconnect to it until it's updated. `set_reconnect(id, true)` checks once.
+    #[uniffi(default = false)]
+    pub too_old: bool,
 }
 
 /// A device paired again after a reinstall gave it a new ID.
@@ -152,6 +156,35 @@ pub struct ReplacedDevice {
 pub struct DiscoveredDevice {
     pub id: String,
     pub name: Option<String>,
+}
+
+/// What a visit to a PC that rang found (`NectarlinkNode::visit`).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct Visit {
+    /// Texts, links and files that came with it.
+    pub received: u32,
+    /// Files that still wait for the app to be opened, and their size together.
+    pub files: u32,
+    pub bytes: u64,
+    /// The names of the first of them.
+    pub names: Vec<String>,
+    /// The PC's user looks for this iPhone.
+    pub ring: bool,
+    /// The PC's lock screen waits for this iPhone.
+    pub unlock: bool,
+}
+
+/// An entry for the system to announce with Bonjour
+/// (`NectarlinkNode::bonjour_announcement`).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BonjourAnnouncement {
+    /// The service type, `_nectarlink._udp`.
+    pub service: String,
+    /// The entry's name, as it is.
+    pub instance: String,
+    pub port: u16,
+    /// The TXT record: one `key=value` string each.
+    pub txt: Vec<String>,
 }
 
 /// A LocalSend device discovered on the local network (`docs/protocol/v0.md`).
@@ -177,6 +210,8 @@ pub enum PairingFailure {
     Unreachable,
     /// Reached, but not on its pairing screen.
     NotPairing,
+    /// iPhone: its NectarLink is too old for a phone that sleeps. Nothing was stored.
+    TooOld,
     Other {
         message: String,
     },
@@ -199,7 +234,7 @@ pub enum PairingUnreached {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Upgrade {
     /// "raisePower", "grantPermission", "enableAddon", "enablePath",
-    /// "enableToggle" or "updateApp".
+    /// "enableToggle", "updateApp" or "setUpBluetooth".
     pub action: String,
     /// E.g. "elevated", "notification_access", "clipboard", "phone".
     pub target: String,
@@ -228,6 +263,17 @@ pub enum FeatureStatus {
 pub struct Feature {
     pub id: String,
     pub status: FeatureStatus,
+}
+
+/// How a PC's Bluetooth bridge to this iPhone stands: what it takes from the
+/// iPhone with no app open. Each part is "off" (not set up), "setup" (nothing
+/// came yet), "blocked" (the user has to allow it or pair again) or "on".
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeState {
+    /// Notifications and calls.
+    pub notifications: String,
+    pub media: String,
+    pub battery: String,
 }
 
 /// How near counts for proximity awareness (#862).

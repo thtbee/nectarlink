@@ -29,7 +29,7 @@ env:
   CARGO_TERM_COLOR: always
   QT_VERSION: "6.12.0"
   # The crates that build without Qt or the Android NDK.
-  CORE_CRATES: -p nectarlink-protocol -p nectarlink-feed-signature -p nectarlink-core -p nectarlink-actions -p nectarlink-mcp -p nectarlink-ffi -p nectarlink-cli -p nectarlink-adb -p nectarlink-desktop-logic -p xtask
+  CORE_CRATES: -p nectarlink-protocol -p nectarlink-feed-signature -p nectarlink-core -p nectarlink-actions -p nectarlink-mcp -p nectarlink-ffi -p nectarlink-cli -p nectarlink-adb -p nectarlink-desktop-logic -p nectarlink-iphone-bt -p nectarlink-iphone-radio -p nectarlink-iphone-texts -p iphone-test -p xtask
 
 # GitHub keeps 10 GB of caches and drops the least used beyond that, which was
 # always something a job still wanted. So only what speeds up the slowest
@@ -180,6 +180,26 @@ jobs:
           # A renamed test would match nothing and pass quietly.
           grep -q "test result: ok. 8 passed" "$RUNNER_TEMP/network.log" ||
             { echo "::error::expected all 8 network tests to run"; exit 1; }
+      # The released 0.1.7 as the PC: what a device that sleeps makes of a real old
+      # version, and that phones of this one still pair with it (protocol §9.7).
+      - name: Tests against 0.1.7
+        if: matrix.os == 'ubuntu-latest' && needs.changes.outputs.core == 'true'
+        env:
+          NECTARLINK_LOOPBACK_ONLY: "0"
+          ARCHIVE: https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-linux-x86_64-cli.tar.xz
+          SHA256: 3789c5e95715d74416f23033d7dbad883ea63f9e89742df0e9c2be3c823ac843
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/0.1.7"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/0.1.7.tar.xz" "$ARCHIVE"
+          echo "$SHA256  $RUNNER_TEMP/0.1.7.tar.xz" | sha256sum --check
+          tar -xJf "$RUNNER_TEMP/0.1.7.tar.xz" -C "$RUNNER_TEMP/0.1.7"
+          NECTARLINK_0_1_7="$RUNNER_TEMP/0.1.7/nectarlink" \
+            cargo test --locked -p nectarlink-core --test two_devices -- --ignored --exact \
+            sleep::the_released_0_1_7_is_too_old_for_an_iphone_and_not_for_an_android_phone 2>&1 |
+            tee "$RUNNER_TEMP/old.log"
+          grep -q "test result: ok. 1 passed" "$RUNNER_TEMP/old.log" ||
+            { echo "::error::expected the test against 0.1.7 to run"; exit 1; }
       # The Android app's Kotlin bindings change only when the ffi surface
       # does, on purpose (core/nectarlink-ffi/kotlin-bindings.sha256).
       - name: The ffi's Kotlin bindings are the recorded ones
@@ -191,8 +211,9 @@ jobs:
           version=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
           cargo build --locked --release -p nectarlink-cli
           bash desktop/packaging/linux/build-cli-tarball.sh "$version"
+      # Also when a step above failed: this one says something else.
       - name: Generated files are up to date
-        if: matrix.os == 'ubuntu-latest'
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
         run: |
           cargo xtask tokens --check
           cargo xtask strings --check

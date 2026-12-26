@@ -4,7 +4,7 @@
 > allowed until v1. License: CC BY 4.0.
 
 A PC shows a phone's screen. The phone's user agrees each time (Android
-asks); the phone then streams its screen as H.264 or, when both sides support
+asks, and on an iPhone its user picks the screen); the phone then streams its screen as H.264 or, when both sides support
 it, H.265 on a stream of its own,
 and its sound, when the PC asks, on another (§5). The PC can also use the
 phone with its mouse and keyboard (§4), and open the phone's apps in
@@ -16,6 +16,7 @@ windows of their own (§6).
 |---|---|---|
 | `mirror.capture` | phone | Shares its screen when its user agrees |
 | `mirror.view` | PC | Shows a phone's screen |
+| `mirror.view.ask` | PC | Shows a phone's screen when the phone asks (`mirror.view.ask`, §2) |
 | `mirror.decode.hevc` | PC or phone | Decodes H.265 screen-mirroring streams |
 | `mirror.pace` | PC or phone | Reports video packets as they arrive, and paces what it sends by those reports (§3) |
 | `mirror.input` | phone | Takes the PC's mouse and keyboard while mirrored (Assist: an accessibility service the user turns on; Elevated: injected input) |
@@ -152,6 +153,13 @@ means 0, so PCs and phones that predate sessions work as before.
   `mirror.listen.ask`, with the phone's `mirroring` switch on there. The PC
   answers `ok` and starts a sound-only `mirror.start` as if its own user had,
   so the phone's consent works as usual; the phone ends it with `mirror.stop`.
+- `mirror.view.ask` (phone → PC): show my screen. Only to a PC offering
+  `mirror.view.ask`, with the phone's `mirroring` switch on there. No body. The
+  PC answers `ok` and sends an ordinary `mirror.start`, as if its own user had
+  asked, so everything from there on is the same whoever began: the phone's
+  consent, the stream, and `mirror.stop` from either side. A PC that's already
+  showing or asking for that phone's screen keeps what it has. A PC takes it
+  from a phone or tablet only.
 - `mirror.notice` reports a mirroring status to the viewer. A phone sends
   `input_blocked` when it refuses the PC's taps and keys (Xiaomi, Redmi and
   POCO phones do until **USB debugging (Security settings)** is on). A PC
@@ -205,6 +213,22 @@ means 0, so PCs and phones that predate sessions work as before.
   the PC sends `pc_capture_failed`. Input is ignored, as for a window.
 - `want_previews` requests PNG thumbnails up to 48 KiB each. Displays and
   windows can be listed without thumbnails when capture is unavailable.
+
+### 2.1 An iPhone's screen
+
+An iPhone offers `mirror.capture` where its app can record the whole screen
+(iOS 27 and later), and never `mirror.input`: the PC shows its screen and takes
+no taps or keys for it. It uses the messages and the stream of any other phone
+and nothing of its own.
+
+- Every start asks its user to pick the screen again. So the PC starts an
+  iPhone's screen only when someone asked for it, on either side, and doesn't
+  end a stream to start it again in another quality by itself.
+- It can't keep its screen on or turn it off for the PC: it ignores
+  `stay_awake`, `screen_off` and `mirror.power`.
+- If its system stops the app all the same, the connection ends as one of a
+  device that sleeps ([v0 §5.1](v0.md#51-devices-that-sleep)), and the mirroring
+  with it, on both sides. Waking doesn't bring it back: its user starts it again.
 
 ## 3. The video stream
 

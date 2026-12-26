@@ -32,7 +32,7 @@ impl Node {
         let can_ask = record.caps.contains(PermAsk::CAP);
         Ok(PeerPermissions {
             power: record.power.effective(),
-            permissions: features::phone_permissions(&record.caps),
+            permissions: features::phone_permissions(&record.info.os, &record.caps),
             allows: lock(&self.shared.peer_allows).get(&peer).cloned(),
             can_ask,
         })
@@ -91,8 +91,11 @@ impl Node {
             if let Some(session) = self.shared.session(&peer) {
                 session.close(CLOSE_NORMAL, RECONNECT_OFF);
             }
+            self.shared.recheck_send_helpers();
         }
         self.shared.emit(NodeEvent::ReconnectChanged { device: peer, on });
+        // A device kept disconnected on purpose isn't waited for.
+        self.shared.refresh_asleep(&peer);
         self.shared.relay_scope.notify_one();
         Ok(())
     }
@@ -116,13 +119,24 @@ impl Node {
         self.shared.refresh_capabilities(&peer);
         if let Some(session) = self.shared.session(&peer) {
             let shared = self.shared.clone();
-            self.shared.runtime.spawn(async move { shared.send_allows(&session).await });
+            // It hears of a lock screen that waits only while it may unlock this device.
+            let offers_change =
+                toggle == crate::unlock::TOGGLE && shared.we_offer(crate::linux_unlock::FROM_PHONE);
+            self.shared.runtime.spawn(async move {
+                shared.send_allows(&session).await;
+                if offers_change {
+                    shared.send_capabilities(&session, None).await;
+                }
+            });
         }
         if toggle == notifications::TOGGLE {
             self.notifications_toggled(peer, enabled);
         }
         if toggle == crate::media::TOGGLE {
             self.shared.media_toggled(peer, enabled);
+        }
+        if [notifications::TOGGLE, crate::media::TOGGLE, crate::calls::TOGGLE].contains(&toggle) {
+            self.shared.bridge_toggled(peer, enabled);
         }
         if toggle == crate::toggles::TOGGLE {
             self.shared.toggles_toggled(peer, enabled);

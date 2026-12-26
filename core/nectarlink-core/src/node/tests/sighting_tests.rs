@@ -14,6 +14,7 @@ async fn sighting_node(dir: &tempfile::TempDir) -> Node {
         accent: None,
         screen: None,
         install_id: None,
+        app: None,
     };
     let mut config = NodeConfig::new(dir.path().to_path_buf(), info, "0.0.0-test");
     config.lan_discovery = false;
@@ -78,6 +79,7 @@ async fn the_doctor_knows_an_address_the_device_was_reached_at() {
         accent: None,
         screen: None,
         install_id: None,
+        app: None,
     };
     node.shared.store.upsert_peer(&peer, &phone, 100).unwrap();
     let at = |addr: &str| -> Vec<SocketAddr> { vec![addr.parse().unwrap()] };

@@ -30,6 +30,13 @@ pub fn active(device: DeviceId) -> Option<CallState> {
     in_progress(|c| c.get(&device).cloned())
 }
 
+/// Whether an iPhone's call that is shown came over Bluetooth.
+fn has_call_over_bluetooth(device: DeviceId) -> bool {
+    use nectarlink_core::iphone_bridge::{CALL_PREFIX, HANDS_FREE_PREFIX};
+    let is = |c: &CallState| c.id.starts_with(CALL_PREFIX) || c.id.starts_with(HANDS_FREE_PREFIX);
+    ringing(|r| r.get(&device).is_some_and(is)) || in_progress(|c| c.get(&device).is_some_and(is))
+}
+
 /// Every ringing or active call, as `(device, call, is_ringing)`.
 pub fn all() -> Vec<(DeviceId, CallState, bool)> {
     let mut out: Vec<_> = ringing(|r| r.iter().map(|(d, c)| (*d, c.clone(), true)).collect());
@@ -64,15 +71,20 @@ pub fn can_control_call(device: DeviceId, call: &CallState) -> bool {
 /// Whether the PC can answer and end a phone's calls.
 pub fn can_control(device: DeviceId) -> bool {
     core_host::host().hub.read(|s| {
-        s.matrices.get(&device).and_then(|m| m.state("calls.control")) == Some(FeatureState::Available)
+        s.matrices.get(&device).and_then(|m| m.state("calls.control")).is_some_and(|state| works(&state))
     })
 }
 
 /// Whether the PC can ask a phone to dial a number.
 pub fn can_dial(device: DeviceId) -> bool {
     core_host::host().hub.read(|s| {
-        s.matrices.get(&device).and_then(|m| m.state("calls.dial")) == Some(FeatureState::Available)
+        s.matrices.get(&device).and_then(|m| m.state("calls.dial")).is_some_and(|state| works(&state))
     })
+}
+
+/// Whether a feature can be used, with whatever limits.
+fn works(state: &FeatureState) -> bool {
+    matches!(state, FeatureState::Available | FeatureState::Partial { .. })
 }
 
 /// Packages whose notifications are about a phone call: the phone's dialer,
@@ -88,9 +100,10 @@ pub fn is_dialer_app(app: &str) -> bool {
 
 /// Whether `device`'s call log can be shown here.
 pub fn log_available(device: DeviceId) -> bool {
-    core_host::host()
-        .hub
-        .read(|s| s.matrices.get(&device).and_then(|m| m.state("calls.log")) == Some(FeatureState::Available))
+    // An iPhone's, over Bluetooth, has its limits.
+    core_host::host().hub.read(|s| {
+        s.matrices.get(&device).and_then(|m| m.state("calls.log")).is_some_and(|state| works(&state))
+    })
 }
 
 /// Opens the Calls page on `device` for a call's notification (a call that
@@ -141,13 +154,16 @@ pub fn on_event(event: &NodeEvent) {
                 load_contacts();
             }
         }
-        // A phone that's gone can't be answered (or hung up) from here.
+        // A phone that's gone can't be answered (or hung up) from here. An iPhone
+        // still can: its calls come over Bluetooth, whatever its app does.
         NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } => {
-            stop_ringing(*device);
-            // A picked voice chat can't go on without the phone either.
-            crate::call_audio::gone(*device);
-            finish(*device);
-            note_call_ended(*device);
+            if !has_call_over_bluetooth(*device) {
+                stop_ringing(*device);
+                // A picked voice chat can't go on without the phone either.
+                crate::call_audio::gone(*device);
+                finish(*device);
+                note_call_ended(*device);
+            }
             if Some(*device) == page_device {
                 page_state(|s| {
                     if s.log.is_empty() {
@@ -174,14 +190,14 @@ pub fn on_event(event: &NodeEvent) {
         // A call can arrive before what the phone can do with it: once the
         // PC may end it, its notification shows.
         NodeEvent::Capabilities(matrix) => {
-            if matrix.state("calls.control") == Some(FeatureState::Available)
+            if matrix.state("calls.control").is_some_and(|state| works(&state))
                 && let Some(call) = active(matrix.device)
                 && notified(|n| n.get(&matrix.device) != Some(&call.id))
             {
                 show_in_progress(matrix.device, &call);
             }
             if Some(matrix.device) == page_device {
-                if matrix.state("calls.log") == Some(FeatureState::Available)
+                if matrix.state("calls.log").is_some_and(|state| works(&state))
                     && page_state(|s| !matches!(s.log_status, Status::Ready | Status::Loading))
                 {
                     load_call_log(None);

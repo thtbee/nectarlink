@@ -615,6 +615,29 @@ impl core::Platform for PlatformAdapter {
         let file = self.0.open_photo(id.to_owned(), shows.to_vec()).ok_or("it's gone")?;
         file_to_send(file).map_err(|e| e.to_string())
     }
+    fn open_photo_as_jpeg(&self, id: &str) -> Result<core::OutgoingFile, String> {
+        let file = self.0.open_photo_as_jpeg(id.to_owned()).ok_or("it's gone")?;
+        file_to_send(file).map_err(|e| e.to_string())
+    }
+    fn open_live_video(&self, id: &str) -> Option<core::OutgoingFile> {
+        file_to_send(self.0.open_live_video(id.to_owned())?).ok()
+    }
+    fn open_photo_to_read(&self, id: &str) -> Result<Option<core::OutgoingFile>, String> {
+        let file = self.0.open_photo_to_read(id.to_owned()).map_err(|e| e.to_string())?;
+        file.map(file_to_send).transpose().map_err(|e| e.to_string())
+    }
+    fn photo_read_over(&self, id: &str) {
+        self.0.photo_read_over(id.to_owned());
+    }
+    fn photos_open_slowly(&self) -> bool {
+        self.0.photos_open_slowly()
+    }
+    fn photo_file_done(&self, path: &std::path::Path) {
+        self.0.photo_file_done(path.to_string_lossy().into_owned());
+    }
+    fn photos_limited(&self) -> bool {
+        self.0.photos_limited()
+    }
     fn open_uri(&self, uri: &str) -> Result<std::fs::File, String> {
         #[cfg(unix)]
         {
@@ -664,6 +687,8 @@ impl core::Platform for PlatformAdapter {
                 height: i.height,
                 duration: i.duration,
                 album: i.album,
+                edited: i.edited,
+                live: i.live,
             })
             .collect())
     }
@@ -816,12 +841,14 @@ impl core::Platform for PlatformAdapter {
     }
 }
 
-/// Key files written with the Android Keystore protector.
-const ANDROID_KEYSTORE_PROTECTOR: u8 = 2;
+/// Written into the key file, so one phone's file is never taken for another
+/// system's: 2 is the Android Keystore's (and the Mac's Keychain), 3 the
+/// iPhone's Keychain.
+const APP_PROTECTOR: u8 = if cfg!(target_os = "ios") { 3 } else { 2 };
 
 impl core::KeyProtector for KeyProtectorAdapter {
     fn id(&self) -> u8 {
-        ANDROID_KEYSTORE_PROTECTOR
+        APP_PROTECTOR
     }
     fn protect(&self, plaintext: &[u8]) -> std::io::Result<Vec<u8>> {
         self.0.protect(plaintext.to_vec()).map_err(std::io::Error::other)

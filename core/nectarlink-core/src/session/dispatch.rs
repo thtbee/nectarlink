@@ -55,6 +55,14 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
             }
             continue;
         }
+        if session.is_visit() && !shared.visit_takes(&env.t) {
+            tracing::debug!(peer = %session.peer.short(), t = %env.t, "not in a visit");
+            if env.id.is_some() {
+                let reply = Envelope::error(ErrorCode::Unsupported, "not in a visit");
+                let _ = session.send(reply.reply_to(env.id)).await;
+            }
+            continue;
+        }
         // By what kind of device asks, before any switch: texts are for a PC, say.
         if !shared.takes_message(&session.peer, &env.t) {
             tracing::debug!(peer = %session.peer.short(), t = %env.t, "not for this kind of device");
@@ -206,6 +214,10 @@ pub(super) fn is_background_rpc(t: &str) -> bool {
             | types::LINUX_UNLOCK_ENROLL
             | types::LINUX_UNLOCK_SIGN
             | types::LINUX_UNLOCK_FORGET
+            // Waits a moment for the connection's direct path.
+            | types::LINUX_UNLOCK_FROM_PHONE
+            // Starting Bluetooth can take seconds.
+            | types::DOORBELL_SETUP
     )
 }
 
@@ -228,6 +240,7 @@ pub(super) async fn handle(
         }
         types::EVENT_BATTERY => {
             let battery = env.body::<Battery>()?.sanitized();
+            shared.bridges.note_battery(peer, &battery);
             shared.emit(NodeEvent::Battery { device: peer, battery });
         }
         types::EVENT_UPDATE => {
@@ -263,6 +276,12 @@ pub(super) async fn handle(
                 shared.peer_allows_changed(&peer, allows);
             }
             shared.refresh_capabilities(&peer);
+            if had_caps {
+                // A PC that was updated, or turned it on, takes the key from now on. Its own
+                // task: it waits for an answer, which comes through here.
+                let (shared, session) = (shared.clone(), session.clone());
+                tokio::spawn(async move { shared.tell_send_helper(&session).await });
+            }
             if had_caps {
                 shared.send_toggles_state(session).await;
             }
@@ -327,6 +346,8 @@ pub(super) async fn handle(
         t if t.starts_with("camera.capture.")
             && crate::continuity_camera::handle(shared, session, &env).await? => {}
         t if t.starts_with("remote.") && crate::remote::handle(shared, session, &env).await? => {}
+        t if t.starts_with("doorbell.") && crate::doorbell::handle(shared, session, &env).await? => {}
+        types::BRIDGE_STATE => shared.bridge_told(&peer, env.body()?),
         t if t.starts_with("phone.toggle") && crate::toggles::handle(shared, session, &env).await? => {}
         t if t.starts_with("wallpaper.") && crate::wallpaper::handle(shared, session, &env).await? => {}
         t if (t.starts_with("proximity.") || t == nectarlink_protocol::messages::proximity::BEACON_STATE)
@@ -342,6 +363,9 @@ pub(super) async fn handle(
         t if t.starts_with("unlock.") && crate::unlock::handle(shared, session, &env).await? => {}
         t if (t == types::FILES_RESUME || t == types::FILES_CANCEL || t == types::FILES_PAUSED)
             && crate::transfer::handle_control(shared, peer, &env).await? => {}
+        t if t.starts_with("send.helper.") && crate::send_helper::handle(shared, session, &env).await? => {}
+        types::DOORBELL_VISIT => crate::node::answer_visit(shared, session, &env).await?,
+        types::DOORBELL_ENOUGH => crate::node::end_visit_soon(shared, session, &env),
         types::WAKE_RELAY => {
             let req = env.body::<WakeRelay>().ok();
             let shared_clone = shared.clone();

@@ -27,7 +27,7 @@ Item {
             label: d.name,
             icon: d.isPc ? Icons.laptop : Icons.phone,
             checked: d.id === currentId,
-            hint: d.online ? "" : qsTr("Offline")
+            hint: d.online ? "" : Iphone.awayWord(d.id, qsTr("Offline"))
         }))
     }
 

@@ -89,6 +89,36 @@ To get alerts from your PC on your phone, open **Settings › Notifications** on
 
 They arrive on connected phones in the **PC notifications** channel.
 
+### An iPhone's Notifications
+
+An iPhone lets no app read its notifications, but it gives them to a computer it's paired with over
+Bluetooth. **iPhone over Bluetooth (Preview)** uses that on Windows and Linux, with no app open on
+the iPhone. It's off until you set it up, which takes about five minutes:
+
+1. On the PC, open **Settings › Devices** and press **Set up** under your iPhone.
+2. On the iPhone, open **Settings › Bluetooth** and leave that page open. Press **Find the iPhone** on
+   the PC, choose it, and check that both show the same number.
+3. On the iPhone, tap the **ⓘ** next to the PC and turn on **Share System Notifications**.
+4. In the iPhone's **Settings › Notifications**, set **Show Previews** to **Always**. Otherwise a locked
+   iPhone keeps the words to itself.
+
+You then see its notifications, clear them on both sides, answer or decline a call, control what
+plays and see the battery level. The rules for each app, pop-ups, codes and history work as with any
+phone.
+
+**Texts, contacts and recent calls** has a switch of its own on the same page, off until you turn it
+on. The iPhone's recent texts are then in **Messages**, where you can answer them or write a new one,
+and its calls and contacts in **Calls**. On the iPhone, turn on what it shows for this PC under
+**Settings › Bluetooth › ⓘ**. Group texts, pictures and older texts stay on the iPhone.
+
+On Linux with PipeWire 1.4 or later there's **Calls through this PC** as well, off until you turn it
+on: dial, answer and talk through the PC's speakers and microphone. The iPhone's calls then sound on
+the PC whenever it's in range.
+
+What Bluetooth doesn't give: replies to notifications, pictures, and a call's sound elsewhere, which stays on
+the iPhone. It reaches about a room or two. What came and went while the iPhone was away is never
+seen. If Phone Link is running, it may interrupt the connection: the setup page says so.
+
 ### Holding Notifications While You're Away from the PC
 
 Your phone can keep its notifications from a PC while you're away from it, so they don't pop up on a screen nobody is watching. It's set on the phone, for each PC:

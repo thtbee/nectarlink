@@ -270,7 +270,7 @@ impl qobject::Pairing {
                     PairingFailure::Expired => "expired",
                     PairingFailure::Unreachable => "unreachable",
                     PairingFailure::NotPairing => "not_pairing",
-                    PairingFailure::Other(_) => "other",
+                    PairingFailure::TooOld | PairingFailure::Other(_) => "other",
                 };
                 self.as_mut().set_failure(QString::from(failure));
             }

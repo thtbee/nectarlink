@@ -43,6 +43,7 @@
     <string name="pair_unreached_vpn">Включён VPN. Если подключиться всё равно не удаётся, выключите его на время связывания.</string>
     <string name="pair_open_wifi">Настройки Wi-Fi</string>
     <string name="pair_failed_not_pairing">Другое устройство не готово к связыванию. Откройте на нём экран связывания и попробуйте снова.</string>
+    <string name="pair_failed_too_old">NectarLink на другом устройстве слишком старый. Обновите его там и свяжите устройства снова.</string>
     <string name="pair_failed_other">Это не код связи NectarLink, или что-то пошло не так.</string>
     <string name="your_pc">ваш ПК</string>
     <string name="camera_permission_needed">NectarLink нужна камера, чтобы отсканировать код связи. Ничего не записывается.</string>

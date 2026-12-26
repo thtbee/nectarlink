@@ -33,6 +33,19 @@ pub mod types {
     pub const LINUX_UNLOCK_SIGNED: &str = "unlock.linux.v1.signed";
     pub const LINUX_UNLOCK_FORGET: &str = "unlock.linux.v1.forget";
     pub const LINUX_UNLOCK_CANCEL: &str = "unlock.linux.v1.cancel";
+    pub const LINUX_UNLOCK_FROM_PHONE: &str = "unlock.linux.v1.from-phone";
+    /// iPhone → PC: take what my share sheet sends with this key. A new one replaces it.
+    pub const SEND_HELPER_SET: &str = "send.helper.set";
+    /// iPhone → PC: my share sheet has no key any more.
+    pub const SEND_HELPER_CLEAR: &str = "send.helper.clear";
+    /// iPhone → PC, on a stream of its own: the text or link that follows, by its ID.
+    pub const SEND_NOTE: &str = "send.note";
+    /// iPhone → PC, over [`crate::ALPN_VISIT`]: what waits for me?
+    pub const DOORBELL_VISIT: &str = "doorbell.visit";
+    /// The PC's answer to it.
+    pub const DOORBELL_WAITING: &str = "doorbell.waiting";
+    /// iPhone → PC, in a visit: hand over nothing more. Answered once nothing is under way.
+    pub const DOORBELL_ENOUGH: &str = "doorbell.enough";
 
     pub const PAIR_REQUEST: &str = "pair.request";
     pub const PAIR_ACCEPT: &str = "pair.accept";
@@ -91,6 +104,8 @@ pub mod types {
     pub const PHOTOS_READ: &str = "photos.read";
     pub const PHOTOS_READ_META: &str = "photos.read.meta";
     pub const PHOTOS_CHANGED: &str = "photos.changed";
+    pub const PHOTOS_BACKUP_NOW: &str = "photos.backup.now";
+    pub const PHOTOS_BACKUP_STATE: &str = "photos.backup.state";
     pub const PHOTOS_DELETE: &str = "photos.delete";
     pub const PHOTOS_DELETED: &str = "photos.deleted";
     pub const CALL_STATE: &str = "call.state";
@@ -133,6 +148,9 @@ pub mod types {
     /// Phone → PC: play my sound (#398). The PC starts its phone sound as
     /// if its user had turned it on; answered `ok`.
     pub const MIRROR_LISTEN_ASK: &str = "mirror.listen.ask";
+    /// Phone → PC: show my screen. The PC asks for it with an ordinary
+    /// `mirror.start`; answered `ok`.
+    pub const MIRROR_VIEW_ASK: &str = "mirror.view.ask";
     pub const MIRROR_KEYFRAME: &str = "mirror.keyframe";
     /// PC → phone: open a notification's screen in an app window that's
     /// already open (`mirror::NOTIFICATION_LINK`); not answered.
@@ -166,6 +184,14 @@ pub mod types {
     pub const DECK_IMAGE: &str = "deck.image";
     pub const DECK_IMAGE_DATA: &str = "deck.image.data";
     pub const PC_AUDIO_SET: &str = "pc.audio.set";
+    /// PC to an iPhone: how its Bluetooth bridge to it stands.
+    pub const BRIDGE_STATE: &str = "bridge.state";
+    /// iPhone to PC: let me find you over Bluetooth, and give me a key
+    /// (answered with [`DOORBELL_OFFER`]).
+    pub const DOORBELL_SETUP: &str = "doorbell.setup";
+    pub const DOORBELL_OFFER: &str = "doorbell.offer";
+    /// Either way: the doorbell between the two ended.
+    pub const DOORBELL_FORGET: &str = "doorbell.forget";
     /// Phone → PC: starts or stops [`PC_OUTPUTS`].
     pub const PC_OUTPUTS_WATCH: &str = "pc.outputs.watch";
     /// PC → phone: the PC's audio outputs with their volumes, not answered.
@@ -455,6 +481,12 @@ pub struct DeviceInfo {
     /// core never sends (`install_id_from`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub install_id: Option<String>,
+    /// The version of its app, only in pairing messages and only from versions that
+    /// know devices that sleep (`presence.sleeps`): a device that sleeps doesn't pair
+    /// with one that leaves this out (protocol §9.7). Everywhere else [`Hello::app`]
+    /// says it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<String>,
 }
 
 /// Never prints the install ID: it tells the device apart for good.
@@ -469,6 +501,7 @@ impl std::fmt::Debug for DeviceInfo {
             .field("accent", &self.accent)
             .field("screen", &self.screen)
             .field("install_id", &self.install_id.is_some())
+            .field("app", &self.app)
             .finish()
     }
 }
@@ -504,6 +537,8 @@ impl DeviceInfo {
             self.model.map(|m| clean_device_text(&m, MAX_DEVICE_NAME_CHARS)).filter(|m| !m.is_empty());
         self.screen = self.screen.and_then(ScreenShape::sanitized);
         self.install_id = self.install_id.filter(|id| is_valid_install_id(id));
+        // An odd one is still one: that there is a version at all is what counts.
+        self.app = self.app.map(|v| clean_device_text(&v, MAX_DEVICE_OS_CHARS));
         self
     }
 }
@@ -564,6 +599,87 @@ pub struct HelloUpdate {
     /// sender. Absent from apps before 0.1.7: the receiver then can't tell.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allows: Option<Vec<String>>,
+}
+
+/// A key for an iPhone's share sheet (docs/protocol/send-helper.md).
+pub mod send_helper {
+    /// Offered by a PC that takes one.
+    pub const CAP: &str = "send.helper";
+    /// A text or a link that's taken once, on a stream of [`crate::ALPN_SEND`] or of the
+    /// app's session. Files use their own service.
+    pub const SERVICE: &str = "send";
+    pub const OP_NOTE: &str = "note";
+    pub const VERSION: u32 = 0;
+}
+
+/// `send.helper.set`.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SendHelperSet {
+    /// The public half: 32 bytes, as a device's ID.
+    #[serde(with = "serde_bytes")]
+    pub key: [u8; 32],
+}
+
+/// Never prints the key.
+impl std::fmt::Debug for SendHelperSet {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SendHelperSet").finish_non_exhaustive()
+    }
+}
+
+/// `send.note`: which text or link follows on this stream.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SendNote {
+    /// The sender's own ID for it. One that was taken already isn't taken again.
+    pub id: String,
+}
+
+impl SendNote {
+    pub const MAX_ID_BYTES: usize = 100;
+
+    pub fn is_valid(&self) -> bool {
+        !self.id.is_empty()
+            && self.id.len() <= Self::MAX_ID_BYTES
+            && self.id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'/'))
+    }
+}
+
+/// `doorbell.visit`: an iPhone asks what waits for it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DoorbellVisit {
+    /// It takes the chat's notes in a visit. Up to 0.1.7 no iPhone did.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub notes: bool,
+}
+
+/// `doorbell.waiting`: what waits on a PC for an iPhone that visits it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DoorbellWaiting {
+    /// Texts, links, notes and small files the PC hands over right after this.
+    #[serde(default)]
+    pub coming: u32,
+    /// Files too big for a visit, and their size together.
+    #[serde(default)]
+    pub files: u32,
+    #[serde(default)]
+    pub bytes: u64,
+    /// The names of the first of them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub names: Vec<String>,
+    /// The PC's user looks for the iPhone.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ring: bool,
+    /// The PC's lock screen waits for the iPhone.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unlock: bool,
+}
+
+impl DoorbellWaiting {
+    pub const MAX_NAMES: usize = 3;
+
+    pub fn is_valid(&self) -> bool {
+        self.names.len() <= Self::MAX_NAMES && self.names.iter().all(|name| super::is_valid_file_name(name))
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

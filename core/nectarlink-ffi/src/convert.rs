@@ -116,6 +116,7 @@ impl From<DeviceInfo> for core::DeviceInfo {
             accent: i.accent,
             screen: i.screen.map(Into::into),
             install_id: i.install_id,
+            app: None,
         }
         .sanitized()
     }
@@ -204,6 +205,7 @@ impl From<core::PairedDevice> for PairedDevice {
             can_wake: d.can_wake,
             reconnect: d.reconnect,
             removed_by_peer: d.removed_by_peer,
+            too_old: d.too_old,
         }
     }
 }
@@ -238,6 +240,7 @@ impl From<core::PairingFailure> for PairingFailure {
             core::PairingFailure::Expired => PairingFailure::Expired,
             core::PairingFailure::Unreachable => PairingFailure::Unreachable,
             core::PairingFailure::NotPairing => PairingFailure::NotPairing,
+            core::PairingFailure::TooOld => PairingFailure::TooOld,
             core::PairingFailure::Other(message) => PairingFailure::Other { message },
         }
     }
@@ -450,6 +453,31 @@ impl From<Notification> for core::Notification {
     }
 }
 
+impl From<core::PhotoBackupState> for PhotoBackup {
+    fn from(s: core::PhotoBackupState) -> Self {
+        PhotoBackup {
+            step: match s.step {
+                core::PhotoBackupStep::Off => PhotoBackupStep::Off,
+                core::PhotoBackupStep::Waiting => PhotoBackupStep::Waiting,
+                core::PhotoBackupStep::Wifi => PhotoBackupStep::Wifi,
+                core::PhotoBackupStep::Looking => PhotoBackupStep::Looking,
+                core::PhotoBackupStep::Copying => PhotoBackupStep::Copying,
+                core::PhotoBackupStep::Done => PhotoBackupStep::Done,
+                core::PhotoBackupStep::Denied => PhotoBackupStep::Denied,
+                core::PhotoBackupStep::Full => PhotoBackupStep::Full,
+                core::PhotoBackupStep::Folder => PhotoBackupStep::Folder,
+                core::PhotoBackupStep::Failed => PhotoBackupStep::Failed,
+                core::PhotoBackupStep::Unknown => PhotoBackupStep::Unknown,
+            },
+            videos: s.videos,
+            left: s.left,
+            copied: s.copied,
+            held: s.held,
+            finished: s.finished,
+        }
+    }
+}
+
 impl From<core::RecordingMarker> for RecordingMarker {
     fn from(m: core::RecordingMarker) -> Self {
         RecordingMarker { at_ms: m.at_ms, label: m.label }
@@ -651,6 +679,14 @@ impl Event {
             }
             NodeEvent::SmsChanged { device, thread } => Event::SmsChanged { id: device.to_string(), thread },
             NodeEvent::PhotosChanged { device } => Event::PhotosChanged { id: device.to_string() },
+            // Phones ask; no phone is asked.
+            NodeEvent::PhotoBackupWanted { .. } => return None,
+            NodeEvent::PhotoBackup { device, state } => {
+                Event::PhotoBackup { id: device.to_string(), backup: state.into() }
+            }
+            NodeEvent::PhotoBackupSending { device, sent, total, over } => {
+                Event::PhotoBackupSending { id: device.to_string(), sent, total, over }
+            }
             NodeEvent::Mirroring { device, session, on } => {
                 Event::Mirroring { id: device.to_string(), session, on }
             }
@@ -703,6 +739,17 @@ impl Event {
             NodeEvent::RemovedByPeer { device, removed } => {
                 Event::RemovedByPeer { id: device.to_string(), removed }
             }
+            NodeEvent::TooOldChanged { device, too_old } => {
+                Event::TooOldChanged { id: device.to_string(), too_old }
+            }
+            NodeEvent::NetworkStuck => Event::NetworkStuck,
+            NodeEvent::LanAnnouncementChanged => Event::LanAnnouncementChanged,
+            NodeEvent::DoorbellChanged { device, set: false } => {
+                Event::DoorbellEnded { id: device.to_string() }
+            }
+            // About a phone that sleeps: only PCs show, wake and wait for one.
+            NodeEvent::DoorbellChanged { set: true, .. } | NodeEvent::Visited { .. } => return None,
+            NodeEvent::AsleepChanged { .. } | NodeEvent::QueueDropped { .. } => return None,
             NodeEvent::DeckLayout { device, layout } => {
                 Event::DeckLayout { id: device.to_string(), layout: layout.into() }
             }

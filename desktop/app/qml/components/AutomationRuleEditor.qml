@@ -51,6 +51,16 @@ Column {
         return found ? found.label : id
     }
 
+    // Why a rule doesn't run for an iPhone, or "" when it does: for the rule's
+    // own phone, or any phone while an iPhone is one of them.
+    function sleepNote(trigger, phone) {
+        if (trigger !== "phone_connected" && trigger !== "phone_disconnected")
+            return ""
+        const iphones = devices.filter((d) => d.os === Iphone.os)
+        const concerned = phone.length > 0 ? iphones.some((d) => d.id === phone) : iphones.length > 0
+        return concerned ? qsTr("An iPhone disconnects whenever NectarLink isn't open on it, so this rule doesn't run for it.") : ""
+    }
+
     // What a rule's adb command is called; it does nothing once it's removed there.
     function adbCommandName(id) {
         const found = adbCommands.find((c) => c.value === id)
@@ -114,6 +124,16 @@ Column {
         rule: ({ device: editor.phone })
         devices: editor.devices
         onPicked: (device) => editor.phone = device
+    }
+    // It leaves whenever its app isn't open, so "disconnects" says nothing about it.
+    Txt {
+        objectName: "automationRuleAsleep"
+        width: parent.width
+        visible: editor.open && text.length > 0
+        role: "bodySmall"
+        muted: true
+        wrapMode: Text.WordWrap
+        text: editor.sleepNote(editor.trigger, editor.phone)
     }
 
     ListRow {

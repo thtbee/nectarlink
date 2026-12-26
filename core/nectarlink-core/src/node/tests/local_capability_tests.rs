@@ -14,6 +14,7 @@ fn local(kind: DeviceKind, extra: &[&str]) -> LocalState {
             accent: None,
             screen: None,
             install_id: None,
+            app: None,
         },
         install_key: None,
         account: None,
@@ -21,6 +22,39 @@ fn local(kind: DeviceKind, extra: &[&str]) -> LocalState {
         extra_capabilities: extra.iter().map(|c| (*c).to_owned()).collect(),
         battery: None,
         adb: false,
+    }
+}
+
+/// An iPhone says that it sleeps and doesn't claim to judge nearness, which it could only
+/// do while it's open. Everything knows devices that sleep.
+#[test]
+fn only_an_iphone_sleeps_and_every_device_knows_such_ones() {
+    let mut iphone = local(DeviceKind::Phone, &[]);
+    iphone.device.os = "ios".into();
+    let caps = iphone.capabilities();
+    let has = |cap: &str| caps.iter().any(|c| c == cap);
+    assert!(has(capabilities::PRESENCE_SLEEPS) && has(capabilities::BEACON_ROTATING));
+    for cap in PHONE_PROXIMITY {
+        assert!(!has(cap) && !iphone.offers(cap), "{cap}");
+    }
+    for cap in &caps {
+        assert!(iphone.offers(cap), "{cap}");
+    }
+    for (kind, os) in [
+        (DeviceKind::Phone, "android"),
+        (DeviceKind::Tablet, "android"),
+        (DeviceKind::Desktop, "windows"),
+        (DeviceKind::Laptop, "macos"),
+        (DeviceKind::Server, "linux"),
+        // Not an iPhone, whatever it calls its system.
+        (DeviceKind::Desktop, "ios"),
+    ] {
+        let mut other = local(kind, &[]);
+        other.device.os = os.into();
+        let caps = other.capabilities();
+        assert!(!caps.iter().any(|c| c == capabilities::PRESENCE_SLEEPS), "{kind:?} {os}");
+        assert!(!other.offers(capabilities::PRESENCE_SLEEPS), "{kind:?} {os}");
+        assert!(caps.iter().any(|c| c == capabilities::PRESENCE_KNOWS_SLEEP), "{kind:?} {os}");
     }
 }
 

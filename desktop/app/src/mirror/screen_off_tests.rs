@@ -120,6 +120,15 @@ fn a_restart_keeps_the_screen_as_it_was() {
 }
 
 #[test]
+fn a_lost_connection_says_what_to_do_about_it() {
+    let lost = lost_reason(nectarlink_core::MIRROR_CONNECTION_LOST, "Pixel").unwrap();
+    let asleep = lost_reason(nectarlink_core::MIRROR_PHONE_ASLEEP, "Bo's iPhone").unwrap();
+    assert!(lost.contains("Pixel") && asleep.contains("Bo's iPhone"));
+    assert!(asleep.contains("Open it there"), "{asleep}");
+    assert_eq!(lost_reason(nectarlink_core::MIRROR_NOTICE_INPUT_BLOCKED, "Pixel"), None);
+}
+
+#[test]
 fn only_the_screen_lit_notices_turn_the_screen_on() {
     for code in
         [nectarlink_core::MIRROR_NOTICE_SCREEN_LIT_HERE, nectarlink_core::MIRROR_NOTICE_SCREEN_LIT_ALERT]

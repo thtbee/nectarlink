@@ -19,7 +19,7 @@ export const AREAS: Record<string, string> = {
   other: "Something else",
 };
 
-const PLATFORMS = ["windows", "linux", "macos", "android"];
+const PLATFORMS = ["windows", "linux", "macos", "android", "ios"];
 const VERSION = /^\d{1,3}\.\d{1,3}\.\d{1,4}(-[0-9A-Za-z.]{1,20})?$/;
 const RID = /^[0-9a-z]{16,32}$/;
 const SIG = /^[0-9a-f]{12}$/;

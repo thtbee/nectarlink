@@ -35,6 +35,8 @@ Item {
                 { tag: "Android", reason: "android:11", label: "Needs Android 11" },
                 { tag: "HarmonyOS", reason: "harmonyos", label: "Not on HarmonyOS" },
                 { tag: "server", reason: "headless", label: "Not on a server" },
+                { tag: "iPhone, never", reason: "iphone", label: "Not on iPhone" },
+                { tag: "iPhone, later", reason: "iphoneLater", label: "Not on iPhone yet" },
                 { tag: "anything else", reason: "notOnThisDevice", label: "Unavailable" }
             ]
         }

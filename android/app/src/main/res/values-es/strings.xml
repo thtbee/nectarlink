@@ -45,6 +45,7 @@
     <string name="pair_unreached_vpn">Hay una VPN activa. Si sigue sin funcionar, desactívala mientras emparejas.</string>
     <string name="pair_open_wifi">Ajustes de Wi-Fi</string>
     <string name="pair_failed_not_pairing">El otro dispositivo no está listo para emparejarse. Abre su pantalla de emparejamiento y vuelve a intentarlo.</string>
+    <string name="pair_failed_too_old">NectarLink en el otro dispositivo es demasiado antiguo. Actualízalo allí y vuelve a emparejar.</string>
     <string name="pair_failed_other">Ese no es un código de emparejamiento NectarLink o algo salió mal.</string>
     <string name="your_pc">tu PC</string>
     <string name="camera_permission_needed">NectarLink necesita acceso a la cámara para escanear el código de emparejamiento. No se graba nada.</string>

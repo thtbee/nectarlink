@@ -31,7 +31,7 @@ Item {
     height: 52
     activeFocusOnTab: true
     Accessible.role: Accessible.MenuItem
-    Accessible.name: name + (online ? "" : ", " + qsTr("offline"))
+    Accessible.name: name + (online ? "" : ", " + (Iphone.asleep(deviceId) ? qsTr("asleep") : qsTr("offline")))
         + (battery.shown ? ", " + battery.description : "")
         + (waiting > 0 ? ", " + qsTr("%n new", "", waiting) : "")
     Accessible.checked: selected

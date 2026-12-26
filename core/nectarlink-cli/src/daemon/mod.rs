@@ -68,6 +68,7 @@ pub(crate) async fn run(config_flag: Option<&Path>, data_dir: Option<&Path>, che
         accent: None,
         screen: None,
         install_id: None,
+        app: None,
     };
     let mut node_config = NodeConfig::new(config.data_dir.clone(), device, env!("CARGO_PKG_VERSION"));
     node_config.downloads_dir = Some(config.folder.clone());

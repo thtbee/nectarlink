@@ -44,6 +44,7 @@ rest on a server.
 | `notify.posted.same_pictures` | Takes `notify.posted.same_pictures`: keeps a notification's picture and avatars across its updates, so they needn't be sent again ([notifications](notifications.md)) | app update (0.1.7) |
 | `mirror.volume` | Keeps the phone's sound on the PC at its own volume and shares it both ways: the PC's slider, and the phone's volume keys while its sound plays on the PC (`mirror.volume`, [mirroring](mirror.md)) | phone: Android 10+ or Elevated · desktop: app update |
 | `mirror.pointer` | Phone: takes the PC's mouse over the edge of the PC's screen, with a pointer of its own. PC: takes another PC's mouse the same way (`pointer.*`, [mirroring](mirror.md)) | phone: Elevated · desktop: app update (Windows, Linux) |
+| `presence.knows-sleep` | Knows devices with `presence.sleeps`: while one isn't connected, no rule runs, nobody is alerted and nothing dials it ([protocol §5.1](v0.md#51-devices-that-sleep)) | app update (0.1.8) |
 | `mirror.pointer.edges` | Takes the PC's mouse at its top and bottom edge too, for a PC that has it above or below ([mirroring](mirror.md) §4.1) | app update; offered with `mirror.pointer` |
 | `proximity` | Sends (phone) or follows (PC) whether the phone is near the PC ([proximity](proximity.md)) | app update |
 | `mirror.app_profiles` | Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and `app_user`, [mirroring](mirror.md)) | app update (phone also needs Elevated `mirror.virtual_display`) |
@@ -59,6 +60,7 @@ rest on a server.
 
 | ID | Meaning | Unlocked by |
 |---|---|---|
+| `presence.sleeps` | iPhone: its system stops the app whenever it isn't open, so it isn't connected most of the time and connects by itself when it's opened ([protocol §5.1](v0.md#51-devices-that-sleep)) | always offered by an iPhone, never by Android |
 | `notify.mirror` | Forwards notifications ([notifications service](notifications.md)) | notification access |
 | `notify.chat_id` | Tells two chats of one name apart: a phone gives each conversation's ID, and refuses a reply or button meant for another chat than its notification shows now ([notifications](notifications.md)) | app update (0.1.8) |
 | `notify.live` | Includes live progress, timer, and Android 16 Live Update metadata on mirrored notifications ([notifications service](notifications.md)) | notification access |
@@ -154,15 +156,20 @@ rest on a server.
 | `unlock.pc` | Unlocks its locked Windows session with a paired phone ([unlock](unlock.md)) | app update |
 | `unlock.pc.from-phone` | Takes `unlock.from-phone` so a paired phone can start a Windows unlock ([unlock](unlock.md)) | app update |
 | `unlock.linux.pc` | Requests a biometric signature to unlock a Linux session ([Linux session unlock](linux-unlock.md)) | Linux PAM service and desktop unlock relay |
+| `unlock.linux.from-phone` | Takes `unlock.linux.v1.from-phone` so a paired iPhone can start a Linux unlock ([Linux session unlock](linux-unlock.md#starting-from-the-phone)) | offered only while a lock screen waits for the phone, and only to one whose `unlock` toggle is on |
 | `photos.show` | Shows a phone's new photos and gallery ([photos](photos.md)) | app update |
 | `call.show` | Shows a phone's calls, recent calls and dialer ([calls](calls.md)) | app update |
 | `call.silenced` | Shows a silenced ringing call without playing the ringtone again ([calls](calls.md)) | app update (0.1.7) |
 | `contacts.show` | Shows a phone's contacts ([contacts](contacts.md)) | app update |
 | `sms.show` | Shows a phone's text messages ([messages](sms.md)) | app update |
+| `bridge.ios` | Can take an iPhone's notifications, calls, music and battery level over Bluetooth, and tells that iPhone how it stands (`bridge.state`, [Bluetooth](bluetooth.md#an-iphones-notifications)); Windows, Linux | app update (0.1.8) |
+| `bridge.ios.calls` | Can be an iPhone's hands-free set over Bluetooth: its calls with their sound, dialing and the keypad ([Bluetooth](bluetooth.md#an-iphones-calls)); Linux | app update (0.1.8), PipeWire 1.4 |
+| `doorbell` | Can wake a sleeping iPhone's app over Bluetooth (`doorbell.setup`, [the doorbell](doorbell.md)) | app update (0.1.8) |
 | `backup.show` | Keeps a backup of a phone's texts, picture messages and call history ([backup](backup.md)) | app update |
 | `backup.contacts.show` | Keeps a backup of a phone's contacts as a file ([backup](backup.md)) | app update |
 | `toggles.show` | Shows a phone's quick settings and sends toggle changes ([toggles](toggles.md)) | app update |
 | `mirror.view` | Shows a phone's screen ([mirroring](mirror.md)) | app update |
+| `mirror.view.ask` | Takes a phone's `mirror.view.ask` and shows its screen as if its own user had asked for it ([mirroring](mirror.md)) | app update |
 | `mirror.listen` | Plays a mirrored phone's sound ([mirroring](mirror.md)) | app update |
 | `mirror.listen.ask` | Takes a phone's `mirror.listen.ask` and plays its sound as if its user had turned it on ([mirroring](mirror.md)) | app update |
 | `mirror.audio.opus` | Plays a phone's sound sent as Opus, about a tenth of the data of PCM ([mirroring](mirror.md) §5) | app update |
@@ -182,6 +189,7 @@ rest on a server.
 | `input.positions` | Types a key by where it is on the keyboard, so another PC's typing follows this one's own keyboard language ([remote input](remote.md) §3.4) | app update; Windows, Linux; offered with `input.inject` |
 | `mirror.pen` | Takes the stylus of a phone viewing its screen as its pen tablet ([mirroring](mirror.md) §4.2); Windows, Linux | app update; offered with `input.inject` (and uinput on Linux) |
 | `recorder` | Saves and converts voice recordings from a phone ([recorder](recorder.md)) | app update |
+| `send.helper` | Takes a key for an iPhone's share sheet, which then sends without the app ([send-helper](send-helper.md)) | nothing yet: no release offers it |
 | `deck.actions` | Shares its Deck layout and live tile state and runs Deck actions ([deck](deck.md)) | app update |
 | `pc.audio` | Reports active audio output devices in `deck.state` and accepts `pc.audio.set` volume/mute changes ([deck](deck.md)) | app update |
 | `pc.audio.outputs` | Lists its audio outputs with each one's volume and mute while a phone looks (`pc.outputs`), and changes one's volume or mute (`pc.output.set`) ([deck](deck.md) §2.8) | app update |

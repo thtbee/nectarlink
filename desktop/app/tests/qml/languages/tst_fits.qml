@@ -30,6 +30,8 @@ Item {
     Component { id: clearShelf; ShelfClearSheet {} }
     Component { id: deletePhotos; PhotosDeleteSheet { page: Item { property bool canTransfer: true; property string deviceId: "" } } }
     Component { id: resetDeck; DeckResetSheet { page: Item {} } }
+    Component { id: bluetoothSheet; IphoneBluetoothSheet {} }
+    Component { id: pairingSheet; DoorbellPairingSheet {} }
 
     TestCase {
         name: "Languages"
@@ -42,6 +44,7 @@ Item {
         function cleanup() {
             root.width = 1120
             Preferences.textSize = 100
+            IphoneBluetooth.reset()
             Pairing.asking = false
             Pairing.askName = ""
             Pairing.blocker = ""
@@ -101,6 +104,90 @@ Item {
                 })
             }
             DeviceList.revision += 1
+        }
+
+        // An iPhone that sleeps says more under its name than a phone that is away.
+        function test_a_sleeping_iphones_words_stay_beside_unpair_data() {
+            return [{ tag: "100 %", size: 100 }, { tag: "125 %", size: 125 }]
+        }
+        function test_a_sleeping_iphones_words_stay_beside_unpair(data) {
+            Preferences.textSize = data.size
+            DeviceList.append({
+                deviceId: "iphone", name: "iPhone", rawName: "iPhone", hasNickname: false,
+                kind: "phone", os: "ios", osVersion: "26", model: "", online: false, asleep: true, sleeps: true,
+                path: "", rttMs: -1, battery: 80, charging: false, batteryPlugged: "",
+                batteryFullIn: -1, cellBars: -1, cellType: "", wifiBars: 3, power: "basic",
+                lastSeen: 0, pairedAt: 0, accent: "", screen: "", reconnect: true,
+                proximity: "", proximityReason: "", notifyHeldAway: false, awayNotify: true,
+                awayControl: false, proximityLevel: "room", proximityRssi: -999
+            })
+            DeviceList.revision += 1
+            root.width = 784
+            const page = createTemporaryObject(settings, root)
+            tryVerify(() => page.categories.every((c) => page.sectionItem(c.id).loaded), 15000)
+            page.showSection("devices")
+            wait(20)
+            const words = findChild(page, "deviceWords:iphone")
+            verify(words)
+            compare(outside(words, words).join("\n"), "")
+        }
+
+        function test_pairing_for_the_doorbell_data() {
+            return [{ tag: "100 %", code: "482913", size: 100 }, { tag: "125 %", code: "482913", size: 125 }]
+        }
+        function test_pairing_for_the_doorbell(data) {
+            Preferences.textSize = data.size
+            IphoneBluetooth.pairing = JSON.stringify({ device: "iphone", code: data.code })
+            const sheet = createTemporaryObject(pairingSheet, root)
+            tryVerify(() => sheet.opened)
+            wait(20)
+            const body = findChild(sheet, "sheetBody")
+            compare(outside(body, body).join("\n"), "")
+        }
+
+        function test_iphone_over_bluetooth_data() {
+            const view = (status, changes) => ({ view: Object.assign({
+                name: "iPhone", status: status, notifications: "on", media: "on", battery: "on",
+                heard: false, worked: false, level: 80
+            }, changes || {}) })
+            const setup = (step, changes) => ({ setup: Object.assign({
+                device: "iphone", step: step, code: "", reason: "", phones: []
+            }, changes || {}) })
+            const states = {
+                "intro": {},
+                "looking": setup("looking", { phones: [{ name: "iPhone", address: "AA:BB:CC:DD:EE:01", paired: true }] }),
+                "pairing": setup("pairing"),
+                "code": setup("code", { code: "482913" }),
+                "failed": setup("failed", { reason: "knownThere" }),
+                "one step left": view("connected", { media: "waiting" }),
+                "not allowed": view("connected", { notifications: "blocked", media: "missing", battery: "missing", level: null }),
+                "works": view("connected", { worked: true }),
+                "calls through this PC": view("connected", { worked: true, canCall: true, calls: { calls: "blocked", here: false } }),
+                "texts not allowed": view("connected", { worked: true, texts: { texts: "blocked", calls: "blocked", here: false } }),
+                "no notifications": Object.assign(view("noNotifications", { notifications: "missing" }), { phoneLink: true }),
+                "away": view("away"),
+                "Bluetooth off": view("bluetoothOff"),
+                "not paired": view("notPaired")
+            }
+            const out = []
+            for (const size of [100, 125])
+                for (const name of Object.keys(states))
+                    out.push(Object.assign({ tag: name + ", " + size + " %", size: size }, states[name]))
+            return out
+        }
+        function test_iphone_over_bluetooth(data) {
+            Preferences.textSize = data.size
+            IphoneBluetooth.reset()
+            IphoneBluetooth.views = data.view ? { iphone: data.view } : {}
+            IphoneBluetooth.setup = data.setup ? JSON.stringify(data.setup) : "null"
+            IphoneBluetooth.phoneLink = data.phoneLink === true
+            IphoneBluetooth.revision++
+            const sheet = createTemporaryObject(bluetoothSheet, root)
+            IphoneBluetooth.shown = "iphone"
+            tryVerify(() => sheet.opened)
+            wait(20)
+            const body = findChild(sheet, "sheetBody")
+            compare(outside(body, body).join("\n"), "")
         }
 
         // The smallest window, the default one and a wide one.

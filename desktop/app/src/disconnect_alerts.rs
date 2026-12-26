@@ -2,7 +2,8 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Disconnect alerts (#1245): an optional PC notification when a connected
 //! phone disconnects and stays disconnected past a short debounce, so brief
-//! reconnect blips and app quits stay quiet.
+//! reconnect blips and app quits stay quiet. Never for an iPhone: it
+//! disconnects whenever its app isn't open.
 
 use std::{
     collections::HashMap,
@@ -97,13 +98,14 @@ impl Tracker {
 }
 
 /// Whether a link transition should arm a debounced disconnect alert.
-fn should_schedule(enabled: bool, quitting: bool, is_pc: bool, change: LinkChange) -> bool {
-    enabled && !quitting && !is_pc && change == LinkChange::Disconnected
+/// `expected`: another PC, or a phone that sleeps whenever its app isn't open.
+fn should_schedule(enabled: bool, quitting: bool, expected: bool, change: LinkChange) -> bool {
+    enabled && !quitting && !expected && change == LinkChange::Disconnected
 }
 
 /// Whether a debounced disconnect alert should still show when its timer fires.
-fn should_fire(enabled: bool, quitting: bool, is_pc: bool, is_online: bool) -> bool {
-    enabled && !quitting && !is_pc && !is_online
+fn should_fire(enabled: bool, quitting: bool, expected: bool, is_online: bool) -> bool {
+    enabled && !quitting && !expected && !is_online
 }
 
 fn build_toast(device: DeviceId, name: &str) -> Toast {
@@ -151,7 +153,8 @@ pub fn on_link_change(device: DeviceId, change: LinkChange) {
             let Some(is_pc) = host.hub.read(|s| s.device(&device).map(|d| d.is_pc())) else {
                 return;
             };
-            if !should_schedule(enabled, quitting(), is_pc, change) {
+            let expected = is_pc || crate::sleepers::sleeps(&device);
+            if !should_schedule(enabled, quitting(), expected, change) {
                 return;
             }
             let seq = tracker(|t| t.schedule(device));
@@ -182,7 +185,7 @@ fn fire_if_still_disconnected(device: DeviceId, seq: u64) {
         Some((d.is_pc(), online, name))
     });
     let Some((is_pc, is_online, name)) = state else { return };
-    if !should_fire(enabled, is_quitting, is_pc, is_online) {
+    if !should_fire(enabled, is_quitting, is_pc || crate::sleepers::sleeps(&device), is_online) {
         return;
     }
     toast::show(build_toast(device, &name));
@@ -200,7 +203,10 @@ mod tests {
         assert!(should_schedule(true, false, false, LinkChange::Disconnected));
         assert!(!should_schedule(false, false, false, LinkChange::Disconnected), "setting off");
         assert!(!should_schedule(true, true, false, LinkChange::Disconnected), "app quitting");
-        assert!(!should_schedule(true, false, true, LinkChange::Disconnected), "paired PC, not phone");
+        assert!(
+            !should_schedule(true, false, true, LinkChange::Disconnected),
+            "a PC, or a phone that sleeps"
+        );
         assert!(!should_schedule(true, false, false, LinkChange::StillOffline), "already offline at start");
         assert!(!should_schedule(true, false, false, LinkChange::Connected));
         assert!(!should_schedule(true, false, false, LinkChange::Moved), "path handoff is not disconnect");
@@ -212,7 +218,7 @@ mod tests {
         assert!(should_fire(true, false, false, false));
         assert!(!should_fire(false, false, false, false), "turned off during debounce");
         assert!(!should_fire(true, true, false, false), "started quitting during debounce");
-        assert!(!should_fire(true, false, true, false), "paired PC");
+        assert!(!should_fire(true, false, true, false), "a PC, or a phone that sleeps");
         assert!(!should_fire(true, false, false, true), "reconnected before firing");
     }
 

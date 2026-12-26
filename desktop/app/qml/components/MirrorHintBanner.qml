@@ -66,7 +66,9 @@ Rectangle {
         wrapMode: Text.WordWrap
         role: "bodySmall"
         color: "white"
-        text: win.inputBlocked
+        text: win.inputBlocked && win.info.iphone === true
+            ? qsTranslate("MirrorWindow", "You can watch an iPhone's screen here, but not control it.")
+            : win.inputBlocked
             ? (win.deviceName.length > 0
                 ? qsTranslate("MirrorWindow", "%1 runs on HarmonyOS, which doesn't let NectarLink control its screen. You can still view it.").arg(win.deviceName)
                 : qsTranslate("MirrorWindow", "This phone runs on HarmonyOS, which doesn't let NectarLink control its screen. You can still view it."))

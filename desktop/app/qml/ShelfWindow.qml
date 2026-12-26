@@ -714,7 +714,7 @@ Window {
             key: d.id,
             label: d.name,
             icon: d.isPc ? Icons.laptop : Icons.phone,
-            hint: d.online ? "" : qsTr("Offline")
+            hint: d.online ? "" : Iphone.awayWord(d.id, qsTr("Offline"))
         }))
         if (entries.length > 1) {
             entries.push({ separator: true })
@@ -2496,7 +2496,8 @@ Window {
                                             color: zoneDrop.containsDrag ? Theme.primaryContainerContent : Theme.surfaceContentVariant
                                             text: zoneCard.modelData.all
                                                 ? qsTr("%n devices", "", shelfWin.dropTargetDevices.length)
-                                                : (zoneCard.modelData.online ? qsTr("Online") : qsTr("Offline"))
+                                                : (zoneCard.modelData.online ? qsTr("Online")
+                                                    : Iphone.awayWord(zoneCard.modelData.id, qsTr("Offline")))
                                         }
                                     }
                                 }

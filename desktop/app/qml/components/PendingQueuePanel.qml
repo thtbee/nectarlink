@@ -53,6 +53,15 @@ ModalLayer {
                 ? qsTr("Waits for Wi-Fi or a cable · %1").arg(sz)
                 : qsTr("Waits for Wi-Fi or a cable")
         }
+        if (item.sleeps && status === "waiting") {
+            // The longest of them wait two weeks, what was copied a day.
+            const copied = item.itemKind === "clipboard" || item.itemKind === "clipboard_image"
+            return ["files", "folder", "link", "handoff_document", "recording"].indexOf(item.itemKind) >= 0
+                ? qsTr("Sends when you open NectarLink on it. Kept for two weeks.")
+                : copied && Preferences.offlineClipboardRetry === "1d"
+                    ? qsTr("Sends when you open NectarLink on it. Kept for a day.")
+                    : qsTr("Sends when you open NectarLink on it.")
+        }
         const at = formatQueuedAt(item.createdAt)
         const parts = []
         if (at.length > 0)
@@ -106,7 +115,8 @@ ModalLayer {
                 totalBytes: Number(item.totalBytes || 0),
                 progress: Number(item.progress || 0),
                 createdAt: Number(item.createdAt || 0),
-                overBluetooth: item.overBluetooth === true
+                overBluetooth: item.overBluetooth === true,
+                sleeps: item.sleeps === true
             })
         }
         const flat = []

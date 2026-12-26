@@ -636,7 +636,7 @@ Item {
     }
     Shortcut {
         sequences: [StandardKey.Paste]
-        enabled: page.active && (!!page.openThread || page.composing) && !composer.isChat && !composer.groupBlocked && !composer.input.activeFocus
+        enabled: page.active && (!!page.openThread || page.composing) && !composer.isChat && !page.noPictures && !composer.groupBlocked && !composer.input.activeFocus
         onActivated: {
             if (Messages.pasteClipboardImage()) {
                 composer.focusText()
@@ -666,28 +666,50 @@ Item {
         composer.input.text = Messages.draft(key)
     }
 
+    // An iPhone gives no app its texts. A PC gets them over Bluetooth, once
+    // that's set up.
+    readonly property var smsFeature: AppController.capsRevision >= 0 && page.deviceId.length > 0
+        ? AppController.featureState(page.deviceId, "messages.sms") : ({})
+    readonly property bool notHere: Iphone.out(smsFeature)
+    readonly property bool needsBluetooth: Iphone.needsBluetooth(smsFeature)
+    // Bluetooth carries no pictures to an iPhone's texts.
+    readonly property bool noPictures: Iphone.is(page.deviceId)
+
     // ---- No phone, or messages not available ----
     EmptyState {
-        visible: !list.visible && (page.deviceId.length === 0 || Messages.status !== "loading")
+        objectName: "messagesEmpty"
+        visible: !list.visible && (page.deviceId.length === 0 || page.notHere || page.needsBluetooth || Messages.status !== "loading")
         iconPath: Icons.messages
         title: page.deviceId.length === 0 ? qsTr("Text from your PC")
+            : page.notHere ? Iphone.title(page.smsFeature)
+            : page.needsBluetooth ? qsTr("Your iPhone's texts, here too")
             : Messages.status === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
             : Messages.status === "off" ? qsTr("Messages are off for %1").arg(page.deviceName)
             : Messages.status === "unsupported" ? qsTr("Allow texting on %1").arg(page.deviceName)
             : qsTr("Couldn't load messages")
         body: page.deviceId.length === 0 ? qsTr("Pair your phone to read and send texts.")
+            : page.notHere ? qsTr("NectarLink can't show an iPhone's texts on this PC yet.")
+            : page.needsBluetooth ? qsTr("Recent texts come over Bluetooth, and you can answer them here. Set it up, then turn on texts there. This is a preview.")
             : Messages.status === "offline" ? qsTr("Connect %1 to view messages.").arg(page.deviceName)
             : Messages.status === "off" ? qsTr("Turn on Messages in Settings.")
             : Messages.status === "unsupported" ? qsTr("Allow SMS on %1.").arg(page.deviceName)
             : qsTr("Couldn't load messages.")
-        offline: page.deviceId.length > 0 && Messages.status === "offline"
-        actionText: page.deviceId.length > 0 && Messages.status === "failed" ? qsTr("Try again") : ""
+        offline: page.deviceId.length > 0 && !page.notHere && !page.needsBluetooth && Messages.status === "offline"
+        actionText: page.deviceId.length > 0 && !page.notHere && !page.needsBluetooth && Messages.status === "failed" ? qsTr("Try again") : ""
         onAction: page.load()
+
+        LockChip {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: page.needsBluetooth
+            maxWidth: 360
+            feature: page.smsFeature
+            deviceId: page.deviceId
+        }
     }
 
     Spinner {
         anchors.centerIn: parent
-        visible: Messages.status === "loading" && page.threads.length === 0 && page.archivedThreads.length === 0 && !Messages.hasChatThreads
+        visible: Messages.status === "loading" && !page.notHere && !page.needsBluetooth && page.threads.length === 0 && page.archivedThreads.length === 0 && !Messages.hasChatThreads
     }
 
     // ---- Conversations ----
@@ -1095,7 +1117,7 @@ Item {
         DropArea {
             id: mmsDropArea
             anchors.fill: parent
-            enabled: (!!page.openThread || page.composing) && !composer.isChat && !composer.groupBlocked
+            enabled: (!!page.openThread || page.composing) && !composer.isChat && !page.noPictures && !composer.groupBlocked
             onDropped: (drop) => {
                 if (drop.hasUrls && drop.urls.length > 0) {
                     if (Messages.attachFile(drop.urls[0].toString())) {

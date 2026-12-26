@@ -130,6 +130,35 @@ pub(super) fn give_up_notes(c: &Connection, device: &DeviceId) -> rusqlite::Resu
 }
 
 impl Store {
+    /// How long the texts of the notes still to go to `device` are, in bytes, oldest first.
+    pub(crate) fn waiting_note_sizes(&self, device: &DeviceId) -> Result<Vec<u64>> {
+        self.with(|c| {
+            let mut stmt = c.prepare(&format!(
+                "SELECT length(CAST(detail AS BLOB)) FROM timeline
+                 WHERE {OWN_NOTE} AND device_id = ?1 AND target IN ('{NOTE_WAITING}', '{NOTE_SENDING}')
+                 ORDER BY id"
+            ))?;
+            stmt.query_map([device.as_bytes().as_slice()], |r| r.get::<_, i64>(0).map(i64::unsigned_abs))?
+                .collect()
+        })
+    }
+
+    /// When the newest note still to go to `device` was written, in Unix seconds, if that's
+    /// not before `since`.
+    pub(super) fn newest_waiting_note(&self, device: &DeviceId, since: i64) -> Result<Option<i64>> {
+        self.with(|c| {
+            c.query_row(
+                &format!(
+                    "SELECT MAX(timestamp) FROM timeline
+                     WHERE {OWN_NOTE} AND device_id = ?1 AND timestamp >= ?2
+                       AND target IN ('{NOTE_WAITING}', '{NOTE_SENDING}')"
+                ),
+                params![device.as_bytes().as_slice(), since],
+                |r| r.get(0),
+            )
+        })
+    }
+
     /// The oldest note still to go to `device`, marked as on its way in the same step: a
     /// note deleted before this is never taken, and one deleted or changed after it is
     /// known to have gone out, whatever happens to this process.

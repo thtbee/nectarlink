@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **The PC app is ready for iPhones.** It offers only what an iPhone can do and says why for the rest, shows
+  one as **Asleep** instead of offline while its app isn't open, and keeps files and links for it for two
+  weeks. The iPhone app itself comes later.
+- **An iPhone's notifications on your PC, with no app open on it (preview).** Clear them on both sides,
+  answer or decline calls, and control what plays, over Bluetooth on Windows and Linux. Off until you
+  set it up in **Settings › Devices**.
 - **Encrypt this PC's key with your keyring on Linux:** GNOME Keyring, KWallet or KeePassXC, and through it
   the clipboard and notification history. Off by default, in **Settings › Storage and privacy › This PC's
   key**. The keyring then has to be unlocked at each start, also if you sign in without a password, and
@@ -543,6 +549,8 @@ change things that need a step from you, and its notes say so.
 - **The phone app speaks Indonesian when you pick it.** It stayed in English, because Android looked for
   the texts under another name.
 - **Quitting works while the Shelf is open.** NectarLink stayed running until the Shelf was closed.
+- **Photo backup goes on where it stopped.** When the phone left in the middle, the PC could say **Up to date**
+  and copy the rest only a day later.
 - **Beside this PC goes over quickly when you mean it, and not when you don't.** With **Edge delay** on
   **Instant**, a move into the edge counts at any angle and with any mouse, and phones show their pointer
   sooner. Move away before it shows, or click, and the mouse stays on the PC. The corners stay with the PC

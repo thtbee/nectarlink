@@ -427,6 +427,15 @@ describe("crashes", () => {
     expect(tally).toContain("windows, android");
   });
 
+  it("counts an iPhone as a platform of its own", async () => {
+    const github = new FakeGitHub();
+    const crash = (p: string[]) => report({ kind: "crash", sig: "b3af6c6e31db", summary: "", platforms: p });
+    expect((await post(github, crash(["ios", "windows"]))).status).toBeLessThan(300);
+    await post(github, crash(["android"]));
+    expect([...github.comments.values()][0].body).toContain("ios, windows, android");
+    expect((await post(github, report({ platforms: ["iphone"] }))).status).toBe(400);
+  });
+
   it("opens a new issue once the old one is closed", async () => {
     const github = new FakeGitHub();
     const crash = () => report({ kind: "crash", sig: "b3af6c6e31db", summary: "" });

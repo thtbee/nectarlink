@@ -88,6 +88,22 @@ class PullRequests(unittest.TestCase):
         self.assertIn("android", ran(result))
         self.assertNotIn("desktop", ran(result))
 
+    def test_the_iphone_app_builds_nothing_else(self):
+        for path in ("ios/App/App/NectarLinkApp.swift", "ios/project.yml", "scripts/build-ios-core.sh",
+                     ".github/workflows/ios.yml"):
+            result = pr(path)
+            self.assertEqual(ran(result), {"code", "ios", "fast_profile"}, path)
+            self.assertEqual(result["core_os"], ["ubuntu-latest"], path)
+
+    def test_what_the_iphone_app_links_and_tests_with_builds_it(self):
+        for path in ("core/nectarlink-core/src/files.rs", "core/nectarlink-protocol/src/lib.rs",
+                     "core/nectarlink-ffi/src/lib.rs", "core/nectarlink-cli/src/main.rs", "CHANGELOG.md",
+                     "Cargo.lock", "third_party/netwatch/src/udp.rs"):
+            self.assertIn("ios", ran(pr(path)), path)
+        for path in ("core/nectarlink-mcp/src/lib.rs", "desktop/app/src/main.rs", "scripts/package.ps1",
+                     "android/app/build.gradle.kts", "docs/design/palette.png"):
+            self.assertNotIn("ios", ran(pr(path)), path)
+
     def test_mcp_reaches_desktop_not_android(self):
         result = pr("core/nectarlink-mcp/src/lib.rs")
         self.assertIn("desktop", ran(result))
@@ -131,6 +147,10 @@ class PullRequests(unittest.TestCase):
     def test_report_service(self):
         self.assertEqual(ran(pr("tools/report-worker/src/index.ts")), {"code", "worker", "fast_profile"})
 
+    def test_the_lock_screen_example_runs_the_qml_tests(self):
+        self.assertIn("desktop", ran(pr("docs/guide/examples/PhoneUnlock.qml")))
+        self.assertNotIn("desktop", ran(pr("docs/guide/linux-phone-unlock.md")))
+
     def test_powertoys_example(self):
         self.assertEqual(ran(pr("docs/guide/examples/powertoys/src/main.rs")), {"code", "powertoys", "fast_profile"})
         self.assertIn("powertoys", ran(classify([], "all")))
@@ -162,6 +182,8 @@ class PullRequests(unittest.TestCase):
         self.assertTrue({"core", "desktop"} <= ran(result))
         self.assertNotIn("android", ran(result))
         self.assertEqual(result["core_os"], ["ubuntu-latest", "windows-latest"])
+        for crate in ("bt", "radio"):
+            self.assertTrue({"core", "desktop"} <= ran(pr(f"desktop/iphone-{crate}/src/lib.rs")))
 
     def test_the_home_layout_cases_reach_both_apps(self):
         # The logic crate's Home layout tests and HomeLayoutSharedCasesTest read them.

@@ -7,7 +7,25 @@ use super::*;
 /// Starts sending files; progress and the outcome arrive as
 /// [`NodeEvent::Transfer`]. Returns the transfer's ID.
 pub(crate) async fn send(shared: &Arc<Shared>, peer: DeviceId, files: Vec<OutgoingFile>) -> Result<String> {
-    enqueue_outgoing(shared, peer, files, false, Vec::new(), Arrival::Save).await
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), None, Arrival::Save).await
+}
+
+/// [`send`] as the transfer `id`, to finish one that something else began with that ID: the
+/// share sheet of an iPhone ([`crate::send_helper`]). Once it's in the queue, it isn't put
+/// there again.
+pub(crate) async fn send_as(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    id: String,
+    files: Vec<OutgoingFile>,
+) -> Result<String> {
+    if !nectarlink_protocol::messages::is_valid_transfer_id(&id) {
+        return Err(Error::Protocol("invalid transfer ID".into()));
+    }
+    if shared.store.get_queue_item(&id)?.is_some() {
+        return Ok(id);
+    }
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), Some(id), Arrival::Save).await
 }
 
 /// Starts sending a handed-off document that should open with the default app
@@ -25,7 +43,7 @@ pub(crate) async fn send_handoff(
     } else {
         Arrival::Save
     };
-    enqueue_outgoing(shared, peer, files, false, Vec::new(), arrival).await
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), None, arrival).await
 }
 
 /// [`send`] for files another app on this device handed over: the receiver
@@ -35,7 +53,7 @@ pub(crate) async fn send_from_app(
     peer: DeviceId,
     files: Vec<OutgoingFile>,
 ) -> Result<String> {
-    enqueue_outgoing(shared, peer, files, false, Vec::new(), Arrival::FromApp).await
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), None, Arrival::FromApp).await
 }
 
 /// Starts sending files for the receiving device's share chooser.
@@ -44,7 +62,7 @@ pub(crate) async fn send_share(
     peer: DeviceId,
     files: Vec<OutgoingFile>,
 ) -> Result<String> {
-    enqueue_outgoing(shared, peer, files, false, Vec::new(), Arrival::Share).await
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), None, Arrival::Share).await
 }
 
 /// Starts sending photos requested via `photos.get`. Returns the transfer's ID
@@ -54,42 +72,26 @@ pub(crate) async fn send_share(
 /// Only then are the files read for their digests, which takes minutes for many
 /// videos: the device that asked waits a few seconds for its answer, and what came
 /// after that landed in the wrong folder. One that can't be read is left out.
+///
+/// `backup`: for the PC's photo backup, so it's told as
+/// [`NodeEvent::PhotoBackupSending`] and leaves nothing in the Timeline.
 pub(crate) async fn send_photos_files(
     shared: &Arc<Shared>,
     peer: DeviceId,
-    files: Vec<OutgoingFile>,
+    files: PhotoFiles,
+    backup: bool,
 ) -> Result<(String, tokio::sync::oneshot::Sender<()>)> {
-    if files.is_empty() || files.len() > files::MAX_FILES {
-        return Err(Error::Protocol("send between 1 and 5000 files".into()));
-    }
     if !shared.store.is_paired(&peer)? {
         return Err(Error::NotPaired);
     }
     if !shared.toggle_on(&peer, TOGGLE) {
         return Err(Error::Denied);
     }
-    let mut opened = Vec::with_capacity(files.len());
-    let mut source_targets: Vec<String> = Vec::new();
-    for file in files {
-        match &file.source {
-            FileSource::Path(path) => source_targets.push(outgoing_target_path(path, None)),
-            FileSource::Uri(uri) => source_targets.push(uri.clone()),
-            FileSource::File(_) => {}
-        }
-        let source = match file.source {
-            FileSource::Path(path) => OutgoingDataSource::Path(path),
-            FileSource::File(handle) => OutgoingDataSource::File(tokio::fs::File::from_std(handle)),
-            FileSource::Uri(uri) => OutgoingDataSource::Uri(uri),
-        };
-        let entry = FileEntry {
-            name: safe_file_name(&file.name),
-            size: source.size(shared).await?,
-            folder: None,
-            blake3: None,
-        };
-        opened.push((entry, source));
-    }
-    let entries: Vec<FileEntry> = opened.iter().map(|(entry, _)| entry.clone()).collect();
+    let (mut photos, later) = match files {
+        PhotoFiles::Open(files) => (OpenPhotos::new(shared, files).await?, None),
+        PhotoFiles::Later(open) => (OpenPhotos::default(), Some(open)),
+    };
+    let entries: Vec<FileEntry> = photos.files.iter().map(|(entry, _)| entry.clone()).collect();
     let id = new_id();
     let transfer = Transfer {
         id: id.clone(),
@@ -111,7 +113,11 @@ pub(crate) async fn send_photos_files(
     let cancel = CancellationToken::new();
     let mut pause_rx = shared.register_transfer_control(&id, peer, Direction::Outgoing, cancel.clone());
     let mut reporter = Reporter::new(shared.clone(), transfer);
-    reporter.set(TransferState::Waiting);
+    reporter.backup = backup;
+    // Photos still to be opened have no names to show yet.
+    if later.is_none() {
+        reporter.set(TransferState::Waiting);
+    }
     let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
     tokio::spawn(async move {
         let shared = reporter.shared.clone();
@@ -121,10 +127,21 @@ pub(crate) async fn send_photos_files(
         } else {
             #[cfg(feature = "test-support")]
             shared.holds.pass("photos.read").await;
+            if let Some(open) = later {
+                photos = tokio::select! {
+                    opened = open_photos(&shared, open) => opened,
+                    () = shared.cancel.cancelled() => OpenPhotos::default(),
+                };
+            }
+            let opened = std::mem::take(&mut photos.files);
             let stop =
                 HashStop { cancel: cancel.clone(), shutdown: shared.cancel.clone(), read: Arc::default() };
             let reading = hash_sources(&shared, opened, &stop);
-            let opened = while_reading(&shared, &reporter.transfer, &stop.read, reading).await;
+            let opened = if backup {
+                reading.await
+            } else {
+                while_reading(&shared, &reporter.transfer, &stop.read, reading).await
+            };
             if cancel.is_cancelled() {
                 TransferState::Cancelled
             } else if shared.cancel.is_cancelled() {
@@ -142,7 +159,10 @@ pub(crate) async fn send_photos_files(
                 send_until_done(&mut reporter, opened, &cancel, &mut pause_rx).await
             }
         };
-        if matches!(state, TransferState::Done { .. }) {
+        for path in &photos.paths {
+            shared.platform.photo_file_done(path);
+        }
+        if matches!(state, TransferState::Done { .. }) && !backup {
             let _ = shared.record_timeline(crate::timeline::NewTimelineEntry {
                 kind: crate::TimelineKind::Photo,
                 device_id: peer,
@@ -154,16 +174,80 @@ pub(crate) async fn send_photos_files(
                     1 => "File".into(),
                     n => format!("{n} files"),
                 },
-                target: source_targets.join("\n"),
+                target: photos.targets.join("\n"),
                 size_bytes: reporter.transfer.total,
                 duration_secs: 0,
                 ref_id: Some(reporter.transfer.id.clone()),
             });
         }
-        reporter.set(state);
+        // Photos that never opened weren't shown, so there's nothing to end.
+        if backup || !reporter.transfer.names.is_empty() {
+            reporter.set(state);
+        }
         shared.unregister_transfer(&reporter.transfer.id);
     });
     Ok((id, ready_tx))
+}
+
+/// The photos a PC asked for: open already, or opened once it knows they're coming
+/// ([`Platform::photos_open_slowly`](crate::Platform::photos_open_slowly)).
+pub(crate) enum PhotoFiles {
+    Open(Vec<OutgoingFile>),
+    /// Blocks, for as long as they take to come from the cloud.
+    Later(Box<dyn FnOnce() -> Vec<OutgoingFile> + Send>),
+}
+
+#[derive(Default)]
+struct OpenPhotos {
+    files: Vec<(FileEntry, OutgoingDataSource)>,
+    /// What the Timeline opens for them.
+    targets: Vec<String>,
+    /// Files by path, which the platform may take away afterwards.
+    paths: Vec<PathBuf>,
+}
+
+impl OpenPhotos {
+    async fn new(shared: &Shared, files: Vec<OutgoingFile>) -> Result<OpenPhotos> {
+        if files.is_empty() || files.len() > files::MAX_FILES {
+            return Err(Error::Protocol("send between 1 and 5000 files".into()));
+        }
+        let mut photos = OpenPhotos::default();
+        for file in files {
+            photos.add(shared, file).await?;
+        }
+        Ok(photos)
+    }
+
+    async fn add(&mut self, shared: &Shared, file: OutgoingFile) -> std::io::Result<()> {
+        let source = match file.source {
+            FileSource::Path(path) => {
+                self.targets.push(outgoing_target_path(&path, None));
+                self.paths.push(path.clone());
+                OutgoingDataSource::Path(path)
+            }
+            FileSource::Uri(uri) => {
+                self.targets.push(uri.clone());
+                OutgoingDataSource::Uri(uri)
+            }
+            FileSource::File(handle) => OutgoingDataSource::File(tokio::fs::File::from_std(handle)),
+        };
+        let size = source.size(shared).await?;
+        let entry = FileEntry { name: safe_file_name(&file.name), size, folder: None, blake3: None };
+        self.files.push((entry, source));
+        Ok(())
+    }
+}
+
+/// Opens the photos a PC was told are coming. One that can't be read is left out.
+async fn open_photos(shared: &Shared, open: Box<dyn FnOnce() -> Vec<OutgoingFile> + Send>) -> OpenPhotos {
+    let files = tokio::task::spawn_blocking(open).await.unwrap_or_default();
+    let mut photos = OpenPhotos::default();
+    for file in files {
+        if let Err(e) = photos.add(shared, file).await {
+            tracing::info!(kind = %e.kind(), "a requested photo can't be read");
+        }
+    }
+    photos
 }
 
 fn total_size(entries: &[FileEntry]) -> u64 {
@@ -233,7 +317,7 @@ pub(crate) async fn send_recording(
 ) -> Result<String> {
     file.folder = None;
     let clean_markers = sanitize_markers(markers);
-    enqueue_outgoing(shared, peer, vec![file], true, clean_markers, Arrival::Save).await
+    enqueue_outgoing(shared, peer, vec![file], true, clean_markers, None, Arrival::Save).await
 }
 
 fn sanitize_markers(markers: Vec<RecordingMarker>) -> Vec<RecordingMarker> {
@@ -416,6 +500,7 @@ async fn enqueue_outgoing(
     files: Vec<OutgoingFile>,
     recording: bool,
     markers: Vec<RecordingMarker>,
+    known_id: Option<String>,
     arrival: Arrival,
 ) -> Result<String> {
     if files.is_empty() || files.len() > files::MAX_FILES || (recording && files.len() != 1) {
@@ -432,7 +517,11 @@ async fn enqueue_outgoing(
         return Err(Error::Denied);
     }
 
-    let id = if arrival == Arrival::FromApp { format!("{FROM_APP}{}", new_id()) } else { new_id() };
+    let id = match known_id {
+        Some(id) => id,
+        None if arrival == Arrival::FromApp => format!("{FROM_APP}{}", new_id()),
+        None => new_id(),
+    };
     if files.iter().any(|file| file.folder.as_deref().is_some_and(|f| !is_valid_folder(f))) {
         return Err(Error::Protocol("invalid folder name".into()));
     }
@@ -736,7 +825,7 @@ async fn expire_after_wait(shared: &Shared, id: &str, expires_at: i64) {
         return;
     }
     for _ in 0..20 {
-        match shared.store.expire_stale_queue_items(crate::now_unix_ms().max(expires_at)) {
+        match shared.expire_queue(crate::now_unix_ms().max(expires_at)) {
             Ok(_) => return,
             Err(e) => {
                 tracing::debug!(error = %e, "can't expire the queue item yet");
@@ -853,7 +942,7 @@ pub(crate) async fn deliver_queued_files(
             pre_wait_paused = false;
             shared.emit(NodeEvent::Transfer(transfer.clone()));
         }
-        if !shared.has_network_session(&peer)
+        if !shared.carrier(&peer, &item.id).is_some_and(|s| !s.on_bluetooth())
             && let Kept::Lost(failure) = keep_for_later(shared, &item.id, &specs, &cancel, &peer).await
         {
             fail_waiting(shared, transfer, failure);
@@ -863,7 +952,7 @@ pub(crate) async fn deliver_queued_files(
         // queue (without hashing or marking `Sending`) until Wi-Fi or a cable
         // returns (#1220).
         let pre_wait = wait_for_network_path(
-            || shared.session(&peer).map(|s| (s.on_bluetooth(), s.cancel.clone())),
+            || shared.carrier(&peer, &item.id).map(|s| (s.on_bluetooth(), s.cancel.clone())),
             BluetoothWaitConfig {
                 poll_every: crate::bluetooth::LOOK_FOR_A_NETWORK_EVERY,
                 expires_at_ms: item.expires_at,
@@ -1197,21 +1286,11 @@ pub(crate) async fn deliver_queued_files(
             break TransferState::Failed(TransferFailure::Interrupted);
         }
 
-        let Some(session) = shared.session(&peer) else {
+        let Some(session) = shared.carrier(&peer, &item.id) else {
             if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
                 break TransferState::Cancelled;
             }
-            let _ = shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, None);
-            let _ = shared.store.clear_send_queue_retry_delays(&peer);
-            shared.emit(NodeEvent::QueueChanged);
-            if reporter.transfer.state != TransferState::Waiting {
-                reporter.set(TransferState::Waiting);
-            }
-            shared.mark_transfer_idle(&item.id);
-            if let Kept::Lost(failure) = keep_for_later(shared, &item.id, &specs, &cancel, &peer).await {
-                fail_waiting(shared, reporter.transfer, failure);
-            }
-            return;
+            return leave_waiting(shared, &item.id, &specs, &cancel, reporter).await;
         };
 
         if session.on_bluetooth() {
@@ -1235,7 +1314,7 @@ pub(crate) async fn deliver_queued_files(
                 }
             }
             match wait_for_network_path(
-                || shared.session(&peer).map(|s| (s.on_bluetooth(), s.cancel.clone())),
+                || shared.carrier(&peer, &item.id).map(|s| (s.on_bluetooth(), s.cancel.clone())),
                 BluetoothWaitConfig {
                     poll_every: crate::bluetooth::LOOK_FOR_A_NETWORK_EVERY,
                     expires_at_ms: current.expires_at,
@@ -1321,6 +1400,7 @@ pub(crate) async fn deliver_queued_files(
                 }
             }
             Attempt::Fatal(failure) => break TransferState::Failed(failure),
+            Attempt::Later => return leave_waiting(shared, &item.id, &specs, &cancel, reporter).await,
             Attempt::Retry => {
                 if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
                     break TransferState::Cancelled;
@@ -1331,22 +1411,10 @@ pub(crate) async fn deliver_queued_files(
                 if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
                     break TransferState::Cancelled;
                 }
-                let latest_session = shared.session(&peer);
+                let latest_session = shared.carrier(&peer, &item.id);
                 let peer_disconnected = !session.is_alive() || latest_session.is_none();
                 if peer_disconnected {
-                    let _ = shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, None);
-                    let _ = shared.store.clear_send_queue_retry_delays(&peer);
-                    shared.emit(NodeEvent::QueueChanged);
-                    if reporter.transfer.state != TransferState::Waiting {
-                        reporter.set(TransferState::Waiting);
-                    }
-                    shared.mark_transfer_idle(&item.id);
-                    if let Kept::Lost(failure) =
-                        keep_for_later(shared, &item.id, &specs, &cancel, &peer).await
-                    {
-                        fail_waiting(shared, reporter.transfer, failure);
-                    }
-                    return;
+                    return leave_waiting(shared, &item.id, &specs, &cancel, reporter).await;
                 } else if latest_session.as_ref().is_some_and(|s| s.on_bluetooth()) {
                     // The link fell back to Bluetooth mid-transfer: don't burn
                     // retry attempts; let the top of the loop wait for Wi-Fi/cable.
@@ -1541,6 +1609,27 @@ async fn keep_for_later(
         () = tokio::time::sleep(WAIT_WITHOUT_COPY) => {
             if shared.open_sources.has(id) { kept } else { Kept::Open }
         }
+    }
+}
+
+/// Puts the queued transfer back to waiting until its device is there again.
+async fn leave_waiting(
+    shared: &Arc<Shared>,
+    id: &str,
+    specs: &[crate::QueuedFileSpec],
+    cancel: &CancellationToken,
+    mut reporter: Reporter,
+) {
+    let peer = reporter.transfer.device;
+    let _ = shared.store.mark_queue_retry_or_wait(id, 0, 0, None);
+    let _ = shared.store.clear_send_queue_retry_delays(&peer);
+    shared.emit(NodeEvent::QueueChanged);
+    if reporter.transfer.state != TransferState::Waiting {
+        reporter.set(TransferState::Waiting);
+    }
+    shared.mark_transfer_idle(id);
+    if let Kept::Lost(failure) = keep_for_later(shared, id, specs, cancel, &peer).await {
+        fail_waiting(shared, reporter.transfer, failure);
     }
 }
 
@@ -1858,6 +1947,8 @@ enum Attempt {
     Fatal(TransferFailure),
     /// The connection failed; try again once it's back.
     Retry,
+    /// Too much for an iPhone that only came by ([`crate::node::LATER`]): it waits for its app.
+    Later,
 }
 
 async fn send_until_done(
@@ -1906,7 +1997,7 @@ async fn send_until_done(
         // A Bluetooth link carries no streams: files wait for a network path
         // as they do for a device that's offline (#1220). Moving off Bluetooth
         // starts no new session, so that's looked at again now and then.
-        let session = reporter.shared.session(&peer);
+        let session = reporter.shared.carrier(&peer, &reporter.transfer.id);
         let on_bluetooth = session.as_ref().is_some_and(|s| s.on_bluetooth());
         let Some(session) = session.filter(|_| !on_bluetooth) else {
             if Instant::now() >= give_up_at {
@@ -1937,7 +2028,7 @@ async fn send_until_done(
                 }
             }
             Attempt::Fatal(failure) => return TransferState::Failed(failure),
-            Attempt::Retry => {
+            Attempt::Retry | Attempt::Later => {
                 // Got further: give the device a fresh window to come back. A
                 // device that keeps reconnecting without taking any bytes
                 // doesn't keep the transfer going forever.
@@ -2000,6 +2091,7 @@ async fn attempt(
             Ok(accept) if accept.have.len() == files.len() => accept.have,
             _ => return Attempt::Fatal(TransferFailure::Other("bad answer to the offer".into())),
         },
+        Reply::Envelope(env) if is_for_later(&env) => return Attempt::Later,
         Reply::Envelope(env) => return Attempt::Fatal(refusal(&env)),
         Reply::Cancelled => {
             let _ = send.reset(VarInt::from_u32(files::CANCELLED));
@@ -2143,6 +2235,10 @@ fn write_stopped_code(e: &nectarlink_protocol::ProtocolError) -> Option<VarInt> 
         Some(WriteError::Stopped(code)) => Some(*code),
         _ => None,
     }
+}
+
+fn is_for_later(env: &Envelope) -> bool {
+    matches!(env.body::<ErrorBody>(), Ok(ErrorBody { code: ErrorCode::Other(code), .. }) if code == crate::node::LATER)
 }
 
 fn refusal(env: &Envelope) -> TransferFailure {

@@ -200,14 +200,15 @@ pub fn drop_files(window: Window, urls: &QStringList) -> bool {
 }
 
 /// Whether the phone said its system won't take this PC's taps and keys
-/// (`input.assist_blocked`, HarmonyOS 5 and later, #541), from the state of
-/// its `mirroring.control`. Its whole-screen window then shows it view-only,
+/// (`input.assist_blocked`, HarmonyOS 5 and later, #541), or is an iPhone,
+/// which takes none, from the state of its `mirroring.control`. Its whole-screen window then shows it view-only,
 /// says why, and never asks the phone to turn control on.
 pub fn input_blocked(control: Option<nectarlink_core::FeatureState>) -> bool {
     matches!(
         control,
         Some(nectarlink_core::FeatureState::Unsupported {
             reason: nectarlink_core::features::UnsupportedReason::HarmonyOs
+                | nectarlink_core::features::UnsupportedReason::NotOnIphone
         })
     )
 }

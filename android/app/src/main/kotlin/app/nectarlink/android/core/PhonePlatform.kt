@@ -192,6 +192,25 @@ internal class PhonePlatform(
 
     override fun openPhoto(id: String, shows: List<String>): FileToSend? = RecentPhotos.open(context, id, shows)
 
+    // Only an iPhone is asked for this: the JPEG made here to show a photo is smaller and
+    // has lost its date and place, so one that's kept goes as it is.
+    override fun openPhotoAsJpeg(id: String): FileToSend? = RecentPhotos.open(context, id)
+
+    /** A motion photo's video is in the photo's own file. */
+    override fun openLiveVideo(id: String): FileToSend? = null
+
+    override fun openPhotoToRead(id: String): FileToSend? = RecentPhotos.open(context, id)
+
+    /** Each read opens the content URI anew: nothing is kept for the next one. */
+    override fun photoReadOver(id: String) = Unit
+
+    /** Photos open from their content URIs, without a copy. */
+    override fun photosOpenSlowly(): Boolean = false
+
+    override fun photoFileDone(path: String) = Unit
+
+    override fun photosLimited(): Boolean = RecentPhotos.hasPartialAccess(context)
+
     override fun openUri(uri: String): Int? = app.nectarlink.android.files.OutgoingFiles.openPersistedUri(context, uri)
 
     override fun photoAlbums(): List<PhotoAlbum> = RecentPhotos.albums(context)

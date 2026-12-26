@@ -67,6 +67,7 @@ pub const SAFE_FIELDS: &[&str] = &[
     "t",
     "trigger",
     "version",
+    "via",
 ];
 
 /// Writes events to a [`RingLog`], dropping noisy non-error `iroh::net_report`

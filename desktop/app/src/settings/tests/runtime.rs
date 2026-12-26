@@ -505,6 +505,7 @@ fn set_runtime_values(s: &Settings) {
     );
     set_ring_sound(s.ring_sound.clone());
     set_clear_photo_thumbnails_on_disconnect(s.clear_photo_thumbnails_on_disconnect);
+    set_iphone_photos_as_jpeg(s.iphone_photos_as_jpeg);
 }
 
 /// Every runtime value [`set_runtime_values`] sets reads back as `s` has it.
@@ -573,6 +574,7 @@ fn assert_runtime_values(s: &Settings) {
     );
     assert_eq!(ring_sound(), s.ring_sound);
     assert_eq!(clear_photo_thumbnails_on_disconnect(), s.clear_photo_thumbnails_on_disconnect);
+    assert_eq!(iphone_photos_as_jpeg(), s.iphone_photos_as_jpeg);
 }
 
 #[test]
@@ -654,6 +656,7 @@ fn every_runtime_value_starts_at_the_default_and_reads_back_what_was_set() {
         window_maximized: true,
         ring_sound: Some(PathBuf::from("bell.ogg")),
         clear_photo_thumbnails_on_disconnect: true,
+        iphone_photos_as_jpeg: true,
         ..Settings::default()
     };
     set_runtime_values(&chosen);

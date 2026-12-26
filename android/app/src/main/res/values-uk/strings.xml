@@ -45,6 +45,7 @@
     <string name="pair_unreached_vpn">Увімкнено VPN. Якщо під\'єднатися все одно не вдається, вимкніть його на час спарювання.</string>
     <string name="pair_open_wifi">Налаштування Wi-Fi</string>
     <string name="pair_failed_not_pairing">Інший пристрій не готовий до спарювання. Відкрийте на ньому екран спарювання й спробуйте ще раз.</string>
+    <string name="pair_failed_too_old">NectarLink на іншому пристрої застарий. Оновіть його там і спаруйте ще раз.</string>
     <string name="pair_failed_other">Це не код спарювання NectarLink, або щось пішло не так.</string>
     <string name="your_pc">ваш ПК</string>
     <string name="camera_permission_needed">NectarLink потребує камеру, щоб відсканувати код спарювання. Нічого не записується.</string>

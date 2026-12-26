@@ -743,6 +743,7 @@ fn build(area: Area, other: &str, text: &str, just_now: bool, parts: Parts, ask:
         let link = match device.link {
             LinkState::Online { path, .. } => format!("online ({path:?})").to_ascii_lowercase(),
             LinkState::Connecting => "connecting".into(),
+            LinkState::Offline { .. } if device.asleep => "asleep".into(),
             LinkState::Offline { .. } => "offline".into(),
         };
         let facts = DeviceFacts {
@@ -750,7 +751,7 @@ fn build(area: Area, other: &str, text: &str, just_now: bool, parts: Parts, ask:
             app_version: String::new(),
             channel: String::new(),
             install: String::new(),
-            os: format!("{} {}", device.info.os, device.info.os_ver),
+            os: format!("{} {}", system_name(device.info.kind, &device.info.os), device.info.os_ver),
             arch: String::new(),
             hardware: device.info.model.into_iter().collect(),
             extra: vec![("link".into(), link)],
@@ -758,6 +759,15 @@ fn build(area: Area, other: &str, text: &str, just_now: bool, parts: Parts, ask:
         made.devices.push(DevicePart { facts, ..DevicePart::default() });
     }
     made
+}
+
+/// A paired device's system as a report names it.
+fn system_name(kind: nectarlink_core::DeviceKind, os: &str) -> &str {
+    match os {
+        "ios" if kind == nectarlink_core::DeviceKind::Tablet => "iPadOS",
+        "ios" => "iOS",
+        other => other,
+    }
 }
 
 /// The parts paired devices sent for the report being made.
@@ -863,7 +873,15 @@ fn now() -> u64 {
 mod tests {
     use nectarlink_core::diag::send::{self, Attempt};
 
-    use super::{classify_http, daily_count_allowed};
+    use super::{classify_http, daily_count_allowed, system_name};
+
+    #[test]
+    fn a_report_names_an_iphones_system() {
+        use nectarlink_core::DeviceKind;
+        assert_eq!(system_name(DeviceKind::Phone, "ios"), "iOS");
+        assert_eq!(system_name(DeviceKind::Tablet, "ios"), "iPadOS");
+        assert_eq!(system_name(DeviceKind::Phone, "android"), "android");
+    }
 
     #[test]
     fn the_daily_count_follows_the_setting_and_the_packager_switch() {

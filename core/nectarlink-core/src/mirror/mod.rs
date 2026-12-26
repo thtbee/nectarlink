@@ -51,6 +51,9 @@ pub const PC_CAMERA_TOGGLE: &str = "pc_camera";
 /// The [`NodeEvent::MirrorNotice`] code this side gives itself, never sent: the
 /// connection went, so the mirroring ends without anyone having stopped it.
 pub const CONNECTION_LOST: &str = "connection_lost";
+/// The same for a phone that sleeps: its system stopped the app, or it's out of reach.
+/// It shares its screen again only when its user starts it.
+pub const PHONE_ASLEEP: &str = "phone_asleep";
 
 /// Why a phone's platform refuses a PC's mouse (and the phone answers, as
 /// `unsupported`): it asks before it shares its screen, and doesn't share it

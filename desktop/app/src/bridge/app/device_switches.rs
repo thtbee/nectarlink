@@ -71,8 +71,19 @@ pub(super) fn write_device_toggle(
 pub(in crate::bridge) fn ring_device(device: DeviceId, on: bool) {
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
-        if let Err(e) = node.ring(device, on).await {
-            show_message(describe(&e));
+        // An iPhone whose app is closed is woken for it.
+        let asleep = node.session_epoch(&device).is_none() && node.doorbell_is_set(&device);
+        let rang = if on && asleep {
+            crate::doorbell::wake(&node, device, true).await
+        } else {
+            node.ring(device, on).await
+        };
+        if let Err(e) = rang {
+            show_message(if asleep {
+                crate::doorbell::describe(device, &e)
+            } else {
+                describe_for(device, &e)
+            });
         }
     });
 }

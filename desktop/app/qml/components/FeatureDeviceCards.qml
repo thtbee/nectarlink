@@ -120,7 +120,7 @@ Column {
                             }
                             Txt {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: card.online ? qsTr("Connected") : qsTr("Not connected")
+                                text: card.online ? qsTr("Connected") : Iphone.awayWord(card.deviceId, qsTr("Not connected"))
                                 role: "bodySmall"
                                 muted: true
                             }
@@ -142,12 +142,14 @@ Column {
                         readonly property bool unsupported: block !== null && block.kind === "unsupported"
                         readonly property bool asked: block !== null && block.ask.length > 0
                             && cards.logic.wasAsked(card.deviceId, block.ask)
-                        readonly property bool canAsk: block !== null && block.ask.length > 0
-                            && card.online && Boolean(card.perms.canAsk) && !asked
+                        // Set up here, whether the phone is connected or not.
+                        readonly property bool here: block !== null && block.ask === "bluetooth"
+                        readonly property bool canAsk: here || (block !== null && block.ask.length > 0
+                            && card.online && Boolean(card.perms.canAsk) && !asked)
                         readonly property string reason: {
                             if (!block) return ""
                             if (asked) return qsTr("Sent. Finish on %1.").arg(card.deviceName)
-                            if (block.ask.length > 0 && card.online && !card.perms.canAsk)
+                            if (!here && block.ask.length > 0 && card.online && !card.perms.canAsk)
                                 return block.text + " · " + qsTr("Open NectarLink on %1 to allow it.").arg(card.deviceName)
                             return block.text
                         }
@@ -183,7 +185,8 @@ Column {
                                 Toggle {
                                     id: entryToggle
                                     objectName: "toggle:" + entry.row.toggle
-                                    visible: !entry.unsupported || entry.on
+                                    // On an iPhone there's nothing to switch.
+                                    visible: !entry.unsupported || (entry.on && !entry.block.iphone)
                                     anchors.verticalCenter: parent.verticalCenter
                                     label: entry.row.title
                                     Accessible.description: entry.reason

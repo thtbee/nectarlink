@@ -21,7 +21,7 @@ object CapabilityIds {
 
     /**
      * Lets a PC read its contacts whole, as vCards, for a backup; only reads. Sent by
-     * phone/android. Needed by contacts.backup: phone.
+     * phone/android, phone/ios. Needed by contacts.backup: phone.
      */
     const val BACKUP_CONTACTS = "backup.contacts"
 
@@ -49,7 +49,7 @@ object CapabilityIds {
 
     /**
      * Understands rotating beacons and takes the PC's beacon key (`pc.beacon_key`). Sent by
-     * phone/android.
+     * phone/android, phone/ios.
      */
     const val BEACON_ROTATING = "beacon.rotating"
 
@@ -64,6 +64,18 @@ object CapabilityIds {
      * set that up, so the PC broadcasts it then. Sent by phone/android.
      */
     const val BEACON_WAKE = "beacon.wake"
+
+    /**
+     * Can take an iPhone's notifications, calls, music and battery level over Bluetooth, and tells
+     * that iPhone how it stands (`bridge.state`). Sent by pc/windows, pc/linux.
+     */
+    const val BRIDGE_IOS = "bridge.ios"
+
+    /**
+     * Can be an iPhone's hands-free set over Bluetooth: its calls with their sound, dialing and
+     * the keypad (`bridge.state`). Sent by pc/linux.
+     */
+    const val BRIDGE_IOS_CALLS = "bridge.ios.calls"
 
     /**
      * Carries a call's sound to a PC and the PC's microphone into the call (`call.audio.start`).
@@ -124,7 +136,7 @@ object CapabilityIds {
     const val CALL_STATE = "call.state"
 
     /**
-     * Captures a photo or document scan on request. Sent by phone/android. Needed by
+     * Captures a photo or document scan on request. Sent by phone/android, phone/ios. Needed by
      * camera.continuity: phone.
      */
     const val CAMERA_CAPTURE = "camera.capture"
@@ -142,8 +154,8 @@ object CapabilityIds {
     const val CAMERA_SCREEN = "camera.screen"
 
     /**
-     * Streams a camera for webcam use. Sent by phone/android. Needed by camera.webcam: phone.
-     * Comes with the camera permission.
+     * Streams a camera for webcam use. Sent by phone/android, phone/ios. Needed by camera.webcam:
+     * phone. Comes with the camera permission.
      */
     const val CAMERA_STREAM = "camera.stream"
 
@@ -157,17 +169,20 @@ object CapabilityIds {
     const val CAMERA_VIRTUAL_HEVC = "camera.virtual.hevc"
 
     /**
-     * Takes notes in the chat between two devices. Sent by phone/android, pc/windows, pc/linux,
-     * pc/macos.
+     * Takes notes in the chat between two devices. Sent by phone/android, phone/ios, pc/windows,
+     * pc/linux, pc/macos.
      */
     const val CHAT_MESSAGES = "chat.messages"
 
-    /** Accepts images on its clipboard. Sent by phone/android, pc/windows, pc/linux, pc/macos. */
+    /**
+     * Accepts images on its clipboard. Sent by phone/android, phone/ios, pc/windows, pc/linux,
+     * pc/macos.
+     */
     const val CLIP_IMAGE = "clip.image"
 
     /**
      * Accepts live `no_history` text and images: they land on its clipboard without being recorded
-     * in clipboard history. Sent by phone/android, pc/windows, pc/linux, pc/macos.
+     * in clipboard history. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
      */
     const val CLIP_NO_HISTORY = "clip.no_history"
 
@@ -178,28 +193,29 @@ object CapabilityIds {
     const val CLIP_READ_AUTO = "clip.read.auto"
 
     /**
-     * Sends the clipboard when the user taps "Send". Sent by phone/android. Needed by
+     * Sends the clipboard when the user taps "Send". Sent by phone/android, phone/ios. Needed by
      * clipboard.limit.manual: phone.
      */
     const val CLIP_SHARE = "clip.share"
 
     /**
      * Accepts clipboard content from another device (a server: when its config takes text). Sent
-     * by phone/android, pc/windows, pc/linux, pc/macos, server. Needed by clipboard.pc_to_phone:
-     * phone, pair.clipboard: peer, pc.clipboard: peer, clipboard.auto_phone_to_pc: server.
+     * by phone/android, phone/ios, pc/windows, pc/linux, pc/macos, server. Needed by
+     * clipboard.pc_to_phone: phone, pair.clipboard: peer, pc.clipboard: peer,
+     * clipboard.auto_phone_to_pc: server.
      */
     const val CLIP_WRITE = "clip.write"
 
     /**
-     * Lists and searches contacts. Sent by phone/android. Needed by contacts.read: phone,
-     * contacts.backup: phone. Comes with the contacts permission.
+     * Lists and searches contacts. Sent by phone/android, phone/ios. Needed by contacts.read:
+     * phone, contacts.backup: phone. Comes with the contacts permission.
      */
     const val CONTACTS_READ = "contacts.read"
 
     /** Shows a phone's contacts. Sent by pc/windows, pc/linux, pc/macos. */
     const val CONTACTS_SHOW = "contacts.show"
 
-    /** Answers `ping`. Sent by phone/android, pc/windows, pc/linux, pc/macos, server. */
+    /** Answers `ping`. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos, server. */
     const val CORE_PING = "core.ping"
 
     /**
@@ -209,28 +225,35 @@ object CapabilityIds {
     const val DECK_ACTIONS = "deck.actions"
 
     /**
-     * Sends `event.battery`. Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by
-     * device.battery: phone, pair.battery: peer, pc.battery: peer.
+     * Sends `event.battery`. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
+     * Needed by device.battery: phone, pair.battery: peer, pc.battery: peer.
      */
     const val DEVICE_BATTERY = "device.battery"
 
     /**
-     * Rings on `device.ring`, even on silent. Sent by phone/android, pc/windows, pc/linux,
-     * pc/macos, server. Needed by device.find_phone: phone, pair.ring: peer, pc.ring: peer.
+     * Rings on `device.ring`, even on silent. Sent by phone/android, phone/ios, pc/windows,
+     * pc/linux, pc/macos, server. Needed by device.find_phone: phone, pair.ring: peer, pc.ring:
+     * peer.
      */
     const val DEVICE_RING = "device.ring"
 
     /**
-     * Answers link test streams (`sink` and `source`). Sent by phone/android, pc/windows,
-     * pc/linux, pc/macos, server.
+     * Answers link test streams (`sink` and `source`). Sent by phone/android, phone/ios,
+     * pc/windows, pc/linux, pc/macos, server.
      */
     const val DIAG_LINK = "diag.link"
 
     /**
      * Answers `diag.ask` with its part of a problem report; shares its log only when its user taps
-     * Share. Sent by phone/android, pc/windows, pc/linux, pc/macos.
+     * Share. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
      */
     const val DIAG_REPORT = "diag.report"
+
+    /**
+     * Can wake a sleeping iPhone's app over Bluetooth (`doorbell.setup`). Sent by pc/windows,
+     * pc/linux, pc/macos.
+     */
+    const val DOORBELL = "doorbell"
 
     /**
      * Starts a USB-connected phone's Elevated helper over adb. Sent by pc/windows, pc/linux,
@@ -245,9 +268,9 @@ object CapabilityIds {
     const val FILES_BROWSE = "files.browse"
 
     /**
-     * Sends and receives files. Sent by phone/android, pc/windows, pc/linux, pc/macos, server.
-     * Needed by files.send: phone, files.send: desktop, files.recordings: phone, pair.files: peer,
-     * pc.files: peer.
+     * Sends and receives files. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos,
+     * server. Needed by files.send: phone, files.send: desktop, files.recordings: phone,
+     * pair.files: peer, pc.files: peer.
      */
     const val FILES_TRANSFER = "files.transfer"
 
@@ -291,14 +314,15 @@ object CapabilityIds {
     const val INPUT_POSITIONS = "input.positions"
 
     /**
-     * Opens web links sent to it. Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by
-     * device.links_to_pc: desktop, device.links_to_phone: phone, pair.links: peer, pc.links: peer.
+     * Opens web links sent to it. Sent by phone/android, phone/ios, pc/windows, pc/linux,
+     * pc/macos. Needed by device.links_to_pc: desktop, device.links_to_phone: phone, pair.links:
+     * peer, pc.links: peer.
      */
     const val LINK_OPEN = "link.open"
 
     /**
      * Lets an idle link rest while a phone's screen is off (`link.rest`). Sent by phone/android,
-     * pc/windows, pc/linux, pc/macos, server.
+     * phone/ios, pc/windows, pc/linux, pc/macos, server.
      */
     const val LINK_REST = "link.rest"
 
@@ -310,8 +334,9 @@ object CapabilityIds {
     const val MEDIA_CONTROL = "media.control"
 
     /**
-     * Shows and controls other devices' media players. Sent by phone/android, pc/windows,
-     * pc/linux, pc/macos. Needed by media.phone_control: desktop, media.pc_control: phone.
+     * Shows and controls other devices' media players. Sent by phone/android, phone/ios,
+     * pc/windows, pc/linux, pc/macos. Needed by media.phone_control: desktop, media.pc_control:
+     * phone.
      */
     const val MEDIA_REMOTE = "media.remote"
 
@@ -322,8 +347,8 @@ object CapabilityIds {
     const val MEDIA_STREAM = "media.stream"
 
     /**
-     * Shows a PC's playback streamed to it (Play on phone). Sent by phone/android. Needed by
-     * media.play_on_phone: phone.
+     * Shows a PC's playback streamed to it (Play on phone). Sent by phone/android, phone/ios.
+     * Needed by media.play_on_phone: phone.
      */
     const val MEDIA_WATCH = "media.watch"
 
@@ -334,7 +359,7 @@ object CapabilityIds {
     const val MIC_LISTEN = "mic.listen"
 
     /**
-     * Streams its microphone when its user agrees. Sent by phone/android. Needed by
+     * Streams its microphone when its user agrees. Sent by phone/android, phone/ios. Needed by
      * media.phone_mic: phone.
      */
     const val MIC_STREAM = "mic.stream"
@@ -380,8 +405,8 @@ object CapabilityIds {
     const val MIRROR_AUDIO_OPUS = "mirror.audio.opus"
 
     /**
-     * Streams audio from apps that allow playback capture. Sent by phone/android. Needed by
-     * mirroring.limit.audio_some_apps: phone.
+     * Streams audio from apps that allow playback capture. Sent by phone/android, phone/ios.
+     * Needed by mirroring.limit.audio_some_apps: phone.
      */
     const val MIRROR_AUDIO_PLAYBACK = "mirror.audio.playback"
 
@@ -393,8 +418,9 @@ object CapabilityIds {
 
     /**
      * Streams its screen to a device that views it (a phone: with the system's capture prompt at
-     * Basic). Sent by phone/android, pc/windows, pc/linux. Needed by mirroring.view: phone,
-     * mirroring.control: phone, mirroring.key_mapping: phone, camera.webcam_screen: phone.
+     * Basic). Sent by phone/android, phone/ios, pc/windows, pc/linux. Needed by mirroring.view:
+     * phone, mirroring.view_from_phone: phone, mirroring.control: phone, mirroring.key_mapping:
+     * phone, camera.webcam_screen: phone.
      */
     const val MIRROR_CAPTURE = "mirror.capture"
 
@@ -410,7 +436,10 @@ object CapabilityIds {
      */
     const val MIRROR_CAPTURE_SOUND = "mirror.capture.sound"
 
-    /** Decodes H.265 screen-mirroring streams. Sent by phone/android, pc/windows, pc/linux. */
+    /**
+     * Decodes H.265 screen-mirroring streams. Sent by phone/android, phone/ios, pc/windows,
+     * pc/linux.
+     */
     const val MIRROR_DECODE_HEVC = "mirror.decode.hevc"
 
     /**
@@ -452,7 +481,7 @@ object CapabilityIds {
 
     /**
      * Reports video packets as they arrive, and paces what it sends by those reports. Sent by
-     * phone/android, pc/windows, pc/linux, pc/macos.
+     * phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
      */
     const val MIRROR_PACE = "mirror.pace"
 
@@ -502,12 +531,18 @@ object CapabilityIds {
     const val MIRROR_TOUCH_MULTI = "mirror.touch.multi"
 
     /**
-     * Shows another device's screen. Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed
-     * by mirroring.view: desktop, mirror.windows: phone, mirror.camera: phone, mirroring.control:
-     * desktop, mirroring.app_windows: desktop, mirroring.key_mapping: desktop,
+     * Shows another device's screen. Sent by phone/android, phone/ios, pc/windows, pc/linux,
+     * pc/macos. Needed by mirroring.view: desktop, mirror.windows: phone, mirror.camera: phone,
+     * mirroring.control: desktop, mirroring.app_windows: desktop, mirroring.key_mapping: desktop,
      * camera.webcam_screen: desktop, pc.screen: here.
      */
     const val MIRROR_VIEW = "mirror.view"
+
+    /**
+     * Takes a phone's `mirror.view.ask` and shows its screen as if its own user had asked for it.
+     * Sent by pc/windows, pc/linux, pc/macos. Needed by mirroring.view_from_phone: desktop.
+     */
+    const val MIRROR_VIEW_ASK = "mirror.view.ask"
 
     /**
      * Runs apps on displays of their own, shown in windows on the PC. Sent by phone/android.
@@ -531,13 +566,13 @@ object CapabilityIds {
     /**
      * Tells two chats of one name apart: a phone gives each conversation's ID, and refuses a reply
      * or button meant for another chat than its notification shows now. Sent by phone/android,
-     * pc/windows, pc/linux, pc/macos.
+     * phone/ios, pc/windows, pc/linux, pc/macos.
      */
     const val NOTIFY_CHAT_ID = "notify.chat_id"
 
     /**
      * Keeps the notifications of apps a PC hides, after `notify.hide`. Sent by phone/android,
-     * pc/windows, pc/linux, pc/macos.
+     * phone/ios, pc/windows, pc/linux, pc/macos.
      */
     const val NOTIFY_HIDE = "notify.hide"
 
@@ -555,8 +590,8 @@ object CapabilityIds {
 
     /**
      * Takes `notify.posted.same_pictures`: keeps a notification's picture and avatars across its
-     * updates, so they needn't be sent again. Sent by phone/android, pc/windows, pc/linux,
-     * pc/macos.
+     * updates, so they needn't be sent again. Sent by phone/android, phone/ios, pc/windows,
+     * pc/linux, pc/macos.
      */
     const val NOTIFY_POSTED_SAME_PICTURES = "notify.posted.same_pictures"
 
@@ -639,19 +674,28 @@ object CapabilityIds {
      */
     const val PC_WAKE = "pc.wake"
 
-    /** Shows its user where to allow what a paired PC asks for (`perm.ask`). Sent by phone/android. */
+    /**
+     * Shows its user where to allow what a paired PC asks for (`perm.ask`). Sent by phone/android,
+     * phone/ios.
+     */
     const val PERM_ASK = "perm.ask"
 
     /**
+     * Says how the backup of a phone's photos is going and looks for new ones when asked (a PC),
+     * or shows that (a phone). Sent by phone/ios, pc/windows, pc/linux, pc/macos.
+     */
+    const val PHOTOS_BACKUP = "photos.backup"
+
+    /**
      * Moves photos a PC deletes to the trash only after the user confirms on the phone;
-     * `photos.delete` answers `0` at once. Sent by phone/android.
+     * `photos.delete` answers `0` at once. Sent by phone/android, phone/ios.
      */
     const val PHOTOS_DELETE_ASK = "photos.delete.ask"
 
     /**
      * Announces new photos and screenshots, lists albums and items, serves thumbnails, and sends
-     * files on request. Sent by phone/android. Needed by files.recent_photos: phone. Comes with
-     * the photos permission.
+     * files on request. Sent by phone/android, phone/ios. Needed by files.recent_photos: phone.
+     * Comes with the photos permission.
      */
     const val PHOTOS_READ = "photos.read"
 
@@ -660,7 +704,7 @@ object CapabilityIds {
 
     /**
      * Sends a byte range of a photo or video, so a PC plays a video without copying it first. Sent
-     * by phone/android.
+     * by phone/android, phone/ios.
      */
     const val PHOTOS_STREAM = "photos.stream"
 
@@ -678,6 +722,19 @@ object CapabilityIds {
     const val PHOTOS_TRASH_CHECK = "photos.trash-check"
 
     /**
+     * Knows devices that sleep (`presence.sleeps`): one of them that isn't connected isn't gone,
+     * so nothing alerts, runs a rule or dials it. Sent by phone/android, phone/ios, pc/windows,
+     * pc/linux, pc/macos, server.
+     */
+    const val PRESENCE_KNOWS_SLEEP = "presence.knows-sleep"
+
+    /**
+     * Its system stops the app whenever it isn't open (an iPhone): it isn't connected most of the
+     * time, and connects by itself when it's opened. Sent by phone/ios.
+     */
+    const val PRESENCE_SLEEPS = "presence.sleeps"
+
+    /**
      * Sends (phone) or follows (PC) whether the phone is near the PC. Sent by phone/android,
      * pc/windows, pc/linux, pc/macos.
      */
@@ -691,6 +748,12 @@ object CapabilityIds {
      * Needed by files.recordings: desktop.
      */
     const val RECORDER = "recorder"
+
+    /**
+     * Takes a key for an iPhone's share sheet, which then sends without the app. Sent by nobody
+     * yet.
+     */
+    const val SEND_HELPER = "send.helper"
 
     /**
      * Deletes a conversation or some of its messages from the phone's messages when a PC asks,
@@ -739,24 +802,28 @@ object CapabilityIds {
 
     /**
      * Lists folders and reads files in its storage when a paired device asks (a phone: shared
-     * storage or picked folders). Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by
-     * files.storage: phone, files.browse_phone: phone. Comes with the storage permission.
+     * storage or picked folders). Sent by phone/android, phone/ios, pc/windows, pc/linux,
+     * pc/macos. Needed by files.storage: phone, files.browse_phone: phone. Comes with the storage
+     * permission.
      */
     const val STORAGE_READ = "storage.read"
 
-    /** Returns small JPEG thumbnails for photos and videos in its storage. Sent by phone/android. */
+    /**
+     * Returns small JPEG thumbnails for photos and videos in its storage. Sent by phone/android,
+     * phone/ios.
+     */
     const val STORAGE_THUMB = "storage.thumb"
 
     /**
      * Creates folders, writes files, renames and deletes entries in its storage when a paired
-     * device asks. Sent by phone/android. Needed by files.storage: phone. Comes with the storage
-     * permission.
+     * device asks. Sent by phone/android, phone/ios. Needed by files.storage: phone. Comes with
+     * the storage permission.
      */
     const val STORAGE_WRITE = "storage.write"
 
     /**
-     * Sends or shows watched PC task notifications. Sent by phone/android, pc/windows, pc/linux,
-     * pc/macos.
+     * Sends or shows watched PC task notifications. Sent by phone/android, phone/ios, pc/windows,
+     * pc/linux, pc/macos.
      */
     const val TASK_NOTIFY = "task.notify"
 
@@ -831,13 +898,21 @@ object CapabilityIds {
 
     /**
      * Holds a wrapped unlock key for a paired Windows PC and releases it after a strong biometric.
-     * Sent by phone/android. Needed by device.unlock: phone, device.unlock_from_phone: phone.
+     * Sent by phone/android, phone/ios. Needed by device.unlock: phone, device.unlock_from_phone:
+     * phone.
      */
     const val UNLOCK_KEY = "unlock.key"
 
     /**
+     * Takes `unlock.linux.v1.from-phone` while its lock screen waits, so a paired iPhone can start
+     * a Linux unlock. Sent by pc/linux. Needed by device.unlock_from_phone on linux: desktop.
+     */
+    const val UNLOCK_LINUX_FROM_PHONE = "unlock.linux.from-phone"
+
+    /**
      * Authorizes a paired Linux PC's session-unlock challenge with a biometric-backed signing key.
-     * Sent by phone/android. Needed by device.unlock on linux: phone.
+     * Sent by phone/android, phone/ios. Needed by device.unlock on linux: phone,
+     * device.unlock_from_phone on linux: phone.
      */
     const val UNLOCK_LINUX_KEY = "unlock.linux.key"
 
@@ -860,8 +935,8 @@ object CapabilityIds {
     const val UNLOCK_PC_FROM_PHONE = "unlock.pc.from-phone"
 
     /**
-     * Sends and takes `event.update` (new NectarLink builds). Sent by phone/android, pc/windows,
-     * pc/linux, pc/macos, server.
+     * Sends and takes `event.update` (new NectarLink builds). Sent by phone/android, phone/ios,
+     * pc/windows, pc/linux, pc/macos, server.
      */
     const val UPDATE_HINT = "update.hint"
 
@@ -883,6 +958,8 @@ object CapabilityIds {
         BEACON_ROTATING,
         BEACON_UUID,
         BEACON_WAKE,
+        BRIDGE_IOS,
+        BRIDGE_IOS_CALLS,
         CALL_AUDIO,
         CALL_AUDIO_APP,
         CALL_AUDIO_TEST,
@@ -914,6 +991,7 @@ object CapabilityIds {
         DEVICE_RING,
         DIAG_LINK,
         DIAG_REPORT,
+        DOORBELL,
         ELEVATED_USB,
         FILES_BROWSE,
         FILES_TRANSFER,
@@ -959,6 +1037,7 @@ object CapabilityIds {
         MIRROR_SOUND,
         MIRROR_TOUCH_MULTI,
         MIRROR_VIEW,
+        MIRROR_VIEW_ASK,
         MIRROR_VIRTUAL_DISPLAY,
         MIRROR_VOLUME,
         MIRROR_WINDOWS,
@@ -981,15 +1060,19 @@ object CapabilityIds {
         PC_RADIOS,
         PC_WAKE,
         PERM_ASK,
+        PHOTOS_BACKUP,
         PHOTOS_DELETE_ASK,
         PHOTOS_READ,
         PHOTOS_SHOW,
         PHOTOS_STREAM,
         PHOTOS_TRASH,
         PHOTOS_TRASH_CHECK,
+        PRESENCE_KNOWS_SLEEP,
+        PRESENCE_SLEEPS,
         PROXIMITY,
         PROXIMITY_ASK,
         RECORDER,
+        SEND_HELPER,
         SMS_DELETE,
         SMS_GROUP,
         SMS_MARK_READ,
@@ -1018,6 +1101,7 @@ object CapabilityIds {
         TOGGLES_VOLUMES,
         TOGGLES_WIFI,
         UNLOCK_KEY,
+        UNLOCK_LINUX_FROM_PHONE,
         UNLOCK_LINUX_KEY,
         UNLOCK_LINUX_PC,
         UNLOCK_PC,

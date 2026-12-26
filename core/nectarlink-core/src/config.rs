@@ -33,6 +33,10 @@ pub struct NodeConfig {
     pub network_interface: Option<String>,
     /// Discover and announce on the local network via mDNS.
     pub lan_discovery: bool,
+    /// Start as after [`Node::suspend`](crate::Node::suspend): nothing is dialed or
+    /// accepted until [`Node::resume`](crate::Node::resume). For an app its system started
+    /// without showing it.
+    pub asleep: bool,
     /// Fixed UDP port to listen on (0 = any). A fixed port makes firewall
     /// rules simpler on the desktop.
     pub port: u16,
@@ -192,6 +196,7 @@ impl NodeConfig {
             #[cfg(target_os = "linux")]
             network_interface: None,
             lan_discovery: true,
+            asleep: false,
             port: 0,
             key_protector: None,
             downloads_dir: None,
@@ -225,6 +230,7 @@ impl fmt::Debug for NodeConfig {
             .field("away_mode", &self.away_mode)
             .field("usb_only", &self.usb_only)
             .field("lan_discovery", &self.lan_discovery)
+            .field("asleep", &self.asleep)
             .field("port", &self.port)
             .field("localsend_port", &self.localsend_port)
             .field("usb_port", &self.usb_port)
@@ -320,6 +326,16 @@ pub trait Platform: Send + Sync + 'static {
         Err(crate::unlock::FromPhoneRefusal::NotReady)
     }
 
+    /// A paired phone asks this Linux PC to start an unlock: tells the lock screen
+    /// that waits for it to begin an ordinary attempt. Unlocks nothing itself.
+    /// `Err` says why there is none, for the phone to show. It must not block.
+    fn linux_unlock_from_phone(
+        &self,
+        _phone: crate::DeviceId,
+    ) -> Result<(), crate::unlock::FromPhoneRefusal> {
+        Err(crate::unlock::FromPhoneRefusal::NotReady)
+    }
+
     /// Lock or sleep this PC (a paired phone asked). A lock runs before the
     /// phone gets its answer, which says whether it worked; the others run
     /// after it. `Err` holds a reason for logs.
@@ -389,6 +405,57 @@ pub trait Platform: Send + Sync + 'static {
     /// it named `….jpg`, where this phone can make one. Empty: as it is.
     fn open_photo(&self, _id: &str, _shows: &[String]) -> Result<crate::OutgoingFile, String> {
         Err("this device doesn't share photos".into())
+    }
+
+    /// Like [`open_photo`](Self::open_photo) for a PC that keeps the photo and
+    /// asked for JPEG: a HEIC or HEIF photo at its full size, with its date
+    /// and place, named `….jpg`; anything else, and a photo this phone can't
+    /// convert, as it is.
+    fn open_photo_as_jpeg(&self, id: &str) -> Result<crate::OutgoingFile, String> {
+        self.open_photo(id, &[])
+    }
+
+    /// The video of the Live Photo `id`; `None` for any other photo.
+    fn open_live_video(&self, _id: &str) -> Option<crate::OutgoingFile> {
+        None
+    }
+
+    /// Open the photo or video `id` to read a part of it (`photos.read`): a
+    /// file that can be sought in, opened anew each time, as [`open_photo`](Self::open_photo)
+    /// without formats gives it. `None` when it's gone, `Err` (a reason for
+    /// logs) when it's there but can't be read now. A PC that plays a video
+    /// asks for each MB of it, so what's costly is best done once and kept
+    /// until a while after [`photo_read_over`](Self::photo_read_over). This may take as long as it
+    /// has to: the PC waits, or stops the read.
+    fn open_photo_to_read(&self, id: &str) -> Result<Option<crate::OutgoingFile>, String> {
+        Ok(self
+            .open_photo(id, &[])
+            .inspect_err(|reason| tracing::info!(reason, "a photo to read from can't be opened"))
+            .ok())
+    }
+
+    /// A read of `id` ended: called once for each
+    /// [`open_photo_to_read`](Self::open_photo_to_read), also while that is still
+    /// running, when the PC doesn't wait for it any more. It comes from another
+    /// thread, so when the PC gives up at once it can even be the first of the
+    /// two. Must not block.
+    fn photo_read_over(&self, _id: &str) {}
+
+    /// Whether opening a photo can take long: one that's only in the cloud has
+    /// to come from there first. A PC that asks for photos then hears at once
+    /// that they're coming, and they're opened after that.
+    fn photos_open_slowly(&self) -> bool {
+        false
+    }
+
+    /// The transfer an opened photo's file was for is over: a copy made for it
+    /// can go.
+    fn photo_file_done(&self, _path: &std::path::Path) {}
+
+    /// Whether this phone's user chose which photos the app may see, so there
+    /// are more than [`photo_list`](Self::photo_list) gives.
+    fn photos_limited(&self) -> bool {
+        false
     }
 
     /// Open a platform content reference (such as an Android `content://` URI
@@ -476,6 +543,11 @@ pub trait Platform: Send + Sync + 'static {
 
     /// A paired phone asked this PC to play its sound (`mirror.listen.ask`, #398).
     fn phone_sound_asked(&self, _peer: &nectarlink_protocol::DeviceId) {}
+
+    /// A paired phone asked this PC to show its screen (`mirror.view.ask`): ask for it
+    /// with [`Node::mirror_start`](crate::Node::mirror_start), as when the PC's own user
+    /// does.
+    fn phone_screen_asked(&self, _peer: &nectarlink_protocol::DeviceId) {}
 
     /// The PC's mouse or keyboard on this phone's mirrored screen or app
     /// window (checked, and only while it offers `mirror.input`, or

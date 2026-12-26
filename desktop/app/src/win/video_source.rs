@@ -882,18 +882,22 @@ mod tests {
 
     #[test]
     fn a_portrait_video_plays_and_says_how_its_turned() {
-        let mut source = open(clip!("portrait-h264.mp4")).unwrap();
-        let facts = source.facts();
-        assert_eq!((facts.turns, facts.size, facts.sound), (1, Some((320, 180)), Some((48_000, 2))));
-        assert!((900_000..=1_100_000).contains(&facts.duration_us), "{facts:?}");
-        let pictures = pictures(&mut source);
-        assert_eq!(pictures.len(), 30);
-        // With pictures that lean on later ones, still in the order shown.
-        assert!(pictures.windows(2).all(|two| two[0].0 < two[1].0));
-        quarters(&pictures[0].1);
-        quarters(&pictures[29].1);
-        let sound: usize = std::iter::from_fn(|| source.sound().unwrap()).map(|(_, pcm)| pcm.len()).sum();
-        assert!((90_000..=102_000).contains(&sound), "about a second of it: {sound}");
+        // The second as an iPhone writes it: QuickTime, with spatial audio and metadata as tracks
+        // Windows doesn't know.
+        for clip in [clip!("portrait-h264.mp4"), clip!("iphone-h264.mov")] {
+            let mut source = open(clip).unwrap();
+            let facts = source.facts();
+            assert_eq!((facts.turns, facts.size, facts.sound), (1, Some((320, 180)), Some((48_000, 2))));
+            assert!((900_000..=1_100_000).contains(&facts.duration_us), "{facts:?}");
+            let pictures = pictures(&mut source);
+            assert_eq!(pictures.len(), 30);
+            // With pictures that lean on later ones, still in the order shown.
+            assert!(pictures.windows(2).all(|two| two[0].0 < two[1].0));
+            quarters(&pictures[0].1);
+            quarters(&pictures[29].1);
+            let sound: usize = std::iter::from_fn(|| source.sound().unwrap()).map(|(_, pcm)| pcm.len()).sum();
+            assert!((90_000..=102_000).contains(&sound), "about a second of it: {sound}");
+        }
     }
 
     #[test]
@@ -910,6 +914,7 @@ mod tests {
         for (name, bytes, transfer, white) in [
             ("hlg", clip!("hlg-hevc.mp4"), Transfer::Hlg, 721.0),
             ("pq", clip!("pq-hevc.mp4"), Transfer::Pq, 573.0),
+            ("iphone", clip!("iphone-hlg.mov"), Transfer::Hlg, 721.0),
         ] {
             let Some(mut source) = open_hevc(name, bytes) else { continue };
             let shape = source.shape.unwrap();

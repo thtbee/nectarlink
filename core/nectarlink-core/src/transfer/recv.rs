@@ -18,6 +18,9 @@ pub(crate) async fn accept_stream(
         _ => None,
     };
     match header {
+        Some(h) if session.is_visit() && !shared.visit_takes_stream(&h.svc) => {
+            refuse(&mut send, ErrorCode::Unsupported, "not in a visit").await;
+        }
         Some(h) if !shared.takes_stream(&session.peer, &h.svc) => {
             let reply = Envelope::error(ErrorCode::Denied, "not for this kind of device");
             let _ = write_frame(&mut send, &reply.to_cbor()).await;
@@ -25,6 +28,13 @@ pub(crate) async fn accept_stream(
         }
         Some(h) if h.svc == files::SERVICE && h.op == files::OP_SEND && h.v == files::VERSION => {
             receive(shared, session.peer, send, recv).await;
+        }
+        Some(h)
+            if h.svc == nectarlink_protocol::messages::send_helper::SERVICE
+                && h.op == nectarlink_protocol::messages::send_helper::OP_NOTE
+                && h.v == nectarlink_protocol::messages::send_helper::VERSION =>
+        {
+            crate::send_helper::receive_note(&shared, session.peer, send, recv).await;
         }
         Some(h) if h.svc == clip::SERVICE && h.op == clip::OP_IMAGE && h.v == clip::VERSION => {
             crate::clipboard::receive_image(shared, session.peer, send, recv).await;
@@ -534,7 +544,23 @@ async fn confirm_finished(offer: &FilesOffer, send: &mut SendStream, recv: &mut 
     let _ = tokio::time::timeout(Duration::from_secs(2), send.stopped()).await;
 }
 
-async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut recv: RecvStream) {
+/// Files `peer`'s share sheet sends with its own key (`crate::send_helper`): as from its
+/// app, but nothing that would open by itself.
+pub(crate) async fn receive_shared(shared: Arc<Shared>, peer: DeviceId, send: SendStream, recv: RecvStream) {
+    receive_from(shared, peer, send, recv, true).await;
+}
+
+async fn receive(shared: Arc<Shared>, peer: DeviceId, send: SendStream, recv: RecvStream) {
+    receive_from(shared, peer, send, recv, false).await;
+}
+
+async fn receive_from(
+    shared: Arc<Shared>,
+    peer: DeviceId,
+    mut send: SendStream,
+    mut recv: RecvStream,
+    from_share_sheet: bool,
+) {
     let offer = match tokio::time::timeout(REPLY_TIMEOUT, read_frame(&mut recv)).await {
         Ok(Ok(Some(bytes))) => {
             Envelope::from_cbor(&bytes).ok().and_then(|e| e.expect_body::<FilesOffer>(files::OFFER).ok())
@@ -544,6 +570,9 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
     let Some(offer) = offer.filter(FilesOffer::is_valid) else {
         return refuse(&mut send, ErrorCode::BadMessage, "invalid offer").await;
     };
+    if from_share_sheet && (offer.recording || offer.open_on_arrival || offer.share_on_arrival) {
+        return refuse(&mut send, ErrorCode::Unsupported, "not taken from a share sheet").await;
+    }
     if offer.recording {
         if !shared.we_offer(RECORDER) {
             return refuse(&mut send, ErrorCode::Unsupported, "recordings aren't supported").await;
@@ -553,6 +582,10 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         }
     } else if !shared.toggle_on(&peer, TOGGLE) {
         return refuse(&mut send, ErrorCode::Denied, "files are off for this device").await;
+    }
+    // A PC hands over no more than fits; the rest waits for the app to be opened.
+    if shared.is_visiting(&peer) && offer.total_size() > crate::VISIT_BYTES {
+        return refuse(&mut send, ErrorCode::Other(crate::node::LATER.into()), "too much for a visit").await;
     }
     if shared.is_transfer_owned_by_other_peer(&offer.id, peer) {
         return refuse(&mut send, ErrorCode::BadMessage, "transfer id already in use").await;
@@ -702,7 +735,15 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         }
         Ok(()) => match store(save_to.clone(), &offer, &part, &dir).await {
             Ok(saved) => {
-                if let Some((speed, session)) = &speed {
+                if from_share_sheet {
+                    tracing::info!(
+                        peer = %peer.short(),
+                        files = offer.files.len(),
+                        bytes = reporter.transfer.total,
+                        via = crate::send_helper::VIA,
+                        "files received"
+                    );
+                } else if let Some((speed, session)) = &speed {
                     speed.log(session, false, reporter.transfer.total);
                 }
                 if let Err(e) = shared.store.record_finished_transfer(&peer, &offer.id, crate::now_unix()) {

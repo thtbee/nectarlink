@@ -13,6 +13,9 @@ impl Node {
 
     /// A paired phone's latest conversations, newest first.
     pub async fn sms_threads(&self, peer: DeviceId, limit: u32) -> Result<Vec<crate::SmsThread>> {
+        if let Some(texts) = self.shared.bridged_texts(&peer)? {
+            return Ok(texts.threads(peer, limit as usize));
+        }
         let session = self.connected(&peer)?;
         crate::sms::threads(&self.shared, &session, limit).await
     }
@@ -26,12 +29,18 @@ impl Node {
         before: Option<i64>,
         limit: u32,
     ) -> Result<Vec<crate::SmsMessage>> {
+        if let Some(texts) = self.shared.bridged_texts(&peer)? {
+            return Ok(texts.messages(peer, &thread, before, limit as usize));
+        }
         let session = self.connected(&peer)?;
         crate::sms::messages(&self.shared, &session, thread, before, limit).await
     }
 
     /// Sends a text through a paired phone.
     pub async fn sms_send(&self, peer: DeviceId, to: Vec<String>, body: String) -> Result<()> {
+        if let Some(texts) = self.shared.bridged_texts(&peer)? {
+            return crate::iphone_texts::send(&texts, peer, to, body).await;
+        }
         let session = self.connected(&peer)?;
         crate::sms::send(&self.shared, &session, to, body, Vec::new(), None, false).await
     }
@@ -40,6 +49,9 @@ impl Node {
     /// [`send_sms_on`](Self::send_sms_on); none from a phone that doesn't
     /// list them.
     pub async fn sms_sims(&self, peer: DeviceId) -> Result<crate::CallSims> {
+        if self.shared.bridged_texts(&peer)?.is_some() {
+            return Ok(crate::CallSims::default());
+        }
         let session = self.connected(&peer)?;
         crate::sms::sims(&self.shared, &session).await
     }
@@ -47,6 +59,10 @@ impl Node {
     /// Asks a paired phone to mark a conversation's texts read in its own
     /// messages. `Unsupported` from a phone that doesn't offer it.
     pub async fn sms_mark_read(&self, peer: DeviceId, thread: String) -> Result<()> {
+        if let Some(texts) = self.shared.bridged_texts(&peer)? {
+            texts.mark_read(peer, thread);
+            return Ok(());
+        }
         let session = self.connected(&peer)?;
         crate::sms::mark_read(&self.shared, &session, thread).await
     }
@@ -60,6 +76,9 @@ impl Node {
         thread: String,
         message: Option<String>,
     ) -> Result<()> {
+        if self.shared.bridged_texts(&peer)?.is_some() {
+            return Err(Error::Unsupported);
+        }
         let session = self.connected(&peer)?;
         crate::sms::mark_unread(&self.shared, &session, thread, message).await
     }
@@ -76,6 +95,9 @@ impl Node {
         messages: Vec<String>,
         before: Option<i64>,
     ) -> Result<()> {
+        if self.shared.bridged_texts(&peer)?.is_some() {
+            return Err(Error::Unsupported);
+        }
         let session = self.connected(&peer)?;
         crate::sms::delete(&self.shared, &session, thread, messages, before).await
     }
@@ -90,6 +112,12 @@ impl Node {
         attachments: Vec<crate::SmsAttachment>,
         sim: Option<String>,
     ) -> Result<()> {
+        if let Some(texts) = self.shared.bridged_texts(&peer)? {
+            if !attachments.is_empty() {
+                return Err(Error::Unsupported);
+            }
+            return crate::iphone_texts::send(&texts, peer, to, body).await;
+        }
         let session = self.connected(&peer)?;
         crate::sms::send(&self.shared, &session, to, body, attachments, sim, false).await
     }
@@ -293,6 +321,9 @@ impl Node {
 
     /// Answers, declines or silences a call on a paired phone.
     pub async fn call_command(&self, peer: DeviceId, id: String, command: crate::CallCommand) -> Result<()> {
+        if let Some(result) = self.shared.bridged_call(peer, &id, command).await {
+            return result;
+        }
         let session = self.connected(&peer)?;
         crate::calls::command(&self.shared, &session, id, command).await
     }
@@ -310,6 +341,12 @@ impl Node {
         before: Option<i64>,
         limit: u32,
     ) -> Result<Vec<crate::CallLogEntry>> {
+        if let Some(texts) = self.shared.bridged_log(&peer)? {
+            let mut calls = texts.calls(peer).await.unwrap_or(Err(Error::Offline))?;
+            calls.retain(|c| before.is_none_or(|b| c.date < b));
+            calls.truncate(limit as usize);
+            return Ok(calls);
+        }
         let session = self.connected(&peer)?;
         crate::calls::log(&self.shared, &session, before, limit).await
     }
@@ -318,6 +355,9 @@ impl Node {
     /// with it filled in), on the SIM `sim` (an id from [`call_sims`](Self::call_sims))
     /// when given.
     pub async fn call_dial(&self, peer: DeviceId, number: String, sim: Option<String>) -> Result<()> {
+        if let Some(result) = self.shared.bridged_dial(peer, &number).await {
+            return result;
+        }
         let session = self.connected(&peer)?;
         crate::calls::dial(&self.shared, &session, number, sim).await
     }
@@ -325,6 +365,9 @@ impl Node {
     /// A paired phone's SIMs, to choose which one [`call_dial`](Self::call_dial)
     /// uses; empty for a phone that doesn't list them.
     pub async fn call_sims(&self, peer: DeviceId) -> Result<crate::CallSims> {
+        if self.shared.bridges.state(&peer).hfp == nectarlink_protocol::messages::BridgePart::On {
+            return Ok(crate::CallSims::default());
+        }
         let session = self.connected(&peer)?;
         crate::calls::sims(&self.shared, &session).await
     }
@@ -345,6 +388,10 @@ impl Node {
         offset: u32,
         limit: u32,
     ) -> Result<Vec<crate::Contact>> {
+        if let Some(texts) = self.shared.bridged_contacts(&peer)? {
+            let all = texts.contacts(peer).await.unwrap_or(Err(Error::Offline))?;
+            return Ok(crate::iphone_texts::found(all, query.as_deref(), offset, limit));
+        }
         let session = self.connected(&peer)?;
         crate::contacts::list(&self.shared, &session, query, offset, limit).await
     }

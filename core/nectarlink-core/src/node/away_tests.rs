@@ -18,6 +18,7 @@ async fn node(dir: &tempfile::TempDir, away: bool) -> Node {
             accent: None,
             screen: None,
             install_id: None,
+            app: None,
         },
         "0.0.0-test",
     );
@@ -78,6 +79,7 @@ async fn away_phone(dir: &tempfile::TempDir) -> Node {
             accent: None,
             screen: None,
             install_id: None,
+            app: None,
         },
         "0.0.0-test",
     );
@@ -158,6 +160,7 @@ async fn the_home_relay_publisher_outlives_mdns_pace_changes() {
             accent: None,
             screen: None,
             install_id: None,
+            app: None,
         },
         "0.0.0-test",
     );
@@ -240,6 +243,7 @@ async fn usb_only_stops_mdns_that_is_already_running_and_turning_it_off_starts_i
             accent: None,
             screen: None,
             install_id: None,
+            app: None,
         },
         "0.0.0-test",
     );
@@ -293,6 +297,7 @@ async fn node_with_offline_peer(dir: &tempfile::TempDir) -> Option<(Node, Device
         accent: None,
         screen: None,
         install_id: None,
+        app: None,
     };
     let mut config = NodeConfig::new(dir.path().to_path_buf(), info.clone(), "0.0.0-test");
     config.localsend_port = 0;
@@ -311,6 +316,7 @@ async fn node_with_offline_peer(dir: &tempfile::TempDir) -> Option<(Node, Device
             wake: wake.clone(),
             own_change: Default::default(),
             reconnect_on: Default::default(),
+            give_up_dial: Default::default(),
             cancel,
         },
     );
@@ -437,6 +443,7 @@ async fn screen_off_slows_mdns_without_stopping_discovery_and_screen_on_restores
             accent: None,
             screen: None,
             install_id: None,
+            app: None,
         },
         "0.0.0-test",
     );
@@ -610,6 +617,7 @@ async fn the_name_is_on_the_lan_only_while_pairing_is_possible() {
             accent: None,
             screen: None,
             install_id: None,
+            app: None,
         },
         "0.0.0-test",
     );

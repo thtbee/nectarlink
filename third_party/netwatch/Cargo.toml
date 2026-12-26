@@ -1,4 +1,4 @@
-# netwatch 0.19.3 from crates.io with two NectarLink patches (see NECTARLINK.md).
+# netwatch 0.19.3 from crates.io with four NectarLink patches (see NECTARLINK.md).
 # Used through [patch.crates-io] in the workspace root.
 [package]
 edition = "2024"
@@ -151,8 +151,14 @@ features = [
     "net",
 ]
 
-[target.'cfg(not(any(target_os = "espidf", all(target_family = "wasm", target_os = "unknown"), target_os = "windows")))'.dependencies.netdev]
+[target.'cfg(not(any(target_os = "espidf", all(target_family = "wasm", target_os = "unknown"), target_os = "windows", target_os = "ios")))'.dependencies.netdev]
 version = "0.46.1"
+
+# NectarLink patch: 0.46 doesn't compile for iOS either; upstream is on this one since 0.20.
+[target.'cfg(target_os = "ios")'.dependencies.netdev]
+version = "0.48.1"
+default-features = false
+features = ["gateway"]
 
 [target.'cfg(not(any(target_os = "espidf", all(target_family = "wasm", target_os = "unknown"), target_os = "windows")))'.dependencies.tokio]
 version = "1"

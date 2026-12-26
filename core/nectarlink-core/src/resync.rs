@@ -77,6 +77,11 @@ impl LatestState {
         }
     }
 
+    /// Whether anything was shown of a transfer, as far back as this goes.
+    pub(crate) fn has_transfer(&self, id: &str) -> bool {
+        self.transfers.contains_key(id)
+    }
+
     /// How an incoming transfer that hasn't finished was last shown, if one was.
     pub(crate) fn unfinished_incoming(&self, id: &str) -> Option<Transfer> {
         self.transfers
@@ -272,6 +277,7 @@ mod tests {
                 accent: None,
                 screen: None,
                 install_id: None,
+                app: None,
             },
             asked: false,
         }));

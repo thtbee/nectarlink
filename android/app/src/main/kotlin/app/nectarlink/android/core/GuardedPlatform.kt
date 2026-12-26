@@ -170,6 +170,21 @@ internal class GuardedPlatform internal constructor(
     override fun openPhoto(id: String, shows: List<String>): FileToSend? =
         guard("openPhoto", null) { inner.openPhoto(id, shows) }
 
+    override fun openPhotoAsJpeg(id: String): FileToSend? =
+        guard("openPhotoAsJpeg", null) { inner.openPhotoAsJpeg(id) }
+
+    override fun openLiveVideo(id: String): FileToSend? = guard("openLiveVideo", null) { inner.openLiveVideo(id) }
+
+    override fun openPhotoToRead(id: String): FileToSend? = guardRead("openPhotoToRead") { inner.openPhotoToRead(id) }
+
+    override fun photoReadOver(id: String) = guard("photoReadOver", Unit) { inner.photoReadOver(id) }
+
+    override fun photosOpenSlowly(): Boolean = guard("photosOpenSlowly", false) { inner.photosOpenSlowly() }
+
+    override fun photoFileDone(path: String) = guard("photoFileDone", Unit) { inner.photoFileDone(path) }
+
+    override fun photosLimited(): Boolean = guard("photosLimited", false) { inner.photosLimited() }
+
     override fun openUri(uri: String): Int? =
         guard("openUri", null) { inner.openUri(uri) }
 

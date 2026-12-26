@@ -1,10 +1,21 @@
-use crate::{reading::read_packets, sender::MdnsMsg, Peer, TxtData};
+use crate::{
+    heard::{DnsSd, Heard, MAX_DNS_SD_PER_PACKET},
+    reading::read_packets,
+    sender::MdnsMsg,
+    Peer, TxtData,
+};
 use acto::{ActoCell, ActoRef, ActoRuntime};
 use hickory_proto::{
     op::Message,
     rr::{DNSClass, Name, RData, RecordType},
 };
-use std::{collections::BTreeMap, net::IpAddr, str::FromStr, sync::Arc, time::Instant};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    net::IpAddr,
+    str::FromStr,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 use thiserror::Error;
 use tokio::net::UdpSocket;
 
@@ -16,7 +27,26 @@ pub struct ReceiverError {
     source: std::io::Error,
 }
 
-pub async fn receiver(
+/// The class Internet with mDNS's cache-flush bit (RFC 6762 §10.2), which Bonjour and
+/// Avahi set on every record that's theirs alone (NectarLink patch).
+const IN_CACHE_FLUSH: DNSClass = DNSClass::Unknown(0x8001);
+
+fn is_internet(class: DNSClass) -> bool {
+    class == DNSClass::IN || class == IN_CACHE_FLUSH
+}
+
+/// What a response packet from `addr` says about `service_name`, such as
+/// `_nectarlink._udp.local.`, or `None` when it's no response (NectarLink patch, for
+/// the tests with recorded packets).
+#[doc(hidden)]
+pub fn read_response(buf: &[u8], service_name: &str, addr: IpAddr) -> Option<Heard> {
+    match handle_msg(buf, &Name::from_str(service_name).ok()?, addr)? {
+        MdnsMsg::Response(heard) => Some(heard),
+        _ => None,
+    }
+}
+
+pub(crate) async fn receiver(
     _ctx: ActoCell<(), impl ActoRuntime>,
     service_name: Name,
     socket: Arc<UdpSocket>,
@@ -69,10 +99,18 @@ fn handle_msg(buf: &[u8], service_name: &Name, addr: IpAddr) -> Option<MdnsMsg> 
 
     let local = Name::from_str("local.").unwrap();
 
+    // NectarLink patch: a system's DNS-SD service puts the records of an entry in the
+    // answers when it announces it and in the additional ones when it's asked for the
+    // names, so both are read for everything.
+    let records = || packet.answers.iter().chain(&packet.additionals);
+    // For how long each entry of such a service says it holds, and which say goodbye.
+    let mut lifetimes: BTreeMap<String, u32> = BTreeMap::new();
+    let mut leaving: BTreeSet<String> = BTreeSet::new();
+
     let mut peer_ports: BTreeMap<Name, Vec<(u16, String)>> = BTreeMap::new();
     let mut peer_txt: BTreeMap<String, TxtData> = BTreeMap::new();
-    for response in &packet.answers {
-        if response.dns_class != DNSClass::IN {
+    for response in records() {
+        if !is_internet(response.dns_class) {
             tracing::trace!(
                 "received mDNS response with wrong class {:?}",
                 response.dns_class
@@ -80,6 +118,12 @@ fn handle_msg(buf: &[u8], service_name: &Name, addr: IpAddr) -> Option<MdnsMsg> 
             continue;
         }
         let name = &response.name;
+        if let (RData::PTR(ptr), 0) = (&response.data, response.ttl) {
+            if name == service_name && ptr.0.base_name() == *service_name {
+                leaving.extend(first_label(&ptr.0));
+            }
+            continue;
+        }
         if name.base_name() != *service_name {
             tracing::trace!("received mDNS response with wrong service {}", name);
             continue;
@@ -97,6 +141,11 @@ fn handle_msg(buf: &[u8], service_name: &Name, addr: IpAddr) -> Option<MdnsMsg> 
         };
         match &response.data {
             RData::SRV(srv) => {
+                // Members of the swarm never set the bit; versions before 0.6.6 sent all
+                // they had with a lifetime of 0, which was no goodbye.
+                if response.dns_class == IN_CACHE_FLUSH {
+                    lifetimes.insert(peer_id.to_string(), response.ttl);
+                }
                 peer_ports
                     .entry(srv.target.clone())
                     .or_default()
@@ -127,8 +176,9 @@ fn handle_msg(buf: &[u8], service_name: &Name, addr: IpAddr) -> Option<MdnsMsg> 
     }
 
     let mut peer_addrs: BTreeMap<String, Vec<(IpAddr, u16)>> = BTreeMap::new();
-    for additional in &packet.additionals {
-        if additional.dns_class != DNSClass::IN {
+    let mut found_hosts: BTreeSet<&Name> = BTreeSet::new();
+    for additional in records() {
+        if !is_internet(additional.dns_class) {
             tracing::trace!(
                 "received mDNS additional with wrong class {:?}",
                 additional.dns_class
@@ -152,6 +202,12 @@ fn handle_msg(buf: &[u8], service_name: &Name, addr: IpAddr) -> Option<MdnsMsg> 
                 continue;
             }
         };
+        // Without its interface, an address of this kind leads nowhere. Bonjour always
+        // names one, also when it leaves the others out: then the packet's sender counts.
+        if matches!(ip, IpAddr::V6(ip) if ip.is_unicast_link_local()) {
+            continue;
+        }
+        found_hosts.insert(name);
         for (port, peer_id) in peer_ports.get(name).map(|x| &**x).unwrap_or(&[]) {
             peer_addrs
                 .entry(peer_id.clone())
@@ -159,8 +215,42 @@ fn handle_msg(buf: &[u8], service_name: &Name, addr: IpAddr) -> Option<MdnsMsg> 
                 .push((ip, *port));
         }
     }
-    let mut ret = BTreeMap::new();
+    // A service leaves out a host's addresses when it sent them a moment ago for another
+    // entry of the same device. The packet came from that host.
+    if let IpAddr::V4(_) = addr {
+        for (host, entries) in &peer_ports {
+            for (port, peer_id) in entries {
+                if lifetimes.contains_key(peer_id) && !found_hosts.contains(host) {
+                    peer_addrs
+                        .entry(peer_id.clone())
+                        .or_default()
+                        .push((addr, *port));
+                }
+            }
+        }
+    }
+
+    let mut heard = Heard::default();
+    leaving.extend(
+        lifetimes
+            .iter()
+            .filter(|(_, ttl)| **ttl == 0)
+            .map(|(id, _)| id.clone()),
+    );
+    // A member of the swarm that says where it is stays, whatever its lifetime.
+    leaving.retain(|id| !peer_addrs.contains_key(id) || lifetimes.contains_key(id));
+    // Of one packet no more than a few: each name nobody heard before can cost another one its
+    // place and be told on, and one packet has room for dozens.
+    for id in leaving.iter().take(MAX_DNS_SD_PER_PACKET) {
+        heard.dns_sd.push(DnsSd {
+            id: id.clone(),
+            entry: None,
+        });
+    }
     for (peer_id, mut addrs) in peer_addrs {
+        if leaving.contains(&peer_id) {
+            continue;
+        }
         addrs.sort_unstable();
         addrs.dedup();
         let txt = peer_txt.remove(&peer_id).unwrap_or_default();
@@ -170,7 +260,21 @@ fn handle_msg(buf: &[u8], service_name: &Name, addr: IpAddr) -> Option<MdnsMsg> 
             last_seen,
             txt,
         };
-        ret.insert(peer_id, peer);
+        match lifetimes.get(&peer_id) {
+            Some(_) if heard.dns_sd.len() >= MAX_DNS_SD_PER_PACKET => {}
+            Some(ttl) => heard.dns_sd.push(DnsSd {
+                id: peer_id,
+                entry: Some((peer, Duration::from_secs((*ttl).into()))),
+            }),
+            None => {
+                heard.swarm.insert(peer_id, peer);
+            }
+        }
     }
-    Some(MdnsMsg::Response(ret))
+    Some(MdnsMsg::Response(heard))
+}
+
+fn first_label(name: &Name) -> Option<String> {
+    let label = name.iter().next()?;
+    std::str::from_utf8(label).ok().map(ToString::to_string)
 }
