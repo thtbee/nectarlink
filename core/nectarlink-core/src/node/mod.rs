@@ -444,8 +444,10 @@ pub(crate) struct Shared {
     pub(crate) deck: crate::deck::Current,
     /// Stop signals for phone screens shown here, by phone.
     pub(crate) mirror_stops: Mutex<HashMap<MirrorStop, Arc<tokio::sync::Notify>>>,
-    /// Active outgoing mirror session IDs requested by peers (`(peer, session)`).
-    pub(crate) outgoing_mirror_sessions: Mutex<std::collections::HashSet<(DeviceId, u32)>>,
+    /// Active outgoing mirror session IDs requested by peers (`(peer, session)`),
+    /// each with the generation token of its newest start so an older stream
+    /// closing cannot clear a replacement share.
+    pub(crate) outgoing_mirror_sessions: Mutex<HashMap<(DeviceId, u32), u64>>,
     /// Peers granted one-time reverse-mirror consent for the current session.
     pub(crate) pc_mirror_sessions: Mutex<std::collections::HashSet<DeviceId>>,
     /// PCs allowed to use this PC's mouse and keyboard while they view its
