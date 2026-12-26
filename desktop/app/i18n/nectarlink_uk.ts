@@ -22636,8 +22636,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="145"/>
-        <source>Check your account password and try again.</source>
-        <translation>Перевірте пароль облікового запису й повторіть спробу.</translation>
+        <source>Windows didn&apos;t accept that. Use your account password, not your PIN.</source>
+        <translation>Windows відхилила введені дані. Введіть пароль облікового запису замість PIN-коду.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="146"/>
@@ -22676,8 +22676,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="169"/>
-        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported.</source>
-        <translation>Введіть пароль облікового запису Microsoft або локального облікового запису Windows. PIN-коди Windows Hello та облікові записи без пароля не підтримуються.</translation>
+        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported. It&apos;s kept encrypted, and only your phone has the key.</source>
+        <translation>Введіть пароль облікового запису Microsoft або локального облікового запису Windows. PIN-коди Windows Hello та облікові записи без пароля не підтримуються. Пароль зберігається в зашифрованому вигляді, а ключ є лише на вашому телефоні.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="192"/>

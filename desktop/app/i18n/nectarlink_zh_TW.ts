@@ -22572,8 +22572,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="145"/>
-        <source>Check your account password and try again.</source>
-        <translation>請確認帳戶密碼後再試一次。</translation>
+        <source>Windows didn&apos;t accept that. Use your account password, not your PIN.</source>
+        <translation>Windows 未接受您輸入的內容。請使用帳戶密碼，而非 PIN。</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="146"/>
@@ -22612,8 +22612,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="169"/>
-        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported.</source>
-        <translation>請輸入 Microsoft 帳戶或 Windows 本機帳戶的密碼。不支援 Windows Hello PIN 和無密碼帳戶。</translation>
+        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported. It&apos;s kept encrypted, and only your phone has the key.</source>
+        <translation>請輸入 Microsoft 帳戶或 Windows 本機帳戶的密碼。不支援 Windows Hello PIN 和無密碼帳戶。密碼會加密儲存，只有您的手機持有金鑰。</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="192"/>

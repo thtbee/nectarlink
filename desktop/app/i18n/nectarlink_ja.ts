@@ -22653,8 +22653,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="145"/>
-        <source>Check your account password and try again.</source>
-        <translation>アカウントのパスワードを確認して、もう一度お試しください。</translation>
+        <source>Windows didn&apos;t accept that. Use your account password, not your PIN.</source>
+        <translation>Windows が入力内容を受け付けませんでした。PIN ではなく、アカウントのパスワードを入力してください。</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="146"/>
@@ -22693,8 +22693,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="169"/>
-        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported.</source>
-        <translation>Microsoft アカウントまたは Windows のローカル アカウントのパスワードを入力してください。Windows Hello の PIN とパスワードレス アカウントには対応していません。</translation>
+        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported. It&apos;s kept encrypted, and only your phone has the key.</source>
+        <translation>Microsoft アカウントまたは Windows のローカル アカウントのパスワードを入力してください。Windows Hello の PIN とパスワードレス アカウントには対応していません。パスワードは暗号化して保存され、鍵はスマートフォンにのみ保管されます。</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="192"/>

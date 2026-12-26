@@ -143,7 +143,7 @@ Column {
                 unlockPassword.text = ""
                 const messages = {
                     done: qsTranslate("SettingsPage", "Done. On the lock screen, pick Unlock with phone, then confirm on the phone."),
-                    wrong_password: qsTranslate("SettingsPage", "Check your account password and try again."),
+                    wrong_password: qsTranslate("SettingsPage", "Windows didn't accept that. Use your account password, not your PIN."),
                     declined: qsTranslate("SettingsPage", "Not confirmed on the phone."),
                     phone_away: qsTranslate("SettingsPage", "The phone isn't connected on this network."),
                     phone_cant: qsTranslate("SettingsPage", "Turn on Unlock this PC with your fingerprint for this PC on the phone too."),
@@ -168,7 +168,7 @@ Column {
             muted: true
             text: unlockSetup.done
                 ? qsTranslate("SettingsPage", "Set up for this Windows account. Type the password again here if you change it.")
-                : qsTranslate("SettingsPage", "Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren't supported.")
+                : qsTranslate("SettingsPage", "Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren't supported. It's kept encrypted, and only your phone has the key.")
         }
         Row {
             spacing: 8

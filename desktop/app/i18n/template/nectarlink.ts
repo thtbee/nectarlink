@@ -19943,7 +19943,7 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/components/UnlockExtra.qml" line="145"/>
-        <source>Check your account password and try again.</source>
+        <source>Windows didn&apos;t accept that. Use your account password, not your PIN.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -19983,7 +19983,7 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/components/UnlockExtra.qml" line="169"/>
-        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported.</source>
+        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported. It&apos;s kept encrypted, and only your phone has the key.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

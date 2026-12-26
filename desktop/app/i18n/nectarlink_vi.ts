@@ -22670,8 +22670,8 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="145"/>
-        <source>Check your account password and try again.</source>
-        <translation>Kiểm tra mật khẩu tài khoản rồi thử lại.</translation>
+        <source>Windows didn&apos;t accept that. Use your account password, not your PIN.</source>
+        <translation>Windows không chấp nhận thông tin bạn đã nhập. Hãy dùng mật khẩu tài khoản thay vì mã PIN.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="146"/>
@@ -22710,8 +22710,8 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="169"/>
-        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported.</source>
-        <translation>Nhập mật khẩu tài khoản Microsoft hoặc tài khoản Windows cục bộ. Không hỗ trợ mã PIN Windows Hello và tài khoản không có mật khẩu.</translation>
+        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported. It&apos;s kept encrypted, and only your phone has the key.</source>
+        <translation>Nhập mật khẩu tài khoản Microsoft hoặc tài khoản Windows cục bộ. Không hỗ trợ mã PIN Windows Hello và tài khoản không có mật khẩu. Mật khẩu được lưu ở dạng mã hóa và chỉ điện thoại của bạn có khóa.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="192"/>

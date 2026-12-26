@@ -22465,8 +22465,8 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="145"/>
-        <source>Check your account password and try again.</source>
-        <translation>Periksa kata sandi akun Anda dan coba lagi.</translation>
+        <source>Windows didn&apos;t accept that. Use your account password, not your PIN.</source>
+        <translation>Windows menolak masukan Anda. Gunakan kata sandi akun Anda, bukan PIN.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="146"/>
@@ -22505,8 +22505,8 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="169"/>
-        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported.</source>
-        <translation>Masukkan kata sandi akun Microsoft atau akun Windows lokal Anda. PIN Windows Hello dan akun tanpa kata sandi tidak didukung.</translation>
+        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported. It&apos;s kept encrypted, and only your phone has the key.</source>
+        <translation>Masukkan kata sandi akun Microsoft atau akun Windows lokal Anda. PIN Windows Hello dan akun tanpa kata sandi tidak didukung. Kata sandi disimpan dalam bentuk terenkripsi dan hanya ponsel Anda yang memiliki kuncinya.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="192"/>

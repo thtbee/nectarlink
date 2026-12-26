@@ -22653,8 +22653,8 @@ Voraussetzungen
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="145"/>
-        <source>Check your account password and try again.</source>
-        <translation>Prüfe dein Kontokennwort und versuche es erneut.</translation>
+        <source>Windows didn&apos;t accept that. Use your account password, not your PIN.</source>
+        <translation>Windows hat die Eingabe abgelehnt. Verwende dein Kontokennwort statt deiner PIN.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="146"/>
@@ -22693,8 +22693,8 @@ Voraussetzungen
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="169"/>
-        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported.</source>
-        <translation>Gib das Kennwort deines Microsoft-Kontos oder deines lokalen Windows-Kontos ein. Windows Hello-PINs und kennwortlose Konten werden nicht unterstützt.</translation>
+        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported. It&apos;s kept encrypted, and only your phone has the key.</source>
+        <translation>Gib das Kennwort deines Microsoft-Kontos oder deines lokalen Windows-Kontos ein. Windows Hello-PINs und kennwortlose Konten werden nicht unterstützt. Das Kennwort wird verschlüsselt gespeichert. Nur dein Telefon hat den Schlüssel.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="192"/>

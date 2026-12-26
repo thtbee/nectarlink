@@ -164,6 +164,7 @@ Item {
             compare(field.Accessible.name, "Account password")
             verify(field.Accessible.description.includes("Microsoft account"))
             verify(field.Accessible.description.includes("Windows Hello"))
+            verify(field.Accessible.description.includes("only your phone has the key"))
             verify(!button.enabled)
 
             field.forceActiveFocus()
@@ -181,6 +182,11 @@ Item {
             // Pressing Enter while busy also stays ignored.
             keyClick(Qt.Key_Return)
             compare(AppController.unlockSetUpCalls.length, 1)
+
+            AppController.unlockResult("p1", "wrong_password")
+            verify(setup().failed)
+            verify(setup().message.includes("account password"))
+            verify(setup().message.includes("PIN"))
         }
 
         function test_done_binding_stays_reactive_after_unlock_result() {

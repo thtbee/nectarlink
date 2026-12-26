@@ -22107,8 +22107,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="145"/>
-        <source>Check your account password and try again.</source>
-        <translation>계정 암호를 확인하고 다시 시도하세요.</translation>
+        <source>Windows didn&apos;t accept that. Use your account password, not your PIN.</source>
+        <translation>Windows에서 입력한 값을 거부했습니다. PIN 대신 계정 암호를 사용하세요.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="146"/>
@@ -22147,8 +22147,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="169"/>
-        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported.</source>
-        <translation>Microsoft 계정 또는 Windows 로컬 계정의 암호를 입력하세요. Windows Hello PIN과 암호 없는 계정은 지원되지 않습니다.</translation>
+        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported. It&apos;s kept encrypted, and only your phone has the key.</source>
+        <translation>Microsoft 계정 또는 Windows 로컬 계정의 암호를 입력하세요. Windows Hello PIN과 암호 없는 계정은 지원되지 않습니다. 암호는 암호화되어 저장되며 키는 휴대폰에만 있습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="192"/>
