@@ -295,6 +295,25 @@ The lock screen's **Unlock with phone** only asks the NectarLink installed in Pr
 
 How it's kept: the PC stores your password encrypted, and the key to it lives only on the phone, inside its secure hardware, where it needs your fingerprint for every use. A new fingerprint on the phone, turning the switch off on either side, or unpairing ends it; change your Windows password and you set it up again. Five failed tries in 15 minutes pause it for 15 minutes: **Cancel** on the phone, too many wrong fingers, or a prompt nobody answered. A prompt the phone closed by itself doesn't count.
 
+### 7. Run adb Commands on Your Phone from the PC
+
+If you use Android's `adb`, a page in the PC app runs one command at a time on the phone you've picked, so you don't have to look up its serial or its address. Off by default.
+
+1. Turn on **adb commands** in **Settings › Connection** on the PC. **adb** appears in the sidebar.
+2. Pick the phone at the top, if you have more than one. The line under it says whether `adb` reaches it, by USB or by Wi-Fi, or what's missing: `adb` isn't on this PC, debugging is off, or the phone hasn't allowed this PC.
+3. Type what comes after `adb`, such as `shell getprop ro.product.model`, `logcat`, `install C:\Downloads\app.apk` or `pull /sdcard/DCIM/photo.jpg`, and press **Enter** or **Run**. The output shows as it comes, with the exit code at the end. **Stop** ends the command, and so does leaving the page.
+4. **Save…** keeps a command under a name, to run with one click. The up arrow brings back what you ran since NectarLink started; that isn't kept.
+
+**The right phone.** Before each command, NectarLink asks its own app on the phone, through `adb`, which phone it is, and runs nothing unless it's the one you picked. The phone needs NectarLink 0.1.7 or newer, and has to have been unlocked once since it started.
+
+**Without a cable**, turn on **Wireless debugging** in the phone's **Developer options** and pair it with this PC once, with `adb pair` in a terminal. After that NectarLink finds the phone by itself on the same network. It never turns debugging on, and never pairs `adb`.
+
+**What's typed.** Everything after `shell` goes to the phone's shell exactly as you typed it, quotes and spaces too. For the other commands, put a path with spaces in `"` quotes. No command prompt or shell on the PC reads it, so `~`, `*` and `%NAME%` on the PC's side stay as they are: type the whole path. A file pulled without a place goes to your Downloads folder.
+
+**What it doesn't run.** Commands that would reach another device or change `adb` itself: `-s`, `-H` and the other options before the command, `connect`, `disconnect`, `pair`, `tcpip`, `usb`, `kill-server`, `start-server` and `keygen`, `forward --remove-all`, and any port NectarLink's own cable connection uses. There's no terminal either: `shell` needs a command after it.
+
+**In a rule.** In **Settings › Shortcuts and rules**, a rule of your own can run a saved command on the phone it happens on: when it connects, for example. It keeps running with the page closed, until it ends or you press **Stop** on the page.
+
 ## What the Options Do
 
 - **Remote mouse, keyboard and Deck** (**Remote mouse and keyboard** on macOS) (`Settings › Control` on PC, default: **Off**): Allows the selected phone or PC to control the PC's mouse and keyboard (plus presentation remote and standard `Deck` tiles on Windows and Linux). A device with this on can do anything you can do at the PC with a mouse and keyboard, opening a terminal and typing commands too, so turn it on only for devices you trust.
@@ -315,6 +334,7 @@ How it's kept: the PC stores your password encrypted, and the key to it lives on
 
 - **Consent before remote input**: Incoming mouse, keyboard, and `Deck` input from a phone is **off by default** on the PC and prompts for your approval the first time a paired phone requests control. Once allowed, the phone can do anything you can do at the PC. Custom shell command tiles have their own toggle (**Run Deck shell commands**) in PC Settings, so one can't be pressed by accident.
 - **Visible banner when typing on phone**: Whenever your PC keyboard is typing into your phone via **Type on phone**, your phone shows an active banner (**Typing from `<PC>`**) with a one-tap **Stop typing** button.
+- **adb commands**: They run only when someone at the PC runs them, or from a rule made there. A phone, another PC, the Deck, AI agents, the local API and the command line can't run, save or turn them on, and a settings file never brings any. The output stays in memory, the last 2,000 lines and at most 256 KB of it, and is gone when you quit. Neither the commands nor their output are logged or go into a problem report. A device you let use this PC's mouse and keyboard can use this page too, like everything else on the PC.
 - **Voice dictation**: Voice typing uses Android's system `SpeechRecognizer` (preferring on-device recognition when installed on your phone) and sends only the recognized text strings over your encrypted QUIC connection to the PC.
 
 ## Limits

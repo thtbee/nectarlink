@@ -362,6 +362,13 @@ change things that need a step from you, and its notes say so.
 - **The phone app lists what it's made with.** **Settings › Help and about › Licenses** has NectarLink's own
   license and where its source is, then every font, icon set and library in the app with its license in full.
   It works offline.
+- **Run adb commands on the phone you picked, from the PC.** Turn on **adb commands** in **Settings ›
+  Connection**, and a page in the sidebar runs what you'd type after `adb`, over a cable or Wireless
+  debugging, with live output, **Stop** and commands you can save. NectarLink adds the phone itself, once
+  the phone has shown it's the right one. A saved command can also be a rule's action. Off by default, and
+  only from the PC: not from a phone, an AI agent or the Deck. Thanks to
+  [@s-shahriar](https://github.com/s-shahriar) for the idea
+  ([#1733](https://github.com/thtbee/nectarlink/issues/1733)).
 
 ### Changed
 
