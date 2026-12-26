@@ -465,6 +465,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Show in folder and Open folder use the File Explorer window that already shows the folder.** Each click
+  opened another one. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1759](https://github.com/thtbee/nectarlink/pull/1759), [#1758](https://github.com/thtbee/nectarlink/issues/1758)).
 - **A rare crash of the PC app while it draws its icons** ([#1755](https://github.com/thtbee/nectarlink/issues/1755)).
 - **On Linux, NectarLink no longer crashes now and then as it starts.** It gave Qt its options while other parts of
   the app were already reading theirs. They're now set before anything else runs.
@@ -1116,8 +1119,9 @@ change things that need a step from you, and its notes say so.
   ([#1694](https://github.com/thtbee/nectarlink/issues/1694)).
 - **A phone's download you dismiss on the PC stays away while it runs.** Its notification came back
   each time its progress changed. Now only its end shows, once. The same goes for one you swipe away
-  on the phone. Thanks to the person who reported it from the app
-  ([#1723](https://github.com/thtbee/nectarlink/issues/1723)).
+  on the phone. Thanks to the person who reported it from the app, and to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for finding what brought it back after a restart
+  ([#1723](https://github.com/thtbee/nectarlink/issues/1723), [#1761](https://github.com/thtbee/nectarlink/pull/1761)).
 - **A PC you pair again while it's connected no longer shows as offline** on the phone.
 - **A pairing that fails says why.** When you said the codes don't match, the other device could say the
   pairing was cancelled, and after a few minutes the reason on screen could change to an expired code.
