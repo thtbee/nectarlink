@@ -20,7 +20,8 @@ Item {
         id: frame
         property bool mirrored: false
         height: root.height
-        color: Theme.surface
+        // What the main window has behind a page, so the cards stand out as they do there.
+        color: Theme.bloomLight ? Theme.tonedSurface : Theme.graphite ? Theme.surfaceContainerLow : Theme.surface
         LayoutMirroring.enabled: mirrored
         LayoutMirroring.childrenInherit: true
     }
