@@ -141,6 +141,8 @@ Item {
     readonly property bool videoStarted: viewerId.length > 0 && VideoPlayer.item === viewerId
     property bool videoFullscreen: false
     onVideoStartedChanged: if (!videoStarted) videoFullscreen = false
+    // Back from full screen the keys work here again.
+    onVideoFullscreenChanged: if (!videoFullscreen && windowShown) Window.window.requestActivate()
     // Plays the viewed video here, or in the default player where this PC or
     // an older phone app can't.
     function playViewed() {

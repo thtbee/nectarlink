@@ -219,10 +219,14 @@ Item {
             page.videoFullscreen = false
             verify(findChild(page, "stageVideo").item !== null)
             verify(page.videoStarted)
+            tryCompare(root.Window.window, "active", true)
+            keyClick(Qt.Key_Right)
+            compare(VideoPlayer.position, 5000, "the keys work here again")
             // Closed while in full screen: that window goes too.
             page.videoFullscreen = true
             page.viewerIndex = -1
             verify(!page.videoFullscreen)
+            tryCompare(root.Window.window, "active", true)
         }
     }
 }

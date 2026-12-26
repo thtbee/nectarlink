@@ -230,7 +230,7 @@ impl Converter {
         std::thread::scope(|scope| {
             for (band, out) in out.chunks_mut(rows * width * 4).enumerate() {
                 let columns = &columns;
-                let work = move || {
+                let mut work = move || {
                     for (i, row) in out.chunks_exact_mut(width * 4).enumerate() {
                         let y = nearest(band * rows + i, height, picture.height);
                         convert_row(picture, colors, cube, y, columns, row);
