@@ -138,9 +138,9 @@ internal class ReconnectPolicy(context: Context) {
     }
 
     companion object {
-        private const val PREFS = "reconnect"
-        private const val KNOWN_ONLY = "known_only"
-        private const val GIVE_UP_MINUTES = "give_up_minutes"
+        internal const val PREFS = "reconnect"
+        internal const val KNOWN_ONLY = "known_only"
+        internal const val GIVE_UP_MINUTES = "give_up_minutes"
         private const val KNOWN_NETWORKS = "known_networks"
         private const val KNOWN_ORDER = "known_order"
         private const val MAX_KNOWN = 30

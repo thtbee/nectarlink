@@ -10,7 +10,7 @@ use std::{
 
 use iroh::SecretKey;
 
-use crate::{Error, Result};
+use crate::{Error, Result, state_file};
 
 const FILE_NAME: &str = "identity.key";
 const MAGIC: &[u8; 4] = b"NLK1";
@@ -22,6 +22,13 @@ pub trait KeyProtector: Send + Sync {
     fn id(&self) -> u8;
     fn protect(&self, plaintext: &[u8]) -> io::Result<Vec<u8>>;
     fn unprotect(&self, ciphertext: &[u8]) -> io::Result<Vec<u8>>;
+    /// Whether `data` was sealed at all. `false` for what was kept as it is before the
+    /// platform had a protector and [`KeyProtector::unprotect`] still gives back: whoever
+    /// keeps it seals it now.
+    fn is_sealed(&self, data: &[u8]) -> bool {
+        let _ = data;
+        true
+    }
 }
 
 /// No protection. Only used where no platform protector exists (tests,
@@ -38,6 +45,29 @@ impl KeyProtector for PlainKeyProtector {
     }
     fn unprotect(&self, ciphertext: &[u8]) -> io::Result<Vec<u8>> {
         Ok(ciphertext.to_vec())
+    }
+}
+
+/// A key store that came later: what it didn't seal it gives back as it is.
+#[cfg(test)]
+pub(crate) struct LateKeyProtector;
+
+#[cfg(test)]
+impl KeyProtector for LateKeyProtector {
+    fn id(&self) -> u8 {
+        9
+    }
+    fn protect(&self, plaintext: &[u8]) -> io::Result<Vec<u8>> {
+        Ok([b"late".as_slice(), &plaintext.iter().map(|b| b ^ 0x5a).collect::<Vec<_>>()].concat())
+    }
+    fn unprotect(&self, data: &[u8]) -> io::Result<Vec<u8>> {
+        Ok(match data.strip_prefix(b"late") {
+            Some(sealed) => sealed.iter().map(|b| b ^ 0x5a).collect(),
+            None => data.to_vec(),
+        })
+    }
+    fn is_sealed(&self, data: &[u8]) -> bool {
+        data.starts_with(b"late")
     }
 }
 
@@ -68,16 +98,14 @@ pub(crate) fn load_or_create(dir: &Path, protector: &dyn KeyProtector) -> Result
                 // A key written by an earlier macOS build, before this
                 // platform had a protector (method 0), is upgraded in place so
                 // the device keeps its identity and doesn't have to pair again.
-                // Only macOS does this. On Windows a method-0 file must stay
-                // refused: re-sealing one under DPAPI would adopt a plain key
-                // dropped into the data folder as this PC's identity, and
-                // whoever wrote it would hold the private key.
+                // Only macOS does this here; on Linux the app does, once its
+                // keyring has proved itself ([`seal_device_key`]). On Windows a
+                // method-0 file must stay refused: re-sealing one under DPAPI
+                // would adopt a plain key dropped into the data folder as this
+                // PC's identity, and whoever wrote it would hold the private key.
                 #[cfg(target_os = "macos")]
                 Err(_) if protector.id() != 0 && bytes.get(MAGIC.len()) == Some(&0) => {
-                    let key = decode(&bytes, &PlainKeyProtector)?;
-                    write_atomically(&path, &encode(&key, protector)?)?;
-                    tracing::info!("upgraded the device key to platform protection");
-                    key
+                    seal_plain(&path, &bytes, protector)?
                 }
                 Err(e) => return Err(e),
             };
@@ -88,12 +116,68 @@ pub(crate) fn load_or_create(dir: &Path, protector: &dyn KeyProtector) -> Result
             if protector.id() == 0 {
                 tracing::warn!("device key is stored without platform protection");
             }
-            write_atomically(&path, &encode(&key, protector)?)?;
+            write_atomically(&path, &encode_checked(&key, protector)?)?;
             tracing::info!(device = %crate::device_id(&key.public()).short(), "created device identity");
             Ok(key)
         }
         Err(e) => Err(e.into()),
     }
+}
+
+/// The protection method of the device key stored in `dir`, or `None` when
+/// there is no key file yet (or it isn't one). Lets an app tell whether the key
+/// is already sealed before it picks a protector. A file that's there but can't
+/// be read is an error: whether it's sealed isn't known then.
+pub fn stored_key_method(dir: &Path) -> io::Result<Option<u8>> {
+    match state_file::read_bytes(&dir.join(FILE_NAME)) {
+        Ok(bytes) => Ok(bytes.strip_prefix(MAGIC.as_slice()).and_then(|rest| rest.first().copied())),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+/// Whether `protector` opens the device key stored in `dir`.
+pub fn opens_device_key(dir: &Path, protector: &dyn KeyProtector) -> bool {
+    fs::read(dir.join(FILE_NAME)).is_ok_and(|bytes| decode(&bytes, protector).is_ok())
+}
+
+/// Seals the device key an earlier version stored in `dir` without protection. It stays
+/// the same key, so nothing has to be paired again. On an error the file is as it was;
+/// `protector` must be one that's still there after a power cut. Only while no
+/// [`crate::Node`] runs on `dir`.
+pub fn seal_device_key(dir: &Path, protector: &dyn KeyProtector) -> Result<()> {
+    let path = dir.join(FILE_NAME);
+    let bytes = fs::read(&path)?;
+    seal_plain(&path, &bytes, protector).map(drop)
+}
+
+/// Takes the protection off the device key stored in `dir`: the same key, in a file only
+/// the user can read. For a key store the user stops using; everything else it sealed has
+/// to be out by then. On an error the file is as it was. Only while no [`crate::Node`]
+/// runs on `dir`.
+pub fn unseal_device_key(dir: &Path, protector: &dyn KeyProtector) -> Result<()> {
+    let path = dir.join(FILE_NAME);
+    let key = decode(&fs::read(&path)?, protector)?;
+    write_atomically(&path, &encode_checked(&key, &PlainKeyProtector)?)?;
+    tracing::info!("took the platform protection off the device key");
+    Ok(())
+}
+
+fn seal_plain(path: &Path, plain: &[u8], protector: &dyn KeyProtector) -> Result<SecretKey> {
+    let key = decode(plain, &PlainKeyProtector)?;
+    write_atomically(path, &encode_checked(&key, protector)?)?;
+    tracing::info!("upgraded the device key to platform protection");
+    Ok(key)
+}
+
+/// [`encode`]d, once what comes out of it is the same key again: a seal that
+/// can't be opened would cost the identity.
+fn encode_checked(key: &SecretKey, protector: &dyn KeyProtector) -> Result<Vec<u8>> {
+    let sealed = encode(key, protector)?;
+    if decode(&sealed, protector)?.to_bytes() != key.to_bytes() {
+        return Err(Error::DeviceKey("it doesn't come back the same once it's sealed".into()));
+    }
+    Ok(sealed)
 }
 
 fn encode(key: &SecretKey, protector: &dyn KeyProtector) -> Result<Vec<u8>> {
@@ -109,11 +193,12 @@ fn encode(key: &SecretKey, protector: &dyn KeyProtector) -> Result<Vec<u8>> {
 /// a new name, never deleted), so the next start makes a new one. This device is
 /// a new one to every peer then: each has to pair again. What was sealed with
 /// the old key or belongs to it goes too: copied text, links and pictures
-/// waiting to be sent, and unlocking with a phone. Only while no
+/// waiting to be sent, chats from apps, and unlocking with a phone. Only while no
 /// [`crate::Node`] runs on `data_dir`.
 pub fn set_device_key_aside(data_dir: &Path) -> Result<()> {
-    // What lost the device key (a reset Windows password) lost the send queue's too, and an
-    // unreadable one is never replaced: nothing could wait for an offline device again.
+    // What lost the device key (a reset Windows password) lost the send queue's too, which
+    // the chats have as well, and an unreadable one is never replaced: nothing could wait
+    // for an offline device again, and no chat be kept.
     let queue_key = crate::store::QUEUE_KEY_FILE;
     let taken = |name: &String| fs::symlink_metadata(data_dir.join(name)).is_ok();
     let now = crate::now_unix();
@@ -172,7 +257,12 @@ fn write_atomically(path: &Path, data: &[u8]) -> io::Result<()> {
         file.write_all(data)?;
         file.sync_all()?;
     }
-    fs::rename(&tmp, path)
+    if fs::read(&tmp)? != data {
+        return Err(io::Error::other("the new key file doesn't read back the same"));
+    }
+    fs::rename(&tmp, path)?;
+    state_file::sync_folder_of(path);
+    Ok(())
 }
 
 #[cfg(windows)]
@@ -886,6 +976,66 @@ mod tests {
         wrong_method.extend_from_slice(&[0; 32]);
         fs::write(dir.path().join(FILE_NAME), wrong_method).unwrap();
         assert!(matches!(load_or_create(dir.path(), &PlainKeyProtector), Err(Error::DeviceKey(_))));
+    }
+
+    #[test]
+    fn a_sealed_key_is_not_opened_without_its_protector() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(stored_key_method(dir.path()).unwrap(), None, "no key file yet");
+        load_or_create(dir.path(), &TestProtector).unwrap();
+        assert_eq!(stored_key_method(dir.path()).unwrap(), Some(TestProtector.id()));
+        assert!(opens_device_key(dir.path(), &TestProtector));
+        assert!(!opens_device_key(dir.path(), &PlainKeyProtector));
+        // Nothing is overwritten when the protector is gone: the error says why.
+        let before = fs::read(dir.path().join(FILE_NAME)).unwrap();
+        assert!(matches!(load_or_create(dir.path(), &PlainKeyProtector), Err(Error::DeviceKey(_))));
+        assert_eq!(fs::read(dir.path().join(FILE_NAME)).unwrap(), before);
+    }
+
+    #[test]
+    fn sealing_a_plain_key_keeps_the_identity_or_changes_nothing() {
+        /// Seals, but what comes out isn't what went in.
+        struct Broken;
+        impl KeyProtector for Broken {
+            fn id(&self) -> u8 {
+                9
+            }
+            fn protect(&self, plaintext: &[u8]) -> io::Result<Vec<u8>> {
+                Ok(plaintext.to_vec())
+            }
+            fn unprotect(&self, ciphertext: &[u8]) -> io::Result<Vec<u8>> {
+                Ok(ciphertext.iter().map(|b| b ^ 1).collect())
+            }
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE_NAME);
+        assert!(seal_device_key(dir.path(), &TestProtector).is_err(), "no key: none is made");
+        assert!(!path.exists());
+
+        let identity = load_or_create(dir.path(), &PlainKeyProtector).unwrap().public();
+        let plain = fs::read(&path).unwrap();
+        for refused in [&Broken as &dyn KeyProtector, &RefusingProtector] {
+            assert!(seal_device_key(dir.path(), refused).is_err());
+            assert_eq!(fs::read(&path).unwrap(), plain);
+        }
+        // The power went in the middle of writing the sealed one: the plain one still counts.
+        fs::write(path.with_extension("tmp"), b"NLK1").unwrap();
+        assert_eq!(load_or_create(dir.path(), &PlainKeyProtector).unwrap().public(), identity);
+
+        seal_device_key(dir.path(), &TestProtector).unwrap();
+        assert_eq!(stored_key_method(dir.path()).unwrap(), Some(TestProtector.id()));
+        assert_eq!(load_or_create(dir.path(), &TestProtector).unwrap().public(), identity);
+        assert!(!path.with_extension("tmp").exists());
+        // Sealed already: never sealed twice.
+        assert!(seal_device_key(dir.path(), &TestProtector).is_err());
+
+        // And out again: byte for byte what it was, or untouched.
+        let sealed = fs::read(&path).unwrap();
+        assert!(unseal_device_key(dir.path(), &RefusingProtector).is_err());
+        assert_eq!(fs::read(&path).unwrap(), sealed);
+        unseal_device_key(dir.path(), &TestProtector).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), plain);
     }
 
     #[test]

@@ -23,7 +23,7 @@ NectarLink streams your phone's screen to your PC in a dedicated window at up to
 
 1. On your PC, click **Mirror screen** on the **Home** screen (or press `Ctrl+Alt+Space` and choose **Mirror phone screen**).
 2. If your phone is at `Standard` or `Assist`, tap the notification on your phone and approve Android's screen-sharing dialog. If your phone is at `Elevated`, the `mirror` window opens immediately on your PC without a prompt on the phone.
-3. Your phone's screen streams at up to 1920 pixels on the long edge and 60 fps by default. NectarLink uses H.265 when both devices can and H.264 otherwise, and adapts when you rotate your phone between portrait and landscape. If the phone's hardware encoder can't take that size (some tablets stop at 1920 x 1088), the picture is scaled down to the largest size it takes, keeping its shape.
+3. Your phone's screen streams at up to 1920 pixels on the long edge and 60 fps by default. NectarLink uses H.265 when both devices can and H.264 otherwise (always H.264 from the Redmi Note 12 Pro 4G, whose H.265 picture arrives broken), and adapts when you rotate your phone between portrait and landscape. If the phone's hardware encoder can't take that size (some tablets stop at 1920 x 1088), the picture is scaled down to the largest size it takes, keeping its shape.
 4. On Android 10 and newer, your phone's media and game audio plays through your PC's speakers automatically during mirroring. Click the speaker icon in the `mirror` window toolbar at any time to mute or unmute the phone's audio on your PC. While the phone's own speaker would play it, the phone goes quiet so the sound isn't heard twice; connecting earbuds or a Bluetooth speaker restores the phone's volume. Some audio (apps that opt out of playback capture, navigation voice, the Assistant, and apps targeting Android 9 or older) can't be captured by Android and won't play on the PC.
 
 ### Controlling Your Phone from the Mirror Window
@@ -185,6 +185,8 @@ Right-click an app (or long-press it, or press the Menu key) and choose **Pin to
 - **Keyboard:** focus a pinned app and press `Ctrl+Shift+Left` or `Ctrl+Shift+Right` (`Cmd` on a Mac).
 
 Each phone has its own pinned apps, and their order stays across restarts.
+
+To have the same ones everywhere, open the **More** menu (`...`) beside the search box and turn on **Pin the same apps on all phones** (off by default). The phones' pins are joined, and from then on pinning, unpinning and moving an app counts for every phone paired with this PC, one you pair later included. A phone that doesn't have an app leaves it out; install it there and it's pinned. When you turn it off, each phone keeps the pins it has now.
 
 ### Hiding Apps from the Apps Page
 

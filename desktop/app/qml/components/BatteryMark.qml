@@ -2,12 +2,11 @@
 import QtQuick
 import app.nectarlink
 
-// A connected device's battery, small enough to sit on its button (#1019): a
+// A connected device's battery, small enough for its row in the device list (#1019): a
 // battery with the level in it, filled as far as it's charged. Charging adds
 // a bolt. Low is said twice, so it doesn't rest on the color: "!" before the
 // level, and the whole battery filled in. Nothing shows for a device without
-// a battery, one that isn't connected (its last level says little), or while
-// Settings › Appearance › Battery on device buttons is off.
+// a battery, or one that isn't connected (its last level says little).
 Item {
     id: mark
     // Its row in DeviceList.
@@ -26,7 +25,7 @@ Item {
     readonly property int level: {
         const online = Boolean(role("online"))
         const battery = role("battery")
-        return Preferences.batteryOnDevices && online && battery !== undefined && battery >= 0
+        return online && battery !== undefined && battery >= 0
             ? Math.min(100, battery) : -1
     }
     readonly property bool shown: level >= 0
@@ -45,7 +44,7 @@ Item {
         }
     }
 
-    // For the button's tooltip and its accessible name; "" when nothing shows.
+    // For the row's accessible name; "" when nothing shows.
     readonly property string description: !shown ? ""
         : charging ? qsTr("Battery %1, charging", "%1 is a level such as 64%").arg(Format.percent(level))
         : low ? qsTr("Battery %1, low", "%1 is a level such as 12%").arg(Format.percent(level))

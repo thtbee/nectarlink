@@ -62,14 +62,14 @@ data class BatteryLimits(
         /** At or under this, off a charger, a low battery is critical. */
         const val CRITICAL_AT = 10
 
-        private const val PREFS = "battery_limits"
-        private const val ENABLED = "enabled"
-        private const val UPPER_ON = "upper_on"
-        private const val UPPER = "upper"
-        private const val LOWER_ON = "lower_on"
-        private const val LOWER = "lower"
-        private const val SILENT_AT_NIGHT = "silent_at_night"
-        private const val ALERT_PC = "alert_pc"
+        internal const val PREFS = "battery_limits"
+        internal const val ENABLED = "enabled"
+        internal const val UPPER_ON = "upper_on"
+        internal const val UPPER = "upper"
+        internal const val LOWER_ON = "lower_on"
+        internal const val LOWER = "lower"
+        internal const val SILENT_AT_NIGHT = "silent_at_night"
+        internal const val ALERT_PC = "alert_pc"
 
         private val state = MutableStateFlow(BatteryLimits())
 
@@ -105,19 +105,29 @@ data class BatteryLimits(
             if (loaded) return
             synchronized(this) {
                 if (loaded) return
-                val p = prefs(context)
-                val d = BatteryLimits()
-                state.value = BatteryLimits(
-                    enabled = p.getBoolean(ENABLED, d.enabled),
-                    upperOn = p.getBoolean(UPPER_ON, d.upperOn),
-                    upper = p.getInt(UPPER, d.upper).takeIf { it in UPPER_CHOICES } ?: d.upper,
-                    lowerOn = p.getBoolean(LOWER_ON, d.lowerOn),
-                    lower = p.getInt(LOWER, d.lower).takeIf { it in LOWER_CHOICES } ?: d.lower,
-                    silentAtNight = p.getBoolean(SILENT_AT_NIGHT, d.silentAtNight),
-                    alertPc = p.getBoolean(ALERT_PC, d.alertPc),
-                )
+                state.value = read(context)
                 loaded = true
             }
+        }
+
+        /** Shows what's saved again: an import of another phone's settings wrote it. */
+        fun reload(context: Context) = synchronized(this) {
+            state.value = read(context)
+            loaded = true
+        }
+
+        private fun read(context: Context): BatteryLimits {
+            val p = prefs(context)
+            val d = BatteryLimits()
+            return BatteryLimits(
+                enabled = p.getBoolean(ENABLED, d.enabled),
+                upperOn = p.getBoolean(UPPER_ON, d.upperOn),
+                upper = p.getInt(UPPER, d.upper).takeIf { it in UPPER_CHOICES } ?: d.upper,
+                lowerOn = p.getBoolean(LOWER_ON, d.lowerOn),
+                lower = p.getInt(LOWER, d.lower).takeIf { it in LOWER_CHOICES } ?: d.lower,
+                silentAtNight = p.getBoolean(SILENT_AT_NIGHT, d.silentAtNight),
+                alertPc = p.getBoolean(ALERT_PC, d.alertPc),
+            )
         }
 
         private fun prefs(context: Context) =

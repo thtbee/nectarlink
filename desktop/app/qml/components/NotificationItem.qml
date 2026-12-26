@@ -18,7 +18,7 @@ Item {
     required property string sub
     required property real when
     required property string iconUrl
-    required property string imageUrl
+    required property string imageId
     required property string actions
     required property string replyAction
     required property string replyLabel
@@ -89,7 +89,7 @@ Item {
     readonly property bool clickable: item.canOpenApp || item.opensHere
     signal optionsRequested
     signal openAppRequested
-    signal imageClicked(string url)
+    signal imageClicked(string image)
     signal navigateRequested(int delta)
     signal dismissedByKey
 
@@ -550,29 +550,30 @@ Item {
         // The picture it shows (a photo in a message), up to a modest size.
         RoundedImage {
             id: picture
+            objectName: "notificationPicture"
             width: Math.min(parent.width, 320)
             height: status === Image.Ready
                     ? Math.min(220, width * implicitImageHeight / Math.max(1, implicitImageWidth)) : 0
-            visible: item.imageUrl.length > 0 && status === Image.Ready
-            source: item.imageUrl
+            visible: item.imageId.length > 0 && status === Image.Ready
+            source: item.imageId.length > 0 ? NotificationList.picture(item.imageId) : ""
             sourceSize.width: 640
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Open the picture")
-            Accessible.onPressAction: item.imageClicked(item.imageUrl)
+            Accessible.onPressAction: item.imageClicked(item.imageId)
             Keys.onPressed: (event) => {
                 if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
                     return
                 event.accepted = true
                 if (!event.isAutoRepeat)
-                    item.imageClicked(item.imageUrl)
+                    item.imageClicked(item.imageId)
             }
             FocusRing {}
             HoverHandler { cursorShape: Theme.controlCursor }
             TapHandler {
                 onTapped: {
-                    if (item.imageUrl.length > 0)
-                        item.imageClicked(item.imageUrl)
+                    if (item.imageId.length > 0)
+                        item.imageClicked(item.imageId)
                 }
             }
         }

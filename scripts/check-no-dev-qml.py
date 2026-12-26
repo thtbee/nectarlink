@@ -3,8 +3,10 @@
 """Checks that release builds of the desktop app have no debug-only code.
 
 Loading the app's QML from a folder (--qml-from, NECTARLINK_QML_FROM) and
-stopping the core on purpose (--stop-core-after) exist only in debug builds. This scans the built executable for the strings that
-code carries and fails if a release build has any of them. With
+stopping the core on purpose (--stop-core-after), and on Linux killing it between
+two steps (scripts/keyring-drill.py), exist only in debug builds. This scans the
+built executable for the strings that code carries and fails if a release build
+has any of them. With
 --expect-present it checks a debug build has all of them, so the scan is
 known to find them. Give it several executables (a universal macOS build has
 one per architecture) and it checks each.
@@ -16,6 +18,8 @@ one per architecture) and it checks each.
 import sys
 
 MARKERS = [b"--qml-from", b"NECTARLINK_QML_FROM", b"DevQmlUrlInterceptor", b"dev-qml: ", b"--stop-core-after"]
+# Linux only: the drill that kills the app between the steps of moving its key.
+LINUX_MARKERS = [b"NECTARLINK_KILL_AT", b"NECTARLINK_BOOT_ID"]
 
 
 def main(argv: list[str]) -> int:
@@ -32,7 +36,7 @@ def main(argv: list[str]) -> int:
 
 def check(path: str, expect_present: bool) -> int:
     data = open(path, "rb").read()
-    found = [m.decode() for m in MARKERS if m in data]
+    found = [m.decode() for m in MARKERS + LINUX_MARKERS if m in data]
     if expect_present:
         missing = [m.decode() for m in MARKERS if m not in data]
         if missing:

@@ -1529,6 +1529,10 @@
     <string name="settings_theme">Tema</string>
     <string name="settings_mode">Mode</string>
     <string name="settings_language">Bahasa</string>
+    <string name="settings_direction">Arah</string>
+    <string name="settings_direction_hint">Dari sisi mana menu dan tombol dimulai. Teks tetap dibaca dari kanan ke kiri.</string>
+    <string name="settings_direction_language">Sesuai bahasa</string>
+    <string name="settings_direction_ltr">Kiri ke kanan</string>
     <string name="settings_dynamic_color">Warna dari wallpaper</string>
     <string name="settings_dynamic_color_hint">Gunakan warna dari wallpaper Anda.</string>
     <string name="settings_about">Tentang</string>
@@ -1758,7 +1762,7 @@
     <string name="battery_guide_vivo">Di Vivo / Funtouch / OriginOS: buka Info aplikasi › Baterai › pilih Tidak dibatasi (Penggunaan daya latar belakang tinggi) dan izinkan Mulai otomatis.</string>
     <string name="battery_guide_huawei">Di Huawei / Honor: buka Peluncuran aplikasi (Pengelola Ponsel) › matikan Kelola secara otomatis untuk NectarLink, lalu biarkan Peluncuran otomatis, Peluncuran sekunder, dan Jalankan di latar belakang tetap aktif.</string>
     <string name="battery_guide_transsion">Di Infinix / Tecno / itel: buka Info aplikasi › Baterai dan pilih Tidak dibatasi, lalu buka Setelan › Baterai › Power Consumption Ranking › NectarLink dan pilih No Restrictions di bawah Power Consumption Behavior Control. Aktifkan juga Mulai otomatis di Phone Master jika ponsel Anda memilikinya, atau tambahkan widget NectarLink ke layar utama.</string>
-    <string name="battery_guide_pixel">Di Pixel: buka Info aplikasi › Penggunaan baterai aplikasi › ketuk Izinkan penggunaan latar belakang dan pilih Tidak dibatasi.</string>
+    <string name="battery_guide_pixel">Di Pixel: buka Info aplikasi › Penggunaan baterai aplikasi › ketuk Izinkan penggunaan di latar belakang dan pilih Tidak dibatasi.</string>
     <string name="action_manage">Kelola</string>
     <string name="action_app_info">Info aplikasi</string>
     <string name="theme_hive">Hive</string>
@@ -2381,4 +2385,30 @@
     <plurals name="transfer_too_many_picked">
         <item quantity="other">Anda dapat memilih hingga %1$d file sekaligus. Kirim dalam kelompok yang lebih kecil, atau kirim folder saja.</item>
     </plurals>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">Berkas pengaturan</string>
+    <string name="settings_export">Ekspor pengaturan</string>
+    <string name="settings_export_hint">Simpan pengaturan ponsel ini ke berkas, untuk ponsel lain.</string>
+    <string name="settings_export_action">Ekspor</string>
+    <string name="settings_import">Impor pengaturan</string>
+    <string name="settings_import_hint">Ambil pengaturan dari ponsel lain. Anda ditanya sebelum ada yang diubah.</string>
+    <string name="settings_import_action">Impor</string>
+    <string name="settings_import_ask">Impor pengaturan?</string>
+    <string name="settings_import_cant">Tidak dapat mengimpor pengaturan ini</string>
+    <string name="settings_import_changes">Pengaturan yang diubah: %1$d. Sisanya tetap seperti semula.</string>
+    <string name="settings_import_same">Tidak ada yang perlu diubah.</string>
+    <string name="settings_import_timeline">Lama Timeline disimpan setelah ini: %1$s. Entri yang lebih lama dihapus.</string>
+    <string name="settings_import_by_hand">Dilewati, aktifkan sendiri jika Anda mau: %1$s</string>
+    <string name="settings_import_not_here">Tidak tersedia di ponsel ini: %1$s</string>
+    <string name="settings_import_unknown">Tidak dikenal versi ini: %1$d</string>
+    <string name="settings_import_never">Perangkat yang disandingkan, kunci, izin, dan folder tidak pernah ada di berkas pengaturan.</string>
+    <string name="settings_import_close">Tutup</string>
+    <string name="settings_exported">Pengaturan disimpan ke berkas.</string>
+    <string name="settings_export_failed">Tidak dapat menyimpan pengaturan.</string>
+    <string name="settings_imported">Pengaturan diimpor.</string>
+    <string name="settings_import_failed">Tidak dapat mengimpor pengaturan. Tidak ada yang berubah.</string>
+    <string name="settings_file_unreadable">Tidak dapat membaca berkas ini.</string>
+    <string name="settings_file_wrong">Ini bukan berkas pengaturan NectarLink.</string>
+    <string name="settings_file_newer">Pengaturan ini dari NectarLink yang lebih baru. Perbarui NectarLink untuk mengimpornya.</string>
+    <string name="settings_file_from_pc">Ini pengaturan PC. Ekspor berkas dari ponsel sebagai gantinya.</string>
 </resources>

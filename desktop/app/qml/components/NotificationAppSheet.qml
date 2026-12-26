@@ -89,6 +89,9 @@ Sheet {
             }
         }
         Segmented {
+            objectName: "appRule"
+            // Four options are wider than the window in most languages.
+            maxWidth: parent.width
             options: [
                 { value: "show", label: qsTr("Show") },
                 { value: "quiet", label: qsTr("No pop-ups") }

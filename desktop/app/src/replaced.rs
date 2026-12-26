@@ -26,6 +26,8 @@ pub fn move_kept(node: &Node) {
         tracing::info!(moved, "moved what's kept for a phone that was paired again");
         core_host::host().hub.changed(Changes::PREFS | Changes::DEVICES);
         crate::folder_sync::wake_poller();
+        // A rule for that phone names its new ID now: the core has to miss that one soon.
+        crate::automations::sync_disconnect_waits();
     }
 }
 

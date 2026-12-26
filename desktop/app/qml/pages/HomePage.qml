@@ -967,6 +967,14 @@ Item {
             return AppController.capsRevision >= 0 ? AppController.featureState(deviceId, id) : ({})
         }
         readonly property bool ringing: Prompts.ringingDevices.includes(pcHome.deviceId)
+        // Its screen is open here, or asked for.
+        readonly property bool showsScreen: {
+            try {
+                return JSON.parse(Mirror.windows).some(w => w.device === pcHome.deviceId && w.phase !== "ended")
+            } catch (e) {
+                return false
+            }
+        }
 
         Card {
             objectName: "pcCard"
@@ -1043,6 +1051,19 @@ Item {
             spacing: 12
             readonly property real tileWidth: (width - spacing * (columns - 1)) / columns
 
+            HomeActionTile {
+                objectName: "pcScreenTile"
+                width: pcActions.tileWidth
+                // A Mac doesn't show its screen yet, nor does a server.
+                visible: pcHome.os !== "macos" && pcHome.kind !== "server"
+                deviceOnline: pcHome.online
+                title: qsTr("See its screen")
+                subtitle: ""
+                iconPath: Icons.desktop
+                feature: pcHome.feature("pc.screen")
+                active: pcHome.showsScreen
+                onClicked: Mirror.start(pcHome.deviceId)
+            }
             HomeActionTile {
                 width: pcActions.tileWidth
                 deviceOnline: pcHome.online

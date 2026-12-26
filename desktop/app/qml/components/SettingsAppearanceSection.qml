@@ -656,26 +656,6 @@ SettingsSection {
             }
         }
 
-        // #1019: a connected device's battery on its button.
-        Card {
-            width: parent.width
-            ListRow {
-                objectName: "battery-on-devices"
-                width: parent.width
-                iconPath: Icons.battery
-                lightIcon: true
-                title: qsTranslate("SettingsPage", "Battery on device buttons")
-                newKey: "battery-on-devices"
-                description: qsTranslate("SettingsPage", "Shows each connected device's battery in the sidebar and the device list.")
-                Toggle {
-                    objectName: "batteryOnDevicesToggle"
-                    label: qsTranslate("SettingsPage", "Battery on device buttons")
-                    checked: Preferences.batteryOnDevices
-                    onToggled: (on) => Preferences.batteryOnDevices = on
-                }
-            }
-        }
-
         // #1062: reorder the sidebar's page buttons or put them back.
         Card {
             width: parent.width

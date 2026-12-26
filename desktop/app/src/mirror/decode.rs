@@ -24,6 +24,8 @@ pub(super) enum Item {
 /// player; each starts with its stream's first packet (the format).
 pub(super) struct Sink {
     pub(super) window: Window,
+    /// Another PC's screen: its sound doesn't go by the phones' switches.
+    pc: bool,
     pub(super) video: OnceLock<Video>,
     pub(super) sound: Mutex<Option<Player>>,
 }
@@ -106,7 +108,7 @@ pub(super) struct Video {
 
 impl Sink {
     pub(super) fn new(window: Window) -> Sink {
-        Sink { window, video: OnceLock::new(), sound: Mutex::new(None) }
+        Sink { window, pc: pc::shows(&window), video: OnceLock::new(), sound: Mutex::new(None) }
     }
 }
 
@@ -119,9 +121,18 @@ impl Video {
         if STOPPING.load(Ordering::Acquire) {
             return Video { queue, waiting, sequence: AtomicUsize::new(0) };
         }
-        let started = std::thread::Builder::new()
-            .name("mirror-decoder".into())
-            .spawn(move || decode(window, &codec, &items, &counter));
+        let number = newest_decoder(window, |newest| {
+            *newest += 1;
+            *newest
+        });
+        let started = std::thread::Builder::new().name("mirror-decoder".into()).spawn(move || {
+            decode(window, &codec, &items, &counter);
+            // Another PC's screen changes streams without a stop: the newer
+            // one's pictures stay.
+            if newest_decoder(window, |newest| *newest) == number && !pc::is_changing(&window) {
+                finished(window);
+            }
+        });
         match started {
             Ok(thread) => {
                 let mut threads = DECODERS.lock().unwrap_or_else(|e| e.into_inner());
@@ -132,6 +143,21 @@ impl Video {
         }
         Video { queue, waiting, sequence: AtomicUsize::new(0) }
     }
+}
+
+/// The number of `window`'s newest decoder thread.
+fn newest_decoder(window: Window, f: impl FnOnce(&mut u64) -> u64) -> u64 {
+    static NEWEST: Mutex<Option<HashMap<Window, u64>>> = Mutex::new(None);
+    f(NEWEST.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default().entry(window).or_default())
+}
+
+/// `window`'s last decoder is done: nothing of its pictures stays.
+fn finished(window: Window) {
+    if window.session == MIRROR_SCREEN {
+        crate::webcam::on_mirror_stream_ended(window.device);
+    }
+    clear_window_buffers(&window);
+    ffi::video_clear(&window.key());
 }
 
 /// How long to wait for the window to finish copying the last picture before
@@ -199,7 +225,14 @@ impl MirrorSink for Sink {
             let codec = codec_of(&self.window);
             let mut sps_map = LAST_SPS_PPS.lock().unwrap_or_else(|e| e.into_inner());
             let entry = sps_map.get_or_insert_with(HashMap::new).entry(self.window).or_default();
+            parameter_sets.clone_from(entry);
             merge_sps_pps(codec, entry, &data);
+            if *entry != parameter_sets {
+                // How the phone's encoder set the stream up (its size, blocks and
+                // tiles), for a picture that decodes without errors and still
+                // looks broken (#1560). Nothing of what's on the screen.
+                tracing::info!(session = self.window.session, format = %hex(entry), "mirror stream parameters");
+            }
             parameter_sets.clone_from(entry);
         }
         if with_recording(&self.window, |r| r.picture(keyframe, &parameter_sets, time_us, &data))
@@ -233,7 +266,7 @@ impl MirrorSink for Sink {
     fn ended(&self) {
         // A window waiting for its stream to start over (another size or
         // quality) goes on being recorded.
-        if !matches!(phase(&self.window), Some(Phase::Asking)) {
+        if !matches!(phase(&self.window), Some(Phase::Asking)) && !pc::is_changing(&self.window) {
             stop_recording(self.window);
         }
         if let Some(video) = self.video.get() {
@@ -259,6 +292,9 @@ impl MirrorSink for Sink {
                 None
             }
         };
+        if self.pc {
+            return;
+        }
         set_sound(self.window.device, sound.is_some());
         if sound.is_some() {
             crate::phone_sound::tell_phone(self.window.device);
@@ -266,14 +302,20 @@ impl MirrorSink for Sink {
     }
 
     fn audio(&self, time_us: u64, mut data: Vec<u8>) {
+        // Another PC's sound is off until it's asked for here, whatever that PC sends.
+        if self.pc && !super::pc::plays_sound(&self.window.device) {
+            return;
+        }
         if self.window.session == MIRROR_SCREEN {
             with_recording(&self.window, |r| r.sound(time_us, &data));
         }
-        if muted() {
-            return;
+        if !self.pc {
+            if muted() {
+                return;
+            }
+            // After the recording, which keeps the phone's own level.
+            crate::phone_sound::apply_volume(&mut data);
         }
-        // After the recording, which keeps the phone's own level.
-        crate::phone_sound::apply_volume(&mut data);
         if let Some(player) = self.sound.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
             player.push(data);
         }
@@ -281,8 +323,15 @@ impl MirrorSink for Sink {
 
     fn audio_ended(&self) {
         self.sound.lock().unwrap_or_else(|e| e.into_inner()).take();
-        set_sound(self.window.device, false);
+        if !self.pc {
+            set_sound(self.window.device, false);
+        }
     }
+}
+
+/// Bytes as hex digits, for the log.
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// Why a phone's video in `codec` can't be shown, for the person.
@@ -552,11 +601,6 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
             Item::Ended => break,
         }
     }
-    if window.session == MIRROR_SCREEN {
-        crate::webcam::on_mirror_stream_ended(window.device);
-    }
-    clear_window_buffers(&window);
-    ffi::video_clear(&stream);
 }
 
 /// How long after the GPU failed to hand over a picture it's tried again. In

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
+use crate::pointer_flow::{MacKey, MacKeys};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -189,6 +190,12 @@ pub struct BesideDeviceOptions {
     /// While the mouse is on the phone's real screen, holding left button and dragging
     /// scrolls like a finger swipe instead of mouse dragging (#1070).
     pub drag_to_scroll: bool,
+    /// Which key is which on a Mac (Discussion #432): "windows", "mac" or "own".
+    pub mac_keys: String,
+    /// With "own", what Ctrl, Win and Alt are there: "command", "control" or "option".
+    pub mac_ctrl: String,
+    pub mac_win: String,
+    pub mac_alt: String,
 }
 
 impl Default for BesideDeviceOptions {
@@ -198,6 +205,10 @@ impl Default for BesideDeviceOptions {
             zone_height: crate::pointer_flow::DEFAULT_ZONE_HEIGHT,
             dwell_ms: crate::pointer_flow::DEFAULT_DWELL_MS,
             drag_to_scroll: false,
+            mac_keys: "windows".into(),
+            mac_ctrl: MacKeys::AS_ON_WINDOWS.ctrl.as_str().into(),
+            mac_win: MacKeys::AS_ON_WINDOWS.win.as_str().into(),
+            mac_alt: MacKeys::AS_ON_WINDOWS.alt.as_str().into(),
         }
     }
 }
@@ -209,6 +220,32 @@ impl BesideDeviceOptions {
             .zone_height
             .clamp(crate::pointer_flow::MIN_ZONE_HEIGHT, crate::pointer_flow::MAX_ZONE_HEIGHT);
         self.dwell_ms = self.dwell_ms.min(crate::pointer_flow::MAX_DWELL_MS);
+        if !matches!(self.mac_keys.as_str(), "mac" | "own") {
+            self.mac_keys = "windows".into();
+        }
+        let own = self.own_mac_keys();
+        self.mac_ctrl = own.ctrl.as_str().into();
+        self.mac_win = own.win.as_str().into();
+        self.mac_alt = own.alt.as_str().into();
+    }
+
+    /// What Ctrl, Win and Alt are on this device, if it's a Mac.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn mac_keys(&self) -> MacKeys {
+        match self.mac_keys.as_str() {
+            "mac" => MacKeys::AS_ON_A_MAC,
+            "own" => self.own_mac_keys(),
+            _ => MacKeys::AS_ON_WINDOWS,
+        }
+    }
+
+    fn own_mac_keys(&self) -> MacKeys {
+        let usual = MacKeys::AS_ON_WINDOWS;
+        MacKeys {
+            ctrl: MacKey::parse(&self.mac_ctrl).unwrap_or(usual.ctrl),
+            win: MacKey::parse(&self.mac_win).unwrap_or(usual.win),
+            alt: MacKey::parse(&self.mac_alt).unwrap_or(usual.alt),
+        }
     }
 
     pub fn edge_zone(&self) -> crate::pointer_flow::EdgeZone {

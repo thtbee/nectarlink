@@ -53,6 +53,27 @@ SettingsSection {
                     }
                 }
 
+                // Arabic and Persian: which side the app starts from (#1696).
+                Divider { width: parent.width; visible: Theme.arabic }
+                ListRow {
+                    objectName: "directionRow"
+                    width: parent.width
+                    // Search doesn't list it in other languages.
+                    readonly property bool platformExcluded: !Theme.arabic
+                    visible: !platformExcluded
+                    title: qsTranslate("SettingsPage", "Direction")
+                    description: qsTranslate("SettingsPage", "Which side menus and buttons start from. Texts still read right to left.")
+                    Segmented {
+                        objectName: "directionChoice"
+                        options: [
+                            { value: "", label: qsTranslate("SettingsPage", "The language's own") },
+                            { value: "ltr", label: qsTranslate("SettingsPage", "Left to right") }
+                        ]
+                        value: Preferences.layoutDirection
+                        onPicked: (v) => Preferences.layoutDirection = v
+                    }
+                }
+
                 Divider { width: parent.width }
 
                 // Row 1: Start with Windows | When closing the window

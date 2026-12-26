@@ -430,7 +430,9 @@ fn fixed_head(head: &str) -> String {
 }
 
 /// A source location as `crate/src/file.rs:line:col`: a library's from its
-/// registry folder without the version, the app's own as it is.
+/// registry folder without the version, the app's own as it is. The same for a
+/// build that keeps its machine's paths out (scripts/build-paths.py) as for one
+/// that doesn't, so both give a crash the same signature.
 fn normalize_location(location: &str) -> String {
     let slashed = location.replace('\\', "/");
     let trimmed = if let Some(at) = slashed.find("/registry/src/") {
@@ -449,6 +451,9 @@ fn normalize_location(location: &str) -> String {
         // /rustc/<hash>/library/core/src/…
         let rest = &slashed[at + "/rustc/".len()..];
         format!("rust/{}", rest.split_once('/').map_or(rest, |(_, path)| path))
+    } else if let Some(rest) = slashed.strip_prefix("/nectarlink-src/") {
+        // Our own code, compiled into another of our crates.
+        rest.to_owned()
     } else {
         slashed
     };
@@ -648,6 +653,9 @@ mod tests {
         let refused = "assertion failed: !self.is_polling.swap(true, Ordering::AcqRel)";
         assert!(io_driver_failed(Some(MIO), refused));
         assert_eq!(os_error_code(refused), None);
+        // As a build without its machine's paths names it.
+        let moved = TOKIO.replace(r"C:\Users\x\.cargo", "/.cargo");
+        assert!(io_driver_failed(Some(&moved), failed));
         // Anything else stops one task at most.
         assert!(!io_driver_failed(Some("desktop/app/src/x.rs:1:1"), refused));
         assert!(!io_driver_failed(Some(MIO), "called `Option::unwrap()` on a `None` value"));
@@ -816,6 +824,35 @@ mod tests {
             "rust/library/core/src/option.rs:2033:5"
         );
         assert_eq!(normalize_location(r"desktop\app\src\mirror.rs:9:1"), "desktop/app/src/mirror.rs:9:1");
+    }
+
+    /// 0.1.7 and earlier named the build machine's folders; scripts/build-paths.py
+    /// rewrites them. A crash both can have must stay one signature.
+    #[test]
+    fn a_build_without_its_machines_paths_gives_the_same_signature() {
+        let sig = |location: &str| panic_record(Some(location), Some("boom"), None, None, "0.1.8", 1).sig;
+        for (before, now) in [
+            (
+                r"C:\Users\runneradmin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\iroh-1.3.0\src\socket.rs:8:9",
+                r"/.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\iroh-1.3.0\src\socket.rs:8:9",
+            ),
+            (
+                "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/h2-0.4.19/src/lib.rs:8:9",
+                "/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/h2-0.4.19/src/lib.rs:8:9",
+            ),
+            ("/rustc/abc123/library/core/src/option.rs:1:5", "/rustc/def456/library/core/src/option.rs:1:5"),
+            (
+                "core/nectarlink-core/src/node/mod.rs:3:1",
+                "/nectarlink-src/core/nectarlink-core/src/node/mod.rs:3:1",
+            ),
+            (
+                r"core\nectarlink-core\src\node\mod.rs:3:1",
+                r"/nectarlink-src\core\nectarlink-core\src\node\mod.rs:3:1",
+            ),
+        ] {
+            assert_eq!(normalize_location(before), normalize_location(now));
+            assert_eq!(sig(before), sig(now), "{now}");
+        }
     }
 
     #[test]

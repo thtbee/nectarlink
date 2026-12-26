@@ -156,6 +156,14 @@ impl Platform for DesktopPlatform {
         pc_mirror::handle_input(peer, session, input);
     }
     #[cfg(any(windows, target_os = "linux"))]
+    fn takes_pc_mouse(&self) -> bool {
+        crate::pc_viewers::CONTROL
+    }
+    #[cfg(any(windows, target_os = "linux"))]
+    fn mirror_mouse(&self, peer: &nectarlink_core::DeviceId, mouse: nectarlink_core::MirrorMouse) {
+        pc_mirror::handle_mouse(peer, mouse);
+    }
+    #[cfg(any(windows, target_os = "linux"))]
     fn mirror_pen(&self, peer: &nectarlink_core::DeviceId, samples: &[nectarlink_core::PenSample]) {
         pc_mirror::handle_pen(peer, samples);
     }

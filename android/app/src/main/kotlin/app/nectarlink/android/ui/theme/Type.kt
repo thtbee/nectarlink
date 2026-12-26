@@ -10,6 +10,8 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
@@ -39,6 +41,34 @@ class AppFonts(assets: AssetManager) {
 }
 
 val LocalAppFonts = staticCompositionLocalOf<AppFonts> { error("NectarlinkTheme provides the fonts") }
+
+/**
+ * How text reads where that isn't the way the app is laid out: from right to left, beside the
+ * left edge, while Arabic or Persian is laid out from left to right (#1696). Otherwise empty:
+ * text follows the layout. The theme's text styles have it; a style of its own starts from it.
+ */
+val LocalTextReading = staticCompositionLocalOf { TextStyle.Default }
+
+internal val RIGHT_TO_LEFT_FROM_THE_LEFT = TextStyle(textDirection = TextDirection.Rtl, textAlign = TextAlign.Left)
+
+/** These styles, read as [reading] says ([LocalTextReading]). */
+internal fun Typography.reading(reading: TextStyle): Typography = if (reading == TextStyle.Default) this else copy(
+    displayLarge = displayLarge.merge(reading),
+    displayMedium = displayMedium.merge(reading),
+    displaySmall = displaySmall.merge(reading),
+    headlineLarge = headlineLarge.merge(reading),
+    headlineMedium = headlineMedium.merge(reading),
+    headlineSmall = headlineSmall.merge(reading),
+    titleLarge = titleLarge.merge(reading),
+    titleMedium = titleMedium.merge(reading),
+    titleSmall = titleSmall.merge(reading),
+    bodyLarge = bodyLarge.merge(reading),
+    bodyMedium = bodyMedium.merge(reading),
+    bodySmall = bodySmall.merge(reading),
+    labelLarge = labelLarge.merge(reading),
+    labelMedium = labelMedium.merge(reading),
+    labelSmall = labelSmall.merge(reading),
+)
 
 /** Instrument Serif is narrow and small on its body: a heading in it takes a fifth more size. */
 private const val SERIF_SCALE = 1.2f

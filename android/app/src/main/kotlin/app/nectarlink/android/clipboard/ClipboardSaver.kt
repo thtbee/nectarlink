@@ -29,8 +29,8 @@ import java.util.Locale
  */
 object ClipboardSaver {
     private const val TAG = "ClipboardSaver"
-    private const val PREFS = "clipboard"
-    private const val AUTO_SAVE_IMAGES = "auto_save_images"
+    internal const val PREFS = "clipboard"
+    internal const val AUTO_SAVE_IMAGES = "auto_save_images"
 
     /** Off by default so the gallery stays uncluttered unless the user opts in. */
     internal const val AUTO_SAVE_IMAGES_DEFAULT = false

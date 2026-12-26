@@ -214,6 +214,51 @@ impl PointerScreen {
     }
 }
 
+/// Body of `mirror.mouse` (PC → PC): the mouse of a PC on the screen of another
+/// PC it sees (docs/protocol/mirror.md §9). Always the whole mouse, never a
+/// change: where it is, as fractions of the screen shown, and every button
+/// held, so a press is over with the next message even if its own end is lost.
+/// `dx`, `dy`: the wheel turned by this many notches (positive: right / down).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct MirrorMouse {
+    pub x: f32,
+    pub y: f32,
+    #[serde(default, skip_serializing_if = "no_buttons")]
+    pub buttons: u8,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub dx: f32,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub dy: f32,
+}
+
+fn no_buttons(buttons: &u8) -> bool {
+    *buttons == 0
+}
+
+fn is_zero(notches: &f32) -> bool {
+    *notches == 0.0
+}
+
+impl MirrorMouse {
+    pub const LEFT: u8 = 1;
+    pub const RIGHT: u8 = 2;
+    pub const MIDDLE: u8 = 4;
+    pub const BACK: u8 = 8;
+    pub const FORWARD: u8 = 16;
+    /// Notches in one message, at most, each way.
+    pub const MAX_NOTCHES: f32 = 100.0;
+
+    pub fn is_valid(&self) -> bool {
+        let on_screen = |v: f32| v.is_finite() && (0.0..=1.0).contains(&v);
+        let notches = |v: f32| v.is_finite() && v.abs() <= Self::MAX_NOTCHES;
+        on_screen(self.x)
+            && on_screen(self.y)
+            && self.buttons <= Self::LEFT | Self::RIGHT | Self::MIDDLE | Self::BACK | Self::FORWARD
+            && notches(self.dx)
+            && notches(self.dy)
+    }
+}
+
 /// Body of `pointer.move` (PC → phone): the mouse moved by `dx`, `dy` counts,
 /// with `buttons` held (bits: 1 left, 2 right, 4 middle), and the wheel turned
 /// `wheel` notches (positive: up, as a mouse reports it).

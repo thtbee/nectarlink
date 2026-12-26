@@ -32,24 +32,27 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             session.send(reply.reply_to(env.id)).await?;
         }
         types::MIRROR_WINDOWS => {
-            let reply = if !is_local_desktop(shared) || !shared.we_offer(mirror::WINDOWS) {
-                Envelope::error(ErrorCode::Unsupported, "this device doesn't list windows")
-            } else if !pc_mirror_allowed(shared, &peer) {
-                Envelope::error(ErrorCode::Denied, "this PC doesn't share its screen with this device")
-            } else {
-                let request: MirrorWindows = env.body()?;
-                let mut windows =
-                    tokio::task::spawn_blocking(move || platform.mirror_windows(request.want_previews))
-                        .await
-                        .unwrap_or_default();
-                windows.truncate(mirror::MAX_WINDOWS);
-                let body = MirrorWindows { windows, ..Default::default() };
-                if body.is_valid() {
-                    Envelope::new(types::MIRROR_WINDOWS, &body)?
+            // A phone picks a window from it; another PC sees whole screens.
+            let reply =
+                if !is_local_desktop(shared) || shared.is_desktop(&peer) || !shared.we_offer(mirror::WINDOWS)
+                {
+                    Envelope::error(ErrorCode::Unsupported, "this device doesn't list windows")
+                } else if !pc_mirror_allowed(shared, &peer) {
+                    Envelope::error(ErrorCode::Denied, "this PC doesn't share its screen with this device")
                 } else {
-                    Envelope::error(ErrorCode::Internal, "invalid window list")
-                }
-            };
+                    let request: MirrorWindows = env.body()?;
+                    let mut windows =
+                        tokio::task::spawn_blocking(move || platform.mirror_windows(request.want_previews))
+                            .await
+                            .unwrap_or_default();
+                    windows.truncate(mirror::MAX_WINDOWS);
+                    let body = MirrorWindows { windows, ..Default::default() };
+                    if body.is_valid() {
+                        Envelope::new(types::MIRROR_WINDOWS, &body)?
+                    } else {
+                        Envelope::error(ErrorCode::Internal, "invalid window list")
+                    }
+                };
             session.send(reply.reply_to(env.id)).await?;
         }
         types::MIRROR_DISPLAYS => {
@@ -60,11 +63,12 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Envelope::error(ErrorCode::Denied, "this PC doesn't share its screen with this device")
             } else {
                 let request: MirrorDisplays = env.body()?;
-                let mut displays = tokio::task::spawn_blocking(move || {
-                    platform.mirror_displays(&peer, request.want_previews)
-                })
-                .await
-                .unwrap_or_default();
+                // Another PC sees this one's screens in its window only, where this PC says so.
+                let previews = request.want_previews && !shared.is_desktop(&peer);
+                let mut displays =
+                    tokio::task::spawn_blocking(move || platform.mirror_displays(&peer, previews))
+                        .await
+                        .unwrap_or_default();
                 displays.truncate(mirror::MAX_DISPLAYS);
                 let body = MirrorDisplays { displays, ..Default::default() };
                 if body.is_valid() {
@@ -78,9 +82,12 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         types::MIRROR_START => {
             let options: MirrorStart = env.body()?;
             let desktop = is_local_desktop(shared);
+            // Another PC views this PC's screen, not a phone.
+            let pc_viewer = desktop && shared.is_desktop(&peer);
             // The PC's sound with its screen, while this PC sends it.
             let options = if desktop {
-                pc_sound_if_offered(options, shared.we_offer(mirror::CAPTURE_SOUND))
+                let sound = if pc_viewer { mirror::CAPTURE_PC } else { mirror::CAPTURE_SOUND };
+                pc_sound_if_offered(options, shared.we_offer(sound))
             } else {
                 options
             };
@@ -95,9 +102,12 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 mirror::VIRTUAL_DISPLAY
             } else if desktop && options.watch.is_some() {
                 nectarlink_protocol::messages::media_watch::STREAM
+            } else if pc_viewer {
+                mirror::CAPTURE_PC
             } else {
                 mirror::CAPTURE
             };
+            let asks_for_screen = pc_viewer && is_screen_view(&options);
             let allowed = match &options.watch {
                 // Play on phone: only what this PC offered that phone.
                 Some(player) if desktop => crate::media::watch_allowed(shared, &peer, player),
@@ -114,11 +124,22 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else if options.camera && !shared.we_offer(needs) {
                 // A PC without a webcam to share says so, without asking its user first.
                 Envelope::error(ErrorCode::Unsupported, "this device doesn't share a webcam")
+            } else if asks_for_screen && !shared.we_offer(needs) {
+                // Nor one that can't show its screen.
+                Envelope::error(ErrorCode::Unsupported, "this PC doesn't show its screen to another PC")
+            } else if asks_for_screen && shared.pc_view(&peer).is_some() {
+                // Both at once would show each other in each other, and one's
+                // stop (session 0) would end both.
+                Envelope::error(ErrorCode::Other(mirror::ERR_VIEWS_YOU.into()), "this PC views yours")
             } else if !allowed {
                 if desktop && options.app.is_none() && options.watch.is_none() {
                     shared.emit(NodeEvent::PcMirrorRequested { device: peer, options: options.clone() });
                 }
-                Envelope::error(ErrorCode::Denied, "mirroring is off for this device")
+                if asks_for_screen {
+                    Envelope::error(ErrorCode::Other(mirror::ERR_ASKING.into()), "asking this PC's user")
+                } else {
+                    Envelope::error(ErrorCode::Denied, "mirroring is off for this device")
+                }
             } else if !shared.we_offer(needs) {
                 Envelope::error(ErrorCode::Unsupported, "this device doesn't share that")
             } else if options.app_user.is_some() && !shared.we_offer(mirror::APP_PROFILES) {
@@ -187,8 +208,13 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             if mirroring == mirror::SCREEN {
                 // A one-time allow ends with its own view: the webcam's or the screen's.
                 let camera = shared.pc_camera_views.lock().unwrap_or_else(|e| e.into_inner()).remove(&peer);
-                let allowed = if camera { &shared.pc_camera_sessions } else { &shared.pc_mirror_sessions };
-                allowed.lock().unwrap_or_else(|e| e.into_inner()).remove(&peer);
+                if camera {
+                    shared.pc_camera_sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(&peer);
+                } else {
+                    shared.end_one_time_view(&peer);
+                }
+                // Stopped before its video came, too.
+                shared.pc_views.lock().unwrap_or_else(|e| e.into_inner()).remove(&peer);
                 // Watching stopped: the phone may come back to it for a while
                 // (the screen rotated, the app went to the background).
                 crate::media::renew_watch(shared, &peer);
@@ -205,6 +231,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         types::MIRROR_NOTICE => {
             let notice: MirrorNotice = env.body()?;
             if notice.is_valid() && shared.we_offer(mirror::VIEW) {
+                if [mirror::NOTICE_PC_REFUSED, mirror::NOTICE_PC_CAPTURE_FAILED]
+                    .contains(&notice.code.as_str())
+                {
+                    shared.pc_views.lock().unwrap_or_else(|e| e.into_inner()).remove(&peer);
+                }
                 shared.emit(NodeEvent::MirrorNotice {
                     device: peer,
                     session: notice.session,
@@ -277,11 +308,16 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             // App windows take input as they're Elevated; the screen, with mirror.input.
             let needs = if mirroring == mirror::SCREEN { mirror::INPUT } else { mirror::VIRTUAL_DISPLAY };
             let desktop = is_local_desktop(shared);
+            // Another PC has its own ways: `mirror.mouse`, and `remote.input` for keys.
+            if desktop && shared.is_desktop(&peer) {
+                crate::input_drops::dropped(&peer, "screen", "not_offered");
+                return Ok(true);
+            }
             let mirror_on =
                 if desktop { pc_mirror_allowed(shared, &peer) } else { shared.toggle_on(&peer, TOGGLE) };
             // A phone takes the PC's taps and keys only while it's near (#862).
             let remote_input_on = if desktop {
-                shared.toggle_on(&peer, crate::remote::TOGGLE)
+                crate::remote::allowed(shared, &peer)
             } else {
                 shared.proximity_allows_now(&peer)
             };
@@ -310,6 +346,30 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 {
                     shared.emit(NodeEvent::RemoteInputRequested { device: peer });
                 }
+            }
+        }
+        types::MIRROR_MOUSE => {
+            let mouse: MirrorMouse = env.body()?;
+            if !platform.takes_pc_mouse() {
+                crate::input_drops::dropped(&peer, "screen", "not_offered");
+                return Ok(true);
+            }
+            // Between two PCs only: a phone's fingers are `mirror.input`.
+            let mirror_on =
+                is_local_desktop(shared) && shared.is_desktop(&peer) && pc_mirror_allowed(shared, &peer);
+            let control_on = crate::remote::allowed(shared, &peer);
+            let offered = shared.we_offer(crate::remote::INPUT_INJECT);
+            if let Some(reason) = input_refusal(true, mirror_on, control_on, offered, mouse.is_valid()) {
+                crate::input_drops::dropped(&peer, "screen", reason);
+                if mirror_on
+                    && !control_on
+                    && shared.remote.lock().unwrap_or_else(|e| e.into_inner()).mark_prompted(peer)
+                {
+                    shared.emit(NodeEvent::RemoteInputRequested { device: peer });
+                }
+            } else {
+                // Awaited, so moves, presses and the wheel keep their order.
+                let _ = tokio::task::spawn_blocking(move || platform.mirror_mouse(&peer, mouse)).await;
             }
         }
         types::MIRROR_APP_UNINSTALL => {
@@ -499,8 +559,11 @@ impl Shared {
             if camera { !views.insert(peer) } else { views.remove(&peer) }
         };
         if replaces && was_camera != camera {
-            let left = if camera { &self.pc_mirror_sessions } else { &self.pc_camera_sessions };
-            left.lock().unwrap_or_else(|e| e.into_inner()).remove(&peer);
+            if camera {
+                self.end_one_time_view(&peer);
+            } else {
+                self.pc_camera_sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(&peer);
+            }
         }
     }
 }

@@ -41,7 +41,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
@@ -132,9 +131,9 @@ internal fun DeskSheetTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         style = if (look.graphite) {
-            TextStyle(fontFamily = look.fonts.serif, fontSize = 28.sp)
+            look.words.copy(fontFamily = look.fonts.serif, fontSize = 28.sp)
         } else {
-            TextStyle(fontFamily = look.fonts.sans, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            look.words.copy(fontFamily = look.fonts.sans, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
         },
         color = MaterialTheme.colorScheme.onSurface,
         modifier = modifier.semantics { heading() },

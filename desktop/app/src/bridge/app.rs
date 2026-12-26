@@ -41,6 +41,7 @@ mod toasts;
 mod tray_events;
 
 use device_maps::*;
+pub(crate) use device_switches::set_device_switch;
 pub(super) use device_switches::*;
 pub(crate) use errors::*;
 use guide::*;
@@ -65,7 +66,8 @@ pub mod qobject {
         #[qobject]
         #[qml_element]
         #[qml_singleton]
-        /// "starting", "ready", "failed" or "keyLocked"; "stopped" when the core
+        /// "starting", "ready", "failed", "keyLocked", "keyring" or "keyringGone"
+        /// (it waits for the keyring that has this PC's key); "stopped" when the core
         /// ran and stopped for good, and "reopening" while the app opens itself
         /// again because of that (`core_stop`).
         #[qproperty(QString, status)]
@@ -393,6 +395,12 @@ pub mod qobject {
         /// Releases idle UI caches and trims the working set when closed to tray.
         #[qinvokable]
         fn trim_working_set(self: &AppController);
+        /// How long nothing in the app has moved, in ms (`QuietCollect.qml`).
+        #[qinvokable]
+        fn still_for_ms(self: &AppController) -> i32;
+        /// Whether QML's unused memory is freed in one go, not in small steps.
+        #[qinvokable]
+        fn collects_at_once(self: &AppController) -> bool;
 
         /// Copies plain text to the clipboard and shows a confirmation toast.
         #[qinvokable]
@@ -796,6 +804,9 @@ impl qobject::AppController {
             }
             CoreStatus::Failed(message) => ("failed", message.clone()),
             CoreStatus::KeyLocked(message) => ("keyLocked", message.clone()),
+            CoreStatus::WaitingForKeyring { message, may_start_over } => {
+                (if *may_start_over { "keyringGone" } else { "keyring" }, message.clone())
+            }
             CoreStatus::Stopped { resources, reopening } => (
                 if *reopening { "reopening" } else { "stopped" },
                 if *resources { "resources".to_owned() } else { String::new() },
@@ -1306,7 +1317,8 @@ impl qobject::AppController {
             core_host::host().hub.update(|s| s.withdraw_ask(id, crate::state::AskKind::Control));
             core_host::refresh_capabilities();
         }
-        if name == "pc_mirror" || name == nectarlink_core::PC_CAMERA_TOGGLE {
+        if ["pc_mirror", nectarlink_core::PC_SCREEN_TOGGLE, nectarlink_core::PC_CAMERA_TOGGLE].contains(&name)
+        {
             let camera = name == nectarlink_core::PC_CAMERA_TOGGLE;
             let kind = if camera { crate::state::AskKind::Webcam } else { crate::state::AskKind::Screen };
             core_host::host().hub.update(|s| s.withdraw_ask(id, kind));
@@ -1405,6 +1417,14 @@ impl qobject::AppController {
         crate::messages::release_idle_resources();
         crate::calls::release_idle_resources();
         super::native::ffi::trim_memory_caches();
+    }
+
+    pub fn still_for_ms(&self) -> i32 {
+        super::native::ffi::still_for_ms()
+    }
+
+    pub fn collects_at_once(&self) -> bool {
+        super::native::ffi::qml_collects_at_once()
     }
 
     pub fn copy_text(&self, text: &QString) {

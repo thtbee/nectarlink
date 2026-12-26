@@ -151,7 +151,6 @@ fn round_trips_and_defaults() {
         fluent_backdrop: "mica_alt".into(),
         comb_motion: false,
         smooth_motion: !cfg!(windows),
-        battery_on_devices: false,
         first_phone_off: "calls,messages".into(),
         close_to_tray: false,
         close_choice_made: true,
@@ -196,6 +195,7 @@ fn round_trips_and_defaults() {
         pc_screen_fps: 60,
         own_name: "Study PC".into(),
         language: "zh_CN".into(),
+        layout_direction: "ltr".into(),
         media_time: "both".into(),
         media_view: "list".into(),
         media_layout: "controls".into(),
@@ -244,6 +244,7 @@ fn round_trips_and_defaults() {
             vec!["com.example.games".to_owned()],
         )]),
         shared_hidden_apps: Some(vec!["com.example.shop".to_owned()]),
+        shared_pinned_apps: Some(vec!["com.example.mail".to_owned()]),
         apps_hide_off: vec!["abc".to_owned()],
         incognito_until: Some(1_800_000_000),
         home_layouts: {
@@ -340,6 +341,7 @@ fn round_trips_and_defaults() {
                 zone_height: 25,
                 dwell_ms: 0,
                 drag_to_scroll: true,
+                ..Default::default()
             },
         )]),
         folder_sync_rules: Vec::new(),
@@ -615,6 +617,16 @@ fn only_offered_text_and_island_sizes_are_kept() {
     for (saved, loaded) in [(85, 85), (100, 100), (125, 125), (150, 100), (0, 100)] {
         fs::write(dir.path().join(FILE_NAME), format!(r#"{{ "nectarIslandSize": {saved} }}"#)).unwrap();
         assert_eq!(Settings::load(dir.path()).nectar_island_size, loaded, "island size {saved}");
+    }
+}
+
+#[test]
+fn the_direction_is_the_languages_own_unless_left_to_right() {
+    let old: Settings = serde_json::from_str("{}").unwrap();
+    assert_eq!(old.layout_direction, "", "settings saved before the choice existed");
+    for (saved, loaded) in [("", ""), ("ltr", "ltr"), ("rtl", ""), ("LTR", "")] {
+        let settings = Settings { layout_direction: saved.into(), ..Settings::default() }.sanitized();
+        assert_eq!(settings.layout_direction, loaded, "{saved}");
     }
 }
 
@@ -897,6 +909,26 @@ fn nectar_island_show_and_small_default_round_trip_and_sanitize() {
 }
 
 #[test]
+fn the_keys_on_a_mac_are_as_on_windows_unless_picked() {
+    use crate::pointer_flow::{MacKey, MacKeys};
+    let read = |json: &str| {
+        let mut options: BesideDeviceOptions = serde_json::from_str(json).unwrap();
+        options.normalize();
+        options
+    };
+    // Saved before the choice existed, and with values this version doesn't know.
+    assert_eq!(read("{}").mac_keys(), MacKeys::AS_ON_WINDOWS);
+    assert_eq!(read(r#"{ "macKeys": "linux", "macAlt": "fn" }"#), BesideDeviceOptions::default());
+    assert_eq!(read(r#"{ "macKeys": "mac" }"#).mac_keys(), MacKeys::AS_ON_A_MAC);
+    // Your own starts as on Windows, and its picks stay when another one is in use.
+    assert_eq!(read(r#"{ "macKeys": "own" }"#).mac_keys(), MacKeys::AS_ON_WINDOWS);
+    let own = read(r#"{ "macKeys": "own", "macAlt": "command" }"#);
+    assert_eq!(own.mac_keys(), MacKeys { alt: MacKey::Command, ..MacKeys::AS_ON_WINDOWS });
+    let kept = read(r#"{ "macKeys": "mac", "macAlt": "command" }"#);
+    assert_eq!((kept.mac_keys(), kept.mac_alt.as_str()), (MacKeys::AS_ON_A_MAC, "command"));
+}
+
+#[test]
 fn beside_options_default_whole_and_persist_per_device() {
     let _store = ScopedStore::new();
     let dir = tempfile::tempdir().unwrap();
@@ -915,6 +947,7 @@ fn beside_options_default_whole_and_persist_per_device() {
             zone_height: 25,
             dwell_ms: 0,
             drag_to_scroll: true,
+            ..Default::default()
         },
     );
     map.insert(
@@ -924,6 +957,7 @@ fn beside_options_default_whole_and_persist_per_device() {
             zone_height: 99,
             dwell_ms: 5000,
             drag_to_scroll: false,
+            ..Default::default()
         },
     );
     map.insert(
@@ -933,6 +967,7 @@ fn beside_options_default_whole_and_persist_per_device() {
             zone_height: 50,
             dwell_ms: 200,
             drag_to_scroll: false,
+            ..Default::default()
         },
     );
     let s = Settings { beside_options: map, ..Settings::default() }.sanitized();
@@ -946,6 +981,7 @@ fn beside_options_default_whole_and_persist_per_device() {
             zone_height: 25,
             dwell_ms: 0,
             drag_to_scroll: true,
+            ..Default::default()
         }
     );
     assert_eq!(
@@ -955,6 +991,7 @@ fn beside_options_default_whole_and_persist_per_device() {
             zone_height: 75,
             dwell_ms: 2000,
             drag_to_scroll: false,
+            ..Default::default()
         }
     );
 

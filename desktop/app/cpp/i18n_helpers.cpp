@@ -151,9 +151,6 @@ bool install_translator(rust::Str dir, rust::Str language)
         delete app;
     }
 
-    // Apply the selected language's direction after replacing Qt's translators.
-    QGuiApplication::setLayoutDirection(locale.textDirection());
-
     // Windows already open show the new language at once.
     for (const QPointer<QQmlEngine> &engine : allEngines()) {
         if (engine)
@@ -172,6 +169,11 @@ rust::String translate(rust::Str context, rust::Str text)
 bool app_layout_right_to_left()
 {
     return QGuiApplication::layoutDirection() == Qt::RightToLeft;
+}
+
+void set_app_layout_right_to_left(bool right_to_left)
+{
+    QGuiApplication::setLayoutDirection(right_to_left ? Qt::RightToLeft : Qt::LeftToRight);
 }
 
 std::unique_ptr<ImageBytes> empty_image_bytes()

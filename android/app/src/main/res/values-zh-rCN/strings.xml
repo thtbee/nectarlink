@@ -77,13 +77,17 @@
     <string name="settings_theme">主题</string>
     <string name="settings_mode">模式</string>
     <string name="settings_language">语言</string>
+    <string name="settings_direction">布局方向</string>
+    <string name="settings_direction_hint">菜单和按钮从哪一侧开始。文字仍从右向左阅读。</string>
+    <string name="settings_direction_language">跟随语言</string>
+    <string name="settings_direction_ltr">从左到右</string>
     <string name="settings_dynamic_color">壁纸取色</string>
     <string name="settings_dynamic_color_hint">使用壁纸的颜色。</string>
     <string name="settings_about">关于</string>
     <string name="settings_notifications">通知</string>
     <string name="notifications_title">在电脑上显示通知</string>
     <string name="notifications_off">NectarLink需要通知使用权，才能把本手机的通知显示在电脑上。</string>
-    <string name="notifications_restricted">开关是灰色的？打开应用信息，点按 ⋮，选择“允许受限设置”，然后重试。</string>
+    <string name="notifications_restricted">开关是灰色的？打开应用信息，点按 ⋮，选择“允许受限制的设置”，然后重试。</string>
     <string name="action_allow">允许</string>
     <string name="clip_share_label">用 NectarLink 发送</string>
     <string name="process_text_send">发送到电脑</string>
@@ -300,9 +304,9 @@
     <string name="battery_guide_oneplus">一加 / OxygenOS：打开应用信息 › 电池用量 › 开启“允许后台活动”和“允许自启动”。</string>
     <string name="battery_guide_oppo_realme">Oppo / Realme：打开应用信息 › 电池用量 › 开启“允许后台活动”和“允许自启动”。</string>
     <string name="battery_guide_vivo">vivo / Funtouch / OriginOS：打开应用信息 › 电池 › 选择“不受限制（高耗电后台运行）”并允许自启动。</string>
-    <string name="battery_guide_huawei">华为 / 荣耀：打开“应用启动管理”（手机管家）› 关闭 NectarLink 的“自动管理”，并保持“自启动”“关联启动”“后台活动”开启。</string>
+    <string name="battery_guide_huawei">华为 / 荣耀：打开“应用启动管理”（手机管家）› 关闭 NectarLink 的“自动管理”，并保持“自启动”“关联启动”“允许后台活动”开启。</string>
     <string name="battery_guide_transsion">Infinix / Tecno / itel：打开应用信息 › 电池，选择“无限制”，再打开设置 › 电池 › 耗电排行（Power Consumption Ranking） › NectarLink，在耗电行为控制（Power Consumption Behavior Control）下选择“无限制（No Restrictions）”。如果手机有 Phone Master，也请在其中开启自启动，或在主屏幕上添加一个 NectarLink 小组件。</string>
-    <string name="battery_guide_pixel">Pixel：打开应用信息 › 应用电池用量 › 点按“允许后台使用”并选择“不受限制”。</string>
+    <string name="battery_guide_pixel">Pixel：打开应用信息 › 应用的电池使用情况 › 点按“允许后台使用”并选择“不受限制”。</string>
     <string name="action_manage">管理</string>
     <string name="action_app_info">应用信息</string>
     <string name="theme_hive">Hive</string>
@@ -1084,7 +1088,7 @@
     <string name="walkthrough_restricted_title">Android 已阻止此设置</string>
     <string name="walkthrough_restricted_body">对于从文件而非应用商店安装的应用，Android 会限制某些权限。要允许此权限：</string>
     <string name="walkthrough_restricted_step1">点按“打开应用信息”。</string>
-    <string name="walkthrough_restricted_step2">点按右上角的 ⋮，然后选择“允许受限设置”并确认。</string>
+    <string name="walkthrough_restricted_step2">点按右上角的 ⋮，然后选择“允许受限制的设置”并确认。</string>
     <string name="walkthrough_restricted_step3">返回此处，再次点按“允许”。</string>
     <string name="walkthrough_restricted_note">只有在你尝试授予该权限一次后，菜单才会显示此选项。部分手机的措辞可能不同。</string>
     <string name="walkthrough_restricted_open">打开应用信息</string>
@@ -2333,4 +2337,30 @@
     <plurals name="transfer_too_many_picked">
         <item quantity="other">一次最多可以选择 %1$d 个文件。请分成较小的批次发送，或发送文件夹。</item>
     </plurals>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">设置文件</string>
+    <string name="settings_export">导出设置</string>
+    <string name="settings_export_hint">将此手机的设置保存到文件，供另一部手机使用。</string>
+    <string name="settings_export_action">导出</string>
+    <string name="settings_import">导入设置</string>
+    <string name="settings_import_hint">导入另一部手机的设置。更改前会先询问你。</string>
+    <string name="settings_import_action">导入</string>
+    <string name="settings_import_ask">要导入设置吗？</string>
+    <string name="settings_import_cant">无法导入这些设置</string>
+    <string name="settings_import_changes">将更改的设置：%1$d 项。其余保持不变。</string>
+    <string name="settings_import_same">没有需要更改的设置。</string>
+    <string name="settings_import_timeline">Timeline 之后的保留时间：%1$s。更早的条目会被删除。</string>
+    <string name="settings_import_by_hand">已略过，需要时请自行开启：%1$s</string>
+    <string name="settings_import_not_here">此手机不支持：%1$s</string>
+    <string name="settings_import_unknown">此版本无法识别：%1$d 项</string>
+    <string name="settings_import_never">已配对的设备、密钥、权限和文件夹绝不会写入设置文件。</string>
+    <string name="settings_import_close">关闭</string>
+    <string name="settings_exported">设置已保存到文件。</string>
+    <string name="settings_export_failed">无法保存设置。</string>
+    <string name="settings_imported">设置已导入。</string>
+    <string name="settings_import_failed">无法导入设置。未做任何更改。</string>
+    <string name="settings_file_unreadable">无法读取此文件。</string>
+    <string name="settings_file_wrong">这不是 NectarLink 设置文件。</string>
+    <string name="settings_file_newer">这些设置来自更新版本的 NectarLink。请更新 NectarLink 后再导入。</string>
+    <string name="settings_file_from_pc">这是电脑的设置。请改用从手机导出的文件。</string>
 </resources>

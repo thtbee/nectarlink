@@ -18,6 +18,9 @@ std::unique_ptr<QGuiApplication> create_qt_app();
 // Qt setup that must happen before QGuiApplication is created.
 void prepare_qt(rust::Str log_dir);
 void prepare_qt_without_log();
+// The variables Qt reads; `prepare_qt*` does it too. On Linux first of all,
+// before any other thread (frame_log.cpp).
+void set_qt_environment();
 void register_qt_main_thread();
 void prepare_qt_for_ui_check();
 void set_ui_scale(int32_t percent);
@@ -25,6 +28,11 @@ void set_text_render_type(bool native);
 // Steps animations at the screen's own rate, or on Qt's 16 ms timer when off
 // (animation_pacer.cpp). After the app object is made; can change at any time.
 void pace_animations(bool on);
+// How long nothing in the app has moved: no frame in any window, no window
+// moved, no mouse button down (stillness.cpp). 0 before the app object is made.
+int32_t still_for_ms();
+// Whether QML's unused memory is freed in one go (frame_log.cpp).
+bool qml_collects_at_once();
 // Windows' own title bars take these colours (0xRRGGBB; below zero, the
 // system's), on open windows and those opened later. Windows 11 only
 // (title_bar.cpp).
@@ -122,8 +130,9 @@ rust::Vec<rust::String> system_ui_languages();
 // `text` in the installed language (Qt's translate), for the strings the app
 // builds in Rust; `text` itself when there is no translation.
 rust::String translate(rust::Str context, rust::Str text);
-// Whether the app lays out right to left, as its language reads.
+// Whether the app lays out right to left, and setting it (the open windows turn too).
 bool app_layout_right_to_left();
+void set_app_layout_right_to_left(bool right_to_left);
 
 // What Qt made of a picture, for Rust to copy in one go: a rust::Vec only
 // takes bytes one at a time. Either decoded pixels (32-bit ARGB, rows without

@@ -219,5 +219,29 @@ Item {
             verify(settings.active)
             compare(host.loadedKeys.filter(k => k === "settings").length, 1)
         }
+
+        // QML's unused memory is freed once after the last of several page
+        // changes, not after each.
+        function test_quick_page_changes_free_memory_once() {
+            const quiet = findChild(host, "pageQuietCollect")
+            let collected = 0
+            quiet.needed = true
+            quiet.delay = 300
+            quiet.stillMs = () => 1000
+            quiet.collect = () => collected++
+            const settings = go("settings")
+            go("home")
+            go("settings")
+            settle(settings)
+            tryCompare(quiet, "running", false, 2000)
+            compare(collected, 1)
+            wait(400)
+            compare(collected, 1, "and not again")
+            host.current = "home"
+            verify(quiet.running, "the next change asks for it again")
+            host.live = false
+            verify(!quiet.running, "no pages, nothing to free")
+            quiet.needed = false
+        }
     }
 }

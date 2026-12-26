@@ -77,13 +77,17 @@
     <string name="settings_theme">主題</string>
     <string name="settings_mode">模式</string>
     <string name="settings_language">語言</string>
+    <string name="settings_direction">版面方向</string>
+    <string name="settings_direction_hint">選單和按鈕從哪一側開始。文字仍由右至左閱讀。</string>
+    <string name="settings_direction_language">依照語言</string>
+    <string name="settings_direction_ltr">由左至右</string>
     <string name="settings_dynamic_color">桌布取色</string>
     <string name="settings_dynamic_color_hint">使用桌布的顏色。</string>
     <string name="settings_about">關於</string>
     <string name="settings_notifications">通知</string>
     <string name="notifications_title">在電腦上顯示通知</string>
     <string name="notifications_off">NectarLink 需要通知存取權，才能把本手機的通知顯示在電腦上。</string>
-    <string name="notifications_restricted">開關是灰色的？開啟應用程式資訊，輕觸 ⋮，選擇「允許受限設定」，然後重試。</string>
+    <string name="notifications_restricted">開關是灰色的？開啟應用程式資訊，輕觸 ⋮，選擇「允許受限制的設定」，然後重試。</string>
     <string name="action_allow">允許</string>
     <string name="clip_share_label">用 NectarLink 傳送</string>
     <string name="process_text_send">傳送到電腦</string>
@@ -295,14 +299,14 @@
     <string name="home_background_off_title">背景連線已關閉</string>
     <string name="home_background_off_text">NectarLink 僅在應用程式開啟時連線。開啟以保持此手機可被電腦存取。</string>
     <string name="battery_open_oem_settings">電池設定</string>
-    <string name="battery_guide_samsung">三星：開啟應用程式資訊 › 電池 › 選擇「不受限制」，並在裝置維護 › 電池 › 背景使用限制中確保 NectarLink 永不休眠。</string>
+    <string name="battery_guide_samsung">三星：開啟應用程式資訊 › 電池 › 選擇「無限制」，並在裝置維護 › 電池 › 背景用量上限中確保 NectarLink 永不休眠。</string>
     <string name="battery_guide_xiaomi">小米 / HyperOS / MIUI：為 NectarLink 開啟自動啟動，並在應用程式資訊 › 省電策略中選擇「無限制」。</string>
     <string name="battery_guide_oneplus">一加 / OxygenOS：開啟應用程式資訊 › 電池用量 › 開啟「允許背景活動」和「允許自動啟動」。</string>
     <string name="battery_guide_oppo_realme">Oppo / Realme：開啟應用程式資訊 › 電池用量 › 開啟「允許背景活動」和「允許自動啟動」。</string>
     <string name="battery_guide_vivo">vivo / Funtouch / OriginOS：開啟應用程式資訊 › 電池 › 選擇「不受限制（高耗電背景執行）」並允許自動啟動。</string>
-    <string name="battery_guide_huawei">華為 / 榮耀：開啟「應用程式啟動管理」（手機管家）› 關閉 NectarLink 的「自動管理」，並保持「自動啟動」「關聯啟動」「背景活動」開啟。</string>
+    <string name="battery_guide_huawei">華為 / 榮耀：開啟「應用程式啟動管理」（手機管家）› 關閉 NectarLink 的「自動管理」，並保持「自動啟動」「關聯啟動」「允許背景活動」開啟。</string>
     <string name="battery_guide_transsion">Infinix / Tecno / itel：開啟應用程式資訊 › 電池，選擇「不受限制」，再開啟設定 › 電池 › 耗電排行（Power Consumption Ranking） › NectarLink，在耗電行為控制（Power Consumption Behavior Control）下選擇「無限制（No Restrictions）」。如果手機有 Phone Master，也請在其中開啟自動啟動，或在主螢幕上新增一個 NectarLink 小工具。</string>
-    <string name="battery_guide_pixel">Pixel：開啟應用程式資訊 › 應用程式電池用量 › 輕觸「允許背景使用」並選擇「不受限制」。</string>
+    <string name="battery_guide_pixel">Pixel：開啟應用程式資訊 › 應用程式電池用量 › 輕觸「允許在背景使用」並選擇「無限制」。</string>
     <string name="action_manage">管理</string>
     <string name="action_app_info">應用程式資訊</string>
     <string name="theme_hive">Hive</string>
@@ -1084,7 +1088,7 @@
     <string name="walkthrough_restricted_title">Android 已阻止此設定</string>
     <string name="walkthrough_restricted_body">對於從檔案而非應用程式商店安裝的應用程式，Android 會限制某些權限。要允許此權限：</string>
     <string name="walkthrough_restricted_step1">輕觸「開啟應用程式資訊」。</string>
-    <string name="walkthrough_restricted_step2">輕觸右上角的 ⋮，然後選擇「允許受限設定」並確認。</string>
+    <string name="walkthrough_restricted_step2">輕觸右上角的 ⋮，然後選擇「允許受限制的設定」並確認。</string>
     <string name="walkthrough_restricted_step3">返回這裡，再次輕觸「允許」。</string>
     <string name="walkthrough_restricted_note">只有在你嘗試授予該權限一次後，選單才會顯示此選項。部分手機的措辭可能不同。</string>
     <string name="walkthrough_restricted_open">開啟應用程式資訊</string>
@@ -2333,4 +2337,30 @@
     <plurals name="transfer_too_many_picked">
         <item quantity="other">一次最多可以選擇 %1$d 個檔案。請分成較小的批次傳送，或傳送資料夾。</item>
     </plurals>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">設定檔</string>
+    <string name="settings_export">匯出設定</string>
+    <string name="settings_export_hint">將這支手機的設定儲存到檔案，供另一支手機使用。</string>
+    <string name="settings_export_action">匯出</string>
+    <string name="settings_import">匯入設定</string>
+    <string name="settings_import_hint">匯入另一支手機的設定。變更前會先詢問你。</string>
+    <string name="settings_import_action">匯入</string>
+    <string name="settings_import_ask">要匯入設定嗎？</string>
+    <string name="settings_import_cant">無法匯入這些設定</string>
+    <string name="settings_import_changes">將變更的設定：%1$d 項。其餘保持不變。</string>
+    <string name="settings_import_same">沒有需要變更的設定。</string>
+    <string name="settings_import_timeline">Timeline 之後的保留時間：%1$s。更早的項目會被刪除。</string>
+    <string name="settings_import_by_hand">已略過，需要時請自行開啟：%1$s</string>
+    <string name="settings_import_not_here">這支手機不支援：%1$s</string>
+    <string name="settings_import_unknown">此版本無法識別：%1$d 項</string>
+    <string name="settings_import_never">已配對的裝置、金鑰、權限和資料夾絕不會寫入設定檔。</string>
+    <string name="settings_import_close">關閉</string>
+    <string name="settings_exported">設定已儲存到檔案。</string>
+    <string name="settings_export_failed">無法儲存設定。</string>
+    <string name="settings_imported">設定已匯入。</string>
+    <string name="settings_import_failed">無法匯入設定。未做任何變更。</string>
+    <string name="settings_file_unreadable">無法讀取此檔案。</string>
+    <string name="settings_file_wrong">這不是 NectarLink 設定檔。</string>
+    <string name="settings_file_newer">這些設定來自較新版本的 NectarLink。請更新 NectarLink 後再匯入。</string>
+    <string name="settings_file_from_pc">這是電腦的設定。請改用從手機匯出的檔案。</string>
 </resources>

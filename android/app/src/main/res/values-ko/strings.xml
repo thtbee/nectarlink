@@ -87,6 +87,10 @@
     <string name="settings_theme">테마</string>
     <string name="settings_mode">모드</string>
     <string name="settings_language">언어</string>
+    <string name="settings_direction">방향</string>
+    <string name="settings_direction_hint">메뉴와 버튼이 시작되는 쪽입니다. 글은 그대로 오른쪽에서 왼쪽으로 읽습니다.</string>
+    <string name="settings_direction_language">언어에 맞춤</string>
+    <string name="settings_direction_ltr">왼쪽에서 오른쪽</string>
     <string name="settings_dynamic_color">배경화면 색상</string>
     <string name="settings_dynamic_color_hint">배경화면의 색상을 사용합니다.</string>
     <string name="settings_about">정보</string>
@@ -304,12 +308,12 @@
     <string name="home_background_off_title">백그라운드 연결이 꺼져 있음</string>
     <string name="home_background_off_text">NectarLink는 앱이 열려 있을 때만 연결됩니다. PC에서 이 휴대폰에 계속 연결할 수 있게 하려면 켜세요.</string>
     <string name="battery_open_oem_settings">배터리 설정</string>
-    <string name="battery_guide_samsung">Samsung: 앱 정보 › 배터리 › 제한 없음을 선택하세요. 그리고 디바이스 케어 › 배터리 › 백그라운드 사용 제한에서 NectarLink가 절전 상태로 전환되지 않도록 하세요.</string>
+    <string name="battery_guide_samsung">Samsung: 앱 정보 › 배터리 › 제한 없음을 선택하세요. 그리고 디바이스 케어 › 배터리 › 백그라운드 앱 사용 제한에서 NectarLink가 절전 상태로 전환되지 않도록 하세요.</string>
     <string name="battery_guide_xiaomi">Xiaomi / HyperOS / MIUI: NectarLink의 자동 실행을 켜고, 앱 정보 › 배터리 세이버에서 제한 없음을 선택하세요.</string>
     <string name="battery_guide_oneplus">OnePlus / OxygenOS: 앱 정보 › 배터리 사용량 › 백그라운드 활동 허용과 자동 실행 허용을 켜세요.</string>
     <string name="battery_guide_oppo_realme">Oppo / Realme: 앱 정보 › 배터리 사용량 › 백그라운드 활동 허용과 자동 실행 허용을 켜세요.</string>
     <string name="battery_guide_vivo">Vivo / Funtouch / OriginOS: 앱 정보 › 배터리 › 제한 없음(백그라운드 전력 소모 많음)을 선택하고 자동 실행을 허용하세요.</string>
-    <string name="battery_guide_huawei">Huawei / Honor: 앱 실행(휴대폰 관리자) › NectarLink의 자동으로 관리를 끄고 자동 실행, 보조 실행, 백그라운드에서 실행을 켜 두세요.</string>
+    <string name="battery_guide_huawei">Huawei / Honor: 앱 실행(휴대폰 관리자) › NectarLink의 자동 관리를 끄고 자동 실행, 보조 실행, 백그라운드 실행을 켜 두세요.</string>
     <string name="battery_guide_transsion">Infinix / Tecno / itel: 앱 정보 › 배터리에서 제한 없음을 선택한 다음, 설정 › 배터리 › Power Consumption Ranking › NectarLink에서 Power Consumption Behavior Control 아래의 No Restrictions를 선택하세요. 휴대폰에 Phone Master가 있으면 자동 시작도 켜거나 홈 화면에 NectarLink 위젯을 추가하세요.</string>
     <string name="battery_guide_pixel">Pixel: 앱 정보 › 앱 배터리 사용량 › 백그라운드 사용 허용을 탭하고 제한 없음을 선택하세요.</string>
     <string name="action_manage">관리</string>
@@ -2461,4 +2465,30 @@
     <plurals name="transfer_too_many_picked">
         <item quantity="other">한 번에 최대 %1$d개의 파일을 선택할 수 있습니다. 더 작게 나누어 보내거나 폴더를 보내세요.</item>
     </plurals>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">설정 파일</string>
+    <string name="settings_export">설정 내보내기</string>
+    <string name="settings_export_hint">이 휴대폰의 설정을 다른 휴대폰에서 쓸 수 있게 파일로 저장합니다.</string>
+    <string name="settings_export_action">내보내기</string>
+    <string name="settings_import">설정 가져오기</string>
+    <string name="settings_import_hint">다른 휴대폰의 설정을 가져옵니다. 변경하기 전에 먼저 묻습니다.</string>
+    <string name="settings_import_action">가져오기</string>
+    <string name="settings_import_ask">설정을 가져올까요?</string>
+    <string name="settings_import_cant">이 설정을 가져올 수 없습니다</string>
+    <string name="settings_import_changes">바뀌는 설정: %1$d개. 나머지는 그대로입니다.</string>
+    <string name="settings_import_same">바꿀 것이 없습니다.</string>
+    <string name="settings_import_timeline">Timeline 보관 기간: %1$s. 더 오래된 항목은 삭제됩니다.</string>
+    <string name="settings_import_by_hand">제외됨, 원하면 직접 켜세요: %1$s</string>
+    <string name="settings_import_not_here">이 휴대폰에서 사용할 수 없음: %1$s</string>
+    <string name="settings_import_unknown">이 버전에서 알 수 없는 항목: %1$d개</string>
+    <string name="settings_import_never">페어링된 기기, 키, 권한, 폴더는 설정 파일에 절대 들어가지 않습니다.</string>
+    <string name="settings_import_close">닫기</string>
+    <string name="settings_exported">설정을 파일로 저장했습니다.</string>
+    <string name="settings_export_failed">설정을 저장할 수 없습니다.</string>
+    <string name="settings_imported">설정을 가져왔습니다.</string>
+    <string name="settings_import_failed">설정을 가져올 수 없습니다. 바뀐 것은 없습니다.</string>
+    <string name="settings_file_unreadable">이 파일을 읽을 수 없습니다.</string>
+    <string name="settings_file_wrong">NectarLink 설정 파일이 아닙니다.</string>
+    <string name="settings_file_newer">이 설정은 더 새로운 NectarLink에서 만든 것입니다. 가져오려면 NectarLink를 업데이트하세요.</string>
+    <string name="settings_file_from_pc">PC의 설정입니다. 대신 휴대폰에서 파일을 내보내세요.</string>
 </resources>

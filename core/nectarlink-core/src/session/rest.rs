@@ -28,6 +28,8 @@ pub(crate) const REST_KEEP_ALIVE: Duration = Duration::from_secs(50);
 pub(crate) const REST_KEEP_ALIVE_ASLEEP: Duration = Duration::from_secs(75);
 /// How long a resting path may be silent. Two of the slower keep-alives fit in it.
 pub(crate) const REST_IDLE: Duration = Duration::from_secs(180);
+/// How long telling the peer about the screen may take.
+const TELL_WITHIN: Duration = Duration::from_secs(4);
 const _: () = assert!(REST_KEEP_ALIVE.as_secs() < REST_KEEP_ALIVE_ASLEEP.as_secs());
 const _: () = assert!(2 * REST_KEEP_ALIVE_ASLEEP.as_secs() < REST_IDLE.as_secs());
 
@@ -129,6 +131,10 @@ impl Session {
         self.rest.changed.notify_one();
     }
 
+    pub(crate) fn is_quieted(&self) -> bool {
+        self.rest.quieted.load(Ordering::Relaxed)
+    }
+
     /// The peer said whether its screen is off (`link.rest`).
     pub(super) fn peer_screen(&self, off: bool) {
         self.rest.peer_off.store(off, Ordering::Relaxed);
@@ -146,7 +152,8 @@ impl Session {
             return;
         }
         let Ok(env) = Envelope::new(types::LINK_REST, &LinkRest { screen_off: off }) else { return };
-        if self.send(env).await.is_ok() {
+        // Not for long: the heartbeat waits for this. The next look tries again.
+        if let Ok(Ok(())) = tokio::time::timeout(TELL_WITHIN, self.send(env)).await {
             self.rest.told_off.store(off, Ordering::Relaxed);
         }
     }

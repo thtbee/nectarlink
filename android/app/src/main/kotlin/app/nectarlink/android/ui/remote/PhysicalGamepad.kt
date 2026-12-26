@@ -58,8 +58,8 @@ internal val LocalPhysicalGamepadHost = staticCompositionLocalOf<PhysicalGamepad
  * `pc_viewer` beside the screen control and stylus preferences.
  */
 internal object GamepadPrefs {
-    private const val PREFS = "pc_viewer"
-    private const val AUTO_HIDE_CONTROLS = "gamepad_auto_hide_controls"
+    internal const val PREFS = "pc_viewer"
+    internal const val AUTO_HIDE_CONTROLS = "gamepad_auto_hide_controls"
 
     internal interface Store {
         fun getBoolean(key: String, default: Boolean): Boolean

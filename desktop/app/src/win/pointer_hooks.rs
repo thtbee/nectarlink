@@ -98,8 +98,8 @@ use windows::core::w;
 use super::edge_drop;
 use crate::pointer_flow::{
     self, Accents, Answer, AtTop, Bounds, DragEvent, DragScroll, EdgeWatch, FacingEdge, Held, KeyAction,
-    KeyEvent, KeyOwners, KeyTo, LagLog, Late, Lone, NearEdge, OnPhone, Paging, PcKey, Report, Seen, Shortcut,
-    Side, Stroke, Typed, vk,
+    KeyEvent, KeyOwners, KeyTo, LagLog, Late, Lone, MacKeys, NearEdge, OnPhone, Paging, PcKey, Report, Seen,
+    Shortcut, Side, Stroke, Typed, vk,
 };
 
 /// What the hooks saw, and what came back from the phone.
@@ -1221,6 +1221,9 @@ struct Mods {
     /// The right Alt, AltGr where the language here has one. `alt` is set too,
     /// and there `ctrl`, which Windows then makes up.
     altgr: bool,
+    /// Ctrl is down on the keyboard, and the one Windows makes up for AltGr is.
+    own_ctrl: bool,
+    altgr_ctrl: bool,
     /// Caps Lock is down: it repeats, and turns over only once.
     caps_down: bool,
     /// Accents that wait for their letter. Dropped with these as the mouse goes over anew.
@@ -1236,6 +1239,7 @@ impl Mods {
                 self.alt = down;
                 if code == vk::RMENU {
                     self.altgr = down;
+                    self.altgr_ctrl &= down;
                 }
             }
             vk::CAPITAL => {
@@ -1255,17 +1259,30 @@ impl Mods {
         }
     }
 
+    /// Which Ctrl it was, by its scan code.
+    fn which_ctrl(&mut self, code: u16, scan: u16, down: bool) {
+        if pointer_flow::is_altgr_ctrl(code, scan) {
+            self.altgr_ctrl = down;
+        } else if matches!(code, vk::CONTROL | vk::LCONTROL | vk::RCONTROL) {
+            self.own_ctrl = down;
+        }
+    }
+
     /// With the modifiers `mods` (`MOD_*` bits) held since before the mouse
     /// went over. Their releases come too (`KeyTo::Both`).
     fn already_held(mods: u32, caps: bool) -> Self {
+        let ctrl = mods & pointer_flow::MOD_CONTROL != 0;
+        let altgr = mods & pointer_flow::MOD_ALT != 0 && held_on_the_pc(vk::RMENU);
         Mods {
             shift: mods & pointer_flow::MOD_SHIFT != 0,
-            ctrl: mods & pointer_flow::MOD_CONTROL != 0,
+            ctrl,
             alt: mods & pointer_flow::MOD_ALT != 0,
             win: mods & pointer_flow::MOD_WIN != 0,
             caps,
             win_alone: false,
-            altgr: mods & pointer_flow::MOD_ALT != 0 && held_on_the_pc(vk::RMENU),
+            altgr,
+            own_ctrl: ctrl && !altgr,
+            altgr_ctrl: ctrl && altgr,
             caps_down: false,
             accents: Accents::default(),
         }
@@ -1273,6 +1290,12 @@ impl Mods {
 
     fn held(&self) -> Held {
         Held { ctrl: self.ctrl, alt: self.alt, shift: self.shift, win: self.win }
+    }
+
+    /// What's held on the keyboard itself, without the Ctrl that Windows makes
+    /// up for AltGr.
+    fn held_by_hand(&self) -> Held {
+        Held { ctrl: self.own_ctrl, ..self.held() }
     }
 
     /// What's held besides the right Alt, for a key that goes by its position:
@@ -1394,6 +1417,8 @@ struct Flow {
     /// Another PC, not a phone (D432). Asked each time the mouse goes over:
     /// at startup the paired devices aren't loaded yet (#1450).
     to_pc: bool,
+    /// That PC is a Mac, whose keys are the user's choice (Discussion #432).
+    to_mac: bool,
     /// That PC takes keys by where they are on the keyboard (#1450). Asked
     /// each time too: it may have been updated.
     by_position: bool,
@@ -1443,6 +1468,13 @@ fn is_pc(device: DeviceId) -> bool {
     })
 }
 
+/// Whether `device` is a Mac.
+fn is_mac(device: DeviceId) -> bool {
+    crate::core_host::host()
+        .hub
+        .read(|s| s.devices.iter().find(|d| d.id == device).is_some_and(|d| d.info.os == "macos"))
+}
+
 impl Flow {
     fn new(device: DeviceId, side: Side, events: mpsc::Sender<Event>) -> Self {
         Flow {
@@ -1452,6 +1484,7 @@ impl Flow {
             mods: Mods::default(),
             events,
             to_pc: false,
+            to_mac: false,
             by_position: false,
             lone: Lone::default(),
             handoff: 0,
@@ -1522,7 +1555,7 @@ impl Flow {
                     return;
                 }
                 if watch.moved(x, y, ms, &facing_edge(&self.device, self.side, x, y)) {
-                    if let Some(why) = pc_has_the_mouse() {
+                    if let Some(why) = pc_has_the_mouse().or_else(|| looks_at_this_pc(self.device)) {
                         tracing::debug!(why, "the mouse stays: an app here has it");
                         watch.disarm();
                         return;
@@ -1788,7 +1821,11 @@ impl Flow {
         let win_alone = self.mods.win_alone;
         let caps_repeats = code == vk::CAPITAL && down && self.mods.caps_down;
         self.mods.key(code, down);
+        self.mods.which_ctrl(code, scan, down);
         if self.to_pc {
+            if let Some(keys) = self.mac_keys() {
+                return self.mac_key(code, scan, down, win_alone, keys);
+            }
             // News of it can come after the mouse: only then was this PC allowed there.
             self.by_position |= down && takes_positions(self.device);
             if self.by_position && !caps_repeats && self.press(code, scan, extended, down) {
@@ -1880,6 +1917,60 @@ impl Flow {
         true
     }
 
+    /// Which key is which on the Mac the mouse is on, unless they're as on
+    /// Windows. Read at each key, and each goes there whole, down and up: a
+    /// new choice counts from the next one and leaves none held.
+    fn mac_keys(&self) -> Option<MacKeys> {
+        self.to_mac
+            .then(|| crate::settings::beside_mac_keys(&self.device))
+            .filter(|&keys| keys != MacKeys::AS_ON_WINDOWS)
+    }
+
+    /// A key while the mouse is on a Mac whose keys are `keys`.
+    fn mac_key(&mut self, code: u16, scan: u16, down: bool, win_alone: bool, keys: MacKeys) {
+        use nectarlink_core::RemoteInput;
+        let usual = pointer_flow::pc_key(code, self.mods.held());
+        // As ever: the way back, and letting go. Win on its own opens Spotlight only while it's the key it always was.
+        if usual == PcKey::Leave || !down {
+            return self.pc_key(code, scan, down, win_alone && keys.win == MacKeys::AS_ON_WINDOWS.win);
+        }
+        // What AltGr types here it types there; with any other key the right
+        // Alt is the same as the left one.
+        if usual == PcKey::Text && self.mods.altgr_ctrl {
+            let text = self.mods.text(code, scan);
+            if text.is_some() || self.mods.accents.any_waiting() {
+                if let Some(text) = text {
+                    self.send_remote(RemoteInput::Text { text });
+                }
+                return;
+            }
+        }
+        let held = self.mods.held_by_hand();
+        match pointer_flow::mac_key(code, held) {
+            PcKey::Key(key) => {
+                self.mods.accents.forget();
+                self.send_remote(RemoteInput::Key { key: key.into(), mods: keys.there(held).mods() });
+            }
+            PcKey::Text => {
+                if let Some(text) = self.mods.text(code, scan) {
+                    self.send_remote(RemoteInput::Text { text });
+                }
+            }
+            PcKey::Ignore | PcKey::Leave => {
+                if !vk::is_modifier(code) {
+                    self.mods.accents.forget();
+                }
+            }
+        }
+    }
+
+    fn send_remote(&self, input: nectarlink_core::RemoteInput) {
+        let State::OnPhone { out, .. } = &self.state else { return };
+        if input.is_valid() {
+            let _ = out.send(Out::Remote(input));
+        }
+    }
+
     /// A key while the mouse is on another PC (D432).
     fn pc_key(&mut self, code: u16, scan: u16, down: bool, win_alone: bool) {
         use nectarlink_core::RemoteInput;
@@ -1947,6 +2038,10 @@ impl Flow {
             let offline = crate::bridge::app::describe(&nectarlink_core::Error::Offline);
             return crate::bridge::app::show_message(offline);
         }
+        if let Some(why) = looks_at_this_pc(self.device) {
+            tracing::debug!(why, "the mouse stays");
+            return;
+        }
         let Some((x, y)) = cursor().filter(|_| !buttons_held()) else { return };
         let desk = desktop();
         // The screens needn't all be as tall, or start at the same height.
@@ -1987,6 +2082,7 @@ impl Flow {
     fn go_over(&mut self, x: i32, y: i32, came_from: Option<(i32, i32)>, pushed_ms: Option<u32>) {
         self.came_from = came_from;
         self.to_pc = is_pc(self.device);
+        self.to_mac = self.to_pc && is_mac(self.device);
         // The hook sees where a push would have gone, past the edge.
         let (at, screen) = on_screen(self.side, &screens(), x, y);
         let (from, to) = self.side.span(screen);
@@ -2153,6 +2249,12 @@ fn pc_has_the_mouse() -> Option<&'static str> {
     }
 }
 
+/// A PC that sees this one's screen in a window doesn't take its mouse over
+/// the edge meanwhile: the two would steer each other in a circle.
+fn looks_at_this_pc(device: DeviceId) -> Option<&'static str> {
+    (crate::pc_mirror::active_peer() == Some(device) && is_pc(device)).then_some("that PC sees this screen")
+}
+
 /// The cursor's current position, in the calling thread's screen coordinates.
 pub(super) fn cursor() -> Option<(i32, i32)> {
     let mut p = POINT::default();
@@ -2203,6 +2305,7 @@ mod tests {
             mods: Mods::default(),
             events,
             to_pc: false,
+            to_mac: false,
             by_position: false,
             lone: Lone::default(),
             handoff: 1,
@@ -2250,6 +2353,7 @@ mod tests {
             mods: Mods::default(),
             events,
             to_pc: false,
+            to_mac: false,
             by_position: false,
             lone: Lone::default(),
             handoff: 1,
@@ -2482,6 +2586,90 @@ mod tests {
             _ => None,
         });
         sent.collect()
+    }
+
+    /// Which key is which on a Mac beside this PC (Discussion #432).
+    #[test]
+    fn a_macs_keys_are_as_picked_from_the_next_press_on() {
+        use nectarlink_core::{KeyMod, RemoteInput};
+        let (mut flow, mut sent) = on_phone();
+        // A device of its own: the settings are the test process's.
+        flow.device = DeviceId([43; 32]);
+        (flow.to_pc, flow.to_mac) = (true, true);
+        let id = flow.device.to_string();
+        let pick = |mac_keys: &str| {
+            crate::settings::set_beside_options_for(
+                &id,
+                crate::settings::BesideDeviceOptions {
+                    mac_keys: mac_keys.into(),
+                    mac_alt: "control".into(),
+                    ..Default::default()
+                },
+            );
+        };
+        let mut press = |flow: &mut Flow, keys: &[(u16, u16, bool)]| {
+            for &(code, scan, down) in keys {
+                flow.handle(Event::Key { code, scan, extended: false, down });
+            }
+            let sent = sent_to(&mut sent).into_iter().filter_map(|out| match out {
+                Out::Remote(input) => Some(input),
+                _ => None,
+            });
+            sent.collect::<Vec<_>>()
+        };
+        let c = |mods: &[KeyMod]| vec![RemoteInput::Key { key: "c".into(), mods: mods.to_vec() }];
+        const C: [(u16, u16, bool); 2] = [(0x43, 0x2E, true), (0x43, 0x2E, false)];
+        let with = |code, scan| [&[(code, scan, true)][..], &C, &[(code, scan, false)]].concat();
+
+        // To the Mac, `Ctrl` is Command, `Win` Control and `Alt` Option.
+        for (choice, ctrl, win, alt) in [
+            ("windows", KeyMod::Ctrl, KeyMod::Win, KeyMod::Alt),
+            ("mac", KeyMod::Win, KeyMod::Alt, KeyMod::Ctrl),
+            ("own", KeyMod::Ctrl, KeyMod::Win, KeyMod::Win),
+        ] {
+            pick(choice);
+            for (code, scan, there) in [
+                (vk::LCONTROL, 0x1D, ctrl),
+                (vk::RCONTROL, 0x1D, ctrl),
+                (vk::LWIN, 0x5B, win),
+                (vk::RWIN, 0x5C, win),
+                (vk::LMENU, 0x38, alt),
+                (vk::RMENU, 0x38, alt),
+            ] {
+                assert_eq!(press(&mut flow, &with(code, scan)), c(&[there]), "{choice}: {code:#x}");
+            }
+        }
+
+        // Control+Command, and AltGr where it types nothing: only the Alt counts.
+        pick("mac");
+        let both =
+            [&[(vk::LCONTROL, 0x1D, true)][..], &with(vk::LMENU, 0x38), &[(vk::LCONTROL, 0x1D, false)]]
+                .concat();
+        assert_eq!(press(&mut flow, &both), c(&[KeyMod::Ctrl, KeyMod::Win]));
+        let altgr =
+            [&[(vk::LCONTROL, 0x21D, true)][..], &with(vk::RMENU, 0x38), &[(vk::LCONTROL, 0x21D, false)]]
+                .concat();
+        assert_eq!(press(&mut flow, &altgr), c(&[KeyMod::Ctrl]));
+
+        // Win on its own opens Spotlight while it's Control, and nothing as Option.
+        let win = [(vk::LWIN, 0x5B, true), (vk::LWIN, 0x5B, false)];
+        assert!(press(&mut flow, &win).is_empty());
+        pick("windows");
+        assert_eq!(press(&mut flow, &win).len(), 1);
+
+        // Picked with Ctrl held: the next key has the new one, and letting go sends nothing.
+        assert_eq!(press(&mut flow, &[&[(vk::LCONTROL, 0x1D, true)][..], &C].concat()), c(&[KeyMod::Ctrl]));
+        pick("mac");
+        assert_eq!(press(&mut flow, &C), c(&[KeyMod::Win]));
+        assert!(press(&mut flow, &[(vk::LCONTROL, 0x1D, false)]).is_empty());
+
+        // The mouse's back button is a shortcut of ours: it never changes.
+        flow.handle(Event::BackButton);
+        assert_eq!(press(&mut flow, &[]), [RemoteInput::Key { key: "left".into(), mods: vec![KeyMod::Alt] }]);
+        // Another PC's keys never do either.
+        flow.to_mac = false;
+        assert_eq!(press(&mut flow, &with(vk::LCONTROL, 0x1D)), c(&[KeyMod::Ctrl]));
+        crate::settings::set_beside_options_for(&id, Default::default());
     }
 
     /// The keys a language gives their meaning go by where they are, and the

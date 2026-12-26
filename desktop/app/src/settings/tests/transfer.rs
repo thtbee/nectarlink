@@ -22,6 +22,7 @@ fn with_everything() -> Settings {
         pinned_apps: std::collections::HashMap::from([("abc".into(), vec!["com.example.notes".into()])]),
         hidden_apps: std::collections::HashMap::from([("abc".into(), vec!["com.example.games".into()])]),
         shared_hidden_apps: Some(vec!["com.example.shop".into()]),
+        shared_pinned_apps: Some(vec!["com.example.mail".into()]),
         apps_hide_off: vec!["abc".into()],
         incognito_until: Some(1_800_000_000),
         rail_devices: vec!["abc".into()],

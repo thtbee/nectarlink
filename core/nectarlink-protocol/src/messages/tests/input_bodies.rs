@@ -155,6 +155,33 @@ mod tests {
     }
 
     #[test]
+    fn a_pcs_mouse_on_another_pcs_screen_is_the_whole_mouse() {
+        let mouse = MirrorMouse { x: 0.25, y: 1.0, buttons: MirrorMouse::RIGHT, dx: 0.0, dy: -1.5 };
+        assert!(mouse.is_valid());
+        let env = Envelope::new(types::MIRROR_MOUSE, &mouse).unwrap();
+        assert_eq!(env.body::<MirrorMouse>().unwrap(), mouse);
+        // Nothing held and nothing turned can be left out.
+        #[derive(Serialize)]
+        struct Bare {
+            x: f32,
+            y: f32,
+        }
+        let bare = Envelope::new(types::MIRROR_MOUSE, &Bare { x: 0.5, y: 0.5 }).unwrap();
+        assert_eq!(
+            bare.body::<MirrorMouse>().unwrap(),
+            MirrorMouse { x: 0.5, y: 0.5, buttons: 0, dx: 0.0, dy: 0.0 }
+        );
+        assert!(MirrorMouse { buttons: 31, ..mouse }.is_valid());
+        assert!(!MirrorMouse { buttons: 32, ..mouse }.is_valid());
+        for off in [-0.01, 1.01, f32::NAN, f32::INFINITY] {
+            assert!(!MirrorMouse { x: off, ..mouse }.is_valid(), "{off}");
+            assert!(!MirrorMouse { y: off, ..mouse }.is_valid(), "{off}");
+        }
+        assert!(!MirrorMouse { dy: MirrorMouse::MAX_NOTCHES + 1.0, ..mouse }.is_valid());
+        assert!(!MirrorMouse { dx: f32::NAN, ..mouse }.is_valid());
+    }
+
+    #[test]
     fn the_edges_a_pointer_comes_in_at_go_by_name() {
         for (edge, name, level) in [
             (PointerEdge::Left, "left", false),

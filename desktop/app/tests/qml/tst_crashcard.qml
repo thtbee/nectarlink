@@ -19,6 +19,7 @@ Item {
         function init() {
             Report.crash = "b3af6c6e31db"
             Report.crashState = ""
+            Report.crashInside = ""
             Report.crashSends = 0
         }
 
@@ -52,6 +53,17 @@ Item {
             press("Send")
             compare(Report.crashSends, 1)
             verify(card.sent)
+        }
+
+        function test_another_programs_crash_names_it_and_asks_for_nothing() {
+            Report.crashInside = "Windhawk"
+            tryVerify(() => card.visible)
+            verify(named(card, "Send") === null)
+            verify(named(card, "The crash happened inside Windhawk, which loads itself into other programs, not in NectarLink. If it keeps happening, update Windhawk or keep it out of NectarLink.") !== null)
+            // It can still be looked at and reported by hand.
+            verify(named(card, "Look first") !== null)
+            press("Not now")
+            tryVerify(() => !card.visible)
         }
 
         function test_look_first_opens_report_a_problem() {

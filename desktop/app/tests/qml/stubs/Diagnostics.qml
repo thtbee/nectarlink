@@ -14,6 +14,9 @@ QtObject {
     property string relayProbes: "[]"
     property string pcBeacon: ""
     property string bluetoothLinkStatus: ""
+    property string keyPlace: ""
+    property var keyringCalls: []
+    function keepKeyInKeyring(on) { keyringCalls = keyringCalls.concat([on]) }
     property string wakeAdapter: ""
     property string wakeState: "none"
     property string dataRetentionSummary: "{}"

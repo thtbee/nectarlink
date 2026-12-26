@@ -260,10 +260,13 @@ fn file_url_path_start(text: &str) -> Option<PathPrefix> {
 }
 
 /// Whether `path` is where the app was built rather than anything on this
-/// device: a panic's location in a library (`…/.cargo/registry/src/…`) or in
-/// Rust itself (`/rustc/<hash>/…`).
+/// device: a panic's location in a library (`…/.cargo/registry/src/…`), in
+/// Rust itself (`/rustc/<hash>/…`) or in our own code (`/nectarlink-src/…`, which
+/// scripts/build-paths.py puts there).
 fn is_build_path(path: &str) -> bool {
-    path.starts_with("/rustc/") || path.replace('\\', "/").contains("/.cargo/registry/")
+    path.starts_with("/rustc/")
+        || path.starts_with("/nectarlink-src/")
+        || path.replace('\\', "/").contains("/.cargo/registry/")
 }
 
 /// How far the path at the start of `text` runs.
@@ -610,6 +613,14 @@ mod tests {
         assert_eq!(named("at core/src/node.rs:12:5"), "at core/src/node.rs:12:5");
         let registry = r"at C:\Users\runner\.cargo\registry\src\index\iroh-1.0\src\lib.rs:9:1";
         assert_eq!(named(registry), registry);
+        for built in [
+            "at /.cargo/registry/src/index/iroh-1.0/src/lib.rs:9:1",
+            r"at /.cargo\registry\src\index\iroh-1.0\src\lib.rs:9:1",
+            "at /nectarlink-src/core/nectarlink-core/src/node/mod.rs:9:1",
+            r"at /nectarlink-src\core\nectarlink-core\src\node\mod.rs:9:1",
+        ] {
+            assert_eq!(named(built), built);
+        }
     }
 
     #[test]

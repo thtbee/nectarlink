@@ -39,6 +39,27 @@ class HomeLayoutTest {
     }
 
     @Test
+    fun importedStartingLayoutsShowWhereADeviceHasNoneOfItsOwn() {
+        val store = InMemoryStore()
+        val repo = HomeLayoutRepository(store, readLegacyShowNowPlaying = { true }, readLegacyFoldedSections = { emptySet() })
+        val start = repo.startingLayout(HomeDeviceKind.PC)
+        val (own, _) = HomeLayoutRules.normalizeLoaded(start.copy(columns = 1), HomeDeviceKind.PC)
+        val (imported, _) = HomeLayoutRules.normalizeLoaded(start.copy(columns = 3), HomeDeviceKind.PC)
+        val follows = repo.flow("follows", HomeDeviceKind.PC)
+        repo.save("own", HomeDeviceKind.PC, own)
+
+        // An export has the layout every device shares, or the one they start with.
+        assertEquals(own, repo.sharedLayout(HomeDeviceKind.PC, listOf("own")))
+        assertEquals(start, repo.sharedLayout(HomeDeviceKind.PC, listOf("own", "follows")))
+        assertEquals(start, repo.sharedLayout(HomeDeviceKind.PC, emptyList()))
+
+        store.edit { putString(HomeLayoutRepository.defaultKey(HomeDeviceKind.PC), HomeLayoutRules.toJson(imported)) }
+        repo.startingLayoutsChanged()
+        assertEquals(imported, follows.value)
+        assertEquals(own, repo.current("own", HomeDeviceKind.PC))
+    }
+
+    @Test
     fun androidDefaultMatchesExpectedSectionOrderAndDefaults() {
         val pc = HomeLayoutRules.defaultLayout(HomeDeviceKind.PC)
         assertEquals(

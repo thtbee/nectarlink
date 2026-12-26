@@ -77,13 +77,17 @@
     <string name="settings_theme">Тема</string>
     <string name="settings_mode">Режим</string>
     <string name="settings_language">Язык</string>
+    <string name="settings_direction">Направление</string>
+    <string name="settings_direction_hint">С какой стороны начинаются меню и кнопки. Тексты по-прежнему читаются справа налево.</string>
+    <string name="settings_direction_language">Как в языке</string>
+    <string name="settings_direction_ltr">Слева направо</string>
     <string name="settings_dynamic_color">Цвета обоев</string>
     <string name="settings_dynamic_color_hint">Использовать цвета ваших обоев.</string>
     <string name="settings_about">О приложении</string>
     <string name="settings_notifications">Уведомления</string>
     <string name="notifications_title">Показывать уведомления на ПК</string>
     <string name="notifications_off">NectarLink нужен доступ к уведомлениям, чтобы показывать уведомления этого телефона на ПК.</string>
-    <string name="notifications_restricted">Переключатель неактивен? Откройте «О приложении», нажмите ⋮, выберите «Разрешить доступ к ограниченным настройкам» и попробуйте снова.</string>
+    <string name="notifications_restricted">Переключатель неактивен? Откройте «О приложении», нажмите ⋮, выберите «Разрешить доступ к настройкам» и попробуйте снова.</string>
     <string name="action_allow">Разрешить</string>
     <string name="clip_share_label">Отправить через NectarLink</string>
     <string name="process_text_send">Отправить на ПК</string>
@@ -297,14 +301,14 @@
     <string name="home_background_off_title">Фоновое подключение выключено</string>
     <string name="home_background_off_text">NectarLink подключается только пока приложение открыто. Включите, чтобы телефон оставался доступным для ПК.</string>
     <string name="battery_open_oem_settings">Настройки батареи</string>
-    <string name="battery_guide_samsung">На Samsung: откройте «О приложении» › Батарея › выберите «Без ограничений», а в Обслуживание устройства › Батарея › Ограничения фонового использования убедитесь, что NectarLink никогда не переводится в спящий режим.</string>
+    <string name="battery_guide_samsung">На Samsung: откройте «О приложении» › Батарея › выберите «Без ограничений», а в Обслуживание устройства › Батарея › Ограничения в фоновом режиме убедитесь, что NectarLink никогда не переводится в спящий режим.</string>
     <string name="battery_guide_xiaomi">На Xiaomi / HyperOS / MIUI: включите автозапуск для NectarLink, а в «О приложении» › Контроль активности выберите «Нет ограничений».</string>
     <string name="battery_guide_oneplus">На OnePlus / OxygenOS: откройте «О приложении» › Использование батареи › включите «Разрешить фоновую активность» и «Разрешить автозапуск».</string>
     <string name="battery_guide_oppo_realme">На Oppo / Realme: откройте «О приложении» › Использование батареи › включите «Разрешить фоновую активность» и «Разрешить автозапуск».</string>
     <string name="battery_guide_vivo">На Vivo / Funtouch / OriginOS: откройте «О приложении» › Батарея › выберите «Без ограничений» (высокое фоновое энергопотребление) и разрешите автозапуск.</string>
-    <string name="battery_guide_huawei">На Huawei / Honor: откройте «Запуск приложений» (Диспетчер телефона) › отключите «Автоматическое управление» для NectarLink и оставьте включёнными автозапуск, косвенный запуск и работу в фоне.</string>
+    <string name="battery_guide_huawei">На Huawei / Honor: откройте «Запуск приложений» (Диспетчер телефона) › отключите «Автоматическое управление» для NectarLink и оставьте включёнными «Автозапуск», «Косвенный запуск» и «Работа в фоновом режиме».</string>
     <string name="battery_guide_transsion">На Infinix / Tecno / itel: откройте «О приложении» › Батарея и выберите «Без ограничений», затем откройте Настройки › Батарея › Power Consumption Ranking › NectarLink и в Power Consumption Behavior Control выберите No Restrictions. Если на телефоне есть Phone Master, также включите в нём автозапуск или добавьте виджет NectarLink на главный экран.</string>
-    <string name="battery_guide_pixel">На Pixel: откройте «О приложении» › Использование батареи приложением › нажмите «Разрешить использование в фоне» и выберите «Без ограничений».</string>
+    <string name="battery_guide_pixel">На Pixel: откройте «О приложении» › Расход заряда батареи приложениями › нажмите «Разрешение на использование в фоновом режиме» и выберите «Без ограничений».</string>
     <string name="action_manage">Управлять</string>
     <string name="action_app_info">О приложении</string>
     <string name="theme_hive">Hive</string>
@@ -1102,7 +1106,7 @@
     <string name="walkthrough_restricted_title">Android заблокировал эту настройку</string>
     <string name="walkthrough_restricted_body">Android придерживает некоторые разрешения для приложений, установленных из файла, а не из магазина. Чтобы разрешить это:</string>
     <string name="walkthrough_restricted_step1">Нажмите «О приложении».</string>
-    <string name="walkthrough_restricted_step2">Нажмите ⋮ вверху справа, затем «Разрешить доступ к ограниченным настройкам» и подтвердите.</string>
+    <string name="walkthrough_restricted_step2">Нажмите ⋮ вверху справа, затем «Разрешить доступ к настройкам» и подтвердите.</string>
     <string name="walkthrough_restricted_step3">Вернитесь сюда и снова нажмите «Разрешить».</string>
     <string name="walkthrough_restricted_note">Этот пункт появляется в меню только после того, как вы один раз попытались дать разрешение. На некоторых телефонах он называется иначе.</string>
     <string name="walkthrough_restricted_open">О приложении</string>
@@ -1226,7 +1230,7 @@
     <string name="guide_notif_where">Настройки › Уведомления</string>
     <string name="guide_notif_needs">Доступ к уведомлениям, включённые уведомления для ПК</string>
     <string name="guide_notif_need_1">Доступ к уведомлениям разрешён для NectarLink.</string>
-    <string name="guide_notif_need_2">На Android 13+ выбрано «Разрешить ограниченные настройки» в разделе «О приложении», если вы установили приложение из файла.</string>
+    <string name="guide_notif_need_2">На Android 13+ выбрано «Разрешить доступ к настройкам» в разделе «О приложении», если вы установили приложение из файла.</string>
     <string name="guide_notif_need_3">ПК связан и в сети.</string>
     <string name="guide_notif_phone_1">Откройте Настройки › Уведомления и нажмите «Разрешить».</string>
     <string name="guide_notif_phone_2">Включите NectarLink в доступе к уведомлениям Android.</string>
@@ -1463,7 +1467,7 @@
     <string name="guide_assist_pc_1">Щёлкайте, перетаскивайте, прокручивайте и печатайте в окне трансляции телефона на ПК.</string>
     <string name="guide_assist_opt_1">Перестать печатать: Завершает ввод с ПК, на баннере на главной.</string>
     <string name="guide_assist_privacy">Читает текстовое поле, в котором вы печатаете, чтобы вставить туда текст и нажать «Отправить». Действует только в ответ на то, что вы делаете на ПК, и не собирает и не передаёт содержимое экрана.</string>
-    <string name="guide_assist_limits">Если вы установили приложение из файла, на Android 13+ сначала нужно выбрать «Разрешить ограниченные настройки» в разделе «О приложении».</string>
+    <string name="guide_assist_limits">Если вы установили приложение из файла, на Android 13+ сначала нужно выбрать «Разрешить доступ к настройкам» в разделе «О приложении».</string>
     <string name="guide_elevated_title">Elevated</string>
     <string name="guide_elevated_summary">Настоящие касания и клавиши, приложения телефона в окнах на ПК, фоновая синхронизация буфера обмена и управление звонками через отладку по Wi-Fi, Shizuku или root.</string>
     <string name="guide_elevated_where">Настройки › Доступ и разрешения › Elevated</string>
@@ -2367,4 +2371,30 @@
         <item quantity="many">За раз можно выбрать до %1$d файлов. Отправьте их меньшими частями или отправьте папку.</item>
         <item quantity="other">За раз можно выбрать до %1$d файла. Отправьте их меньшими частями или отправьте папку.</item>
     </plurals>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">Файл настроек</string>
+    <string name="settings_export">Экспорт настроек</string>
+    <string name="settings_export_hint">Сохраните настройки этого телефона в файл для другого телефона.</string>
+    <string name="settings_export_action">Экспорт</string>
+    <string name="settings_import">Импорт настроек</string>
+    <string name="settings_import_hint">Перенесите настройки с другого телефона. Перед изменениями появится вопрос.</string>
+    <string name="settings_import_action">Импорт</string>
+    <string name="settings_import_ask">Импортировать настройки?</string>
+    <string name="settings_import_cant">Эти настройки нельзя импортировать</string>
+    <string name="settings_import_changes">Изменится настроек: %1$d. Остальные останутся как есть.</string>
+    <string name="settings_import_same">Менять нечего.</string>
+    <string name="settings_import_timeline">Срок хранения Timeline: %1$s. Более старые записи удаляются.</string>
+    <string name="settings_import_by_hand">Пропущено, при желании включите сами: %1$s</string>
+    <string name="settings_import_not_here">Недоступно на этом телефоне: %1$s</string>
+    <string name="settings_import_unknown">Неизвестно этой версии: %1$d</string>
+    <string name="settings_import_never">Связанные устройства, ключи, разрешения и папки никогда не попадают в файл настроек.</string>
+    <string name="settings_import_close">Закрыть</string>
+    <string name="settings_exported">Настройки сохранены в файл.</string>
+    <string name="settings_export_failed">Не удалось сохранить настройки.</string>
+    <string name="settings_imported">Настройки импортированы.</string>
+    <string name="settings_import_failed">Не удалось импортировать настройки. Ничего не изменилось.</string>
+    <string name="settings_file_unreadable">Не удалось прочитать этот файл.</string>
+    <string name="settings_file_wrong">Это не файл настроек NectarLink.</string>
+    <string name="settings_file_newer">Эти настройки из более новой версии NectarLink. Обновите NectarLink, чтобы импортировать их.</string>
+    <string name="settings_file_from_pc">Это настройки ПК. Экспортируйте файл с телефона.</string>
 </resources>

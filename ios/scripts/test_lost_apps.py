@@ -37,6 +37,16 @@ class LostApps(unittest.TestCase):
         stopped = ["<unknown>:0: error: -[NectarLinkUITests.Screens testLong] : exceeded execution time allowance"]
         self.assertIsNone(script.lost(stopped + failed("testDoctor", LOST)))
 
+    def test_an_ios_that_went_names_every_test_without_an_end(self):
+        asked = [f"NectarLinkUITests/Screens/{test}" for test in ("testFine", "testCutOff", "testNever")]
+        gone = ["Unable to boot device because we cannot determine the runtime bundle."]
+        self.assertEqual(script.lost(PASSED + gone, asked), asked[1:])
+        self.assertIsNone(script.lost(PASSED, asked), "without its words, nothing says why")
+        other = ["Device: SimDevice : iPhone 17 (6E25) : runtime={ com.apple.CoreSimulator.SimRuntime.iOS-26-5: (null) }, x"]
+        self.assertEqual(script.lost(PASSED + other, asked), asked[1:])
+        real = failed("testShare", "XCTAssertTrue failed")
+        self.assertIsNone(script.lost(PASSED + gone + real, asked))
+
 
 if __name__ == "__main__":
     unittest.main()

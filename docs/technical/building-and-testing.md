@@ -208,6 +208,18 @@ Artifacts are written to `target/package/`:
 - `target/package/Nectarlink/` (staged portable directory)
 - `target/package/Nectarlink-<version>-x64-setup.exe` or `Nectarlink-<version>-arm64-setup.exe` (NSIS installer when `makensis.exe` is installed)
 
+### Paths of the Build Machine
+
+A panic's place in the code, a C assert and the debug info name source files, by default with the build machine's own folders. Every release job runs `scripts/build-paths.py` once Rust is installed and before its cargo cache is restored. It sets `RUSTFLAGS` (`--remap-path-prefix`), on Linux and macOS `CFLAGS` and `CXXFLAGS` (`-ffile-prefix-map`), and on Windows a `CARGO_HOME` outside the user's folder, since some C libraries there are compiled by paths no flag rewrites. Cargo's `trim-paths` isn't stable in our toolchain.
+
+| Folder | In the program |
+| :--- | :--- |
+| Cargo's home | `/.cargo` |
+| The repository | `/nectarlink-src` (paths inside one crate stay relative, as before) |
+| The standard library's sources | `/rustc/<commit>`, as Rust ships them |
+
+`diag/crash.rs` and `diag/redact.rs` in the core know all three, so a crash keeps its signature. `scripts/check-build-paths.py` then fails the job if a user's folder is left in a program or in an APK's libraries; its `EXCEPTIONS` list has what may stay, with the reason (nothing so far). Local builds don't set any of this, so they don't compile everything again.
+
 ## Running the Test Suites
 
 ### Full Pre-Commit Verification (`scripts/check.ps1`)
@@ -259,6 +271,20 @@ never asks about a new test program. The few tests that need a real network are 
 computer too, start it with `NECTARLINK_LOOPBACK_ONLY=1`. Another device can't reach it
 then, but a second instance on the same computer can, with a pairing link. Release builds
 don't read the variable.
+
+### This PC's Key in a Linux Keyring
+
+`scripts/keyring-drill.py` moves the device key into a real keyring and out again, and cuts the power (`kill -9` for the app, the keyring and the bus) at each step in between. It checks that the PC keeps its identity, and that every file is byte for byte what it was once it's out. It needs no desktop: everything runs in folders, a D-Bus and a virtual screen of its own.
+
+```bash
+sudo apt-get install -y dbus-daemon xvfb gnome-keyring libsecret-tools
+cargo build -p nectarlink-desktop
+python3 scripts/keyring-drill.py                                  # all of it
+python3 scripts/keyring-drill.py --only out-device-key --keep     # one step, keeping its folders
+cargo test -p nectarlink-desktop keyring                          # the same steps with a made-up keyring
+```
+
+For KWallet, install `xdotool` and `kwallet6` (Ubuntu 24.04: `libkf5wallet-bin`) and add `--keyring kwallet`. The wallet is opened the way a Plasma login opens it, without a window. The part with a locked keyring is left out, since it would need someone to type in KWallet's own window. With `--keep` a failed part keeps its folder, with a log of each start of the app and the keyring.
 
 ### Performance Benches
 

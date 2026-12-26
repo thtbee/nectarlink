@@ -45,6 +45,7 @@ internal val GITHUB = RowContext(
     privacyPage = false,
     otherServices = true,
     stylus = true,
+    rightToLeft = true,
 )
 
 /** The Google Play build: no updates, no All files access, the privacy page linked. */

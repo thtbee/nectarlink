@@ -13,7 +13,7 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 ```text
 <data_dir>/
 ├── identity.key                  Ed25519 secret key (NLK1 header + DPAPI/Keystore ciphertext)
-├── nectarlink.db                 SQLite database (WAL mode, schema v14)
+├── nectarlink.db                 SQLite database (WAL mode, schema v18)
 ├── clipboard_history.enc         KeyProtector-encrypted clipboard index (NLCB\x01 header)
 ├── clipboard_images/
 │   └── <clip_id>.enc             KeyProtector-encrypted PNG/image payloads (NLCI\x01 header)
@@ -22,7 +22,10 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 ├── queue_staging/
 │   └── <queue_id>/               Copies of shared Android files (open FDs) that have to wait
 ├── notification-rules.json       Per-app notification mute/banner rules (desktop)
-├── notification-history.json     Dismissed notifications, 1 to 30 days (desktop)
+├── keyring.json                  Linux: moving the key into the keyring or out of it, until it's done (desktop)
+├── notifications.key             AES-256-GCM key for the two below, sealed by the KeyProtector (desktop)
+├── notification-history.enc      Dismissed notifications, 1 to 30 days, sealed (desktop)
+├── notification-cleared.enc      Keys of notifications cleared here, sealed (desktop)
 ├── messages-local.json           Conversations archived, deleted or marked unread here (desktop)
 ├── texts-backup/<phone id>.db    Texts and calls backup, each row sealed (desktop, opt-in)
 ├── contacts-backup/<phone id>.json  Where a contacts backup's files are; no contact in it (desktop, opt-in)
@@ -70,6 +73,7 @@ Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAG
 - **v15**: `chat_threads.conversation_id` and `chat_threads.ordinal` (which chat a thread is, beyond its name).
 - **v16**: `finished_transfers` (`STRICT`).
 - **v17**: `chat_pictures` (`STRICT`); `chat_messages.avatar` becomes the picture's ID.
+- **v18**: `chat_threads.sealed_id`; `thread_id` is a keyed hash in a chat that has one.
 
 ## Unified Conversations (`chat_threads` & `chat_messages`)
 
@@ -81,13 +85,21 @@ When an Android notification uses `Notification.MessagingStyle` (such as WhatsAp
   - **Age limit**: `CHAT_RETENTION_MS = 90 * 86_400 * 1,000` (90 days).
   - **Thread cap**: `MAX_CHAT_THREADS_PER_PEER = 200` most recent threads per device.
   - **Message cap**: `MAX_CHAT_MESSAGES_PER_THREAD = 200` most recent messages per thread.
+- **At rest (`store/chat_seal.rs`):** titles, snippets, senders, texts, notification keys, the phone's chat IDs, `avatar` and `chat_pictures.data` are blobs of `\0NLS1 ||` what `DataKey` seals with the database's key (`send_queue.key`, the send queue's too). A chat's ID has its name in it, so `thread_id` is `t:` and 128 bits of a BLAKE3 hash keyed from the device key, and `sealed_id` has the ID. The store takes and gives the IDs it always had. Plain: `peer`, `app`, `app_name`, `app_icon`, times, counts, flags, row IDs, a reply action's ID, and `deleted:<hash>` of deleted messages.
+- **Compared in the app, not in SQL:** finding a chat by its name or notification opens the chats of that phone (200 at most), and finding a repeated message the 50 newest of its chat and those of the same moment. Search in Messages goes through the list that's loaded already, so it never asks the database.
+- **Chats from before** are sealed after a start in the background (`Store::seal_chats_step`): a chat with all its messages, or 16 pictures, in one transaction, 20 ms apart. `sealed_id IS NULL` marks what's left, so it can be cut off anywhere. A chat something new comes in for is sealed right then. The last step rewrites the file (`VACUUM`) and empties the log, once.
+- **A key that's gone:** rows that don't open are left out of the lists and age out. **Start with a new key** removes them with the queue's.
 
 ## Desktop Notification History (`desktop/app/src/notification_store.rs`)
 
 In addition to SQLite conversation threads, the desktop app maintains fast JSON-backed stores for live toast rules and recent notifications:
 
 - `notification-rules.json`: Stores `Rules { history: bool, apps: BTreeMap<String, AppEntry> }` where each `AppEntry` maps `<package_name>` to `AppRule` (`Show`, `Quiet`, or `Hidden`).
-- `notification-history.json`: Dismissed notifications for 1, 3, 7 or 30 days as chosen (1 by default), at most `HISTORY_PER_DAY = 300` a day and `MAX_HISTORY_EVER = 3000` in all (`desktop/app/src/state/history.rs`). Up to `MAX_NOTIFICATIONS = 200` current notifications are held in memory.
+- `notification-history.enc`: JSON sealed with `DataKey` (`core/nectarlink-core/src/data_key.rs`). Dismissed notifications for 1, 3, 7 or 30 days as chosen (1 by default), at most `HISTORY_PER_DAY = 300` a day and `MAX_HISTORY_EVER = 3000` in all (`desktop/app/src/state/history.rs`). Up to `MAX_NOTIFICATIONS = 200` current notifications are held in memory.
+- `notification-cleared.enc`: The device, key and post time of each notification cleared here, sealed the same way: a key can name a chat or a phone number.
+- **Taking over from 0.1.7:** a plain `notification-history.json` or `notification-cleared.json` is joined to the sealed list, which is written, flushed, read back and compared before the plain file goes. If the PC stops anywhere in between, both are there at the next start and the same notification counts once.
+- **A list that won't open:** it's left alone and nothing is saved over it until the key store has opened `identity.key` in the same run. Only then is it known to be another account's or damaged, not locked, and the list and `notifications.key` are renamed to `.bad`, kept for 31 days, and a new list starts. **Clear** removes those too.
+- `cache/images/<hash>.pic`: Pictures in notifications, sealed with a key made at each start and never written down. All go at the start and when quitting. `cache/pictures-shown/` has the plain copies a system pop-up or another app is showing.
 
 ## Persistent Bidirectional Send Queue (`send_queue`)
 

@@ -17,6 +17,7 @@
 mod accents;
 mod keys;
 mod lag;
+mod mac_keys;
 mod motion;
 mod paging;
 mod positions;
@@ -26,6 +27,7 @@ mod zone;
 pub use accents::*;
 pub use keys::*;
 pub use lag::*;
+pub use mac_keys::*;
 pub use motion::*;
 pub use paging::*;
 pub use positions::*;

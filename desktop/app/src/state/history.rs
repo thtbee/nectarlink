@@ -44,8 +44,8 @@ pub(super) fn max_history_for(days: u32) -> usize {
 /// What a one-time code in kept history reads as.
 const CODE_HIDDEN: &str = "••••••";
 
-/// Takes the one-time codes out of a notification that's kept: history is a plain file
-/// on disk, for up to 30 days. A picture that came with one goes too.
+/// Takes the one-time codes out of a notification that's kept: history stays
+/// on the disk for up to 30 days. A picture that came with one goes too.
 /// Returns whether there was one.
 pub(crate) fn hide_codes(n: &mut nectarlink_core::Notification) -> bool {
     let hidden = {

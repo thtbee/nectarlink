@@ -281,6 +281,11 @@ impl AppState {
         if self.asks.withdraw(device, Some(kind), Instant::now()) { Changes::REMOTE } else { Changes::NONE }
     }
 
+    /// `device` took its question back itself.
+    pub fn ask_given_up(&mut self, device: DeviceId, kind: AskKind) -> Changes {
+        if self.asks.gave_up(device, kind, Instant::now()) { Changes::REMOTE } else { Changes::NONE }
+    }
+
     pub fn set_matrix(&mut self, matrix: CapabilityMatrix) -> Changes {
         self.matrices.insert(matrix.device, matrix);
         self.matrices_version = self.matrices_version.wrapping_add(1);

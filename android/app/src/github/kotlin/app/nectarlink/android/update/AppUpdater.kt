@@ -190,6 +190,13 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
         scope.launch { check() }
     }
 
+    /** Another phone's settings were imported: takes the update choices saved with them. */
+    fun settingsImported() {
+        setAutoInstall(prefs.getBoolean(AUTO_INSTALL, true))
+        setAutoCheck(prefs.getBoolean(AUTO_CHECK, true))
+        Channel.parse(prefs.getString(UPDATE_CHANNEL, null))?.let(::setChannel)
+    }
+
     /** Told when a feed shows a build, so the phone can pass it on to its PCs. */
     @Volatile var onFeedSeen: ((channel: String, version: String) -> Unit)? = null
 

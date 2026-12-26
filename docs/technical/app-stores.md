@@ -211,9 +211,9 @@ of the same commit matches ours byte for byte. What that needs, and where we are
 
 - Rust: the toolchain is pinned (`rust-toolchain.toml`), the dependencies by
   `Cargo.lock`, and cargo-ndk by version in the recipe. Paths into the
-  build machine end up in the native library's panic messages; the release
-  build would need `--remap-path-prefix` for the cargo home and the source
-  directory before two builds can match.
+  build machine would end up in the native library's panic messages: our release
+  jobs rewrite them with the variables `scripts/build-paths.py` sets, and the
+  recipe would have to set the same ones before two builds can match.
 - Java and Kotlin: R8's output is stable for the same inputs; the build has no
   timestamps or machine names.
 - Packaging: no dependency-info block in APKs; the same NDK (30.0.16248370)

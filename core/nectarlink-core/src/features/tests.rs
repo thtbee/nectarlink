@@ -1501,6 +1501,7 @@ fn pinned_capabilities_the_registry_asks_of_each_side() {
             "pc.clipboard: peer=clip.write",
             "pc.files: peer=files.transfer",
             "pc.links: peer=link.open",
+            "pc.screen: peer=mirror.capture.pc here=mirror.view",
         ],
     );
     let headless: Vec<String> =

@@ -70,14 +70,34 @@ class Preferences(context: Context) {
     val selectedHomeDeviceId: StateFlow<String?> = _selectedHomeDeviceId.asStateFlow()
 
     private val preferenceChangeListener =
-        android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == BACKGROUND_SERVICE_ENABLED) {
-                _backgroundServiceEnabled.value = prefs.getBoolean(BACKGROUND_SERVICE_ENABLED, true)
-            }
-        }
+        android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key -> reload(key) }
 
     init {
         prefs.registerOnSharedPreferenceChangeListener(preferenceChangeListener)
+    }
+
+    /**
+     * Shows what [key] was changed to outside this object: by a tile, or by importing
+     * another phone's settings ([app.nectarlink.android.settings.SettingsImport]).
+     */
+    private fun reload(key: String?) {
+        when (key) {
+            BACKGROUND_SERVICE_ENABLED -> _backgroundServiceEnabled.value = prefs.getBoolean(key, true)
+            THEME, MODE, SEED, DYNAMIC, AMOLED, COMB_MOTION, HOME_CARD_SEED, DIRECTION ->
+                _appearance.value = load(appContext)
+            TOUCHPAD_SENSITIVITY -> _touchpadSensitivity.value = prefs.getFloat(key, 1.0f).coerceIn(0.4f, 3.0f)
+            SCREEN_RESOLUTION -> _screenResolution.value =
+                prefs.getInt(key, DEFAULT_SCREEN_RESOLUTION).takeIf { it in SCREEN_RESOLUTIONS } ?: DEFAULT_SCREEN_RESOLUTION
+            SCREEN_FRAME_RATE -> _screenFrameRate.value =
+                prefs.getInt(key, DEFAULT_SCREEN_FRAME_RATE).takeIf { it in SCREEN_FRAME_RATES } ?: DEFAULT_SCREEN_FRAME_RATE
+            SUGGEST_CLIPBOARD_ACTIONS -> _suggestClipboardActions.value = prefs.getBoolean(key, true)
+            PC_MEDIA_NOTIFICATION -> _pcMediaNotification.value = prefs.getBoolean(key, true)
+            VOLUME_KEYS_CONTROL_PC -> _volumeKeysControlPc.value = prefs.getBoolean(key, true)
+            PAUSE_MEDIA_ON_PC_SOUND_STOP -> _pauseMediaOnPcSoundStop.value = prefs.getBoolean(key, true)
+            PC_SOUND_BUFFER_MS -> _pcSoundBufferMs.value = pcSoundBufferMs(appContext)
+            QUIET_WHILE_USING_PC -> _quietWhileUsingPc.value = prefs.getBoolean(key, false)
+            HIDE_FROM_RECENTS -> _hideFromRecents.value = prefs.getBoolean(key, false)
+        }
     }
 
     /**
@@ -153,6 +173,7 @@ class Preferences(context: Context) {
             amoled = prefs.getBoolean(AMOLED, defaults.amoled),
             combMotion = prefs.getBoolean(COMB_MOTION, defaults.combMotion),
             homeCardSeed = prefs.getString(HOME_CARD_SEED, defaults.homeCardSeed),
+            direction = prefs.getString(DIRECTION, defaults.direction),
         )
     }
 
@@ -178,6 +199,7 @@ class Preferences(context: Context) {
             putBoolean(AMOLED, next.amoled)
             putBoolean(COMB_MOTION, next.combMotion)
             putString(HOME_CARD_SEED, next.homeCardSeed)
+            putString(DIRECTION, next.direction)
         }
         _appearance.value = next
     }
@@ -276,15 +298,16 @@ class Preferences(context: Context) {
     private val appContext = context.applicationContext
 
     companion object {
-        private const val THEME = "theme"
+        internal const val THEME = "theme"
         /** Set by Quit, cleared when NectarLink starts again. */
         private const val APP_QUIT = "app_quit"
-        private const val MODE = "mode"
-        private const val SEED = "seed"
-        private const val DYNAMIC = "dynamic_color"
-        private const val AMOLED = "amoled_black"
-        private const val COMB_MOTION = "comb_motion"
-        private const val HOME_CARD_SEED = "home_card_seed"
+        internal const val MODE = "mode"
+        internal const val SEED = "seed"
+        internal const val DYNAMIC = "dynamic_color"
+        internal const val AMOLED = "amoled_black"
+        internal const val COMB_MOTION = "comb_motion"
+        internal const val HOME_CARD_SEED = "home_card_seed"
+        internal const val DIRECTION = "direction"
         private const val HIVE_INVITE_LINE = "hive_invite_answered_line"
 
         /** A version's release line, major.minor: "0.1.6-nightly.14" is "0.1". */
@@ -295,23 +318,23 @@ class Preferences(context: Context) {
         private const val COMMUNITY_DONE = "community_invite_done"
         private const val COMMUNITY_COUNT = "community_invite_count"
         private const val COMMUNITY_AT = "community_invite_at"
-        private const val TOUCHPAD_SENSITIVITY = "touchpad_sensitivity"
-        private const val SCREEN_RESOLUTION = "pc_screen_resolution"
-        private const val SCREEN_FRAME_RATE = "pc_screen_frame_rate"
-        private const val SUGGEST_CLIPBOARD_ACTIONS = "suggest_clipboard_actions"
+        internal const val TOUCHPAD_SENSITIVITY = "touchpad_sensitivity"
+        internal const val SCREEN_RESOLUTION = "pc_screen_resolution"
+        internal const val SCREEN_FRAME_RATE = "pc_screen_frame_rate"
+        internal const val SUGGEST_CLIPBOARD_ACTIONS = "suggest_clipboard_actions"
         /** Written up to 0.1.7; Home's layout says it now, and reads this once (HomeLayoutStore). */
         internal const val SHOW_NOW_PLAYING = "show_now_playing"
-        private const val PC_MEDIA_NOTIFICATION = "pc_media_notification"
-        private const val VOLUME_KEYS_CONTROL_PC = "volume_keys_control_pc"
-        private const val PAUSE_MEDIA_ON_PC_SOUND_STOP = "pause_media_on_pc_sound_stop"
-        private const val QUIET_WHILE_USING_PC = "quiet_while_using_pc"
-        private const val PC_SOUND_BUFFER_MS = "pc_sound_buffer_ms"
-        private const val MIN_SOUND_BUFFER_MS = 40
-        private const val MAX_SOUND_BUFFER_MS = 500
-        private const val HIDE_FROM_RECENTS = "hide_from_recents"
+        internal const val PC_MEDIA_NOTIFICATION = "pc_media_notification"
+        internal const val VOLUME_KEYS_CONTROL_PC = "volume_keys_control_pc"
+        internal const val PAUSE_MEDIA_ON_PC_SOUND_STOP = "pause_media_on_pc_sound_stop"
+        internal const val QUIET_WHILE_USING_PC = "quiet_while_using_pc"
+        internal const val PC_SOUND_BUFFER_MS = "pc_sound_buffer_ms"
+        internal const val MIN_SOUND_BUFFER_MS = 40
+        internal const val MAX_SOUND_BUFFER_MS = 500
+        internal const val HIDE_FROM_RECENTS = "hide_from_recents"
         internal const val BACKGROUND_SERVICE_ENABLED = "background_service_enabled"
         private const val SELECTED_HOME_DEVICE_ID = "selected_home_device_id"
-        private const val AWAY_MODE = "away_mode"
+        internal const val AWAY_MODE = "away_mode"
         private const val OWN_NAME = "own_name"
 
         /** The name the user gave this phone, or "" for Android's (#648). */
@@ -326,7 +349,7 @@ class Preferences(context: Context) {
                 .edit { putString(OWN_NAME, name) }
         }
         internal const val USB_ONLY = "usb_only"
-        private const val BLUETOOTH_LINK = "bluetooth_link"
+        internal const val BLUETOOTH_LINK = "bluetooth_link"
         private const val WALKTHROUGH_COMPLETED = "walkthrough_completed"
         private const val WALKTHROUGH_STEP = "walkthrough_step"
         private const val WHATS_NEW_GUIDE_DISMISSED = "whats_new_guide_dismissed"
@@ -353,6 +376,7 @@ class Preferences(context: Context) {
             amoled: Boolean = false,
             combMotion: Boolean = true,
             homeCardSeed: String? = null,
+            direction: String? = null,
         ): Appearance {
             val defaults = Appearance()
             val safeTheme = theme?.takeIf { it in VALID_THEMES } ?: defaults.theme
@@ -366,6 +390,7 @@ class Preferences(context: Context) {
                 amoled = amoled,
                 combMotion = combMotion,
                 homeCardSeed = homeCardSeed?.takeIf { it in Tokens.bloomSeeds } ?: normalizeHomeCardHex(homeCardSeed),
+                direction = direction?.takeIf { it == Appearance.LEFT_TO_RIGHT } ?: defaults.direction,
             )
         }
 
@@ -378,6 +403,7 @@ class Preferences(context: Context) {
                 amoled = appearance.amoled,
                 combMotion = appearance.combMotion,
                 homeCardSeed = appearance.homeCardSeed,
+                direction = appearance.direction,
             )
 
         fun isSuggestClipboardActionsEnabled(context: Context): Boolean =

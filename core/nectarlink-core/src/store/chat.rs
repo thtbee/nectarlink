@@ -19,7 +19,8 @@ impl Store {
         self.with(|c| {
             let whole: Vec<(i64, String)> = c
                 .prepare(
-                    "SELECT id, text FROM chat_messages WHERE deleted = 1 AND text NOT GLOB 'deleted:*'",
+                    "SELECT id, text FROM chat_messages
+                     WHERE deleted = 1 AND typeof(text) = 'text' AND text NOT GLOB 'deleted:*'",
                 )?
                 .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
                 .collect::<rusqlite::Result<_>>()?;
@@ -33,7 +34,7 @@ impl Store {
         })
     }
 
-    fn chat_key(&self) -> [u8; 32] {
+    pub(super) fn chat_key(&self) -> [u8; 32] {
         self.chat_key.get().copied().unwrap_or_default()
     }
 
@@ -50,15 +51,15 @@ impl Store {
             return Ok(None);
         }
         let peer_str = peer.to_string();
+        let seal = self.chat_seal();
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
-            let thread =
-                upsert_chat_notification_tx(&tx, &self.chat_key(), &peer_str, n, app_icon, is_snapshot)?;
-            if let Some(thread_id) = &thread {
-                prune_chat_conn(&tx, &peer_str, thread_id)?;
+            let thread = upsert_chat_notification_tx(&tx, &seal, &peer_str, n, app_icon, is_snapshot)?;
+            if let Some(thread) = &thread {
+                prune_chat_conn(&tx, &peer_str, &thread.row)?;
             }
             tx.commit()?;
-            Ok(thread)
+            Ok(thread.map(|thread| thread.id))
         })
     }
 
@@ -79,42 +80,43 @@ impl Store {
             return Ok(None);
         }
         let peer_str = peer.to_string();
-        let key = self.chat_key();
+        let seal = self.chat_seal();
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
             let mut last_changed = None;
             if whole {
-                let showing: Vec<(String, String)> = tx
+                let showing: Vec<(ChatRow, String)> = tx
                     .prepare_cached(
-                        "SELECT thread_id, notification_key FROM chat_threads
+                        "SELECT thread_id, sealed_id, notification_key FROM chat_threads
                          WHERE peer = ?1 AND active = 1",
                     )?
-                    .query_map([&peer_str], |r| Ok((r.get(0)?, r.get(1)?)))?
+                    .query_map([&peer_str], |r| Ok((seal.read_row(r, 0, 1)?, seal.read_text(r, 2)?)))?
+                    .filter_map(readable)
                     .collect::<rusqlite::Result<_>>()?;
-                for (thread_id, key) in showing {
+                for (thread, key) in showing {
                     if items.iter().any(|(n, _)| n.key == key && is_chat_notification(n)) {
                         continue;
                     }
                     tx.execute(
                         "UPDATE chat_threads SET active = 0 WHERE peer = ?1 AND thread_id = ?2",
-                        params![peer_str, thread_id],
+                        params![peer_str, thread.row],
                     )?;
-                    last_changed = Some(thread_id);
+                    last_changed = Some(thread.id);
                 }
             }
             let mut touched: Vec<String> = Vec::new();
             for (n, icon) in items {
-                if let Some(thread_id) =
-                    upsert_chat_notification_tx(&tx, &key, &peer_str, n, icon.as_deref(), true)?
+                if let Some(thread) =
+                    upsert_chat_notification_tx(&tx, &seal, &peer_str, n, icon.as_deref(), true)?
                 {
-                    if !touched.contains(&thread_id) {
-                        touched.push(thread_id.clone());
+                    if !touched.contains(&thread.row) {
+                        touched.push(thread.row);
                     }
-                    last_changed = Some(thread_id);
+                    last_changed = Some(thread.id);
                 }
             }
-            for thread_id in &touched {
-                prune_chat_messages_conn(&tx, &peer_str, thread_id)?;
+            for row in &touched {
+                prune_chat_messages_conn(&tx, &peer_str, row)?;
             }
             if !touched.is_empty() {
                 prune_chat_threads_conn(&tx, &peer_str)?;
@@ -136,36 +138,29 @@ impl Store {
             return Ok(false);
         }
         let peer_str = peer.to_string();
+        let seal = self.chat_seal();
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
-            let exists_thread: Option<i64> = tx
-                .query_row(
-                    "SELECT 1 FROM chat_threads WHERE peer = ?1 AND thread_id = ?2",
-                    params![peer_str, thread_id],
-                    |r| r.get(0),
-                )
-                .optional()?;
-            if exists_thread.is_none() {
-                return Ok(false);
-            }
-            let dup: Option<i64> = tx
-                .query_row(
-                    "SELECT id FROM chat_messages
+            let Some(thread_id) = seal.find_to_write(&tx, &peer_str, thread_id)? else { return Ok(false) };
+            let dup = tx
+                .prepare_cached(
+                    "SELECT text FROM chat_messages
                      WHERE peer = ?1 AND thread_id = ?2 AND self_sent = 1
-                       AND text = ?3 AND ABS(time_ms - ?4) <= 2000
-                     LIMIT 1",
-                    params![peer_str, thread_id, trimmed, time_ms],
-                    |r| r.get(0),
-                )
-                .optional()?;
-            if dup.is_none() {
+                       AND time_ms BETWEEN ?3 - 2000 AND ?3 + 2000",
+                )?
+                .query_map(params![peer_str, thread_id, time_ms], |r| seal.read_text(r, 0))?
+                .filter_map(readable)
+                .collect::<rusqlite::Result<Vec<_>>>()?
+                .iter()
+                .any(|text| text == trimmed);
+            if !dup {
                 tx.execute(
                     "INSERT INTO chat_messages (peer, thread_id, sender, text, time_ms, self_sent, avatar)
                      VALUES (?1, ?2, NULL, ?3, ?4, 1, NULL)",
-                    params![peer_str, thread_id, trimmed, time_ms],
+                    params![peer_str, thread_id, seal.text(trimmed)?, time_ms],
                 )?;
             }
-            let snippet = format!("You: {trimmed}");
+            let snippet = seal.text(&format!("You: {trimmed}"))?;
             tx.execute(
                 "UPDATE chat_threads
                  SET snippet = ?3,
@@ -175,7 +170,7 @@ impl Store {
                  WHERE peer = ?1 AND thread_id = ?2",
                 params![peer_str, thread_id, snippet, time_ms],
             )?;
-            prune_chat_messages_conn(&tx, &peer_str, thread_id)?;
+            prune_chat_messages_conn(&tx, &peer_str, &thread_id)?;
             tx.commit()?;
             Ok(true)
         })
@@ -189,17 +184,9 @@ impl Store {
         time_ms: i64,
     ) -> Result<Option<String>> {
         let peer_str = peer.to_string();
-        let thread_id: Option<String> = self.with(|c| {
-            c.query_row(
-                "SELECT thread_id FROM chat_threads
-                 WHERE peer = ?1 AND notification_key = ?2
-                 ORDER BY active DESC, updated_ms DESC LIMIT 1",
-                params![peer_str, notification_key],
-                |r| r.get(0),
-            )
-            .optional()
-        })?;
-        let Some(tid) = thread_id else {
+        let seal = self.chat_seal();
+        let found = self.with(|c| seal.with_key(c, &peer_str, notification_key, false))?;
+        let Some(ChatRow { id: tid, .. }) = found.into_iter().next() else {
             return Ok(None);
         };
         if self.append_chat_reply(peer, &tid, text, time_ms)? { Ok(Some(tid)) } else { Ok(None) }
@@ -211,24 +198,17 @@ impl Store {
         notification_key: &str,
     ) -> Result<Option<String>> {
         let peer_str = peer.to_string();
+        let seal = self.chat_seal();
         self.with(|c| {
-            let thread_id: Option<String> = c
-                .query_row(
-                    "SELECT thread_id FROM chat_threads
-                     WHERE peer = ?1 AND notification_key = ?2 AND active = 1
-                     ORDER BY updated_ms DESC LIMIT 1",
-                    params![peer_str, notification_key],
-                    |r| r.get(0),
-                )
-                .optional()?;
-            if let Some(ref tid) = thread_id {
+            let thread = seal.with_key(c, &peer_str, notification_key, true)?.into_iter().next();
+            if let Some(thread) = &thread {
                 c.execute(
                     "UPDATE chat_threads SET active = 0, unread = 0
                      WHERE peer = ?1 AND thread_id = ?2",
-                    params![peer_str, tid],
+                    params![peer_str, thread.row],
                 )?;
             }
-            Ok(thread_id)
+            Ok(thread.map(|thread| thread.id))
         })
     }
 
@@ -241,15 +221,16 @@ impl Store {
         notification_key: &str,
     ) -> Result<Option<String>> {
         let peer_str = peer.to_string();
+        let seal = self.chat_seal();
         self.with(|c| {
-            c.query_row(
-                "UPDATE chat_threads SET active = 0
-                 WHERE peer = ?1 AND notification_key = ?2 AND active = 1
-                 RETURNING thread_id",
-                params![peer_str, notification_key],
-                |r| r.get(0),
-            )
-            .optional()
+            let threads = seal.with_key(c, &peer_str, notification_key, true)?;
+            for thread in &threads {
+                c.execute(
+                    "UPDATE chat_threads SET active = 0 WHERE peer = ?1 AND thread_id = ?2",
+                    params![peer_str, thread.row],
+                )?;
+            }
+            Ok(threads.into_iter().next().map(|thread| thread.id))
         })
     }
 
@@ -261,37 +242,42 @@ impl Store {
         thread_id: &str,
     ) -> Result<Option<ChatReplyTarget>> {
         let peer_str = peer.to_string();
+        let seal = self.chat_seal();
         self.with(|c| {
-            c.query_row(
-                "SELECT notification_key, reply_action_id, conversation_id, title, is_group
-                 FROM chat_threads
-                 WHERE peer = ?1 AND thread_id = ?2 AND active = 1
-                   AND reply_action_id IS NOT NULL AND notification_key <> ''",
-                params![peer_str, thread_id],
-                |r| {
-                    Ok(ChatReplyTarget {
-                        key: r.get(0)?,
-                        action: r.get(1)?,
-                        chat: NotifyActionChat {
-                            id: r.get(2)?,
-                            title: r.get(3)?,
-                            group: r.get::<_, i64>(4)? != 0,
-                        },
-                    })
-                },
-            )
-            .optional()
+            let Some(row) = seal.find(c, &peer_str, thread_id)? else { return Ok(None) };
+            let target = c
+                .query_row(
+                    "SELECT notification_key, reply_action_id, conversation_id, title, is_group
+                     FROM chat_threads
+                     WHERE peer = ?1 AND thread_id = ?2 AND active = 1 AND reply_action_id IS NOT NULL",
+                    params![peer_str, row],
+                    |r| {
+                        Ok(ChatReplyTarget {
+                            key: seal.read_text(r, 0)?,
+                            action: r.get(1)?,
+                            chat: NotifyActionChat {
+                                id: seal.read_optional(r, 2)?,
+                                title: seal.read_text(r, 3)?,
+                                group: r.get::<_, i64>(4)? != 0,
+                            },
+                        })
+                    },
+                )
+                .optional()?;
+            Ok(target.filter(|target| !target.key.is_empty()))
         })
     }
 
     pub fn chat_threads(&self, peer: &DeviceId) -> Result<Vec<ChatThreadRecord>> {
         let peer_str = peer.to_string();
         let peer_id = *peer;
+        let seal = self.chat_seal();
         self.with(|c| {
             let mut stmt = c.prepare_cached(&format!(
                 "{SELECT_CHAT_THREADS} WHERE peer = ?1 ORDER BY updated_ms DESC, thread_id ASC"
             ))?;
-            stmt.query_map([&peer_str], |r| row_to_chat_thread(&peer_id, r))?.collect()
+            let rows = stmt.query_map([&peer_str], |r| row_to_chat_thread(&peer_id, &seal, r))?;
+            rows.filter_map(readable).collect()
         })
     }
 
@@ -299,22 +285,26 @@ impl Store {
     pub fn chat_threads_without_pictures(&self, peer: &DeviceId) -> Result<Vec<ChatThreadRecord>> {
         let peer_str = peer.to_string();
         let peer_id = *peer;
+        let seal = self.chat_seal();
         self.with(|c| {
             let mut stmt = c.prepare_cached(&format!(
                 "{SELECT_CHAT_THREADS_WITHOUT_PICTURES} WHERE peer = ?1 ORDER BY updated_ms DESC, thread_id ASC"
             ))?;
-            stmt.query_map([&peer_str], |r| row_to_chat_thread(&peer_id, r))?.collect()
+            let rows = stmt.query_map([&peer_str], |r| row_to_chat_thread(&peer_id, &seal, r))?;
+            rows.filter_map(readable).collect()
         })
     }
 
     pub fn chat_thread(&self, peer: &DeviceId, thread_id: &str) -> Result<Option<ChatThreadRecord>> {
         let peer_str = peer.to_string();
         let peer_id = *peer;
+        let seal = self.chat_seal();
         self.with(|c| {
+            let Some(row) = seal.find(c, &peer_str, thread_id)? else { return Ok(None) };
             c.query_row(
                 &format!("{SELECT_CHAT_THREADS} WHERE peer = ?1 AND thread_id = ?2"),
-                params![peer_str, thread_id],
-                |r| row_to_chat_thread(&peer_id, r),
+                params![peer_str, row],
+                |r| row_to_chat_thread(&peer_id, &seal, r),
             )
             .optional()
         })
@@ -329,25 +319,31 @@ impl Store {
         let peer_str = peer.to_string();
         let peer_id = *peer;
         let capped = limit.clamp(1, MAX_CHAT_MESSAGES_PER_THREAD) as i64;
+        let seal = self.chat_seal();
         self.with(|c| {
+            let Some(row) = seal.find(c, &peer_str, thread_id)? else { return Ok(Vec::new()) };
             let mut stmt = c.prepare_cached(
-                "SELECT m.id, thread_id, sender, text, time_ms, self_sent, p.data
+                "SELECT m.id, sender, text, time_ms, self_sent, p.data
                  FROM chat_messages m LEFT JOIN chat_pictures p ON p.id = m.avatar
                  WHERE peer = ?1 AND thread_id = ?2 AND deleted = 0
                  ORDER BY time_ms DESC, m.id DESC
                  LIMIT ?3",
             )?;
-            stmt.query_map(params![peer_str, thread_id, capped], |r| row_to_chat_message(&peer_id, r))?
-                .collect()
+            let rows = stmt.query_map(params![peer_str, row, capped], |r| {
+                row_to_chat_message(&peer_id, thread_id, &seal, r)
+            })?;
+            rows.filter_map(readable).collect()
         })
     }
 
     pub fn mark_chat_thread_read(&self, peer: &DeviceId, thread_id: &str) -> Result<bool> {
         let peer_str = peer.to_string();
+        let seal = self.chat_seal();
         self.with(|c| {
+            let Some(row) = seal.find(c, &peer_str, thread_id)? else { return Ok(false) };
             c.execute(
                 "UPDATE chat_threads SET unread = 0 WHERE peer = ?1 AND thread_id = ?2 AND unread != 0",
-                params![peer_str, thread_id],
+                params![peer_str, row],
             )
             .map(|n| n > 0)
         })
@@ -358,27 +354,28 @@ impl Store {
     /// the recent messages, and finding it there keeps it from coming back as a new one.
     pub fn delete_chat_message(&self, peer: &DeviceId, thread_id: &str, id: i64) -> Result<bool> {
         let peer_str = peer.to_string();
-        let key = self.chat_key();
+        let seal = self.chat_seal();
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
+            let Some(thread_id) = seal.find_to_write(&tx, &peer_str, thread_id)? else { return Ok(false) };
             let text: Option<String> = tx
                 .query_row(
                     "SELECT text FROM chat_messages
                      WHERE peer = ?1 AND thread_id = ?2 AND id = ?3 AND deleted = 0",
                     params![peer_str, thread_id, id],
-                    |r| r.get(0),
+                    |r| seal.read_text(r, 0),
                 )
                 .optional()?;
             let Some(text) = text else { return Ok(false) };
             tx.execute(
                 "UPDATE chat_messages SET deleted = 1, avatar = NULL, text = ?2 WHERE id = ?1",
-                params![id, deleted_text(&key, &text)],
+                params![id, seal.deleted(&text)],
             )?;
             // The list showed it if it was the newest.
-            let (snippet, sender) = newest_shown(&tx, &peer_str, thread_id)?.unwrap_or_default();
+            let (snippet, sender) = newest_shown(&tx, &seal, &peer_str, &thread_id)?.unwrap_or_default();
             tx.execute(
                 "UPDATE chat_threads SET snippet = ?3, last_sender = ?4 WHERE peer = ?1 AND thread_id = ?2",
-                params![peer_str, thread_id, snippet, sender],
+                params![peer_str, thread_id, seal.text(&snippet)?, seal.optional(sender.as_deref())?],
             )?;
             tx.commit()?;
             Ok(true)
@@ -387,8 +384,10 @@ impl Store {
 
     pub fn delete_chat_thread(&self, peer: &DeviceId, thread_id: &str) -> Result<bool> {
         let peer_str = peer.to_string();
+        let seal = self.chat_seal();
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
+            let Some(thread_id) = seal.find(&tx, &peer_str, thread_id)? else { return Ok(false) };
             tx.execute(
                 "DELETE FROM chat_messages WHERE peer = ?1 AND thread_id = ?2",
                 params![peer_str, thread_id],
@@ -426,19 +425,20 @@ pub(crate) fn is_chat_notification(n: &Notification) -> bool {
 /// Returns the thread, or `None` for a notification that isn't a conversation.
 fn upsert_chat_notification_tx(
     tx: &Connection,
-    key: &[u8; 32],
+    seal: &ChatSeal<'_>,
     peer_str: &str,
     n: &Notification,
     app_icon: Option<&[u8]>,
     is_snapshot: bool,
-) -> rusqlite::Result<Option<String>> {
+) -> rusqlite::Result<Option<ChatRow>> {
     let Some(conv) = &n.conversation else {
         return Ok(None);
     };
     if conv.messages.is_empty() || conv.title.trim().is_empty() {
         return Ok(None);
     };
-    let ChatPlace { thread_id, title, ordinal } = place_chat(tx, peer_str, n, conv)?;
+    let ChatPlace { thread, title, ordinal } = place_chat(tx, seal, peer_str, n, conv)?;
+    let thread_id = &thread.row;
     let reply_action_id = n.actions.iter().find(|a| a.reply).map(|a| a.id.clone());
     let Some(latest) = conv.messages.last() else {
         return Ok(None);
@@ -459,9 +459,10 @@ fn upsert_chat_notification_tx(
              ORDER BY time_ms ASC, id ASC",
         )?;
         stmt.query_map(params![peer_str, thread_id], |r| {
-            let message = (r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)? != 0);
+            let message = (seal.read_text(r, 0)?, seal.read_text(r, 1)?, r.get::<_, i64>(2)? != 0);
             Ok((message, r.get::<_, i64>(3)? != 0))
         })?
+        .filter_map(readable)
         .collect::<rusqlite::Result<Vec<_>>>()?
     };
 
@@ -473,7 +474,7 @@ fn upsert_chat_notification_tx(
 
     let is_same = |(kept, deleted): &((String, String, bool), bool), new: &(String, String, bool)| {
         if *deleted {
-            kept.0 == new.0 && kept.2 == new.2 && kept.1 == deleted_text(key, &new.1)
+            kept.0 == new.0 && kept.2 == new.2 && kept.1 == seal.deleted(&new.1)
         } else {
             kept == new
         }
@@ -489,34 +490,29 @@ fn upsert_chat_notification_tx(
 
     let mut new_incoming_count = 0i64;
     for msg in conv.messages.iter().skip(matched_prefix) {
-        let exists: Option<i64> = tx
-            .query_row(
-                "SELECT id FROM chat_messages
-                 WHERE peer = ?1 AND thread_id = ?2
-                   AND IFNULL(sender, '') = IFNULL(?3, '')
-                   AND text IN (?4, ?7)
-                   AND self_sent = ?5
-                   AND (time_ms = ?6 OR (self_sent != 0 AND ABS(time_ms - ?6) <= 5000))
-                 LIMIT 1",
-                params![
-                    peer_str,
-                    thread_id,
-                    msg.sender,
-                    msg.text,
-                    i64::from(msg.self_sent),
-                    msg.time,
-                    deleted_text(key, &msg.text),
-                ],
-                |r| r.get(0),
-            )
-            .optional()?;
-        if exists.is_none() {
+        // The same time, or for the user's own about the same.
+        let about = if msg.self_sent { 5000 } else { 0 };
+        let deleted = seal.deleted(&msg.text);
+        let exists = tx
+            .prepare_cached(
+                "SELECT IFNULL(sender, ''), text FROM chat_messages
+                 WHERE peer = ?1 AND thread_id = ?2 AND self_sent = ?3
+                   AND time_ms BETWEEN ?4 - ?5 AND ?4 + ?5",
+            )?
+            .query_map(params![peer_str, thread_id, i64::from(msg.self_sent), msg.time, about], |r| {
+                Ok((seal.read_text(r, 0)?, seal.read_text(r, 1)?))
+            })?
+            .filter_map(readable)
+            .collect::<rusqlite::Result<Vec<_>>>()?
+            .iter()
+            .any(|(sender, text)| {
+                *sender == msg.sender.as_deref().unwrap_or_default()
+                    && (*text == msg.text || *text == deleted)
+            });
+        if !exists {
             let picture = msg.avatar.as_deref().map(picture_id);
             if let (Some(id), Some(data)) = (&picture, &msg.avatar) {
-                tx.execute(
-                    "INSERT OR IGNORE INTO chat_pictures (id, data) VALUES (?1, ?2)",
-                    params![id.as_slice(), data],
-                )?;
+                seal.keep_picture(tx, id.as_slice(), data)?;
             }
             tx.execute(
                 "INSERT INTO chat_messages (peer, thread_id, sender, text, time_ms, self_sent, avatar)
@@ -524,8 +520,8 @@ fn upsert_chat_notification_tx(
                 params![
                     peer_str,
                     thread_id,
-                    msg.sender,
-                    msg.text,
+                    seal.optional(msg.sender.as_deref())?,
+                    seal.text(&msg.text)?,
                     msg.time,
                     i64::from(msg.self_sent),
                     picture.as_ref().map(|id| id.as_slice()),
@@ -541,14 +537,22 @@ fn upsert_chat_notification_tx(
     // here, the newest one left.
     let latest_deleted: bool = tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM chat_messages
-             WHERE peer = ?1 AND thread_id = ?2 AND deleted = 1 AND text = ?3)
-           AND NOT EXISTS(SELECT 1 FROM chat_messages
-             WHERE peer = ?1 AND thread_id = ?2 AND deleted = 0 AND text = ?4)",
-        params![peer_str, thread_id, deleted_text(key, &latest.text), latest.text],
+             WHERE peer = ?1 AND thread_id = ?2 AND deleted = 1 AND text = ?3)",
+        params![peer_str, thread_id, seal.deleted(&latest.text)],
         |r| r.get(0),
     )?;
+    // Rare enough to open the chat's other messages for: is it there undeleted too?
+    let latest_deleted = latest_deleted
+        && !tx
+            .prepare_cached(
+                "SELECT text FROM chat_messages WHERE peer = ?1 AND thread_id = ?2 AND deleted = 0",
+            )?
+            .query_map(params![peer_str, thread_id], |r| seal.read_text(r, 0))?
+            .filter_map(readable)
+            .collect::<rusqlite::Result<Vec<_>>>()?
+            .contains(&latest.text);
     let (snippet, last_sender) = if latest_deleted {
-        newest_shown(tx, peer_str, &thread_id)?.unwrap_or_default()
+        newest_shown(tx, seal, peer_str, thread_id)?.unwrap_or_default()
     } else {
         (latest.text.clone(), latest.sender.clone().filter(|_| !latest.self_sent))
     };
@@ -559,8 +563,8 @@ fn upsert_chat_notification_tx(
         "INSERT INTO chat_threads (
             peer, thread_id, app, app_name, notification_key, reply_action_id,
             title, is_group, snippet, last_sender, updated_ms, unread, active, avatar, app_icon,
-            conversation_id, ordinal
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 1, ?13, ?14, ?18, ?19)
+            conversation_id, ordinal, sealed_id
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 1, ?13, ?14, ?18, ?19, ?20)
          ON CONFLICT(peer, thread_id) DO UPDATE SET
             app = excluded.app,
             app_name = excluded.app_name,
@@ -572,6 +576,7 @@ fn upsert_chat_notification_tx(
                     OR excluded.updated_ms >= chat_threads.updated_ms
                 THEN excluded.reply_action_id ELSE chat_threads.reply_action_id END,
             conversation_id = COALESCE(excluded.conversation_id, chat_threads.conversation_id),
+            sealed_id = excluded.sealed_id,
             title = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
                 THEN excluded.title ELSE chat_threads.title END,
             ordinal = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
@@ -599,37 +604,42 @@ fn upsert_chat_notification_tx(
             thread_id,
             n.app,
             n.app_name,
-            n.key,
+            seal.text(&n.key)?,
             reply_action_id,
-            title,
+            seal.text(&title)?,
             i64::from(conv.group),
-            snippet,
-            last_sender,
+            seal.text(&snippet)?,
+            seal.optional(last_sender.as_deref())?,
             updated_ms,
             initial_unread,
-            conv.avatar,
+            seal.picture(conv.avatar.as_deref())?,
             icon_bytes,
             i64::from(is_snapshot),
             snapshot_unread,
             new_incoming_count,
-            conv.id,
+            seal.optional(conv.id.as_deref())?,
             ordinal,
+            seal.sealed_id(&thread)?,
         ],
     )?;
     // The notification may have shown another chat until now: a reply there would
     // go to this one.
-    tx.execute(
-        "UPDATE chat_threads SET active = 0
-         WHERE peer = ?1 AND notification_key = ?2 AND thread_id <> ?3 AND active = 1",
-        params![peer_str, n.key, thread_id],
-    )?;
-    Ok(Some(thread_id))
+    for other in seal.with_key(tx, peer_str, &n.key, true)? {
+        if other.row != thread.row {
+            tx.execute(
+                "UPDATE chat_threads SET active = 0 WHERE peer = ?1 AND thread_id = ?2",
+                params![peer_str, other.row],
+            )?;
+        }
+    }
+    Ok(Some(thread))
 }
 
 /// The newest message of a thread that's shown, as the list of chats has it: its text,
 /// and its sender unless that's the user.
 fn newest_shown(
     c: &Connection,
+    seal: &ChatSeal<'_>,
     peer_str: &str,
     thread_id: &str,
 ) -> rusqlite::Result<Option<(String, Option<String>)>> {
@@ -639,7 +649,7 @@ fn newest_shown(
          ORDER BY time_ms DESC, id DESC LIMIT 1",
         params![peer_str, thread_id],
         |r| {
-            let (text, sender): (String, Option<String>) = (r.get(0)?, r.get(1)?);
+            let (text, sender) = (seal.read_text(r, 0)?, seal.read_optional(r, 1)?);
             Ok(if r.get::<_, i64>(2)? != 0 { (format!("You: {text}"), None) } else { (text, sender) })
         },
     )
@@ -648,14 +658,14 @@ fn newest_shown(
 
 /// Which thread a conversation belongs in, and what it's called there.
 struct ChatPlace {
-    thread_id: String,
+    thread: ChatRow,
     title: String,
     ordinal: i64,
 }
 
 /// A thread as [`place_chat`] compares it.
 struct KnownChat {
-    thread_id: String,
+    thread: ChatRow,
     title: String,
     group: bool,
     key: String,
@@ -700,27 +710,29 @@ fn chat_title(conv: &NotificationConversation) -> String {
 /// and a new place only continues a chat whose own notification is gone.
 fn place_chat(
     tx: &Connection,
+    seal: &ChatSeal<'_>,
     peer_str: &str,
     n: &Notification,
     conv: &NotificationConversation,
 ) -> rusqlite::Result<ChatPlace> {
     let known: Vec<KnownChat> = {
         let mut stmt = tx.prepare_cached(
-            "SELECT thread_id, title, is_group, notification_key, active, conversation_id, ordinal
+            "SELECT thread_id, title, is_group, notification_key, active, conversation_id, ordinal, sealed_id
              FROM chat_threads WHERE peer = ?1 AND app = ?2
              ORDER BY updated_ms DESC, thread_id ASC",
         )?;
         stmt.query_map(params![peer_str, n.app], |r| {
             Ok(KnownChat {
-                thread_id: r.get(0)?,
-                title: r.get(1)?,
+                thread: seal.read_row(r, 0, 7)?,
+                title: seal.read_text(r, 1)?,
                 group: r.get::<_, i64>(2)? != 0,
-                key: r.get(3)?,
+                key: seal.read_text(r, 3)?,
                 active: r.get::<_, i64>(4)? != 0,
-                conversation_id: r.get(5)?,
+                conversation_id: seal.read_optional(r, 5)?,
                 ordinal: r.get(6)?,
             })
         })?
+        .filter_map(readable)
         .collect::<rusqlite::Result<_>>()?
     };
     let title = chat_title(conv);
@@ -744,27 +756,29 @@ fn place_chat(
         Some(k) if same_name(k) => k.ordinal,
         // New, or renamed: the first number its name leaves free.
         _ => {
-            let own_id = found.map(|k| k.thread_id.as_str());
-            let taken: Vec<i64> = known
-                .iter()
-                .filter(|k| Some(k.thread_id.as_str()) != own_id && same_name(k))
-                .map(|k| k.ordinal)
-                .collect();
+            let own = found.map(|k| &k.thread);
+            let taken: Vec<i64> =
+                known.iter().filter(|k| Some(&k.thread) != own && same_name(k)).map(|k| k.ordinal).collect();
             (1..).find(|n| !taken.contains(n)).unwrap_or(1)
         }
     };
-    let thread_id = match found {
-        Some(k) => k.thread_id.clone(),
+    let thread = match found {
+        // One from before is sealed now, before anything new goes in.
+        Some(k) => match seal.find_to_write(tx, peer_str, &k.thread.id)? {
+            Some(row) => ChatRow { row, id: k.thread.id.clone() },
+            None => k.thread.clone(),
+        },
         None => {
             let base = chat_thread_id(&n.app, &title);
-            let is_free = |id: &String| known.iter().all(|k| &k.thread_id != id);
-            std::iter::once(base.clone())
+            let is_free = |id: &String| known.iter().all(|k| &k.thread.id != id);
+            let id = std::iter::once(base.clone())
                 .chain((2..=known.len() + 1).map(|n| format!("{base} ({n})")))
                 .find(is_free)
-                .unwrap_or(base)
+                .unwrap_or(base);
+            seal.new_row(id)
         }
     };
-    Ok(ChatPlace { thread_id, title, ordinal })
+    Ok(ChatPlace { thread, title, ordinal })
 }
 
 fn prune_chat_messages_conn(c: &Connection, peer_str: &str, thread_id: &str) -> rusqlite::Result<()> {

@@ -66,6 +66,7 @@ fn assert_cache_matches(store: &Store, ids: &[DeviceId]) {
 }
 
 mod chat;
+mod chat_seal;
 mod peers;
 mod queue;
 mod schema;

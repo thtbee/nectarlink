@@ -36,8 +36,9 @@ jobs:
       # Macs are few, and nobody waits for this.
       max-parallel: 2
       matrix:
-        # The unit tests are alone: after them the simulator lost the iOS it had just got.
-        share: [1, 2, 3]
+        # The unit tests are alone: after them the simulator lost the iOS it had just got. And
+        # the shares are small, to be through before that happens (below): it leaves the Mac slow.
+        share: [units, 1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -73,9 +74,10 @@ jobs:
           run-id: ${{ steps.app.outputs.run }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}
-      # Twice these Macs lost the iOS they had just downloaded, in the middle of the tests. So it
-      # gets room, as nothing here needs the other Xcodes or iOS versions, and watch.log says how
-      # much is free and which iOS is there, every 20 seconds.
+      # These Macs lose the iOS they have just downloaded, for a moment or for good, in the middle
+      # of the tests: about 18 minutes after it came, macOS brings in the same one again. It isn't
+      # for want of room: 100 GB were free. watch.log says how much is and
+      # which iOS is there, every 20 seconds, and lost-*.log what the Mac did when it went.
       - name: Make room, and keep watch
         run: |
           mkdir -p "$RUNNER_TEMP/ios"
@@ -85,19 +87,39 @@ jobs:
           done
           xcrun simctl runtime delete all || true
           df -h /System/Volumes/Data
-          nohup bash -c 'while :; do
-            echo "$(date -u +%T) free: $(df -h /System/Volumes/Data | awk "NR == 2 { print \$4 }"), $(
-              xcrun simctl list runtimes | grep -E "^iOS" | tr "\n" ";")"
+          cat >"$RUNNER_TEMP/watch.sh" <<'WATCH'
+          before=
+          while :; do
+            now=$(xcrun simctl list runtimes | grep -E '^iOS' | tr '\n' ';')
+            echo "$(date -u +%T) free: $(df -h /System/Volumes/Data | awk 'NR == 2 { print $4 }'), $now"
+            if [ -n "$before" ] && [ -z "$now" ]; then
+              lost="$RUNNER_TEMP/ios/lost-$(date -u +%H%M%S).log"
+              {
+                xcrun simctl runtime list -v
+                log show --last 90s --style compact --predicate \
+                  'process == "simdiskimaged" OR process == "mobileassetd" OR process == "deleted" OR process == "com.apple.CoreSimulator.CoreSimulatorService"' |
+                  grep -v 'Failed to get a device identity' | cut -c1-600 | tail -5000
+              } >"$lost" 2>&1
+            fi
+            before=$now
             sleep 20
-          done' >"$RUNNER_TEMP/ios/watch.log" 2>&1 &
-      # The image only has the newest iOS.
+          done
+          WATCH
+          nohup bash "$RUNNER_TEMP/watch.sh" >"$RUNNER_TEMP/ios/watch.log" 2>&1 &
+      # The Macs' image only has the newest iOS. Downloaded to a file and brought in from there: the
+      # one macOS downloads and keeps by itself is the one that went.
       - name: Get iOS ${{ env.SYSTEM }}
         timeout-minutes: 30
         run: |
           set -euo pipefail
           runtime=com.apple.CoreSimulator.SimRuntime.iOS-${SYSTEM//./-}
           has() { [[ $(xcrun simctl list runtimes) == *"$runtime"* ]]; }
-          has || xcodebuild -downloadPlatform iOS -buildVersion "$SYSTEM"
+          if ! has; then
+            xcodebuild -downloadPlatform iOS -buildVersion "$SYSTEM" -exportPath "$RUNNER_TEMP/system"
+            image=$(find "$RUNNER_TEMP/system" -name '*.dmg' | head -1)
+            xcodebuild -importPlatform "$image"
+            rm -rf "$RUNNER_TEMP/system"
+          fi
           has || { xcrun simctl list runtimes; echo "::error::no iOS $SYSTEM"; exit 1; }
           if ! xcrun simctl list devices available --json | jq -e --arg r "$runtime" --arg d "$DEVICE" \
               '.devices[$r] // [] | any(.name == $d)' >/dev/null; then
@@ -117,15 +139,12 @@ jobs:
         timeout-minutes: 60
         env:
           OUT: ${{ runner.temp }}/ios
-        run: ios/scripts/test-screens.sh "$RUNNER_TEMP/Products" ${{ matrix.share }}/3
+        run: ios/scripts/test-screens.sh "$RUNNER_TEMP/Products" ${{ matrix.share }}/6
       - name: What the Mac says of a lost iOS
         if: ${{ failure() }}
         timeout-minutes: 5
         run: |
           xcrun simctl runtime list -v >"$RUNNER_TEMP/ios/runtimes.log" 2>&1 || true
-          log show --last 60m --style compact --predicate \
-            'process == "simdiskimaged" OR process == "mobileassetd" OR process == "deleted" OR process == "com.apple.CoreSimulator.CoreSimulatorService"' \
-            2>/dev/null | grep -iE 'runtime|purg|unmount|eject|low disk|error' | tail -4000 >"$RUNNER_TEMP/ios/mac.log" || true
           tail -3 "$RUNNER_TEMP/ios/watch.log" || true
       - name: The pictures
         if: ${{ !cancelled() }}

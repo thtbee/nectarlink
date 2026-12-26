@@ -54,6 +54,36 @@ SettingsSection {
                 }
             }
             Divider { width: parent.width }
+            // Linux, where a keyring runs: it can seal this PC's own data. Elsewhere
+            // the system always does.
+            ListRow {
+                id: keyRow
+                objectName: "keyPlace"
+                readonly property bool on: Diagnostics.keyPlace === "keyring" || Diagnostics.keyPlace === "afterRestart"
+                width: parent.width
+                visible: Diagnostics.keyPlace.length > 0
+                iconPath: StrokeIcons.lock
+                title: qsTranslate("SettingsPage", "This PC's key")
+                description: Diagnostics.keyPlace === "keyring"
+                    ? qsTranslate("SettingsPage", "Your keyring encrypts it. NectarLink waits at each start until the keyring is unlocked.")
+                    : Diagnostics.keyPlace === "afterRestart"
+                    ? qsTranslate("SettingsPage", "Your keyring encrypts it after this PC restarts, once the keyring is unlocked.")
+                    : Diagnostics.keyPlace === "leaving"
+                    ? qsTranslate("SettingsPage", "It leaves your keyring the next time NectarLink starts.")
+                    : qsTranslate("SettingsPage", "Encrypt it with your keyring, which then has to be unlocked at each start, also if you sign in without a password. NectarLink 0.1.7 can't open it.")
+                Toggle {
+                    objectName: "keyringSwitch"
+                    label: qsTranslate("SettingsPage", "Encrypt this PC's key with your keyring")
+                    checked: keyRow.on
+                    // The keyring may ask for its password first.
+                    confirmTimeout: 0
+                    onToggled: (on) => Diagnostics.keepKeyInKeyring(on)
+                }
+            }
+            Divider {
+                width: parent.width
+                visible: Diagnostics.keyPlace.length > 0
+            }
 
             // Row 1: Clipboard history | Notification history
             Item {

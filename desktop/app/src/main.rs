@@ -106,6 +106,7 @@ mod pc_mirror;
 mod pc_mute;
 mod pc_notifications;
 mod pc_storage;
+mod pc_viewers;
 #[cfg(any(windows, target_os = "linux"))]
 mod pen_player;
 mod phone_files;
@@ -234,7 +235,7 @@ fn run_setup_window(mode: setup::Mode) -> ExitCode {
         app.as_mut().set_application_version(&QString::from(env!("CARGO_PKG_VERSION")));
     }
     // Before any QML loads, so every string is right on the first pass.
-    let language = i18n::install("");
+    let language = i18n::install("", "");
     i18n::apply_text_rendering("auto", &language, "");
     bridge::native::ffi::load_bundled_fonts();
     for (size, rgba) in app_icons() {
@@ -296,6 +297,30 @@ pub(crate) fn note_tray_ready() {
     {
         // Printed as `[PERF] cold_start_tray_ms=<ms>`.
         tracing::info!(cold_start_tray_ms = started.elapsed().as_millis(), "[PERF]");
+    }
+}
+
+/// Everything the app adds to its environment, before it starts a thread: one
+/// that reads the environment while a variable is added can crash on Linux.
+#[cfg(target_os = "linux")]
+#[allow(unsafe_code)]
+fn set_environment_early(data_dir: &Path) {
+    debug_assert_eq!(
+        std::fs::read_dir("/proc/self/task").map_or(1, Iterator::count),
+        1,
+        "a thread runs already: start it after the environment is set"
+    );
+    bridge::native::ffi::set_qt_environment();
+    bridge::native::ffi::set_ui_scale(i32::from(settings::peek_ui_scale(data_dir)));
+    // A click on a notification sets this one later (Wayland). Its place is made now, so the
+    // list of variables doesn't have to move then.
+    const TOKEN: &str = "XDG_ACTIVATION_TOKEN";
+    if std::env::var_os(TOKEN).is_none() {
+        // SAFETY: no other thread runs yet, see above.
+        unsafe {
+            std::env::set_var(TOKEN, "none");
+            std::env::remove_var(TOKEN);
+        }
     }
 }
 
@@ -456,6 +481,8 @@ fn main() -> ExitCode {
         eprintln!("nectarlink: can't create {}: {e}", data_dir.display());
         return ExitCode::FAILURE;
     }
+    #[cfg(target_os = "linux")]
+    set_environment_early(&data_dir);
     // It runs on after the terminal it was started from closes.
     nectarlink_core::diag::terminal::outlive();
     logging::init(&data_dir);
@@ -572,6 +599,8 @@ fn main() -> ExitCode {
     // photo thumbnails from the last run go while Clear on disconnect is on (#802).
     let startup_settings = settings::saved(&data_dir);
     settings::set_usb_debugging(startup_settings.usb_debugging);
+    // Before the history is read, which drops what's older than that.
+    state::set_history_days(startup_settings.notification_history_days);
     settings::set_clear_photo_thumbnails_on_disconnect(startup_settings.clear_photo_thumbnails_on_disconnect);
     settings::set_iphone_photos_as_jpeg(startup_settings.iphone_photos_as_jpeg);
     if startup_settings.clear_photo_thumbnails_on_disconnect {
@@ -582,6 +611,8 @@ fn main() -> ExitCode {
     mirror_drag::clean_up_at(&data_dir);
     phone_files::clean_up_at(&data_dir);
     drag_files::clean_up_at(&data_dir);
+    // Notification pictures from last time: the key they were sealed with is gone.
+    notifications::clear_cached_images_at(&data_dir);
     // The check ends by itself, and mustn't open another copy.
     if !options.ui_check {
         core_stop::watch(
@@ -644,10 +675,7 @@ fn main() -> ExitCode {
             doorbell::start(&node);
         }
     });
-    core_host::host().hub.update(|s| {
-        notification_store::load(&data_dir, s);
-        state::Changes::APPS | state::Changes::HISTORY
-    });
+    notification_store::load(&data_dir);
     // Once the rules are loaded: the apps hidden here stay on the phones (#701).
     // Until then the core sends phones nothing, so they keep what they were told last.
     core_host::spawn(async {
@@ -656,7 +684,6 @@ fn main() -> ExitCode {
         }
     });
     notification_store::start(data_dir.clone());
-    nectarlink_core::threads::spawn("prune-images", notifications::prune_images);
     watch_network();
     start_toasts();
     // The Share sheet and notification buttons, after an update (#84).
@@ -805,7 +832,7 @@ fn main() -> ExitCode {
         app.as_mut().set_application_version(&QString::from(env!("CARGO_PKG_VERSION")));
     }
     // Before any QML loads, so every string is right on the first pass.
-    let language = i18n::install(&settings.language);
+    let language = i18n::install(&settings.language, &settings.layout_direction);
     // Before any window, so what doesn't follow the setting live still matches it.
     i18n::apply_text_rendering(&settings.text_rendering, &language, settings.theme.name());
     // Before the QML engine, so its first animation is already on it.
@@ -946,6 +973,7 @@ fn main() -> ExitCode {
     phone_files::clean_up();
     mirror_drag::clean_up();
     drag_files::clean_up();
+    notifications::clear_cached_images();
     quit.at(Step::LocalApi);
     local_api::stop();
     quit.at(Step::Agents);

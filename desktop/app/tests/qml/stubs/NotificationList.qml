@@ -68,6 +68,8 @@ QtObject {
         markSeenCalls = []
         opensInApp = false
         openInAppCalls = []
+        pictures = ({})
+        openPictureCalls = []
     }
 
     function countFor(device) { return count }
@@ -88,6 +90,11 @@ QtObject {
         appRules = next
     }
     function runsOnPc(app) { return pcApps.indexOf(app) >= 0 }
+    // The pictures there are, by imageId, and which were opened outside the app.
+    property var pictures: ({})
+    property var openPictureCalls: []
+    function picture(image) { return pictures[image] || "" }
+    function openPicture(image) { openPictureCalls = openPictureCalls.concat([image]) }
     function markSeen(device, key) { markSeenCalls = markSeenCalls.concat([{ device: device, key: key }]) }
     function canOpenInApp(device, key) { return opensInApp }
     function openInApp(device, key) {

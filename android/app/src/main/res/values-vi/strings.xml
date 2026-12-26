@@ -80,13 +80,17 @@
 <string name="settings_theme">Chủ đề</string>
 <string name="settings_mode">Chế độ</string>
 <string name="settings_language">Ngôn ngữ</string>
+    <string name="settings_direction">Hướng</string>
+    <string name="settings_direction_hint">Menu và nút bắt đầu từ phía nào. Văn bản vẫn đọc từ phải sang trái.</string>
+    <string name="settings_direction_language">Theo ngôn ngữ</string>
+    <string name="settings_direction_ltr">Trái sang phải</string>
 <string name="settings_dynamic_color">Màu từ ảnh nền</string>
 <string name="settings_dynamic_color_hint">Dùng màu của ảnh nền.</string>
 <string name="settings_about">Giới thiệu</string>
 <string name="settings_notifications">Thông báo</string>
 <string name="notifications_title">Hiển thị thông báo trên PC của bạn</string>
 <string name="notifications_off">NectarLink cần quyền truy cập thông báo để hiển thị thông báo của điện thoại này trên PC của bạn.</string>
-<string name="notifications_restricted">Công tắc bị mờ? Mở Thông tin ứng dụng, chạm ⋮, chọn “Cho phép cài đặt bị hạn chế”, rồi thử lại.</string>
+<string name="notifications_restricted">Công tắc bị mờ? Mở Thông tin ứng dụng, chạm ⋮, chọn “Cho phép các chế độ cài đặt bị hạn chế”, rồi thử lại.</string>
 <string name="action_allow">Cho phép</string>
 <string name="clip_share_label">Gửi bằng NectarLink</string>
 <string name="process_text_send">Gửi tới PC</string>
@@ -298,14 +302,14 @@
 <string name="home_background_off_title">Kết nối nền đang tắt</string>
 <string name="home_background_off_text">NectarLink chỉ kết nối khi ứng dụng đang mở. Bật nó lên để giữ điện thoại này luôn truy cập được từ PC của bạn.</string>
 <string name="battery_open_oem_settings">Cài đặt pin</string>
-<string name="battery_guide_samsung">Trên Samsung: mở Thông tin ứng dụng › Pin › chọn Không giới hạn, và trong Device care › Pin › Giới hạn sử dụng nền hãy đảm bảo NectarLink không bao giờ bị đưa vào chế độ ngủ.</string>
+<string name="battery_guide_samsung">Trên Samsung: mở Thông tin ứng dụng › Pin › chọn Không hạn chế, và trong Chăm sóc thiết bị › Pin › Giới hạn sử dụng dưới nền hãy đảm bảo NectarLink không bao giờ bị đưa vào chế độ ngủ.</string>
 <string name="battery_guide_xiaomi">Trên Xiaomi / HyperOS / MIUI: bật Tự khởi động cho NectarLink, và trong Thông tin ứng dụng › Trình tiết kiệm pin chọn Không giới hạn.</string>
 <string name="battery_guide_oneplus">Trên OnePlus / OxygenOS: mở Thông tin ứng dụng › Mức sử dụng pin › bật Cho phép hoạt động nền và Cho phép tự khởi động.</string>
 <string name="battery_guide_oppo_realme">Trên Oppo / Realme: mở Thông tin ứng dụng › Mức sử dụng pin › bật Cho phép hoạt động nền và Cho phép tự khởi động.</string>
 <string name="battery_guide_vivo">Trên Vivo / Funtouch / OriginOS: mở Thông tin ứng dụng › Pin › chọn Không giới hạn (mức sử dụng điện nền cao) và cho phép Tự khởi động.</string>
-<string name="battery_guide_huawei">Trên Huawei / Honor: mở Khởi chạy ứng dụng (Phone Manager) › tắt Quản lý tự động cho NectarLink và giữ Tự khởi động, Khởi động phụ và Chạy nền được bật.</string>
+<string name="battery_guide_huawei">Trên Huawei / Honor: mở Khởi chạy ứng dụng (Trình quản lý điện thoại) › tắt Quản lý tự động cho NectarLink và giữ Tự khởi chạy, Khởi chạy thứ cấp và Chạy dưới nền hệ thống được bật.</string>
 <string name="battery_guide_transsion">Trên Infinix / Tecno / itel: mở Thông tin ứng dụng › Pin và chọn Không hạn chế, sau đó mở Cài đặt › Pin › Power Consumption Ranking › NectarLink và chọn No Restrictions trong Power Consumption Behavior Control. Đồng thời bật Tự khởi động trong Phone Master nếu điện thoại có, hoặc thêm tiện ích NectarLink vào màn hình chính.</string>
-<string name="battery_guide_pixel">Trên Pixel: mở Thông tin ứng dụng › Mức sử dụng pin của ứng dụng › chạm Cho phép sử dụng nền và chọn Không giới hạn.</string>
+<string name="battery_guide_pixel">Trên Pixel: mở Thông tin ứng dụng › Mức sử dụng pin của ứng dụng › chạm Cho phép sử dụng ở chế độ nền và chọn Không hạn chế.</string>
 <string name="action_manage">Quản lý</string>
 <string name="action_app_info">Thông tin ứng dụng</string>
 <string name="theme_hive">Hive</string>
@@ -1118,7 +1122,7 @@
 <string name="walkthrough_restricted_title">Android đã chặn cài đặt này</string>
 <string name="walkthrough_restricted_body">Android hạn chế một số quyền đối với ứng dụng được cài từ tệp thay vì từ cửa hàng ứng dụng. Để cho phép quyền này:</string>
 <string name="walkthrough_restricted_step1">Chạm vào Mở thông tin ứng dụng.</string>
-<string name="walkthrough_restricted_step2">Chạm vào ⋮ ở góc trên bên phải, rồi chọn Cho phép cài đặt bị hạn chế và xác nhận.</string>
+<string name="walkthrough_restricted_step2">Chạm vào ⋮ ở góc trên bên phải, rồi chọn Cho phép các chế độ cài đặt bị hạn chế và xác nhận.</string>
     <string name="walkthrough_restricted_step3">Quay lại đây và nhấn lại Cho phép.</string>
 <string name="walkthrough_restricted_note">Menu chỉ hiện tùy chọn này sau khi bạn đã thử cấp quyền một lần. Một số điện thoại diễn đạt khác đi.</string>
 <string name="walkthrough_restricted_open">Mở thông tin ứng dụng</string>
@@ -1246,7 +1250,7 @@
 <string name="guide_notif_where">Cài đặt › Thông báo</string>
 <string name="guide_notif_needs">Quyền truy cập thông báo, bật Thông báo cho PC</string>
     <string name="guide_notif_need_1">Quyền truy cập thông báo đã được cấp cho NectarLink.</string>
-    <string name="guide_notif_need_2">Trên Android 13+, Cho phép chế độ cài đặt bị hạn chế trong Thông tin ứng dụng, nếu bạn đã cài ứng dụng từ một tệp.</string>
+    <string name="guide_notif_need_2">Trên Android 13+, Cho phép các chế độ cài đặt bị hạn chế trong Thông tin ứng dụng, nếu bạn đã cài ứng dụng từ một tệp.</string>
 <string name="guide_notif_need_3">PC đã ghép nối và đang trực tuyến.</string>
 <string name="guide_notif_phone_1">Mở Cài đặt › Thông báo và chạm Cho phép.</string>
     <string name="guide_notif_phone_2">Bật NectarLink trong phần truy cập thông báo của Android.</string>
@@ -1504,7 +1508,7 @@
 <string name="guide_assist_pc_1">Bấm, kéo, cuộn và gõ bên trong cửa sổ phản chiếu điện thoại trên PC.</string>
     <string name="guide_assist_opt_1">Ngừng gõ: Kết thúc việc nhập từ PC, trên biểu ngữ ở Trang chủ.</string>
     <string name="guide_assist_privacy">Đọc trường văn bản bạn đang nhập để đưa văn bản vào đó và nhấn Gửi. Ứng dụng chỉ hoạt động theo những gì bạn làm trên PC, và không thu thập hay chia sẻ nội dung trên màn hình.</string>
-    <string name="guide_assist_limits">Nếu bạn cài ứng dụng từ một tệp, Android 13+ trước hết cần Cho phép chế độ cài đặt bị hạn chế trong Thông tin ứng dụng.</string>
+    <string name="guide_assist_limits">Nếu bạn cài ứng dụng từ một tệp, Android 13+ trước hết cần Cho phép các chế độ cài đặt bị hạn chế trong Thông tin ứng dụng.</string>
 <!-- 22. Elevated -->
 <string name="guide_elevated_title">Elevated</string>
     <string name="guide_elevated_summary">Chạm và phím thật, ứng dụng điện thoại trong cửa sổ trên PC, đồng bộ bảng nhớ tạm trong nền và điều khiển cuộc gọi, qua Gỡ lỗi không dây, Shizuku hoặc Root.</string>
@@ -2400,4 +2404,30 @@
     <plurals name="transfer_too_many_picked">
         <item quantity="other">Bạn có thể chọn tối đa %1$d tệp mỗi lần. Hãy gửi theo các nhóm nhỏ hơn, hoặc gửi một thư mục.</item>
     </plurals>
+    <!-- Copying the settings to another phone (#1709). -->
+    <string name="settings_file_title">Tệp cài đặt</string>
+    <string name="settings_export">Xuất cài đặt</string>
+    <string name="settings_export_hint">Lưu cài đặt của điện thoại này vào tệp, để dùng cho điện thoại khác.</string>
+    <string name="settings_export_action">Xuất</string>
+    <string name="settings_import">Nhập cài đặt</string>
+    <string name="settings_import_hint">Lấy cài đặt từ điện thoại khác. Bạn được hỏi trước khi có gì thay đổi.</string>
+    <string name="settings_import_action">Nhập</string>
+    <string name="settings_import_ask">Nhập cài đặt?</string>
+    <string name="settings_import_cant">Không thể nhập các cài đặt này</string>
+    <string name="settings_import_changes">Số cài đặt thay đổi: %1$d. Phần còn lại giữ nguyên.</string>
+    <string name="settings_import_same">Không có gì để thay đổi.</string>
+    <string name="settings_import_timeline">Thời gian giữ Timeline sau đó: %1$s. Các mục cũ hơn sẽ bị xóa.</string>
+    <string name="settings_import_by_hand">Bỏ qua, hãy tự bật nếu bạn muốn: %1$s</string>
+    <string name="settings_import_not_here">Không có trên điện thoại này: %1$s</string>
+    <string name="settings_import_unknown">Phiên bản này không nhận ra: %1$d</string>
+    <string name="settings_import_never">Thiết bị đã ghép nối, khóa, quyền và thư mục không bao giờ có trong tệp cài đặt.</string>
+    <string name="settings_import_close">Đóng</string>
+    <string name="settings_exported">Đã lưu cài đặt vào tệp.</string>
+    <string name="settings_export_failed">Không thể lưu cài đặt.</string>
+    <string name="settings_imported">Đã nhập cài đặt.</string>
+    <string name="settings_import_failed">Không thể nhập cài đặt. Chưa có gì thay đổi.</string>
+    <string name="settings_file_unreadable">Không thể đọc tệp này.</string>
+    <string name="settings_file_wrong">Đây không phải tệp cài đặt NectarLink.</string>
+    <string name="settings_file_newer">Các cài đặt này từ phiên bản NectarLink mới hơn. Hãy cập nhật NectarLink để nhập chúng.</string>
+    <string name="settings_file_from_pc">Đây là cài đặt của PC. Hãy xuất tệp từ một điện thoại.</string>
 </resources>

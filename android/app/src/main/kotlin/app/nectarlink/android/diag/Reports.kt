@@ -250,8 +250,8 @@ object Reports {
         }
     }
 
-    private const val PREFS = "reports"
-    private const val KEY_DAILY_COUNT = "daily_count"
+    internal const val PREFS = "reports"
+    internal const val KEY_DAILY_COUNT = "daily_count"
     /** Legacy UTC-day marker, retired when the choice is saved. */
     private const val KEY_DAILY_COUNT_STARTED = "daily_count_started"
     private const val KEY_COUNT_ENABLED_AT = "daily_count_enabled_at"

@@ -26,10 +26,10 @@ use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, MAX_FRAME_LEN, PacketKind,
     messages::{
         AppManage, AppsQuery, MirrorAudioConfig, MirrorConfig, MirrorDisplay, MirrorDisplays, MirrorInput,
-        MirrorNotice, MirrorOpenNotification, MirrorPower, MirrorResize, MirrorRotate, MirrorSession,
-        MirrorSound, MirrorStart, MirrorStop, MirrorVolume, MirrorWindow, MirrorWindows, PhoneApp, PhoneApps,
-        PointerAt, PointerEdge, PointerEnter, PointerMove, PointerScreen, StreamHeader, app_manage, mirror,
-        types,
+        MirrorMouse, MirrorNotice, MirrorOpenNotification, MirrorPower, MirrorResize, MirrorRotate,
+        MirrorSession, MirrorSound, MirrorStart, MirrorStop, MirrorVolume, MirrorWindow, MirrorWindows,
+        PhoneApp, PhoneApps, PointerAt, PointerEdge, PointerEnter, PointerMove, PointerScreen, StreamHeader,
+        app_manage, mirror, types,
     },
     read_video_packet, video_packet_header, write_frame,
 };
@@ -41,6 +41,9 @@ use crate::{Error, Result, events::NodeEvent, node::Shared, session::Session};
 pub(crate) const TOGGLE: &str = "mirroring";
 /// The per-device toggle that allows PC-to-phone reverse mirroring (off by default).
 pub const PC_MIRROR_TOGGLE: &str = "pc_mirror";
+/// The per-device toggle that lets another PC view this PC's screen (off by
+/// default). A PC never goes by [`PC_MIRROR_TOGGLE`], nor a phone by this.
+pub const PC_SCREEN_TOGGLE: &str = "pc_screen";
 /// The per-device toggle that lets a phone view this PC's webcam (off by
 /// default), apart from its screen: it allows viewing only, no control.
 pub const PC_CAMERA_TOGGLE: &str = "pc_camera";
@@ -62,8 +65,14 @@ fn is_local_desktop(shared: &Shared) -> bool {
     matches!(crate::features::role_of(&local.device), Some(crate::features::Role::Desktop))
 }
 
+/// The toggle by which `peer` may view this PC's screen.
+pub(crate) fn screen_toggle(shared: &Shared, peer: &DeviceId) -> &'static str {
+    if is_local_desktop(shared) && shared.is_desktop(peer) { PC_SCREEN_TOGGLE } else { PC_MIRROR_TOGGLE }
+}
+
+/// Whether `peer` may view this PC's screen: always, or allowed once.
 pub(crate) fn pc_mirror_allowed(shared: &Shared, peer: &DeviceId) -> bool {
-    shared.toggle_on(peer, PC_MIRROR_TOGGLE)
+    shared.toggle_on(peer, screen_toggle(shared, peer))
         || shared.pc_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).contains(peer)
 }
 
@@ -73,6 +82,18 @@ pub(crate) fn pc_camera_allowed(shared: &Shared, peer: &DeviceId) -> bool {
     shared.toggle_on(peer, PC_CAMERA_TOGGLE)
         || shared.pc_camera_sessions.lock().unwrap_or_else(|e| e.into_inner()).contains(peer)
 }
+
+/// What another PC says when this one asks for its screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PcViewAnswer {
+    /// This PC may see it: the video follows.
+    Starting,
+    /// It asks its user now. The video follows a yes; `pc_refused` a no.
+    Asking,
+    /// It views this PC's screen itself, and only one of the two can.
+    ViewsThisPc,
+}
+
 /// Packets waiting to go out, at most. Beyond this the network is behind:
 /// sending more would only add delay.
 const QUEUE: usize = 4;

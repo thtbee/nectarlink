@@ -37,6 +37,7 @@ windows of their own (§6).
 | `mirror.displays` | PC | Lists its screens and shares the one a phone picks (`display`) |
 | `mirror.windows` | PC | Lists shareable app windows and streams the one a phone picks (`window`) |
 | `mirror.camera` | PC | Streams its webcam to a phone that asks (`camera`; Linux), offered while it has a webcam, before any phone may view it |
+| `mirror.capture.pc` | PC | Shows its screen to another PC that asks (§9): Windows and Linux, whether or not one may yet |
 | `mirror.capture.sound` | PC | Sends its sound with its screen to a phone that asks (`audio`) |
 | `mirror.pointer` | phone or PC | Takes a PC's mouse over the edge of its screen (§4.1): a phone with Elevated, a PC on Windows, Linux or macOS |
 | `mirror.pointer.edges` | phone or PC | Takes it at its top and bottom edge too, for a PC that has it above or below (§4.1); offered with `mirror.pointer` |
@@ -689,3 +690,59 @@ on. Turned-off apps, and the full list (`all`), go only to a PC that may
 look after them (§6.1), only when it asks, and the PC never saves them. Neither side logs package names
 for `mirror.apps.manage`, only the action, the answer and how many apps were
 listed.
+
+## 9. One PC's screen on another PC
+
+A PC asks another PC for its screen with the same messages as a phone asks a
+PC: `mirror.start` for `session` 0, `mirror.displays`, `mirror.keyframe`,
+`mirror.stop`, and the streams of §3 and §5. What differs:
+
+- **Asked only of a PC that offers `mirror.capture.pc`**, which it does as soon
+  as it can capture its screen, allowed or not. (`mirror.capture` only appears
+  once some device may see it, too late for a first question.) An older PC is
+  never asked. `audio` needs no `mirror.capture.sound` between two PCs. `app`,
+  `watch`, `window`, `camera` and `sound_only` aren't used. A PC gets no
+  `mirror.windows`, and no previews with `mirror.displays`: what it sees of the
+  screen comes in its window only.
+- **Its own permission**: the `pc_screen` toggle, off by default. `pc_mirror`,
+  the phones' one, never counts for a PC, and `pc_screen` never for a phone.
+- **The question is answered later.** A PC that may not see it yet gets the
+  error `ASKING` at once, while the other PC asks its user. A yes starts the
+  video stream as if it had just been asked; the viewer keeps its window
+  waiting. A no, or nobody there, is `mirror.notice` with code `pc_refused` for
+  session 0. The viewer may give up before that with `mirror.stop`, which takes
+  the question away. "Allow once" lasts until the view stops.
+- **One way at a time.** A PC that shows another PC's screen, or waits for it,
+  answers that PC's `mirror.start` with the error `VIEWS_YOU`. Otherwise each
+  would show the other inside itself, and `mirror.stop`, which names only
+  session 0, would end both. The viewer notes that it's looking before it
+  sends, so two PCs that ask each other at the same moment both hear it and
+  neither starts.
+
+```
+error VIEWS_YOU | ASKING    re = n
+t = "mirror.notice"         b = { code: "pc_refused" }
+```
+
+### 9.1 The mouse and keyboard
+
+```
+t = "mirror.mouse"   b = { x: float32, y: float32, ? buttons: uint8, ? dx: float32, ? dy: float32 }
+```
+
+- `mirror.mouse` (viewer → PC shown), not answered: the mouse on the screen
+  shown. Always the whole mouse, never a change: `x`, `y` are fractions of the
+  screen (0 to 1), `buttons` every button held (1 left, 2 right, 4 middle, 8
+  back, 16 forward), and `dx`, `dy` the notches the wheel turned since the last
+  message (positive: right, down; at most 100). The receiver moves its pointer
+  first, then presses or lets go of what changed, then scrolls. Back and
+  forward are Alt+Left and Alt+Right. Anything out of range is dropped.
+- Keys go as `remote.input` `key`, `text` and `press`
+  ([remote.md](remote.md) §3.4), as from a PC beside this one.
+- Both need the `remote_input` toggle for the viewer, or a yes for this view
+  only, and a view that's on. A `mirror.mouse` without either is dropped, and
+  the PC asks its user once, as for any other input. Every button is let go
+  when the view ends, control is turned off or the link drops. An app that
+  doesn't take it yet (NectarLink 0.1.8) drops every one and asks nobody, and
+  `mirror.input` and `mirror.pen` from a PC are always dropped.
+- Only between two PCs: a PC drops it from a phone.

@@ -55,8 +55,6 @@ pub mod qobject {
         #[qproperty(bool, comb_motion)]
         /// Animations step at the screen's own refresh rate.
         #[qproperty(bool, smooth_motion)]
-        /// A device's battery on its button in the sidebar (#1019).
-        #[qproperty(bool, battery_on_devices)]
         /// What setup turned off for the first phone that pairs, with commas between.
         #[qproperty(QString, first_phone_off, cxx_name = "firstPhoneOff")]
         #[qproperty(bool, close_to_tray)]
@@ -139,6 +137,9 @@ pub mod qobject {
         #[qproperty(QString, own_name, cxx_name = "ownName")]
         /// The app's language: "" for the system's, "en", "zh_CN".
         #[qproperty(QString, language)]
+        /// How the app is laid out in Arabic and Persian (#1696): "" as the
+        /// language reads, or "ltr".
+        #[qproperty(QString, layout_direction, cxx_name = "layoutDirection")]
         /// The language the app shows: `language`, or the system's when that's
         /// "". Set by the app, for QML to follow a language switch.
         #[qproperty(QString, ui_language, cxx_name = "uiLanguage")]
@@ -655,6 +656,14 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "movePinnedApp"]
         fn move_pinned_app(self: Pin<&mut Preferences>, device_id: &QString, key: &QString, to: &QString);
+        /// Whether every phone has the same pinned apps, in the same order (#1628).
+        #[qinvokable]
+        #[cxx_name = "pinsAppsEverywhere"]
+        fn pins_apps_everywhere(self: &Preferences) -> bool;
+        /// Makes the pinned apps the same on every phone, or each phone's own (#1628).
+        #[qinvokable]
+        #[cxx_name = "setPinsAppsEverywhere"]
+        fn set_pins_apps_everywhere(self: Pin<&mut Preferences>, on: bool);
         /// Saves the preferences to a settings file (#1607), from a picker's
         /// `file:` URL, in the background. Says whether it did.
         #[qinvokable]
@@ -885,7 +894,6 @@ pub struct PreferencesRust {
     fluent_backdrop: QString,
     comb_motion: bool,
     smooth_motion: bool,
-    battery_on_devices: bool,
     first_phone_off: QString,
     close_to_tray: bool,
     close_choice_made: bool,
@@ -928,6 +936,7 @@ pub struct PreferencesRust {
     pc_screen_fps: i32,
     own_name: QString,
     language: QString,
+    layout_direction: QString,
     ui_language: QString,
     media_time: QString,
     media_view: QString,
@@ -1489,6 +1498,17 @@ impl qobject::Preferences {
         {
             return;
         }
+        let next = self.pins_revision().wrapping_add(1);
+        self.as_mut().set_pins_revision(next);
+        self.save();
+    }
+
+    pub fn pins_apps_everywhere(&self) -> bool {
+        crate::settings::shared_pinned_apps().is_some()
+    }
+
+    pub fn set_pins_apps_everywhere(mut self: Pin<&mut Self>, on: bool) {
+        crate::settings::set_pin_apps_everywhere(&paired_in_order(), on);
         let next = self.pins_revision().wrapping_add(1);
         self.as_mut().set_pins_revision(next);
         self.save();
@@ -2285,7 +2305,6 @@ impl qobject::Preferences {
             fluent_backdrop: crate::settings::normalize_fluent_backdrop(&String::from(&p.fluent_backdrop)),
             comb_motion: p.comb_motion,
             smooth_motion: p.smooth_motion,
-            battery_on_devices: p.battery_on_devices,
             first_phone_off: String::from(&p.first_phone_off),
             close_to_tray: p.close_to_tray,
             close_choice_made: p.close_choice_made,
@@ -2350,6 +2369,7 @@ impl qobject::Preferences {
             pc_screen_fps: crate::settings::sane_pc_screen_fps(p.pc_screen_fps),
             own_name: String::from(&p.own_name).trim().to_owned(),
             language: String::from(&p.language),
+            layout_direction: String::from(&p.layout_direction),
             media_time: String::from(&p.media_time),
             media_view: crate::settings::normalize_media_view(&String::from(&p.media_view)),
             media_layout: crate::settings::normalize_media_layout(&String::from(&p.media_layout)),
@@ -2415,6 +2435,7 @@ impl qobject::Preferences {
             keep_screen_off: crate::settings::keep_screen_off_phones(),
             device_nicknames: crate::settings::device_nicknames(),
             pinned_apps: crate::settings::pinned_apps_all(),
+            shared_pinned_apps: crate::settings::shared_pinned_apps(),
             hidden_apps: crate::settings::hidden_apps_all(),
             shared_hidden_apps: crate::settings::shared_hidden_apps(),
             apps_hide_off: crate::settings::apps_hide_off_phones(),

@@ -81,8 +81,8 @@ pub const ANDROID_PAIR_FEATURES: &[FeatureDef] = &[
     },
 ];
 /// What two PCs do for each other (#432), from this PC's side: the other
-/// one's battery, ringing it, and sending it the clipboard, files and links
-/// (#731). Like [`ANDROID_PAIR_FEATURES`], the requirements name the other PC.
+/// one's battery, ringing it, sending it the clipboard, files and links
+/// (#731), and seeing its screen. Like [`ANDROID_PAIR_FEATURES`], the requirements name the other PC.
 pub const DESKTOP_PAIR_FEATURES: &[FeatureDef] = &[
     FeatureDef {
         id: "pc.battery",
@@ -114,6 +114,14 @@ pub const DESKTOP_PAIR_FEATURES: &[FeatureDef] = &[
         id: "pc.links",
         group: FeatureGroup::Device,
         requires: &[peer(cap::LINK_OPEN)],
+        partial: None,
+    },
+    // The other PC's screen in a window here, once its user agrees there
+    // (its `pc_screen` toggle, or its question).
+    FeatureDef {
+        id: "pc.screen",
+        group: FeatureGroup::Mirroring,
+        requires: &[peer(cap::MIRROR_CAPTURE_PC), here(cap::MIRROR_VIEW)],
         partial: None,
     },
 ];

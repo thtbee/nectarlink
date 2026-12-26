@@ -107,8 +107,44 @@ pub fn set_aside(path: &Path) {
 /// Writes `bytes` to `path`, all of them or none: a new file, flushed to the
 /// disk, that then takes the old one's place.
 pub fn write(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    write_as(path, bytes, fs::OpenOptions::new().write(true).create(true).truncate(true))
+}
+
+/// [`write`], for what only this user may read (0600 on Unix). Once it returns, a power
+/// cut can't bring back a folder without the file, so what it takes over from can go.
+pub fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    // One left by a crash keeps its own permissions when it's written over.
+    match fs::remove_file(beside(path, ".tmp")) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    write_as(path, bytes, &options)?;
+    sync_folder_of(path);
+    Ok(())
+}
+
+/// Has the disk keep the names in `path`'s folder as they are now. Windows does that with
+/// the rename itself; some network folders can't at all, which costs nothing but the
+/// promise.
+pub(crate) fn sync_folder_of(path: &Path) {
+    #[cfg(unix)]
+    if let Some(folder) = path.parent()
+        && let Err(e) = fs::File::open(folder).and_then(|folder| folder.sync_all())
+    {
+        tracing::debug!(error = %e, "can't flush a folder to the disk");
+    }
+    #[cfg(not(unix))]
+    let _ = path;
+}
+
+fn write_as(path: &Path, bytes: &[u8], options: &fs::OpenOptions) -> io::Result<()> {
     let partial = beside(path, ".tmp");
-    let written = fs::File::create(&partial)
+    let written = options
+        .open(&partial)
         .and_then(|mut file| {
             file.write_all(bytes)?;
             file.sync_all()
@@ -124,7 +160,9 @@ pub fn write_json(path: &Path, value: &impl Serialize) -> io::Result<()> {
     write(path, &serde_json::to_vec(value).map_err(io::Error::other)?)
 }
 
-fn beside(path: &Path, suffix: &str) -> PathBuf {
+/// `path` with `suffix` after its whole name: what's written to first is at `.tmp`, and
+/// what was set aside at `.bad`.
+pub fn beside(path: &Path, suffix: &str) -> PathBuf {
     let mut name = path.as_os_str().to_owned();
     name.push(suffix);
     PathBuf::from(name)
@@ -213,6 +251,23 @@ mod tests {
         assert!(write(&path, b"{}").is_err());
         assert!(path.join("inside").exists());
         assert!(!dir.path().join("rules.json.tmp").exists());
+    }
+
+    #[test]
+    fn a_private_file_is_whole_and_only_for_this_user() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("history.enc");
+        // What a crash in the middle of a write left.
+        fs::write(dir.path().join("history.enc.tmp"), b"half").unwrap();
+        write_private(&path, b"one").unwrap();
+        write_private(&path, b"two").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"two");
+        assert!(!dir.path().join("history.enc.tmp").exists());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+        }
     }
 
     #[test]

@@ -111,7 +111,7 @@ internal fun DeskTaskLines(
                     TaskLine(
                         task = task,
                         minute = minute,
-                        style = TextStyle(fontFamily = look.fonts.sans, fontSize = size, fontWeight = FontWeight.Medium, lineHeight = size * LINE),
+                        style = look.words.copy(fontFamily = look.fonts.sans, fontSize = size, fontWeight = FontWeight.Medium, lineHeight = size * LINE),
                         touchable = enabled && !night,
                         onToggle = { onToggle(task.id) },
                         onOpen = { onOpen(task.id) },

@@ -116,6 +116,7 @@ fn every_field_set() -> Settings {
                 zone_height: 25,
                 dwell_ms: 0,
                 drag_to_scroll: true,
+                ..Default::default()
             },
         )]),
         folder_sync_rules: vec![crate::folder_sync::FolderSyncRule {

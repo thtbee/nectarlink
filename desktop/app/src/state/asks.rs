@@ -52,12 +52,19 @@ pub struct Asks {
     /// The open question first, then those that wait.
     asks: VecDeque<Ask>,
     quiet: HashMap<DeviceId, Instant>,
+    /// When a device last took a question back itself.
+    taken_back: HashMap<DeviceId, Instant>,
 }
 
 impl Asks {
     /// The question to show now.
     pub fn open(&self) -> Option<&Ask> {
         self.asks.front()
+    }
+
+    /// Whether `device`'s question about `kind` is up, or waits its turn.
+    pub fn waits(&self, device: DeviceId, kind: AskKind) -> bool {
+        self.asks.iter().any(|a| a.device == device && a.kind == kind)
     }
 
     /// Takes in a question. False when it changes nothing: the device is quiet,
@@ -105,6 +112,21 @@ impl Asks {
         self.asks.len() != before
     }
 
+    /// `device` took its question about `kind` back before an answer. Once in a while
+    /// that's somebody who changed their mind; the second time it's quiet as after a no,
+    /// or it could bring the window up here over and over.
+    pub fn gave_up(&mut self, device: DeviceId, kind: AskKind, now: Instant) -> bool {
+        if !self.withdraw(device, Some(kind), now) {
+            return false;
+        }
+        self.taken_back.retain(|_, at| now.duration_since(*at) < QUIET_FOR);
+        if self.taken_back.insert(device, now).is_some() {
+            self.hush(device, now);
+            self.show_next(now);
+        }
+        true
+    }
+
     /// Takes away the open question once its time is over.
     pub fn expire(&mut self, now: Instant) -> bool {
         self.quiet.retain(|_, until| now < *until);
@@ -148,6 +170,8 @@ mod tests {
         asks.add(B, AskKind::Screen, None, t);
         asks.add(A, AskKind::Webcam, None, t);
         assert!(!asks.add(A, AskKind::Screen, None, t), "asked already");
+        assert!(asks.waits(A, AskKind::Screen) && asks.waits(B, AskKind::Screen));
+        assert!(!asks.waits(B, AskKind::Webcam));
         assert_eq!(asks.open().unwrap().id, first);
 
         assert!(asks.answer(A, AskKind::Screen, true, t).is_some());
@@ -187,6 +211,20 @@ mod tests {
         assert!(asks.expire(t + OPEN_FOR));
         assert_eq!(asks.open(), None, "B's gave up long ago");
         assert!(!asks.add(A, AskKind::Screen, None, t + OPEN_FOR), "nobody answered: quiet for a while");
+    }
+
+    #[test]
+    fn a_question_taken_back_twice_in_a_while_makes_the_device_quiet() {
+        let (mut asks, t) = (Asks::default(), Instant::now());
+        assert!(!asks.gave_up(A, AskKind::Screen, t), "nothing was asked");
+        asks.add(A, AskKind::Screen, None, t);
+        assert!(asks.gave_up(A, AskKind::Screen, t));
+        assert!(asks.add(A, AskKind::Screen, None, t), "changing one's mind once is fine");
+        asks.add(B, AskKind::Screen, None, t);
+        assert!(asks.gave_up(A, AskKind::Screen, t));
+        assert_eq!(open(&asks), Some((B, AskKind::Screen)), "another device's question comes up");
+        assert!(!asks.add(A, AskKind::Screen, None, t + QUIET_FOR / 2));
+        assert!(asks.add(A, AskKind::Screen, None, t + QUIET_FOR));
     }
 
     #[test]

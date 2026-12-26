@@ -58,16 +58,23 @@ status=0
 xcode ui-tests test-without-building -xctestrun "${runs[0]}" -destination "id=$simulator" \
     "${test_options[@]}" "${tests[@]}" -resultBundlePath "$out/ui.xcresult" || status=1
 
-# When nothing went wrong but that the simulator lost the app, those tests get one more try:
+# When nothing went wrong but that the simulator lost the app or its iOS, those tests get one more try:
 # see lost-apps.py. It stays visible, here and in the results of both tries. An app that
 # crashed wasn't lost.
-if [ $status != 0 ] && ! crashed && lost=$(python3 scripts/lost-apps.py "$out/ui-tests.log"); then
+if [ $status != 0 ] && ! crashed && lost=$(python3 scripts/lost-apps.py "$out/ui-tests.log" "${tests[@]#-only-testing:}"); then
     again=()
     while IFS= read -r test; do
         again+=("-only-testing:$test")
-        echo "${GITHUB_ACTIONS:+::warning::}The simulator lost the app in $test: once more."
+        echo "${GITHUB_ACTIONS:+::warning::}The simulator lost the app or its iOS in $test: once more."
     done <<<"$lost"
     rm -rf "${out:?}/ui-again.xcresult"
+    # An iOS that was gone is back within a few minutes, with the simulator shut down.
+    for _ in {1..30}; do
+        [[ $(xcrun simctl list devices available) == *"$simulator"* ]] && break
+        sleep 10
+    done
+    simulator_start
+    simulator_wait
     if xcode ui-tests-again test-without-building -xctestrun "${runs[0]}" -destination "id=$simulator" \
         "${test_options[@]}" "${again[@]}" -resultBundlePath "$out/ui-again.xcresult"; then status=0; fi
     export_pictures ui-again

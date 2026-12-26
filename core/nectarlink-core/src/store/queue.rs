@@ -71,13 +71,19 @@ impl Store {
         })
     }
 
-    /// This device gets a new key: what the old one sealed in the queue can't be
-    /// read any more, and a phone's part of unlocking was made for the old one.
+    /// This device gets a new key: what the old one sealed in the queue and the chats
+    /// can't be read any more, and a phone's part of unlocking was made for the old one.
     pub fn forget_device_key(&self) -> Result<()> {
         self.with(|c| {
             c.execute_batch(
                 "BEGIN;
                  DELETE FROM send_queue WHERE payload_json LIKE 'sealed1:%';
+                 DELETE FROM chat_messages WHERE EXISTS (SELECT 1 FROM chat_threads t
+                     WHERE t.peer = chat_messages.peer AND t.thread_id = chat_messages.thread_id
+                       AND t.sealed_id IS NOT NULL);
+                 DELETE FROM chat_threads WHERE sealed_id IS NOT NULL;
+                 DELETE FROM chat_pictures
+                     WHERE id NOT IN (SELECT avatar FROM chat_messages WHERE avatar IS NOT NULL);
                  DELETE FROM unlock_vault;
                  DELETE FROM unlock_forget_pending;
                  COMMIT;",

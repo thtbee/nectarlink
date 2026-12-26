@@ -150,6 +150,16 @@ With several monitors on the other PC, the mouse reaches all of them. It comes i
 
 The other PC can be on Windows, Linux or a Mac. On a Mac, allow NectarLink under **System Settings › Privacy & Security › Accessibility** the first time (NectarLink notifies you with a button to open it, or click **Allow…** under **Settings › Control**). One device at a time can be beside a PC, a phone or another PC. This PC's cursor is out of sight while the mouse is over there, as with a phone. Keys are sent as they're pressed, not held, so it's for working across two PCs rather than for games.
 
+**Which key is which on a Mac.** With a Mac beside the PC, its card in **Settings › Control** has **Keys on that Mac**:
+
+| Choice | Ctrl | Win | Alt |
+| :--- | :--- | :--- | :--- |
+| **As on Windows** (default) | Command | Control | Option |
+| **As on a Mac** | Control | Option | Command |
+| **Your own** | your pick | your pick | your pick |
+
+**As on Windows** keeps shortcuts where your fingers know them, so Ctrl+C copies on the Mac too. **As on a Mac** puts the keys where they are on a Mac's keyboard. The left and right keys are the same, except that where your keyboard language has AltGr, it still types its characters. The choice is kept for each Mac and counts from the next key you press; the Mac needs no particular version. The Windows key on its own opens Spotlight only while it's Control. Ctrl+Alt+Esc brings the mouse back with every choice.
+
 #### The phone as a touchpad and keyboard for a tablet
 
 A paired tablet (or another phone) with Elevated shows **Control** on its card on the phone's Home: the touchpad moves a pointer on the tablet, clicks and scrolls, and the keyboard types there. The tablet asks the first time; **Let it control this device** on the phone's page in its **Settings › Your devices** turns it off again.

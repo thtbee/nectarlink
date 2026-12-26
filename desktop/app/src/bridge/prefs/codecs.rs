@@ -78,6 +78,19 @@ pub(super) fn paired_rail_devices() -> Vec<String> {
     crate::settings::rail_devices_among(crate::settings::rail_devices(), &paired)
 }
 
+/// Every paired device's ID: the ones in the sidebar first, in its order.
+pub(super) fn paired_in_order() -> Vec<String> {
+    let mut devices = paired_rail_devices();
+    let paired: Vec<String> =
+        core_host::host().hub.read(|s| s.devices.iter().map(|d| d.id.to_string()).collect());
+    for id in paired {
+        if !devices.contains(&id) {
+            devices.push(id);
+        }
+    }
+    devices
+}
+
 /// An ID for a new folder sync or automation rule that no existing rule
 /// has. Counting rules gave a new rule a deleted one's number while another
 /// rule still had it, so removing either removed both.

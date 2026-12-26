@@ -222,6 +222,12 @@ impl Vault {
         match sealed_key {
             Some(sealed) => {
                 unseal_key(protector, &sealed, &mut raw)?;
+                // From before the platform had a key store: the same key, sealed now.
+                if !protector.is_sealed(&sealed)
+                    && let Err(e) = seal_key_again(&conn, protector, &raw)
+                {
+                    tracing::warn!(error = %e, "can't seal a backup's key yet");
+                }
                 if create {
                     conn.execute_batch(SCHEMA_DDL)?;
                 }
@@ -260,6 +266,33 @@ impl Vault {
         let key = LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &raw[..]).map_err(|_| VaultError::Locked)?);
         let id_key = Zeroizing::new(blake3::derive_key("NectarLink backup row identity v1", &raw[..]));
         Ok(Vault { conn, key, id_key, path })
+    }
+
+    /// Has the backup at `path` keep its key sealed by `protector`, or, not `sealed`, as it
+    /// is. The same key, so everything in it still opens. On the disk once this returns.
+    /// Returns whether it changed; one another key store sealed, or that isn't there, is
+    /// left alone.
+    pub fn reseal_key(path: &Path, protector: &dyn KeyProtector, sealed: bool) -> Result<bool, VaultError> {
+        if !path.is_file() {
+            return Ok(false);
+        }
+        let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+        let conn = Connection::open_with_flags(path, flags)?;
+        if !has_meta_table(&conn)? {
+            return Ok(false);
+        }
+        let kept: Option<Vec<u8>> =
+            conn.query_row("SELECT v FROM meta WHERE k = 'key'", [], |r| r.get(0)).optional()?;
+        let Some(kept) = kept.map(Zeroizing::new).filter(|kept| protector.is_sealed(kept) != sealed) else {
+            return Ok(false);
+        };
+        let mut raw = Zeroizing::new([0u8; KEY_LEN]);
+        if unseal_key(protector, &kept, &mut raw).is_err() {
+            return Ok(false);
+        }
+        let new = if sealed { protector.protect(&raw[..])? } else { raw.to_vec() };
+        keep_key(&conn, protector, &raw, &Zeroizing::new(new))?;
+        Ok(true)
     }
 
     /// Where the backup is kept.
@@ -617,6 +650,45 @@ fn unseal_key(
     Ok(())
 }
 
+/// Keeps the backup's key sealed by `protector`, in one step.
+fn seal_key_again(
+    conn: &Connection,
+    protector: &dyn KeyProtector,
+    raw: &[u8; KEY_LEN],
+) -> Result<(), VaultError> {
+    keep_key(conn, protector, raw, &protector.protect(raw)?)
+}
+
+/// Replaces the key a backup keeps by `new`, the same `raw` key in another form, in one
+/// step that's on the disk when it returns.
+fn keep_key(
+    conn: &Connection,
+    protector: &dyn KeyProtector,
+    raw: &[u8; KEY_LEN],
+    new: &[u8],
+) -> Result<(), VaultError> {
+    let gives_raw = |kept: &[u8]| -> Result<bool, VaultError> {
+        let mut again = Zeroizing::new([0u8; KEY_LEN]);
+        unseal_key(protector, kept, &mut again)?;
+        Ok(*again == *raw)
+    };
+    if !gives_raw(new)? {
+        return Err(VaultError::Locked);
+    }
+    // The old one shouldn't linger in the database's free space, or in its log. A log that
+    // isn't synced at each step (NORMAL, as the backup's runs have it) could lose this one.
+    conn.execute_batch("PRAGMA secure_delete = ON; PRAGMA synchronous = FULL")?;
+    let tx = conn.unchecked_transaction()?;
+    tx.execute("UPDATE meta SET v = ?1 WHERE k = 'key'", params![new])?;
+    let kept: Vec<u8> = tx.query_row("SELECT v FROM meta WHERE k = 'key'", [], |r| r.get(0))?;
+    if !gives_raw(&kept)? {
+        return Err(VaultError::Damaged);
+    }
+    tx.commit()?;
+    let _ = conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE)");
+    Ok(())
+}
+
 fn row_aad(set: BackupSet, id: &Identity) -> Vec<u8> {
     let mut aad = AAD_PREFIX.to_vec();
     aad.extend_from_slice(b"/row/");
@@ -696,7 +768,10 @@ fn normalized_address(address: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{backup::BackupPartRow, identity::PlainKeyProtector};
+    use crate::{
+        backup::BackupPartRow,
+        identity::{LateKeyProtector, PlainKeyProtector},
+    };
 
     struct XorProtector;
 
@@ -854,6 +929,38 @@ mod tests {
         assert!(!path.exists());
         drop(Vault::open(&path, &PlainKeyProtector).unwrap());
         assert!(Vault::open_existing(&path, &PlainKeyProtector).is_ok());
+    }
+
+    #[test]
+    fn a_backup_from_before_the_key_store_gets_its_key_sealed() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("phone.db");
+        Vault::open(&path, &PlainKeyProtector).unwrap().set_phone_name("Pixel").unwrap();
+        let stored = |vault: &Vault| -> Vec<u8> {
+            vault.conn.query_row("SELECT v FROM meta WHERE k = 'key'", [], |r| r.get(0)).unwrap()
+        };
+        let raw = stored(&Vault::open_existing(&path, &PlainKeyProtector).unwrap());
+
+        let vault = Vault::open_existing(&path, &LateKeyProtector).unwrap();
+        assert!(LateKeyProtector.is_sealed(&stored(&vault)));
+        assert_eq!(vault.phone_name().unwrap().as_deref(), Some("Pixel"));
+        drop(vault);
+        let vault = Vault::open(&path, &LateKeyProtector).unwrap();
+        assert_eq!(vault.phone_name().unwrap().as_deref(), Some("Pixel"));
+        drop(vault);
+        let file = std::fs::read(&path).unwrap();
+        assert!(!file.windows(raw.len()).any(|w| w == raw), "the plain key doesn't linger");
+
+        // Out of the key store again.
+        assert!(!Vault::reseal_key(&path, &LateKeyProtector, true).unwrap(), "sealed already");
+        assert!(Vault::reseal_key(&path, &LateKeyProtector, false).unwrap());
+        assert!(!Vault::reseal_key(&path, &LateKeyProtector, false).unwrap());
+        let vault = Vault::open_existing(&path, &PlainKeyProtector).unwrap();
+        assert_eq!(stored(&vault), raw);
+        assert_eq!(vault.phone_name().unwrap().as_deref(), Some("Pixel"));
+        drop(vault);
+        assert!(Vault::reseal_key(&path, &LateKeyProtector, true).unwrap());
+        assert!(!Vault::reseal_key(&dir.path().join("none.db"), &LateKeyProtector, true).unwrap());
     }
 
     #[cfg(unix)]

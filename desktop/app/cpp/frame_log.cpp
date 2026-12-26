@@ -539,13 +539,25 @@ int32_t qml_problem_count()
     return qmlProblems().load();
 }
 
-void prepare_qt_without_log()
+// What Qt reads from the environment. On Linux main calls it before it starts
+// any thread: adding a variable frees glibc's old list of them, and a thread
+// that was reading it then (in libXau, or for D-Bus) crashed the start. The
+// other calls find it done.
+void set_qt_environment()
 {
-    // Windows get an alpha channel so the Mica backdrop can show through, and
-    // D3D swap chains are presented with DirectComposition, without which
+    static bool done = false;
+    if (done)
+        return;
+    done = true;
+#ifdef __linux__
+    // Let Linux desktops such as COSMIC provide the file picker through the portal.
+    if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORMTHEME"))
+        qputenv("QT_QPA_PLATFORMTHEME", "xdgdesktopportal");
+#endif
+    // With windows that have an alpha channel (prepare_qt_without_log), D3D
+    // swap chains are presented with DirectComposition, without which
     // transparent pixels render white (lesson 7 of the Qt + Rust spike:
     // `git show 34985f5bc:spikes/s1-qt-rust/README.md`).
-    QQuickWindow::setDefaultAlphaBuffer(true);
     qputenv("QT_QPA_DISABLE_REDIRECTION_SURFACE", "1");
     // Alpha-buffered windows composite over DWM's Mica, Mica Alt and Acrylic
     // backdrops. On Windows below 150% scale Qt's distance-field text defaults
@@ -576,10 +588,28 @@ void prepare_qt_without_log()
     if (QLibraryInfo::version() < QVersionNumber(6, 12, 2)
         && !qEnvironmentVariableIsSet("QT_D3D_NO_VBLANK_THREAD"))
         qputenv("QT_D3D_NO_VBLANK_THREAD", "1");
+    // Before Qt 6.12.2, an object that gets another parent while QML's memory
+    // is collected in small steps can lose its functions and properties and
+    // live on without them (QTBUG-152364): the springs that move Home's cards
+    // read stiffness and mass as 0 and answered "kick is not a function".
+    // With no time limit it's collected in one go, and nothing can change
+    // parent meanwhile. That takes longer at a time, so QuietCollect.qml does
+    // it while nothing moves. From Qt 6.12.2 on both do nothing: remove them,
+    // and stillness.cpp, once that's the oldest Qt the app is built with.
+    // A value set by the user wins.
+    if (QLibraryInfo::version() < QVersionNumber(6, 12, 2) && !qEnvironmentVariableIsSet("QV4_GC_TIMELIMIT"))
+        qputenv("QV4_GC_TIMELIMIT", "0");
     // Qt's V4 JS engine reserves 2 x QV4_JS_MAX_STACK_SIZE of committed RW
     // memory (8 MB by default). 512 KB per stack (1 MB total) is plenty for
     // UI bindings and saves 7 MB of private commit in the tray.
     qputenv("QV4_JS_MAX_STACK_SIZE", "524288");
+}
+
+void prepare_qt_without_log()
+{
+    set_qt_environment();
+    // Windows get an alpha channel so the Mica backdrop can show through.
+    QQuickWindow::setDefaultAlphaBuffer(true);
 #ifdef NECTARLINK_QML_DEBUG
     // A profiling build only (CXXFLAGS=-DNECTARLINK_QML_DEBUG): lets the QML
     // profiler attach with -qmljsdebugger. Never in a release build.

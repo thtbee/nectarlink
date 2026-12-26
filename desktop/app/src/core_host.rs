@@ -15,7 +15,7 @@ use std::{
     time::Duration,
 };
 
-use nectarlink_core::{DeviceInfo, DeviceKind, LinkState, Node, NodeConfig, Platform};
+use nectarlink_core::{DeviceInfo, DeviceKind, KeyProtector, LinkState, Node, NodeConfig, Platform};
 use nectarlink_protocol::capabilities as cap;
 use tokio::{
     runtime::Runtime,
@@ -109,6 +109,9 @@ fn notify_online_waiters() {
 pub fn wake_received_folder() {
     RECEIVED_FOLDER_WAKE.notify_one();
 }
+
+/// The notice shown while the core waits for the keyring.
+pub const KEYRING_TOAST_GROUP: &str = "keyring";
 
 /// The running host. Panics if called before [`start`].
 pub fn host() -> &'static CoreHost {
@@ -366,7 +369,7 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
             if let Ok(toggles) = node.device_toggles(d.id) {
                 for (name, on) in toggles {
                     #[cfg(any(windows, target_os = "linux"))]
-                    if on && name == nectarlink_core::PC_MIRROR_TOGGLE {
+                    if on && name == node.screen_toggle(d.id) {
                         pc_mirror_enabled = true;
                     }
                     if on && name == "remote_input" {
@@ -374,6 +377,8 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
                     }
                 }
             }
+            // Another PC allowed to control this one for this view only.
+            remote_input_enabled |= node.control_allowed(d.id);
         }
     }
     #[cfg(target_os = "linux")]
@@ -384,6 +389,12 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
     append_macos_input_capabilities(&mut caps, remote_input_enabled);
     #[cfg(any(windows, target_os = "linux"))]
     push_switch_capabilities(&mut caps, pc_mirror_enabled, remote_input_enabled, &SystemChecks);
+    // Another PC may ask to see this one's screen, allowed yet or not: this
+    // PC asks its user then.
+    #[cfg(any(windows, target_os = "linux"))]
+    if crate::pc_mirror::is_capture_available() {
+        caps.push(cap::MIRROR_CAPTURE_PC.into());
+    }
     if crate::platform::vcam::is_registered() {
         caps.push(cap::ADDON_VCAM.into());
     }
@@ -558,7 +569,8 @@ pub fn refresh_capabilities() {
 const START_RETRIES: [Duration; 3] =
     [Duration::from_secs(3), Duration::from_secs(10), Duration::from_secs(30)];
 
-/// Tries to open this PC's key again, after [`CoreStatus::KeyLocked`].
+/// Tries to open this PC's key again, after [`CoreStatus::KeyLocked`] or while
+/// [`CoreStatus::WaitingForKeyring`].
 pub fn try_key_again() {
     KEY_WAKE.notify_one();
 }
@@ -569,7 +581,10 @@ pub fn make_new_key() {
     let host = host();
     let mut waiting = false;
     host.hub.update(|s| {
-        waiting = matches!(s.status, Some(CoreStatus::KeyLocked(_)));
+        waiting = matches!(
+            s.status,
+            Some(CoreStatus::KeyLocked(_) | CoreStatus::WaitingForKeyring { may_start_over: true, .. })
+        );
         if !waiting {
             return Changes::NONE;
         }
@@ -612,6 +627,244 @@ async fn start_node(
     started
 }
 
+/// What seals this PC's own data, once it's known, and where its key is.
+static KEY_STORE: Mutex<Option<(Arc<dyn KeyProtector>, &'static str)>> = Mutex::new(None);
+
+fn use_key_store(protector: Arc<dyn KeyProtector>, place: &'static str) {
+    *KEY_STORE.lock().unwrap_or_else(|e| e.into_inner()) = Some((protector, place));
+}
+
+/// What seals this PC's own data. `None` until it's known: on Linux a keyring may
+/// have to be unlocked first. It is by the time the node runs.
+pub fn key_protector() -> Option<Arc<dyn KeyProtector>> {
+    let known = KEY_STORE.lock().unwrap_or_else(|e| e.into_inner());
+    known.as_ref().map(|(protector, _)| protector.clone())
+}
+
+/// Where this PC's key is kept, for the switch in Settings (Linux): `"file"` (off),
+/// `"afterRestart"` (on; it moves to the keyring then), `"keyring"` (on) or
+/// `"leaving"` (off again; it comes out at the next start). `""` where there's
+/// nothing to switch: other systems, or no keyring runs and none was asked for.
+pub fn key_place() -> &'static str {
+    let known = KEY_STORE.lock().unwrap_or_else(|e| e.into_inner());
+    known.as_ref().map_or("", |(_, place)| *place)
+}
+
+/// Changes what [`key_place`] says, and tells Settings.
+#[cfg(target_os = "linux")]
+fn set_key_place(place: &'static str) {
+    let mut known = KEY_STORE.lock().unwrap_or_else(|e| e.into_inner());
+    let Some((_, kept)) = known.as_mut().filter(|(_, kept)| *kept != place) else { return };
+    *kept = place;
+    drop(known);
+    host().hub.changed(Changes::STATUS);
+}
+
+#[cfg(target_os = "linux")]
+fn place_name(place: crate::platform::keyring::Place) -> &'static str {
+    use crate::platform::keyring::Place;
+    match place {
+        Place::Keyring => "keyring",
+        Place::AfterRestart => "afterRestart",
+        Place::Leaving => "leaving",
+        Place::File => "file",
+    }
+}
+
+/// Offers the switch while it's off only where a keyring runs. Looked at when the
+/// app starts and when Settings opens: one can start later.
+#[cfg(target_os = "linux")]
+pub fn look_for_keyring() {
+    spawn(async {
+        if matches!(key_place(), "" | "file")
+            && let Ok(runs) = tokio::task::spawn_blocking(crate::platform::keyring::runs).await
+            // Not turned on meanwhile.
+            && matches!(key_place(), "" | "file")
+        {
+            set_key_place(if runs { "file" } else { "" });
+        }
+    });
+}
+
+/// The switch in Settings: this PC's key goes into the keyring, or comes out.
+#[cfg(target_os = "linux")]
+pub fn keep_key_in_keyring(on: bool) {
+    use crate::platform::keyring::{self, Problem};
+    static SWITCH: crate::worker::Worker = crate::worker::Worker::new("keyring-switch");
+    SWITCH.run(move || {
+        let data_dir = &host().data_dir;
+        match if on { keyring::turn_on(data_dir) } else { keyring::turn_off(data_dir) } {
+            Ok(place) => {
+                tracing::info!(on, place = place_name(place), "the keyring switch");
+                set_key_place(place_name(place));
+            }
+            Err(problem) => {
+                tracing::warn!(on, ?problem, "the keyring switch stays as it was");
+                crate::bridge::app::show_message(match (on, problem) {
+                    (true, Problem::Locked) => {
+                        tr!("Keyring", "Your keyring is still locked, so nothing changed.")
+                    }
+                    (true, _) => tr!("Keyring", "Your keyring didn't keep the key, so nothing changed."),
+                    (false, _) => tr!("Keyring", "This couldn't be turned off. Try again."),
+                });
+            }
+        }
+        // The switch goes back to what it is.
+        host().hub.changed(Changes::STATUS);
+    });
+}
+
+/// How long the start waits for a keyring this PC's key isn't in yet.
+#[cfg(target_os = "linux")]
+const KEYRING_LOOK: Duration = Duration::from_secs(5);
+/// How often a keyring that's away is looked for again.
+#[cfg(target_os = "linux")]
+const KEYRING_EVERY: Duration = Duration::from_secs(15);
+
+/// Finds out what seals this PC's data ([`key_protector`]). Asks no keyring unless
+/// it was turned on, and doesn't hold up the start unless the device key is already
+/// sealed with one; then it waits
+/// as long as it takes, saying why and what to do, and asks the user to unlock a
+/// locked keyring. Nothing on disk is touched meanwhile, so a keyring that is away
+/// for a while costs nothing.
+#[cfg(target_os = "linux")]
+async fn choose_key_store(data_dir: &Path) {
+    use crate::platform::keyring::{self, Place, Problem};
+
+    let mut ask = false;
+    let mut asked = false;
+    let mut told = false;
+    let mut shown = None;
+    let chosen = loop {
+        // Looked at each time: the user can start over with a new key.
+        let wait = keyring::has_to_wait(data_dir);
+        let dir = data_dir.to_owned();
+        let mut look = tokio::task::spawn_blocking(move || keyring::open(&dir, ask));
+        let found = if wait {
+            look.await.unwrap_or(Err(Problem::Unreachable))
+        } else {
+            match tokio::time::timeout(KEYRING_LOOK, &mut look).await {
+                Ok(found) => found.unwrap_or(Err(Problem::Unreadable)),
+                // One that hangs: this run does without it, unless the key went in just now.
+                Err(_) => {
+                    let dir = data_dir.to_owned();
+                    match tokio::task::spawn_blocking(move || keyring::give_up(&dir)).await {
+                        Ok(Some(chosen)) => Ok(chosen),
+                        // The same look goes on: a second one beside it could give another answer.
+                        Ok(None) => look.await.unwrap_or(Err(Problem::Unreadable)),
+                        Err(_) => Err(Problem::Unreadable),
+                    }
+                }
+            }
+        };
+        let mut problem = match found {
+            Ok(chosen) => break chosen,
+            Err(problem) => problem,
+        };
+        // Asking showed it isn't there. A quiet look can't tell that from locked.
+        if !ask && problem == Problem::Locked && shown == Some(Problem::Missing) {
+            problem = Problem::Missing;
+        }
+        if shown != Some(problem) {
+            shown = Some(problem);
+            tracing::info!(?problem, "waiting for the keyring that seals the device key");
+        }
+        let message = match problem {
+            Problem::Locked => {
+                tr!(
+                    "Keyring",
+                    "This PC's NectarLink key is in your keyring, which is locked. Unlock it to go on."
+                )
+            }
+            Problem::Missing => tr!(
+                "Keyring",
+                "Your keyring doesn't have this PC's NectarLink key. If you use another keyring app too, open it and try again."
+            ),
+            Problem::Unreachable => tr!(
+                "Keyring",
+                "This PC's NectarLink key is in your keyring, which isn't running. Start it, then try again."
+            ),
+            Problem::Unreadable => {
+                tr!("Keyring", "NectarLink can't read this PC's key at the moment. It keeps trying.")
+            }
+        };
+        let status = CoreStatus::WaitingForKeyring {
+            message: message.clone(),
+            // A locked keyring still has it, so there's no reason to start over.
+            may_start_over: matches!(problem, Problem::Missing | Problem::Unreachable),
+        };
+        host().hub.update(|s| {
+            if s.status.as_ref() == Some(&status) {
+                return Changes::NONE;
+            }
+            s.status = Some(status);
+            Changes::STATUS
+        });
+        if !told {
+            told = true;
+            spawn(tell_of_keyring(message));
+        }
+        // A locked keyring is asked to unlock right away, once. After that it's
+        // asked again on "Try again", and looked at quietly now and then, so one
+        // that comes back or is unlocked elsewhere is picked up.
+        if problem == Problem::Locked && !asked {
+            asked = true;
+            ask = true;
+            continue;
+        }
+        ask = tokio::select! {
+            () = KEY_WAKE.notified() => true,
+            () = tokio::time::sleep(KEYRING_EVERY) => false,
+        };
+    };
+    if shown.is_some() {
+        crate::platform::toast::remove(KEYRING_TOAST_GROUP, KEYRING_TOAST_GROUP);
+    }
+    let place = place_name(chosen.place);
+    tracing::info!(place, "where the device key is kept");
+    let off = chosen.place == Place::File;
+    use_key_store(chosen.protector, if off { "" } else { place });
+    if off {
+        look_for_keyring();
+    }
+    host().hub.update(|s| {
+        s.status = Some(CoreStatus::Starting);
+        Changes::STATUS
+    });
+}
+
+/// Says with a pop-up that the core waits for the keyring, if it still does in a
+/// moment: also when started minimized at login, where the window isn't seen.
+#[cfg(target_os = "linux")]
+async fn tell_of_keyring(message: String) {
+    // Pop-ups start after the core does.
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    if !host().hub.read(|s| matches!(s.status, Some(CoreStatus::WaitingForKeyring { .. }))) {
+        return;
+    }
+    crate::platform::toast::show(crate::platform::toast::Toast {
+        device: KEYRING_TOAST_GROUP.into(),
+        key: KEYRING_TOAST_GROUP.into(),
+        title: tr!("Keyring", "NectarLink is waiting for your keyring"),
+        body: message,
+        attribution: "NectarLink".into(),
+        icon: None,
+        image: None,
+        actions: Vec::new(),
+        reply: None,
+        silent: true,
+        progress: None,
+        call: false,
+        persistent: false,
+    });
+}
+
+/// Finds out what seals this PC's data: always the system's own key store.
+#[cfg(not(target_os = "linux"))]
+async fn choose_key_store(_data_dir: &Path) {
+    use_key_store(nectarlink_core::default_protector(), "");
+}
+
 async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     let host = host();
     // What the video hardware can do, from disk, before the first capability
@@ -619,6 +872,8 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     #[cfg(target_os = "linux")]
     crate::platform::video_probe::load_cached(&data_dir);
     let wake = crate::platform::wol::query_wake_status();
+    choose_key_store(&data_dir).await;
+    let protector = key_protector().unwrap_or_else(nectarlink_core::default_protector);
     let config = || {
         let settings = crate::settings::saved(&data_dir);
         // The core can start before the settings are applied: its name is read here.
@@ -627,6 +882,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         use_received_folder();
         let mut config = NodeConfig::new(&data_dir, this_device(), env!("CARGO_PKG_VERSION"));
         config.account = this_account(&data_dir);
+        config.key_protector = Some(protector.clone());
         config.downloads_dir = Some(downloads_dir());
         config.adb_server = adb_enabled().then(nectarlink_core::configured_adb_server);
         config.away_mode = settings.away_mode;
@@ -638,6 +894,8 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         config.capabilities = compute_capabilities(None);
         config
     };
+    let (dir, store) = (data_dir.clone(), protector.clone());
+    let _ = tokio::task::spawn_blocking(move || crate::notification_store::open(&dir, store)).await;
     let first = config();
     let initial_caps = first.capabilities.clone();
     #[cfg(windows)]
@@ -671,6 +929,8 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
             return;
         }
     };
+    let dir = data_dir.clone();
+    host.runtime.spawn_blocking(move || crate::notification_store::key_store_opens(&dir));
     let post_start_caps = compute_capabilities(Some(&node));
     #[cfg(windows)]
     let post_start_has_hevc = post_start_caps.iter().any(|c| c == nectarlink_core::WEBCAM_HEVC);
@@ -935,6 +1195,7 @@ const FOLLOWERS: &[Follower] = &[
     ("update_relay", crate::update_relay::on_event),
     ("storage", crate::storage::on_event),
     ("pc_storage", crate::pc_storage::on_event),
+    ("pc_viewers", crate::pc_viewers::on_event),
     ("webcam", crate::webcam::on_event),
     ("phone_mic", crate::phone_mic::on_event),
     ("report_requests", crate::report_requests::on_event),
@@ -1731,6 +1992,9 @@ mod capability_tests {
                 caps.push("mirror.camera");
             }
             // No device has remote input on yet, so no mirror.input and the rest.
+            if crate::pc_mirror::is_capture_available() {
+                caps.push("mirror.capture.pc");
+            }
         }
         if crate::platform::vcam::is_registered() {
             caps.push("addon.vcam");

@@ -17,6 +17,7 @@ QtObject {
     property string crash: ""
     property string crashState: ""
     property string crashFixedIn: ""
+    property string crashInside: ""
     property int crashSends: 0
     function checkCrash() {}
     function crashSend() { crashSends++; crashState = "sent" }
