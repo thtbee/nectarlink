@@ -19,6 +19,23 @@ NectarLink treats startup latency, idle resource consumption, UI frame pacing, a
 | Phone-to-PC screen mirror glass-to-glass latency | `< 45 ms` | **`22 ms - 31 ms`** (`60 fps` 1080p H.264) | High-speed camera timestamp delta over LAN/USB |
 | PC-to-phone audio streaming latency | `< 40 ms` | **`22 ms - 36 ms`** (`48 kHz` stereo) | WASAPI loopback capture → `NLPA` QUIC datagrams → Android `AudioTrack` |
 
+### Opening the Shelf (Windows)
+
+From the request to the first frame with clips in it, medians with the worst in brackets, on 2026-12-27. Measured on GitHub's Windows runners, release builds of before and after on the same machine. They have no graphics card (Windows' software renderer draws), so the numbers are for comparing, not what a PC shows. "Many clips" is 400 clips, with long texts and eight pictures of 3 to 4 MB. "Moved out" is right after the app's memory was written to the page file and Windows' file cache emptied, as on a PC that was busy with other things: the worst case.
+
+| Opening | Before | After |
+|---|---|---|
+| Again, empty history | `42 ms` (`43`) | **`8 ms`** (`9`) |
+| Again, many clips | `99 ms` (`102`) | **`45 ms`** (`67`) |
+| Again, empty history, moved out | `452 ms` (`836`) | **`315 ms`** (`458`) |
+| Again, many clips, moved out, two machines | `889 ms` and `1,077 ms` | `931 ms` and `902 ms`: no clear difference |
+| The first since the app started, empty history | `51 ms` (`478`) | `51 ms` (`52`) |
+| The first since the app started, many clips | `117 ms` (`289`) | **`108 ms`** (`119`) |
+
+After it closes, the Shelf's window is kept hidden and without clips for 30 minutes (`ShelfHost.qml`), on Windows only. Until then the tray's private bytes are higher: `56 MB` against `46 MB` with an empty history, `116 MB` against `83 MB` with many clips. The working set is trimmed as before (`1.2 MB` to `1.6 MB` just after). Once the window is let go, private bytes are back at `78 MB` with many clips.
+
+Each opening logs `[PERF] shelf_first_frame_ms`, for numbers from real PCs.
+
 ### Scale Benchmarks (`nectarlink-core`)
 
 The scale benchmarks move gigabytes of data and hold timing limits, so they are opt-in rather than part of every CI run. Measured with a release build on Windows 11 x64 (DPAPI key protection) on 2026-10-14:
