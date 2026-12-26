@@ -823,10 +823,9 @@ mod tests {
     #[test]
     fn a_listening_server_answers_and_a_closed_port_does_not() {
         let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
-        let open = listener.local_addr().unwrap();
-        assert!(server_answers(open));
-        drop(listener);
-        assert!(!server_answers(open));
+        assert!(server_answers(listener.local_addr().unwrap()));
+        // Not the listener's own port once it's closed: another test can have it by then.
+        assert!(!server_answers(SocketAddr::from((Ipv4Addr::LOCALHOST, 1))));
     }
 
     #[test]
