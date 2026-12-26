@@ -140,15 +140,28 @@ impl Store {
         self.with(|c| if owed { put(c, &at(ENDED, peer), "1") } else { drop_kinds(c, &[ENDED], peer) })
     }
 
-    /// When the newest thing waiting to be sent to `peer` was queued.
-    pub(crate) fn newest_waiting(&self, peer: &DeviceId, now_ms: i64) -> Result<Option<i64>> {
-        self.with(|c| {
+    /// When the newest thing waiting to be sent to `peer` was queued, or the newest of the
+    /// chat's `notes` written, if they count.
+    ///
+    /// A note waits for as long as it takes, but isn't rung for longer than a link is. Its
+    /// time is when it was written, so changing it is nothing new.
+    pub(crate) fn newest_waiting(&self, peer: &DeviceId, notes: bool, now_ms: i64) -> Result<Option<i64>> {
+        let queued: Option<i64> = self.with(|c| {
             c.query_row(
                 "SELECT MAX(created_at) FROM send_queue WHERE peer_id = ?1 AND status = 'waiting'
                  AND NOT (error_msg IS ?2 AND next_retry_ms > ?3)",
                 params![peer.to_string(), UNREADABLE, now_ms],
                 |r| r.get(0),
             )
-        })
+        })?;
+        let note = if notes {
+            let since = now_ms.saturating_sub(QueueKind::Link.ttl_ms_for(true)) / 1000;
+            // Its time is a whole second: the end of it, or one written right after something
+            // else would seem to be older.
+            self.newest_waiting_note(peer, since)?.map(|at| at.saturating_mul(1000).saturating_add(999))
+        } else {
+            None
+        };
+        Ok(queued.max(note))
     }
 }

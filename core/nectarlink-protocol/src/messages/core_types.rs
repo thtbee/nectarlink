@@ -636,10 +636,18 @@ impl SendNote {
     }
 }
 
+/// `doorbell.visit`: an iPhone asks what waits for it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DoorbellVisit {
+    /// It takes the chat's notes in a visit. Up to 0.1.7 no iPhone did.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub notes: bool,
+}
+
 /// `doorbell.waiting`: what waits on a PC for an iPhone that visits it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DoorbellWaiting {
-    /// Texts, links and small files the PC hands over right after this.
+    /// Texts, links, notes and small files the PC hands over right after this.
     #[serde(default)]
     pub coming: u32,
     /// Files too big for a visit, and their size together.

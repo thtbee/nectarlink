@@ -561,6 +561,9 @@ pub(crate) struct Shared {
     /// The devices whose waiting notes are being sent now, and whether to look for more
     /// once that's done (`crate::chat::send_waiting`).
     pub(crate) chat_senders: Mutex<HashMap<DeviceId, bool>>,
+    /// Held while a note that came in is looked for and kept: the same one can come over a
+    /// visit that just ends and the session after it.
+    pub(crate) chat_keeping: Mutex<()>,
     /// Number of wake-up ticks executed by `run_queue_coordinator`.
     pub(crate) queue_coordinator_ticks: std::sync::atomic::AtomicUsize,
     /// Files being sent straight from what another app opened for this one, by

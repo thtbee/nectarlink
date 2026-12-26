@@ -745,7 +745,7 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         LinuxUnlockEnroll, LinuxUnlockEnrolled, LinuxUnlockChallenge, LinuxUnlockSigned, LinuxUnlockForget,
          ProximityGates, ProximityState, ProximityWatch, PcBeaconState, LinkTestAsk, LinkTestDone, LinkRest,
          WallpaperWatch, Wallpaper, BridgePart, BridgeState, SendHelperSet, SendNote, DoorbellOffer,
-         DoorbellWaiting,
+         DoorbellWaiting, DoorbellVisit,
     ]
 }
 

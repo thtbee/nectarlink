@@ -82,7 +82,8 @@ Bluetooth busy.
 
 ## When the PC rings
 
-By itself, when something is queued for an iPhone that isn't connected:
+By itself, when something is queued for an iPhone that isn't connected, or a note is
+written in the chat with it ([chat.md §3](chat.md#3-messages)):
 
 - at once, but not within 30 seconds of the last ring or of the iPhone's last
   session;
@@ -94,6 +95,11 @@ By itself, when something is queued for an iPhone that isn't connected:
 What a woken iPhone leaves behind, because it's too big for a few seconds, is
 rung for once an hour. It isn't rung while it's told to stay disconnected.
 
+A note counts from when it was written, so changing or deleting one that waits
+rings for nothing, and several in a row ring once. It's rung for as long as a
+link is, two weeks. After that it still waits, and goes with the next visit or
+session. The ring for it is the same as any other: it says nothing of a note.
+
 When the user asks for it, at once.
 
 ## The visit (`nectarlink-visit/0`)
@@ -104,22 +110,28 @@ by. It connects to the PC with this ALPN and its own key, opens one stream, in
 the framing of the control stream ([v0 §3](v0.md#3-framing)), and asks:
 
 ```
-t = "doorbell.visit"     id = n   (no body)
+t = "doorbell.visit"     id = n   b = { notes?: bool }
 t = "doorbell.enough"    id = n   (no body)
 t = "doorbell.waiting"   re = n   b = { coming: uint, files: uint, bytes: uint,
                                         names?: [text], ring?: bool, unlock?: bool }
 ```
 
+`notes` says that the iPhone takes the chat's notes in a visit. Without it, or
+without a body, the PC sends none, and they wait for a session.
+
 | Field | |
 |---|---|
-| `coming` | How many texts, links and small files the PC hands over now |
+| `coming` | How many texts, links, notes and small files the PC hands over now |
 | `files`, `bytes`, `names` | Files that go on waiting because they're too big, their size together, and the names of the first three at most |
 | `ring` | The PC's user looks for the iPhone |
 | `unlock` | The PC's lock screen waits for the iPhone |
 
-Then the PC sends what waits, oldest first, each as in a session: `clip.set`,
+Then the PC sends what waits. The chat's notes go first, as in a session
+([chat.md §3](chat.md#3-messages)): `chat.message` one after another, each after the
+answer to the one before, with the `chat.edit` and `chat.delete` that belong to
+them. Then the rest, oldest first, each as in a session: `clip.set`,
 `link.open`, `task.notify`, a picture for the clipboard, or a file transfer. One
-visit takes 2 MB; what doesn't fit is counted in `files` and holds up nothing
+visit takes 2 MB, notes included; what doesn't fit is counted in `files` and holds up nothing
 smaller behind it. When everything was handed over the PC sends a `ping`, and
 closes the connection with the reason `visited` once that's answered. What wasn't finished goes on waiting.
 
@@ -129,8 +141,10 @@ leaves.
 
 When the app is opened meanwhile, or its time is up, the iPhone sends
 `doorbell.enough` before it closes the connection. The PC hands over nothing
-more and answers `ok` once every text and link it sent was answered. So none is
-cut off without the PC knowing whether it arrived. A file is, and goes on from
+more and answers `ok` once every text, link and note it sent was answered. So none is
+cut off without the PC knowing whether it arrived. When iOS ends the app before
+that, a note goes on waiting and is sent again under the same ID, and the iPhone
+shows it once. A file is, and goes on from
 there later. The session does the rest.
 
 The PC takes a visit only

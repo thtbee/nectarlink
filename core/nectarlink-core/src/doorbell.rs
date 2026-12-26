@@ -17,7 +17,7 @@ use std::{
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode,
     capabilities::DOORBELL,
-    messages::{DoorbellOffer, types},
+    messages::{DoorbellOffer, chat, types},
 };
 use tokio::sync::{Notify, watch as signal};
 
@@ -315,7 +315,8 @@ impl Shared {
     }
 
     fn newest_waiting(&self, phone: &DeviceId) -> Option<i64> {
-        self.store.newest_waiting(phone, crate::now_unix_ms()).ok().flatten()
+        let notes = matches!(self.offers(phone, chat::CAP), Ok(true));
+        self.store.newest_waiting(phone, notes, crate::now_unix_ms()).ok().flatten()
     }
 
     /// Rings those that something waits for, and says when to look again.
@@ -406,6 +407,11 @@ async fn watch(shared: std::sync::Weak<Shared>) {
 
 /// What the PC's app does.
 impl Shared {
+    /// Something that isn't in the send queue waits for a device that isn't connected.
+    pub(crate) fn look_at_doorbell(&self) {
+        self.doorbell.look.notify_one();
+    }
+
     pub(crate) fn set_doorbell(self: &Arc<Self>, app: Arc<dyn Doorbell>) {
         let first = self.doorbell.app.write().unwrap_or_else(|e| e.into_inner()).replace(app).is_none();
         if first {

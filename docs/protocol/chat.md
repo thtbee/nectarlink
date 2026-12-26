@@ -53,6 +53,9 @@ while; after `BAD_MESSAGE`, `UNSUPPORTED` or `DENIED` it shows it as not sent.
 (Up to 0.1.7 a note could only be written while connected, and the writer kept
 its copy only after the `ok`.)
 
+A sleeping iPhone is woken for a note that waits, if its doorbell is set up, and
+takes it in the visit that follows ([doorbell.md](doorbell.md)).
+
 A note goes out again with the ID it had, also after the connection or the app
 ended before the `ok`. A note with an ID the chat already has is answered `ok`
 and not added again. A device **SHOULD** also remember the last IDs it took

@@ -11,7 +11,7 @@ use std::time::Instant;
 
 use nectarlink_protocol::{
     ALPN_VISIT,
-    messages::{DoorbellWaiting, Ping},
+    messages::{DoorbellVisit, DoorbellWaiting, Ping},
 };
 
 use super::*;
@@ -54,7 +54,7 @@ struct Handing {
     transfer: Mutex<Option<String>>,
     /// The iPhone wants nothing more.
     enough: std::sync::atomic::AtomicBool,
-    /// Held while a text or link is out and its answer isn't here: cut off then, nobody
+    /// Held while a text, link or note is out and its answer isn't here: cut off then, nobody
     /// could tell whether it arrived.
     unanswered: tokio::sync::Mutex<()>,
 }
@@ -74,7 +74,7 @@ fn may_visit(lately: &mut std::collections::VecDeque<Instant>, now: Instant) -> 
 /// What a visit found.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Visit {
-    /// Texts, links and files that came with it. Each was told as when connected.
+    /// Texts, links, notes and files that came with it. Each was told as when connected.
     pub received: u32,
     /// Files that still wait, too big for a visit, and their size together.
     pub files: u32,
@@ -88,11 +88,17 @@ pub struct Visit {
 }
 
 /// Which of the waiting `items`, in their order, go along now, and what to say of the
-/// rest.
-fn plan(items: &[QueueItem]) -> (Vec<String>, DoorbellWaiting) {
+/// rest. The chat's notes, of these sizes, go first.
+fn plan(items: &[QueueItem], notes: &[u64]) -> (Vec<String>, DoorbellWaiting) {
     let mut now = Vec::new();
     let mut waiting = DoorbellWaiting::default();
     let mut room = VISIT_BYTES;
+    let mut fitting = 0;
+    // They go in order, so the first that doesn't fit holds up the others.
+    while let Some(left) = notes.get(fitting).and_then(|bytes| room.checked_sub(*bytes)) {
+        room = left;
+        fitting += 1;
+    }
     for item in items.iter().filter(|item| item.status == QueueStatus::Waiting) {
         // It needs the app on screen.
         if item.kind == QueueKind::CameraRequest {
@@ -109,7 +115,7 @@ fn plan(items: &[QueueItem]) -> (Vec<String>, DoorbellWaiting) {
         let free = DoorbellWaiting::MAX_NAMES.saturating_sub(waiting.names.len());
         waiting.names.extend(item.files.iter().take(free).map(|file| transfer::safe_file_name(&file.name)));
     }
-    waiting.coming = u32::try_from(now.len()).unwrap_or(u32::MAX);
+    waiting.coming = u32::try_from(now.len() + fitting).unwrap_or(u32::MAX);
     (now, waiting)
 }
 
@@ -192,6 +198,7 @@ impl Shared {
             types::PING => true,
             types::DOORBELL_VISIT | types::DOORBELL_ENOUGH => !self.sleeps_here(),
             types::CLIP_SET | types::LINK_OPEN | types::TASK_NOTIFY => self.sleeps_here(),
+            types::CHAT_MESSAGE | types::CHAT_EDIT | types::CHAT_DELETE => self.sleeps_here(),
             _ => false,
         }
     }
@@ -273,7 +280,10 @@ pub(crate) async fn answer(shared: &Arc<Shared>, visit: &Arc<Session>, env: &Env
         let refusal = Envelope::error(ErrorCode::Unsupported, "not a visit");
         return visit.send(refusal.reply_to(env.id)).await;
     }
-    let (now, mut waiting) = plan(&shared.store.list_send_queue(Some(&peer))?);
+    // Older ones ask without a body.
+    let takes_notes = env.body::<DoorbellVisit>().unwrap_or_default().notes;
+    let notes = if takes_notes { shared.store.waiting_note_sizes(&peer)? } else { Vec::new() };
+    let (now, mut waiting) = plan(&shared.store.list_send_queue(Some(&peer))?, &notes);
     let wants = shared.doorbell_wants(&peer);
     (waiting.ring, waiting.unlock) = (wants.ring, wants.unlock);
     // Before the answer: the iPhone may leave right after it.
@@ -294,27 +304,22 @@ pub(crate) async fn answer(shared: &Arc<Shared>, visit: &Arc<Session>, env: &Env
     shared.visited(&peer);
     let (shared, visit) = (shared.clone(), visit.clone());
     tokio::spawn(async move {
-        let mut ended = false;
+        let notes = if takes_notes { hand_over_notes(&shared, &visit, &handing).await } else { Notes::Went };
+        let mut ended = notes == Notes::Ended;
         for id in &now {
-            // Its app was opened meanwhile, so the rest goes over the session; its doorbell or
-            // its pairing ended; or the connection is one that isn't allowed any more.
-            if !visit.is_alive()
-                || shared.session(&peer).is_some()
-                || !shared.doorbell_is_set(&peer)
-                || !shared.is_connection_allowed(&visit.conn)
-            {
+            if ended || !goes_on(&shared, &visit) {
                 break;
             }
-            if !hand_over(&shared, &visit, &handing, id).await {
-                ended = true;
-                break;
-            }
+            ended = !hand_over(&shared, &visit, &handing, id).await;
         }
         let waits = |id: &String| {
             let item = shared.store.get_queue_item(id);
             matches!(item, Ok(Some((item, ..))) if item.status == QueueStatus::Waiting)
         };
-        if (ended || !visit.is_alive()) && now.iter().any(waits) {
+        let note_waits =
+            || takes_notes && shared.store.waiting_note_sizes(&peer).is_ok_and(|n| !n.is_empty());
+        let cut_off = ended || !visit.is_alive();
+        if (cut_off && now.iter().any(waits)) || ((cut_off || notes == Notes::TooMany) && note_waits()) {
             shared.visit_broke_off(&peer);
         }
         if ended {
@@ -331,7 +336,63 @@ pub(crate) async fn answer(shared: &Arc<Shared>, visit: &Arc<Session>, env: &Env
     Ok(())
 }
 
-/// Answers `doorbell.enough` once no text or link is without its answer. A transfer goes on
+/// Whether a visit may be handed more. Not once its app was opened, so the rest goes over the
+/// session; or its doorbell or its pairing ended; or the connection is one that isn't allowed
+/// any more.
+fn goes_on(shared: &Shared, visit: &Session) -> bool {
+    visit.is_alive()
+        && shared.session(&visit.peer).is_none()
+        && shared.doorbell_is_set(&visit.peer)
+        && shared.is_connection_allowed(&visit.conn)
+}
+
+/// What came of handing over the chat's notes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Notes {
+    /// All that could go now went.
+    Went,
+    /// More than a visit takes: the next one goes on.
+    TooMany,
+    /// The iPhone wants nothing more.
+    Ended,
+}
+
+/// Sends the notes that wait, one after another, each after the answer to the one before,
+/// and the deletes the iPhone is owed. One that gets no answer goes on waiting and is sent
+/// again under the same ID (`crate::chat`).
+async fn hand_over_notes(shared: &Arc<Shared>, visit: &Arc<Session>, handing: &Handing) -> Notes {
+    // The task that found nobody to send to may still be about to end.
+    let _turn = loop {
+        if !goes_on(shared, visit) {
+            return Notes::Went;
+        }
+        if let Some(turn) = crate::chat::Turn::take(shared, visit.peer) {
+            break turn;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    };
+    let mut room = VISIT_BYTES;
+    while goes_on(shared, visit) {
+        let _unanswered = handing.unanswered.lock().await;
+        if handing.enough.load(std::sync::atomic::Ordering::Acquire) {
+            return Notes::Ended;
+        }
+        match crate::chat::send_next(shared, visit).await {
+            Ok(Some(bytes)) => match room.checked_sub(bytes) {
+                Some(left) => room = left,
+                None => return Notes::TooMany,
+            },
+            Ok(None) => return Notes::Went,
+            Err(error) => {
+                tracing::debug!(peer = %visit.peer.short(), %error, "a note goes on waiting");
+                return Notes::Went;
+            }
+        }
+    }
+    Notes::Went
+}
+
+/// Answers `doorbell.enough` once no text, link or note is without its answer. A transfer goes on
 /// later from where it stopped, so it isn't waited for.
 pub(crate) fn enough(shared: &Arc<Shared>, visit: &Arc<Session>, env: &Envelope) {
     let handing = lock(&shared.visits.handing).get(&visit.peer).cloned();
@@ -421,7 +482,8 @@ impl Shared {
             }
             let streams = conn.open_bi().await.map_err(crate::error::net)?;
             let visit = self.begin_visit(conn, self.id, streams);
-            let reply = visit.request(Envelope::empty(types::DOORBELL_VISIT), REQUEST_TIMEOUT).await?;
+            let ask = Envelope::new(types::DOORBELL_VISIT, &DoorbellVisit { notes: true })?;
+            let reply = visit.request(ask, REQUEST_TIMEOUT).await?;
             let waiting: DoorbellWaiting = reply.expect_body(types::DOORBELL_WAITING)?;
             if !waiting.is_valid() {
                 return Err(Error::Protocol("invalid doorbell.waiting".into()));
@@ -497,7 +559,7 @@ mod tests {
             status: QueueStatus::Failed { error: "no".into() },
             ..item("failed", QueueKind::Link, 0, &[])
         };
-        let (now, waiting) = plan(&[
+        let items = [
             item("film", QueueKind::Files, 2400 * MB, &["film.mp4"]),
             item("link", QueueKind::Link, 0, &[]),
             failed,
@@ -507,13 +569,24 @@ mod tests {
             item("second", QueueKind::Files, MB, &["second.txt"]),
             item("third", QueueKind::Files, 1, &["third.txt"]),
             item("text", QueueKind::Clipboard, 0, &[]),
-        ]);
+        ];
+        let (now, waiting) = plan(&items, &[]);
         assert_eq!(now, ["link", "note", "second", "text"]);
         assert_eq!((waiting.coming, waiting.files, waiting.bytes), (4, 5, 2440 * MB + 1));
         assert_eq!(waiting.names, ["film.mp4", "a.jpg", "b.jpg"]);
         assert!(waiting.is_valid());
 
-        let (now, waiting) = plan(&[]);
+        let (now, waiting) = plan(&[], &[]);
         assert!(now.is_empty() && waiting == DoorbellWaiting::default());
+
+        // Notes go first, and take their room from what comes after them.
+        let (now, waiting) = plan(&items, &[100, 20]);
+        assert_eq!(
+            (now.as_slice(), waiting.coming),
+            (&["link", "note", "third", "text"].map(String::from)[..], 6)
+        );
+        // More of them than a visit takes: the rest stays, in order.
+        let (now, waiting) = plan(&items[1..2], &[MB, MB, 1, 1]);
+        assert_eq!((now.len(), waiting.coming, waiting.files), (1, 3, 0));
     }
 }
