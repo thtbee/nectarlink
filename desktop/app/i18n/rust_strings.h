@@ -4,6 +4,43 @@
 // in Rust is translated like the rest (see desktop/app/src/i18n.rs).
 
 static const char *const nectarlink_rust_strings[] = {
+    QT_TRANSLATE_NOOP("AdbCommands", "%1 commands are saved already. Remove one first."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "%1 is connected to adb by USB"), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "%1 is connected to adb by Wi-Fi"), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "%1 isn't a command this page runs."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "%1 isn't run here: NectarLink and other apps share this PC's adb server."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "%1 isn't run here: it changes which phones adb is connected to, or how."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "%1 isn't run here: it's about adb's own keys."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "A command is already running on this phone. Stop it first."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "A phone hasn't allowed this PC yet. Unlock %1 and allow USB debugging when it asks."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "A quote is opened and never closed."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "An incremental install goes on after the command ends. Leave out --incremental."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "It has a character that can't be sent."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "Linux doesn't let you use the phone's USB connection. Install your distribution's Android udev rules, then plug the phone in again."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "Looking for %1 in adb…"), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "NectarLink isn't ready yet."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "NectarLink isn't using adb. Turn on Use USB debugging in Settings, then restart NectarLink."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "NectarLink on %1 is too old to show adb which phone it is. Update it."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "NectarLink on the phone uses that port for the cable. Choose another."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "NectarLink's own cable connection uses that port. Choose another."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "Start with the command, not %1. NectarLink chooses the phone and the adb server itself."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "That command is too long."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "That port is forwarded to another device. Choose another."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "The adb running on this PC is another version than the one NectarLink found, and running this would restart it. Close the other app that uses adb, or make both the same version."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "The phone doesn't answer adb. Unplug it and plug it in again, or turn Wireless debugging off and on."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "This PC couldn't run adb."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "This PC couldn't start the command."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "This PC has no adb yet. Install on a phone, in Settings, gets it."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "This page runs one command, not a terminal. Type what to run after it."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "This would remove every device's forwards, NectarLink's cable connection too. Remove one by its port."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "Type a command, such as shell getprop."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "Wireless debugging is on, but adb on this PC isn't paired with %1. Pair them once with adb pair in a terminal, or use a cable."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "adb commands are for Android phones."), // desktop/app/src/bridge/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "adb commands are off in Settings."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "adb doesn't see %1. In its Developer options, turn on USB debugging and plug it in, or turn on Wireless debugging."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "adb isn't answering. NectarLink is starting it."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "adb isn't answering. Try again in a moment."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "adb reaches a phone, but NectarLink on it didn't say which one it is. Unlock %1 and open NectarLink on it."), // desktop/app/src/adb_commands.rs
     QT_TRANSLATE_NOOP("Agents", "%1 is asking"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "%1. Open NectarLink to allow or deny it."), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Choose a folder on this PC, not one on the network."), // desktop/app/src/agents.rs
@@ -25,9 +62,9 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("App", "Cancel transfer"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Cleared all local history and caches"), // desktop/app/src/bridge/diagnostics.rs
     QT_TRANSLATE_NOOP("App", "Command palette"), // desktop/app/src/bridge/app.rs
-    QT_TRANSLATE_NOOP("App", "Copied to clipboard."), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("App", "Copied to clipboard."), // desktop/app/src/bridge/adb_commands.rs
     QT_TRANSLATE_NOOP("App", "Couldn't check for updates. Try again."), // desktop/app/src/bridge/updater.rs
-    QT_TRANSLATE_NOOP("App", "Couldn't copy to the clipboard."), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("App", "Couldn't copy to the clipboard."), // desktop/app/src/bridge/adb_commands.rs
     QT_TRANSLATE_NOOP("App", "Downloading the update · %1 of %2"), // desktop/app/src/bridge/updater.rs
     QT_TRANSLATE_NOOP("App", "Downloading the update…"), // desktop/app/src/bridge/updater.rs
     QT_TRANSLATE_NOOP("App", "File"), // desktop/app/src/bridge/clipboard_overlays.rs
@@ -162,6 +199,8 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Chat", "That note was deleted."), // desktop/app/src/chat.rs
     QT_TRANSLATE_NOOP("Chat", "The file couldn't be saved there. Choose another folder."), // desktop/app/src/bridge/chat.rs
     QT_TRANSLATE_NOOP("Chat", "Update NectarLink on the device to chat."), // desktop/app/src/chat.rs
+    QT_TRANSLATE_NOOP("ChatNote", "Not sent"), // desktop/app/src/bridge/timeline.rs
+    QT_TRANSLATE_NOOP("ChatNote", "Waiting to send"), // desktop/app/src/bridge/timeline.rs
     QT_TRANSLATE_NOOP("Clipboard", "Copied from %1"), // desktop/app/src/clipboard.rs
     QT_TRANSLATE_NOOP("Clipboard", "Copied from %1."), // desktop/app/src/clipboard.rs
     QT_TRANSLATE_NOOP("Clipboard", "Copied to clipboard"), // desktop/app/src/clipboard.rs
@@ -230,6 +269,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CommandPalette", "Go to Photos"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Go to Settings"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Go to Timeline"), // desktop/app/src/command_palette/candidates.rs
+    QT_TRANSLATE_NOOP("CommandPalette", "Go to adb commands"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Guide"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Hand off document to phone"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Handoff"), // desktop/app/src/command_palette/candidates.rs
@@ -290,6 +330,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CommandPalette", "Ringer: Sound"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Ringer: Vibrate"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Ringing %1…"), // desktop/app/src/command_palette/execute.rs
+    QT_TRANSLATE_NOOP("CommandPalette", "Run one adb command on the phone, or a saved one"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "SMS, MMS, RCS, and chat conversations"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Scan a document on your phone and paste it into the active window"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Scan document with phone"), // desktop/app/src/command_palette/candidates.rs
