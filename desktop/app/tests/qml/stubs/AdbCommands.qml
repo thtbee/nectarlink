@@ -3,7 +3,7 @@
 pragma Singleton
 import QtQuick
 
-// Stands in for the Rust AdbCommands in QML tests. `print` is what a command prints;
+// Stands in for the Rust AdbCommands in QML tests. `write` is what a command prints;
 // `refusal` is what `run` and `save` answer.
 QtObject {
     property bool enabled: false
@@ -36,7 +36,8 @@ QtObject {
             running: false, started: false, cut: false, ended: { kind: "" }
         }, fields))
     }
-    function print(more) { text += more; added += more }
+    // Not `print`: QML has a function of that name, and takes no other.
+    function write(more) { text += more; added += more }
     // Older output goes to make room.
     function forget(count) {
         text = text.slice(count)

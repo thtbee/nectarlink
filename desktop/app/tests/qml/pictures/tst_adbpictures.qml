@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+import QtQuick
+import QtTest
+import app.nectarlink
+
+// Draws the adb page (#1733) for a person to look at, as tst_pictures.qml draws Home: each
+// look is a PNG in the folder this runs in. "mirrored" is in Arabic when the runner is
+// given that translation.
+Item {
+    id: root
+    width: 1100
+    height: 760
+
+    FontLoader { source: "../../../../../assets/fonts/Figtree.ttf" }
+    FontLoader { source: "../../../../../assets/fonts/SpaceMono-Regular.ttf" }
+    FontLoader { source: "../../../../../assets/fonts/InstrumentSerif-Regular.ttf" }
+
+    Rectangle {
+        id: frame
+        property bool mirrored: false
+        height: root.height
+        color: Theme.surface
+        LayoutMirroring.enabled: mirrored
+        LayoutMirroring.childrenInherit: true
+    }
+
+    Component {
+        id: pageComponent
+        AdbPage {
+            anchors.fill: parent
+            active: true
+            deviceId: "phone-1"
+            deviceName: "Pixel 9"
+        }
+    }
+
+    TestCase {
+        name: "AdbPictures"
+        when: windowShown
+
+        readonly property string model: "[ro.product.manufacturer]: [Google]\n[ro.product.model]: [Pixel 9]\n"
+        function connected(how) {
+            return { kind: "ready", action: "", text: how === "Wi-Fi"
+                ? qsTranslate("AdbCommands", "%1 is connected to adb by Wi-Fi").arg("Pixel 9")
+                : qsTranslate("AdbCommands", "%1 is connected to adb by USB").arg("Pixel 9") }
+        }
+        function logcat() {
+            let lines = ""
+            for (let i = 0; i < 400; i++)
+                lines += "12-26 18:04:" + String(i % 60).padStart(2, "0") + ".512  1842  " + (2000 + i)
+                    + (i % 9 === 0 ? " W ActivityManager: Slow operation: 153ms so far, now at startProcess: returned from zygote! (com.example.notes/u0a214)\n"
+                                   : " D WifiService: scan result " + i + "\n")
+            return lines
+        }
+
+        function cleanup() {
+            AdbCommands.reset()
+            frame.mirrored = false
+            Preferences.theme = "bloom"
+            Preferences.colorMode = "light"
+        }
+
+        function test_adb_data() {
+            const done = { ended: { kind: "exit", code: 0 }, status: connected("USB") }
+            const running = { running: true, started: true, status: connected("Wi-Fi") }
+            const failed = { ended: { kind: "exit", code: 1 }, status: connected("USB") }
+            return [
+                { tag: "light", line: "shell getprop | grep ro.product", output: model, fields: done, saved: true },
+                { tag: "dark", mode: "dark", line: "shell getprop | grep ro.product", output: model, fields: done, saved: true },
+                { tag: "graphite", theme: "graphite", line: "shell getprop | grep ro.product", output: model, fields: done, saved: true },
+                { tag: "700-wide", width: 700, line: "shell getprop | grep ro.product", output: model, fields: done, saved: true },
+                { tag: "long-output", line: "logcat", output: logcat(), cut: true, fields: running, saved: true },
+                { tag: "no-debugging", line: "", output: "", saved: false, fields: { status: { kind: "todo", action: "",
+                    text: qsTranslate("AdbCommands", "adb doesn't see %1. In its Developer options, turn on USB debugging and plug it in, or turn on Wireless debugging.").arg("Pixel 9") } } },
+                { tag: "mirrored", mirrored: true, line: "shell rm /sdcard/a.txt",
+                  output: "rm: /sdcard/a.txt: No such file or directory\n", fields: failed, saved: true }
+            ]
+        }
+        function test_adb(data) {
+            Preferences.theme = data.theme || "bloom"
+            Preferences.colorMode = data.mode || "light"
+            frame.width = data.width || root.width
+            frame.mirrored = data.mirrored === true
+            AdbCommands.enabled = true
+            if (data.saved)
+                AdbCommands.saved = JSON.stringify([
+                    { id: "adb-1", name: "Phone model", command: "shell getprop | grep ro.product" },
+                    { id: "adb-2", name: "Stay awake while charging", command: "shell svc power stayon true" },
+                    { id: "adb-3", name: "logcat", command: "logcat" }
+                ])
+            AdbCommands.write(data.output)
+            AdbCommands.cut = data.cut === true
+            const page = createTemporaryObject(pageComponent, frame)
+            verify(page)
+            AdbCommands.show(Object.assign({ cut: data.cut === true }, data.fields))
+            findChild(page, "adbCommand").text = data.line
+            if (data.cut)
+                page.cut = true
+            wait(700)
+            let saved = false
+            frame.grabToImage(result => { saved = result.saveToFile("adb-" + data.tag + ".png") })
+            tryVerify(() => saved, 5000, "the picture is written")
+        }
+    }
+}

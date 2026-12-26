@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import QtQuick
+import QtQuick.Window
 import QtTest
 import app.nectarlink
 
@@ -47,6 +48,12 @@ Item {
 
         property var page: null
         function at(name) { return root.find(page, name) }
+        // As a person clicks: on what a frame has shown. Rows and columns put their items
+        // in place only for the next frame, so until then a click lands somewhere else.
+        function click(name) {
+            verify(waitForPolish(root.Window.window))
+            mouseClick(at(name))
+        }
 
         function init() {
             AdbCommands.reset()
@@ -87,9 +94,9 @@ Item {
         function test_run_and_stop_are_one_button() {
             verify(!at("adbRun").enabled, "nothing typed")
             at("adbCommand").text = "logcat"
-            mouseClick(at("adbRun"))
+            click("adbRun")
             compare(AdbCommands.ran.length, 1)
-            mouseClick(at("adbRun"))
+            click("adbRun")
             compare(AdbCommands.stopped, ["phone-1"])
             compare(at("adbProgress").text, "Stopped")
             compare(at("adbRun").text, "Run")
@@ -98,7 +105,7 @@ Item {
         function test_a_refused_command_says_why_until_its_changed() {
             AdbCommands.refusal = "kill-server isn't run here."
             at("adbCommand").text = "kill-server"
-            mouseClick(at("adbRun"))
+            click("adbRun")
             compare(at("adbProblem").text, "kill-server isn't run here.")
             verify(at("adbProblem").visible)
             compare(AdbCommands.ran.length, 0)
@@ -110,18 +117,18 @@ Item {
         function test_output_follows_as_plain_text_and_drops_its_start() {
             const output = at("adbOutput")
             AdbCommands.run("phone-1", "logcat")
-            AdbCommands.print("one <b>two</b>\n")
+            AdbCommands.write("one <b>two</b>\n")
             tryCompare(output, "text", "one <b>two</b>\n")
-            AdbCommands.print("three 🙂\n")
+            AdbCommands.write("three 🙂\n")
             tryCompare(output, "text", "one <b>two</b>\nthree 🙂\n")
             AdbCommands.forget(15)
-            AdbCommands.print("four\n")
+            AdbCommands.write("four\n")
             tryCompare(output, "text", "three 🙂\nfour\n")
             compare(output.textFormat, TextEdit.PlainText)
             verify(output.readOnly)
 
             // What came last shows, though the timer is off by then.
-            AdbCommands.print("last")
+            AdbCommands.write("last")
             AdbCommands.show({ ended: { kind: "exit", code: 0 } })
             compare(output.text, "three 🙂\nfour\nlast")
             compare(at("adbProgress").text, "Ended with exit code 0")
@@ -134,11 +141,11 @@ Item {
             let lines = ""
             for (let i = 0; i < 200; i++)
                 lines += "line " + i + "\n"
-            AdbCommands.print(lines)
+            AdbCommands.write(lines)
             tryVerify(() => view.contentHeight > view.height * 2)
             tryVerify(() => view.contentY > 0 && view.contentY >= view.contentHeight - view.height - 8)
             view.contentY = 40
-            AdbCommands.print("more\n")
+            AdbCommands.write("more\n")
             tryVerify(() => at("adbOutput").text.endsWith("more\n"))
             wait(50)
             compare(view.contentY, 40)
@@ -158,7 +165,7 @@ Item {
 
         function test_leaving_the_page_stops_it_and_coming_back_looks_again() {
             AdbCommands.run("phone-1", "logcat")
-            AdbCommands.print("kept\n")
+            AdbCommands.write("kept\n")
             const left = AdbCommands.left
             page.active = false
             compare(AdbCommands.left, left + 1)
@@ -169,11 +176,11 @@ Item {
         }
 
         function test_another_phone_is_looked_for_when_its_chosen() {
-            AdbCommands.print("the first phone's")
+            AdbCommands.write("the first phone's")
             page.deviceId = "phone-2"
             compare(AdbCommands.watched, "phone-2")
             at("adbCommand").text = "shell id"
-            mouseClick(at("adbRun"))
+            click("adbRun")
             compare(AdbCommands.ran, [["phone-2", "shell id"]])
         }
 
@@ -190,11 +197,11 @@ Item {
             compare(at("adbStatusAction").visible, false)
             AdbCommands.show({ status: { kind: "todo", text: "This PC has no adb yet.", action: "install" } })
             compare(at("adbStatus").text, "This PC has no adb yet.")
-            mouseClick(at("adbStatusAction"))
+            click("adbStatusAction")
             compare(linkSpy.count, 1)
             compare(linkSpy.signalArguments[0][0], "settings:install_phone")
             AdbCommands.show({ status: { kind: "todo", text: "Off", action: "connection" } })
-            mouseClick(at("adbStatusAction"))
+            click("adbStatusAction")
             compare(linkSpy.signalArguments[1][0], "settings:connection")
         }
 
@@ -221,7 +228,7 @@ Item {
         function test_a_command_is_saved_run_and_removed() {
             verify(!at("adbSavedCard").visible)
             at("adbCommand").text = "shell getprop ro.product.model"
-            mouseClick(at("adbSave"))
+            click("adbSave")
             tryCompare(at("adbName"), "activeFocus", true)
             for (const c of "Model")
                 keyClick(c)
@@ -230,15 +237,14 @@ Item {
                 [{ id: "adb-1", name: "Model", command: "shell getprop ro.product.model" }])
             verify(!at("adbNaming").visible)
             tryCompare(at("adbSavedCard"), "visible", true)
-            wait(0)
 
             at("adbCommand").text = "something else"
-            mouseClick(at("adbSavedRun:adb-1"))
+            click("adbSavedRun:adb-1")
             compare(AdbCommands.ran, [["phone-1", "shell getprop ro.product.model"]])
             compare(at("adbCommand").text, "something else", "what's typed stays")
             verify(!at("adbSavedRun:adb-1").enabled, "one at a time")
             AdbCommands.show({})
-            mouseClick(at("adbSavedRemove:adb-1"))
+            click("adbSavedRemove:adb-1")
             compare(AdbCommands.saved, "[]")
             tryCompare(at("adbSavedCard"), "visible", false)
         }
@@ -246,12 +252,12 @@ Item {
         function test_copy_and_clear() {
             verify(!at("adbCopy").enabled)
             AdbCommands.run("phone-1", "shell id")
-            AdbCommands.print("uid=2000\n")
+            AdbCommands.write("uid=2000\n")
             AdbCommands.show({ ended: { kind: "exit", code: 0 } })
             tryCompare(at("adbOutput"), "text", "uid=2000\n")
-            mouseClick(at("adbCopy"))
+            click("adbCopy")
             compare(AdbCommands.copied, ["phone-1"])
-            mouseClick(at("adbClear"))
+            click("adbClear")
             compare(at("adbOutput").text, "")
         }
 
@@ -267,7 +273,7 @@ Item {
         function test_right_to_left_keeps_the_command_and_output_left_to_right() {
             holder.rtl = true
             AdbCommands.run("phone-1", "logcat")
-            AdbCommands.print("I/Tag: text\n")
+            AdbCommands.write("I/Tag: text\n")
             const command = at("adbCommand")
             const output = at("adbOutput")
             tryCompare(output, "text", "I/Tag: text\n")
