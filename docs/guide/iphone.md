@@ -115,7 +115,7 @@ On the Lock Screen they work after Face ID. **Send clipboard** opens NectarLink,
 ## Also in the App
 
 - **Scan**: turns paper into one PDF and sends it to the PC.
-- **Chat**: notes to yourself, on both screens.
+- **Chat**: notes to yourself, on both screens. What you write while the PC is away waits on the iPhone, with a clock on it, and goes out when the PC is back. Files that wait are in the chat too: cancel all of them, or one by one while none has gone out.
 - **Timeline** and **Clipboard history**: what went back and forth, kept encrypted on the iPhone. Search it, pin it, send it again.
 - **Desk clock**: a clock for the iPhone on its stand, with a to-do list, reminders and what the PC plays.
 - **Watch**: what plays on the PC, played on the iPhone when you send it from there.

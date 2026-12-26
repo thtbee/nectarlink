@@ -288,6 +288,18 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
         }, [.queueChanged])
         return true
     }
+    override func cancelQueuedFile(id: String, index: UInt32, name: String) throws -> Bool {
+        let isThere = screens.withLock { screens in
+            screens.queue.contains { $0.id == id && !$0.started && $0.files.indices.contains(Int(index)) && $0.files[Int(index)].name == name }
+        }
+        guard isThere else { return false }
+        change({ screens in
+            guard let item = screens.queue.firstIndex(where: { $0.id == id }) else { return }
+            screens.queue[item].files.remove(at: Int(index))
+            screens.queue[item].filesTotal -= 1
+        }, [.queueChanged])
+        return true
+    }
     override func sendFiles(id: String, files: [FileToSend]) async throws -> String { await take(files, for: id) }
     override func sendFilesFromApp(id: String, files: [FileToSend]) async throws -> String { await take(files, for: id) }
     override func sendClipboard(id: String, text: String) async throws { try note("clipboard") }
@@ -373,8 +385,16 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
     override func sendChat(id: String, text: String) async throws -> String {
         try note("chat")
         let new = UUID().uuidString
-        change({ $0.timeline.insert(PreviewScreens.note(new, text, incoming: false, at: .now), at: 0) }, [.timelineChanged])
+        change({ screens in
+            screens.timeline.insert(PreviewScreens.note(new, text, incoming: false, at: .now, target: screens.isAway ? "waiting" : ""), at: 0)
+        }, [.timelineChanged])
         return new
+    }
+    override func retryChat(id: String, noteId: String) throws {
+        change({ screens in
+            guard let index = screens.timeline.firstIndex(where: { $0.refId == "chat:\(noteId)" }) else { return }
+            screens.timeline[index].target = "waiting"
+        }, [.timelineChanged])
     }
     override func editChat(id: String, noteId: String, text: String) async throws {
         change({ screens in
