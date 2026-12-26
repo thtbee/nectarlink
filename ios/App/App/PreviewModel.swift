@@ -295,7 +295,7 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
         guard isThere else { return false }
         change({ screens in
             guard let item = screens.queue.firstIndex(where: { $0.id == id }) else { return }
-            screens.queue[item].files.remove(at: Int(index))
+            screens.queue[item].bytesTotal -= screens.queue[item].files.remove(at: Int(index)).size
             screens.queue[item].filesTotal -= 1
         }, [.queueChanged])
         return true

@@ -239,6 +239,8 @@ struct ChatTests {
         #expect(try files { $0.started = true }.isEmpty)
         #expect(try files { $0.status = .sending }.isEmpty)
         #expect(try files { $0.files.removeLast(2) }.isEmpty)
+        // All of them are told as one, also when they can't be picked any more.
+        #expect(PreviewScreens.waitingFiles.compactMap { ChatItem($0, isPaused: false)?.queued?.count } == [3, 2])
     }
 }
 

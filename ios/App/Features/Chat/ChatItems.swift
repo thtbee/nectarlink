@@ -38,6 +38,8 @@ struct QueuedSend: Equatable, Sendable {
     /// The files that can be cancelled one by one, by their place in the queue's list. None once
     /// sending began: the PC knows them as one from then on.
     let files: [String]
+    /// How many go together.
+    var count = 1
 
     /// The files of one send that are listed. Cancelling one brings the next in.
     static let listed = 200
@@ -115,7 +117,7 @@ struct ChatItem: Identifiable, Equatable, Sendable {
         )
         incoming = false
         timestamp = item.createdAt / 1000
-        queued = QueuedSend(id: item.id, state: state, files: canPick ? item.files.prefix(QueuedSend.listed).map(\.name) : [])
+        queued = QueuedSend(id: item.id, state: state, files: canPick ? item.files.prefix(QueuedSend.listed).map(\.name) : [], count: max(Int(item.filesTotal), item.files.count))
     }
 
     private static func sendID(_ transfer: String) -> String { "send-\(transfer)" }

@@ -465,6 +465,7 @@ private struct BubbleShape: ViewModifier {
 private enum ChatWords {
     static var retry: String { String(localized: "transfer.retry", defaultValue: "Try again") }
     static var cancel: String { String(localized: "transfer.cancel", defaultValue: "Cancel") }
+    static var cancelAll: String { String(localized: "chat.cancel_all", defaultValue: "Cancel all", comment: "Files that wait to be sent.") }
     static var dismiss: String { String(localized: "transfer.dismiss", defaultValue: "Take off the list") }
     static var tooLate: String {
         String(localized: "chat.cancel_too_late", defaultValue: "These files are already on their way. Cancel stops them all.")
@@ -536,7 +537,7 @@ private struct Bubble: View {
                 Text(verbatim: text).font(.body).textSelection(.disabled)
                 stamp
                 if item.state == .failed {
-                    NLButton(ChatWords.retry, icon: .retry, kind: .secondary, size: .compact, action: retry).accessibilityIdentifier("chat.retry")
+                    NLButton(ChatWords.retry, icon: .retry, kind: .plain, size: .compact, action: retry).accessibilityIdentifier("chat.retry")
                 }
             }
             .padding(.horizontal, NLSpace.sm + 2)
@@ -586,9 +587,9 @@ private struct Bubble: View {
                 ) { showsAll = true }
             }
             if case .failed = queued.state {
-                NLButton(ChatWords.retry, icon: .retry, kind: .secondary, size: .compact, action: retry).accessibilityIdentifier("chat.retry")
+                NLButton(ChatWords.retry, icon: .retry, kind: .plain, size: .compact, action: retry).accessibilityIdentifier("chat.retry")
             } else {
-                NLButton(ChatWords.cancel, icon: .close, kind: .secondary, size: .compact) { cancel(nil) }
+                NLButton(queued.count > 1 ? ChatWords.cancelAll : ChatWords.cancel, icon: .close, kind: .plain, size: .compact) { cancel(nil) }
                     .accessibilityLabel(ChatWords.cancel(name))
                     .accessibilityIdentifier("chat.cancel")
             }
