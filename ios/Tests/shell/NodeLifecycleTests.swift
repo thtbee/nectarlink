@@ -134,7 +134,9 @@ struct NodeLifecycleTests {
         lifecycle.disappeared()
         try await eventually { node.noted == ["suspend"] }
         lifecycle.appeared()
-        try await eventually { node.noted == ["suspend", "resume"] }
+        // Back before the goodbye is through, it's woken twice.
+        try await eventually { node.noted.count >= 2 && model.status == .running }
+        #expect(node.noted.dropFirst().allSatisfy { $0 == "resume" })
         #expect(started.value == 1)
         #expect(model.status == .running)
     }

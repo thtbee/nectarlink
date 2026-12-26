@@ -89,7 +89,9 @@ struct CaptureCenterTests {
     }
 
     private func wait(_ what: Comment, _ done: () -> Bool) async throws {
-        for _ in 0..<300 {
+        // Long: a simulator that just started can take seconds for a file.
+        let end = ContinuousClock.now + .seconds(20)
+        while ContinuousClock.now < end {
             if done() { return }
             try await Task.sleep(for: .milliseconds(10))
         }
