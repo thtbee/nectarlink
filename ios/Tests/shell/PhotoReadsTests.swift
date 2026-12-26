@@ -115,6 +115,35 @@ struct PhotoReadsTests {
         #expect(try await open(reads) != nil)
     }
 
+    /// The core says a read is over on another thread than it asks for the file on.
+    @Test func aReadThatEndedBeforeItBeganLeavesNothing() async throws {
+        let library = try Library(copies: true)
+        let reads = library.reads(Self.short)
+        reads.over("a")
+        reads.over("a")
+        for _ in 0..<2 { await #expect(throws: CancellationError.self) { try await open(reads) } }
+        #expect(library.found.isEmpty)
+        // The next one is an ordinary read, counted from zero.
+        #expect(try await open(reads) != nil)
+        try await Task.sleep(for: .milliseconds(120))
+        #expect(library.kept == ["a1"])
+        reads.over("a")
+        try await eventually { library.kept.isEmpty }
+    }
+
+    /// The same while another PC reads that video: only one of the two is taken off.
+    @Test func aReadThatEndedEarlyDoesntEndAnother() async throws {
+        let library = try Library(copies: true)
+        let reads = library.reads(Self.short)
+        #expect(try await open(reads) != nil)
+        reads.over("a")
+        #expect(try await open(reads) != nil)
+        try await Task.sleep(for: .milliseconds(120))
+        #expect(library.kept.count == 1)
+        reads.over("a")
+        try await eventually { library.kept.isEmpty }
+    }
+
     @Test func anEditedVideoIsAnotherFile() async throws {
         let library = try Library(copies: true)
         let reads = library.reads()

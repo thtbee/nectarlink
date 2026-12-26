@@ -92,6 +92,7 @@ final class PhotoReads: Sendable {
 
     private struct State {
         var items: [String: Item] = [:]
+        /// How many read each. Below zero, that many ended before their `open` got here.
         var readers: [String: Int] = [:]
         /// The latest read of each, by its number, so one that's read again meanwhile stays.
         var latest: [String: Int] = [:]
@@ -119,13 +120,19 @@ final class PhotoReads: Sendable {
         self.find = find
     }
 
-    /// The file of `id` for one read, or nil when it's gone. Each call is followed by one of `over`.
+    /// The file of `id` for one read, or nil when it's gone. Each call has one of `over`, mostly
+    /// after it. That comes from another thread, so a PC that gives up at once can also be first:
+    /// then nothing is opened, as nobody would let go of it.
     func open(_ id: String, isAllowed: Bool) throws -> FileToSend? {
-        state.withLock { state in
-            state.readers[id, default: 0] += 1
+        let isOver = state.withLock { state in
+            let readers = state.readers[id, default: 0]
+            state.readers[id] = readers == -1 ? nil : readers + 1
+            guard readers >= 0 else { return true }
             state.reads += 1
             state.latest[id] = state.reads
+            return false
         }
+        if isOver { throw CancellationError() }
         guard isAllowed, let version = version(id) else {
             let gone = state.withLock { $0.take(id) }
             gone?.letGo()
@@ -159,9 +166,9 @@ final class PhotoReads: Sendable {
     /// A read ended, or the PC doesn't wait for it any more.
     func over(_ id: String) {
         let left = state.withLock { state -> (read: Int?, stay: Duration)? in
-            guard let readers = state.readers[id] else { return nil }
-            state.readers[id] = readers > 1 ? readers - 1 : nil
-            guard readers <= 1 else { return nil }
+            let readers = state.readers[id, default: 0]
+            state.readers[id] = readers == 1 ? nil : readers - 1
+            guard readers == 1 else { return nil }
             let read = state.latest.removeValue(forKey: id)
             guard let item = state.items[id] else { return nil }
             state.latest[id] = read

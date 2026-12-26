@@ -436,7 +436,9 @@ pub trait Platform: Send + Sync + 'static {
 
     /// A read of `id` ended: called once for each
     /// [`open_photo_to_read`](Self::open_photo_to_read), also while that is still
-    /// running, when the PC doesn't wait for it any more. Must not block.
+    /// running, when the PC doesn't wait for it any more. It comes from another
+    /// thread, so when the PC gives up at once it can even be the first of the
+    /// two. Must not block.
     fn photo_read_over(&self, _id: &str) {}
 
     /// Whether opening a photo can take long: one that's only in the cloud has

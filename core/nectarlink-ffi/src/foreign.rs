@@ -234,7 +234,8 @@ pub trait Platform: Send + Sync {
     /// `photo_read_over`. This may block for as long as it takes.
     fn open_photo_to_read(&self, id: String) -> Result<Option<FileToSend>, ReadFailure>;
     /// A read of `id` ended: once for each `open_photo_to_read`, also while
-    /// that still runs, when the PC doesn't wait for it any more. Must not block.
+    /// that still runs, when the PC doesn't wait for it any more. It comes from
+    /// another thread, so it can even be the first of the two. Must not block.
     fn photo_read_over(&self, id: String);
     /// Whether opening a photo can take long, as it may have to come from the
     /// cloud first. The PC then hears at once that photos are coming, and
