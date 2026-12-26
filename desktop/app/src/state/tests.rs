@@ -1042,6 +1042,7 @@ fn transfer_events_update_matching_send_queue_item_in_place() {
         files_total: 1,
         files_done: 0,
         files: Vec::new(),
+        started: false,
     }]);
 
     let t = transfer("q-transfer-1", 450, TransferState::Running);

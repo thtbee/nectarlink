@@ -321,7 +321,7 @@ Per paired device:
 | Switch | Default | What It Controls |
 | :--- | :--- | :--- |
 | **Lock, sleep and wake PC** (`pc_actions`) | **On** | Allowing this phone to lock or sleep this PC and receive its MAC addresses for Wake-on-LAN. |
-| **Unlock this PC with the phone** *(Windows and Linux)* | **Off** | Unlocks the lock screen with your fingerprint on the phone, once the phone allows it for this PC too. On Windows it asks for the Windows password once and needs NectarLink in Program Files. A phone that can't do it gets one line saying why instead, such as needing Android 11 or later and a fingerprint Android counts as strong. |
+| **Unlock this PC with the phone** *(Windows and Linux)* | **Off** | Unlocks the lock screen with your fingerprint on the phone, once the phone allows it for this PC too. On Windows, setup requires your Microsoft account password or local Windows account password and NectarLink in Program Files. A phone that can't do it gets one line saying why instead, such as needing Android 11 or later and a fingerprint Android counts as strong. |
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
@@ -444,7 +444,7 @@ History, caches and what leaves this PC.
 | **Notification history** | **On** (default) / up to 300 alerts a day, at most 3,000 | Keeps dismissed phone notifications on this PC, encrypted (`notification-history.enc`), with a **Clear** button. |
 | **Keep notification history for** | **1 day** (default), 3 days, 1 week or 30 days | How long notification history is kept before it's removed. |
 | **Cross-device timeline** | `30d`, `90d` (default), `1y`, `All` (max 5,000 items) | Sets how long `Timeline` activity entries are kept before auto-purging, with **Open** and **Clear** buttons. Messages in your chats stay: they have their own setting. |
-| **Delete chat notes after** | **Off** (default), 1 day, 1 week or 30 days | Deletes chat notes on this PC once they're older than this. A shorter period asks first and says how many notes go. Files stay, the `Timeline`'s limit and **Clear** don't touch chat notes, and your other devices keep their copies. |
+| **Delete chat notes after** | **Off** (default), 1 day, 1 week or 30 days | Deletes chat notes on this PC once they're older than this. A shorter period asks first and says how many notes go. Files stay, the `Timeline`'s limit and **Clear** don't touch chat notes, and your other devices keep their copies. A note that hasn't gone out yet stays, however old. |
 | **Cached messages** | Kept 90 days | Shows the count and disk size of cached SMS and Unified Conversation threads and MMS attachments, with a **Clear** button. |
 | **Photo thumbnails** | Kept 30 days | Shows the count and disk size of cached gallery thumbnails in `%LOCALAPPDATA%\Nectarlink\cache\photos-thumbs\`, with a **Clear** button. |
 | **Transfer history** | Kept with `Timeline` | Shows the number of logged file transfer records and lets you **Clear** the log (never deletes saved files in `Downloads`). |

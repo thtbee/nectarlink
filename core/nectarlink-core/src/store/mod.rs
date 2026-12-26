@@ -29,6 +29,7 @@ const FILE_NAME: &str = "nectarlink.db";
 pub(crate) const QUEUE_KEY_FILE: &str = "send_queue.key";
 
 mod chat;
+mod chat_notes;
 mod chat_seal;
 mod doorbell;
 mod peers;
@@ -41,6 +42,7 @@ mod types;
 mod unlock;
 
 pub(crate) use chat::*;
+pub(crate) use chat_notes::*;
 use chat_seal::*;
 pub(crate) use doorbell::Heard;
 pub(crate) use peers::*;

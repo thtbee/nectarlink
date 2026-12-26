@@ -2,6 +2,10 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.ui.chat
 
+import app.nectarlink.android.core.QueueItemUi
+import app.nectarlink.android.core.isFileBacked
+import app.nectarlink.core.FfiQueueKind
+import app.nectarlink.core.FfiQueueStatus
 import app.nectarlink.core.TimelineEntry
 import app.nectarlink.core.TimelineKind
 import java.util.Calendar
@@ -26,6 +30,25 @@ sealed interface ChatItem {
     val key: String
 }
 
+/** How far a note got. */
+enum class NoteState {
+    /** The other device has it, or wrote it. */
+    Sent,
+
+    /** It goes out once the other device is connected. */
+    Waiting,
+
+    /** The other device doesn't take it: its app is too old, or it was unpaired. */
+    Failed,
+}
+
+/** The state the core keeps in a note's `target`. */
+fun noteState(target: String): NoteState = when (target) {
+    "waiting", "sending" -> NoteState.Waiting
+    "failed" -> NoteState.Failed
+    else -> NoteState.Sent
+}
+
 /**
  * A note: notes typed on one device show on the other. Each note is a
  * timeline entry of kind MESSAGE, its text in `detail` and `chat:<id>` in
@@ -40,14 +63,34 @@ data class ChatNote(
     /** Written on the other device. */
     override val incoming: Boolean,
     override val timestamp: Long,
+    val state: NoteState = NoteState.Sent,
 ) : ChatItem {
     override val key: String get() = "note_$noteId"
 }
 
+/** How files still in the send queue stand. */
+enum class SendState { Waiting, Sending, Paused, Failed }
+
+/** What the chat shows of files that still have to go, besides the files. */
+@androidx.compose.runtime.Immutable
+data class QueuedSend(
+    /** The queue item's ID. */
+    val id: String,
+    val state: SendState,
+    /** How much went, 0 to 1, while it's sending or paused. */
+    val progress: Float? = null,
+    /** Why it failed, as the core says it. */
+    val reason: String? = null,
+    /** The names of the files that can be cancelled one by one. */
+    val files: List<String> = emptyList(),
+    val fileCount: Int = 1,
+)
+
 /**
  * A file, photo or recording sent between the two devices: a timeline entry
  * of kind FILE, PHOTO or RECORDING. Only this phone's timeline has it; it
- * isn't shared like a note.
+ * isn't shared like a note. One that still has to go comes from the send
+ * queue instead ([queued]).
  */
 @androidx.compose.runtime.Immutable
 data class ChatAttachment(
@@ -60,8 +103,14 @@ data class ChatAttachment(
     val sizeBytes: Long,
     override val incoming: Boolean,
     override val timestamp: Long,
+    /** The transfer it went with, which the send queue knew it by too. */
+    val transferId: String? = null,
+    /** Set while it's in the send queue. */
+    val queued: QueuedSend? = null,
 ) : ChatItem {
-    override val key: String get() = "file_$entryId"
+    // The same in the queue and once sent, so it stays one item of the list.
+    override val key: String
+        get() = if (transferId != null && !incoming) "send_$transferId" else "file_$entryId"
 
     /** The one file it's about on this phone, or null for several or none. */
     val singleTarget: String?
@@ -80,17 +129,17 @@ val CHAT_KINDS: List<TimelineKind> = listOf(
 private val ATTACHMENT_KINDS = setOf(TimelineKind.FILE, TimelineKind.PHOTO, TimelineKind.RECORDING)
 
 /** What a tap on an attachment offers. */
-enum class AttachmentAction { Open, Share, Remove }
+enum class AttachmentAction { Open, Share, Remove, Cancel }
 
 /** What an attachment shows: a thumbnail for images and videos, else an icon. */
 enum class AttachmentLook { Image, Video, Audio, File }
 
-/** What a long press on a note offers. */
-enum class NoteAction { Copy, Edit, Delete }
+/** What a tap on a note offers. */
+enum class NoteAction { Copy, Select, Retry, Edit, Delete }
 
 /** Why the composer can't send now. */
 enum class ComposerBlock {
-    /** The device isn't connected. */
+    /** The device isn't connected, and it has the note being changed. */
     Offline,
 
     /** The device's app doesn't take notes yet. */
@@ -121,6 +170,7 @@ fun chatNotes(entries: List<TimelineEntry>, deviceId: String): List<ChatNote> =
                 text = entry.detail,
                 incoming = entry.incoming,
                 timestamp = entry.timestamp,
+                state = noteState(entry.target),
             )
         }
         .distinctBy { it.noteId }
@@ -128,11 +178,57 @@ fun chatNotes(entries: List<TimelineEntry>, deviceId: String): List<ChatNote> =
         .toList()
 
 /**
- * The chat with [deviceId] among [entries] (the timeline, in any order),
- * oldest first: notes and attachments in the order the chat shows them, top
- * to bottom. Each entry shows once, and each note once.
+ * The files, photos and recordings in [queue] still to go to [deviceId], in the order they were
+ * added. [paused] are the transfers someone paused.
  */
-fun chatItems(entries: List<TimelineEntry>, deviceId: String): List<ChatItem> {
+fun queuedSends(queue: List<QueueItemUi>, deviceId: String, paused: Set<String>): List<ChatAttachment> =
+    queue.filter { it.peerId == deviceId && it.kind.isFileBacked() }.mapIndexed { index, item ->
+        val state = when (item.status) {
+            is FfiQueueStatus.Failed, is FfiQueueStatus.Expired -> SendState.Failed
+            else -> when {
+                item.id in paused -> SendState.Paused
+                item.status is FfiQueueStatus.Sending -> SendState.Sending
+                else -> SendState.Waiting
+            }
+        }
+        val goes = state == SendState.Sending || state == SendState.Paused
+        ChatAttachment(
+            // No entry yet, and none has a negative one.
+            entryId = -(index + 1L),
+            kind = if (item.kind == FfiQueueKind.RECORDING) TimelineKind.RECORDING else TimelineKind.FILE,
+            name = item.title,
+            // A folder shows as one, once it's sent.
+            target = if (item.kind == FfiQueueKind.FOLDER) "" else item.firstTargets.joinToString("\n"),
+            sizeBytes = item.totalBytes,
+            incoming = false,
+            timestamp = item.createdAtMs / 1000,
+            transferId = item.id,
+            queued = QueuedSend(
+                id = item.id,
+                state = state,
+                progress = if (goes && item.totalBytes > 0) {
+                    (item.bytesDone.toFloat() / item.totalBytes).coerceIn(0f, 1f)
+                } else {
+                    null
+                },
+                reason = item.error,
+                files = item.fileNames,
+                fileCount = item.filesTotal,
+            ),
+        )
+    }
+
+/**
+ * The chat with [deviceId] among [entries] (the timeline, in any order) and [sends] (what's still
+ * in the send queue), oldest first: notes and attachments in the order the chat shows them, top
+ * to bottom. Each entry shows once, and each note once; a send the timeline has already went a
+ * moment ago, and shows as sent.
+ */
+fun chatItems(
+    entries: List<TimelineEntry>,
+    deviceId: String,
+    sends: List<ChatAttachment> = emptyList(),
+): List<ChatItem> {
     val seen = HashSet<Long>()
     val notes = chatNotes(entries, deviceId)
     notes.forEach { seen += it.entryId }
@@ -148,10 +244,30 @@ fun chatItems(entries: List<TimelineEntry>, deviceId: String): List<ChatItem> {
                 sizeBytes = entry.sizeBytes.toLong(),
                 incoming = entry.incoming,
                 timestamp = entry.timestamp,
+                transferId = entry.refId,
             )
         }
         .toList()
+    val sent = attachments.filterNot { it.incoming }.mapNotNullTo(HashSet()) { it.transferId }
+    val waiting = sends.filter { it.transferId !in sent }
+    // What's queued in the same second comes after what's there, in the queue's order: that's
+    // where its entry will be.
     return (notes + attachments).sortedWith(compareBy<ChatItem>({ it.timestamp }, { it.entryId }))
+        .plus(waiting)
+        .sortedBy { it.timestamp }
+}
+
+/** [items] with the sends among them as they stand in [sends] now, however far they got since. */
+fun withProgress(items: List<ChatItem>, sends: List<ChatAttachment>): List<ChatItem> {
+    if (sends.isEmpty()) return items
+    val now = sends.associateBy { it.transferId }
+    return items.map { item ->
+        if (item is ChatAttachment && item.queued != null) {
+            now[item.transferId]?.let { item.copy(queued = it.queued) } ?: item
+        } else {
+            item
+        }
+    }
 }
 
 /**
@@ -171,14 +287,15 @@ fun newestOf(reads: List<Pair<List<TimelineEntry>, Boolean>>, limit: Int): Pair<
 
 /**
  * What an attachment offers: Open and Share while its file is on this phone
- * ([onPhone]), and Remove, which takes it off this phone's timeline.
+ * ([onPhone]), and Remove, which takes it off this phone's timeline. One still in the send
+ * queue ([queued]) isn't there yet, and offers Cancel.
  */
-fun attachmentActions(onPhone: Boolean): List<AttachmentAction> = buildList {
+fun attachmentActions(onPhone: Boolean, queued: Boolean = false): List<AttachmentAction> = buildList {
     if (onPhone) {
         add(AttachmentAction.Open)
         add(AttachmentAction.Share)
     }
-    add(AttachmentAction.Remove)
+    add(if (queued) AttachmentAction.Cancel else AttachmentAction.Remove)
 }
 
 private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "webp", "heic", "heif", "bmp", "avif")
@@ -243,20 +360,26 @@ fun chatPictures(items: List<ChatItem>, onPhone: (String) -> Boolean): List<Chat
     }
 
 /**
- * What a note offers: anyone's can be copied and deleted (on both devices);
- * only this phone's can be edited, and only while a change can reach the
- * other device ([canSend]).
+ * What a note offers: anyone's can be copied, whole or in part, and deleted (on both devices).
+ * Only this phone's can be edited, and only while a change can reach the other device
+ * ([online]) or before the note itself did, and not when that device takes none ([tooOld]).
  */
-fun noteActions(note: ChatNote, canSend: Boolean): List<NoteAction> = buildList {
+fun noteActions(note: ChatNote, online: Boolean, tooOld: Boolean): List<NoteAction> = buildList {
     add(NoteAction.Copy)
-    if (!note.incoming && canSend) add(NoteAction.Edit)
+    add(NoteAction.Select)
+    if (note.state == NoteState.Failed) add(NoteAction.Retry)
+    if (!note.incoming && !tooOld && (online || note.state != NoteState.Sent)) add(NoteAction.Edit)
     add(NoteAction.Delete)
 }
 
-/** Why nothing can be sent to the device now, or null when it can. */
-fun composerBlock(online: Boolean, tooOld: Boolean): ComposerBlock? = when {
-    !online -> ComposerBlock.Offline
+/**
+ * Why Send can't be pressed now, or null when it can. A new note waits for the device while it's
+ * away, and so does a change to one that waits; a change to [editing] a note the device has would
+ * only be made here.
+ */
+fun composerBlock(online: Boolean, tooOld: Boolean, editing: ChatNote? = null): ComposerBlock? = when {
     tooOld -> ComposerBlock.TooOld
+    !online && editing != null && editing.state == NoteState.Sent -> ComposerBlock.Offline
     else -> null
 }
 

@@ -2094,7 +2094,14 @@
     <string name="chat_send">送信</string>
     <string name="chat_save">保存</string>
     <string name="chat_editing">メッセージを編集中</string>
-    <string name="chat_offline">メッセージを送るには %1$s に接続してください。</string>
+    <string name="chat_waits">メッセージはここで待機し、%1$s が接続すると送信されます。</string>
+    <string name="chat_state_waiting">送信待ち</string>
+    <string name="chat_state_failed">未送信</string>
+    <string name="chat_action_select">テキストを選択</string>
+    <string name="chat_delete_text_waiting">%1$s にはまだ届いておらず、今後も届きません。</string>
+    <string name="chat_clear_waiting">送信待ちのメッセージは送信されません。</string>
+    <string name="chat_cancel_file">%1$s をキャンセル</string>
+    <string name="chat_cancel_too_late">これらのファイルはすでに送信中です。キャンセルするとすべて止まります。</string>
     <string name="chat_too_old">メッセージを送るには %1$s の NectarLink を更新してください。</string>
     <string name="chat_too_long">メッセージは %1$d 文字までです。</string>
     <string name="chat_not_connected">%1$s は接続されていません。</string>

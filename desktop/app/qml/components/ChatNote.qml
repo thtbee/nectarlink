@@ -4,8 +4,9 @@ import QtQuick
 import app.nectarlink
 
 // A note in the chat with a device (#698): this PC's on the right, the
-// device's on the left, its time under it. Copy, Edit and Delete sit beside
-// it while it's hovered or one of them has focus.
+// device's on the left, its time under it, with a clock before it while the
+// note waits for the device. Copy, Edit and Delete sit beside it while it's
+// hovered or one of them has focus.
 Item {
     id: note
     property string text
@@ -17,7 +18,13 @@ Item {
     property bool canEdit: false
     // The note being changed in the box below.
     property bool editing: false
+    // "waiting" until the device has it, "failed" when it can't be sent, else "".
+    property string noteState: ""
+    // The device is connected: a note is on its way in a moment, and only shows as
+    // waiting when that takes longer.
+    property bool online: false
     signal copyRequested
+    signal retryRequested
     signal editRequested
     signal deleteRequested
     signal menuRequested(Item source, real x, real y)
@@ -29,8 +36,19 @@ Item {
     property bool tapped: false
     Timer { interval: 4000; running: note.tapped; onTriggered: note.tapped = false }
     readonly property bool showActions: hover.hovered || tapped || copyButton.activeFocus || editButton.activeFocus
-                                        || deleteButton.activeFocus
+                                        || retryButton.activeFocus || deleteButton.activeFocus
     readonly property string timeText: new Date(timestamp * 1000).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
+    readonly property bool failed: noteState === "failed"
+    property bool late: false
+    Timer {
+        interval: 2000
+        running: note.noteState === "waiting" && note.online && !note.late
+        onTriggered: note.late = true
+    }
+    onNoteStateChanged: late = false
+    onOnlineChanged: late = false
+    readonly property bool showWaiting: noteState === "waiting" && (!online || late)
+    readonly property string stateText: failed ? qsTr("Not sent") : showWaiting ? qsTr("Waiting to send") : ""
 
     implicitHeight: day.height + bubble.height + meta.height + 7
     height: implicitHeight
@@ -74,8 +92,10 @@ Item {
         border.width: note.editing ? 2 : (Theme.graphite ? 1 : 0)
         border.color: note.editing ? Theme.primary : Theme.outlineVariant
 
+        // Part of it can be selected with the mouse and copied with Ctrl+C.
         TextEdit {
             id: body
+            objectName: "noteText"
             anchors.left: parent.left
             anchors.leftMargin: 14
             y: 9
@@ -95,11 +115,11 @@ Item {
             selectionColor: Theme.primary
             selectedTextColor: Theme.primaryContent
             Accessible.name: note.text
-            Accessible.description: note.timeText
+            Accessible.description: note.stateText.length > 0 ? note.stateText + ", " + note.timeText : note.timeText
         }
     }
 
-    Txt {
+    Row {
         id: meta
         anchors.top: bubble.bottom
         anchors.topMargin: 3
@@ -107,10 +127,27 @@ Item {
         anchors.left: note.mine ? undefined : bubble.left
         anchors.leftMargin: 6
         anchors.rightMargin: 6
-        role: "bodySmall"
-        size: 11
-        color: Theme.surfaceContentVariant
-        text: note.timeText
+        height: time.implicitHeight
+        spacing: 4
+        Icon {
+            objectName: "stateMark"
+            anchors.verticalCenter: parent.verticalCenter
+            size: 13
+            name: note.failed ? Icons.warning : Icons.history
+            color: note.failed ? Theme.error : Theme.surfaceContentVariant
+            visible: opacity > 0
+            opacity: note.stateText.length > 0 ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
+        }
+        Txt {
+            id: time
+            objectName: "time"
+            anchors.verticalCenter: parent.verticalCenter
+            role: "bodySmall"
+            size: 11
+            color: note.failed ? Theme.error : Theme.surfaceContentVariant
+            text: note.failed ? qsTr("Not sent") + " · " + note.timeText : note.timeText
+        }
     }
 
     // Right-click, or press and hold on a touch screen, opens the menu,
@@ -164,6 +201,15 @@ Item {
             iconPath: Icons.edit
             label: qsTr("Edit")
             onClicked: note.editRequested()
+        }
+        IconButton {
+            id: retryButton
+            objectName: "retryButton"
+            width: 32; height: 32
+            visible: note.failed
+            iconPath: Icons.refresh
+            label: qsTr("Try again")
+            onClicked: note.retryRequested()
         }
         IconButton {
             id: deleteButton

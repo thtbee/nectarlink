@@ -4,11 +4,11 @@ use super::*;
 
 pub(super) const SELECT_SEND_QUEUE: &str = "SELECT id, seq, peer_id, kind, status, created_at, expires_at, \
      next_retry_ms, attempts, title, detail, payload_json, bytes_total, bytes_done, \
-     files_total, files_done, error_msg FROM send_queue";
+     files_total, files_done, error_msg, payload_blob IS NOT NULL FROM send_queue";
 
 pub(super) const SELECT_SEND_QUEUE_WITH_BLOB: &str = "SELECT id, seq, peer_id, kind, status, created_at, expires_at, \
      next_retry_ms, attempts, title, detail, payload_json, bytes_total, bytes_done, \
-     files_total, files_done, error_msg, payload_blob FROM send_queue";
+     files_total, files_done, error_msg, payload_blob IS NOT NULL, payload_blob FROM send_queue";
 
 pub(super) struct RawQueueRow {
     id: String,
@@ -28,6 +28,7 @@ pub(super) struct RawQueueRow {
     files_total: i64,
     files_done: i64,
     error_msg: Option<String>,
+    has_blob: bool,
     payload_blob: Option<Vec<u8>>,
 }
 
@@ -65,13 +66,14 @@ pub(super) fn raw_queue_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<RawQueu
         files_total: row.get(14)?,
         files_done: row.get(15)?,
         error_msg: row.get(16)?,
+        has_blob: row.get(17)?,
         payload_blob: None,
     })
 }
 
 pub(super) fn raw_queue_row_with_blob(row: &rusqlite::Row<'_>) -> rusqlite::Result<RawQueueRow> {
     let mut r = raw_queue_row(row)?;
-    r.payload_blob = row.get(17)?;
+    r.payload_blob = row.get(18)?;
     Ok(r)
 }
 
@@ -158,6 +160,8 @@ pub(super) fn plain_queue_item(c: &Connection, raw: &RawQueueRow) -> Option<Queu
         files_total: u32::try_from(raw.files_total.max(0)).unwrap_or(0),
         files_done: u32::try_from(raw.files_done.max(0)).unwrap_or(0),
         files: Vec::new(),
+        // The bytes for one an older version began to send.
+        started: kind.is_file_based() && (raw.has_blob || raw.bytes_done > 0),
     })
 }
 

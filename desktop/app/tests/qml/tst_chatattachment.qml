@@ -7,7 +7,9 @@ import app.nectarlink
 // A file in the chat sits on the side of whoever sent it, shows its name and
 // size, opens on a click (or shows its folder when it can't open), and offers
 // Open, Show in folder and Remove from chat. A picture shows large and opens
-// in the chat's viewer; a video shows a play button and opens in its app.
+// in the chat's viewer; a video shows a play button and opens in its app. One
+// that still has to go says how far it is and can be cancelled, several files
+// one by one.
 Item {
     id: root
     width: 600
@@ -29,6 +31,10 @@ Item {
     SignalSpy { id: folderSpy; target: attachment; signalName: "showInFolderRequested" }
     SignalSpy { id: removeSpy; target: attachment; signalName: "removeRequested" }
     SignalSpy { id: menuSpy; target: attachment; signalName: "menuRequested" }
+    SignalSpy { id: cancelSpy; target: attachment; signalName: "cancelRequested" }
+    SignalSpy { id: cancelFileSpy; target: attachment; signalName: "cancelFileRequested" }
+    SignalSpy { id: retrySpy; target: attachment; signalName: "retryRequested" }
+    SignalSpy { id: resumeSpy; target: attachment; signalName: "resumeRequested" }
 
     TestCase {
         name: "ChatAttachment"
@@ -45,6 +51,13 @@ Item {
             attachment.canOpen = true
             attachment.canShowInFolder = true
             attachment.dayLabel = ""
+            attachment.queueState = ""
+            attachment.progress = 0
+            attachment.reason = ""
+            attachment.files = "[]"
+            attachment.fileCount = 0
+            attachment.filesShown = attachment.fewFiles
+            tryCompare(findChild(attachment, "fileList"), "height", 0, 1000)
             // Neither hovered nor focused, as an earlier test may have left it.
             mouseMove(root, 1, root.height - 1)
             root.forceActiveFocus()
@@ -53,6 +66,76 @@ Item {
             folderSpy.clear()
             removeSpy.clear()
             menuSpy.clear()
+            cancelSpy.clear()
+            cancelFileSpy.clear()
+            retrySpy.clear()
+            resumeSpy.clear()
+        }
+
+        function test_a_file_that_waits_has_cancel_beside_it_and_changes_nothing_else_once_sent() {
+            const plain = attachment.height
+            attachment.queueState = "waiting"
+            attachment.fileCount = 1
+            tryCompare(findChild(attachment, "actions"), "opacity", 1, 1000)
+            verify(findChild(attachment, "size").text !== "2 KB", "it says that it waits")
+            verify(findChild(attachment, "cancelButton").visible)
+            verify(!findChild(attachment, "removeButton").visible && !findChild(attachment, "openButton").visible)
+            compare(attachment.height, plain)
+            findChild(attachment, "cancelButton").clicked()
+            compare(cancelSpy.count, 1)
+            attachment.queueState = ""
+            compare(attachment.height, plain, "no jump when it's sent")
+            verify(findChild(attachment, "removeButton").visible)
+        }
+
+        function test_one_on_its_way_shows_how_far_it_is() {
+            const track = findChild(attachment, "progressTrack")
+            tryCompare(track, "opacity", 0, 1000)
+            attachment.queueState = "sending"
+            attachment.progress = 0.5
+            tryCompare(track, "opacity", 1, 1000)
+            tryVerify(() => Math.abs(findChild(attachment, "progressFill").width - track.width / 2) < 1, 1000)
+            verify(!findChild(attachment, "resumeButton").visible)
+            attachment.queueState = "paused"
+            findChild(attachment, "resumeButton").clicked()
+            compare(resumeSpy.count, 1)
+        }
+
+        function test_one_that_didnt_go_says_why_and_offers_to_try_again() {
+            attachment.queueState = "failed"
+            attachment.reason = "Not enough space on the other device"
+            compare(findChild(attachment, "size").text, attachment.reason)
+            verify(findChild(attachment, "cancelButton").visible, "to remove it")
+            findChild(attachment, "retryButton").clicked()
+            compare(retrySpy.count, 1)
+        }
+
+        function test_several_files_are_cancelled_one_by_one() {
+            const names = []
+            for (let i = 0; i < 40; i++)
+                names.push("photo " + i + ".jpg")
+            attachment.queueState = "waiting"
+            attachment.files = JSON.stringify(names)
+            attachment.fileCount = 500
+            verify(findChild(attachment, "cancelFile2") !== null)
+            verify(findChild(attachment, "cancelFile3") === null, "a few at first, however many there are")
+            findChild(attachment, "cancelFile1").clicked()
+            compare(cancelFileSpy.count, 1)
+            compare(cancelFileSpy.signalArguments[0][0], 1)
+            compare(cancelFileSpy.signalArguments[0][1], "photo 1.jpg")
+
+            findChild(attachment, "moreFiles").clicked()
+            tryVerify(() => findChild(attachment, "cancelFile22") !== null)
+            verify(findChild(attachment, "cancelFile23") === null)
+            verify(!findChild(attachment, "unlistedFiles").visible)
+            findChild(attachment, "moreFiles").clicked()
+            verify(!findChild(attachment, "moreFiles").visible)
+            verify(findChild(attachment, "unlistedFiles").visible, "the rest are counted")
+
+            // On their way they go together.
+            attachment.queueState = "sending"
+            attachment.files = "[]"
+            tryCompare(findChild(attachment, "fileList"), "height", 0, 1000)
         }
 
         function test_sent_files_are_on_the_right_and_received_ones_on_the_left() {

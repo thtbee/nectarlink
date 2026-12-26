@@ -10,11 +10,13 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.R
+import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.ui.MainActivity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +24,8 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * A note from a paired device (#698) while its chat isn't on screen: a
  * notification with the device's name and what it wrote, one per device.
- * Tapping opens that chat; opening the chat clears it.
+ * Tapping opens that chat; opening the chat clears it. Copy copies the newest
+ * note without opening anything.
  */
 object ChatNotifications {
     private const val CHANNEL = "chat"
@@ -30,6 +33,9 @@ object ChatNotifications {
 
     /** On MainActivity's intent: open the chat with this device. */
     const val EXTRA_OPEN_CHAT = "open_chat"
+
+    /** On [CopyReceiver]'s intent: the note to copy. */
+    private const val EXTRA_NOTE = "note"
 
     /** The notes a notification shows at most, newest last. */
     private const val SHOWN_NOTES = 6
@@ -82,6 +88,7 @@ object ChatNotifications {
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setContentIntent(openChat(context, deviceId))
             .setDeleteIntent(cleared(context, deviceId))
+            .addAction(R.drawable.ic_copy, context.getString(R.string.chat_action_copy), copy(context, deviceId, text))
             .setAutoCancel(true)
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(TAG, deviceId.hashCode(), notification) }
@@ -105,6 +112,28 @@ object ChatNotifications {
         override fun onReceive(context: Context, intent: Intent) {
             val deviceId = intent.getStringExtra(EXTRA_OPEN_CHAT) ?: return
             synchronized(pending) { pending.remove(deviceId) }
+        }
+    }
+
+    /** Each new note replaces the text the button copies: it's always the newest shown. */
+    private fun copy(context: Context, deviceId: String, text: String): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        deviceId.hashCode(),
+        Intent(context, CopyReceiver::class.java).putExtra(EXTRA_NOTE, text),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    /**
+     * Copy on a notification. Since Android 10 an app in the background can't read the
+     * clipboard, but it can still write to it. [PhoneClipboard.write] marks the text as the
+     * app's own, so clipboard sharing doesn't send it back to the device it came from.
+     */
+    class CopyReceiver : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val text = intent.getStringExtra(EXTRA_NOTE) ?: return
+            if (PhoneClipboard.write(context, text)) {
+                runCatching { Toast.makeText(context, R.string.clipboard_history_copied, Toast.LENGTH_SHORT).show() }
+            }
         }
     }
 

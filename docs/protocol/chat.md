@@ -20,7 +20,8 @@ or a delete never overtakes the note it changes.
 
 A device sends notes only to a peer that offers `chat.messages`; an app that
 doesn't know these messages ignores them (v0 §3.1), so the note would be
-lost.
+lost. When a peer that notes wait for (§3) turns out not to offer it, they
+aren't sent, and the app says so.
 
 ## 2. Notes
 
@@ -40,12 +41,23 @@ another note.
 ### `chat.message` (request, either way)
 
 Body: `ChatMessage`. Asks the peer to add the note to the chat. The peer
-answers `ok` once it's kept, or `error` with `BAD_MESSAGE` when the note
-isn't valid. The writer keeps its copy only after the `ok`, so a note is on
-both devices or neither.
+answers `ok` once it's kept, or `error`: `BAD_MESSAGE` when the note isn't
+valid, `BUSY` for too many at once, `INTERNAL` when it couldn't keep it.
 
-A note with an ID the chat already has is answered `ok` and not added again:
-it was sent again after a lost answer.
+A note can be written while the two aren't connected. The writer keeps it in
+its own chat at once, marked as waiting, and sends what waits when they
+connect, one note after another in the order they were written: the next goes
+out only after the answer to the one before. The mark goes with the `ok`.
+After `BUSY`, `INTERNAL` or no answer it sends the same note again after a
+while; after `BAD_MESSAGE`, `UNSUPPORTED` or `DENIED` it shows it as not sent.
+(Up to 0.1.7 a note could only be written while connected, and the writer kept
+its copy only after the `ok`.)
+
+A note goes out again with the ID it had, also after the connection or the app
+ended before the `ok`. A note with an ID the chat already has is answered `ok`
+and not added again. A device **SHOULD** also remember the last IDs it took
+from a peer (NectarLink: 64) and answer `ok` to one it deleted since, so a
+note that's sent again doesn't come back.
 
 ### `chat.edit` (event, either way)
 
@@ -58,9 +70,19 @@ sent in the chat with that peer; anything else is ignored.
 Body: `{ id: text }`. Deletes a note in the chat, whichever device wrote it.
 An ID the chat doesn't have is ignored.
 
-Edits and deletes are sent only while the peer is connected and aren't
-queued: an app should change or delete its own copy at once, and say that a
-peer that isn't connected keeps its copy.
+For a note the peer has, edits and deletes are sent only while it's connected
+and aren't queued: an app should change or delete its own copy at once, and
+say that a peer that isn't connected keeps its copy.
+
+A note that never went out is changed or deleted by its writer alone: what
+goes out is the text it has then, and a deleted one never does. If it went out
+without an answer, the peer may have it or not:
+
+- **Changed:** the writer sends `chat.edit` with the new text and then
+  `chat.message` with the same ID and text. A peer that has the note changes it
+  and one that doesn't ignores the edit and adds the note. The `ok` covers both.
+- **Deleted:** the writer sends `chat.delete` once the peer is connected, also
+  after a restart, until a `ping` sent after it is answered.
 
 ## 4. Privacy
 

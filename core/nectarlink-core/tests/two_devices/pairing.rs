@@ -504,7 +504,7 @@ async fn nearby_pair(pc: &mut TestDevice, phone: &mut TestDevice) {
 }
 
 /// A phone whose app reports `install_id` (the same on this phone after a reinstall).
-async fn phone_with_install_id(name: &'static str, install_id: &str) -> TestDevice {
+pub(super) async fn phone_with_install_id(name: &'static str, install_id: &str) -> TestDevice {
     init_logging();
     let dir = tempfile::tempdir().unwrap();
     let mut phone_info = info(name, DeviceKind::Phone);

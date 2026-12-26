@@ -297,6 +297,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".chat.ChatNotifications$CopyReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".notifications.PcNotificationPoster$DismissReceiver"
             android:exported="false" />
 

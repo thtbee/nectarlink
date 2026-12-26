@@ -9,6 +9,10 @@ import app.nectarlink
 // plays in its app (#766). Anything else shows a thumbnail or an icon and
 // opens in its app (or shows in its folder). Open, Show in folder and Remove
 // from chat sit beside it while it's hovered or one of them has focus.
+//
+// One that still has to go looks the same and says so, with Cancel beside it.
+// Several files sent together are listed under it until they start going,
+// each with a Cancel of its own.
 Item {
     id: attachment
     property string title
@@ -28,10 +32,24 @@ Item {
     property string media: ""
     // The file itself, for a picture shown in place.
     property string mediaUrl: ""
+    // While it's in the send queue: "waiting", "sending", "paused" or "failed". Else "".
+    property string queueState: ""
+    // How much of it went, 0 to 1.
+    property real progress: 0
+    // Why it failed.
+    property string reason: ""
+    // The names of the files that can be cancelled one by one, as JSON, and how many
+    // files there are in all (a long list comes in parts).
+    property string files: "[]"
+    property int fileCount: 0
     signal viewRequested
     signal openRequested
     signal showInFolderRequested
     signal removeRequested
+    signal cancelRequested
+    signal cancelFileRequested(int index, string name)
+    signal retryRequested
+    signal resumeRequested
     signal menuRequested(Item source, real x, real y)
 
     readonly property real maxWidth: Math.min(width * 0.72, 420)
@@ -50,20 +68,35 @@ Item {
         const h = previewWidth * picture.implicitImageHeight / picture.implicitImageWidth
         return Math.round(Math.max(previewWidth * 0.4, Math.min(h, 340)))
     }
+    readonly property bool queued: queueState.length > 0
+    readonly property bool failed: queueState === "failed"
+    readonly property bool motion: !Theme.reduceMotion && visible
+    // The files listed, and how many of them show: a few, and more when asked.
+    readonly property var fileNames: { try { return JSON.parse(files) } catch (e) { return [] } }
+    readonly property int fewFiles: 3
+    property int filesShown: fewFiles
     // Its file isn't on this PC (any more).
-    readonly property bool gone: !canOpen && !canShowInFolder
-    readonly property string sizeText: gone
+    readonly property bool gone: !canOpen && !canShowInFolder && !queued
+    readonly property string queueText: failed ? reason
+        : queueState === "sending" ? qsTr("Sending")
+        : queueState === "paused" ? qsTr("Paused")
+        : queueState === "waiting" ? qsTr("Waiting to send")
+        : ""
+    readonly property string sizeText: queued
+        ? (failed ? (reason.length > 0 ? reason : qsTr("Not sent"))
+            : size.length > 0 ? size + " · " + queueText : queueText)
+        : gone
         ? (size.length > 0 ? qsTr("%1 · Moved or deleted").arg(size) : qsTr("Moved or deleted"))
         : size
     // A finger doesn't hover: its first tap beside the bubble shows the
     // buttons for a while, rather than press one nobody can see.
     property bool tapped: false
     Timer { interval: 4000; running: attachment.tapped; onTriggered: attachment.tapped = false }
-    readonly property bool showActions: hover.hovered || tapped || bubble.activeFocus || openButton.activeFocus
+    readonly property bool showActions: queued || hover.hovered || tapped || bubble.activeFocus || openButton.activeFocus
                                         || folderButton.activeFocus || removeButton.activeFocus
     readonly property string timeText: new Date(timestamp * 1000).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
 
-    implicitHeight: day.height + bubble.height + meta.height + 7
+    implicitHeight: day.height + bubble.height + fileList.height + meta.height + 7
     height: implicitHeight
 
     function iconFor(kind, title) {
@@ -146,7 +179,9 @@ Item {
             }
         }
 
-        HoverHandler { cursorShape: attachment.gone ? Qt.ArrowCursor : Qt.PointingHandCursor }
+        HoverHandler {
+            cursorShape: attachment.canOpen || attachment.canShowInFolder ? Qt.PointingHandCursor : Qt.ArrowCursor
+        }
         TapHandler { onTapped: attachment.activate() }
 
         // A picture or video, large.
@@ -271,16 +306,115 @@ Item {
                 visible: text.length > 0
                 role: "bodySmall"
                 elide: Text.ElideRight
-                color: attachment.mine ? Theme.primaryContainerContent : Theme.surfaceContentVariant
-                opacity: attachment.mine ? 0.8 : 1
+                color: attachment.failed ? Theme.error
+                    : attachment.mine ? Theme.primaryContainerContent : Theme.surfaceContentVariant
+                opacity: attachment.mine && !attachment.failed ? 0.8 : 1
                 text: attachment.sizeText
+            }
+        }
+
+        // How far it is, along the bubble's bottom, where it takes no room.
+        Rectangle {
+            objectName: "progressTrack"
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+            anchors.bottomMargin: 3
+            height: 3
+            radius: 1.5
+            visible: opacity > 0
+            opacity: attachment.queueState === "sending" || attachment.queueState === "paused" ? 1 : 0
+            Behavior on opacity { enabled: attachment.motion; NumberAnimation { duration: Theme.fadeFast } }
+            color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.2)
+            Accessible.role: Accessible.ProgressBar
+            Accessible.name: attachment.title
+            Accessible.description: Format.percent(Math.floor(attachment.progress * 100))
+            Rectangle {
+                objectName: "progressFill"
+                anchors.left: parent.left
+                height: parent.height
+                radius: parent.radius
+                width: parent.width * Math.max(0, Math.min(1, attachment.progress))
+                color: Theme.primary
+                Behavior on width { enabled: attachment.motion; NumberAnimation { duration: 260 } }
+            }
+        }
+    }
+
+    // The files of a send that waits, each to cancel alone. It folds away once they go.
+    Item {
+        id: fileList
+        objectName: "fileList"
+        anchors.top: bubble.bottom
+        anchors.right: attachment.mine ? bubble.right : undefined
+        anchors.left: attachment.mine ? undefined : bubble.left
+        width: Math.min(attachment.maxWidth, 300)
+        height: attachment.fileNames.length > 0 ? listColumn.height + 4 : 0
+        visible: height > 0
+        clip: true
+        Behavior on height { enabled: attachment.motion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Column {
+            id: listColumn
+            width: parent.width
+            topPadding: 4
+            Repeater {
+                model: attachment.fileNames.slice(0, attachment.filesShown)
+                delegate: Item {
+                    id: fileRow
+                    required property int index
+                    required property string modelData
+                    width: listColumn.width
+                    height: 32
+                    Txt {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 14
+                        anchors.right: cancelFile.left
+                        anchors.rightMargin: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        role: "bodySmall"
+                        elide: Text.ElideMiddle
+                        maximumLineCount: 1
+                        textFormat: Text.PlainText
+                        text: fileRow.modelData
+                    }
+                    IconButton {
+                        id: cancelFile
+                        objectName: "cancelFile" + fileRow.index
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        compact: true
+                        iconSize: 16
+                        iconPath: Icons.close
+                        label: qsTr("Cancel %1").arg(fileRow.modelData)
+                        onClicked: attachment.cancelFileRequested(fileRow.index, fileRow.modelData)
+                    }
+                }
+            }
+            Button {
+                objectName: "moreFiles"
+                visible: attachment.fileNames.length > attachment.filesShown
+                variant: "text"
+                size: "sm"
+                text: qsTr("Show more")
+                onClicked: attachment.filesShown += 20
+            }
+            Txt {
+                objectName: "unlistedFiles"
+                x: 14
+                visible: attachment.fileCount > attachment.fileNames.length
+                    && attachment.fileNames.length <= attachment.filesShown
+                role: "bodySmall"
+                muted: true
+                text: qsTr("and %1 more").arg(attachment.fileCount - attachment.fileNames.length)
             }
         }
     }
 
     Txt {
         id: meta
-        anchors.top: bubble.bottom
+        anchors.top: fileList.bottom
         anchors.topMargin: 3
         anchors.right: attachment.mine ? bubble.right : undefined
         anchors.left: attachment.mine ? undefined : bubble.left
@@ -331,7 +465,7 @@ Item {
             id: openButton
             objectName: "openButton"
             width: 32; height: 32
-            visible: attachment.canOpen
+            visible: attachment.canOpen && !attachment.queued
             iconPath: Icons.openExternal
             label: qsTr("Open")
             onClicked: attachment.openRequested()
@@ -340,15 +474,43 @@ Item {
             id: folderButton
             objectName: "folderButton"
             width: 32; height: 32
-            visible: attachment.canShowInFolder
+            visible: attachment.canShowInFolder && !attachment.queued
             iconPath: Icons.folder
             label: qsTr("Show in folder")
             onClicked: attachment.showInFolderRequested()
         }
         IconButton {
+            objectName: "retryButton"
+            width: 32; height: 32
+            visible: attachment.failed
+            iconPath: Icons.refresh
+            label: qsTr("Try again")
+            onClicked: attachment.retryRequested()
+        }
+        IconButton {
+            objectName: "resumeButton"
+            width: 32; height: 32
+            visible: attachment.queueState === "paused"
+            iconPath: Icons.play
+            iconFilled: true
+            label: qsTr("Resume")
+            onClicked: attachment.resumeRequested()
+        }
+        IconButton {
+            objectName: "cancelButton"
+            width: 32; height: 32
+            visible: attachment.queued
+            iconPath: Icons.close
+            // Several are cancelled together here; one alone in the list below.
+            label: attachment.failed ? qsTr("Remove from chat")
+                : attachment.fileCount > 1 ? qsTr("Cancel all") : qsTr("Cancel")
+            onClicked: attachment.cancelRequested()
+        }
+        IconButton {
             id: removeButton
             objectName: "removeButton"
             width: 32; height: 32
+            visible: !attachment.queued
             iconPath: Icons.close
             label: qsTr("Remove from chat")
             onClicked: attachment.removeRequested()

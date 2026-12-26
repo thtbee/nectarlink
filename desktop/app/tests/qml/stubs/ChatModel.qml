@@ -10,6 +10,7 @@ ListModel {
     property bool online: true
     property bool supported: true
     property bool hasNotes: false
+    property bool hasWaitingNotes: false
     property bool hasMore: false
     property bool sending: false
     property int revision: 0
@@ -22,9 +23,13 @@ ListModel {
         asked = asked.concat([[name, a === undefined ? "" : a, b === undefined ? "" : b]])
     }
     function addRow(row) {
-        _rows.push(row)
-        append(row)
+        // What a note, or a file that's through, has for these.
+        const whole = Object.assign({ noteState: "", queueId: "", queueState: "", progress: 0,
+                                      reason: "", files: "[]", fileCount: 0 }, row)
+        _rows.push(whole)
+        append(whole)
         hasNotes = _rows.some((r) => r.kind === "note")
+        hasWaitingNotes = _rows.some((r) => r.noteState === "waiting")
     }
     function reset() {
         _rows = []
@@ -34,6 +39,7 @@ ListModel {
         online = true
         supported = true
         hasNotes = false
+        hasWaitingNotes = false
         hasMore = false
         sending = false
         asked = []
@@ -43,6 +49,8 @@ ListModel {
 
     function send(text) { ask("send", text) }
     function edit(noteId, text) { ask("edit", noteId, text) }
+    function retryNote(noteId) { ask("retryNote", noteId) }
+    function cancelQueuedFile(queueId, index, name) { ask("cancelQueuedFile", queueId, index + ":" + name) }
     function remove(noteId) {
         ask("remove", noteId)
         _rows = _rows.filter((r) => r.noteId !== noteId)

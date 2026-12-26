@@ -119,7 +119,13 @@ impl Store {
     }
 
     pub fn delete_timeline(&self, id: i64) -> Result<bool> {
-        self.with(|c| c.execute("DELETE FROM timeline WHERE id = ?1", [id]).map(|n| n > 0))
+        self.with(|c| {
+            let tx = c.unchecked_transaction()?;
+            owe_deletes_of(&tx, "id = ?1", id)?;
+            let deleted = tx.execute("DELETE FROM timeline WHERE id = ?1", [id])? > 0;
+            tx.commit()?;
+            Ok(deleted)
+        })
     }
 
     /// Whether `device` already has a chat note with `ref_id` here.
@@ -177,15 +183,19 @@ impl Store {
         })
     }
 
-    /// Deletes every note of the chat with `device` here, and nothing else:
-    /// the files, photos and recordings sent between the two stay. Returns
-    /// how many went.
+    /// Deletes every note of the chat with `device` here, those still waiting to go
+    /// included, and nothing else: the files, photos and recordings sent between the two
+    /// stay. Returns how many went.
     pub fn clear_chat_notes(&self, device: &DeviceId) -> Result<usize> {
         self.with(|c| {
-            c.execute(
+            let tx = c.unchecked_transaction()?;
+            owe_deletes_of(&tx, "device_id = ?1", device.as_bytes().as_slice())?;
+            let cleared = tx.execute(
                 "DELETE FROM timeline WHERE device_id = ?1 AND kind = 'message' AND ref_id GLOB 'chat:?*'",
                 [device.as_bytes().as_slice()],
-            )
+            )?;
+            tx.commit()?;
+            Ok(cleared)
         })
     }
 
@@ -219,7 +229,7 @@ impl Store {
         self.with(|c| {
             c.query_row(
                 "SELECT COUNT(*) FROM timeline WHERE kind = 'message' AND ref_id GLOB 'chat:?*'
-                 AND timestamp < ?1 - ?2 * 86400",
+                 AND target = '' AND timestamp < ?1 - ?2 * 86400",
                 params![now_unix, i64::from(days)],
                 |row| row.get::<_, i64>(0),
             )
@@ -360,6 +370,7 @@ impl Store {
     pub fn clear_all_history_and_cache(&self) -> Result<()> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
+            owe_deletes_of(&tx, "?1", true)?;
             tx.execute("DELETE FROM timeline", [])?;
             tx.execute("DELETE FROM chat_messages", [])?;
             tx.execute("DELETE FROM chat_threads", [])?;
@@ -421,14 +432,14 @@ fn purge_timeline_conn(c: &Connection, now_unix: i64, retention: TimelineRetenti
 }
 
 /// Deletes the chat notes older than `chat_max_days` (none while it's `0` or
-/// unset). Its cutoff is `count_chat_notes_older_than`'s.
+/// unset), but never one that hasn't gone out. Its cutoff is `count_chat_notes_older_than`'s.
 fn purge_chat_notes_conn(c: &Connection, now_unix: i64) -> rusqlite::Result<usize> {
     if now_unix <= 0 {
         return Ok(0);
     }
     c.execute(
         "DELETE FROM timeline WHERE kind = 'message' AND ref_id GLOB 'chat:?*'
-         AND timestamp < (SELECT ?1 - CAST(value AS INTEGER) * 86400 FROM meta
+         AND target = '' AND timestamp < (SELECT ?1 - CAST(value AS INTEGER) * 86400 FROM meta
                           WHERE key = 'chat_max_days' AND CAST(value AS INTEGER) > 0)",
         [now_unix],
     )

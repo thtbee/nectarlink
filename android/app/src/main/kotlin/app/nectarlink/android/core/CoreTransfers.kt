@@ -587,6 +587,18 @@ internal class CoreTransfers(
         }
     }
 
+    /** Cancels file [index], called [name], of the queued send [id]; its others still go. */
+    fun cancelQueuedFile(id: String, index: Int, name: String) {
+        host.scope.launch(Dispatchers.IO) {
+            host.awaitStart()
+            // It began, or ended, since the list was drawn.
+            if (runCatching { node?.cancelQueuedFile(id, index.toUInt(), name) }.getOrNull() == false) {
+                host.message(context.getString(R.string.chat_cancel_too_late))
+            }
+            refreshSendQueue()
+        }
+    }
+
     fun cancelAllQueueItems(peerId: String?) {
         host.scope.launch(Dispatchers.IO) {
             host.awaitStart()

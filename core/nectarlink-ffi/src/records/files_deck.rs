@@ -390,6 +390,9 @@ pub struct FfiQueueItem {
     pub files_total: u32,
     pub files_done: u32,
     pub files: Vec<FfiQueueFile>,
+    /// Sending its files began at least once: they can only be cancelled together.
+    #[uniffi(default = false)]
+    pub started: bool,
 }
 
 impl From<core::QueueItem> for FfiQueueItem {
@@ -411,6 +414,7 @@ impl From<core::QueueItem> for FfiQueueItem {
             files_total: i.files_total,
             files_done: i.files_done,
             files: i.files.into_iter().map(Into::into).collect(),
+            started: i.started,
         }
     }
 }
