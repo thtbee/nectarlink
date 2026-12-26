@@ -17,13 +17,15 @@ Column {
     property string trigger: "phone_disconnected"
     property string action: "lock_pc"
     property string tile: ""
+    property string adbCommand: ""
     property string phone: ""
 
     readonly property var triggers: ["phone_connected", "phone_disconnected", "phone_moved_away",
         "phone_came_back", "call_ringing", "call_ended", "battery_low", "charging_started"]
     // Pausing what plays isn't there on macOS yet.
-    readonly property var actions: ["lock_pc", "pause_pc_media", "mute_pc", "unmute_pc", "run_command", "deck_tile"]
-        .filter((a) => a !== "pause_pc_media" || !settingsPage.onMac)
+    // adb commands only while they're on (#1733).
+    readonly property var actions: ["lock_pc", "pause_pc_media", "mute_pc", "unmute_pc", "run_command", "deck_tile", "adb_command"]
+        .filter((a) => (a !== "pause_pc_media" || !settingsPage.onMac) && (a !== "adb_command" || AdbCommands.enabled))
     readonly property var tiles: {
         let pages = []
         try { pages = JSON.parse(DeckController.pagesJson || "[]") } catch (e) {}
@@ -36,8 +38,12 @@ Column {
     // The touchpad opens on the phone: a rule has nothing to run (#1704).
     readonly property var runnableTiles: tiles.filter((t) => t.runs)
     readonly property string argument: action === "run_command" ? command.text.trim()
-        : action === "deck_tile" ? tile : ""
-    readonly property bool complete: argument.length > 0 || (action !== "run_command" && action !== "deck_tile")
+        : action === "deck_tile" ? tile : action === "adb_command" ? adbCommand : ""
+    readonly property bool complete: argument.length > 0 || !["run_command", "deck_tile", "adb_command"].includes(action)
+    // The commands saved on the adb page.
+    readonly property var adbCommands: {
+        try { return JSON.parse(AdbCommands.saved || "[]").map((c) => ({ value: c.id, label: c.name })) } catch (e) { return [] }
+    }
 
     // What a rule's Deck tile is called; its ID when it's gone from the Deck.
     function tileName(id) {
@@ -45,10 +51,17 @@ Column {
         return found ? found.label : id
     }
 
+    // What a rule's adb command is called; it does nothing once it's removed there.
+    function adbCommandName(id) {
+        const found = adbCommands.find((c) => c.value === id)
+        return found ? found.label : qsTr("This saved command is gone, so the rule does nothing.")
+    }
+
     function start() {
         trigger = "phone_disconnected"
         action = "lock_pc"
         tile = ""
+        adbCommand = ""
         phone = ""
         command.text = ""
         open = true
@@ -154,6 +167,22 @@ Column {
             options: editor.runnableTiles
             value: editor.tile
             onPicked: (value) => editor.tile = value
+        }
+    }
+
+    ListRow {
+        width: parent.width
+        visible: editor.open && editor.action === "adb_command"
+        stackBelow: true
+        title: qsTr("adb command")
+        description: editor.adbCommands.length === 0 ? qsTr("No command is saved yet. Save one on the adb page first.")
+            : qsTr("Runs on the phone this happens on, without asking, if adb reaches it then.")
+        Segmented {
+            objectName: "automationRuleAdbCommand"
+            visible: editor.adbCommands.length > 0
+            options: editor.adbCommands
+            value: editor.adbCommand
+            onPicked: (value) => editor.adbCommand = value
         }
     }
 

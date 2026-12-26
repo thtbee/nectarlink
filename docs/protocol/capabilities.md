@@ -184,6 +184,7 @@ rest on a server.
 | `recorder` | Saves and converts voice recordings from a phone ([recorder](recorder.md)) | app update |
 | `deck.actions` | Shares its Deck layout and live tile state and runs Deck actions ([deck](deck.md)) | app update |
 | `pc.audio` | Reports active audio output devices in `deck.state` and accepts `pc.audio.set` volume/mute changes ([deck](deck.md)) | app update |
+| `pc.audio.outputs` | Lists its audio outputs with each one's volume and mute while a phone looks (`pc.outputs`), and changes one's volume or mute (`pc.output.set`) ([deck](deck.md) §2.8) | app update |
 | `pc.radios` | Reports its Wi-Fi and Bluetooth in `deck.state` and turns them on or off for `pc.radio.set` ([deck](deck.md)) | app update; Windows and Linux, where the PC has either radio |
 | `camera.virtual` | Receives and decodes a phone's camera stream ([webcam](webcam.md)) | app update |
 | `camera.virtual.hevc` | Decodes H.265 webcam streams; without it a phone sends H.264 ([webcam](webcam.md)) | Windows, with an H.265 decoder |

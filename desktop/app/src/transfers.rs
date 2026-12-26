@@ -443,7 +443,11 @@ fn open_now(path: &Path) {
         return;
     }
     #[cfg(windows)]
-    if let Err(e) = std::process::Command::new("explorer").arg(native_windows_path(path)).spawn() {
+    if path.is_dir() {
+        if let Err(e) = crate::platform::shell::open_folder(path) {
+            tracing::warn!(error = %e, "can't open a received folder");
+        }
+    } else if let Err(e) = std::process::Command::new("explorer").arg(native_windows_path(path)).spawn() {
         tracing::warn!(error = %e, "can't open a received file");
     }
     #[cfg(target_os = "macos")]
@@ -467,11 +471,21 @@ fn show_in_folder_now(path: &Path) {
     }
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
-        // raw_arg: a normal argument with a space in it gets quoted whole, and
-        // Explorer then ignores it and opens Documents.
-        if let Err(e) = std::process::Command::new("explorer").raw_arg(explorer_select_arg(path)).spawn() {
-            tracing::warn!(error = %e, "can't show a received file");
+        // `SHOpenFolderAndSelectItems` reuses an already-open Explorer window for
+        // the parent folder and highlights `path`, avoiding duplicate windows (#1758).
+        let shown = match path.parent().filter(|p| !p.as_os_str().is_empty()) {
+            Some(parent) => crate::platform::shell::select_in_folder(parent, &[path]),
+            None => crate::platform::shell::open_folder(path),
+        };
+        if let Err(e) = shown {
+            use std::os::windows::process::CommandExt;
+            // raw_arg: a normal argument with a space in it gets quoted whole, and
+            // Explorer then ignores it and opens Documents.
+            if let Err(fallback) =
+                std::process::Command::new("explorer").raw_arg(explorer_select_arg(path)).spawn()
+            {
+                tracing::warn!(error = %e, fallback = %fallback, "can't show a received file");
+            }
         }
     }
     #[cfg(target_os = "macos")]

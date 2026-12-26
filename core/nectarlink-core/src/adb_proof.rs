@@ -99,7 +99,7 @@ async fn hand_back(shared: &Shared, session: &Session, adb_addr: SocketAddr, non
 }
 
 /// `serials` with the one `known` to be the phone first, then those at one of its addresses.
-fn likely_first(mut serials: Vec<String>, known: Option<&str>, ips: &[IpAddr]) -> Vec<String> {
+pub(crate) fn likely_first(mut serials: Vec<String>, known: Option<&str>, ips: &[IpAddr]) -> Vec<String> {
     serials.sort_by_key(|serial| {
         if known == Some(serial.as_str()) {
             0

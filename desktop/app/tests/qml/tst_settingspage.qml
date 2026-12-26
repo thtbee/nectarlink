@@ -1301,6 +1301,36 @@ Item {
             DeckController.pagesJson = "[]"
         }
 
+        function test_a_rule_runs_a_saved_adb_command_only_while_theyre_on() {
+            AdbCommands.reset()
+            Preferences.automationRulesJson = "[]"
+            const page = make()
+            waitForSections(page)
+            page.showSection("shortcuts")
+            const at = (name) => findChild(page, name)
+            at("automationRuleNew").clicked()
+            const offered = () => at("automationRuleDo").options.some((o) => o.value === "adb_command")
+            verify(!offered(), "off")
+            AdbCommands.enabled = true
+            verify(offered())
+            at("automationRuleDo").picked("adb_command")
+            verify(!at("automationRuleAdd").enabled, "none saved")
+            AdbCommands.saved = JSON.stringify([{ id: "adb-1", name: "Dim the screen", command: "shell x" }])
+            at("automationRuleAdbCommand").picked("adb-1")
+            at("automationRuleAdd").clicked()
+            const rule = JSON.parse(Preferences.automationRulesJson)[0]
+            compare([rule.actionKind, rule.actionArg], ["adb_command", "adb-1"])
+            const row = firstIn(page, (i) => i.description === "Dim the screen")
+            verify(row, "the rule names its command")
+            compare(row.reason, "")
+            AdbCommands.enabled = false
+            verify(row.reason.length > 0, "off, so it does nothing")
+            AdbCommands.saved = "[]"
+            verify(row.description !== "Dim the screen" && row.description.length > 0, "gone")
+            Preferences.automationRulesJson = "[]"
+            AdbCommands.reset()
+        }
+
         // The first item under `item` that `match` picks, depth first.
         function firstIn(item, match) {
             if (!item)
@@ -1732,6 +1762,28 @@ Item {
             verify(toggle.checked)
             toggle.toggled(false)
             verify(!Preferences.disconnectAlerts)
+        }
+
+        function test_adb_commands_are_off_until_turned_on() {
+            AdbCommands.reset()
+            Preferences.usbDebugging = true
+            const page = make()
+            page.showSection("connection")
+            tryVerify(() => page.sectionItem("connection").loaded)
+            const toggle = findChild(page, "adbCommandsToggle")
+            const row = findChild(page, "adbCommandsRow")
+            verify(toggle && row)
+            verify(!toggle.checked)
+            verify(!findChild(page, "adbCommandsOpen").visible)
+            toggle.toggled(true)
+            verify(AdbCommands.enabled)
+            verify(toggle.checked)
+            compare(row.reason, "")
+            Preferences.usbDebugging = false
+            verify(row.reason.length > 0, "it needs adb")
+            toggle.toggled(false)
+            verify(!AdbCommands.enabled)
+            AdbCommands.reset()
         }
 
         function test_local_api_port_input_is_accessible() {

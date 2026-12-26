@@ -220,10 +220,13 @@ impl UsbNonces {
 }
 
 mod adb;
+mod phone;
 mod tunnel;
 mod workers;
 
 pub(crate) use adb::*;
+pub use phone::{AdbPhone, ForwardOwner, ProvedAdb};
+pub(crate) use phone::{find_phone, forward_owner};
 pub(crate) use tunnel::*;
 pub(crate) use workers::*;
 

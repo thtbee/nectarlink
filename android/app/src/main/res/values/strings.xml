@@ -300,7 +300,6 @@
     <string name="clipboard_clear_text">The clips on this phone are deleted, pinned ones too. Your PCs keep theirs.</string>
     <string name="clip_hidden">Copied text</string>
     <string name="clip_hidden_hint">may be private, tap to show</string>
-    <string name="clipboard_history_done">Done</string>
     <string name="settings_clipboard_title">Clipboard</string>
     <string name="settings_clipboard_passwords">Sync copied passwords</string>
     <string name="settings_clipboard_passwords_hint">Also sends what password managers mark private. It leaves the PC\'s clipboard after a minute, and is never kept in history.</string>
@@ -768,6 +767,10 @@
     <string name="pc_audio_outputs_title">Audio outputs on %1$s</string>
     <string name="pc_audio_default_badge">Default</string>
     <string name="pc_audio_outputs_hint">Tap one to play %1$s\'s sound there.</string>
+    <string name="pc_output_volume">Volume of %1$s</string>
+    <string name="pc_output_mute">Mute %1$s</string>
+    <string name="pc_output_unmute">Unmute %1$s</string>
+    <string name="pc_output_switch_failed">%1$s couldn\'t switch to that output.</string>
     <string name="pc_audio_use_phone_speaker">Use phone as speaker</string>
     <string name="pc_audio_use_phone_speaker_sub">Play PC audio on this phone</string>
     <string name="pc_audio_use_phone_speaker_on">Streaming PC audio to this phone</string>

@@ -409,7 +409,7 @@ fn version_name(dumpsys: &str) -> Option<String> {
 }
 
 /// Runs an adb request from a plain thread.
-fn block_on<T>(fut: impl std::future::Future<Output = T>) -> T {
+pub(crate) fn block_on<T>(fut: impl std::future::Future<Output = T>) -> T {
     // A small runtime of its own: the core's is busy with connections and
     // this mustn't hold one of its two threads.
     thread_local! {

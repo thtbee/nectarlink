@@ -39,6 +39,10 @@ missing.
   轻点一下即可复制聊天消息
 - Copy the phone app's settings to another phone
   可将手机应用的设置复制到另一部手机
+- Hidden and turned-off apps have groups of their own
+  已隐藏和已停用的应用现在各自单独分组
+- Pick your PC's sound output on the phone, and set each one's volume
+  可在手机上选择电脑的声音输出设备，并分别调节各自的音量
 - See the battery of every connected device
   可查看每台已连接设备的电量
 - Back up a phone's contacts
@@ -169,6 +173,8 @@ missing.
   手机应用新增许可证页面，列出所用的软件及其许可
 - Play the phone's videos in Photos
   在照片查看器中直接播放手机里的视频，无需先复制
+- Run adb commands on the phone you picked, from the PC
+  可在电脑上对所选手机运行 adb 命令，默认关闭
 
 ### Changed
 
@@ -257,6 +263,8 @@ missing.
 
 ### Fixed
 
+- Show in folder and Open folder use the File Explorer window that already shows the folder
+  “在文件夹中显示”和“打开文件夹”会使用已打开该文件夹的资源管理器窗口，不再重复打开新窗口
 - A rare crash of the PC app while it draws its icons
   修复电脑端绘制图标时的偶发崩溃
 - On Linux, NectarLink no longer crashes now and then as it starts

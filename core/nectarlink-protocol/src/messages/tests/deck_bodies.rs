@@ -177,6 +177,38 @@ mod tests {
             assert!(!PcAudioSet { output: Some(bad), ..Default::default() }.is_valid());
         }
 
+        // One output's own volume or mute (#1731).
+        let set = PcOutputSet { id: "{headphones}".into(), volume: Some(30), muted: None };
+        assert!(set.is_valid());
+        let env = Envelope::new(types::PC_OUTPUT_SET, &set).unwrap();
+        assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<PcOutputSet>().unwrap(), set);
+        assert!(!format!("{set:?}").contains("headphones"), "the device ID stays out of logs");
+        assert!(!PcOutputSet { volume: None, ..set.clone() }.is_valid(), "nothing to change");
+        assert!(!PcOutputSet { volume: Some(101), ..set.clone() }.is_valid());
+        for bad in [String::new(), "a\nb".into(), "x".repeat(deck::MAX_DEVICE_ID_BYTES + 1)] {
+            assert!(!PcOutputSet { id: bad, ..set.clone() }.is_valid());
+        }
+        let output = |id: &str, volume: Option<u8>| PcOutput {
+            id: id.into(),
+            name: "Headphones".into(),
+            is_default: false,
+            volume,
+            muted: None,
+        };
+        let list = PcOutputs {
+            outputs: vec![
+                output("a", Some(200)),
+                output("a", Some(1)),
+                output(" ", Some(1)),
+                output("b", None),
+            ],
+        };
+        let clean = list.sanitized();
+        assert_eq!(clean.outputs, vec![output("a", Some(100)), output("b", None)]);
+        assert!(!format!("{clean:?}").contains("Headphones"));
+        let many = PcOutputs { outputs: (0..40).map(|i| output(&i.to_string(), None)).collect() };
+        assert_eq!(many.sanitized().outputs.len(), deck::MAX_OUTPUT_DEVICES);
+
         // Press validation.
         let press = DeckPress { tile: "play_pause".into() };
         assert!(press.is_valid());

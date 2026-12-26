@@ -363,10 +363,14 @@ SettingsSection {
                             width: parent.width
                             iconPath: Icons.bolt
                             title: autoRuleDelegate.ruleTitle
-                            description: autoRuleDelegate.rule.actionKind === "deck_tile" ? ruleEditor.tileName(autoRuleDelegate.rule.actionArg) : autoRuleDelegate.rule.actionArg && autoRuleDelegate.rule.actionArg.length > 0
+                            description: autoRuleDelegate.rule.actionKind === "deck_tile" ? ruleEditor.tileName(autoRuleDelegate.rule.actionArg)
+                                : autoRuleDelegate.rule.actionKind === "adb_command" ? ruleEditor.adbCommandName(autoRuleDelegate.rule.actionArg)
+                                : autoRuleDelegate.rule.actionArg && autoRuleDelegate.rule.actionArg.length > 0
                                 ? autoRuleDelegate.rule.actionArg
                                 : ""
-                            reason: page.active && autoRuleDelegate.rule.actionKind === "lock_pc"
+                            reason: autoRuleDelegate.rule.actionKind === "adb_command" && !AdbCommands.enabled
+                                ? qsTranslate("SettingsPage", "adb commands are off in Connection, so this rule does nothing.")
+                                : page.active && autoRuleDelegate.rule.actionKind === "lock_pc"
                                 && (autoRuleDelegate.rule.trigger === "phone_moved_away" || autoRuleDelegate.rule.trigger === "phone_walked_away")
                                 && !Preferences.canTellIfUsed()
                                 ? qsTranslate("SettingsPage", "This desktop environment doesn't report whether someone is using the PC, so this rule can't lock it. Use Lock PC on disconnect instead.") : ""

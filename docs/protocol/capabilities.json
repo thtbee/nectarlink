@@ -572,6 +572,11 @@
       "needed_by": ["media.pc_audio: desktop"]
     },
     {
+      "id": "pc.audio.outputs",
+      "doc": "Lists its audio outputs with each one's volume and mute while a phone looks (`pc.outputs`), and changes one's volume or mute (`pc.output.set`)",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
       "id": "pc.power",
       "doc": "Locks or sleeps on request",
       "sent_by": ["pc/windows", "pc/linux", "pc/macos"],

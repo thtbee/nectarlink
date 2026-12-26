@@ -3,6 +3,7 @@
 //! The desktop app's logic that needs no Qt, so its tests build and run
 //! without linking Qt.
 
+pub mod adb_command;
 pub mod camera_demand;
 pub mod fonts;
 pub mod home_layout;

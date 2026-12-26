@@ -60,6 +60,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("notification-history", "storage"),
     ("bluetooth-link", "connection"),
     ("usb-debugging", "connection"),
+    ("adb-commands", "connection"),
     ("agent-send-folders", "agents"),
     ("api-notifications", "connection"),
     ("updates", "updates"),

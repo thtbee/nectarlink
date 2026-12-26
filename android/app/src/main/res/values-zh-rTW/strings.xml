@@ -275,7 +275,6 @@
     <string name="clipboard_clear_text">本手機上的剪貼簿紀錄會被刪除，包括已釘選的。電腦上的紀錄會保留。</string>
     <string name="clip_hidden">已複製的文字</string>
     <string name="clip_hidden_hint">可能是私人內容，輕觸即可顯示</string>
-    <string name="clipboard_history_done">完成</string>
     <string name="settings_clipboard_title">剪貼簿</string>
     <string name="settings_clipboard_passwords">同步複製的密碼</string>
     <string name="settings_clipboard_passwords_hint">也會傳送密碼管理器標記為私密的內容。一分鐘後會從電腦的剪貼簿清除，且不會儲存到歷史紀錄。</string>
@@ -725,6 +724,10 @@
     <string name="pc_audio_outputs_title">%1$s 上的音訊輸出</string>
     <string name="pc_audio_default_badge">預設</string>
     <string name="pc_audio_outputs_hint">輕觸一個裝置，讓 %1$s 的聲音從那裡播放。</string>
+    <string name="pc_output_volume">%1$s 的音量</string>
+    <string name="pc_output_mute">將 %1$s 靜音</string>
+    <string name="pc_output_unmute">取消 %1$s 的靜音</string>
+    <string name="pc_output_switch_failed">%1$s 無法切換到該輸出。</string>
     <string name="pc_audio_use_phone_speaker">將手機用作喇叭</string>
     <string name="pc_audio_use_phone_speaker_sub">在此手機上播放電腦音訊</string>
     <string name="pc_audio_use_phone_speaker_on">正在將電腦音訊傳輸到此手機</string>

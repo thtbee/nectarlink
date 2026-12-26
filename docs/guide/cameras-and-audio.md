@@ -123,6 +123,19 @@ If your desktop PC lacks speakers, or you want to walk around the room while lis
    - On Windows, your PC's own speakers go quiet while the phone plays its sound, so you don't hear it twice, and come back as they were when it stops, when the phone disconnects or when NectarLink quits. If NectarLink crashes meanwhile, they come back at its next start. Speakers you had muted stay muted. Turn off **Mute this PC while a phone plays its sound** in **Settings › Sound and media** to keep both playing. While NectarLink plays your phone's sound or a call on the PC, the PC's speakers stay on.
 3. From the **Sound** card on your phone (or in `Deck`), you can also adjust your PC's master volume slider, toggle mute, and switch between your PC's connected audio output devices.
 
+#### Your PC's sound outputs, from the phone
+
+With more than one output on the PC, such as speakers and a headset, tap the output's name under the volume in the **Sound** card on Home or at the top of **Deck**. The list shows every output that's plugged in and turned on:
+
+- **Tap one** to make it the PC's default. The PC's sound moves there.
+- **Slide the volume under it** to change that output only, whether it's the default or not. The speaker icon beside it mutes it.
+
+The same volumes are in **Where it plays**, which **Plays on** opens in **Now playing**. While the list is open it follows the PC: plug in a headset, or change the default or a volume there, and the phone shows it. While it's closed, nothing about the outputs is sent.
+
+An output whose volume the PC can't change, such as many HDMI displays on a Mac, has no slider. Windows has no official way for apps to change the default output. If it refuses, the phone says the PC couldn't switch to that output, and the volumes still work.
+
+Like the PC's volume, this needs **Lock, sleep and wake PC** (PC **Settings › Lock, unlock and wake**) or **Remote mouse, keyboard and Deck** (PC **Settings › Control**) on for that phone. With an older version of NectarLink on the PC, the list shows the outputs without their volumes.
+
 #### The other way: your phone's sound on the PC
 
 To hear what your phone plays (music, videos, app sounds) through your PC's speakers or headphones without opening a mirror window, turn on **Phone sound** in **Phone controls** on the PC's Home screen.

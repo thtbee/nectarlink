@@ -592,6 +592,12 @@ object CapabilityIds {
     const val PC_AUDIO = "pc.audio"
 
     /**
+     * Lists its audio outputs with each one's volume and mute while a phone looks (`pc.outputs`),
+     * and changes one's volume or mute (`pc.output.set`). Sent by pc/windows, pc/linux, pc/macos.
+     */
+    const val PC_AUDIO_OUTPUTS = "pc.audio.outputs"
+
+    /**
      * Locks or sleeps on request. Sent by pc/windows, pc/linux, pc/macos. Needed by
      * device.pc_actions: desktop.
      */
@@ -966,6 +972,7 @@ object CapabilityIds {
         NOTIFY_SHOW,
         OS_HARMONY,
         PC_AUDIO,
+        PC_AUDIO_OUTPUTS,
         PC_POWER,
         PC_POWER_HIBERNATE,
         PC_POWER_RESTART,

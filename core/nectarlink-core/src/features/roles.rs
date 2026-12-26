@@ -28,6 +28,7 @@ const PC_TO_PHONE: &[&str] = &[
     "phone.toggle",
     "media.",
     "deck.",
+    types::PC_OUTPUTS,
     "unlock.",
 ];
 
@@ -35,6 +36,8 @@ const PC_TO_PHONE: &[&str] = &[
 const PHONE_TO_PC: &[&str] = &[
     types::PC_POWER,
     types::PC_AUDIO_SET,
+    types::PC_OUTPUTS_WATCH,
+    types::PC_OUTPUT_SET,
     types::PC_RADIO_SET,
     types::MEDIA_COMMAND,
     types::DECK_PRESS,
@@ -101,6 +104,7 @@ mod tests {
             types::WALLPAPER_WATCH,
             types::PHONE_TOGGLE_SET,
             types::MEDIA_COMMAND,
+            types::PC_OUTPUTS,
             types::UNLOCK_REQUEST,
             types::LINUX_UNLOCK_SIGN,
         ] {

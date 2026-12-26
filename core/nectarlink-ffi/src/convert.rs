@@ -709,6 +709,10 @@ impl Event {
             NodeEvent::DeckState { device, state } => {
                 Event::DeckState { id: device.to_string(), state: state.into() }
             }
+            NodeEvent::PcOutputs { device, outputs } => Event::PcOutputs {
+                id: device.to_string(),
+                outputs: outputs.into_iter().map(Into::into).collect(),
+            },
             NodeEvent::StorageRequested { device } => Event::StorageRequested { id: device.to_string() },
             NodeEvent::StorageChanged { device, path } => {
                 Event::StorageChanged { id: device.to_string(), path }

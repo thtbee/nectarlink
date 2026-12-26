@@ -139,8 +139,8 @@ pub(super) fn run_queue_coordinator(weak: Weak<Shared>, cancel: CancellationToke
 }
 
 /// How a lane's worker tells a queue that moves on from one that doesn't: the session,
-/// and the first item's ID, tries and next try.
-type HeadState = (usize, String, u32, i64);
+/// and the first item's ID, tries, next try, and remaining file count.
+type HeadState = (usize, String, u32, i64, u32);
 
 /// Slows a lane's worker down while what it does to its first item doesn't stick.
 #[derive(Default)]
@@ -158,7 +158,7 @@ impl Stalls {
             self.last = None;
             return Some(self.wait());
         }
-        if self.last.as_ref().is_some_and(|last| last.1 != head.1) {
+        if self.last.as_ref().is_some_and(|last| last.1 != head.1 || last.4 != head.4) {
             self.in_a_row = 0;
         }
         self.last = Some(head);
@@ -271,7 +271,8 @@ async fn run_peer_queue(
 
         // As it was when it was last worked on: the database can't be written (a full disk,
         // say), and it would come up again at once, over and over.
-        let state = (Arc::as_ptr(&session) as usize, item.id.clone(), item.attempts, next_retry_ms);
+        let state =
+            (Arc::as_ptr(&session) as usize, item.id.clone(), item.attempts, next_retry_ms, item.files_total);
         if let Some(wait) = stalls.seen(state) {
             let session_cancel = session.cancel.clone();
             drop(session);
@@ -560,15 +561,20 @@ mod tests {
     #[test]
     fn a_lane_whose_first_item_never_changes_waits_longer_each_time() {
         let mut stalls = Stalls::default();
-        let head = |id: &str, attempts| (1usize, id.to_owned(), attempts, 0i64);
+        let head = |id: &str, attempts, files| (1usize, id.to_owned(), attempts, 0i64, files);
         let mut waits = Vec::new();
         for _ in 0..16 {
-            waits.extend(stalls.seen(head("a", 0)).map(|w| w.as_secs()));
+            waits.extend(stalls.seen(head("a", 0, 3)).map(|w| w.as_secs()));
         }
         assert_eq!(waits, [1, 2, 4, 8, 16, 32, 60, 60]);
+        // Cancelling one file from a waiting multi-file send reduces `files_total`
+        // while the item is armed in `last`, resetting stall backoff and proceeding immediately.
+        assert_eq!(stalls.seen(head("a", 0, 3)), None);
+        assert_eq!(stalls.seen(head("a", 0, 2)), None);
+        assert_eq!(stalls.seen(head("a", 0, 2)), Some(Duration::from_secs(1)));
         // A try that was noted, or the next item, goes at once.
-        assert_eq!(stalls.seen(head("a", 1)), None);
-        assert_eq!(stalls.seen(head("b", 0)), None);
-        assert_eq!(stalls.seen(head("b", 0)), Some(Duration::from_secs(1)));
+        assert_eq!(stalls.seen(head("a", 1, 2)), None);
+        assert_eq!(stalls.seen(head("b", 0, 1)), None);
+        assert_eq!(stalls.seen(head("b", 0, 1)), Some(Duration::from_secs(1)));
     }
 }

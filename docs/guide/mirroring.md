@@ -190,9 +190,9 @@ To have the same ones everywhere, open the **More** menu (`...`) beside the sear
 
 ### Hiding Apps from the Apps Page
 
-To keep **Apps** short, right-click an app (or long-press it, or press the Menu key) and choose **Hide from this page**. The app stays on the phone, turned on and working; it just leaves the page, **Pinned** and **Recent** included. To get it back, open the **More** menu (`...`) beside the search box, choose **Show hidden apps**, and pick **Show on this page** from the app's menu. While they're shown, hidden apps are faded and marked **Hidden**. Showing them lasts until you leave the page.
+To keep **Apps** short, right-click an app (or long-press it, or press the Menu key) and choose **Hide from this page**. The app stays on the phone, turned on and working; it just leaves the page, **Pinned** and **Recent** included. To get it back, open the **More** menu (`...`) beside the search box, choose **Show hidden apps**, and pick **Show on this page** from the app's menu. While they're shown, hidden apps are faded, marked **Hidden**, and in a group of their own, **Hidden**, after **All apps**. Showing them lasts until you leave the page.
 
-The same menu has **Show turned-off apps**, on by default. Turn it off to leave out apps turned off on the phone. **System apps** still lists every app, hidden and turned-off ones too.
+The same menu has **Show turned-off apps**, on by default. They have a group of their own too, **Turned off**, at the end of the page; one that's also hidden is under **Hidden**. Turn it off to leave out apps turned off on the phone. A group with no apps in it doesn't show, and a search looks through both. **System apps** still lists every app, hidden and turned-off ones too.
 
 Both are kept for each phone and stay across restarts.
 
@@ -214,7 +214,7 @@ Right-click an app (or long-press it, or press the Menu key) to see:
 - **Force stop**: stops the app, for one that's stuck.
 - **Clear storage**: clears everything the app keeps on the phone, its accounts, settings and files. It asks again first, since this can't be undone.
 - **Turn off**: turns the app off, as Android's **Disable** does. It stays on the phone but won't run or show up until you turn it on again. It asks again first.
-- **Turn on**: shown for an app that's turned off. Turned-off apps show faded in **Apps**, marked **Off**, so you can find them again.
+- **Turn on**: shown for an app that's turned off. Turned-off apps show faded in **Apps**, marked **Off**, under **Turned off**, so you can find them again.
 - **Uninstall**, for apps you installed. After the first press you can turn on **Keep its data**: the app goes, but its settings and files stay on the phone, so installing it again brings it back as it was.
 - **Remove**, for apps that came with the phone, which Android doesn't let you uninstall. It removes the app for you; Android keeps a copy, so you can bring it back with **Restore**. **Keep its data** works here too. It asks again first.
 

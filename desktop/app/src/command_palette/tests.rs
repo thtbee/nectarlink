@@ -681,6 +681,17 @@ mod built {
     }
 
     #[test]
+    fn the_adb_page_is_listed_only_while_adb_commands_are_on() {
+        let files = Files::new("adb-page");
+        let mut inputs = representative(&files);
+        inputs.settings.adb_commands = false;
+        assert!(candidates(inputs).iter().all(|c| c.id != "nav:adb"));
+        let mut inputs = representative(&files);
+        inputs.settings.adb_commands = true;
+        assert_eq!(candidates(inputs).iter().filter(|c| c.id == "nav:adb").count(), 1);
+    }
+
+    #[test]
     fn show_island_action_appears_in_palette_when_island_is_hidden() {
         let files = Files::new("island-hidden");
         let hidden_off = candidates(representative(&files));

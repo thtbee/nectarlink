@@ -66,7 +66,7 @@ impl AppState {
                     changes |= Changes::NOTIFICATIONS;
                 }
                 // Nothing of an unpaired phone's stays, nor comes back with Undo.
-                let kept = (self.history.len(), self.last_dismissed.len());
+                let kept = (self.history.len(), self.last_dismissed.len(), self.cleared.len());
                 self.history.retain(|h| h.device != *id);
                 self.last_dismissed.retain(|n| n.device != *id);
                 self.notification_images.retain(|(device, _), _| device != id);
@@ -75,7 +75,7 @@ impl AppState {
                     // Saved again without them.
                     changes |= Changes::HISTORY;
                 }
-                if self.last_dismissed.len() != kept.1 {
+                if self.last_dismissed.len() != kept.1 || self.cleared.len() != kept.2 {
                     changes |= Changes::NOTIFICATIONS;
                 }
                 let transfers = self.transfers.len();
@@ -190,7 +190,9 @@ impl AppState {
                         || self.last_dismissed.iter().any(|n| n.device == *d && n.notification.key == *key)
                 });
                 // What the phone no longer shows can't come back as the same post.
+                let cleared_before = self.cleared.len();
                 self.cleared.retain(|(d, key), _| d != device || items.iter().any(|i| i.key == *key));
+                let cleared_pruned = self.cleared.len() != cleared_before;
                 // Still there: the phone didn't remove it, so it won't say so.
                 for ((d, _), cleared) in &mut self.cleared {
                     cleared.echo &= d != device;
@@ -207,7 +209,7 @@ impl AppState {
                 if self.last_alert_notification.as_ref().is_some_and(|(d, _)| d == device) {
                     self.last_alert_notification = None;
                 }
-                if before == self.notifications.len() && items.is_empty() {
+                if before == self.notifications.len() && items.is_empty() && !cleared_pruned {
                     return Changes::NONE;
                 }
                 let mut changes = Changes::NOTIFICATIONS;
@@ -263,8 +265,11 @@ impl AppState {
                 let Some(at) =
                     self.notifications.iter().position(|n| n.device == *device && n.notification.key == *key)
                 else {
-                    self.cleared_removed(*device, key);
-                    return Changes::NONE;
+                    return if self.cleared_removed(*device, key) {
+                        Changes::NOTIFICATIONS
+                    } else {
+                        Changes::NONE
+                    };
                 };
                 let gone = self.notifications.remove(at);
                 if self.last_alert_notification.as_ref().is_some_and(|(d, k)| d == device && k == key) {
@@ -291,6 +296,8 @@ impl AppState {
             | NodeEvent::WakeInfoChanged { .. }
             | NodeEvent::DeckLayout { .. }
             | NodeEvent::DeckState { .. }
+            // Another PC's outputs: only a phone looks at them.
+            | NodeEvent::PcOutputs { .. }
             | NodeEvent::StorageRequested { .. }
             | NodeEvent::StorageChanged { .. }
             | NodeEvent::Webcam { .. }

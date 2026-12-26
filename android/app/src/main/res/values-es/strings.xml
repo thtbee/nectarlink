@@ -284,7 +284,6 @@
     <string name="clipboard_clear_text">Se eliminan los elementos de este teléfono, también los fijados. Tus PC conservan los suyos.</string>
     <string name="clip_hidden">Texto copiado</string>
     <string name="clip_hidden_hint">puede ser privado, toca para mostrarlo</string>
-    <string name="clipboard_history_done">Listo</string>
     <string name="settings_clipboard_title">Portapapeles</string>
     <string name="settings_clipboard_passwords">Sincronizar contraseñas copiadas</string>
     <string name="settings_clipboard_passwords_hint">También envía lo que los gestores de contraseñas marcan como privado. Se elimina del portapapeles del PC al cabo de un minuto y nunca se guarda en el historial.</string>
@@ -752,6 +751,10 @@
     <string name="pc_audio_outputs_title">Salidas de audio en %1$s</string>
     <string name="pc_audio_default_badge">Predeterminado</string>
     <string name="pc_audio_outputs_hint">Toca una salida para reproducir en ella el sonido de %1$s.</string>
+    <string name="pc_output_volume">Volumen de %1$s</string>
+    <string name="pc_output_mute">Silenciar %1$s</string>
+    <string name="pc_output_unmute">Activar el sonido de %1$s</string>
+    <string name="pc_output_switch_failed">%1$s no pudo cambiar a esa salida.</string>
     <string name="pc_audio_use_phone_speaker">Usar el teléfono como altavoz</string>
     <string name="pc_audio_use_phone_speaker_sub">Reproducir el audio del PC en este teléfono</string>
     <string name="pc_audio_use_phone_speaker_on">Transmitiendo el audio del PC a este teléfono</string>

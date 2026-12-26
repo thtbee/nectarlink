@@ -180,7 +180,7 @@ You can automate routine actions between your phone and PC without writing scrip
 
 1. Open PC **Settings › Shortcuts and rules** and scroll to the **Trigger-action rules** card.
 2. Click a ready-made rule to add it: **Lock PC on disconnect**, **Lock PC when phone moves away** or **Pause media on ring** (Windows and Linux).
-3. For anything else, click **New rule** and choose what happens on the phone (it connects, disconnects, moves away, comes back, rings, ends a call, runs low or starts charging) and what the PC does then: lock, pause what plays, mute or unmute, run a command or run a Deck tile. With more than one phone paired, choose which phone it's for. A command runs as you, without asking.
+3. For anything else, click **New rule** and choose what happens on the phone (it connects, disconnects, moves away, comes back, rings, ends a call, runs low or starts charging) and what the PC does then: lock, pause what plays, mute or unmute, run a command, run a Deck tile, or run a saved [adb command](input-and-control.md#7-run-adb-commands-on-your-phone-from-the-pc) on that phone while **adb commands** are on. With more than one phone paired, choose which phone it's for. A command runs as you, without asking.
 4. Toggle individual rules on or off or click **Remove** to delete a rule at any time.
 
 Media paused by **Pause media on ring** plays again when the call ends, as media paused by **Media during calls** does, unless you started it again yourself during the call.

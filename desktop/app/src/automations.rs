@@ -38,6 +38,8 @@ pub const ACTION_PAUSE_PC_MEDIA: &str = "pause_pc_media";
 pub const ACTION_LOCK_PC: &str = "lock_pc";
 pub const ACTION_RUN_COMMAND: &str = "run_command";
 pub const ACTION_DECK_TILE: &str = "deck_tile";
+/// Runs a command saved on the adb page, on the phone the rule ran for (#1733).
+pub const ACTION_ADB_COMMAND: &str = "adb_command";
 
 /// User-configured "When X, Do Y" automation rule persisted in `settings.json`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -51,9 +53,10 @@ pub struct AutomationRule {
     /// `"battery_low"` | `"charging_started"`
     pub trigger: String,
     /// `"mute_pc"` | `"unmute_pc"` | `"pause_pc_media"` | `"lock_pc"` |
-    /// `"run_command"` | `"deck_tile"`
+    /// `"run_command"` | `"deck_tile"` | `"adb_command"`
     pub action_kind: String,
-    /// Optional command string (`"run_command"`) or Deck tile ID (`"deck_tile"`).
+    /// Optional command string (`"run_command"`), Deck tile ID (`"deck_tile"`) or saved adb
+    /// command ID (`"adb_command"`).
     #[serde(default)]
     pub action_arg: String,
     /// The phone this rule is for; none means any phone.
@@ -90,7 +93,7 @@ pub fn rule_from_editor(json: &str, id: String) -> Option<AutomationRule> {
     );
     let action = match rule.action_kind.as_str() {
         ACTION_MUTE_PC | ACTION_UNMUTE_PC | ACTION_PAUSE_PC_MEDIA | ACTION_LOCK_PC => true,
-        ACTION_RUN_COMMAND | ACTION_DECK_TILE => !rule.action_arg.trim().is_empty(),
+        ACTION_RUN_COMMAND | ACTION_DECK_TILE | ACTION_ADB_COMMAND => !rule.action_arg.trim().is_empty(),
         _ => false,
     };
     (trigger && action).then_some(rule)
@@ -312,7 +315,7 @@ fn lock_when_free(rule: &AutomationRule, phone: &DeviceId) {
         return;
     }
     let mark = waiting(|w| w.hold(rule, *phone));
-    let rule = rule.clone();
+    let (rule, phone) = (rule.clone(), *phone);
     let spawned = std::thread::Builder::new().name("lock-rule".into()).spawn(move || {
         let mut told = false;
         // The phone is back, or the rule was changed, turned off or removed.
@@ -326,7 +329,7 @@ fn lock_when_free(rule: &AutomationRule, phone: &DeviceId) {
                 LockStep::Lock => {
                     // Locked by hand meanwhile: nothing to do or to say.
                     if platform::session_lock_state() != Some(true) {
-                        execute_rule(&rule);
+                        execute_rule(&rule, &phone);
                     }
                     break;
                 }
@@ -367,7 +370,7 @@ pub fn can_tell_if_used() -> bool {
     }
 }
 
-fn execute_rule(rule: &AutomationRule) {
+fn execute_rule(rule: &AutomationRule, phone: &DeviceId) {
     let res = match rule.action_kind.as_str() {
         ACTION_MUTE_PC => platform::audio::set_speaker_mute(true),
         ACTION_UNMUTE_PC => platform::audio::set_speaker_mute(false),
@@ -378,6 +381,7 @@ fn execute_rule(rule: &AutomationRule) {
         ACTION_LOCK_PC => platform::shell::lock(),
         ACTION_RUN_COMMAND => platform::shell::run_command(&rule.action_arg),
         ACTION_DECK_TILE => deck::execute_tile(&rule.action_arg),
+        ACTION_ADB_COMMAND => crate::adb_commands::run_saved(phone, &rule.action_arg),
         other => Err(format!("unknown automation action_kind: {other}")),
     };
     if let Err(e) = res {
@@ -425,6 +429,7 @@ fn action_label(action: &str) -> String {
         ACTION_UNMUTE_PC => "Unmute PC audio",
         ACTION_RUN_COMMAND => "Run command",
         ACTION_DECK_TILE => "Run Deck tile",
+        ACTION_ADB_COMMAND => "Run adb command",
         other => return other.replace('_', " "),
     };
     crate::i18n::translate("SettingsPage", text)
@@ -443,7 +448,7 @@ fn fire_trigger(trigger: &str, phone: &DeviceId) {
         if rule.action_kind == ACTION_LOCK_PC {
             lock_when_free(rule, phone);
         } else {
-            execute_rule(rule);
+            execute_rule(rule, phone);
         }
     }
 }
@@ -648,11 +653,18 @@ mod tests {
         let command = made(r#"{"trigger":"phone_came_back","actionKind":"run_command","actionArg":"calc"}"#);
         let command = command.unwrap();
         assert_eq!((command.action_arg.as_str(), command.device), ("calc", None));
+        let adb = made(r#"{"trigger":"phone_connected","actionKind":"adb_command","actionArg":"adb-1"}"#);
+        assert_eq!(adb.unwrap().action_arg, "adb-1");
+        assert_eq!(
+            action_label(ACTION_ADB_COMMAND),
+            crate::i18n::translate("SettingsPage", "Run adb command")
+        );
         let one = made(r#"{"trigger":"phone_connected","actionKind":"lock_pc","device":"abc"}"#);
         assert_eq!(one.unwrap().device.as_deref(), Some("abc"), "for the phone it was made for");
         for nothing in [
             r#"{"trigger":"phone_came_back","actionKind":"run_command","actionArg":" "}"#,
             r#"{"trigger":"phone_came_back","actionKind":"deck_tile"}"#,
+            r#"{"trigger":"phone_came_back","actionKind":"adb_command","actionArg":""}"#,
             r#"{"trigger":"full_moon","actionKind":"lock_pc"}"#,
             r#"{"trigger":"call_ended","actionKind":"dance"}"#,
             r#"{"actionKind":"lock_pc"}"#,
