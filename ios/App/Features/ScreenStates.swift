@@ -37,6 +37,10 @@ enum ScreenStates {
         /// Two things play, one without a cover or a length.
         case twoPlayers = "two-players"
         case nothingOffered = "nothing-offered"
+        /// Several outputs. The PC can't switch, or is too old to tell each one's volume.
+        case outputs
+        case outputsRefused = "outputs-refused"
+        case outputsOld = "outputs-old"
         /// The PC doesn't share its folders with this iPhone.
         case foldersOff = "folders-off"
         /// The PC lacks the driver for a controller, or can't zoom.
@@ -193,6 +197,15 @@ enum ScreenStates {
                 $0.capabilities = []
                 $0.players = []
             }
+        case .outputs, .outputsRefused, .outputsOld:
+            node.screens.withLock {
+                $0.outputs = PreviewScreens.severalOutputs
+                if state == .outputsRefused { $0.errors["output"] = .Internal(reason: "refused") }
+            }
+            model.edit {
+                $0.deckState = PreviewScreens.deckState(with: PreviewScreens.severalOutputs)
+                if state == .outputsOld { $0.capabilities.remove("pc.audio.outputs") }
+            }
         case .gamepadDriver:
             node.screens.withLock { $0.errors["plug"] = .Unsupported }
         case .foldersOff:
@@ -257,6 +270,8 @@ struct PreviewScreens: Sendable {
     var looks = 0
     /// How its Bluetooth connection to this iPhone stands.
     var bridge = "off"
+    /// Where it can play, as it tells while someone looks.
+    var outputs: [PcOutput] = []
     /// The video file it offers.
     var movie = Data()
 
@@ -282,6 +297,21 @@ struct PreviewScreens: Sendable {
             Self.clip("c3", "", at: ago(28), kind: .image),
         ]
         pictures["c3"] = Self.picture
+    }
+
+    /// One of them can't be set from here, as many displays.
+    static let severalOutputs = [
+        PcOutput(id: "display", name: "LG ULTRAWIDE (HDMI)", isDefault: false, volume: nil, muted: nil),
+        PcOutput(id: "headphones", name: "Headphones", isDefault: false, volume: 65, muted: true),
+        PcOutput(id: "speakers", name: "Speakers", isDefault: true, volume: 40, muted: false),
+    ]
+
+    static func deckState(with outputs: [PcOutput]) -> DeckState {
+        DeckState(
+            playing: true, volume: 40, muted: false, micMuted: false,
+            outputDevices: outputs.map { AudioOutputDevice(id: $0.id, name: $0.name, isDefault: $0.isDefault) },
+            togglesOn: [], wifi: true, bluetooth: true, locked: false
+        )
     }
 
     static func entry(

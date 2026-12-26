@@ -44,40 +44,25 @@ struct PcControlsScreen: View {
 
 private struct SoundSection: View {
     let pc: PC
-    @Environment(AppModel.self) private var model
-    @State private var switches: PCSwitches?
+    @State private var showsOutputs = false
 
     var body: some View {
         if pc.canUse("media.pc_audio"), let state = pc.deckState {
             NLSection(String(localized: "controls.sound", defaultValue: "Sound")) {
                 VolumeRow(pc: pc)
-                let outputs = (switches?.shown(state) ?? state).realOutputs
+                let outputs = state.realOutputs
                 if let current = outputs.first(where: \.isDefault) ?? outputs.first {
                     if outputs.count > 1 {
-                        Menu {
-                            ForEach(outputs, id: \.id) { output in
-                                Button {
-                                    switches?.set(PendingSwitches(output: output.id))
-                                } label: {
-                                    if output.isDefault { Label { Text(verbatim: output.name) } icon: { NLIcon.check.image } } else { Text(verbatim: output.name) }
-                                }
-                            }
-                        } label: {
-                            NLRow(Self.outputTitle, subtitle: current.name, icon: .output, accessory: .choose)
-                        }
-                        .buttonStyle(NLRowStyle())
-                        .accessibilityIdentifier("controls.output")
+                        NLRow(PcOutputsSheet.title, subtitle: current.name, icon: .output, accessory: .choose) { showsOutputs = true }
+                            .accessibilityIdentifier("controls.output")
                     } else {
-                        NLRow(Self.outputTitle, subtitle: current.name, icon: .output)
+                        NLRow(PcOutputsSheet.title, subtitle: current.name, icon: .output)
                     }
                 }
             }
-            .onAppear { if switches == nil { switches = PCSwitches(model: model, pc: pc.id) } }
-            .onChange(of: pc.deckState) { _, state in switches?.reported(state) }
+            .sheet(isPresented: $showsOutputs) { PcOutputsSheet(pcID: pc.id) }
         }
     }
-
-    private static var outputTitle: String { String(localized: "controls.output", defaultValue: "Plays on") }
 }
 
 extension DeckState {
@@ -88,6 +73,8 @@ extension DeckState {
 /// The PC's volume, with mute at its side.
 struct VolumeRow: View {
     let pc: PC
+    /// Shows the PC's outputs, where nothing else on the page does.
+    var openOutputs: (() -> Void)?
     @Environment(AppModel.self) private var model
     @State private var switches: PCSwitches?
 
@@ -111,6 +98,12 @@ struct VolumeRow: View {
                     }
                 )
                 .accessibilityIdentifier("controls.volume")
+                if let openOutputs, state.realOutputs.count > 1 {
+                    NLIconButton(.output, label: PcOutputsSheet.title, action: openOutputs)
+                        .accessibilityValue(state.realOutputs.first(where: \.isDefault)?.name ?? "")
+                        .padding(.bottom, NLSpace.xxs)
+                        .accessibilityIdentifier("volume.outputs")
+                }
                 NLIconButton(
                     state.muted ? .muted : .volume,
                     label: state.muted

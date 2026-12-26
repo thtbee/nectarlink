@@ -61,7 +61,7 @@ To receive something large, keep NectarLink open, or tap **Keep receiving** and 
 
 ## Controlling the PC
 
-Open **Remote** for the touchpad, the air mouse, the keyboard with dictation, and the slides with a laser pointer. The gamepad is behind the button at the top right; on Windows it needs the free ViGEmBus driver, and the app tells you when it's missing. **Deck** on Home has the tiles you set up on the PC, and **Controls** has the sound, what's playing, Wi-Fi and the power menu.
+Open **Remote** for the touchpad, the air mouse, the keyboard with dictation, and the slides with a laser pointer. The gamepad is behind the button at the top right; on Windows it needs the free ViGEmBus driver, and the app tells you when it's missing. **Deck** on Home has the tiles you set up on the PC, and **Controls** has the sound, what's playing, Wi-Fi and the power menu. With more than one sound output on the PC, tap **Plays on** there to choose one, or to change one's own volume.
 
 The PC asks before it lets a phone control it. Answer it there, or allow it in the PC's **Settings › Control**.
 

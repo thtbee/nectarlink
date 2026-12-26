@@ -81,6 +81,7 @@ final class AppModel {
     var shareKeys: ShareKeyKeeper?
     /// File transfers, newest first: running ones and the latest finished.
     private(set) var transfers: [Transfer] = []
+    @ObservationIgnored private var outputsAsked: Task<Void, Never>?
     /// The last thing that didn't work, until it's shown and put away.
     var lastError: Problem?
 
@@ -237,6 +238,18 @@ final class AppModel {
         }
     }
 
+    /// Asks a PC for its audio outputs with their volumes, now and after every change, or to stop.
+    /// One after the other: a list that's closed and opened again stays followed.
+    func followOutputs(of pc: String, _ on: Bool) {
+        let before = outputsAsked
+        outputsAsked = Task {
+            await before?.value
+            // An older PC, or one that doesn't let this iPhone, has its list without volumes.
+            try? await attempt { try await $0.watchPcOutputs(id: pc, on: on) }
+            if !on, let index = pcs.firstIndex(where: { $0.id == pc }) { pcs[index].outputs = nil }
+        }
+    }
+
     func report(_ error: any Error, pc id: String? = nil) {
         Self.log.notice("a call failed: \(String(describing: type(of: error)), privacy: .public)")
         lastError = Problem(error, pc: id.flatMap { pc($0)?.name })
@@ -322,6 +335,7 @@ final class AppModel {
             pcs[index].connection = .offline(lastSeen: .now)
             pcs[index].players = []
             pcs[index].isRinging = false
+            pcs[index].outputs = nil
         }
         ringingID = nil
         nearbyIDs = []

@@ -15,6 +15,7 @@ struct DeckScreen: View {
     @State private var session: RemoteSession?
     @State private var page: String?
     @State private var asking: DeckTile?
+    @State private var showsOutputs = false
 
     var body: some View {
         Group {
@@ -23,6 +24,7 @@ struct DeckScreen: View {
                     .task(id: Key(isConnected: pc.isConnected, core: model.node.map(ObjectIdentifier.init))) { await open(pc) }
                     .task(id: PicturesKey(layout: pc.deck, revision: model.deckImageRevision)) { await loadPictures(pc) }
                     .keepsScreenOn(pc.isConnected)
+                    .sheet(isPresented: $showsOutputs) { PcOutputsSheet(pcID: pc.id) }
             } else {
                 Color.clear
             }
@@ -109,7 +111,8 @@ struct DeckScreen: View {
             .accessibilityIdentifier("deck.commands_off")
         }
         if pc.isConnected, pc.canUse("media.pc_audio"), pc.deckState != nil {
-            VStack(spacing: 0) { VolumeRow(pc: pc) }.nlCardBackground()
+            VStack(spacing: 0) { VolumeRow(pc: pc) { showsOutputs = true } }
+                .nlCardBackground()
         }
         if pages.count > 1 { pagePicker(pages) }
     }

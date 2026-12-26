@@ -595,6 +595,55 @@ final class PcScreensTests: ScreenCase {
         picture("controls-below")
     }
 
+    func testWaitingNotesOnTheTimeline() {
+        launch("offline", ["chat-waiting"], at: "timeline")
+        expectText("Waiting for Studio PC")
+        expectText("Not sent")
+        picture("timeline-waiting")
+    }
+
+    func testOutputs() {
+        launch("connected", ["outputs"], at: "controls")
+        expect("controls.output").tap()
+        expect("outputs.speakers.volume")
+        XCTAssertTrue(element("outputs.speakers").isSelected)
+        XCTAssertFalse(element("outputs.display.volume").exists)
+        picture("outputs")
+        element("outputs.headphones").tap()
+        expectSelected("outputs.headphones")
+        element("outputs.headphones.mute").tap()
+        picture("outputs-headphones")
+        launch("connected", ["outputs-refused"], at: "controls", look: "graphite-dark")
+        expect("controls.output").tap()
+        expect("outputs.headphones.volume")
+        element("outputs.headphones").tap()
+        expectText("couldn't switch to that output")
+        XCTAssertTrue(element("outputs.speakers").isSelected)
+        picture("outputs-refused")
+    }
+
+    /// With an older PC, over the Deck, and at the largest text.
+    func testOutputsElsewhere() {
+        launch("connected", ["outputs-old", "big-deck"], at: "deck", look: "graphite-light")
+        picture("outputs-deck")
+        expect("volume.outputs").tap()
+        XCTAssertTrue(expect("outputs.speakers").isSelected)
+        XCTAssertFalse(element("outputs.speakers.volume").exists)
+        picture("outputs-old")
+        launch("connected", ["outputs"], at: "controls", look: "bloom-dark", textSize: "AccessibilityXXXL")
+        reveal("controls.output").tap()
+        expect("outputs.headphones.volume")
+        picture("outputs-largest")
+        launch("connected", at: "controls")
+        expect("controls.volume")
+        XCTAssertFalse(element("controls.output").exists, "one output needs no list")
+    }
+
+    private func expectSelected(_ id: String) {
+        let selected = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: element(id))
+        wait(for: [selected], timeout: 10)
+    }
+
     func testControlsOffline() {
         launch("offline", at: "controls")
         expect("reconnect")
