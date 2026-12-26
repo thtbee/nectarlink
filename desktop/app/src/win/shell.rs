@@ -422,15 +422,28 @@ fn normalize_windows_folder(path: &std::path::Path) -> String {
 }
 
 fn same_windows_folder(a: &std::path::Path, b: &std::path::Path) -> bool {
-    if normalize_windows_folder(a).eq_ignore_ascii_case(&normalize_windows_folder(b)) {
-        return true;
+    normalize_windows_folder(a).to_lowercase() == normalize_windows_folder(b).to_lowercase()
+}
+
+/// Resolves `path` once when it lives on a local fixed or RAM drive, avoiding
+/// network or removable-media probes on unrelated Explorer tabs.
+fn canonical_local_folder(path: &std::path::Path) -> Option<std::path::PathBuf> {
+    use windows::Win32::Storage::FileSystem::GetDriveTypeW;
+    const DRIVE_FIXED: u32 = 3;
+    const DRIVE_RAMDISK: u32 = 6;
+
+    let normalized = normalize_windows_folder(path);
+    let bytes = normalized.as_bytes();
+    if bytes.len() < 3 || !bytes[0].is_ascii_alphabetic() || bytes[1] != b':' || bytes[2] != b'\\' {
+        return None;
     }
-    match (std::fs::canonicalize(a), std::fs::canonicalize(b)) {
-        (Ok(ca), Ok(cb)) => {
-            normalize_windows_folder(&ca).eq_ignore_ascii_case(&normalize_windows_folder(&cb))
-        }
-        _ => false,
+    let root = format!("{}:\\", bytes[0] as char);
+    // SAFETY: a null-terminated drive root path.
+    let drive_type = unsafe { GetDriveTypeW(&HSTRING::from(&root)) };
+    if !matches!(drive_type, DRIVE_FIXED | DRIVE_RAMDISK) {
+        return None;
     }
+    std::fs::canonicalize(path).ok()
 }
 
 /// Brings an already-open File Explorer window showing `path` in its active
@@ -453,6 +466,7 @@ fn focus_open_folder(path: &std::path::Path) -> bool {
         },
         core::{Interface, PCWSTR},
     };
+    let canonical_target = canonical_local_folder(path);
     super::with_com(|| {
         // SAFETY: COM is initialized by `with_com`; standard ShellWindows query.
         let Ok(windows) = (unsafe { CoCreateInstance::<_, IShellWindows>(&ShellWindows, None, CLSCTX_ALL) })
@@ -480,7 +494,9 @@ fn focus_open_folder(path: &std::path::Path) -> bool {
             let Some(open_path) = file_url_to_path(&url_str) else {
                 continue;
             };
-            if !same_windows_folder(&open_path, path) {
+            let matches = same_windows_folder(&open_path, path)
+                || canonical_target.as_deref().is_some_and(|target| same_windows_folder(&open_path, target));
+            if !matches {
                 continue;
             }
             // SAFETY: valid COM pointer.
@@ -658,10 +674,19 @@ mod tests {
             std::path::Path::new(r"\\server\share\dir\")
         ));
         assert!(same_windows_folder(std::path::Path::new(r"C:\"), std::path::Path::new("c:/")));
+        assert!(same_windows_folder(
+            std::path::Path::new(r"C:\Users\me\Downloads\Café"),
+            std::path::Path::new(r"c:\users\me\downloads\café")
+        ));
         assert!(!same_windows_folder(
             std::path::Path::new(r"C:\Users\me\Downloads\Nectarlink"),
             std::path::Path::new(r"C:\Users\me\Downloads\Nectarlink2")
         ));
+        assert!(!same_windows_folder(
+            std::path::Path::new(r"\\offline-host.invalid\share\dir"),
+            std::path::Path::new(r"C:\Users\me\Downloads\Nectarlink")
+        ));
+        assert_eq!(canonical_local_folder(std::path::Path::new(r"\\offline-host.invalid\share\dir")), None);
     }
 
     #[test]
