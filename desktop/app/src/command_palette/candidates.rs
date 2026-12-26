@@ -192,7 +192,7 @@ pub(super) fn candidates(inputs: PaletteInputs) -> Vec<PaletteCandidate> {
     for (device, lists) in devices.iter().zip(device_lists) {
         push_device_people_and_apps(&mut out, device, lists);
     }
-    push_navigation(&mut out, &devices, multi);
+    push_navigation(&mut out, &devices, multi, settings.adb_commands);
     if let Some((clips, timeline_entries)) = recent {
         push_recent_clips(&mut out, clips);
         push_recent_files(&mut out, timeline_entries);
@@ -808,7 +808,12 @@ fn push_device_people_and_apps(out: &mut Vec<PaletteCandidate>, device: &Palette
 }
 
 /// Step 4: navigation pages, and with more than one phone, switching between them.
-fn push_navigation(out: &mut Vec<PaletteCandidate>, devices: &[PaletteDevice], multi: bool) {
+fn push_navigation(
+    out: &mut Vec<PaletteCandidate>,
+    devices: &[PaletteDevice],
+    multi: bool,
+    adb_commands: bool,
+) {
     // The English title stays in the keywords, so English words find a page
     // in any language.
     let nav_pages = [
@@ -886,7 +891,17 @@ fn push_navigation(out: &mut Vec<PaletteCandidate>, devices: &[PaletteDevice], m
             "settings",
         ),
     ];
-    for (page, english, title, subtitle, icon) in nav_pages {
+    // Only while the user has turned adb commands on (#1733).
+    let adb = adb_commands.then(|| {
+        (
+            "adb",
+            "Go to adb commands",
+            tr!("CommandPalette", "Go to adb commands"),
+            tr!("CommandPalette", "Run one adb command on the phone, or a saved one"),
+            "terminal",
+        )
+    });
+    for (page, english, title, subtitle, icon) in nav_pages.into_iter().chain(adb) {
         out.push(PaletteCandidate {
             id: format!("nav:{page}"),
             title,

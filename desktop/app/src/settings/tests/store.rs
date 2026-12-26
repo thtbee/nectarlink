@@ -95,6 +95,7 @@ fn every_field_set() -> Settings {
             "apps".to_owned(),
             "deck".to_owned(),
             "guide".to_owned(),
+            "adb".to_owned(),
         ],
         shelf_device: Some("ybndrfg8".to_owned()),
         shelf_geometry: Some([20, 100, 440, 600]),
@@ -130,6 +131,12 @@ fn every_field_set() -> Settings {
             remove_deleted: true,
             ignore_patterns: vec!["*.tmp".into()],
             include_dotfiles: true,
+        }],
+        adb_commands: true,
+        adb_saved_commands: vec![crate::adb_commands::SavedAdbCommand {
+            id: "adb-1".into(),
+            name: "Unlock".into(),
+            command: "shell input text 4711".into(),
         }],
         automation_rules: vec![crate::automations::AutomationRule {
             id: "rule".into(),

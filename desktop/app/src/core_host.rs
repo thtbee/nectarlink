@@ -1178,6 +1178,7 @@ const FOLLOWERS: &[Follower] = &[
     ("phone_mic", crate::phone_mic::on_event),
     ("report_requests", crate::report_requests::on_event),
     ("automations", crate::automations::on_event),
+    ("adb_commands", crate::adb_commands::on_event),
 ];
 
 /// Told after the link changes.

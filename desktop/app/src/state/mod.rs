@@ -97,6 +97,9 @@ impl Changes {
     /// AI agents: what they did, their settings, or a request for the user
     /// (kept by crate::agents).
     pub const AGENTS: Changes = Changes(1 << 39);
+    /// adb commands on a phone: what runs, whether adb reaches it, and the saved ones
+    /// (kept by crate::adb_commands).
+    pub const ADB_COMMANDS: Changes = Changes(1 << 40);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0

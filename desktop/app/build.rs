@@ -884,6 +884,7 @@ fn main() {
             "src/bridge/diagnostics.rs",
             "src/bridge/appearance.rs",
             "src/bridge/updater.rs",
+            "src/bridge/adb_commands.rs",
             "src/bridge/agents.rs",
             "src/bridge/calls.rs",
             "src/bridge/chat.rs",

@@ -3,13 +3,13 @@
 //! What a command printed, as plain text: a terminal's codes are taken out, and only the
 //! end of a long output is kept ([`MAX_BYTES`], [`MAX_LINES`]), whatever runs and however long.
 
-/// The most text kept: 512 KB. A little more collects before the oldest lines go, so not
+/// The most text kept: 256 KB. A little more collects before the oldest lines go, so not
 /// every new line moves all the others.
-pub const MAX_BYTES: usize = 512 * 1024;
+pub const MAX_BYTES: usize = 256 * 1024;
 /// The most lines kept.
-pub const MAX_LINES: usize = 4000;
-const SPARE_BYTES: usize = 64 * 1024;
-const SPARE_LINES: usize = 400;
+pub const MAX_LINES: usize = 2000;
+const SPARE_BYTES: usize = 32 * 1024;
+const SPARE_LINES: usize = 200;
 /// A longer line goes on on the next one: laying out a line of a megabyte would hold up
 /// the window.
 const MAX_LINE_CHARS: usize = 4000;
