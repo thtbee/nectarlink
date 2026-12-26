@@ -130,13 +130,13 @@ pub(super) fn gallery_changed() {
     core_host::host().hub.changed(Changes::PHOTOS);
 }
 
-/// The whole gallery as rows, for a page showing nothing yet.
-#[cfg(test)]
 /// The phone whose photos the gallery shows.
 pub(crate) fn gallery_device() -> Option<DeviceId> {
     gallery_state(|s| s.device)
 }
 
+/// The whole gallery as rows, for a page showing nothing yet.
+#[cfg(test)]
 pub fn view() -> View {
     view_since(&[])
 }
