@@ -665,6 +665,16 @@ rust::Vec<int32_t> shelf_work_area(int32_t x, int32_t y, int32_t width, int32_t 
     return {area.x(), area.y(), area.width(), area.height()};
 }
 
+void drop_hidden_surface(rust::Str object_name)
+{
+    const QString name = QString::fromUtf8(object_name.data(), static_cast<qsizetype>(object_name.size()));
+    const auto windows = QGuiApplication::topLevelWindows();
+    for (QWindow *window : windows) {
+        if (window->objectName() == name && !window->isVisible())
+            window->destroy();
+    }
+}
+
 rust::Vec<int32_t> shelf_edge_sample()
 {
     const auto *screen = QGuiApplication::primaryScreen();

@@ -24,6 +24,8 @@ QtObject {
     property bool laserActive: false
     property int styleShelfWindowCalls: 0
     function styleShelfWindow() { styleShelfWindowCalls++ }
+    function dropShelfSurface() { recordShelfCall("dropSurface", []) }
+    function noteShelfDrawn() { recordShelfCall("drawn", []) }
     function closeMediaFlyout(fromFocusLoss) {
         closeFlyoutCalls++
         lastCloseFromFocusLoss = Boolean(fromFocusLoss)
