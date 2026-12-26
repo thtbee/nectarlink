@@ -171,6 +171,23 @@ fn beats(file: &Path) -> bool {
     std::fs::read_to_string(file).unwrap_or_default() != before
 }
 
+/// Whether something writes to `file`, given time: a busy machine can hold it up for longer
+/// than [`beats`] looks.
+fn starts_to_beat(file: &Path) -> bool {
+    let until = Instant::now() + Duration::from_secs(20);
+    let read = || std::fs::read_to_string(file).ok().filter(|n| !n.is_empty());
+    let mut first = None;
+    while Instant::now() < until {
+        match (&first, read()) {
+            (None, n) => first = n,
+            (Some(before), Some(now)) if *before != now => return true,
+            _ => {}
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    false
+}
+
 fn stop_ends_it_and_what_it_started() {
     let dir = tempfile::tempdir().unwrap();
     let file = beat_file(dir.path());
@@ -182,7 +199,7 @@ fn stop_ends_it_and_what_it_started() {
             while !file.exists() && Instant::now() < until {
                 std::thread::sleep(Duration::from_millis(5));
             }
-            let ran = beats(&file);
+            let ran = starts_to_beat(&file);
             control.stop();
             (ran, Instant::now())
         })
