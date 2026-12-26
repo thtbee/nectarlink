@@ -20,7 +20,7 @@ dirs.workspace = true
 hmac.workspace = true
 rand.workspace = true
 # Held to a release at least a week old; it moves quickly. Only this crate uses it.
-rmcp = { version = "=3.14.0", default-features = false, features = ["server", "transport-io"] }
+rmcp = { version = "=3.16.0", default-features = false, features = ["server", "transport-io"] }
 serde_json.workspace = true
 sha2.workspace = true
 tokio = { workspace = true, features = ["net", "io-std"] }
