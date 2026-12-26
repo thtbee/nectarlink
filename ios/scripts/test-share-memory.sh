@@ -24,14 +24,28 @@ simulator_start
 simulator_wait
 
 # What its memory is made of, while the share sheet is there. In the simulator it's a program
-# of this Mac.
+# of this Mac. Next to it, once for each: the app, and Apple's home screen, to tell what's ours
+# from what every program there takes.
 (
+    seen=
     while sleep 1; do
         share=$(pgrep -nf '/NectarLinkShare.appex/NectarLinkShare') || continue
         {
             echo "== $(date -u +%T) $share"
             footprint "$share" | head -45
         } >>"$out/share-footprint.log" 2>&1 || true
+        [ "$share" != "$seen" ] || continue
+        seen=$share
+        {
+            echo "== $(date -u +%T) share sheet $share: what it was started with, and how it has the shared libraries"
+            ps eww -o command= -p "$share" | tr ' ' '\n' | grep '^DYLD_' || echo "no DYLD_ settings"
+            vmmap "$share" | grep -iE 'shared (cache|region|memory)|dyld_sim_shared' | head -8 || true
+            for other in '/SpringBoard.app/SpringBoard' '/NectarLink.app/NectarLink'; do
+                pid=$(pgrep -of "$other( |\$)") || continue
+                echo "-- $other $pid"
+                footprint "$pid" | head -24
+            done
+        } >>"$out/share-others.log" 2>&1 || true
     done
 ) &
 watcher=$!
