@@ -356,8 +356,8 @@ mod tests {
         assert_eq!(look.colors, Some(Colors { transfer: Transfer::Hlg, bt2020: true, ..Default::default() }));
     }
 
-    /// The clips the players are tested with, as FFmpeg writes them, with the
-    /// index at the end.
+    /// The clips the players are tested with, as FFmpeg and Apple write them,
+    /// with the index at the end.
     #[test]
     fn real_files() {
         macro_rules! clip {
@@ -370,6 +370,9 @@ mod tests {
             (clip!("portrait-hevc.mp4"), Codec::Hevc, 1, 8, Transfer::Sdr),
             (clip!("hlg-hevc.mp4"), Codec::Hevc, 0, 10, Transfer::Hlg),
             (clip!("pq-hevc.mp4"), Codec::Hevc, 0, 10, Transfer::Pq),
+            // As an iPhone writes them.
+            (clip!("iphone-h264.mov"), Codec::H264, 1, 8, Transfer::Sdr),
+            (clip!("iphone-hlg.mov"), Codec::Hevc, 1, 10, Transfer::Hlg),
         ] {
             let look = look(&mut bytes).unwrap().unwrap();
             assert_eq!((look.codec, look.width, look.height), (codec, 320, 180));

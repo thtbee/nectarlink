@@ -804,7 +804,11 @@ mod tests {
 
     #[test]
     fn portrait_videos_decode_in_order_with_their_sound() {
-        for (name, bytes) in [("h264", clip!("portrait-h264.mp4")), ("hevc", clip!("portrait-hevc.mp4"))] {
+        for (name, bytes) in [
+            ("h264", clip!("portrait-h264.mp4")),
+            ("hevc", clip!("portrait-hevc.mp4")),
+            ("an iPhone's", clip!("iphone-h264.mov")),
+        ] {
             let Some(mut source) = open(name, bytes) else { continue };
             let facts = source.facts();
             assert_eq!((facts.turns, facts.size, facts.sound), (1, Some((320, 180)), Some((48_000, 2))));
@@ -828,6 +832,7 @@ mod tests {
         for (name, bytes, transfer, white) in [
             ("hlg", clip!("hlg-hevc.mp4"), Transfer::Hlg, 721.0),
             ("pq", clip!("pq-hevc.mp4"), Transfer::Pq, 573.0),
+            ("an iPhone's", clip!("iphone-hlg.mov"), Transfer::Hlg, 721.0),
         ] {
             let Some(mut source) = open(name, bytes) else { continue };
             let (_, picture) = source.picture().unwrap().unwrap();
