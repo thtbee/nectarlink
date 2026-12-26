@@ -430,17 +430,19 @@ async fn replacing_pc_share_stream_preserves_outgoing_mirror_state() {
     studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, true).unwrap();
     laptop.node.set_device_toggle(studio_id, PC_SCREEN_TOGGLE, true).unwrap();
 
-    assert_eq!(ask(&laptop, &studio, screen()).await.unwrap(), PcViewAnswer::Starting);
+    // Studio views Laptop so `only_looks` would trigger if Studio's outgoing
+    // mirror entry were mistakenly cleared.
+    assert_eq!(ask(&studio, &laptop, screen()).await.unwrap(), PcViewAnswer::Starting);
+    let reverse_stream = show(&laptop, &mut studio).await;
+
+    // Studio opens a stream to Laptop and replaces it before closing the first.
     let first_stream = show(&studio, &mut laptop).await;
     let replacement_stream = show(&studio, &mut laptop).await;
     first_stream.close();
     drop(first_stream);
     tokio::time::sleep(Duration::from_millis(100)).await;
 
-    // Studio is simultaneously viewing Laptop and sharing `replacement_stream`.
-    // Turning PC_SCREEN_TOGGLE off must still stop Studio's outgoing share.
-    assert_eq!(ask(&studio, &laptop, screen()).await.unwrap(), PcViewAnswer::Starting);
-    let _reverse_stream = show(&laptop, &mut studio).await;
+    // Turning PC_SCREEN_TOGGLE off must still stop Studio's active outgoing share.
     studio.platform.mirror_asks.lock().unwrap().clear();
     studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, false).unwrap();
     eventually("Studio stops active replacement share", || {
@@ -448,6 +450,7 @@ async fn replacing_pc_share_stream_preserves_outgoing_mirror_state() {
     })
     .await;
     drop(replacement_stream);
+    drop(reverse_stream);
 
     laptop.node.shutdown().await;
     studio.node.shutdown().await;
