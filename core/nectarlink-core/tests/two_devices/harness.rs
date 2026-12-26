@@ -37,6 +37,9 @@ fn wait_for_linux_biometric(
     }
 }
 
+/// An output's ID, and the volume and mute asked for (#1731).
+type OutputChange = (String, Option<u8>, Option<bool>);
+
 #[derive(Debug, Default)]
 pub(super) struct RecordingPlatform {
     pub(super) rings: Mutex<Vec<bool>>,
@@ -143,7 +146,7 @@ pub(super) struct RecordingPlatform {
     /// when the platform was told that someone looks, or nobody (#1731).
     pub(super) pc_outputs: Mutex<Vec<nectarlink_core::PcOutput>>,
     pub(super) pc_output_reads: std::sync::atomic::AtomicU32,
-    pub(super) pc_output_changes: Mutex<Vec<(String, Option<u8>, Option<bool>)>>,
+    pub(super) pc_output_changes: Mutex<Vec<OutputChange>>,
     pub(super) pc_outputs_watched: Mutex<Vec<bool>>,
     pub(super) tasks: Mutex<Vec<nectarlink_core::TaskNotify>>,
     pub(super) storage: Mutex<Option<nectarlink_core::FolderStorage>>,
