@@ -101,7 +101,8 @@ final class PCActionRunner {
 
     enum Copied: Equatable, Sendable {
         case text(String)
-        case image(Data, mime: String)
+        /// As it's on the clipboard, in any format.
+        case image(Data)
     }
 
     private func sendClipboard(to pc: String) async throws -> PCActionResult {
@@ -112,11 +113,13 @@ final class PCActionRunner {
         guard let copied = Self.read(.general) else {
             throw PCActionError(String(localized: "intent.clipboard_empty", defaultValue: "There's nothing on the clipboard, or NectarLink may not read it."))
         }
-        return try await queued(pc) { node in
-            switch copied {
-            case .text(let text): try await node.sendClipboard(id: pc, text: text)
-            case .image(let data, let mime): try await node.sendClipboardImage(id: pc, mime: mime, bytes: data)
+        switch copied {
+        case .text(let text): return try await queued(pc) { try await $0.sendClipboard(id: pc, text: text) }
+        case .image(let data):
+            guard let picture = await ClipPicture.make(from: data) else {
+                throw PCActionError(String(localized: "clip.nothing", defaultValue: "There's no text or picture to send on the clipboard."))
             }
+            return try await queued(pc) { try await $0.sendClipboardImage(id: pc, mime: picture.mime, bytes: picture.data) }
         }
     }
 
@@ -125,9 +128,11 @@ final class PCActionRunner {
     static func read(_ board: UIPasteboard) -> Copied? {
         if board.hasStrings || board.hasURLs, let text = board.string ?? board.url?.absoluteString, !text.isEmpty { return .text(text) }
         guard board.hasImages else { return nil }
-        if let png = board.data(forPasteboardType: UTType.png.identifier) { return .image(png, mime: "image/png") }
-        if let jpeg = board.data(forPasteboardType: UTType.jpeg.identifier) { return .image(jpeg, mime: "image/jpeg") }
-        return board.image?.pngData().map { .image($0, mime: "image/png") }
+        let others = board.types.filter { UTType($0)?.conforms(to: .image) == true }
+        for type in [UTType.png.identifier, UTType.jpeg.identifier] + others {
+            if let data = board.data(forPasteboardType: type), !data.isEmpty { return .image(data) }
+        }
+        return nil
     }
 
     // MARK: Files

@@ -9,6 +9,7 @@ import NectarlinkShared
 import Network
 import Testing
 import UIKit
+import UniformTypeIdentifiers
 @testable import NectarLink
 
 @Suite("Discovery")
@@ -110,6 +111,16 @@ struct PlatformTests {
         #expect(board.write("plain", html: "<b>plain</b>", rtf: "{\\rtf1 plain}"))
         #expect(UIPasteboard.general.hasStrings)
         #expect(UIPasteboard.general.types.contains("public.html"))
+    }
+
+    /// Byte for byte, so a PC knows it when it's sent back.
+    @Test func aPCsPictureLandsAsItCame() throws {
+        let board = Pasteboard()
+        for (type, mime) in [(UTType.png, "image/png"), (.jpeg, "image/jpeg")] {
+            let file = try ClipPictureTests.file(type)
+            #expect(board.writeImage(file, mime: mime))
+            #expect(PCActionRunner.read(.general) == .image(file))
+        }
     }
 
     @Test func aPasswordGoesUnlessSomethingWasCopiedSince() {

@@ -268,6 +268,9 @@ struct PCActionTests {
         override func deckPress(id: String, tile: String) async throws { try note("tile \(tile)") }
         override func sendClipboard(id: String, text: String) async throws { try note("text \(text)") }
         override func openLink(id: String, url: String) async throws { try note("link \(url)") }
+        override func sendClipboardImage(id: String, mime: String, bytes: Data) async throws {
+            try note("picture \(mime) \(bytes.starts(with: [0xFF, 0xD8, 0xFF]) ? "jpeg" : "other")")
+        }
     }
 
     func runner(_ node: PCNode, connection: PC.Connection = .connected(.init())) -> PCActionRunner {
@@ -285,6 +288,23 @@ struct PCActionTests {
         }
         #expect(node.asked == ["lock", "wake", "ring", "tile mute", "text hi", "link https://a.b/c"])
         await #expect(throws: PCActionError.self) { try await runner.run(.text(""), on: pc) }
+    }
+
+    /// Photos copies a HEIC. Each time the user sends it, it goes, whatever went before.
+    @Test func aCopiedPhotoGoesAsAJPEGEachTime() async throws {
+        let heic = try ClipPictureTests.file(.heic, turn: .right)
+        let board = UIPasteboard.withUniqueName()
+        defer { UIPasteboard.remove(withName: board.name) }
+        board.setData(heic, forPasteboardType: UTType.heic.identifier)
+        #expect(PCActionRunner.read(board) == .image(heic))
+
+        let provider = NSItemProvider(item: heic as NSData, typeIdentifier: UTType.heic.identifier)
+        let node = PCNode()
+        let model = makeModel()
+        let pc = PreviewModel.pc()
+        model.preview(node, pcs: [pc])
+        for _ in 0..<2 { #expect(await model.sendClip([provider], to: pc) != nil) }
+        #expect(node.asked == ["picture image/jpeg jpeg", "picture image/jpeg jpeg"])
     }
 
     @Test func aPCThatIsOffCanBeWokenAndGetsTextsLaterButCantBeLocked() async throws {

@@ -2,7 +2,6 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
 import Foundation
-import ImageIO
 import NectarlinkCore
 import UniformTypeIdentifiers
 
@@ -41,29 +40,12 @@ enum ClipPayload: Equatable, Sendable {
 
     @MainActor
     private static func picture(from provider: NSItemProvider) async -> ClipPayload? {
-        for (type, mime) in [(UTType.png, "image/png"), (.jpeg, "image/jpeg")]
-        where provider.hasItemConformingToTypeIdentifier(type.identifier) {
-            if let data = await data(provider, type), !data.isEmpty { return .picture(mime: mime, data: data) }
+        for type in [UTType.png, .jpeg, .image] where provider.hasItemConformingToTypeIdentifier(type.identifier) {
+            if let data = await data(provider, type), let picture = await ClipPicture.make(from: data) {
+                return .picture(mime: picture.mime, data: picture.data)
+            }
         }
-        guard provider.hasItemConformingToTypeIdentifier(UTType.image.identifier),
-              let data = await data(provider, .image), let jpeg = await jpeg(from: data) else { return nil }
-        return .picture(mime: "image/jpeg", data: jpeg)
-    }
-
-    /// HEIC, WebP and the like as JPEG, upright.
-    @concurrent
-    private static func jpeg(from data: Data) async -> Data? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        let options = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: 8192,
-        ] as CFDictionary
-        let out = NSMutableData()
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options),
-              let target = CGImageDestinationCreateWithData(out, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(target, image, [kCGImageDestinationLossyCompressionQuality: 0.92] as CFDictionary)
-        return CGImageDestinationFinalize(target) ? out as Data : nil
+        return nil
     }
 
     @MainActor
