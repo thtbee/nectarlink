@@ -48,8 +48,8 @@ Item {
 
         property var page: null
         function at(name) { return root.find(page, name) }
-        // As a person clicks: on what a frame has shown. Rows and columns put their items
-        // in place only for the next frame, so until then a click lands somewhere else.
+        // As a person clicks: on what a frame has shown. Until the first one, the column
+        // round the buttons has no height, and a click on them reaches nothing.
         function click(name) {
             verify(waitForPolish(root.Window.window))
             mouseClick(at(name))
@@ -149,6 +149,57 @@ Item {
             tryVerify(() => at("adbOutput").text.endsWith("more\n"))
             wait(50)
             compare(view.contentY, 40)
+
+            // Another command starts over, in sight.
+            AdbCommands.run("phone-1", "shell id")
+            AdbCommands.write("uid=2000\n")
+            tryCompare(at("adbOutput"), "text", "uid=2000\n")
+            compare(view.contentY, 0)
+        }
+
+        function test_the_end_shows_on_opening_and_when_the_room_shrinks() {
+            const view = at("adbOutputView")
+            const atEnd = () => view.contentHeight > view.height
+                && Math.abs(view.contentY - (view.contentHeight - view.height)) < 1
+            page.active = false
+            let lines = ""
+            for (let i = 0; i < 200; i++)
+                lines += "line " + i + "\n"
+            AdbCommands.write(lines)
+            page.active = true
+            tryVerify(atEnd)
+            // A smaller window, then the note that takes a line.
+            root.height = 600
+            tryVerify(atEnd)
+            AdbCommands.forget(7)
+            AdbCommands.show({ running: true, started: true })
+            tryCompare(at("adbCut"), "visible", true)
+            tryVerify(atEnd)
+            // Someone reads further up: it stays there.
+            view.contentY = 40
+            root.height = 500
+            verify(waitForPolish(root.Window.window))
+            compare(view.contentY, 40)
+        }
+
+        function test_the_saved_card_is_as_tall_as_its_rows_and_stays_on_the_page() {
+            AdbCommands.saved = JSON.stringify([{ id: "adb-1", name: "Model", command: "shell getprop" }])
+            const card = at("adbSavedCard")
+            const bottom = () => card.mapToItem(root, 0, 0).y + card.height
+            // Wide, stacked, and wide again, as a window is dragged.
+            for (const width of [1000, 600, 1000]) {
+                root.width = width
+                verify(waitForPolish(root.Window.window))
+                verify(card.height > 40 && card.height < 160, width + ": " + card.height)
+                verify(bottom() <= root.height - Theme.contentPadding + 0.5, width + ": " + bottom())
+            }
+            const many = []
+            for (let i = 0; i < 40; i++)
+                many.push({ id: "adb-" + i, name: "Command " + i, command: "shell echo " + i })
+            AdbCommands.saved = JSON.stringify(many)
+            verify(waitForPolish(root.Window.window))
+            verify(card.height > 200, "it takes the room there is")
+            verify(bottom() <= root.height - Theme.contentPadding + 0.5, "and no more: " + bottom())
         }
 
         function test_failures_arent_told_by_a_success_colour() {

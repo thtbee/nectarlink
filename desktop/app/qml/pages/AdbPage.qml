@@ -36,7 +36,7 @@ Item {
         AdbCommands.watch(deviceId)
         output.text = AdbCommands.wholeOutput(deviceId)
         cut = view.cut === true
-        Qt.callLater(page.toEnd)
+        toEnd()
         command.forceActiveFocus()
     }
 
@@ -113,8 +113,13 @@ Item {
         running: page.open && page.running
         onTriggered: page.readOutput()
     }
-    readonly property bool atEnd: scroller.contentY >= scroller.contentHeight - scroller.height - 8
-    function toEnd() { scroller.contentY = Math.max(0, scroller.contentHeight - scroller.height) }
+    // The end stays in sight, whatever changes the text's height or the view's, until
+    // someone scrolls up; scrolling back down to it takes that up again.
+    property bool follows: true
+    function toEnd() {
+        follows = true
+        scroller.contentY = Math.max(0, scroller.contentHeight - scroller.height)
+    }
     // The output's beginning is gone.
     property bool cut: false
     function readOutput() {
@@ -125,23 +130,23 @@ Item {
         }
         const update = JSON.parse(json)
         cut = update.cut === true
-        const follows = atEnd
         if (update.drop >= output.length) {
+            // Another command, or nothing left of what was being read.
             output.text = update.add
+            toEnd()
         } else {
             if (update.drop > 0) {
                 // What's being read stays where it is.
+                const followed = follows
                 const before = scroller.contentHeight
                 output.remove(0, update.drop)
-                if (!follows)
+                if (!followed)
                     scroller.contentY = Math.max(0, scroller.contentY - (before - scroller.contentHeight))
             }
             output.insert(output.length, update.add)
         }
         // A flood is laid out once a second, so the window keeps up.
         reader.interval = update.add.length > 32768 ? 1000 : 200
-        if (follows)
-            Qt.callLater(page.toEnd)
     }
 
     EmptyState {
@@ -457,6 +462,9 @@ Item {
                         contentWidth: width
                         contentHeight: output.implicitHeight
                         boundsBehavior: Flickable.StopAtBounds
+                        onContentYChanged: page.follows = contentY >= contentHeight - height - 8
+                        onContentHeightChanged: if (page.follows) page.toEnd()
+                        onHeightChanged: if (page.follows) page.toEnd()
                         // The cursor, moved with the keyboard, stays in sight.
                         function show(area) {
                             if (area.y < contentY)
@@ -474,7 +482,7 @@ Item {
                             selectByMouse: true
                             selectByKeyboard: true
                             textFormat: TextEdit.PlainText
-                            wrapMode: TextEdit.WrapAnywhere
+                            wrapMode: TextEdit.Wrap
                             horizontalAlignment: TextEdit.AlignLeft
                             color: Theme.surfaceContent
                             selectionColor: Theme.primaryContainer
@@ -497,8 +505,9 @@ Item {
                 objectName: "adbSavedCard"
                 visible: body.hasSaved
                 anchors.right: parent.right
-                anchors.top: content.wide ? parent.top : undefined
-                anchors.bottom: content.wide ? undefined : parent.bottom
+                // Not by anchors: with one swapped for the other it has both for a moment,
+                // which stretches it and leaves it that way.
+                y: content.wide ? 0 : parent.height - height
                 width: content.wide ? 280 : parent.width
                 height: Math.min(savedList.implicitHeight + savedTitle.height + 8 + padding * 2,
                     content.wide ? parent.height : Math.round(parent.height * 0.42))

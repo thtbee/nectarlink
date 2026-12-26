@@ -90,13 +90,12 @@ Item {
                     { id: "adb-3", name: "logcat", command: "logcat" }
                 ])
             AdbCommands.write(data.output)
-            AdbCommands.cut = data.cut === true
             const page = createTemporaryObject(pageComponent, frame)
             verify(page)
-            AdbCommands.show(Object.assign({ cut: data.cut === true }, data.fields))
-            findChild(page, "adbCommand").text = data.line
             if (data.cut)
-                page.cut = true
+                AdbCommands.forget(data.output.indexOf("\n") + 1)
+            AdbCommands.show(data.fields)
+            findChild(page, "adbCommand").text = data.line
             wait(700)
             let saved = false
             frame.grabToImage(result => { saved = result.saveToFile("adb-" + data.tag + ".png") })
