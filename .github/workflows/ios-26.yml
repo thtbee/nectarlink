@@ -131,7 +131,8 @@ jobs:
       # Without the few that need a PC on this Mac: ios.yml has those, and the core is the same.
       - name: Unit tests
         if: matrix.share == 'units'
-        timeout-minutes: 20
+        # The simulator's first start alone took nine once.
+        timeout-minutes: 35
         env:
           OUT: ${{ runner.temp }}/ios
         run: ios/scripts/test-units.sh "$RUNNER_TEMP/Products"
