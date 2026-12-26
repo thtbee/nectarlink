@@ -22937,8 +22937,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="145"/>
-        <source>That isn&apos;t this account&apos;s Windows password.</source>
-        <translation>این رمز ویندوز این حساب نیست.</translation>
+        <source>Windows didn&apos;t accept that. Use your account password, not your PIN.</source>
+        <translation>Windows ورودی شما را نپذیرفت. به‌جای پین، رمز عبور حسابتان را وارد کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="146"/>
@@ -22982,14 +22982,14 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="169"/>
-        <source>Type this account&apos;s Windows password once. It&apos;s kept locked with a key only the phone has, and the phone asks for your fingerprint every time.</source>
-        <translation>رمز ویندوز این حساب را یک بار بنویسید. با کلیدی قفل می‌ماند که فقط گوشی دارد و گوشی هر بار اثر انگشتتان را می‌خواهد.</translation>
+        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported. It&apos;s kept encrypted, and only your phone has the key.</source>
+        <translation>رمز عبور حساب Microsoft یا حساب محلی Windows را وارد کنید. پین Windows Hello و حساب‌های بدون رمز عبور پشتیبانی نمی‌شوند. رمز عبور به‌صورت رمزگذاری‌شده ذخیره می‌شود و فقط گوشی شما کلید آن را دارد.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="192"/>
         <location filename="../qml/components/UnlockExtra.qml" line="200"/>
-        <source>Windows password</source>
-        <translation>رمز ویندوز</translation>
+        <source>Account password</source>
+        <translation>رمز عبور حساب</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="208"/>
@@ -23680,8 +23680,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="740"/>
-        <source>Unlock the lock screen with your fingerprint on the phone. Off by default; asks for an administrator once.</source>
-        <translation>قفل صفحه را با اثر انگشت روی گوشی باز کنید. به‌طور پیش‌فرض خاموش است؛ یک بار دسترسی مدیر می‌خواهد.</translation>
+        <source>Unlock this PC using your phone&apos;s fingerprint sensor. Off by default. Setup requires administrator approval once.</source>
+        <translation>قفل این رایانه را با حسگر اثر انگشت گوشی باز کنید. پیش‌فرض خاموش است. راه‌اندازی فقط یک بار به تأیید مدیر نیاز دارد.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="747"/>

@@ -22422,8 +22422,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="740"/>
-        <source>Unlock the lock screen with your fingerprint on the phone. Off by default; asks for an administrator once.</source>
-        <translation>スマートフォンの指紋でロック画面を解除します。既定ではオフ。管理者の確認が一度だけ必要です。</translation>
+        <source>Unlock this PC using your phone&apos;s fingerprint sensor. Off by default. Setup requires administrator approval once.</source>
+        <translation>スマートフォンの指紋センサーでこの PC のロックを解除します。既定ではオフです。設定時に一度だけ管理者の承認が必要です。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1157"/>
@@ -22653,8 +22653,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="145"/>
-        <source>That isn&apos;t this account&apos;s Windows password.</source>
-        <translation>このアカウントの Windows パスワードではありません。</translation>
+        <source>Windows didn&apos;t accept that. Use your account password, not your PIN.</source>
+        <translation>Windows が入力内容を受け付けませんでした。PIN ではなく、アカウントのパスワードを入力してください。</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="146"/>
@@ -22693,14 +22693,14 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="169"/>
-        <source>Type this account&apos;s Windows password once. It&apos;s kept locked with a key only the phone has, and the phone asks for your fingerprint every time.</source>
-        <translation>このアカウントの Windows パスワードを一度入力してください。スマートフォンだけが持つ鍵で保護され、スマートフォンは毎回指紋を求めます。</translation>
+        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported. It&apos;s kept encrypted, and only your phone has the key.</source>
+        <translation>Microsoft アカウントまたは Windows のローカル アカウントのパスワードを入力してください。Windows Hello の PIN とパスワードレス アカウントには対応していません。パスワードは暗号化して保存され、鍵はスマートフォンにのみ保管されます。</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="192"/>
         <location filename="../qml/components/UnlockExtra.qml" line="200"/>
-        <source>Windows password</source>
-        <translation>Windows パスワード</translation>
+        <source>Account password</source>
+        <translation>アカウントのパスワード</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="208"/>

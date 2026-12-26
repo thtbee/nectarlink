@@ -21707,8 +21707,8 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="740"/>
-        <source>Unlock the lock screen with your fingerprint on the phone. Off by default; asks for an administrator once.</source>
-        <translation>Kilit ekranını telefondaki parmak izinizle aç. Varsayılan olarak kapalı; bir kez yönetici ister.</translation>
+        <source>Unlock this PC using your phone&apos;s fingerprint sensor. Off by default. Setup requires administrator approval once.</source>
+        <translation>Telefonunuzun parmak izi sensörüyle bu bilgisayarın kilidini açın. Varsayılan olarak kapalıdır. Kurulum için bir kez yönetici onayı gerekir.</translation>
     </message>
     <message>
         <source>Calls, messages &amp; notifications</source>
@@ -22573,8 +22573,8 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="145"/>
-        <source>That isn&apos;t this account&apos;s Windows password.</source>
-        <translation>Bu, bu hesabın Windows parolası değil.</translation>
+        <source>Windows didn&apos;t accept that. Use your account password, not your PIN.</source>
+        <translation>Windows girdiğiniz bilgiyi kabul etmedi. PIN yerine hesap parolanızı kullanın.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="146"/>
@@ -22613,14 +22613,14 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="169"/>
-        <source>Type this account&apos;s Windows password once. It&apos;s kept locked with a key only the phone has, and the phone asks for your fingerprint every time.</source>
-        <translation>Bu hesabın Windows parolasını bir kez yazın. Yalnızca telefonda olan bir anahtarla kilitli tutulur ve telefon her seferinde parmak izinizi ister.</translation>
+        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported. It&apos;s kept encrypted, and only your phone has the key.</source>
+        <translation>Microsoft hesabınızın veya yerel Windows hesabınızın parolasını girin. Windows Hello PIN’leri ve parolasız hesaplar desteklenmez. Parola şifrelenerek saklanır ve anahtar yalnızca telefonunuzda bulunur.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="192"/>
         <location filename="../qml/components/UnlockExtra.qml" line="200"/>
-        <source>Windows password</source>
-        <translation>Windows parolası</translation>
+        <source>Account password</source>
+        <translation>Hesap parolası</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="208"/>

@@ -21928,8 +21928,8 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="740"/>
-        <source>Unlock the lock screen with your fingerprint on the phone. Off by default; asks for an administrator once.</source>
-        <translation>Déverrouillez l&apos;écran de verrouillage avec votre empreinte sur le téléphone. Désactivé par défaut ; demande les droits admin une fois.</translation>
+        <source>Unlock this PC using your phone&apos;s fingerprint sensor. Off by default. Setup requires administrator approval once.</source>
+        <translation>Déverrouillez ce PC avec le lecteur d’empreintes du téléphone. Désactivé par défaut. La configuration nécessite une seule autorisation d’administrateur.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1157"/>
@@ -22124,8 +22124,8 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="145"/>
-        <source>That isn&apos;t this account&apos;s Windows password.</source>
-        <translation>Ce n&apos;est pas le mot de passe Windows de ce compte.</translation>
+        <source>Windows didn&apos;t accept that. Use your account password, not your PIN.</source>
+        <translation>Windows a refusé cette saisie. Utilisez le mot de passe de votre compte plutôt que votre code PIN.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="146"/>
@@ -22164,14 +22164,14 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="169"/>
-        <source>Type this account&apos;s Windows password once. It&apos;s kept locked with a key only the phone has, and the phone asks for your fingerprint every time.</source>
-        <translation>Saisissez une fois le mot de passe Windows de ce compte. Il est protégé par une clé que seul le téléphone possède, et le téléphone demande votre empreinte à chaque fois.</translation>
+        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported. It&apos;s kept encrypted, and only your phone has the key.</source>
+        <translation>Saisissez le mot de passe de votre compte Microsoft ou de votre compte Windows local. Les codes PIN Windows Hello et les comptes sans mot de passe ne sont pas pris en charge. Le mot de passe est stocké sous forme chiffrée et seul votre téléphone possède la clé.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="192"/>
         <location filename="../qml/components/UnlockExtra.qml" line="200"/>
-        <source>Windows password</source>
-        <translation>Mot de passe Windows</translation>
+        <source>Account password</source>
+        <translation>Mot de passe du compte</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="208"/>
