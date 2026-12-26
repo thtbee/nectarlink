@@ -2,6 +2,134 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="zh_CN" sourcelanguage="en">
 <context>
+    <name>AdbPage</name>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="65"/>
+        <source>Running…</source>
+        <translation>正在运行…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="65"/>
+        <source>Asking the phone if it&apos;s %1…</source>
+        <translation>正在确认手机是否为 %1…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="67"/>
+        <source>Ended with exit code %1</source>
+        <translation>已结束，退出代码 %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="67"/>
+        <source>Ended without an exit code</source>
+        <translation>已结束，没有退出代码</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="68"/>
+        <source>Stopped</source>
+        <translation>已停止</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="151"/>
+        <source>adb commands</source>
+        <translation>adb 命令</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="152"/>
+        <source>Pair your phone to run adb commands on it from here.</source>
+        <translation>配对手机后，即可在这里对它运行 adb 命令。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="153"/>
+        <source>adb commands are for Android phones. Choose one at the top.</source>
+        <translation>adb 命令适用于 Android 手机。请在顶部选择一台。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="200"/>
+        <source>Open Settings</source>
+        <translation>打开设置</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="259"/>
+        <source>Command, as typed after adb</source>
+        <translation>命令，即 adb 后面输入的内容</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="277"/>
+        <source>Save…</source>
+        <translation>保存…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="292"/>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="292"/>
+        <source>Run</source>
+        <translation>运行</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="322"/>
+        <source>Name</source>
+        <translation>名称</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="333"/>
+        <source>Save</source>
+        <translation>保存</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="341"/>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="364"/>
+        <source>Without a place on this PC, files go to %1.</source>
+        <translation>如果不指定这台电脑上的位置，文件会保存到 %1。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="399"/>
+        <source>What a command prints shows here.</source>
+        <translation>命令的输出会显示在这里。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="408"/>
+        <source>Copy output</source>
+        <translation>复制输出</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="415"/>
+        <source>Clear</source>
+        <translation>清除</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="435"/>
+        <source>Only the end is kept: the last 2,000 lines, 256 KB at most.</source>
+        <translation>只保留末尾部分：最后 2,000 行，最多 256 KB。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="485"/>
+        <source>Output</source>
+        <translation>输出</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="513"/>
+        <source>Saved commands</source>
+        <translation>已保存的命令</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="571"/>
+        <source>Run %1</source>
+        <translation>运行 %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AdbPage.qml" line="577"/>
+        <source>Remove %1</source>
+        <translation>移除 %1</translation>
+    </message>
+</context>
+<context>
     <name>AgentConfirmSheet</name>
     <message>
         <location filename="../qml/components/AgentWords.qml" line="12"/>
@@ -1901,58 +2029,78 @@
 <context>
     <name>AutomationRuleEditor</name>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="72"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="57"/>
+        <source>This saved command is gone, so the rule does nothing.</source>
+        <translation>这条已保存的命令已不存在，因此规则不会执行任何操作。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="85"/>
         <source>Your own rule</source>
         <translation>你自己的规则</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="73"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="86"/>
         <source>Choose what happens on the phone, and what this PC does then.</source>
         <translation>选择手机上发生什么，以及这台电脑随后做什么。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="79"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="92"/>
         <source>New rule</source>
         <translation>新建规则</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="88"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="101"/>
         <source>When</source>
         <translation>当</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="110"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="123"/>
         <source>Do</source>
         <translation>执行</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="124"/>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="139"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="137"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="152"/>
         <source>Command</source>
         <translation>命令</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="125"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="138"/>
         <source>Runs as you, without asking, each time this happens.</source>
         <translation>每次发生时都会以你的身份运行，不再询问。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="149"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="162"/>
         <source>Deck tile</source>
         <translation>Deck 磁贴</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="150"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="163"/>
         <source>The Deck has no tiles yet. Add one on the Deck page first.</source>
         <translation>Deck 还没有磁贴。请先在 Deck 页面添加一个。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="169"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="177"/>
+        <source>adb command</source>
+        <translation>adb 命令</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="178"/>
+        <source>No command is saved yet. Save one on the adb page first.</source>
+        <translation>还没有保存命令。请先在 adb 页面保存一条。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="179"/>
+        <source>Runs on the phone this happens on, without asking, if adb reaches it then.</source>
+        <translation>如果届时 adb 能连上，就会在发生此事的手机上直接运行，不再询问。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="198"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="176"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="205"/>
         <source>Add rule</source>
         <translation>添加规则</translation>
     </message>
@@ -13537,7 +13685,7 @@ What it needs
         <translation type="vanished">指南</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="46"/>
+        <location filename="../qml/components/MainTopBar.qml" line="47"/>
         <source>Settings</source>
         <translation>设置</translation>
     </message>
@@ -13553,7 +13701,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MainTopBar.qml" line="37"/>
-        <location filename="../qml/MainWindow.qml" line="895"/>
+        <location filename="../qml/MainWindow.qml" line="905"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
@@ -13564,81 +13712,86 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MainTopBar.qml" line="45"/>
+        <source>adb commands</source>
+        <translation>adb 命令</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MainTopBar.qml" line="46"/>
         <source>Features guide</source>
         <translation>功能指南</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="68"/>
+        <location filename="../qml/components/MainTopBar.qml" line="69"/>
         <source>Sharing webcam with %1</source>
         <translation>正在与 %1 共享摄像头</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="69"/>
+        <location filename="../qml/components/MainTopBar.qml" line="70"/>
         <source>Sharing webcam</source>
         <translation>正在共享摄像头</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="71"/>
+        <location filename="../qml/components/MainTopBar.qml" line="72"/>
         <source>Sharing screen with %1</source>
         <translation>正在与 %1 共享屏幕</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="72"/>
+        <location filename="../qml/components/MainTopBar.qml" line="73"/>
         <source>Sharing screen</source>
         <translation>正在共享屏幕</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="149"/>
+        <location filename="../qml/components/MainTopBar.qml" line="150"/>
         <source>Stop</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="151"/>
+        <location filename="../qml/components/MainTopBar.qml" line="152"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>停止共享本机摄像头</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="152"/>
+        <location filename="../qml/components/MainTopBar.qml" line="153"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>停止共享本机屏幕</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="883"/>
+        <location filename="../qml/MainWindow.qml" line="893"/>
         <source>Commands</source>
         <translation>命令</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="885"/>
+        <location filename="../qml/MainWindow.qml" line="895"/>
         <source>Command palette (%1)</source>
         <translation>命令面板（%1）</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="886"/>
+        <location filename="../qml/MainWindow.qml" line="896"/>
         <source>Command palette (Ctrl+K)</source>
         <translation>命令面板（Ctrl+K）</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="897"/>
+        <location filename="../qml/MainWindow.qml" line="907"/>
         <source>Files, clips, links, photos, recordings and sessions</source>
         <translation>文件、剪贴内容、链接、照片、录制和会话</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="910"/>
+        <location filename="../qml/MainWindow.qml" line="920"/>
         <source>Clear chat</source>
         <translation>清空聊天</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="924"/>
+        <location filename="../qml/MainWindow.qml" line="934"/>
         <source>Customize</source>
         <translation>自定义</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="925"/>
+        <location filename="../qml/MainWindow.qml" line="935"/>
         <source>Customize Home (Ctrl+E)</source>
         <translation>自定义首页 (Ctrl+E)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="944"/>
+        <location filename="../qml/MainWindow.qml" line="954"/>
         <source>Waiting to send (%1)</source>
         <translation>等待发送（%1）</translation>
     </message>
@@ -13647,12 +13800,12 @@ What it needs
         <translation type="vanished">待发送（%1）</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="945"/>
+        <location filename="../qml/MainWindow.qml" line="955"/>
         <source>Refresh</source>
         <translation>刷新</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="972"/>
+        <location filename="../qml/MainWindow.qml" line="982"/>
         <source>What&apos;s new</source>
         <translation>新功能</translation>
     </message>
@@ -20233,68 +20386,68 @@ What it needs
 <context>
     <name>RailNavList</name>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="117"/>
+        <location filename="../qml/components/RailNavList.qml" line="119"/>
         <source>Home</source>
         <translation>首页</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="118"/>
+        <location filename="../qml/components/RailNavList.qml" line="120"/>
         <source>Notifications</source>
         <comment>Side rail label; keep it short</comment>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="119"/>
+        <location filename="../qml/components/RailNavList.qml" line="121"/>
         <source>Messages</source>
         <translation>消息</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="120"/>
+        <location filename="../qml/components/RailNavList.qml" line="122"/>
         <source>Calls</source>
         <translation>通话</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="121"/>
+        <location filename="../qml/components/RailNavList.qml" line="123"/>
         <source>Photos</source>
         <translation>照片</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="122"/>
+        <location filename="../qml/components/RailNavList.qml" line="124"/>
         <source>Apps</source>
         <translation>应用</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="123"/>
+        <location filename="../qml/components/RailNavList.qml" line="125"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="124"/>
+        <location filename="../qml/components/RailNavList.qml" line="126"/>
         <source>Guide</source>
         <translation>指南</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="125"/>
+        <location filename="../qml/components/RailNavList.qml" line="128"/>
         <source>Settings</source>
         <translation>设置</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="282"/>
+        <location filename="../qml/components/RailNavList.qml" line="285"/>
         <source>Move up</source>
         <translation>上移</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="284"/>
+        <location filename="../qml/components/RailNavList.qml" line="287"/>
         <source>Move down</source>
         <translation>下移</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="288"/>
+        <location filename="../qml/components/RailNavList.qml" line="291"/>
         <source>Reorder pages…</source>
         <translation>调整页面顺序…</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="290"/>
+        <location filename="../qml/components/RailNavList.qml" line="293"/>
         <source>Reset order</source>
         <translation>重置顺序</translation>
     </message>
@@ -20302,57 +20455,57 @@ What it needs
 <context>
     <name>RailPagesSheet</name>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="69"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="71"/>
         <source>Home</source>
         <translation>首页</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="70"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="72"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="71"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="73"/>
         <source>Messages</source>
         <translation>消息</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="72"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="74"/>
         <source>Calls</source>
         <translation>通话</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="73"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="75"/>
         <source>Photos</source>
         <translation>照片</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="74"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="76"/>
         <source>Apps</source>
         <translation>应用</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="75"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="77"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="76"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="78"/>
         <source>Guide</source>
         <translation>指南</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="77"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="80"/>
         <source>Settings</source>
         <translation>设置</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="122"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="125"/>
         <source>Sidebar pages</source>
         <translation>侧边栏页面</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="129"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="132"/>
         <source>Put the pages in the order you want, and turn off the ones you don&apos;t use. Home stays first and Settings stays last.</source>
         <translation>按你喜欢的顺序排列页面，并关闭不用的页面。首页固定在首位，设置固定在末尾。</translation>
     </message>
@@ -20365,32 +20518,32 @@ What it needs
         <translation type="vanished">按你喜欢的顺序排列侧边栏页面。首页固定在首位，设置固定在末尾。</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="195"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="198"/>
         <source>Pinned</source>
         <translation>已固定</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="207"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="210"/>
         <source>Show %1 in the sidebar</source>
         <translation>在侧边栏显示%1</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="218"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="221"/>
         <source>Move %1 up</source>
         <translation>上移 %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="228"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="231"/>
         <source>Move %1 down</source>
         <translation>下移 %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="247"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="250"/>
         <source>Reset order</source>
         <translation>重置顺序</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="255"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="258"/>
         <source>Done</source>
         <translation>完成</translation>
     </message>
@@ -21337,13 +21490,13 @@ What it needs
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2803"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2804"/>
         <source>Copy</source>
         <translation>复制</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="231"/>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="234"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="262"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="265"/>
         <source>Detailed log</source>
         <translation>详细日志</translation>
     </message>
@@ -21352,52 +21505,52 @@ What it needs
         <translation type="vanished">实时</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2722"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2723"/>
         <source>Log</source>
         <translation>日志</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="232"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="263"/>
         <source>Logs more about the USB cable, the connection and calls&apos; sound, to find what went wrong. Names, numbers and messages are never logged.</source>
         <translation>记录更多关于 USB 数据线、连接和通话声音的信息，便于查找问题。从不记录姓名、号码和消息。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2782"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2783"/>
         <source>Nothing logged that matches.</source>
         <translation>没有匹配的日志。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2744"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2745"/>
         <source>Only lines with…</source>
         <translation>仅包含…的行</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1647"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1648"/>
         <source>Instant (needs a deliberate move into the edge)</source>
         <translation>立即（需要明确地推向边缘）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2797"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2798"/>
         <source>Open folder</source>
         <translation>打开文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2739"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2740"/>
         <source>Show only lines with</source>
         <translation>仅显示包含此内容的行</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="244"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="275"/>
         <source>The end of this app&apos;s log, as it goes. Pick a word to show only the lines with it, such as usb.</source>
         <translation>实时显示此应用日志的末尾。输入一个词，只显示包含它的行，例如 usb。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="243"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="274"/>
         <source>View the log</source>
         <translation>查看日志</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="248"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="279"/>
         <source>View</source>
         <translation>查看</translation>
     </message>
@@ -21593,7 +21746,7 @@ What it needs
         <translation>运行命令</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="567"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="568"/>
         <source>Show notification</source>
         <translation>显示通知</translation>
     </message>
@@ -21809,30 +21962,35 @@ What it needs
         <source>When phone starts charging</source>
         <translation>当手机开始充电时</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="566"/>
+        <source>Run adb command</source>
+        <translation>运行 adb 命令</translation>
+    </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="669"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="670"/>
         <source>Delete %n chat notes?</source>
         <translation>
             <numerusform>删除 %n 条聊天消息？</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="675"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="884"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="676"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="885"/>
         <source>Chat notes on this PC older than %n days are deleted now. Files stay, and your other devices keep their copies.</source>
         <translation>
             <numerusform>这台电脑上超过 %n 天的聊天笔记现在会被删除。你的文件会保留，其他设备也会保留各自的副本。</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="703"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="704"/>
         <source>Delete %n clips?</source>
         <translation>
             <numerusform>删除 %n 条剪贴板记录？</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="741"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="742"/>
         <source>Unlock this PC using your phone&apos;s fingerprint sensor. Off by default. Setup requires administrator approval once.</source>
         <translation>使用手机的指纹传感器解锁此电脑。默认关闭。设置时需要管理员批准一次。</translation>
     </message>
@@ -21849,17 +22007,17 @@ What it needs
         <translation type="vanished">屏幕、摄像头与控制</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="761"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="762"/>
         <source>Back up photos to</source>
         <translation>将照片备份到</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="770"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="771"/>
         <source>Sync into</source>
         <translation>同步到</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="782"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="783"/>
         <source>Save recordings in</source>
         <translation>录音保存位置</translation>
     </message>
@@ -22206,7 +22364,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="121"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2930"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2931"/>
         <source>Unpair</source>
         <translation>取消配对</translation>
     </message>
@@ -22236,17 +22394,18 @@ What it needs
         <translation>选择网络</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1486"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1489"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1487"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1490"/>
         <source>Keep phone screen off</source>
         <translation>保持手机屏幕关闭</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1487"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1488"/>
         <source>Mirroring and app windows start with this phone&apos;s screen off. Needs Elevated.</source>
         <translation>镜像和应用窗口启动时保持这部手机的屏幕关闭。需要 Elevated。</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="89"/>
         <location filename="../qml/components/SettingsHelpSection.qml" line="47"/>
         <location filename="../qml/components/SettingsHelpSection.qml" line="60"/>
         <location filename="../qml/components/SettingsHelpSection.qml" line="73"/>
@@ -22351,12 +22510,12 @@ What it needs
         <translation>macOS 上暂不支持。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1567"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1568"/>
         <source>Beside this PC</source>
         <translation>位于此电脑旁</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1575"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1576"/>
         <source>Move the mouse past that edge of the screen to use it on this phone, and type there. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.</source>
         <translation>将鼠标移过屏幕的那一侧边缘，即可在这部手机上使用并打字。移回来或按 Ctrl+Alt+Esc 即可返回。需要 Elevated。</translation>
     </message>
@@ -22366,23 +22525,23 @@ What it needs
         <location filename="../qml/components/SettingsClipboardSection.qml" line="413"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="234"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="290"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1579"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1580"/>
         <source>Off</source>
         <translation>关闭</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="370"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="500"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1580"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1608"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1581"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1609"/>
         <source>Left</source>
         <translation>左侧</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="371"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="502"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1581"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1610"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1582"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1611"/>
         <source>Right</source>
         <translation>右侧</translation>
     </message>
@@ -22435,7 +22594,7 @@ What it needs
         <location filename="../qml/components/SettingsClipboardSection.qml" line="394"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="245"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="253"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1627"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1628"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
@@ -22462,7 +22621,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="143"/>
         <location filename="../qml/components/SettingsFilesSection.qml" line="281"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="380"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="384"/>
         <source>Remove</source>
         <translation>移除</translation>
     </message>
@@ -22498,13 +22657,13 @@ What it needs
         <translation type="vanished">告诉我们出了什么问题</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1158"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1181"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1159"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1182"/>
         <source>Search settings</source>
         <translation>搜索设置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1215"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1216"/>
         <source>No setting matches &quot;%1&quot;.</source>
         <translation>没有与“%1”匹配的设置。</translation>
     </message>
@@ -23356,7 +23515,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsControlSection.qml" line="191"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2320"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2321"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>
@@ -23803,25 +23962,25 @@ What it needs
         <translation type="vanished">关闭后：NectarLink 不会向连接数据线的手机请求 USB 调试。Wi-Fi 照常可用。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="138"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2359"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="169"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2360"/>
         <source>Network interface</source>
         <translation>网络接口</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="139"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="170"/>
         <source>Local connections switch after a restart. Relays switch right away if the app started with an interface selected.</source>
         <translation>本地连接会在应用重启后切换。如果启动应用时已选定网络接口，中继连接会立即切换。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="59"/>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="143"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2366"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="174"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2367"/>
         <source>System default</source>
         <translation>系统默认</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2365"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2366"/>
         <source>%1 · Direct (without a VPN)</source>
         <translation>%1 · 直连（不经 VPN）</translation>
     </message>
@@ -23838,12 +23997,12 @@ What it needs
         <translation type="vanished">%1 条提醒 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="157"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="188"/>
         <source>View active routes, check latency and manage relay servers.</source>
         <translation>查看当前路由、检查延迟并管理中继服务器。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="161"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="192"/>
         <source>Manage</source>
         <translation>管理</translation>
     </message>
@@ -23898,13 +24057,13 @@ What it needs
         <translation>无适配器</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="169"/>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="207"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="200"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="238"/>
         <source>Local automation API</source>
         <translation>本地自动化 API</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="171"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="202"/>
         <source>Listening on 127.0.0.1:%1 · Token in %2</source>
         <translation>正在监听 127.0.0.1:%1 · 令牌位于 %2</translation>
     </message>
@@ -23913,8 +24072,8 @@ What it needs
         <translation type="vanished">供脚本和工具使用的本地 HTTP/SSE 服务器（127.0.0.1:%1）。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="218"/>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="222"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="249"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="253"/>
         <source>Notifications and messages</source>
         <translation>通知和消息</translation>
     </message>
@@ -24082,95 +24241,95 @@ What it needs
         <translation type="vanished">同步文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2043"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2044"/>
         <source>Folder on the phone</source>
         <translation>手机上的文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2077"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2078"/>
         <source>Another folder on the phone</source>
         <translation>手机上的其他文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2091"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2092"/>
         <source>Another folder, like WhatsApp/Media</source>
         <translation>其他文件夹，例如 WhatsApp/Media</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2101"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2102"/>
         <source>Hide the phone&apos;s folders</source>
         <translation>隐藏手机的文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2101"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2102"/>
         <source>Browse the phone&apos;s folders</source>
         <translation>浏览手机的文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2115"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2116"/>
         <source>Folder on this PC</source>
         <translation>这台电脑上的文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2122"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2123"/>
         <source>A folder of its own for each, in Pictures, Music, Videos or Documents</source>
         <translation>每个各有一个文件夹，放在“图片”“音乐”“视频”或“文档”中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2132"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2133"/>
         <source>Choose…</source>
         <translation>选择…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2139"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2143"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2140"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2144"/>
         <source>Keep each folder&apos;s name</source>
         <translation>保留各文件夹名称</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2140"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2141"/>
         <source>Each phone folder goes into a folder of its own name in the one you chose, instead of straight into it.</source>
         <translation>手机上的每个文件夹会放进所选文件夹中的同名文件夹，而不是直接放进去。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2176"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2177"/>
         <source>Phone to PC</source>
         <translation>手机到电脑</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2177"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2178"/>
         <source>PC to phone</source>
         <translation>电脑到手机</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2178"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2179"/>
         <source>Both ways</source>
         <translation>双向</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2192"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2193"/>
         <source>New and changed files on the PC are copied to the phone. Nothing on the phone comes to the PC, and nothing is deleted.</source>
         <translation>电脑上新增和更改的文件会复制到手机。手机上的内容不会传到电脑，也不会删除任何文件。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2194"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2195"/>
         <source>Changes on either side are copied to the other. When a file changed on both, both versions are kept.</source>
         <translation>任一侧的更改都会复制到另一侧。如果文件在两侧都有更改，两个版本都会保留。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2195"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2196"/>
         <source>New and changed files on the phone are copied to the PC. Nothing on the PC goes to the phone.</source>
         <translation>手机上新增和更改的文件会复制到电脑。电脑上的文件不会传到手机。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2201"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2206"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2202"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2207"/>
         <source>Also remove from the PC</source>
         <translation>同时从电脑移除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2201"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2206"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2202"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2207"/>
         <source>Also remove deleted files</source>
         <translation>同时移除已删除的文件</translation>
     </message>
@@ -24183,24 +24342,24 @@ What it needs
         <translation type="vanished">你在手机上删除已同步的文件后，电脑上的副本会移到回收站。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2212"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2268"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2213"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2269"/>
         <source>Ignore patterns</source>
         <translation>忽略规则</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2218"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2219"/>
         <source>One gitignore-style pattern per line, relative to this folder (e.g. build/, *.tmp, !keep.me). Ignored files stop syncing and are never deleted.</source>
         <translation>每行一条 gitignore 风格的规则，相对于此文件夹（例如 build/、*.tmp、!keep.me）。被忽略的文件会停止同步，且绝不会被删除。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2294"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2298"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2295"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2299"/>
         <source>Include dotfiles</source>
         <translation>包含点文件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2295"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2296"/>
         <source>Sync files and folders whose names start with a dot, such as .env or .config. When off, you can still include specific dotfiles with ! patterns above (e.g. !.env).</source>
         <translation>同步名称以点开头的文件和文件夹，例如 .env 或 .config。关闭时，仍可通过上方以 ! 开头的规则包含特定点文件（例如 !.env）。</translation>
     </message>
@@ -24209,65 +24368,65 @@ What it needs
         <translation type="vanished">添加 %1 个文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2322"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2323"/>
         <source>Add</source>
         <translation>添加</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2441"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2442"/>
         <source>Phone&apos;s hotspot network</source>
         <translation>手机热点网络</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2450"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2451"/>
         <source>Wi-Fi networks this PC has joined before. Your system keeps their passwords; NectarLink never sees them.</source>
         <translation>此电脑以前连接过的 Wi-Fi 网络。密码由系统保存，NectarLink 不会看到。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2451"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2452"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from your system Wi-Fi list first.</source>
         <translation>此电脑还没有保存任何 Wi-Fi 网络。请先在系统的 Wi-Fi 列表中连接一次手机热点。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2453"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2454"/>
         <source>Wi-Fi networks this PC has joined before. Windows keeps their passwords; NectarLink never sees them.</source>
         <translation>此电脑以前连接过的 Wi-Fi 网络。密码由 Windows 保存，NectarLink 不会看到。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2454"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2455"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list first.</source>
         <translation>此电脑还没有保存任何 Wi-Fi 网络。请先在 Windows 的 Wi-Fi 列表中连接一次手机热点。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2491"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2492"/>
         <source>Don&apos;t join</source>
         <translation>不连接</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2822"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2823"/>
         <source>Talk on calls through</source>
         <translation>通话时使用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2841"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2842"/>
         <source>No microphone found on this PC.</source>
         <translation>此电脑上未找到麦克风。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2883"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2884"/>
         <source>Play the phone&apos;s microphone into</source>
         <translation>将手机麦克风播放到</translation>
     </message>
     <message>
         <location filename="../qml/components/LanguageSheet.qml" line="150"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="983"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2391"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2500"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2668"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2806"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2846"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2869"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2900"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="984"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2392"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2501"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2669"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2807"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2847"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2870"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2901"/>
         <source>Close</source>
         <translation>关闭</translation>
     </message>
@@ -24635,7 +24794,7 @@ What it needs
         <translation>运行 Deck 磁贴</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="668"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="669"/>
         <source>Delete 1 chat note?</source>
         <translation>删除 1 条聊天消息？</translation>
     </message>
@@ -24644,19 +24803,19 @@ What it needs
         <translation type="vanished">删除 %1 条聊天消息？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="670"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="671"/>
         <source>Delete older chat notes?</source>
         <translation>删除较早的聊天消息？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="672"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="881"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="673"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="882"/>
         <source>Chat notes on this PC older than a day are deleted now. Files stay, and your other devices keep their copies.</source>
         <translation>此电脑上超过一天的聊天消息将立即删除。文件会保留，你的其他设备也会保留各自的副本。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="674"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="883"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="675"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="884"/>
         <source>Chat notes on this PC older than a week are deleted now. Files stay, and your other devices keep their copies.</source>
         <translation>此电脑上超过一周的聊天消息将立即删除。文件会保留，你的其他设备也会保留各自的副本。</translation>
     </message>
@@ -24667,13 +24826,13 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="135"/>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="151"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="676"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="707"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="677"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="708"/>
         <source>Delete</source>
         <translation>删除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="702"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="703"/>
         <source>Delete 1 clip?</source>
         <translation>删除 1 条剪贴板记录？</translation>
     </message>
@@ -24682,53 +24841,53 @@ What it needs
         <translation type="vanished">删除 %1 条剪贴板记录？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="704"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="705"/>
         <source>Delete older clips?</source>
         <translation>删除较早的剪贴板记录？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="706"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="707"/>
         <source>Saved clips on this PC that the new limit leaves out are deleted now. Pinned clips stay.</source>
         <translation>此电脑上超出新限制的已保存剪贴板记录将立即删除。已固定的记录会保留。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="748"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="749"/>
         <source>Save texts and calls as</source>
         <translation>将短信和通话另存为</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="750"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="751"/>
         <source>JSON files (*.json)</source>
         <translation>JSON 文件 (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="830"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="831"/>
         <source>Let agents send files from</source>
         <translation>允许智能体从以下文件夹发送文件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="839"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="840"/>
         <source>Choose a video file</source>
         <translation>选择视频文件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="842"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="843"/>
         <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
         <translation>视频 (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="843"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="921"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="844"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="922"/>
         <source>All files (*)</source>
         <translation>所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1108"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1109"/>
         <source>Settings</source>
         <translation>设置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1196"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1197"/>
         <source>Fold all</source>
         <translation>全部折叠</translation>
     </message>
@@ -25657,8 +25816,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="107"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2554"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2608"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2555"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2609"/>
         <source>Font</source>
         <translation>字体</translation>
     </message>
@@ -25971,22 +26130,22 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="624"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="989"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="990"/>
         <source>Import</source>
         <translation>导入</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="382"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="480"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1582"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1608"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1583"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1609"/>
         <source>Top</source>
         <translation>顶部</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="384"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="481"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1610"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1611"/>
         <source>Bottom</source>
         <translation>底部</translation>
     </message>
@@ -26085,62 +26244,78 @@ What it needs
         <translation>关闭后：NectarLink 不会向连接数据线的手机请求 USB 调试。Wi-Fi 照常可用，Elevated 仍可通过手机上的无线调试启动。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="86"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="76"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="95"/>
+        <source>adb commands</source>
+        <translation>adb 命令</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="78"/>
+        <source>Adds a page to the sidebar that runs adb commands on the selected phone, over a cable or Wireless debugging. They run only from this PC.</source>
+        <translation>在侧边栏添加一个页面，通过数据线或无线调试在所选手机上运行 adb 命令。只能从这台电脑运行。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="80"/>
+        <source>Needs Use USB debugging, which is off.</source>
+        <translation>需要“使用 USB 调试”，目前已关闭。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="117"/>
         <source>This PC has no Bluetooth</source>
         <translation>此电脑没有蓝牙</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="87"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="118"/>
         <source>Bluetooth is off on this PC</source>
         <translation>此电脑的蓝牙已关闭</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="88"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="119"/>
         <source>No phone is paired with this PC yet. Select Pair over Bluetooth and add your phone. On the phone, keep Bluetooth settings open so the PC can find it.</source>
         <translation>还没有手机与此电脑配对。选择“通过蓝牙配对”并添加你的手机。在手机上保持蓝牙设置打开，以便电脑找到它。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="89"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="120"/>
         <source>Ready for when there&apos;s no network</source>
         <translation>已准备好在没有网络时使用</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="90"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="121"/>
         <source>Waiting for the phone</source>
         <translation>正在等待手机</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="91"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="122"/>
         <source>Connected over Bluetooth</source>
         <translation>已通过蓝牙连接</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="102"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="133"/>
         <source>Turn on Bluetooth</source>
         <translation>打开蓝牙</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="102"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="133"/>
         <source>Pair over Bluetooth</source>
         <translation>通过蓝牙配对</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="156"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="187"/>
         <source>Relay servers</source>
         <translation>中继服务器</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="172"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="203"/>
         <source>Local HTTP server (127.0.0.1:%1) for scripts and tools.</source>
         <translation>供脚本和工具使用的本地 HTTP 服务器（127.0.0.1:%1）。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="193"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="224"/>
         <source>Local automation API port</source>
         <translation>本地自动化 API 端口</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="220"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="251"/>
         <source>Tools using the API can also read your phones&apos; notifications, conversations, call history and photos. Apps you hide stay hidden.</source>
         <translation>使用该 API 的工具也可以读取你手机上的通知、对话、通话记录和照片。你隐藏的应用仍保持隐藏。</translation>
     </message>
@@ -26199,247 +26374,247 @@ What it needs
         <translation>已发送。请在 %1 上完成。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1797"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1798"/>
         <source>Try Settings on one page?</source>
         <translation>试试单页设置？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1806"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1807"/>
         <source>Every section on one page, each opening where it is. You can switch back any time in Appearance.</source>
         <translation>所有分区都在一页上，每个分区在原处展开。你可以随时在“外观”中切换回来。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1813"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1814"/>
         <source>Not now</source>
         <translation>暂不</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1820"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1821"/>
         <source>Try</source>
         <translation>试试</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2008"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2009"/>
         <source>Edit synced folder</source>
         <translation>编辑同步文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2008"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2009"/>
         <source>Sync folders</source>
         <translation>同步文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2017"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2018"/>
         <source>The phone asks once to let this PC in. NectarLink there also needs All files access, or this folder under Selected folders only.</source>
         <translation>手机会询问一次是否允许这台电脑访问。手机上的 NectarLink 还需要“所有文件访问权限”，或在“仅选定的文件夹”中加入此文件夹。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2022"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2023"/>
         <source>Sync with</source>
         <translation>同步对象</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2022"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2023"/>
         <source>Pair a phone to sync this folder with.</source>
         <translation>请配对一部手机来同步此文件夹。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2203"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2204"/>
         <source>A synced file you delete on one side leaves the other. On the PC it goes to the Recycle Bin, or stays if its drive has none. On the phone, photos and videos go to its trash where Android has one, and other files are gone for good.</source>
         <translation>你在一侧删除已同步的文件后，另一侧也会移除。电脑上的文件会进入回收站；如果所在驱动器没有回收站，则会保留。手机上的照片和视频会进入回收站（如果 Android 提供），其他文件会被永久删除。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2204"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2205"/>
         <source>A synced file you delete on the phone goes to the PC&apos;s Recycle Bin. It stays if its drive has none.</source>
         <translation>你在手机上删除已同步的文件后，电脑上的副本会移到回收站。如果所在驱动器没有回收站，则会保留。</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="2321"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2322"/>
         <source>Add %n folders</source>
         <translation>
             <numerusform>添加 %n 个文件夹</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2389"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2390"/>
         <source>Couldn&apos;t use this network interface.</source>
         <translation>无法使用此网络接口。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2579"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2589"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2580"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2590"/>
         <source>Search fonts</source>
         <translation>搜索字体</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2657"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2658"/>
         <source>No fonts match.</source>
         <translation>没有匹配的字体。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2664"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2665"/>
         <source>Only fonts with the letters for %1 are listed.</source>
         <translation>仅列出包含%1文字的字体。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2751"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2752"/>
         <source>Show new lines</source>
         <translation>显示新行</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2916"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2917"/>
         <source>Unpair %1?</source>
         <translation>取消配对 %1？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2922"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2923"/>
         <source>Both devices forget each other. You can pair them again any time.</source>
         <translation>两台设备将互相遗忘。你可以随时重新配对。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2957"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2958"/>
         <source>Clear all local history and caches?</source>
         <translation>清除所有本地历史记录和缓存？</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="507"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2998"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2999"/>
         <source>Remove from list</source>
         <translation>从列表中移除</translation>
     </message>
     <message>
         <location filename="../qml/components/ConfirmSheet.qml" line="43"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="983"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2317"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2927"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2971"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="984"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2318"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2928"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2972"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="886"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="887"/>
         <source>Timeline entries on this PC older than 30 days are deleted now.</source>
         <translation>此电脑上超过30 天的 Timeline 条目将立即删除。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="887"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="888"/>
         <source>Timeline entries on this PC older than 90 days are deleted now.</source>
         <translation>此电脑上超过90 天的 Timeline 条目将立即删除。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="888"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="889"/>
         <source>Timeline entries on this PC older than a year are deleted now.</source>
         <translation>此电脑上超过一年的 Timeline 条目将立即删除。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="891"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="892"/>
         <source>Notification history older than a day is deleted now.</source>
         <translation>超过一天的通知历史记录将立即删除。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="892"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="893"/>
         <source>Notification history older than 3 days is deleted now.</source>
         <translation>超过3 天的通知历史记录将立即删除。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="893"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="894"/>
         <source>Notification history older than a week is deleted now.</source>
         <translation>超过一周的通知历史记录将立即删除。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="894"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="895"/>
         <source>Notification history older than 30 days is deleted now.</source>
         <translation>超过30 天的通知历史记录将立即删除。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="907"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="908"/>
         <source>Export settings</source>
         <translation>导出设置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="909"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="921"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="910"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="922"/>
         <source>Settings files (*.json)</source>
         <translation>设置文件 (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="919"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="920"/>
         <source>Import settings</source>
         <translation>导入设置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="947"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="948"/>
         <source>Import settings?</source>
         <translation>要导入设置吗？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="947"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="948"/>
         <source>Can&apos;t import these settings</source>
         <translation>无法导入这些设置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="956"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="957"/>
         <source>Settings it changes: %1. The rest stay as they are.</source>
         <translation>将更改的设置：%1 项。其余保持不变。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="957"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="958"/>
         <source>Your settings already match this file.</source>
         <translation>你的设置已与此文件一致。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="976"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="977"/>
         <source>Left out: %1</source>
         <translation>已略过：%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1571"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1572"/>
         <source>Update NectarLink on that PC to use the top edge.</source>
         <translation>请更新那台电脑上的 NectarLink，以使用顶部边缘。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1572"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1573"/>
         <source>Update NectarLink on this phone to use the top edge.</source>
         <translation>请更新这部手机上的 NectarLink，以使用顶部边缘。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1574"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1575"/>
         <source>Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard and Deck for this PC there.</source>
         <translation>将鼠标移过屏幕的那一侧边缘，即可在那台电脑上使用鼠标，并用这里的键盘在那边输入。移回鼠标或按 Ctrl+Alt+Esc 即可返回。那台电脑首次会询问，也可以在那边为这台电脑打开远程鼠标、键盘与 Deck。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1602"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1603"/>
         <source>Crossing zone</source>
         <translation>跨屏区域</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1603"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1604"/>
         <source>Which part of the screen edge sends the mouse over.</source>
         <translation>屏幕边缘的哪一部分可将鼠标移至另一设备。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1607"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1608"/>
         <source>Whole</source>
         <translation>整条边缘</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1609"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1610"/>
         <source>Middle</source>
         <translation>中间</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1624"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1625"/>
         <source>Zone height</source>
         <translation>区域高度</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1624"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1625"/>
         <source>Zone width</source>
         <translation>区域宽度</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1645"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1659"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1646"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1660"/>
         <source>Edge delay</source>
         <translation>边缘延迟</translation>
     </message>
@@ -26448,110 +26623,110 @@ What it needs
         <translation type="vanished">即时（需要明确滑向屏幕边缘）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1648"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1649"/>
         <source>Push against the edge for %1 s before moving over.</source>
         <translation>顶住屏幕边缘 %1 秒后再移至另一设备。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1650"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1651"/>
         <source>A little longer over a maximized window, so you can reach its tabs and buttons.</source>
         <translation>在最大化窗口上方会稍长一些，方便你点到窗口的标签页和按钮。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1661"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1662"/>
         <source>Instant</source>
         <translation>即时</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1662"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1663"/>
         <source>%1 s</source>
         <translation>%1 秒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1677"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1678"/>
         <source>Keys on that Mac</source>
         <translation>那台 Mac 上的按键</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1679"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1680"/>
         <source>In the same places as on a Mac&apos;s keyboard: Ctrl is Control, Win is Option and Alt is Command.</source>
         <translation>与 Mac 键盘上的位置相同：Ctrl 对应 Control，Win 对应 Option，Alt 对应 Command。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1681"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1682"/>
         <source>Pick what each key is there.</source>
         <translation>选择每个键在那边对应哪个键。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1682"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1683"/>
         <source>Ctrl is Command, Win is Control and Alt is Option, so Ctrl+C copies there too.</source>
         <translation>Ctrl 对应 Command，Win 对应 Control，Alt 对应 Option，因此 Ctrl+C 在那边也是复制。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1686"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1687"/>
         <source>As on Windows</source>
         <translation>与 Windows 相同</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1687"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1688"/>
         <source>As on a Mac</source>
         <translation>与 Mac 相同</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1688"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1689"/>
         <source>Your own</source>
         <translation>自定义</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1732"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1736"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1733"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1737"/>
         <source>Drag with left button to scroll</source>
         <translation>按住左键拖动以滚动</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1733"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1734"/>
         <source>Hold the left button and drag on the phone to scroll like a finger swipe instead of dragging with the mouse.</source>
         <translation>在手机屏幕上按住鼠标左键拖动时，像手指滑动一样滚动，而非鼠标框选拖动。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1752"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1759"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1753"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1760"/>
         <source>Hide this PC&apos;s pointer while it&apos;s on that PC</source>
         <translation>指针在另一台电脑上时隐藏此电脑的指针</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1753"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1760"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1754"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1761"/>
         <source>Hide the PC pointer while it&apos;s on the phone</source>
         <translation>指针在手机上时隐藏电脑指针</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1755"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1756"/>
         <source>It comes back at the top edge, where you left the other screen.</source>
         <translation>它会在顶部边缘、你离开另一块屏幕的位置重新出现。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1756"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1757"/>
         <source>It comes back at the edge you return from, at the same height.</source>
         <translation>它会在你返回的那一侧边缘、同一高度重新出现。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1859"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1860"/>
         <source>Build output</source>
         <translation>构建产物</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1860"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1861"/>
         <source>Temp and caches</source>
         <translation>临时与缓存文件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1861"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1862"/>
         <source>OS junk</source>
         <translation>系统冗余文件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1862"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1863"/>
         <source>Version control</source>
         <translation>版本控制</translation>
     </message>
@@ -26560,12 +26735,12 @@ What it needs
         <translation type="vanished">清除所有本地历史记录和缓存？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2966"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2967"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
         <translation>删除本机的剪贴板历史记录、Timeline、通知历史记录、缓存的消息、照片缩略图和传输历史记录。已配对设备、设置和已下载的文件会保留。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2975"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2976"/>
         <source>Clear everything</source>
         <translation>清除全部</translation>
     </message>
@@ -26601,13 +26776,13 @@ What it needs
         <translation type="vanished">将鼠标移过屏幕的那一侧边缘，即可在那台电脑上使用鼠标，并用这里的键盘在那边输入。移回鼠标或按 Ctrl+Alt+Esc 即可返回。那台电脑首次会询问，也可以在那边为这台电脑打开远程鼠标、键盘与 Deck。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="83"/>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="113"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="114"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="144"/>
         <source>Bluetooth when there&apos;s no network</source>
         <translation>没有网络时使用蓝牙</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="85"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="116"/>
         <source>A phone paired with this PC in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard. Turn it on in the phone&apos;s Settings too.</source>
         <translation>在蓝牙设置中与此电脑配对的手机，在没有 Wi-Fi 或移动数据时仍保持连接，用于通知、短信、通话和剪贴板。也请在手机的设置中打开。</translation>
     </message>
@@ -26732,12 +26907,12 @@ What it needs
         <translation>音量</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="792"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="793"/>
         <source>Choose a ring sound</source>
         <translation>选择响铃声音</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="794"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="795"/>
         <source>Sounds (%1)</source>
         <translation>声音 (%1)</translation>
     </message>
@@ -26813,7 +26988,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="101"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="820"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="821"/>
         <source>Save received files in</source>
         <translation>接收的文件保存到</translation>
     </message>
@@ -27040,6 +27215,11 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="372"/>
+        <source>adb commands are off in Connection, so this rule does nothing.</source>
+        <translation>“连接”中的 adb 命令已关闭，因此此规则不会执行任何操作。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="376"/>
         <source>This desktop environment doesn&apos;t report whether someone is using the PC, so this rule can&apos;t lock it. Use Lock PC on disconnect instead.</source>
         <translation>此桌面环境不会告知是否有人正在使用电脑，因此该规则无法锁定电脑。请改用“断开时锁定电脑”。</translation>
     </message>
