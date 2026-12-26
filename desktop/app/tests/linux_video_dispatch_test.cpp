@@ -26,6 +26,18 @@ extern "C" int nectarlink_video_decoder_send(void* p, const uint8_t*, size_t n, 
 { return p == &object ? static_cast<int>(n) : -1; }
 extern "C" int nectarlink_video_decoder_receive(void*, NectarlinkDecodedNv12*, char*, size_t) { return 0; }
 extern "C" void nectarlink_video_decoder_flush(void*) {}
+extern "C" void* nectarlink_video_player_create(const char*, char*, size_t)
+{
+#ifdef TEST_AVAILABLE
+    return &object;
+#else
+    return nullptr;
+#endif
+}
+extern "C" int nectarlink_video_player_send(void* p, const uint8_t*, size_t n, int64_t, char*, size_t)
+{ return p == &object ? static_cast<int>(n) : -1; }
+extern "C" int nectarlink_video_player_receive(void* p, NectarlinkPlayedPicture*, char*, size_t)
+{ return p == &object ? 2 : -1; }
 extern "C" void* nectarlink_video_encoder_create(bool, int, int, int, int, char*, size_t)
 {
 #ifdef TEST_AVAILABLE
@@ -82,6 +94,7 @@ int main(int argc, char** argv)
     auto* aac_decoder = nectarlink_video_aac_decoder_create(error, sizeof(error));
     if (argc > 1 && std::strcmp(argv[1], "none") == 0) {
         assert(!encoder && !decoder && !aac_encoder && !aac_decoder);
+        assert(!nectarlink_video_player_create("h264", error, sizeof(error)));
         return 0;
     }
     assert(encoder && decoder && aac_encoder && aac_decoder);
@@ -91,6 +104,12 @@ int main(int argc, char** argv)
     const uint8_t data[] = {1, 2, 3};
     assert(nectarlink_video_encoder_send(encoder, data, sizeof(data), 0, error, sizeof(error)) == 3);
     assert(nectarlink_video_decoder_send(decoder, data, sizeof(data), error, sizeof(error)) == 3);
+    auto* player = nectarlink_video_player_create("hevc", error, sizeof(error));
+    assert(player && std::strcmp(nectarlink_video_decoder_backend(player), expected) == 0);
+    NectarlinkPlayedPicture played{};
+    assert(nectarlink_video_player_send(player, data, sizeof(data), 7, error, sizeof(error)) == 3);
+    assert(nectarlink_video_player_receive(player, &played, error, sizeof(error)) == 2);
+    nectarlink_video_decoder_destroy(player);
     const int16_t pcm[] = {10, 20, 30, 40};
     assert(nectarlink_video_aac_encoder_send(aac_encoder, pcm, 2, error, sizeof(error)) == 2);
     assert(nectarlink_video_aac_decoder_send(aac_decoder, data, sizeof(data), error, sizeof(error)) == 3);

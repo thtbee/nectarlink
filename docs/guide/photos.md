@@ -41,7 +41,7 @@ The **Files** choice at the top of the left column shows the phone's folders ins
 
 ### Playing Videos
 
-On Windows and Mac, a video plays right in the viewer, read from the phone as it goes. Nothing is copied to the PC first or left there after. Open it and click the play button, or **Play video**.
+A video plays right in the viewer, read from the phone as it goes. Nothing is copied to the PC first or left there after. Open it and click the play button, or **Play video**.
 
 | Key | What it does |
 |---|---|
@@ -53,10 +53,10 @@ On Windows and Mac, a video plays right in the viewer, read from the phone as it
 The bar under the picture has the time bar, the volume and mute. HDR videos show in normal colors. Slow motion plays at the speed it's saved in.
 
 - **More** (`⋯`) › **Open in the default player** copies the video to the PC and opens it in your own player, as before. **Save** keeps a copy.
-- On Windows, videos in HEVC (H.265), which many phones film in, need Microsoft's **HEVC Video Extensions** from the Microsoft Store.
+- On Windows, videos in HEVC (H.265), which many phones film in, need Microsoft's **HEVC Video Extensions** from the Microsoft Store. On Linux it goes by your distribution's FFmpeg: some leave HEVC out. A video with surround sound, or sound other than AAC, opens in the default player there.
 - When the connection is too slow for the video, it waits for more and says so. Over the internet, a 4K video rarely plays without breaks: save it instead.
 - It pauses when a call pauses your PC's media (**Settings › Calls**), and when you go to another page.
-- Both apps need version 0.1.8. With an older phone app, or on Linux, **Play video** opens the default player.
+- Both apps need version 0.1.8. With an older phone app, **Play video** opens the default player.
 
 ### Dragging Photos Out to File Explorer or Apps
 

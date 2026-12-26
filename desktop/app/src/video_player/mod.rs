@@ -8,9 +8,6 @@
 //! (`video_source.rs` of each). On a Mac AVFoundation plays it too; elsewhere
 //! [`engine`] plays what comes out.
 
-// Linux has no player yet; the tests run everywhere.
-#![cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
-
 use std::{
     sync::{Mutex, MutexGuard},
     thread::JoinHandle,
@@ -21,18 +18,15 @@ use nectarlink_core::{DeviceId, Error};
 
 use crate::{core_host, state::Changes};
 
-#[cfg(any(windows, target_os = "macos", test))]
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 pub(crate) mod engine;
-#[cfg(any(windows, target_os = "macos", test))]
 pub(crate) mod reader;
-#[cfg(any(windows, target_os = "macos", test))]
 pub(crate) mod slow;
 
 /// Why a video can't be played, or not on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-// A Mac has every decoder a phone films for.
-#[cfg_attr(target_os = "macos", allow(dead_code))]
+// Only Windows says which decoder is missing, and only a Mac has them all.
+#[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) enum Failure {
     /// The phone isn't connected any more.
     Offline,
@@ -147,8 +141,9 @@ pub(crate) struct View {
     pub muted: bool,
 }
 
-/// Whether this system has a player.
-const HAS_PLAYER: bool = cfg!(any(windows, target_os = "macos"));
+/// Whether this system has a player. On Linux an app built without FFmpeg's
+/// headers has none.
+const HAS_PLAYER: bool = cfg!(any(windows, target_os = "macos", linux_ffmpeg_video));
 
 struct Open {
     /// Which one it is, so a report from one that was closed is told apart.
@@ -160,9 +155,7 @@ struct Open {
     playing: bool,
     /// Paused by the PC's rule for calls, not by the user.
     paused_for_call: bool,
-    #[cfg(any(windows, target_os = "macos"))]
     file: reader::VideoFile,
-    #[cfg(any(windows, target_os = "macos"))]
     control: Box<dyn Control>,
 }
 
@@ -219,7 +212,6 @@ pub(crate) fn open(item: &str) {
     }
 }
 
-#[cfg(any(windows, target_os = "macos"))]
 fn open_at(device: DeviceId, item: String, from_us: i64) {
     close();
     let mut state = lock();
@@ -254,11 +246,7 @@ fn open_at(device: DeviceId, item: String, from_us: i64) {
     changed();
 }
 
-#[cfg(not(any(windows, target_os = "macos")))]
-fn open_at(_device: DeviceId, _item: String, _from_us: i64) {}
-
 /// A player's news, on its own thread.
-#[cfg(any(windows, target_os = "macos"))]
 fn reported(number: u64, report: Report) {
     {
         let mut state = lock();
@@ -286,7 +274,6 @@ impl State {
         let Some(open) = &mut self.open else { return };
         open.playing = playing;
         open.paused_for_call = false;
-        #[cfg(any(windows, target_os = "macos"))]
         {
             if playing && open.report.phase == Phase::Ended {
                 open.control.seek(0);
@@ -354,7 +341,6 @@ pub(crate) fn seek(to_ms: f64) {
         return;
     }
     let to = (to_ms * 1000.0).max(0.0) as i64;
-    #[cfg(any(windows, target_os = "macos"))]
     open.control.seek(to);
     // At once, so the time bar stays where it was let go.
     open.report.position_us = to;
@@ -379,7 +365,6 @@ pub(crate) fn set_muted(muted: bool) {
 fn change_sound(change: impl FnOnce(&mut State)) {
     let mut state = lock();
     change(&mut state);
-    #[cfg(any(windows, target_os = "macos"))]
     if let Some(open) = &state.open {
         open.control.set_volume(state.loudness());
     }
@@ -391,7 +376,6 @@ fn change_sound(change: impl FnOnce(&mut State)) {
 pub(crate) fn close() {
     let open = lock().open.take();
     let Some(open) = open else { return };
-    #[cfg(any(windows, target_os = "macos"))]
     {
         // First, so a decoder waiting for a part doesn't.
         open.file.close();

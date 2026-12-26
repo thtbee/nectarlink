@@ -122,7 +122,7 @@ pub fn look(file: &mut impl ReadAt) -> Result<Option<Look>, Problem> {
 }
 
 /// The body of the file's `moov` box, wherever in the file it is.
-fn index(file: &mut impl ReadAt) -> Result<Vec<u8>, Problem> {
+pub(crate) fn index(file: &mut impl ReadAt) -> Result<Vec<u8>, Problem> {
     let end = file.size();
     let mut at = 0u64;
     for count in 0..MAX_BOXES {
@@ -176,11 +176,11 @@ fn body(file: &mut impl ReadAt, mut at: u64, end: u64) -> Result<Vec<u8>, Proble
 }
 
 /// The boxes in `bytes`, by kind, ending at the first that doesn't fit.
-fn boxes(bytes: &[u8]) -> Boxes<'_> {
+pub(crate) fn boxes(bytes: &[u8]) -> Boxes<'_> {
     Boxes(bytes)
 }
 
-struct Boxes<'a>(&'a [u8]);
+pub(crate) struct Boxes<'a>(&'a [u8]);
 
 impl<'a> Iterator for Boxes<'a> {
     type Item = ([u8; 4], &'a [u8]);
@@ -203,23 +203,23 @@ impl<'a> Iterator for Boxes<'a> {
     }
 }
 
-fn u16_at(bytes: &[u8], at: usize) -> Option<u16> {
+pub(crate) fn u16_at(bytes: &[u8], at: usize) -> Option<u16> {
     Some(u16::from_be_bytes(bytes.get(at..at.checked_add(2)?)?.try_into().ok()?))
 }
 
-fn u32_at(bytes: &[u8], at: usize) -> Option<u32> {
+pub(crate) fn u32_at(bytes: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_be_bytes(bytes.get(at..at.checked_add(4)?)?.try_into().ok()?))
 }
 
 /// The first box down `path` from `bytes`.
-fn child<'a>(bytes: &'a [u8], path: &[&[u8; 4]]) -> Option<&'a [u8]> {
+pub(crate) fn child<'a>(bytes: &'a [u8], path: &[&[u8; 4]]) -> Option<&'a [u8]> {
     path.iter().try_fold(bytes, |bytes, wanted| {
         boxes(bytes).find(|(kind, _)| kind == *wanted).map(|(_, inner)| inner)
     })
 }
 
 /// The look of a track, if it's a video with a format of its own.
-fn video(trak: &[u8]) -> Option<Look> {
+pub(crate) fn video(trak: &[u8]) -> Option<Look> {
     let mdia = child(trak, &[b"mdia"])?;
     if child(mdia, &[b"hdlr"])?.get(8..12)? != b"vide" {
         return None;
