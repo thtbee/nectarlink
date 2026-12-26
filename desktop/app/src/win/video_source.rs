@@ -47,6 +47,7 @@ use windows::{
             MFMediaType_Video, MFNominalRange_0_255, MFVideoArea, MFVideoFormat_NV12, MFVideoFormat_P010,
             MFVideoTransFunc_2084, MFVideoTransFunc_HLG, MFVideoTransferMatrix_BT601, msoBegin,
         },
+        Media::{timeBeginPeriod, timeEndPeriod},
         System::{
             Com::StructuredStorage::PROPVARIANT,
             Power::{ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED, SetThreadExecutionState},
@@ -103,6 +104,16 @@ pub(crate) fn play(
             move || file.has_enough()
         }),
         keep_awake: Box::new(|awake| {
+            // Pictures at 60 a second are 17 ms apart, and waits end up to 16 ms late without
+            // this. Only while it plays; the calls come in pairs.
+            // SAFETY: takes a number only.
+            unsafe {
+                if awake {
+                    timeBeginPeriod(1)
+                } else {
+                    timeEndPeriod(1)
+                };
+            }
             let needs = if awake { ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED } else { Default::default() };
             // SAFETY: takes flags only, for the calling thread; it ends with it.
             unsafe { SetThreadExecutionState(ES_CONTINUOUS | needs) };
@@ -329,6 +340,8 @@ pub(crate) struct VideoSource {
     shape: Option<Shape>,
     /// Samples a second and channels, as the decoder gives them.
     sound: Option<(u32, u16)>,
+    /// The first piece of it, decoded while it was opened.
+    first_sound: Option<(i64, IMFSample)>,
     duration_us: i64,
 }
 
@@ -415,15 +428,24 @@ impl VideoSource {
             })()
         }
         .map_err(|e| why(e, Failure::CantPlay))?;
-        let mut source =
-            VideoSource { file: file.clone(), reader, look, shape: None, sound: None, duration_us: 0 };
+        let mut source = VideoSource {
+            file: file.clone(),
+            reader,
+            look,
+            shape: None,
+            sound: None,
+            first_sound: None,
+            duration_us: 0,
+        };
         // SAFETY: as above.
         unsafe {
             if source.reader.GetNativeMediaType(VIDEO, 0).is_ok() {
                 source.choose_pictures().map_err(|e| why(e, Failure::NoDecoder))?;
             }
             if source.reader.GetNativeMediaType(SOUND, 0).is_ok() {
-                source.choose_sound().map_err(|e| why(e, Failure::NoDecoder))?;
+                source.choose_sound().map_err(|e| why(e, Failure::CantPlay))?;
+                // What the decoder says of its sound is certain once some came out.
+                source.first_sound = source.next(SOUND)?;
             }
             if source.shape.is_none() && source.sound.is_none() {
                 return Err(Failure::CantPlay);
@@ -605,7 +627,9 @@ fn pcm(sample: &IMFSample) -> windows::core::Result<Vec<i16>> {
     }
 }
 
-/// Every channel past two mixed into left and right by turns.
+/// More than two channels as left and right, in the order Windows has them: left, right,
+/// center from three on (but for four), bass from six on, then those behind. Voices are in the
+/// center, so it goes to both; the bass is left out.
 fn stereo(samples: Vec<i16>, channels: u16) -> Vec<i16> {
     if channels <= 2 {
         return samples;
@@ -614,9 +638,23 @@ fn stereo(samples: Vec<i16>, channels: u16) -> Vec<i16> {
         .chunks_exact(channels.into())
         .flat_map(|frame| {
             [0, 1].map(|side| {
-                let part = frame.iter().skip(side).step_by(2);
-                let count = part.len().max(1) as i32;
-                (part.map(|v| i32::from(*v)).sum::<i32>() / count) as i16
+                let behind = match frame.len() {
+                    4 => 2,
+                    3 | 5 => 3,
+                    7 => 5,
+                    _ => 4,
+                };
+                let share = |channel: usize| match channel {
+                    0 | 1 => 10 * i32::from(channel == side),
+                    _ if channel >= behind => 7 * i32::from((channel - behind) % 2 == side),
+                    // The one behind in the middle, with seven.
+                    2 | 4 => 7,
+                    _ => 0,
+                };
+                let (sum, shares) = frame.iter().enumerate().fold((0, 0), |(sum, shares), (channel, v)| {
+                    (sum + i32::from(*v) * share(channel), shares + share(channel))
+                });
+                (sum / shares) as i16
             })
         })
         .collect()
@@ -641,7 +679,11 @@ impl Source for VideoSource {
     }
 
     fn sound(&mut self) -> Result<Option<(i64, Vec<i16>)>, Failure> {
-        let Some((at, sample)) = self.next(SOUND)? else { return Ok(None) };
+        let next = match self.first_sound.take() {
+            Some(first) => Some(first),
+            None => self.next(SOUND)?,
+        };
+        let Some((at, sample)) = next else { return Ok(None) };
         let (_, channels) = self.sound.ok_or(Failure::CantPlay)?;
         let samples = pcm(&sample).map_err(|e| {
             tracing::warn!(error = %e, "a video's sound can't be read");
@@ -651,6 +693,7 @@ impl Source for VideoSource {
     }
 
     fn seek(&mut self, to_us: i64) -> Result<(), Failure> {
+        self.first_sound = None;
         // In 100-nanosecond units, by the file's own time.
         let to = PROPVARIANT::from(to_us.saturating_mul(10));
         // SAFETY: plain calls with owned values.
@@ -970,6 +1013,14 @@ mod tests {
         assert_eq!(stereo(vec![1, 2, 3, 4], 2), [1, 2, 3, 4]);
         assert_eq!(stereo(vec![5, 6], 1), [5, 6]);
         // Left, right, center, bass, and the two behind.
-        assert_eq!(stereo(vec![10, 20, 40, 40, 10, 30], 6), [20, 30]);
+        assert_eq!(stereo(vec![24, 48, 0, 1000, 0, 0], 6), [10, 20]);
+        // The center is heard on both sides, the bass on neither.
+        assert_eq!(stereo(vec![0, 0, 240, 1000, 0, 0], 6), [70, 70]);
+        assert_eq!(stereo(vec![0, 0, 0, 0, 240, 0], 6), [70, 0]);
+        // Four without a center, and the loudest there is.
+        assert_eq!(stereo(vec![0, 0, 170, 340], 4), [70, 140]);
+        for channels in 3..=8u16 {
+            assert_eq!(stereo(vec![i16::MIN; channels.into()], channels), [i16::MIN; 2]);
+        }
     }
 }

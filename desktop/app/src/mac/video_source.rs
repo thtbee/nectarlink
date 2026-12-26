@@ -8,7 +8,10 @@
 
 use std::{
     ffi::{CStr, c_char, c_void},
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
     thread::JoinHandle,
     time::Instant,
 };
@@ -57,7 +60,10 @@ type Show = Box<dyn Fn(&[u8], u32, u32) + Send + Sync>;
 struct Context {
     file: VideoFile,
     show: Show,
+    /// Told with this held, so nothing called with `video_player`'s own lock may take it.
     news: Mutex<Told>,
+    /// The user went to another place since the last news.
+    jumped: AtomicBool,
 }
 
 struct Told {
@@ -118,6 +124,9 @@ unsafe extern "C" fn news(context: *mut c_void, news: News) {
         // AVPlayer keeps the numbers to itself.
         sound: news.has_sound.then_some((48_000, 2)),
     });
+    if context.jumped.swap(false, Ordering::SeqCst) {
+        told.slow.jumped();
+    }
     let slow = told.slow.tell(phase, Instant::now());
     (told.report)(Report { phase, position_us: news.position_us, facts, slow });
 }
@@ -180,7 +189,7 @@ fn start(
     report: Box<dyn Fn(Report) + Send>,
 ) -> std::io::Result<MacPlayer> {
     let news = Mutex::new(Told { report, slow: Slow::default(), paced: false });
-    let context = Arc::new(Context { file, show, news });
+    let context = Arc::new(Context { file, show, news, jumped: AtomicBool::new(false) });
     let steering = Arc::new(Mutex::new(Steering {
         handle: None,
         context,
@@ -242,14 +251,13 @@ impl Control for MacPlayer {
 
     fn seek(&self, to_us: i64) {
         self.steer(|s| {
+            s.context.jumped.store(true, Ordering::SeqCst);
             s.from_us = to_us.max(0);
             if let Some(video) = &s.handle {
                 // SAFETY: as above.
                 unsafe { nl_mac_video_seek(video.0, s.from_us) };
             }
         });
-        let context = self.steering.lock().unwrap_or_else(|e| e.into_inner()).context.clone();
-        context.news.lock().unwrap_or_else(|e| e.into_inner()).slow.jumped();
     }
 
     fn set_volume(&self, volume: f32) {
@@ -417,6 +425,7 @@ mod tests {
                 slow: Slow::default(),
                 paced: false,
             }),
+            jumped: AtomicBool::new(false),
         });
         let raw = Arc::into_raw(context.clone()).cast_mut().cast::<c_void>();
         let mut buf = [0u8; 4];

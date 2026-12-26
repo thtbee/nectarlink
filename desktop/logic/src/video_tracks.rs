@@ -140,6 +140,8 @@ impl Sound {
 }
 
 const START: [u8; 4] = [0, 0, 0, 1];
+/// The most settings a decoder is given.
+const MOST_SETUP: usize = 1 << 20;
 
 /// An ADTS header for `length` bytes of AAC with these settings.
 pub fn adts_header(config: &[u8], length: usize) -> Option<[u8; 7]> {
@@ -318,11 +320,12 @@ fn setup(codec: Codec, mdia: &[u8]) -> Option<(Vec<u8>, usize)> {
         }
         Codec::Av1 => {
             out.extend_from_slice(child(details, &[b"av1C"])?.get(4..)?);
-            return Some((out, 0));
+            return (out.len() <= MOST_SETUP).then_some((out, 0));
         }
         Codec::Other(_) => return Some((out, 0)),
     };
-    Some((out, usize::from(lengths) + 1))
+    // They go before every key sample, and are a few hundred bytes.
+    (out.len() <= MOST_SETUP).then_some((out, usize::from(lengths) + 1))
 }
 
 /// The AAC settings of a sound track, if it's AAC.

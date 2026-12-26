@@ -453,6 +453,9 @@ int quarterTurns(CGAffineTransform t)
         news.phase = NLVideoPlaying;
     else
         news.phase = NLVideoWaiting;
+    // A player that failed may say 0, and Try again starts at this place.
+    if (news.phase == NLVideoFailed && jump < 0)
+        news.position_us = _told.position_us;
 
     if (news.phase == NLVideoFailed && !_saidWhy) {
         _saidWhy = true;

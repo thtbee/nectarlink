@@ -326,7 +326,7 @@ fn trimmed(at: i64, mut pcm: Vec<i16>, from: i64, format: (u32, u16)) -> Option<
     (!pcm.is_empty()).then_some((from, pcm))
 }
 
-/// The video's clock: runs, or stands still.
+/// The video's clock: runs, stands still, or runs from a moment to come.
 #[derive(Debug, Clone, Copy)]
 struct Clock {
     at: i64,
@@ -338,8 +338,9 @@ impl Clock {
         self.at + self.since.map_or(0, |since| now.saturating_duration_since(since).as_micros() as i64)
     }
 
-    fn start(&mut self, now: Instant) {
-        self.since.get_or_insert(now);
+    /// Runs from `lead` from now.
+    fn start(&mut self, now: Instant, lead: Duration) {
+        self.since.get_or_insert(now + lead);
     }
 
     fn stop(&mut self, now: Instant) {
@@ -353,6 +354,8 @@ struct Player<'a, W> {
     outside: &'a Outside,
     screen: W,
     speaker: Option<Box<dyn Speaker>>,
+    /// There was none to open: not tried again until it starts anew.
+    no_speaker: bool,
     clock: Clock,
     jumps: u64,
     /// Nothing was shown yet since it was opened or jumped.
@@ -384,6 +387,7 @@ impl<'a, W> Player<'a, W> {
             outside,
             screen,
             speaker: None,
+            no_speaker: false,
             clock: Clock { at: 0, since: None },
             jumps: u64::MAX,
             fresh: true,
@@ -448,6 +452,7 @@ impl<'a, W> Player<'a, W> {
             (self.shown, self.played) = (state.from, state.from);
             self.slow.jumped();
             self.speaker = None;
+            self.no_speaker = false;
         }
         if let Some(failure) = state.failure
             && state.pictures.is_empty()
@@ -477,6 +482,7 @@ impl<'a, W> Player<'a, W> {
                 self.clock.stop(now);
                 // What's on its way to the ear would play into the pause.
                 self.speaker = None;
+                self.no_speaker = false;
             }
             turn.phase = match (self.ready, state.playing) {
                 (false, true) => Phase::Waiting,
@@ -486,7 +492,9 @@ impl<'a, W> Player<'a, W> {
             return turn;
         }
 
-        self.clock.start(now);
+        // Sound that starts anew takes a while to the ear: the picture waits for it.
+        let starts_sound = self.clock.since.is_none() && !state.sound.is_empty();
+        self.clock.start(now, if starts_sound { self.outside.sound_delay } else { Duration::ZERO });
         let at = self.clock.now(now);
         while let Some((due, _)) = state.pictures.front()
             && *due <= at
@@ -545,8 +553,9 @@ impl<'a, W> Player<'a, W> {
 
     /// The sound due by the time it reaches the ear.
     fn take_sound<P>(&mut self, state: &mut State<P>, format: (u32, u16), at: i64, out: &mut Vec<Vec<u8>>) {
-        if self.speaker.is_none() {
+        if self.speaker.is_none() && !self.no_speaker {
             self.speaker = (self.outside.speaker)(format.0, format.1);
+            self.no_speaker = self.speaker.is_none();
         }
         let until = at + self.outside.sound_delay.as_micros() as i64;
         while state.sound.front().is_some_and(|(due, _)| *due <= until) {
@@ -826,24 +835,27 @@ mod tests {
     #[test]
     fn everything_comes_out_once_and_on_time() {
         let Out { pictures, sound, ended } = at_moments((0..200).map(|n| n * 10));
-        assert_eq!(pictures, (0..25).map(|n| (n as u64 * 40, n)).collect::<Vec<_>>());
-        // Sound goes out as much earlier as its way to the ear takes.
-        let early = |n: i16| (n as u64 * 20).saturating_sub(60);
+        // The first shows at once, and waits as long as the sound's way to the ear takes.
+        let late = |n: i64| if n == 0 { 0 } else { n as u64 * 40 + 60 };
+        assert_eq!(pictures, (0..25).map(|n| (late(n), n)).collect::<Vec<_>>());
+        // Sound goes out that much before its picture, the first of it to start with.
+        let early = |n: i16| if n <= 3 { 0 } else { n as u64 * 20 };
         assert_eq!(sound, (0..50).map(|n| (early(n), n)).collect::<Vec<_>>());
-        assert_eq!(ended, Some(1000));
+        assert_eq!(ended, Some(1060));
     }
 
     #[test]
     fn after_a_stall_it_goes_on_where_the_clock_is() {
         let Out { pictures, sound, ended } = at_moments((0..=20).chain(70..200).map(|n| n * 10));
-        // At 200 ms picture 5; half a second later 17, without those between.
-        let after: Vec<_> = pictures.iter().skip_while(|(ms, _)| *ms < 200).take(3).collect();
-        assert_eq!(after, [&(200, 5), &(700, 17), &(720, 18)]);
-        // Sound up to 260 ms was out; what ended before 700 is too late.
-        assert!(sound.iter().any(|(ms, n)| (*ms, *n) == (200, 13)));
-        assert_eq!(sound.iter().find(|(ms, _)| *ms == 700), Some(&(700, 34)));
+        // The clock is 60 ms behind. At 180 ms picture 3; half a second later 16, without
+        // those between.
+        let after: Vec<_> = pictures.iter().skip_while(|(ms, _)| *ms < 180).take(3).collect();
+        assert_eq!(after, [&(180, 3), &(700, 16), &(740, 17)]);
+        // Sound up to 200 ms was out; what ended before 640 is too late.
+        assert!(sound.iter().any(|(ms, n)| (*ms, *n) == (200, 10)));
+        assert_eq!(sound.iter().find(|(ms, _)| *ms == 700), Some(&(700, 31)));
         assert!(sound.windows(2).all(|two| two[0].1 < two[1].1));
-        assert_eq!(ended, Some(1000));
+        assert_eq!(ended, Some(1060));
     }
 
     #[test]

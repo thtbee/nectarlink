@@ -26,6 +26,7 @@ extern "C" {
 #include <stdexcept>
 #include <string>
 #include <system_error>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -538,7 +539,10 @@ struct Decoder
 
     void open(const AVCodec* codec)
     {
-        context->thread_count = playback && !device ? 0 : 1;
+        // Each thread keeps a picture of its own in memory.
+        context->thread_count = playback && !device ? std::clamp(int(std::thread::hardware_concurrency()), 1, 8) : 1;
+        // A file may claim any size: no more than 8K, whichever way up.
+        if (playback) context->max_pixels = int64_t{8192} * 4320;
         if (!playback) context->flags |= AV_CODEC_FLAG_LOW_DELAY;
         functions.check(functions.open(context, codec, nullptr), "Open video decoder");
         software = functions.frame_alloc();

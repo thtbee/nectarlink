@@ -124,6 +124,8 @@ pub(crate) struct Picture {
     chroma: Vec<u8>,
     wide: bool,
     colors: PictureColors,
+    /// The stream doesn't name its colors: the file may.
+    unnamed: bool,
 }
 
 enum Received {
@@ -357,6 +359,7 @@ mod decoders {
                 bt2020: matches!(played.matrix, 9 | 10),
                 full_range: played.full_range,
             },
+            unnamed: matches!(played.transfer, 0 | 2) && matches!(played.matrix, 2 | 3),
         })
     }
 
@@ -485,6 +488,8 @@ struct PictureTrack {
     ended: bool,
     /// Pictures up to here were given out before another decoder took over.
     after_us: i64,
+    /// Where the last jump went: another decoder starts no earlier.
+    from_us: i64,
     broken: u32,
 }
 
@@ -536,6 +541,7 @@ impl VideoSource {
                 next: 0,
                 ended: false,
                 after_us: i64::MIN,
+                from_us: 0,
                 broken: 0,
             });
         }
@@ -595,7 +601,7 @@ impl PictureTrack {
             return Err(Failure::NoDecoder);
         }
         tracing::info!(backend = self.decoder.backend(), "a video's decoder failed; another one goes on");
-        self.next = self.pictures.start_for(self.after_us);
+        self.next = self.pictures.start_for(self.after_us.max(self.from_us));
         self.ended = false;
         Ok(())
     }
@@ -627,12 +633,22 @@ impl Source for VideoSource {
         loop {
             let Some(track) = &mut self.pictures else { return Ok(None) };
             match track.decoder.receive() {
-                Ok(Received::Picture(at, picture)) => {
+                Ok(Received::Picture(at, mut picture)) => {
                     track.broken = 0;
                     if at <= track.after_us {
                         continue;
                     }
                     track.after_us = at;
+                    if picture.unnamed
+                        && let Some(named) = track.pictures.look.colors
+                    {
+                        picture.colors = PictureColors {
+                            transfer: named.transfer,
+                            bt601: named.bt601,
+                            bt2020: named.bt2020,
+                            full_range: named.full_range || picture.colors.full_range,
+                        };
+                    }
                     return Ok(Some((at, picture)));
                 }
                 Ok(Received::End) => return Ok(None),
@@ -653,6 +669,10 @@ impl Source for VideoSource {
             let stored = self.stored(sample)?;
             let Some(track) = &mut self.pictures else { return Ok(None) };
             track.next += 1;
+            // A picture that was dropped. Sent on, it would mean there are no more.
+            if stored.is_empty() {
+                continue;
+            }
             let Some(bytes) = track.pictures.for_decoder(&stored, sample.key) else {
                 track.failed(&std::io::ErrorKind::InvalidData.into())?;
                 continue;
@@ -690,6 +710,7 @@ impl Source for VideoSource {
             track.next = track.pictures.start_for(to_us);
             track.ended = false;
             track.after_us = i64::MIN;
+            track.from_us = to_us;
         }
         if let Some(track) = &mut self.sound {
             track.next = track.sound.start_for(to_us);
