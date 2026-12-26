@@ -170,6 +170,8 @@ missing.
 
 ### Changed
 
+- Setting up unlock with the phone on Windows says which password it needs
+  设置手机解锁 Windows 时，会说明需要哪个密码
 - The apps no longer name the folders of the machine that built them
   安装包中不再包含构建机器的文件夹路径
 - Chats from apps are encrypted on the PC's disk

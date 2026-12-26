@@ -358,6 +358,9 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **Setting up unlock with the phone on Windows says which password it needs:** your account password, not your
+  PIN. If you type the PIN by mistake, it tells you. Thanks to [@w-rakeeb](https://github.com/w-rakeeb)
+  ([#1749](https://github.com/thtbee/nectarlink/pull/1749)).
 - **The apps no longer name the folders of the machine that built them.** Release builds had them in
   crash messages.
 - **Chats from apps are encrypted on the PC's disk:** messages, names and pictures. Chats from before this
