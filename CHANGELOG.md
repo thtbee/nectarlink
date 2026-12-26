@@ -576,6 +576,10 @@ change things that need a step from you, and its notes say so.
 - **Reconnect and Stop reconnecting on the PC's Home no longer trade places.** Each took the other's spot
   when clicked, so clicking again undid it and could leave reconnecting off
   ([#1688](https://github.com/thtbee/nectarlink/issues/1688)).
+- **Pairing again connects the two devices, also after Disconnect or Stop reconnecting.** Reconnecting stayed
+  off, so they kept turning each other away until you removed the pairing first
+  ([#1730](https://github.com/thtbee/nectarlink/issues/1730),
+  [#1750](https://github.com/thtbee/nectarlink/issues/1750)).
 - **Settings changed just before Windows shuts down or restarts are kept.**
 - **The phone app says when your phone keeps closing it in the background,** and opens the battery
   setting of its maker that stops it.

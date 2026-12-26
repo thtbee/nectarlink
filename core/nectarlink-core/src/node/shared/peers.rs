@@ -279,6 +279,16 @@ impl Shared {
         tracing::info!(peer = %peer.short(), "paired");
         // It may have removed this device before; now they're paired again.
         self.dialed_as_paired(peer);
+        // Whoever pairs wants the two connected, so an earlier "Stop reconnecting" ends
+        // here. Kept, it would turn away the device just paired (#1730, #1750).
+        let reconnect_on = !self.reconnects(&peer);
+        if reconnect_on {
+            self.store.set_toggle(&peer, RECONNECT_TOGGLE, true)?;
+            tracing::info!(peer = %peer.short(), on = true, "reconnecting");
+            lock(&self.dial_failures).remove(&peer);
+            self.emit(NodeEvent::ReconnectChanged { device: peer, on: true });
+            self.relay_scope.notify_one();
+        }
         // As it is now: one paired already can still be connected, and no change of
         // its link follows to say so.
         let stored = self.store.get_peer(&peer)?.ok_or(Error::NotPaired)?;
@@ -294,7 +304,11 @@ impl Shared {
             self.emit(NodeEvent::DiscoveryExpired(peer));
         }
         self.start_supervisor(peer);
-        self.wake_supervisor(&peer);
+        if reconnect_on {
+            self.wake_supervisor_for_reconnect_on(&peer);
+        } else {
+            self.wake_supervisor(&peer);
+        }
         self.queue_notify.notify_waiters();
         Ok(())
     }
