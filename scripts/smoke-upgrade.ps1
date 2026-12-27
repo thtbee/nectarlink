@@ -107,16 +107,21 @@ $identityHash = (Get-FileHash $identity -Algorithm SHA256).Hash
 
 Write-Host "Updating to $newVersion while a file is in use"
 $heldLog = Join-Path $work 'held.progress'
+$oldAppVersion = (Get-Item $exe).VersionInfo.ProductVersion
+$oldAppHash = (Get-FileHash $exe).Hash
 $held = [IO.File]::Open((Join-Path $dir 'Qt6Core.dll'), 'Open', 'Read', 'Read')
 try { $update = Start-Process $Setup -ArgumentList "/S /PROGRESS=$heldLog" -Wait -PassThru } finally { $held.Dispose() }
 Check "setup says it couldn't" ($update.ExitCode -eq 2 -and (Select-String -Path $heldLog -Pattern '^error Some of' -Quiet) -and
     -not (Select-String -Path $heldLog -Pattern '^done' -Quiet))
 Check "$oldVersion is still the version recorded" ((DisplayVersion) -eq $oldVersion)
+# The app goes by the version it was built with: a new one wouldn't find the update again.
+$appVersion = (Get-Item $exe).VersionInfo.ProductVersion
+Check "the app is still the old one ($appVersion)" ($appVersion -eq $oldAppVersion -and (Get-FileHash $exe).Hash -eq $oldAppHash)
 
 Write-Host "Updating to $newVersion"
 $update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
 Check 'setup finished' ($update.ExitCode -eq 0)
-Check "$newVersion replaced it" ((DisplayVersion) -eq $newVersion)
+Check "$newVersion replaced it" ((DisplayVersion) -eq $newVersion -and (Get-FileHash $exe).Hash -ne $oldAppHash)
 $scheduler = New-Object -ComObject Schedule.Service
 $scheduler.Connect()
 $task = try { $scheduler.GetFolder('\').GetTask('Nectarlink Update') } catch { $null }

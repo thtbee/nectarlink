@@ -717,22 +717,34 @@ Section "Install"
 
   ; One copy of the files, for either use. A silent install skips a file it
   ; can't write and only sets the error flag, so it tries again in a moment.
+  ; The app itself goes last, once all the others are there: it knows its
+  ; version, so the old one has to stay for the update to be offered again.
+  ; Without an old one (a new folder), the new one is better than none.
   StrCpy $R5 0
   ${Do}
+    StrCpy $R6 0
     ClearErrors
     SetOutPath "$AppDir"
-    File /r "${STAGE}\*.*"
+    File /r /x "${EXE}" "${STAGE}\*.*"
     ${If} ${Errors}
       StrCpy $R6 1
-      IntOp $R5 $R5 + 1
-      ${If} $R5 >= 3
-        ${Break}
+    ${EndIf}
+    ${If} $R6 == 0
+    ${OrIfNot} ${FileExists} "$AppDir\${EXE}"
+      ClearErrors
+      File "${STAGE}\${EXE}"
+      ${If} ${Errors}
+        StrCpy $R6 1
       ${EndIf}
-      Sleep 2000
-    ${Else}
-      StrCpy $R6 0
+    ${EndIf}
+    ${If} $R6 == 0
       ${Break}
     ${EndIf}
+    IntOp $R5 $R5 + 1
+    ${If} $R5 >= 3
+      ${Break}
+    ${EndIf}
+    Sleep 2000
   ${Loop}
 
   ${If} $R6 == 1
