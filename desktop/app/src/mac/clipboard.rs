@@ -87,6 +87,21 @@ static WANTED: OnceLock<fn() -> bool> = OnceLock::new();
 /// [`clear_private`] still has to empty the clipboard.
 static LAST_TEXT_PRIVATE: AtomicBool = AtomicBool::new(false);
 
+/// The same text again this soon is still the same copy, as on Windows: apps write one in
+/// steps. Later it's a copy of its own, which the phone may have copied over meanwhile.
+const SAME_COPY: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// Whether the text from before, there again at `now`, is a new copy: only if nothing but
+/// that copy was there since. `reported` is the change count and time it went out with, and
+/// `last_count` the last change known, which NectarLink's own writes move on too.
+fn copied_again(
+    reported: Option<(i64, std::time::Instant)>,
+    last_count: i64,
+    now: std::time::Instant,
+) -> bool {
+    reported.is_some_and(|(count, at)| count == last_count && now.saturating_duration_since(at) >= SAME_COPY)
+}
+
 /// Sets what [`start`]'s watcher asks before it reads a copy.
 pub fn set_wanted(wanted: fn() -> bool) {
     let _ = WANTED.set(wanted);
@@ -101,6 +116,8 @@ pub fn start(on_copy: impl Fn(Clip, bool) + Send + Sync + 'static) {
     std::thread::Builder::new()
         .name("mac-clipboard-watcher".into())
         .spawn(|| {
+            // The text sent last, while it's still the last one known.
+            let mut reported = None;
             loop {
                 let poll = if crate::core_host::has_online_device() {
                     std::time::Duration::from_millis(500)
@@ -130,13 +147,19 @@ pub fn start(on_copy: impl Fn(Clip, bool) + Send + Sync + 'static) {
                     let clip = if wanted { read_with_picture(Limits::WATCHED) } else { read() };
                     match &clip {
                         Clip::Text { text, .. } => {
-                            if last_text.as_deref() != Some(text) {
+                            let now = std::time::Instant::now();
+                            if last_text.as_deref() != Some(text) || copied_again(reported, last, now) {
+                                reported = Some((count, now));
                                 *last_text = Some(text.clone());
                                 LAST_TEXT_PRIVATE.store(false, Ordering::Relaxed);
                                 drop(last_text);
                                 if let Some(cb) = ON_COPY.get() {
                                     cb(clip, false);
                                 }
+                            } else if let Some((known, _)) = &mut reported
+                                && *known == last
+                            {
+                                *known = count;
                             }
                         }
                         Clip::Private | Clip::Image(_) => {
@@ -479,6 +502,15 @@ pub fn write_files(_paths: &[PathBuf]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_same_text_copied_again_later_is_a_new_copy() {
+        let at = std::time::Instant::now();
+        assert!(!copied_again(Some((7, at)), 7, at + SAME_COPY / 2), "written in steps");
+        assert!(copied_again(Some((7, at)), 7, at + SAME_COPY));
+        assert!(!copied_again(Some((7, at)), 8, at + SAME_COPY), "NectarLink wrote it since");
+        assert!(!copied_again(None, 7, at + SAME_COPY));
+    }
 
     #[test]
     fn write_image_rejects_empty_data() {
