@@ -34,7 +34,9 @@ import app.nectarlink.core.SmsThread
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Locale
+import java.util.Optional
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The phone's text messages, for PCs (docs/protocol/sms.md): lists
@@ -49,7 +51,37 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
     private var observer: ContentObserver? = null
     private val notify = Runnable { onChange() }
 
+    /** Names and photos looked up so far, until the phone's contacts change. */
+    private class Known {
+        val people = ConcurrentHashMap<String, Pair<String?, String?>>()
+        val photos = ConcurrentHashMap<String, Optional<ByteArray>>()
+    }
+
+    @Volatile
+    private var known = Known()
+    private var contactsObserver: ContentObserver? = null
+
+    /**
+     * Follows the contacts, so that one text doesn't look up every conversation's people and
+     * pack their photos again. Without it nothing is kept from one list to the next.
+     */
+    private fun watchContacts() {
+        if (contactsObserver != null || !granted(context, Manifest.permission.READ_CONTACTS)) return
+        runCatching {
+            contactsObserver = object : ContentObserver(handler) {
+                override fun onChange(selfChange: Boolean) {
+                    known = Known()
+                }
+            }.also { resolver.registerContentObserver(ContactsContract.AUTHORITY_URI, true, it) }
+            known = Known()
+        }.onFailure {
+            contactsObserver = null
+            Log.w(TAG, "couldn't watch contacts: ${it.javaClass.name}")
+        }
+    }
+
     fun start() {
+        watchContacts()
         if (observer != null || !canRead(context)) return
         runCatching {
             observer = object : ContentObserver(handler) {
@@ -73,6 +105,9 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
     fun stop() {
         observer?.let { obs -> runCatching { resolver.unregisterContentObserver(obs) } }
         observer = null
+        contactsObserver?.let { obs -> runCatching { resolver.unregisterContentObserver(obs) } }
+        contactsObserver = null
+        known = Known()
         handler.removeCallbacks(notify)
     }
 
@@ -471,11 +506,12 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
      */
     private inner class Contacts {
         private val allowed = granted(context, Manifest.permission.READ_CONTACTS)
-        private val found = HashMap<String, Pair<String?, String?>>()
+        /** What's looked up goes where it was asked for, also when the contacts change meanwhile. */
+        private val kept = if (contactsObserver != null) known else Known()
         private val country by lazy { countryIso(context) }
 
-        private fun lookup(address: String): Pair<String?, String?> = found.getOrPut(address) {
-            if (!allowed) return@getOrPut null to null
+        private fun lookup(address: String): Pair<String?, String?> = kept.people.getOrPut(address) {
+            if (!allowed) return null to null
             val kind = SmsAddress.kind(address)
             if (kind == SmsAddress.Kind.EMAIL) return@getOrPut emailLookup(address) ?: (null to null)
             val e164 = if (kind == SmsAddress.Kind.NUMBER) {
@@ -521,7 +557,10 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
 
         fun name(number: String): String? = lookup(number).first
 
-        fun photo(number: String): ByteArray? {
+        fun photo(number: String): ByteArray? =
+            kept.photos.getOrPut(number) { Optional.ofNullable(readPhoto(number)) }.orElse(null)
+
+        private fun readPhoto(number: String): ByteArray? {
             val uri = lookup(number).second?.let(Uri::parse) ?: return null
             return runCatching {
                 val bitmap = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: return null
@@ -553,6 +592,8 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
         private const val MMS_CACHE_DIR = "mms"
         private const val MMS_CACHE_TTL_MS = 5 * 60 * 1000L
         private const val RECENT_SMS_WINDOW_MS = 60_000L
+        /** Picture messages of the last minute looked through for a notification's text. */
+        private const val RECENT_MMS = 10
         /** What a conversation whose latest message is a picture says. */
         private const val PICTURE_SNIPPET = "Picture"
         // MMS address types (PduHeaders.FROM and TO).
@@ -653,7 +694,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             val now = System.currentTimeMillis()
             val minDate = minOf(aroundTimeMs, now) - RECENT_SMS_WINDOW_MS
             val maxDate = maxOf(aroundTimeMs, now) + RECENT_SMS_WINDOW_MS
-            return runCatching {
+            return isRecentMms(context, trimmed, minDate, maxDate) || runCatching {
                 context.contentResolver.query(
                     Telephony.Sms.CONTENT_URI,
                     arrayOf(Telephony.Sms.BODY),
@@ -668,6 +709,32 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
                 } ?: false
             }.getOrDefault(false)
         }
+
+        /** The same among picture messages, which every text in a group is. */
+        internal fun isRecentMms(context: Context, text: String, minDate: Long, maxDate: Long): Boolean = runCatching {
+            val resolver = context.contentResolver
+            val ids = resolver.query(
+                Telephony.Mms.CONTENT_URI,
+                arrayOf(Telephony.Mms._ID),
+                // Their dates are in seconds.
+                "${Telephony.Mms.DATE} >= ? AND ${Telephony.Mms.DATE} <= ?",
+                arrayOf((minDate / 1000).toString(), (maxDate / 1000 + 1).toString()),
+                "${Telephony.Mms.DATE} DESC",
+            )?.use { c -> buildList { while (size < RECENT_MMS && c.moveToNext()) add(c.getLong(0)) } }.orEmpty()
+            ids.any { id ->
+                resolver.query(
+                    Uri.parse("content://mms/part"),
+                    arrayOf(Telephony.Mms.Part.TEXT),
+                    "${Telephony.Mms.Part.MSG_ID} = ? AND ${Telephony.Mms.Part.CONTENT_TYPE} = 'text/plain'",
+                    arrayOf(id.toString()),
+                    null,
+                )?.use { c ->
+                    var same = false
+                    while (!same && c.moveToNext()) same = c.getString(0)?.trim() == text
+                    same
+                } == true
+            }
+        }.getOrDefault(false)
 
         /**
          * Sends an SMS or MMS (when `attachments` is non-empty) to `to`, on

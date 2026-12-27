@@ -237,7 +237,6 @@ impl Shared {
         lock(&self.pc_views).remove(peer);
         lock(&self.pc_camera_sessions).remove(peer);
         lock(&self.pc_camera_views).remove(peer);
-        lock(&self.call_audio_for).remove(peer);
         lock(&self.watch_offers).remove(peer);
         lock(&self.pens).remove_peer(peer);
         lock(&self.storage).remove_peer(peer);

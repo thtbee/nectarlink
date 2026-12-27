@@ -260,6 +260,7 @@ impl Node {
         // Calls or their sound turned off: a call sounding on the other device comes back.
         if (toggle == crate::call_audio::TOGGLE || toggle == crate::calls::TOGGLE) && !enabled {
             self.shared.stop_call_audio(&peer);
+            self.shared.sound_not_carried(&peer);
             self.shared.stop_call_audio_test(&peer);
             let platform = self.shared.platform.clone();
             drop(self.shared.runtime.spawn_blocking(move || platform.call_audio_stop_requested(&peer)));

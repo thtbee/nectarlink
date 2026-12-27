@@ -526,9 +526,35 @@ fn save_images(event: &NodeEvent) -> Vec<((DeviceId, String), Option<std::path::
         .collect()
 }
 
-/// Deletes notification pictures older than the configured retention period.
+/// The most the notifications' pictures may take on the disk.
+const MAX_IMAGE_BYTES: u64 = 200 * 1024 * 1024;
+
+/// Deletes notification pictures older than the configured retention period, and the oldest
+/// ones while they take too much room.
 pub fn prune_images() {
     remove_images(&images_dir(), Some(keep_images()));
+    remove_oldest_images(&images_dir(), MAX_IMAGE_BYTES);
+}
+
+/// Deletes the oldest notification pictures in `dir` until the rest take at most `room` bytes.
+fn remove_oldest_images(dir: &Path, room: u64) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    let mut pictures: Vec<(std::time::SystemTime, u64, PathBuf)> = entries
+        .flatten()
+        .filter(|e| e.file_name().to_str().is_some_and(is_notification_image_file))
+        .filter_map(|e| {
+            let meta = e.metadata().ok()?;
+            Some((meta.modified().ok()?, meta.len(), e.path()))
+        })
+        .collect();
+    pictures.sort_by_key(|(at, _, _)| std::cmp::Reverse(*at));
+    let mut taken = 0u64;
+    for (_, size, path) in pictures {
+        taken = taken.saturating_add(size);
+        if taken > room {
+            let _ = std::fs::remove_file(path);
+        }
+    }
 }
 
 /// Sealed pictures. The same names with `.jpg` are plain ones from 0.1.7 and
@@ -639,7 +665,10 @@ pub fn apply(event: &NodeEvent) {
     let icons = save_icons(event);
     let images = save_images(event);
     let open_here = open_here(event);
+    let mut replaced = Vec::new();
     core_host::host().hub.update(|s| {
+        let before_pictures: Vec<PathBuf> =
+            images.iter().filter_map(|(key, _)| s.notification_images.get(key).cloned()).collect();
         let before = s.notification_alert_revision;
         if let Some((app, open)) = open_here {
             s.set_open_here(app, open);
@@ -654,6 +683,9 @@ pub fn apply(event: &NodeEvent) {
             changes |= s.set_app_icon(&app, path);
         }
         changes |= s.apply_with_images(event, images);
+        // The last pictures of notifications that have another now, or none: nothing shows them.
+        replaced = before_pictures;
+        replaced.retain(|old| !s.notification_images.values().any(|path| path == old));
         if cfg!(target_os = "macos")
             && s.notification_alert_revision != before
             && let NodeEvent::NotificationPosted { device, notification } = event
@@ -662,6 +694,9 @@ pub fn apply(event: &NodeEvent) {
         }
         changes
     });
+    for picture in replaced {
+        let _ = std::fs::remove_file(picture);
+    }
     if matches!(event, NodeEvent::NotificationPosted { .. }) {
         *POSTED_EXISTING.lock().unwrap_or_else(|e| e.into_inner()) = existed_before;
     }
@@ -1370,6 +1405,26 @@ mod tests {
         std::fs::rename(&sealed, images.join("0123456789abcdef.pic")).unwrap();
         clear_cached_images_at(dir.path());
         assert!(!left.exists() && std::fs::read_dir(&images).unwrap().next().is_none());
+    }
+
+    #[test]
+    fn the_oldest_pictures_go_first_when_there_are_too_many() {
+        let dir = tempfile::tempdir().unwrap();
+        let now = std::time::SystemTime::now();
+        for (name, age) in
+            [("0000000000000001.pic", 30), ("0000000000000002.pic", 20), ("0000000000000003.pic", 10)]
+        {
+            let path = dir.path().join(name);
+            std::fs::write(&path, [0; 100]).unwrap();
+            let file = std::fs::File::options().write(true).open(&path).unwrap();
+            file.set_modified(now - std::time::Duration::from_secs(age)).unwrap();
+        }
+        std::fs::write(dir.path().join("sms-seen.json"), [0; 100]).unwrap();
+        remove_oldest_images(dir.path(), 200);
+        let mut left: Vec<_> =
+            std::fs::read_dir(dir.path()).unwrap().flatten().map(|e| e.file_name()).collect();
+        left.sort();
+        assert_eq!(left, ["0000000000000002.pic", "0000000000000003.pic", "sms-seen.json"]);
     }
 
     #[test]

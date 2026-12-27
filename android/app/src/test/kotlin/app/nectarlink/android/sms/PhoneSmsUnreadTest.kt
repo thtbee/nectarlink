@@ -54,4 +54,27 @@ class PhoneSmsUnreadTest {
         }
         assertFalse("seen" in store.asked.first().first)
     }
+
+    /** One picture message, "Dinner?", in both of the store's lists. */
+    private class Group : ContentProvider() {
+        override fun onCreate() = true
+        override fun query(uri: Uri, projection: Array<out String>?, selection: String?, args: Array<out String>?, order: String?): Cursor =
+            if (uri.path.orEmpty().contains("part")) {
+                MatrixCursor(arrayOf("text")).apply { addRow(arrayOf<Any>("Dinner? ")) }
+            } else {
+                MatrixCursor(arrayOf("_id")).apply { addRow(arrayOf<Any>(9L)) }
+            }
+        override fun getType(uri: Uri): String? = null
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+        override fun delete(uri: Uri, selection: String?, args: Array<out String>?) = 0
+        override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<out String>?) = 0
+    }
+
+    @Test
+    fun aGroupTextsNotificationIsKnownToBeInTheMessages() {
+        ShadowContentResolver.registerProviderInternal("mms", Group())
+        val app = RuntimeEnvironment.getApplication()
+        assertTrue(PhoneSms.isRecentMms(app, "Dinner?", 0, 60_000))
+        assertFalse(PhoneSms.isRecentMms(app, "Lunch?", 0, 60_000))
+    }
 }

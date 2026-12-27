@@ -444,6 +444,7 @@ impl Node {
     /// Stops a call's sound with `peer` (either side) and tells `peer`.
     pub async fn call_audio_stop(&self, peer: DeviceId) {
         self.shared.stop_call_audio(&peer);
+        self.shared.sound_not_carried(&peer);
         if let Ok(session) = self.connected(&peer) {
             let _ = crate::call_audio::stop(&session).await;
         }
@@ -464,6 +465,7 @@ impl Node {
         );
         self.shared.call_audio_lost_now();
         self.shared.stop_call_audio(&pc);
+        self.shared.sound_not_carried(&pc);
         if let Ok(session) = self.connected(&pc) {
             let _ = crate::call_audio::lost(&session, &body).await;
         }

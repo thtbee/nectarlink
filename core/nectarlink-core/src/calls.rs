@@ -292,7 +292,9 @@ impl Shared {
             Some(call) => Some((call, Envelope::new(types::CALL_STATE, call)?)),
             None => None,
         };
-        if call.state != calls::ENDED {
+        if call.state == calls::ENDED {
+            self.sound_ended_with(&call.id);
+        } else {
             // A real call rings or is under way: a sound test would cut into it.
             self.stop_call_audio_tests();
         }
