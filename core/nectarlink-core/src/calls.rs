@@ -362,8 +362,8 @@ pub(crate) async fn log(
     }
     let limit = limit.clamp(1, calls::MAX_LOG_PAGE);
     let env = Envelope::new(types::CALL_LOG, &CallLogGet { before, limit })?;
-    let CallLog { mut entries } =
-        session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::CALL_LOG)?;
+    let answer = session.request(env, crate::session::REQUEST_TIMEOUT).await?;
+    let CallLog { mut entries } = answer.expect_body(types::CALL_LOG).map_err(Error::of_answer)?;
     entries.truncate(limit as usize);
     for e in &mut entries {
         if e.photo.as_ref().is_some_and(|p| p.len() > calls::MAX_LOG_PHOTO_BYTES || is_oversized_picture(p)) {

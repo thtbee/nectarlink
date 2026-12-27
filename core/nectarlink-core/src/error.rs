@@ -80,9 +80,9 @@ pub enum Error {
     /// this PC now, so it doesn't take its mouse either.
     #[error("the phone asks before it shares its screen")]
     AsksFirst,
-    /// The phone reads as many parts of its photos and videos for this PC as it
-    /// does at once ([`Node::photo_read`](crate::Node::photo_read)): asking again in a
-    /// moment works.
+    /// The phone does as much for this PC as it does at once (a read of a photo or
+    /// video, [`Node::photo_read`](crate::Node::photo_read), or of its texts or
+    /// calls): asking again in a moment works.
     #[error("the phone is busy")]
     Busy,
     /// The PC won't start an unlock this phone asked for, or this phone
@@ -155,6 +155,17 @@ impl From<ProtocolError> for Error {
     }
 }
 
+impl Error {
+    /// The answer to something a device is asked for again later: one that's
+    /// too busy now didn't refuse it, as `From` takes it to.
+    pub(crate) fn of_answer(err: ProtocolError) -> Self {
+        match err {
+            ProtocolError::Remote { code: ErrorCode::Busy, .. } => Error::Busy,
+            err => err.into(),
+        }
+    }
+}
+
 impl From<rusqlite::Error> for Error {
     fn from(err: rusqlite::Error) -> Self {
         Error::Storage(err.to_string())
@@ -197,6 +208,14 @@ mod chain_tests {
         fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
             Some(&self.0)
         }
+    }
+
+    #[test]
+    fn a_busy_device_doesnt_refuse() {
+        let remote = |code| ProtocolError::Remote { code, msg: "too many requests at once".into() };
+        assert!(matches!(Error::of_answer(remote(ErrorCode::Busy)), Error::Busy));
+        assert!(matches!(Error::of_answer(remote(ErrorCode::Denied)), Error::Denied));
+        assert!(matches!(Error::of_answer(remote(ErrorCode::Unsupported)), Error::Unsupported));
     }
 
     #[test]

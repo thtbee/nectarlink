@@ -69,8 +69,8 @@ pub(crate) async fn threads(shared: &Shared, session: &Session, limit: u32) -> R
     allowed(shared, &session.peer)?;
     let limit = limit.clamp(1, sms::MAX_PAGE);
     let env = Envelope::new(types::SMS_THREADS, &SmsThreadsGet { limit })?;
-    let SmsThreads { mut threads } =
-        session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::SMS_THREADS)?;
+    let answer = session.request(env, crate::session::REQUEST_TIMEOUT).await?;
+    let SmsThreads { mut threads } = answer.expect_body(types::SMS_THREADS).map_err(Error::of_answer)?;
     threads.truncate(limit as usize);
     for t in &mut threads {
         if t.photo.as_ref().is_some_and(|p| p.len() > sms::MAX_PHOTO_BYTES || is_oversized_picture(p)) {
