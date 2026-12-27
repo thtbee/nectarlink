@@ -961,6 +961,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     waitingScrolls.settle()
                     waitingLaser.settle()
                     waitingOutputVolumes.settle()
+                    triedOutputs.clear()
+                    triedMutes.clear()
                 }
                 startJob = null
                 runJob = null
@@ -3674,14 +3676,19 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     /** Makes [output], one of the PC's audio outputs, its default (`pc.audio.set { output }`). */
     fun setPcAudioOutput(id: String, output: String) {
         val before = _state.value.device(id)?.deckState?.outputDevices?.firstOrNull { it.isDefault }?.id
+        triedOutputs.begin(id, before)
         // Shown at once; the PC's next state confirms it.
         _state.update { it.withDefaultOutput(id, output) }
-        enqueueRemoteOp { node ->
+        // Nothing changed there, so the PC sends nothing: put back here.
+        fun putBack() {
+            triedOutputs.failed(id)?.let { had -> _state.update { it.withDefaultOutput(id, had) } }
+        }
+        val queued = enqueueRemoteOp { node ->
             try {
                 node.setPcAudioOutput(id, output)
+                triedOutputs.took(id, output)
             } catch (e: NectarlinkException) {
-                // Nothing changed there, so the PC sends nothing: put back here.
-                if (before != null) _state.update { it.withDefaultOutput(id, before) }
+                putBack()
                 val name = _state.value.nameOf(id).orEmpty()
                 when (e) {
                     is NectarlinkException.Offline -> Unit
@@ -3693,6 +3700,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 }
             }
         }
+        if (!queued) putBack()
     }
 
     private fun CoreState.withDefaultOutput(id: String, output: String): CoreState {
@@ -3710,6 +3718,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** The PCs whose list of outputs is open here. */
     private val openPcOutputs = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /** The default output and the mutes shown here before the PC took them. */
+    private val triedOutputs = TriedValues<String>()
+    private val triedMutes = TriedValues<Boolean>()
 
     /** Of the volumes of an output that wait, only the last is sent. */
     private val waitingOutputVolumes = WaitingUpdates<Int>()
@@ -3759,11 +3771,17 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** Mutes or unmutes [output], one of PC [id]'s [pcOutputs], and no other. */
     fun setPcOutputMuted(id: String, output: String, muted: Boolean) {
+        val key = "$id $output"
+        triedMutes.begin(key, _pcOutputs.value[id]?.firstOrNull { it.id == output }?.muted ?: !muted)
         // Shown at once; the PC's next list confirms it.
         showPcOutputMuted(id, output, muted)
-        enqueueRemoteOp { node ->
-            if (!sendPcOutput(id) { node.setPcOutput(id, output, null, muted) }) showPcOutputMuted(id, output, !muted)
+        fun putBack() {
+            triedMutes.failed(key)?.let { had -> showPcOutputMuted(id, output, had) }
         }
+        val queued = enqueueRemoteOp { node ->
+            if (sendPcOutput(id) { node.setPcOutput(id, output, null, muted) }) triedMutes.took(key, muted) else putBack()
+        }
+        if (!queued) putBack()
     }
 
     private fun showPcOutputMuted(id: String, output: String, muted: Boolean) = _pcOutputs.update { all ->
