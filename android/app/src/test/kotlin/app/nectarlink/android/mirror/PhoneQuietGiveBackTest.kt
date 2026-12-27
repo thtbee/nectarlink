@@ -4,6 +4,7 @@ package app.nectarlink.android.mirror
 
 import android.app.Application
 import android.content.Context
+import android.content.ContextWrapper
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import androidx.test.core.app.ApplicationProvider
@@ -69,6 +70,21 @@ class PhoneQuietGiveBackTest {
         PhoneQuiet.end(context)
         assertFalse(PhoneQuiet.quiet(context))
         assertEquals(5, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+    }
+
+    @Test
+    fun `an app start with no volume to give back asks the sound service nothing`() {
+        var asked = 0
+        val context = object : ContextWrapper(ApplicationProvider.getApplicationContext()) {
+            override fun getApplicationContext(): Context = this
+
+            override fun getSystemService(name: String): Any? {
+                if (name == AUDIO_SERVICE) asked++
+                return super.getSystemService(name)
+            }
+        }
+        PhoneQuiet.end(context)
+        assertEquals(0, asked)
     }
 
     private fun play(audio: AudioManager, type: Int) =

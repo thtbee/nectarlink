@@ -90,6 +90,9 @@ object PhoneQuiet {
         quieting = false
         val app = context.applicationContext ?: context
         val prefs = prefs(app)
+        // Every start of the app comes by here, on the main thread and also while the phone boots,
+        // when Android's sound service may not answer yet: ask it only with a volume to give back.
+        if (outputs == null && !prefs.contains(KEY_SPEAKER) && !prefs.contains(KEY_OTHER)) return
         val audio = app.getSystemService(AudioManager::class.java) ?: return
         val now = if (isSpeakerMediaOutput(app)) KEY_SPEAKER else KEY_OTHER
         val volume = prefs.getInt(now, -1)
