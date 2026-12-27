@@ -631,10 +631,19 @@ fn parse_program_version(said: &str) -> Option<u32> {
     version.trim().rsplit('.').next()?.parse().ok()
 }
 
-/// The phones with Wireless debugging on that the adb server found on this network
-/// (`adb mdns services`), as the addresses it would connect to. Empty when it looks for
-/// none, or is too old to say.
-pub async fn wireless_debugging(server: SocketAddr) -> Vec<SocketAddr> {
+/// A phone with Wireless debugging on that the adb server found on this network.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WirelessPhone {
+    /// The serial it has in adb's list when adb connected to it by itself, as adb does with
+    /// a phone it's paired with: `adb-R5CT20-abc._adb-tls-connect._tcp`.
+    pub serial: String,
+    /// Where it is. Connected to by address, that's its serial instead.
+    pub addr: SocketAddr,
+}
+
+/// The phones with Wireless debugging on that the adb server found (`adb mdns services`).
+/// Empty when it looks for none, or is too old to say.
+pub async fn wireless_debugging(server: SocketAddr) -> Vec<WirelessPhone> {
     let look = async {
         let mut stream = connect_adb(server).await?;
         send_command(&mut stream, "host:mdns:services").await?;
@@ -645,12 +654,16 @@ pub async fn wireless_debugging(server: SocketAddr) -> Vec<SocketAddr> {
 
 /// Reads `<instance>\t<service>\t<ip>:<port>` lines. Only `_adb-tls-connect`: a phone showing a
 /// pairing code is `_adb-tls-pairing`, and `_adb._tcp` is the old kind that asks on the phone.
-fn parse_wireless_debugging(list: &str) -> Vec<SocketAddr> {
+fn parse_wireless_debugging(list: &str) -> Vec<WirelessPhone> {
     list.lines()
         .filter_map(|line| {
             let mut parts = line.split('\t').map(str::trim);
-            let (_, service, addr) = (parts.next()?, parts.next()?, parts.next()?);
-            service.starts_with("_adb-tls-connect.").then(|| addr.parse().ok()).flatten()
+            let (instance, service, addr) = (parts.next()?, parts.next()?, parts.next()?);
+            if !service.starts_with("_adb-tls-connect.") {
+                return None;
+            }
+            let serial = format!("{instance}.{}", service.trim_end_matches('.'));
+            Some(WirelessPhone { serial, addr: addr.parse().ok()? })
         })
         .collect()
 }
@@ -810,7 +823,12 @@ mod tests {
                     adb-OLD\t_adb._tcp\t192.168.1.41:5555\n\
                     broken line\n\
                     adb-X\t_adb-tls-connect._tcp\tnot-an-address\n";
-        assert_eq!(parse_wireless_debugging(list), ["192.168.1.40:37123".parse().unwrap()]);
+        let found = WirelessPhone {
+            serial: "adb-R5CT20-abc._adb-tls-connect._tcp".into(),
+            addr: "192.168.1.40:37123".parse().unwrap(),
+        };
+        assert_eq!(parse_wireless_debugging(list), [found.clone()]);
+        assert_eq!(parse_wireless_debugging(&list.replace("._tcp", "._tcp.")), [found]);
         assert!(parse_wireless_debugging("").is_empty());
     }
 

@@ -6,7 +6,7 @@
 
 use std::collections::HashSet;
 
-use nectarlink_adb::AdbDevice;
+use nectarlink_adb::{AdbDevice, WirelessPhone};
 
 use super::{signature::signed_by, *};
 use crate::adb_proof::place;
@@ -247,18 +247,21 @@ impl Look<'_> {
     }
 }
 
-/// Of the phones whose Wireless debugging adb `found`, those at an address known to be the
-/// phone's and not in adb's list yet.
-fn reachable(found: &[SocketAddr], ips: &[IpAddr], devices: &[AdbDevice]) -> Vec<SocketAddr> {
+/// Of the phones whose Wireless debugging adb `found`, the addresses of those that are known
+/// to be the phone's and that adb isn't connected to yet, by address or by itself. Connecting
+/// to one it is connected to would only list the phone twice.
+fn reachable(found: &[WirelessPhone], ips: &[IpAddr], devices: &[AdbDevice]) -> Vec<SocketAddr> {
     found
         .iter()
-        .copied()
-        .filter(|addr| !addr.ip().is_loopback() && ips.contains(&addr.ip().to_canonical()))
-        .filter(|addr| {
-            let serial = addr.to_string();
-            nectarlink_adb::is_serial_allowed(&serial)
-                && !devices.iter().any(|d| d.is_online() && d.serial == serial)
+        .filter(|phone| !phone.addr.ip().is_loopback() && ips.contains(&phone.addr.ip().to_canonical()))
+        .filter(|phone| {
+            let serial = phone.addr.to_string();
+            let listed = |d: &AdbDevice| {
+                d.is_online() && (d.serial == serial || d.serial.trim_end_matches('.') == phone.serial)
+            };
+            nectarlink_adb::is_serial_allowed(&serial) && !devices.iter().any(listed)
         })
+        .map(|phone| phone.addr)
         .collect()
 }
 
@@ -380,13 +383,22 @@ mod tests {
 
     #[test]
     fn adb_connects_only_to_an_address_known_to_be_the_phones() {
-        let found: Vec<SocketAddr> =
-            ["192.168.1.40:37123", "192.168.1.99:40000"].iter().map(|a| a.parse().unwrap()).collect();
+        let wireless = |name: &str, addr: &str| WirelessPhone {
+            serial: format!("{name}._adb-tls-connect._tcp"),
+            addr: addr.parse().unwrap(),
+        };
+        let found =
+            [wireless("adb-PIXEL9-abc", "192.168.1.40:37123"), wireless("adb-X-y", "192.168.1.99:40000")];
         let phone: IpAddr = "192.168.1.40".parse().unwrap();
-        assert_eq!(reachable(&found, &[phone], &[]), found[..1]);
+        assert_eq!(reachable(&found, &[phone], &[]), [found[0].addr]);
         assert!(reachable(&found, &[], &[]).is_empty(), "nothing known, nothing tried");
         assert!(reachable(&found, &[phone], &[device("192.168.1.40:37123", "device", "1")]).is_empty());
-        let here: Vec<SocketAddr> = vec!["127.0.0.1:5555".parse().unwrap()];
+        // adb connected to it by itself: the name is the serial then.
+        for by_itself in ["adb-PIXEL9-abc._adb-tls-connect._tcp", "adb-PIXEL9-abc._adb-tls-connect._tcp."] {
+            assert!(reachable(&found, &[phone], &[device(by_itself, "device", "1")]).is_empty());
+            assert_eq!(reachable(&found, &[phone], &[device(by_itself, "offline", "1")]), [found[0].addr]);
+        }
+        let here = [wireless("adb-HERE", "127.0.0.1:5555")];
         assert!(reachable(&here, &["127.0.0.1".parse().unwrap()], &[]).is_empty());
     }
 
