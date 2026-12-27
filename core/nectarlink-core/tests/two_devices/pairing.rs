@@ -311,9 +311,10 @@ async fn second_nearby_pairing_is_refused_while_one_awaits_confirmation() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn too_many_failed_nearby_attempts_end_pairing_mode() {
+async fn after_too_many_failed_nearby_attempts_only_the_qr_code_pairs() {
     let (mut pc, mut phone, _) = start_nearby_setup().await;
     let pc_id = pc.node.device_id();
+    let code = pc.node.pairing_start_qr().await.unwrap().to_uri();
     for _ in 0..5 {
         let initiator = phone.node.clone();
         let task = tokio::spawn(async move { initiator.pairing_start_nearby(pc_id).await });
@@ -329,7 +330,10 @@ async fn too_many_failed_nearby_attempts_end_pairing_mode() {
         // The phone's "no" gets here before its connection closes.
         assert_eq!(why, PairingFailure::Rejected);
     }
-    assert!(!pc.node.is_pairing(), "pairing mode ends after 5 failed nearby attempts");
+    let refused = with_timeout("a sixth", phone.node.pairing_start_nearby(pc_id)).await;
+    assert!(refused.is_err(), "5 failed nearby attempts end nearby pairing");
+    assert!(pc.node.is_pairing(), "the QR code is still up");
+    with_timeout("by QR code", phone.node.pairing_join(&code)).await.expect("it still works");
 }
 
 #[tokio::test(flavor = "multi_thread")]

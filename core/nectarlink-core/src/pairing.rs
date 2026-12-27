@@ -52,9 +52,9 @@ pub(crate) const PAIRING_TTL: Duration = Duration::from_secs(5 * 60);
 const SAS_DECISION_TIMEOUT: Duration = Duration::from_secs(120);
 /// How long each pairing message may take to arrive.
 const STEP_TIMEOUT: Duration = Duration::from_secs(20);
-/// Code comparisons that may fail per peer before pairing mode ends.
+/// Code comparisons that may fail per peer before only the QR code pairs.
 const MAX_FAILED_ATTEMPTS: u32 = 5;
-/// Code comparisons that may fail across all peers before pairing mode ends.
+/// Code comparisons that may fail across all peers before only the QR code pairs.
 const MAX_TOTAL_FAILED_ATTEMPTS: u32 = 2 * MAX_FAILED_ATTEMPTS;
 /// Nearby requests that may stop before their code is shown here. The other
 /// side knows the code by then, so after this many only the QR code pairs.
@@ -91,6 +91,9 @@ struct HostMode {
     total_failures: u32,
     /// Nearby requests dropped before their code was shown (see [`MAX_DROPPED_NEARBY`]).
     dropped_nearby: u32,
+    /// Too many comparisons failed: no more nearby requests while this code is shown. The QR
+    /// code goes on working, its secret has nothing to do with those.
+    nearby_over: bool,
     /// Which showing of a QR code this is: a ceremony that proved itself
     /// against one may only finish while that one is still shown.
     generation: u64,
@@ -257,19 +260,16 @@ impl PairingState {
         self.host_generation() == Some(generation)
     }
 
-    /// Records a failed attempt for `peer`; returns true if pairing mode just ended.
-    fn record_failure(&self, peer: DeviceId) -> bool {
-        let mut host = lock(&self.host);
-        if let Some(mode) = host.as_mut() {
+    /// Records a failed attempt for `peer`; after too many, only the QR code pairs.
+    fn record_failure(&self, peer: DeviceId) {
+        if let Some(mode) = lock(&self.host).as_mut() {
             mode.total_failures = mode.total_failures.saturating_add(1);
             let count = mode.failures_by_peer.entry(peer).or_insert(0);
             *count += 1;
             if *count >= MAX_FAILED_ATTEMPTS || mode.total_failures >= MAX_TOTAL_FAILED_ATTEMPTS {
-                *host = None;
-                return true;
+                mode.nearby_over = true;
             }
         }
-        false
     }
 
     /// Notes a nearby request that stopped after this device's nonce went out
@@ -283,7 +283,9 @@ impl PairingState {
     /// Whether a nearby request may start while the QR code is shown.
     fn takes_nearby(&self) -> bool {
         self.is_hosting()
-            && lock(&self.host).as_ref().is_some_and(|mode| mode.dropped_nearby < MAX_DROPPED_NEARBY)
+            && lock(&self.host)
+                .as_ref()
+                .is_some_and(|mode| !mode.nearby_over && mode.dropped_nearby < MAX_DROPPED_NEARBY)
     }
 
     /// Whether pairing over a USB cable needs pairing mode for now (see [`USB_PAIRING_PAUSE`]).
@@ -365,6 +367,7 @@ pub(crate) async fn start_host(shared: &Arc<Shared>) -> Result<PairingUri> {
         failures_by_peer: std::collections::HashMap::new(),
         total_failures: 0,
         dropped_nearby: 0,
+        nearby_over: false,
         generation: shared.pairing.next_generation(),
         claimed_by: None,
     });
@@ -564,7 +567,12 @@ async fn settle_initiator(
     match result {
         // The host has stored it already; it's told when it connects.
         Ok(_) if is_this_device(shared, conn) => Err(fail(shared, Error::Denied)),
-        Ok(Paired { device, account }) => shared.complete_pairing(peer, device, account.as_deref()).await,
+        Ok(Paired { device, account }) => {
+            shared.complete_pairing(peer, device, account.as_deref()).await.map_err(|e| {
+                tracing::warn!(error = %e, "failed to store pairing");
+                fail(shared, e)
+            })
+        }
         Err(err) => {
             // Reached, but refused because it isn't on its pairing screen:
             // say so, rather than blaming the network (#514).
@@ -583,11 +591,17 @@ async fn settle_initiator(
 /// ceremony (Cancel, or its screen closed): it was reached, so the network
 /// isn't to blame.
 fn ended_there(conn: &Connection, err: Error) -> Error {
-    let closed = matches!(
-        conn.close_reason(),
-        Some(ConnectionError::ApplicationClosed(close))
-            if close.error_code == VarInt::from_u32(CLOSE_FAILED) && close.reason.as_ref() == b"failed"
-    );
+    let closed_with = |why: &[u8]| {
+        matches!(
+            conn.close_reason(),
+            Some(ConnectionError::ApplicationClosed(close))
+                if close.error_code == VarInt::from_u32(CLOSE_FAILED) && close.reason.as_ref() == why
+        )
+    };
+    if closed_with(NOT_STORED) {
+        return Error::Internal("the other device couldn't save the pairing".into());
+    }
+    let closed = closed_with(b"failed");
     match err {
         // It finished its side in the middle of the ceremony.
         Error::Offline => Error::Cancelled,
@@ -609,6 +623,9 @@ fn refused_not_pairing(conn: &Connection) -> bool {
 /// while comparing codes, or doesn't answer in time. An older one takes every
 /// `DENIED` for codes that didn't match.
 pub(crate) const CANCELLED: &str = "pairing cancelled";
+
+/// The reason a host gives when it confirmed the pairing but couldn't save it.
+const NOT_STORED: &[u8] = b"storage";
 
 /// The reason a host gives when it refuses pairing outside pairing mode.
 const NOT_PAIRING: &[u8] = b"not pairing";
@@ -662,7 +679,7 @@ pub(crate) async fn accept(shared: Arc<Shared>, conn: Connection) {
                 device
             }
             types::PAIR_COMMIT => {
-                let without_pairing_mode = is_usb && !shared.pairing.is_hosting();
+                let without_pairing_mode = is_usb && !shared.pairing.takes_nearby();
                 let attempt = UsbCeremony(without_pairing_mode.then_some(&shared.pairing));
                 match accept_nearby(&shared, peer, first, &mut send, &mut recv, is_usb).await {
                     Ok(Some(device)) => {
@@ -680,14 +697,8 @@ pub(crate) async fn accept(shared: Arc<Shared>, conn: Connection) {
                         return Err(e);
                     }
                     Err((e, Stage::CodeShown)) => {
-                        let ended = shared.pairing.record_failure(peer);
-                        let e = fail(&shared, ended_there(&conn, e));
-                        // On its own: after the failure above alone, a QR
-                        // code on screen still works.
-                        if ended {
-                            shared.emit(NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::Rejected)));
-                        }
-                        return Err(e);
+                        shared.pairing.record_failure(peer);
+                        return Err(fail(&shared, ended_there(&conn, e)));
                     }
                 }
             }
@@ -718,8 +729,7 @@ pub(crate) async fn accept(shared: Arc<Shared>, conn: Connection) {
         Ok(device)
     })
     .await;
-    // Pairing mode may have ended (paired, or too many failed tries): the
-    // name leaves the LAN announcement with it.
+    // Pairing mode may have ended: the name leaves the LAN announcement with it.
     shared.announce_name_on_lan();
 
     match result {
@@ -728,7 +738,9 @@ pub(crate) async fn accept(shared: Arc<Shared>, conn: Connection) {
                 Ok(()) => conn.close(VarInt::from_u32(CLOSE_PAIRED), b"paired"),
                 Err(e) => {
                     tracing::warn!(error = %e, "failed to store pairing");
-                    conn.close(VarInt::from_u32(CLOSE_FAILED), b"storage");
+                    conn.close(VarInt::from_u32(CLOSE_FAILED), NOT_STORED);
+                    // Its code is over already: without this the screen would go on showing it.
+                    fail(&shared, e);
                 }
             }
         }
@@ -1349,6 +1361,7 @@ mod tests {
             failures_by_peer: std::collections::HashMap::new(),
             total_failures: 0,
             dropped_nearby: 0,
+            nearby_over: false,
             generation,
             claimed_by: None,
         });
@@ -1399,18 +1412,20 @@ mod tests {
             failures_by_peer: std::collections::HashMap::new(),
             total_failures: 0,
             dropped_nearby: 0,
+            nearby_over: false,
             generation: 1,
             claimed_by: None,
         });
         let peer_a = DeviceId([1; 32]);
         let peer_b = DeviceId([2; 32]);
         for _ in 0..4 {
-            assert!(!state.record_failure(peer_a));
-            assert!(!state.record_failure(peer_b));
+            state.record_failure(peer_a);
+            state.record_failure(peer_b);
         }
-        assert!(state.is_hosting(), "4 failures from two different peers do not end hosting");
-        assert!(state.record_failure(peer_a), "5th failure from one peer ends hosting");
-        assert!(!state.is_hosting());
+        assert!(state.takes_nearby(), "4 failures from two different peers do not end it");
+        state.record_failure(peer_a);
+        assert!(!state.takes_nearby(), "5th failure from one peer ends nearby pairing");
+        assert!(state.is_hosting() && state.claim_qr(1, peer_b).is_some(), "the QR code still works");
 
         let mut rx = state.await_decision(peer_a, "123456").unwrap();
         state.cancel_nearby();
@@ -1418,16 +1433,18 @@ mod tests {
     }
 
     #[test]
-    fn total_failures_across_peers_end_pairing_mode() {
+    fn total_failures_across_peers_leave_only_the_qr_code() {
         let state = PairingState::default();
         hosting(&state);
         for i in 0..(MAX_TOTAL_FAILED_ATTEMPTS - 1) {
             let peer = DeviceId([i as u8 + 10; 32]);
-            assert!(!state.record_failure(peer));
+            state.record_failure(peer);
         }
-        assert!(state.is_hosting(), "just below the total failure limit stays open");
-        let last_peer = DeviceId([99; 32]);
-        assert!(state.record_failure(last_peer), "reaching the total failure limit ends hosting");
-        assert!(!state.is_hosting());
+        assert!(state.takes_nearby(), "just below the total failure limit stays open");
+        state.record_failure(DeviceId([99; 32]));
+        assert!(!state.takes_nearby(), "reaching the total failure limit ends nearby pairing");
+        assert!(state.is_hosting());
+        hosting(&state);
+        assert!(state.takes_nearby(), "a new code starts over");
     }
 }
