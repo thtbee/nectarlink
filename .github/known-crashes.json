@@ -1,1 +1,24 @@
-[]
+[
+  {"sig": "0e31b5a8ceeb", "issue": 594, "fixed_in": "0.1.7"},
+  {"sig": "91bb734ab6b7", "issue": 1262, "fixed_in": "0.1.7"},
+  {"sig": "e07200047ac3", "issue": 918, "fixed_in": "0.1.7"},
+  {"sig": "4d32abc92254", "issue": 899, "fixed_in": "0.1.7"},
+  {"sig": "8198356f2f6f", "issue": 980, "fixed_in": "0.1.7"},
+  {"sig": "6a95df737e90", "issue": 1041, "fixed_in": "0.1.7"},
+  {"sig": "e364d50c2409", "issue": 1111, "fixed_in": "0.1.7"},
+  {"sig": "62e8380de12d", "issue": 628, "fixed_in": "0.1.7"},
+  {"sig": "a38ab6b100f7", "issue": 960, "fixed_in": "0.1.7"},
+  {"sig": "7e63b2f73f05", "issue": 959, "fixed_in": "0.1.7"},
+  {"sig": "cc2cbd61f999", "issue": 1244, "fixed_in": "0.1.7"},
+  {"sig": "8d79e30f8dba", "issue": 572, "fixed_in": "0.1.7"},
+  {"sig": "fb12b5e6490e", "issue": 1099, "fixed_in": "0.1.7"},
+  {"sig": "de87c4a8e015", "issue": 626, "fixed_in": "0.1.7"},
+  {"sig": "98d54e349890", "issue": 654, "fixed_in": "0.1.6"},
+  {"sig": "f73f6242e890", "issue": 597, "fixed_in": "0.1.6"},
+  {"sig": "3c0fd9d8bd42", "issue": 855, "fixed_in": "0.1.6"},
+  {"sig": "ea2c4f2ecaa2", "issue": 699, "fixed_in": "0.1.6"},
+  {"sig": "ca00e66a8322", "issue": 629, "fixed_in": "0.1.6"},
+  {"sig": "db2955fed729", "issue": 671, "fixed_in": "0.1.6"},
+  {"sig": "eccd0ad7cb0b", "issue": 589, "fixed_in": "0.1.6"},
+  {"sig": "f66770d0c929", "issue": 861, "fixed_in": "0.1.6"}
+]
