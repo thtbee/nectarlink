@@ -378,6 +378,11 @@ jobs:
       - name: Install, run and uninstall it
         shell: pwsh
         run: ./scripts/smoke-installer.ps1
+      - name: Check the upgrade from v0.1.7
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/smoke-upgrade.ps1 -From v0.1.7
       - name: Check upgrades from v0.1.6 and custom installation folders
         timeout-minutes: 12
         shell: pwsh

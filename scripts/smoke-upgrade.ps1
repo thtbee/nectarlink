@@ -41,7 +41,7 @@ if ($env:GH_TOKEN) { $headers['Authorization'] = "Bearer $env:GH_TOKEN" }
 $release = if ($From) { Invoke-RestMethod "$api/tags/$From" -Headers $headers } else { Invoke-RestMethod "$api/latest" -Headers $headers }
 $oldVersion = $release.tag_name.TrimStart('v')
 # CI builds can still carry the published version. Compare the actual files.
-if (!$FolderMatrix -and $oldVersion -eq $newVersion) {
+if (-not $From -and $oldVersion -eq $newVersion) {
     Write-Host "This build is $newVersion, the latest release itself: nothing to update from."
     exit 0
 }
