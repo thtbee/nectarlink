@@ -189,6 +189,20 @@ fn a_damaged_timeline_doesnt_cost_the_devices() {
     assert_eq!(timeline_len(&store), 0);
 }
 
+#[test]
+fn what_waits_to_be_sent_and_the_devices_outlast_damage_elsewhere() {
+    let dir = tempfile::tempdir().unwrap();
+    current(dir.path());
+    let text = QueuePayload::Link { url: "https://example.org".into(), title: None };
+    Store::open(dir.path()).unwrap().enqueue_send_item("q1", &PHONE, &text, None, 9).unwrap();
+    damage(dir.path(), "meta");
+    let store = Store::open(dir.path()).unwrap();
+    assert!(store.is_paired(&PHONE).unwrap());
+    assert_eq!(store.toggle(&PHONE, "clipboard").unwrap(), Some(false));
+    assert!(store.has_queue_item("q1"));
+    assert_eq!(store.take_restored(), Some(RestoredStorage::Pairings));
+}
+
 // Damaged where the switches are: devices without them would get everything again.
 #[test]
 fn devices_without_their_switches_come_from_the_copy() {

@@ -31,8 +31,15 @@ const KEEP: std::time::Duration = std::time::Duration::from_secs(30 * 86_400);
 /// The `meta` key that says a database was made for a damaged one, until the user knows.
 const TELL: &str = "restored";
 
-/// What the pairings are in: the devices, what each may do, and what's kept about them.
+/// What the pairings are in: the devices and what each may do, and what's kept about them.
 const PAIRINGS: [&str; 3] = ["peers", "peer_toggles", "meta"];
+/// Those a device can't be without: with its switches lost it would get everything again.
+const NEEDED: [&str; 2] = ["peers", "peer_toggles"];
+/// What else is taken out of a damaged database when it can be read: what's kept about the
+/// devices, what waits to be sent, which transfers are over, the Timeline and the chats
+/// between devices.
+const IF_READABLE: [&str; 5] =
+    ["meta", "send_queue", "cancelled_transfers", "finished_transfers", "timeline"];
 /// The first schema that has them all.
 const FIRST_WITH_PAIRINGS: usize = 5;
 
@@ -87,6 +94,16 @@ impl From<OpenError> for Error {
 pub(super) fn is_damage(e: &rusqlite::Error) -> bool {
     use rusqlite::ErrorCode::{DatabaseCorrupt, NotADatabase};
     matches!(e.sqlite_error_code(), Some(DatabaseCorrupt | NotADatabase))
+}
+
+/// Whether `e` says that there's no room on the disk.
+pub(super) fn is_full(e: &rusqlite::Error) -> bool {
+    e.sqlite_error_code() == Some(rusqlite::ErrorCode::DiskFull)
+}
+
+/// Removes the copies [`keep_before_upgrade`] made in `dir`. False when there was none.
+pub(super) fn drop_copies_before_upgrade(dir: &Path) -> bool {
+    copies(dir).into_iter().filter(|(_, path)| fs::remove_file(path).is_ok()).count() > 0
 }
 
 /// Reads the pairings through, so damage in them shows when the database is opened, not as
@@ -239,10 +256,10 @@ pub(super) fn drop_all(dir: &Path) -> io::Result<()> {
 pub(super) fn restore(dir: &Path) -> Result<()> {
     let made = RestoredStorage::BEST_FIRST
         .into_iter()
-        .find(|from| match make_new(dir, *from) {
+        .find(|source| match make_new(dir, *source) {
             Ok(()) => true,
             Err(e) => {
-                tracing::warn!(error = %e, ?from, "can't make a new database from that");
+                tracing::warn!(error = %e, ?source, "can't make a new database from that");
                 false
             }
         })
@@ -322,8 +339,7 @@ fn make_new(dir: &Path, from: RestoredStorage) -> Result<()> {
 }
 
 /// A new database at `new`, of the same schema as the damaged one at `damaged`, with its
-/// pairings. All of them or none: a device without the switches that were turned off for it
-/// would get everything again.
+/// pairings and what else can be read. All devices with their switches, or none.
 fn with_pairings_of(damaged: &Path, new: &Path) -> Result<Connection> {
     let schema = schema_of(&Connection::open(damaged)?)?;
     if !(FIRST_WITH_PAIRINGS..=MIGRATIONS.len()).contains(&schema) {
@@ -337,13 +353,15 @@ fn with_pairings_of(damaged: &Path, new: &Path) -> Result<Connection> {
     conn.pragma_update(None, "user_version", schema as i64)?;
     conn.execute("ATTACH ?1 AS damaged", [as_text(damaged)?])?;
     let tx = conn.unchecked_transaction()?;
-    for table in PAIRINGS {
+    for table in NEEDED {
         tx.execute(&format!("INSERT INTO main.{table} SELECT * FROM damaged.{table}"), [])?;
     }
     tx.commit()?;
-    // The Timeline and the chats between devices, if the damage is elsewhere.
-    if let Err(e) = conn.execute("INSERT INTO main.timeline SELECT * FROM damaged.timeline", []) {
-        tracing::warn!(error = %e, "can't read the damaged database's Timeline");
+    for table in IF_READABLE {
+        // Each by itself: whole, or not at all. An older schema doesn't have them all.
+        if let Err(e) = conn.execute(&format!("INSERT INTO main.{table} SELECT * FROM damaged.{table}"), []) {
+            tracing::warn!(error = %e, table, "can't read that out of the damaged database");
+        }
     }
     conn.execute("DETACH damaged", [])?;
     Ok(conn)

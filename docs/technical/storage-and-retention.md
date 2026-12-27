@@ -40,9 +40,9 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 └── api-token.json                256-bit Bearer token for opt-in localhost HTTP API (desktop)
 ```
 
-## SQLite Schema (v14)
+## SQLite Schema (v18)
 
-Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAGMA journal_mode = WAL`, `PRAGMA synchronous = NORMAL`, `PRAGMA busy_timeout = 5000`, `PRAGMA journal_size_limit = 1048576`, `PRAGMA temp_store = MEMORY`, `PRAGMA foreign_keys = ON`, `PRAGMA secure_delete = ON`, and `PRAGMA user_version = 17` (`MIGRATIONS.len()` in `store/schema.rs`). The database contains 12 application tables: 8 use SQLite `STRICT` typing (`peers`, `peer_toggles`, `timeline`, `meta`, `unlock_vault`, `unlock_forget_pending`, `finished_transfers`, `chat_pictures`) and 4 do not (`chat_threads`, `chat_messages`, `send_queue`, `cancelled_transfers`):
+Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAGMA journal_mode = WAL`, `PRAGMA synchronous = NORMAL`, `PRAGMA busy_timeout = 5000`, `PRAGMA journal_size_limit = 1048576`, `PRAGMA temp_store = MEMORY`, `PRAGMA foreign_keys = ON`, `PRAGMA secure_delete = ON`, and `PRAGMA user_version = 18` (`MIGRATIONS.len()` in `store/schema.rs`). The database contains 12 application tables: 8 use SQLite `STRICT` typing (`peers`, `peer_toggles`, `timeline`, `meta`, `unlock_vault`, `unlock_forget_pending`, `finished_transfers`, `chat_pictures`) and 4 do not (`chat_threads`, `chat_messages`, `send_queue`, `cancelled_transfers`):
 
 | Table | `STRICT` | Primary Key | Purpose | Retention & Bounding Policy |
 |---|---|---|---|---|

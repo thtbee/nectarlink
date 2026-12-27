@@ -300,6 +300,11 @@ impl Store {
                 }
                 Self::open_file(dir)?
             }
+            // The copy from before an upgrade may have taken the room the upgrade needs.
+            Err(OpenError::Sqlite(full)) if is_full(&full) && drop_copies_before_upgrade(dir) => {
+                tracing::warn!(error = %full, "no room to upgrade the database with a copy; going on without");
+                Self::open_file_without_copy(dir)?
+            }
             opened => opened?,
         };
         drop_old(dir);
@@ -312,6 +317,10 @@ impl Store {
         let conn = Connection::open(&path)?;
         keep_before_upgrade(dir, &conn);
         Self::init_with_dir(conn, Some(dir.to_path_buf()))
+    }
+
+    fn open_file_without_copy(dir: &Path) -> Result<Self, OpenError> {
+        Self::init_with_dir(Connection::open(dir.join(FILE_NAME))?, Some(dir.to_path_buf()))
     }
 
     #[cfg(test)]
