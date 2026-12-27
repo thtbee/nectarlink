@@ -249,7 +249,7 @@ mod tests {
             sender: Some("Ana".into()),
             text: format!("Message {n}"),
             time: 1_760_000_000_000,
-            self_sent: n % 2 == 0,
+            self_sent: n.is_multiple_of(2),
             avatar: None,
         };
         let items = (0..notify_limits::SNAPSHOT_ITEMS)

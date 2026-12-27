@@ -267,6 +267,13 @@ impl QueuedFileSpec {
                 .map_err(|_| gone())?
                 .metadata()
                 .map_err(|_| format!("Cannot read source file: {}", self.name))?,
+            // Only the file itself, not what a link there leads to by now.
+            None if self.resolved => crate::transfer::own_file::open_resolved(&self.path)
+                .and_then(|file| file.metadata())
+                .map_err(|e| match e.kind() {
+                    std::io::ErrorKind::NotFound => gone(),
+                    _ => format!("File was modified before sending: {}", self.name),
+                })?,
             None => std::fs::metadata(&self.path).ok().filter(std::fs::Metadata::is_file).ok_or_else(gone)?,
         };
         let (size, mtime_ms) = (meta.len(), file_mtime_ms(&meta));

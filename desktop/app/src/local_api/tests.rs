@@ -438,7 +438,7 @@ async fn pending_starts_respect_immediate_stop_port_changes_and_same_port_restar
     finish_start(dir.path().to_path_buf(), port_b, gen_re).await;
     let restarted = read_token_file(dir.path()).expect("restarted token");
     assert_eq!(restarted.port, port_b);
-    assert_ne!(restarted.token, token.token, "whoever had the port meanwhile may know the old one");
+    assert_eq!(restarted.token, token.token, "tools may have kept it");
     assert_eq!(state(), ApiState::Listening);
     assert_eq!(
         running_slot().lock().unwrap_or_else(|e| e.into_inner()).handle.as_ref().map(|h| h.port),
@@ -453,6 +453,11 @@ async fn pending_starts_respect_immediate_stop_port_changes_and_same_port_restar
     finish_start(dir.path().to_path_buf(), taken, gen_taken).await;
     assert_eq!(state(), ApiState::PortTaken);
     assert!(read_token_file(dir.path()).is_none());
+    drop(other);
+    let gen_free = begin_start(dir.path(), taken).expect("start once it's free");
+    finish_start(dir.path().to_path_buf(), taken, gen_free).await;
+    let fresh = read_token_file(dir.path()).expect("a new token");
+    assert_ne!(fresh.token, token.token, "whoever had the port may know the old one");
 
     disable_and_remove_token(dir.path());
     drain_stopping().await;

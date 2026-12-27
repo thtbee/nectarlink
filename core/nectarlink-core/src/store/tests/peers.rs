@@ -112,6 +112,8 @@ fn a_failed_write_leaves_the_cached_peer_alone() {
     let store = Store::in_memory().unwrap();
     let id = DeviceId([0x61; 32]);
     store.upsert_peer(&id, &info("Pixel"), 100).unwrap();
+    let wake = PcWakeInfo { macs: vec!["aa:bb:cc:dd:ee:ff".into()], broadcasts: vec![] };
+    store.update_wake_info(&id, Some(&wake)).unwrap();
     let before = store.get_peer(&id).unwrap().unwrap();
     store
         .with(|c| {
@@ -569,7 +571,7 @@ fn a_device_saying_the_same_name_again_leaves_its_timeline_rows_alone() {
     let changes = |store: &Store| store.with(|c| Ok(c.total_changes())).unwrap();
     let before = changes(&store);
     store.update_info(&device, &info("Pixel")).unwrap();
-    assert_eq!(changes(&store) - before, 1, "only the device's own row");
+    assert_eq!(changes(&store) - before, 0, "nothing changed, so nothing is written");
 
     let before = changes(&store);
     store.update_info(&device, &info("Pixel 9")).unwrap();

@@ -33,7 +33,7 @@ When enabled, NectarLink binds strictly to `127.0.0.1:<localApiPort>` (default `
 }
 ```
 
-The token is a new one each time the API starts, so read the file for each run and don't keep a copy. When the API is turned off, NectarLink quits, or the port can't be had, the listener stops and `api-token.json` is removed. Settings says when something else uses the port.
+The token stays the same until you turn the API off, or until something else has its port when NectarLink starts: then `api-token.json` is removed, Settings says so, and the next start makes a new token. So read the file for each run rather than keep a copy.
 
 A tool with the token can send texts, place calls, send any file of yours and press Deck tiles without a question. For an AI agent, use [agent access](agents/README.md) instead: it asks you first.
 

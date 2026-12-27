@@ -738,7 +738,7 @@ async fn the_first_start_takes_its_first_port_and_another_when_thats_taken() {
         config.first_port = Some(first_port);
         Node::start(config, Arc::new(NoopPlatform))
     };
-    let port = |node: &Node| node.shared.endpoint.bound_sockets()[0].port();
+    let port = |node: &Node| Ports::of(&node.shared.endpoint.bound_sockets()).unwrap().v4;
     let (a, b) = (tempfile::TempDir::new().unwrap(), tempfile::TempDir::new().unwrap());
     let free = std::net::UdpSocket::bind(("127.0.0.1", 0)).unwrap().local_addr().unwrap().port();
 

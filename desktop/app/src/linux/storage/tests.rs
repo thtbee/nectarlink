@@ -809,7 +809,7 @@ mod fuse_requests {
         let state = lock(&k.state);
         let h = &state.handles[&3];
         assert_eq!((h.nodeid, h.rel_path.as_str(), h.wrote), (3, "DCIM/a.jpg", false));
-        assert!(h.spool.is_none() && h.read_cache_data.is_empty());
+        assert!(!state.edits.contains_key(&3) && h.read_cache_data.is_empty());
     }
 
     #[test]

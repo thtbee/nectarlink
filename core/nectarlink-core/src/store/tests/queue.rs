@@ -314,7 +314,6 @@ fn send_queue_preserved_on_clear_history_and_staged_files_deleted_on_all_termina
             mtime_ms: file_mtime_ms(&meta),
             staged: true,
             resolved: false,
-            resolved: false,
             blake3: None,
         }
     };
@@ -472,6 +471,7 @@ fn a_send_whose_files_changed_goes_on_as_they_are_now() {
         size: 5,
         mtime_ms: file_mtime_ms(&std::fs::metadata(&path).unwrap()),
         staged: false,
+        resolved: false,
         blake3: Some("0".repeat(64)),
     };
     let platform = crate::NoopPlatform;

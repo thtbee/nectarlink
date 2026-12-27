@@ -402,6 +402,7 @@ pub(super) fn prepare_outgoing(
                     size: meta.len(),
                     mtime_ms: crate::file_mtime_ms(&meta),
                     staged: true,
+                    resolved: false,
                     blake3: Some(hasher.finalize().to_hex().to_string()),
                 }
             }
@@ -1184,7 +1185,6 @@ pub(crate) async fn deliver_queued_files(
         .collect();
     drop(open);
     // The same with the digests that were just worked out, for copies made from here on.
-    let mut specs = specs;
     for (spec, (entry, _)) in specs.iter_mut().zip(&opened) {
         spec.blake3.clone_from(&entry.blake3);
     }

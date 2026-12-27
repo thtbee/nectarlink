@@ -134,12 +134,6 @@ pub fn stop() {
     }
 }
 
-/// Stops the API as the app quits. The token file goes with it: whoever has the port next
-/// must not be sent a token that works.
-pub fn quit() {
-    disable_and_remove_token(&crate::core_host::host().data_dir);
-}
-
 /// Whether a phone's notifications, messages, call history and photos answer
 /// (`localApiPrivate`, its own switch, off by default): the low bit. Every
 /// change moves the whole value on, so a read that started before the switch
@@ -226,9 +220,13 @@ pub(super) async fn finish_start(dir: PathBuf, port: u16, generation: u64) {
     if !is_current_generation(generation) {
         return;
     }
-    // A new one each time: another program can have had the port meanwhile, and been sent the
-    // last one.
-    let Some(token) = generate_token() else {
+    // The last one, which tools may have kept. When another program had the port it's gone
+    // ([`give_up`]): that one can have been sent it.
+    let kept = {
+        let _token_guard = TOKEN_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        read_token_file(&dir).map(|existing| existing.token)
+    };
+    let Some(token) = kept.or_else(generate_token) else {
         tracing::warn!("can't write api-token.json: no secure random source");
         give_up(&dir, generation, ApiState::Failed);
         return;

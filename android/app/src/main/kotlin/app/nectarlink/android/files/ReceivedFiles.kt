@@ -340,7 +340,8 @@ object ReceivedFiles {
      */
     private fun toOlderDownloads(context: Context, file: File, displayName: String, folder: String?): Pair<Uri, ReceivedFolder.Place> {
         if (!keepsInOwnFolder(context)) {
-            runCatching { toFolder(context, downloads, file, displayName, folder) }
+            val shared = ReceiveDestination.sharedStorage().resolve(ReceivedFolder.DEFAULT_FOLDER)
+            runCatching { toFolder(context, shared, file, displayName, folder) }
                 .onFailure { Log.w("Nectarlink", "couldn't save a received file in Downloads: ${it.javaClass.name}") }
                 .onSuccess { return it to ReceivedFolder.placeAt(ReceivedFolder.DEFAULT_FOLDER) }
         }

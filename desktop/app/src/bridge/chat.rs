@@ -1084,6 +1084,7 @@ mod tests {
                     size: 1024,
                     mtime_ms: 0,
                     staged: false,
+                    resolved: false,
                     blake3: None,
                 })
                 .collect(),
