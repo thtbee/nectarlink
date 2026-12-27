@@ -266,7 +266,7 @@ Gamescope takes input only from input devices, so in Game Mode taps and moves fr
 
 ## What the Options Do
 
-- **Mirror quality**: On a direct connection, **Smoother** lowers both screen mirroring and app windows to at most 1280 pixels and 4 Mbps. Reopen an app window after changing it. This reduces encoding, network and decoding work; it can help responsiveness when several apps are open.
+- **Mirror quality**: **Smoother** lowers both screen mirroring and app windows to at most 1280 pixels and 4 Mbps. Reopen an app window after changing it. This reduces encoding, network and decoding work; it can help responsiveness when several apps are open. Through the relay, which may use the phone's mobile data, **Sharper** is the same as **Balanced**, and **Smoother** stays as light as it is.
 - **Frame rate** (`Settings › Screen`, default: **60**): How many pictures a second the phone sends for screen mirroring and app windows. **90** and **120** are smoother where the phone's screen refreshes that fast, and use more battery and Wi-Fi; **30** is easier on both. Over mobile data through the relay it stays at most 60.
 - **Pin an app to the taskbar** (Windows): right-click an app window's taskbar button and pick **Pin to taskbar**. The pinned icon opens that app in a window, starting NectarLink first if it isn't running.
 - **Dark picture** (the moon button on a mirroring or app window): Swaps light and dark in the picture, for apps with no dark mode of their own, such as a white map. Colors keep their hue. It's remembered for each app and for the phone's screen.

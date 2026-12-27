@@ -82,14 +82,15 @@ impl Quality {
 }
 
 /// The whole screen's size and bitrate. The frame rate stays, as recording relies
-/// on it. Over the relay it's always Balanced, which may be the phone's mobile data.
+/// on it. Over the relay it's never more than Balanced: that may be the phone's
+/// mobile data.
 fn screen_options(quality: Quality, on_relay: bool) -> MirrorStart {
-    match (quality, on_relay) {
-        (Quality::Sharper, false) => MirrorStart { max_size: 4096, bitrate: 20_000_000, ..OPTIONS },
-        (Quality::Smoother | Quality::Adaptive(1), false) => {
+    match quality {
+        Quality::Sharper if !on_relay => MirrorStart { max_size: 4096, bitrate: 20_000_000, ..OPTIONS },
+        Quality::Smoother | Quality::Adaptive(1) => {
             MirrorStart { max_size: 1280, bitrate: 4_000_000, ..OPTIONS }
         }
-        (Quality::Adaptive(2..), false) => MirrorStart { max_size: 960, bitrate: 2_000_000, ..OPTIONS },
+        Quality::Adaptive(2..) => MirrorStart { max_size: 960, bitrate: 2_000_000, ..OPTIONS },
         _ => OPTIONS,
     }
 }

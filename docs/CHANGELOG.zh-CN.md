@@ -277,6 +277,10 @@ missing.
   数据库损坏时也能正常启动，并尽可能保留已配对的设备
 - One wrong value no longer resets every setting on the PC
   电脑端的设置文件中有一项出错时，不再重置全部设置
+- Smoother mirroring uses less data over the relay too
+  通过中继镜像时，“更流畅”画质现在也会减少数据用量
+- On Windows 10, NectarLink Webcam no longer stays on its last picture when NectarLink crashes
+  Windows 10：NectarLink 意外退出后，虚拟摄像头不再停在最后一帧
 - A phone stops sharing its screen when the PC can't show its video
   电脑无法解码手机画面时，手机会停止共享屏幕
 - A second phone no longer takes over the webcam or microphone

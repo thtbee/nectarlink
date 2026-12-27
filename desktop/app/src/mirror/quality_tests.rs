@@ -78,7 +78,7 @@ fn app_windows_apply_smoother_and_keep_android_size_limits() {
     assert_eq!((smoother.max_size, smoother.bitrate, smoother.fps), (1280, 4_000_000, 60));
     let sharper = app_options(Quality::Sharper, false, true);
     assert_eq!((sharper.max_size, sharper.bitrate), (1920, 20_000_000));
-    assert_eq!(app_options(Quality::Smoother, true, true).max_size, OPTIONS.max_size);
+    assert_eq!(app_options(Quality::Smoother, true, true).max_size, 1280, "over the relay too");
     // Flex mode off: the phone's own size at any quality, which only changes the bitrate.
     for (quality, relay) in
         [(Quality::Smoother, false), (Quality::Adaptive(2), false), (Quality::Balanced, true)]
@@ -125,7 +125,8 @@ fn adaptive_steps_down_when_behind_and_back_up_slowly() {
     assert_eq!(step(Quality::Adaptive(0)).max_size, 1920);
     assert_eq!((step(Quality::Adaptive(1)).max_size, step(Quality::Adaptive(1)).bitrate), (1280, 4_000_000));
     assert_eq!((step(Quality::Adaptive(2)).max_size, step(Quality::Adaptive(2)).bitrate), (960, 2_000_000));
-    assert_eq!(screen_options(Quality::Adaptive(2), true).max_size, 1920, "the relay stays Balanced");
+    // A step it's on already stays over the relay.
+    assert_eq!(screen_options(Quality::Adaptive(2), true), step(Quality::Adaptive(2)));
 }
 
 #[test]
@@ -138,10 +139,12 @@ fn a_settings_file_without_a_quality_or_with_an_unknown_one_is_balanced() {
 }
 
 #[test]
-fn the_relay_always_gets_balanced_and_every_option_keeps_the_frame_rate() {
+fn the_relay_never_gets_more_than_balanced_and_every_option_keeps_the_frame_rate() {
+    assert_eq!(screen_options(Quality::Sharper, true), OPTIONS);
+    for quality in [Quality::Smoother, Quality::Adaptive(1), Quality::Adaptive(2)] {
+        assert_eq!(screen_options(quality, true), screen_options(quality, false), "as light as was chosen");
+    }
     for quality in [Quality::Sharper, Quality::Smoother] {
-        let relayed = screen_options(quality, true);
-        assert_eq!((relayed.max_size, relayed.bitrate), (OPTIONS.max_size, OPTIONS.bitrate));
         assert_eq!(screen_options(quality, false).fps, OPTIONS.fps);
         assert!(screen_options(quality, false).is_valid());
     }
