@@ -67,6 +67,9 @@ pub struct SharedHeader {
     /// In bytes that were unused before, so always `0` from an older app and
     /// never looked at by an older camera.
     pub starting: AtomicU32,
+    /// The process that wrote the frame, for a camera that outlives it. `0`
+    /// from an older app, as with `starting`.
+    pub writer: AtomicU32,
 }
 
 /// Reader-local storage; never part of the shared-memory layout.
@@ -519,6 +522,34 @@ impl SharedFrameMapping {
         self.header().starting.load(Ordering::Acquire) == 1
     }
 
+    /// Whether the app that wrote the last frame has ended without marking the
+    /// stream idle: it crashed or was killed. False when that can't be told.
+    #[cfg(windows)]
+    #[allow(unsafe_code)]
+    pub fn writer_is_gone(&self) -> bool {
+        use windows::Win32::{
+            Foundation::{ERROR_INVALID_PARAMETER, WAIT_OBJECT_0},
+            System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject},
+        };
+        let writer = self.header().writer.load(Ordering::Relaxed);
+        if writer == 0 {
+            return false;
+        }
+        // SAFETY: opens a process by number, and closes the handle it gave.
+        unsafe {
+            match OpenProcess(PROCESS_SYNCHRONIZE, false, writer) {
+                Ok(process) => {
+                    let ended = WaitForSingleObject(process, 0) == WAIT_OBJECT_0;
+                    let _ = CloseHandle(process);
+                    ended
+                }
+                // No process has that number. Any other error may just mean
+                // that a camera app's sandbox can't look.
+                Err(e) => e.code() == ERROR_INVALID_PARAMETER.to_hresult(),
+            }
+        }
+    }
+
     /// Marks the webcam stream as idle (placeholder shown) and updates the
     /// phone name displayed on the placeholder card.
     pub fn set_idle(&self, phone_name: &str) {
@@ -565,6 +596,7 @@ impl SharedFrameMapping {
         h.height.store(dst_h, Ordering::Relaxed);
         h.stride.store(dst_stride, Ordering::Relaxed);
         h.timestamp_us.store(timestamp_us, Ordering::Relaxed);
+        h.writer.store(std::process::id(), Ordering::Relaxed);
 
         // SAFETY: writer holds the seqlock (`seq` is odd) and writes at most
         // `MAX_FRAME_BYTES` into the payload region.
@@ -1556,8 +1588,9 @@ mod tests {
         assert_eq!(offset_of!(SharedHeader, _pad), 32);
         assert_eq!(offset_of!(SharedHeader, timestamp_us), 40);
         assert_eq!(offset_of!(SharedHeader, phone_name), 48);
-        // The new field comes after all of it, inside the same 128 bytes.
+        // The new fields come after all of it, inside the same 128 bytes.
         assert_eq!(offset_of!(SharedHeader, starting), 72);
+        assert_eq!(offset_of!(SharedHeader, writer), 76);
 
         let name = format!(r"Local\NectarlinkVcamOldHeader_{}", std::process::id());
         let mapping = SharedFrameMapping::open_or_create(&name).unwrap();
@@ -1576,6 +1609,20 @@ mod tests {
         assert!(!mapping.starting());
         #[cfg(unix)]
         let _ = std::fs::remove_file(unix_shm_path(&name));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_camera_can_tell_that_the_app_is_gone() {
+        let name = format!(r"Local\NectarlinkVcamWriter_{}", std::process::id());
+        let mapping = SharedFrameMapping::open_or_create(&name).unwrap();
+        assert!(!mapping.writer_is_gone(), "an older app says nothing");
+        mapping.write_frame("Pixel", 16, 16, 1, &[9u8; 16 * 16 * 4], false);
+        assert!(!mapping.writer_is_gone(), "this process runs");
+        let mut ended = std::process::Command::new("cmd").args(["/c", "exit"]).spawn().unwrap();
+        ended.wait().unwrap();
+        mapping.header().writer.store(ended.id(), Ordering::Relaxed);
+        assert!(mapping.writer_is_gone());
     }
 
     #[test]
