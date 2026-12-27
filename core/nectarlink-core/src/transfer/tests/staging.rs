@@ -819,6 +819,67 @@ fn a_saved_file_gets_a_free_name_and_leaves_nothing_where_it_was() {
 }
 
 #[test]
+fn a_name_that_looks_free_but_isnt_gives_way_to_the_next_number() {
+    use std::io::ErrorKind;
+    let (from, to) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    std::fs::write(to.path().join("a (2).txt"), b"there").unwrap();
+    let part = from.path().join("0.part");
+    std::fs::write(&part, b"new").unwrap();
+    // Android's list of files has these as another app's: nothing shows until one is made.
+    let hidden = [("a.txt", ErrorKind::AlreadyExists), ("a (3).txt", ErrorKind::PermissionDenied)];
+    let mut tried = Vec::new();
+    let (saved, moved) = at_free_name(to.path(), "a.txt", |path| {
+        let name = path.file_name().unwrap().to_str().unwrap().to_owned();
+        tried.push(name.clone());
+        match hidden.iter().find(|(hidden, _)| *hidden == name) {
+            Some((_, refusal)) => Err((*refusal).into()),
+            None => move_or_hold(&part, path),
+        }
+    })
+    .unwrap();
+    assert_eq!(tried, ["a.txt", "a (3).txt", "a (4).txt"]);
+    assert_eq!(saved, to.path().join("a (4).txt"));
+    assert!(moved);
+    assert_eq!(std::fs::read(&saved).unwrap(), b"new");
+    assert_eq!(std::fs::read(to.path().join("a (2).txt")).unwrap(), b"there");
+    assert_eq!(std::fs::read_dir(to.path()).unwrap().count(), 2, "nothing left of a check");
+}
+
+#[test]
+fn refused_names_end_in_a_random_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut tried = Vec::new();
+    let refused = at_free_name(dir.path(), "a.txt", |path| -> std::io::Result<()> {
+        tried.push(path.file_name().unwrap().to_str().unwrap().to_owned());
+        Err(std::io::ErrorKind::PermissionDenied.into())
+    });
+    assert_eq!(refused.unwrap_err().kind(), std::io::ErrorKind::PermissionDenied);
+    assert_eq!(tried.len(), MAX_REFUSED as usize + 1);
+    assert_eq!(tried[MAX_REFUSED as usize - 1], format!("a ({MAX_REFUSED}).txt"));
+    let random = tried.last().unwrap();
+    assert!(random.len() > "a (10000).txt".len() && random.ends_with(").txt"), "{random}");
+}
+
+#[test]
+fn a_folder_that_takes_nothing_says_so_at_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let gone = dir.path().join("gone");
+    for (kind, folder) in [
+        // No file can be made there.
+        (std::io::ErrorKind::PermissionDenied, gone.as_path()),
+        // Another name wouldn't help.
+        (std::io::ErrorKind::StorageFull, dir.path()),
+    ] {
+        let mut tries = 0;
+        let refused = at_free_name(folder, "a.txt", |_| -> std::io::Result<()> {
+            tries += 1;
+            Err(kind.into())
+        });
+        assert_eq!((refused.unwrap_err().kind(), tries), (kind, 1));
+    }
+}
+
+#[test]
 fn half_received_files_stay_out_of_galleries_and_nothing_is_left_of_that() {
     let dir = tempfile::tempdir().unwrap();
     let (save_to, fallback) = (dir.path().join("Download"), dir.path().join("incoming"));

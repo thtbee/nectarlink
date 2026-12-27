@@ -611,8 +611,10 @@ async fn finalize_uploaded_file(
                     None => {
                         // Saves finishing at once could pick the same free name.
                         let _saving = crate::transfer::saving();
-                        let root = unique_path(&downloads_dir, &top);
-                        fs::create_dir_all(&root)?;
+                        let (root, ()) = at_free_name(&downloads_dir, &top, |root| {
+                            fs::create_dir(root)?;
+                            Ok(())
+                        })?;
                         guard.folder_roots.insert(top, root.clone());
                         guard.saved_items.push(root.clone());
                         root

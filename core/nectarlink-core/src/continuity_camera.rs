@@ -437,8 +437,9 @@ fn save_capture(dir: &std::path::Path, name: &str, data: &[u8]) -> std::io::Resu
     use std::io::Write;
     let _saving = crate::transfer::saving();
     std::fs::create_dir_all(dir)?;
-    let dest = crate::transfer::unique_path(dir, name);
-    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&dest)?;
+    let (dest, mut file) = crate::transfer::at_free_name(dir, name, |dest| {
+        std::fs::OpenOptions::new().write(true).create_new(true).open(dest)
+    })?;
     if let Err(e) = file.write_all(data) {
         drop(file);
         let _ = std::fs::remove_file(&dest);

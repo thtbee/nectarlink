@@ -288,8 +288,10 @@ fn place_folder(
         Some(parent) => place_folder(target, parent, placed)?,
         None => target.to_path_buf(),
     };
-    let path = unique_path(&parent, &storable_name(leaf));
-    std::fs::create_dir(&path)?;
+    let (path, ()) = at_free_name(&parent, &storable_name(leaf), |path| {
+        std::fs::create_dir(path)?;
+        Ok(())
+    })?;
     placed.insert(folder.to_owned(), path.clone());
     Ok(path)
 }
@@ -855,9 +857,11 @@ pub(crate) fn is_missing_volume_error(save_to: &Path, err: &std::io::Error) -> b
 /// Verifies that `dir` is a real directory that accepts new files without
 /// leaving anything behind.
 fn dir_is_writable(dir: &Path) -> bool {
-    if !is_real_dir(dir) {
-        return false;
-    }
+    is_real_dir(dir) && takes_a_file(dir)
+}
+
+/// Whether a new file can be made in `dir`. Leaves nothing behind.
+pub(super) fn takes_a_file(dir: &Path) -> bool {
     let probe = dir.join(format!(".nl-probe-{}", new_id()));
     let mut opts = std::fs::OpenOptions::new();
     opts.write(true).create_new(true);
@@ -1100,18 +1104,29 @@ pub(crate) fn free_space(path: &Path) -> Option<u64> {
 /// and returns where it went. Only finding the name happens under [`saving`]: the copy
 /// to another volume, minutes for a large file, holds up nobody else's save.
 pub(crate) fn put_under_free_name(dir: &Path, name: &str, from: &Path) -> std::io::Result<PathBuf> {
-    let to = {
+    let (to, moved) = {
         let _saving = saving();
-        let to = unique_path(dir, name);
-        if std::fs::rename(from, &to).is_ok() {
-            return Ok(to);
-        }
-        // Holds the name until the copy fills it.
-        std::fs::OpenOptions::new().write(true).create_new(true).open(&to)?;
-        to
+        at_free_name(dir, name, |to| move_or_hold(from, to))?
     };
-    copy_over(from, &to)?;
+    if !moved {
+        copy_over(from, &to)?;
+    }
     Ok(to)
+}
+
+/// Moves `from` to `to`, where nothing was seen (`true`), or else holds the name with
+/// an empty file until a copy fills it (`false`).
+///
+/// A rename replaces a file that's there, on every system. What keeps it from one that
+/// exists is the look at the name just before, under [`saving`]: that sees every file,
+/// also one the app can't open. Android checks again, and refuses a rename onto a file
+/// of another app. Making the empty file never replaces anything.
+pub(super) fn move_or_hold(from: &Path, to: &Path) -> std::io::Result<bool> {
+    if std::fs::rename(from, to).is_ok() {
+        return Ok(true);
+    }
+    std::fs::OpenOptions::new().write(true).create_new(true).open(to)?;
+    Ok(false)
 }
 
 /// Moves `from` to `to`, copying when they're on different volumes.
