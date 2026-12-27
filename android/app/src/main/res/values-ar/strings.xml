@@ -229,7 +229,8 @@
     <string name="transfer_waiting">في انتظار %1$s</string>
     <string name="transfer_preparing">جارٍ التحضير · %1$s من %2$s</string>
     <string name="transfer_paused_progress">متوقف مؤقتًا · %1$s / %2$s</string>
-    <string name="transfer_received_from">من %1$s · في Download/Nectarlink</string>
+    <string name="transfer_received_from">من %1$s · في %2$s</string>
+    <string name="transfer_folder_unreachable">حُفظ في Download/Nectarlink. لا يمكن استخدام المجلد الذي اخترته الآن.</string>
     <string name="transfer_unsaved">وصل، لكن تعذّر حفظه في التنزيلات.</string>
     <string name="transfer_unsaved_some">وصل %1$d من %2$d من الملفات، لكن تعذّر حفظها في التنزيلات.</string>
     <string name="transfer_unsaved_no_space">الهاتف ممتلئ جدًا. أفرغ بعض المساحة، ثم حاول مرة أخرى.</string>
@@ -1341,7 +1342,7 @@
     <string name="guide_files_pc_1">اسحب الملفات إلى نافذة NectarLink أو إلى Shelf على الكمبيوتر.</string>
     <string name="guide_files_opt_1">إرسال الملفات / إرسال مجلد: يرسل الملفات التي تختارها، أو مجلدًا بكل ما فيه.</string>
     <string name="guide_files_opt_2">إيقاف مؤقت / استئناف: يتابع من حيث توقف، دون إرسال أي شيء مرتين.</string>
-    <string name="guide_files_privacy">تنتقل الملفات إلى الكمبيوتر مشفّرة، ويُفحص كل منها عند وصوله. تجد الملفات المستلمة في Download/Nectarlink.</string>
+    <string name="guide_files_privacy">تنتقل الملفات إلى الكمبيوتر مشفّرة، ويُفحص كل منها عند وصوله. تجد الملفات المستلمة في Download/Nectarlink أو في المجلد الذي اخترته.</string>
     <string name="guide_files_limits">حتى 5,000 ملف في الدفعة الواحدة.</string>
     <string name="guide_queue_title">في انتظار الإرسال</string>
     <string name="guide_queue_summary">تنتظر الملفات والروابط وعناصر الحافظة والتسجيلات عندما يكون الكمبيوتر غير متصل، وتُرسل عند إعادة اتصاله.</string>
@@ -2126,6 +2127,10 @@
     <string name="reconnect_give_up_never_stop">عدم التوقف أبدًا</string>
     <string name="settings_assist_always_listed">إبقاء Assist في قائمة سهولة الاستخدام في Android</string>
     <string name="settings_assist_always_listed_hint">عندما يكون Assist متوقفًا، يخفيه NectarLink عن Android حتى لا تراه تطبيقات البنوك. فعّل هذا الخيار إذا اختفى من إعدادات سهولة الاستخدام في Android. عندها ستتمكن تطبيقات البنوك من رؤيته أيضًا.</string>
+    <string name="settings_save_folder">حفظ الملفات المستلمة في</string>
+    <string name="settings_save_folder_hint">المجلد الذي تُحفظ فيه الملفات والمجلدات القادمة من أجهزة الكمبيوتر والأجهزة الأخرى.</string>
+    <string name="settings_save_folder_unreachable">لا يمكن استخدام هذا المجلد الآن. تُحفظ الملفات المستلمة في Download/Nectarlink.</string>
+    <string name="settings_save_folder_default">العودة إلى Download/Nectarlink</string>
     <string name="settings_received_folder">عرض الملفات المستلمة في</string>
     <string name="settings_received_folder_downloads">التنزيلات في Android</string>
     <string name="settings_received_folder_hint">التطبيق الذي يفتحه «عرض في المجلد» من إشعار ملف مستلم أو من Timeline.</string>

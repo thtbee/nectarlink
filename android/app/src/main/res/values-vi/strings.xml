@@ -227,7 +227,8 @@
 <string name="transfer_waiting">Đang chờ %1$s</string>
 <string name="transfer_preparing">Đang chuẩn bị · %1$s / %2$s</string>
 <string name="transfer_paused_progress">Đã tạm dừng · %1$s / %2$s</string>
-<string name="transfer_received_from">Từ %1$s · trong Download/Nectarlink</string>
+<string name="transfer_received_from">Từ %1$s · trong %2$s</string>
+    <string name="transfer_folder_unreachable">Đã lưu vào Download/Nectarlink. Hiện không dùng được thư mục bạn đã chọn.</string>
     <string name="transfer_unsaved">Đã nhận nhưng không lưu được vào Tệp đã tải xuống.</string>
     <string name="transfer_unsaved_some">Đã nhận %1$d trên %2$d tệp nhưng không lưu được vào Tệp đã tải xuống.</string>
     <string name="transfer_unsaved_no_space">Điện thoại đã quá đầy. Hãy giải phóng bớt dung lượng rồi thử lại.</string>
@@ -1353,7 +1354,7 @@
     <string name="guide_files_pc_1">Kéo tệp vào cửa sổ NectarLink hoặc Shelf của nó trên PC.</string>
     <string name="guide_files_opt_1">Gửi tệp / Gửi một thư mục: Gửi các tệp bạn chọn, hoặc một thư mục cùng mọi thứ bên trong.</string>
     <string name="guide_files_opt_2">Tạm dừng / Tiếp tục: Tiếp tục từ chỗ đã dừng, không gửi lại thứ gì.</string>
-    <string name="guide_files_privacy">Tệp được mã hóa khi gửi đến PC và từng tệp được kiểm tra khi đến nơi. Tệp đã nhận nằm trong Download/Nectarlink.</string>
+    <string name="guide_files_privacy">Tệp được mã hóa khi gửi đến PC và từng tệp được kiểm tra khi đến nơi. Tệp đã nhận nằm trong Download/Nectarlink hoặc thư mục bạn đã chọn.</string>
 <string name="guide_files_limits">Tối đa 5,000 tệp mỗi đợt.</string>
 <!-- 8. Send queue -->
     <string name="guide_queue_title">Đang chờ gửi</string>
@@ -2082,6 +2083,10 @@
     <string name="share_confirm_send">Gửi</string>
     <string name="settings_open_shared_files">Mở tệp được chia sẻ từ PC</string>
     <string name="settings_open_shared_files_hint">Ảnh hoặc tài liệu PC chuyển sang sẽ mở ngay khi đến. Khi tắt, chạm vào thông báo để mở.</string>
+    <string name="settings_save_folder">Lưu tệp đã nhận vào</string>
+    <string name="settings_save_folder_hint">Thư mục cho tệp và thư mục từ các PC và thiết bị khác của bạn.</string>
+    <string name="settings_save_folder_unreachable">Hiện không dùng được thư mục này. Tệp đã nhận được lưu vào Download/Nectarlink.</string>
+    <string name="settings_save_folder_default">Quay lại Download/Nectarlink</string>
     <string name="settings_received_folder">Hiển thị tệp đã nhận trong</string>
     <string name="settings_received_folder_downloads">Tải xuống của Android</string>
     <string name="settings_received_folder_hint">Ứng dụng mà Hiển thị trong thư mục mở ra, từ thông báo của tệp đã nhận hoặc từ Timeline.</string>

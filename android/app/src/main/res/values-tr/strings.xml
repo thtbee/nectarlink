@@ -230,7 +230,8 @@
     <string name="transfer_waiting">%1$s bekleniyor</string>
     <string name="transfer_preparing">Hazırlanıyor · %1$s / %2$s</string>
     <string name="transfer_paused_progress">Duraklatıldı · %1$s / %2$s</string>
-    <string name="transfer_received_from">Kaynak: %1$s · Download/Nectarlink klasöründe</string>
+    <string name="transfer_received_from">Kaynak: %1$s · %2$s klasöründe</string>
+    <string name="transfer_folder_unreachable">Download/Nectarlink klasörüne kaydedildi. Seçtiğiniz klasör şu anda kullanılamıyor.</string>
     <string name="transfer_unsaved">Ulaştı, ancak İndirilenler\'e kaydedilemedi.</string>
     <string name="transfer_unsaved_some">%2$d dosyadan %1$d tanesi ulaştı, ancak İndirilenler\'e kaydedilemedi.</string>
     <string name="transfer_unsaved_no_space">Telefon çok dolu. Biraz yer açıp tekrar deneyin.</string>
@@ -1405,7 +1406,7 @@
     <string name="guide_files_pc_1">Dosyaları bilgisayardaki NectarLink penceresine veya Shelf\'ine sürükleyin.</string>
     <string name="guide_files_opt_1">Dosya gönder / Klasör gönder: Seçtiğiniz dosyaları veya bir klasörü içindeki her şeyle birlikte gönderir.</string>
     <string name="guide_files_opt_2">Duraklat / Sürdür: Hiçbir şeyi iki kez göndermeden kaldığı yerden devam eder.</string>
-    <string name="guide_files_privacy">Dosyalar bilgisayara şifreli gider ve her biri ulaştığında denetlenir. Alınan dosyalar Download/Nectarlink içindedir.</string>
+    <string name="guide_files_privacy">Dosyalar bilgisayara şifreli gider ve her biri ulaştığında denetlenir. Alınan dosyalar Download/Nectarlink içinde veya seçtiğiniz klasördedir.</string>
     <string name="guide_files_limits">Tek seferde en fazla 5.000 dosya.</string>
 
     <!-- 8. Send queue -->
@@ -2158,6 +2159,10 @@
     <string name="share_confirm_send">Gönder</string>
     <string name="settings_open_shared_files">Bilgisayardan paylaşılan dosyaları aç</string>
     <string name="settings_open_shared_files_hint">Bilgisayarın aktardığı fotoğraf veya belge gelir gelmez açılır. Kapalıyken açmak için bildirimine dokunun.</string>
+    <string name="settings_save_folder">Alınan dosyaları şuraya kaydet</string>
+    <string name="settings_save_folder_hint">Bilgisayarlarınızdan ve diğer cihazlarınızdan gelen dosya ve klasörlerin klasörü.</string>
+    <string name="settings_save_folder_unreachable">Bu klasör şu anda kullanılamıyor. Alınan dosyalar Download/Nectarlink klasörüne gider.</string>
+    <string name="settings_save_folder_default">Download/Nectarlink klasörüne dön</string>
     <string name="settings_received_folder">Alınan dosyaları şurada göster</string>
     <string name="settings_received_folder_downloads">Android İndirilenler</string>
     <string name="settings_received_folder_hint">Alınan bir dosyanın bildiriminde veya Timeline\'da Klasörde göster dediğinizde açılan uygulama.</string>

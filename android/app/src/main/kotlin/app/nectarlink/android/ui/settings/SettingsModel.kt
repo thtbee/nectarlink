@@ -246,6 +246,7 @@ internal enum class SettingRow(
     PERM_ALL_FILES("perm.files", sec(SettingsSection.FILES), R.string.storage_all_files_title, gate = RowGate.ALL_FILES),
     FOLDERS("files.folders", sec(SettingsSection.FILES), R.string.storage_saf_title, R.string.storage_saf_hint),
     OPEN_SHARED("files.open", sec(SettingsSection.FILES), R.string.settings_open_shared_files, R.string.settings_open_shared_files_hint),
+    SAVE_FOLDER("files.saveTo", sec(SettingsSection.FILES), R.string.settings_save_folder, R.string.settings_save_folder_hint, "Download SD"),
     RECEIVED_FOLDER("files.received", sec(SettingsSection.FILES), R.string.settings_received_folder, R.string.settings_received_folder_hint),
     LOCALSEND("files.localsend", sec(SettingsSection.FILES), R.string.settings_localsend_title, R.string.settings_localsend_subtitle),
 

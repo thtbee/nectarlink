@@ -4,12 +4,15 @@ package app.nectarlink.android.ui.settings
 
 import android.content.ComponentName
 import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -22,7 +25,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.nectarlink.android.R
+import app.nectarlink.android.files.PickReceiveFolder
+import app.nectarlink.android.files.ReceiveDestination
 import app.nectarlink.android.files.ReceivedFolder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -59,6 +65,42 @@ internal fun ReceivedFolderPage() {
         }
     }
     if (apps?.isEmpty() == true) PageNote(stringResource(R.string.settings_received_folder_none))
+}
+
+/**
+ * Settings › Files and photos › Save received files in (#1773): the folder, picked in
+ * Android's own picker, and the way back to Download/Nectarlink.
+ */
+@Composable
+internal fun SettingsCardScope.SaveFolderRows(onPick: (Uri?) -> Unit) {
+    val context = LocalContext.current
+    var picked by remember { mutableStateOf(ReceiveDestination.chosen(context)) }
+    val label = remember(picked) { ReceiveDestination.label(context) }
+    // Looked at again when the user comes back: a card may be in, or the folder made anew.
+    val resumed by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val reachable by produceState(true, picked, resumed) {
+        value = withContext(Dispatchers.IO) { ReceiveDestination.reachable(context) }
+    }
+    fun set(tree: Uri?) {
+        onPick(tree)
+        picked = ReceiveDestination.chosen(context)
+    }
+    val picker = rememberLauncherForActivityResult(PickReceiveFolder()) { tree -> if (tree != null) set(tree) }
+    NavRow(
+        key = SettingRow.SAVE_FOLDER.key,
+        title = stringResource(R.string.settings_save_folder),
+        hint = stringResource(if (reachable) R.string.settings_save_folder_hint else R.string.settings_save_folder_unreachable),
+        value = label ?: ReceivedFolder.DEFAULT_FOLDER,
+        onClick = { runCatching { picker.launch(picked) } },
+    )
+    if (picked != null) {
+        ActionRow(
+            key = "files.saveTo.default",
+            title = stringResource(R.string.settings_save_folder_default),
+            button = stringResource(R.string.home_reset),
+            onClick = { set(null) },
+        )
+    }
 }
 
 /** The picked app's name for Settings' summaries, or null for Android's Downloads. */

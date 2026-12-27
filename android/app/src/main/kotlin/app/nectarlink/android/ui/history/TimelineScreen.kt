@@ -417,8 +417,8 @@ private fun TimelineRow(
             add(
                 RowMenuItem(stringResource(R.string.timeline_action_folder)) {
                     if (entry.incoming) {
-                        // Download/Nectarlink, in the file manager picked in Settings (#1162).
-                        ReceivedFolder.open(context)
+                        // The folder it was saved in, in the file manager picked in Settings (#1162).
+                        ReceivedFolder.open(context, entry.target.lineSequence().first())
                     } else {
                         runCatching {
                             context.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

@@ -20,11 +20,16 @@ import java.nio.file.Files
 import java.util.Locale
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * Files from a PC go to Download/Nectarlink, where the user finds them. The core
  * writes them there itself on Android 11 and newer. Where it can't, they land in
- * the app's cache first, and this copies them on.
+ * the app's cache first, and this copies them on. The user can pick another
+ * folder for them ([ReceiveDestination]).
  */
 object ReceivedFiles {
     /** Download/Nectarlink, where Android lets an app write its own files by path. */
@@ -33,10 +38,17 @@ object ReceivedFiles {
         get() = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).resolve("Nectarlink")
 
     /**
-     * Where the core puts received files: straight in Download/Nectarlink when
-     * this phone lets it, or else in the app's cache.
+     * Where the core puts received files: straight in the folder the user picked,
+     * or Download/Nectarlink, when this phone lets it, or else in the app's cache.
      */
     fun receiveInto(context: Context): File =
+        if (ReceiveDestination.chosen(context) != null) {
+            ReceiveDestination.direct(context) ?: cached(context)
+        } else {
+            intoDownloads(context)
+        }
+
+    private fun intoDownloads(context: Context): File =
         downloads.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && takesFiles(it) }
             ?: cached(context)
 
@@ -59,13 +71,48 @@ object ReceivedFiles {
             // No empty folder in Downloads before the first file comes.
             if (made) dir.delete()
         }
-    }.onFailure { Log.i("Nectarlink", "can't receive straight into Downloads: ${it.javaClass.name}") }.getOrDefault(false)
+    }.onFailure { Log.i("Nectarlink", "can't receive straight into the folder: ${it.javaClass.name}") }.getOrDefault(false)
 
     /** Whether [file] is in Download/Nectarlink, or is that folder. */
     fun isInDownloads(file: File): Boolean = file.startsWith(downloads)
 
-    /** A received file where the user can open it, and its [folder] in Download/Nectarlink (`Trip/Day 1`). */
-    data class Published(val uri: Uri, val name: String, val mime: String, val shareUri: Uri? = null, val folder: String? = null)
+    /**
+     * Whether [file] is where the user finds it: the core received it straight into
+     * a folder on the phone's storage, which may not be the one picked now.
+     */
+    private fun isInPlace(file: File): Boolean =
+        isInDownloads(file) || file.startsWith(ReceiveDestination.sharedStorage())
+
+    /** The folder a received [item] that [isInPlace] was put in; for any other, Download/Nectarlink. */
+    private fun placeOf(context: Context, item: File): ReceivedFolder.Place {
+        val parent = item.parentFile
+        if (parent == null || isInDownloads(item) || !isInPlace(item)) return ReceivedFolder.defaultPlace(context)
+        return ReceivedFolder.placeAt(parent.relativeTo(ReceiveDestination.sharedStorage()).invariantSeparatorsPath)
+    }
+
+    /**
+     * A received file where the user can open it, and its [folder] (`Trip/Day 1`) in [place].
+     * [fellBack]: it was meant for the folder the user picked, which didn't take it.
+     */
+    internal data class Published(
+        val uri: Uri,
+        val name: String,
+        val mime: String,
+        val place: ReceivedFolder.Place,
+        val shareUri: Uri? = null,
+        val folder: String? = null,
+        val fellBack: Boolean = false,
+    )
+
+    private val _savedIn = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    /** The name of the folder each transfer of this run was saved in, by the transfer's ID. */
+    val savedIn: StateFlow<Map<String, String>> = _savedIn.asStateFlow()
+
+    internal fun noteSavedIn(transferId: String, files: List<Published>) {
+        val place = files.firstOrNull()?.place ?: return
+        _savedIn.update { it + (transferId to place.label) }
+    }
 
     internal const val SHARE_CACHE = "received-share"
 
@@ -103,31 +150,49 @@ object ReceivedFiles {
         mimeOf(name) { ext -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) }
 
     /**
-     * Moves a received file, or a folder with everything in it, into
-     * Downloads, unless it's there already. Returns what's there now; a file
-     * that failed stays where it is, is left out and is told to [onFailed].
+     * Moves received files, and folders with everything in them, into the folder the
+     * user picked or Downloads, unless they're in place already. What the picked folder
+     * doesn't take goes to Downloads. Returns what's there now; a file that failed
+     * stays where it is, is left out and is told to [onFailed].
      */
-    fun publish(
+    internal fun publish(
         context: Context,
-        item: File,
+        items: List<File>,
         forSharing: Boolean = false,
         onFailed: (File) -> Unit = {},
+    ): List<Published> {
+        val chosen = ReceiveDestination.chosen(context) != null
+        val saver = if (chosen && items.any { !isInPlace(it) }) ReceiveDestination.saver(context) else null
+        val published = items.flatMap { publishItem(context, it, Target(chosen, saver), forSharing, onFailed) }
+        if (chosen && published.isNotEmpty() && published.none { it.fellBack }) ReceiveDestination.worked(context)
+        return published
+    }
+
+    /** Where files are copied: with [saver] into the folder that was [chosen]. */
+    private class Target(val chosen: Boolean, val saver: ReceiveDestination.Saver?)
+
+    private fun publishItem(
+        context: Context,
+        item: File,
+        target: Target,
+        forSharing: Boolean,
+        onFailed: (File) -> Unit,
     ): List<Published> =
         if (item.isDirectory) {
             item.walkTopDown().filter { it.isFile }.mapNotNull { file ->
                 val fileParent = file.parentFile ?: return@mapNotNull null
                 val itemParent = item.parentFile ?: return@mapNotNull null
                 val folder = fileParent.relativeTo(itemParent).invariantSeparatorsPath
-                publishFile(context, file, folder, forSharing, onFailed)
+                publishFile(context, file, folder, placeOf(context, item), target, forSharing, onFailed)
             }.toList().also {
-                if (!isInDownloads(item)) {
+                if (!isInPlace(item)) {
                     item.walkBottomUp().filter { it.isDirectory }.forEach { dir ->
                         if (dir.list()?.isEmpty() == true) dir.delete()
                     }
                 }
             }
         } else {
-            listOfNotNull(publishFile(context, item, folder = null, forSharing, onFailed))
+            listOfNotNull(publishFile(context, item, folder = null, placeOf(context, item), target, forSharing, onFailed))
         }
 
     /**
@@ -148,21 +213,28 @@ object ReceivedFiles {
         }
     }.getOrNull()
 
-    /** `folder`: where it goes in Download/Nectarlink (`Trip/Day 1`). */
+    /** [folder]: where it goes in the received files' folder (`Trip/Day 1`). [place]: that folder, for a file in place. */
     private fun publishFile(
         context: Context,
         file: File,
         folder: String?,
+        place: ReceivedFolder.Place,
+        target: Target,
         forSharing: Boolean,
         onFailed: (File) -> Unit,
     ): Published? = runCatching {
         if (!file.isFile) return null
         val mime = mimeOf(file.name)
-        if (isInDownloads(file)) {
+        if (isInPlace(file)) {
             val own = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-            return Published(scanned(context, file) ?: own, file.name, mime, own.takeIf { forSharing }, folder)
+            return Published(scanned(context, file) ?: own, file.name, mime, place, own.takeIf { forSharing }, folder)
         }
-        val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val picked = target.saver?.let { saver ->
+            runCatching { saver.save(file, folder) }
+                .onFailure { Log.w("Nectarlink", "couldn't save a received file in the picked folder: ${it.javaClass.name}") }
+                .getOrNull()
+        }
+        val uri = picked ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             toMediaStore(context, file, file.name, folder)
         } else {
             toAppDownloads(context, file, file.name, folder)
@@ -173,7 +245,8 @@ object ReceivedFiles {
             else -> cacheForSharing(context, file)
         }
         file.delete()
-        Published(uri, file.name, mime, shareUri, folder)
+        val savedIn = target.saver?.place?.takeIf { picked != null } ?: ReceivedFolder.defaultPlace(context)
+        Published(uri, file.name, mime, savedIn, shareUri, folder, fellBack = target.chosen && picked == null)
     }.onFailure {
         Log.w("Nectarlink", "couldn't save a received file to Downloads", it)
         onFailed(file)
@@ -186,7 +259,7 @@ object ReceivedFiles {
         return runCatching { uri.get(SCAN_SECONDS, TimeUnit.SECONDS) }.getOrNull()
     }
 
-    // MediaStore already has the permanent Downloads copy. Move the received
+    // The permanent copy is in Downloads or the picked folder already. Move the received
     // cache file within cache so the chooser can also grant a FileProvider URI.
     private fun cacheForSharing(context: Context, file: File): Uri? = runCatching {
         val root = context.cacheDir.resolve(SHARE_CACHE).apply { mkdirs() }
@@ -232,16 +305,7 @@ object ReceivedFiles {
     private fun toAppDownloads(context: Context, file: File, displayName: String, folder: String?): Uri {
         val base = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "Nectarlink")
         val dir = (if (folder == null) base else File(base, folder)).apply { mkdirs() }
-        val baseFile = File(displayName)
-        var target = File(dir, baseFile.name)
-        var n = 2
-        while (target.exists()) {
-            target = File(
-                dir,
-                "${baseFile.nameWithoutExtension} ($n)${baseFile.extension.let { if (it.isEmpty()) "" else ".$it" }}",
-            )
-            n++
-        }
+        val target = File(dir, numberedName(File(displayName).name) { File(dir, it).exists() })
         try {
             FileOutputStream(target).use { copySynced(file, it.fd) }
             check(target.length() == file.length()) { "the copy isn't complete" }

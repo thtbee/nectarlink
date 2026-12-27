@@ -151,6 +151,10 @@ change things that need a step from you, and its notes say so.
   Command Palette and links. **Home** and **Settings** always stay. Thanks to
   [@jed84](https://github.com/jed84) for the idea
   ([#1608](https://github.com/thtbee/nectarlink/issues/1608)).
+- **Choose the folder for received files on the phone,** also on an SD card. **Settings › Files and photos ›
+  Save received files in** opens Android's folder picker. If the folder can't be used, files go to
+  `Download/Nectarlink` and the phone tells you. Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#1773](https://github.com/thtbee/nectarlink/issues/1773)).
 - **Reduce motion inside NectarLink.** **Settings › Appearance › Reduce motion** has **System**,
   **On** and **Off**. **System** keeps following Windows, macOS or your Linux desktop, and on KDE
   Plasma it now follows **Animation speed** too, when set to **Instant** or slowed down. **On** and

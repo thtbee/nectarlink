@@ -230,7 +230,8 @@
     <string name="transfer_waiting">Warte auf %1$s</string>
     <string name="transfer_preparing">Wird vorbereitet · %1$s von %2$s</string>
     <string name="transfer_paused_progress">Pausiert · %1$s / %2$s</string>
-    <string name="transfer_received_from">Von %1$s · in Download/Nectarlink</string>
+    <string name="transfer_received_from">Von %1$s · in %2$s</string>
+    <string name="transfer_folder_unreachable">In Download/Nectarlink gespeichert. Der ausgewählte Ordner ist gerade nicht nutzbar.</string>
     <string name="transfer_unsaved">Angekommen, konnte aber nicht in Downloads gespeichert werden.</string>
     <string name="transfer_unsaved_some">%1$d von %2$d Dateien sind angekommen, konnten aber nicht in Downloads gespeichert werden.</string>
     <string name="transfer_unsaved_no_space">Das Telefon ist zu voll. Schaffe etwas Platz und versuche es noch einmal.</string>
@@ -1406,7 +1407,7 @@
     <string name="guide_files_pc_1">Zieh Dateien auf das NectarLink-Fenster oder dessen Shelf auf deinem PC.</string>
     <string name="guide_files_opt_1">Dateien senden / Ordner senden: Sendet die ausgewählten Dateien oder einen Ordner mit allem darin.</string>
     <string name="guide_files_opt_2">Pause / Fortsetzen: Macht dort weiter, wo es aufgehört hat, ohne etwas doppelt zu senden.</string>
-    <string name="guide_files_privacy">Dateien gehen verschlüsselt an deinen PC, und jede wird bei der Ankunft geprüft. Empfangene Dateien liegen in Download/Nectarlink.</string>
+    <string name="guide_files_privacy">Dateien gehen verschlüsselt an deinen PC, und jede wird bei der Ankunft geprüft. Empfangene Dateien liegen in Download/Nectarlink oder im ausgewählten Ordner.</string>
     <string name="guide_files_limits">Bis zu 5.000 Dateien pro Stapel.</string>
 
     <!-- 8. Send queue -->
@@ -2159,6 +2160,10 @@
     <string name="share_confirm_send">Senden</string>
     <string name="settings_open_shared_files">Vom PC geteilte Dateien öffnen</string>
     <string name="settings_open_shared_files_hint">Ein Foto oder Dokument, das der PC übergibt, öffnet sich sofort nach dem Empfang. Wenn aus, tippe zum Öffnen auf die Benachrichtigung.</string>
+    <string name="settings_save_folder">Empfangene Dateien speichern in</string>
+    <string name="settings_save_folder_hint">Der Ordner für Dateien und Ordner von deinen PCs und anderen Geräten.</string>
+    <string name="settings_save_folder_unreachable">Dieser Ordner ist gerade nicht nutzbar. Empfangene Dateien landen in Download/Nectarlink.</string>
+    <string name="settings_save_folder_default">Zurück zu Download/Nectarlink</string>
     <string name="settings_received_folder">Empfangene Dateien anzeigen in</string>
     <string name="settings_received_folder_downloads">Android-Downloads</string>
     <string name="settings_received_folder_hint">Die App, die „Im Ordner anzeigen“ öffnet, in der Benachrichtigung einer empfangenen Datei oder in Timeline.</string>

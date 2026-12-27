@@ -331,6 +331,7 @@ private fun FilesPage(env: SettingsEnv) {
                 TransferNotifications.setOpenSharedFiles(context, it)
             },
         )
+        SaveFolderRows(env.onSetReceiveFolder)
         NavRow(
             key = SettingRow.RECEIVED_FOLDER.key,
             title = stringResource(R.string.settings_received_folder),

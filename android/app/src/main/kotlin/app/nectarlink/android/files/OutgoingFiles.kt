@@ -597,7 +597,8 @@ internal object OutgoingFiles {
     /**
      * Releases any persistable read grants that [OutgoingFiles] acquired for
      * queued transfers which are no longer referenced by [activeQueueUris],
-     * in-flight enqueues, active LocalSend transfers, or `PhoneStorage` SAF folders.
+     * in-flight enqueues, active LocalSend transfers, `PhoneStorage` SAF folders,
+     * or folders picked for received files.
      *
      * When [snapshotEpoch] is provided (captured via [currentGrantEpoch] before
      * reading `sendQueue`), skips pruning and returns `false` if any grant hold
@@ -616,7 +617,8 @@ internal object OutgoingFiles {
             if (tracked.isEmpty()) return true
             val protectedUris = activeQueueUris +
                 grantBookkeeping.activeHeldUris() +
-                PhoneStorage.safFolderUriStrings(context)
+                PhoneStorage.safFolderUriStrings(context) +
+                ReceiveDestination.trees(context)
             val toRelease = unusedGrants(
                 trackedGrants = tracked,
                 activeQueueUris = protectedUris,

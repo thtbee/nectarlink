@@ -224,7 +224,8 @@
     <string name="transfer_waiting">正在等待 %1$s</string>
     <string name="transfer_preparing">正在准备 · %1$s / %2$s</string>
     <string name="transfer_paused_progress">已暂停 · %1$s / %2$s</string>
-    <string name="transfer_received_from">来自 %1$s · 位于Download/Nectarlink</string>
+    <string name="transfer_received_from">来自 %1$s · 位于%2$s</string>
+    <string name="transfer_folder_unreachable">已保存到 Download/Nectarlink。你选择的文件夹目前无法使用。</string>
     <string name="transfer_unsaved">已收到，但无法保存到“下载”。</string>
     <string name="transfer_unsaved_some">%2$d 个文件中有 %1$d 个已收到，但无法保存到“下载”。</string>
     <string name="transfer_unsaved_no_space">手机空间不足。请腾出一些空间，然后重试。</string>
@@ -1309,7 +1310,7 @@
     <string name="guide_files_pc_1">将文件拖到电脑上的 NectarLink 窗口或它的 Shelf。</string>
     <string name="guide_files_opt_1">发送文件 / 发送文件夹：发送你选择的文件，或某个文件夹及其中的全部内容。</string>
     <string name="guide_files_opt_2">暂停 / 继续：从停止的位置继续，不会重复发送。</string>
-    <string name="guide_files_privacy">文件会加密发送到电脑，每个文件送达时都会检查。收到的文件位于 Download/Nectarlink。</string>
+    <string name="guide_files_privacy">文件会加密发送到电脑，每个文件送达时都会检查。收到的文件位于 Download/Nectarlink 或你选择的文件夹。</string>
     <string name="guide_files_limits">每批最多 5,000 个文件。</string>
     <string name="guide_queue_title">等待发送</string>
     <string name="guide_queue_summary">电脑离线时，文件、链接、剪贴内容和录音会等待，并在它重新连接后发送。</string>
@@ -2015,6 +2016,10 @@
     <string name="share_confirm_send">发送</string>
     <string name="settings_open_shared_files">打开从电脑共享的文件</string>
     <string name="settings_open_shared_files_hint">电脑转过来的照片或文档一到就会打开。关闭时，点按通知即可打开。</string>
+    <string name="settings_save_folder">收到的文件保存到</string>
+    <string name="settings_save_folder_hint">用于保存来自电脑和其他设备的文件和文件夹。</string>
+    <string name="settings_save_folder_unreachable">此文件夹目前无法使用。收到的文件会保存到 Download/Nectarlink。</string>
+    <string name="settings_save_folder_default">恢复为 Download/Nectarlink</string>
     <string name="settings_received_folder">用此应用显示收到的文件</string>
     <string name="settings_received_folder_downloads">Android 的“下载”</string>
     <string name="settings_received_folder_hint">在收到文件的通知或 Timeline 中点按“在文件夹中显示”时打开的应用。</string>

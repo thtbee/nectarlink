@@ -458,6 +458,10 @@
     <string name="settings_own_name_hint">Cara ponsel ini tampil di PC Anda. Kosongkan untuk memakai %1$s.</string>
     <string name="settings_open_shared_files">Buka berkas yang dibagikan dari PC</string>
     <string name="settings_open_shared_files_hint">Foto atau dokumen yang dikirim PC terbuka begitu tiba. Jika nonaktif, ketuk notifikasinya untuk membukanya.</string>
+    <string name="settings_save_folder">Simpan berkas yang diterima di</string>
+    <string name="settings_save_folder_hint">Folder untuk berkas dan folder dari PC dan perangkat Anda yang lain.</string>
+    <string name="settings_save_folder_unreachable">Folder ini tidak bisa dipakai saat ini. Berkas yang diterima masuk ke Download/Nectarlink.</string>
+    <string name="settings_save_folder_default">Kembali ke Download/Nectarlink</string>
     <string name="settings_received_folder">Tampilkan berkas yang diterima di</string>
     <string name="settings_received_folder_downloads">Unduhan Android</string>
     <string name="settings_received_folder_hint">Aplikasi yang dibuka oleh Tampilkan di folder, dari notifikasi berkas yang diterima atau dari Timeline.</string>
@@ -1406,7 +1410,7 @@
     <string name="guide_files_pc_1">Seret file ke jendela NectarLink atau Shelf-nya di PC Anda.</string>
     <string name="guide_files_opt_1">Kirim file / Kirim folder: Mengirim file yang Anda pilih, atau folder beserta seluruh isinya.</string>
     <string name="guide_files_opt_2">Jeda / Lanjutkan: Berlanjut dari tempat berhenti, tanpa mengirim apa pun dua kali.</string>
-    <string name="guide_files_privacy">File dikirim ke PC Anda secara terenkripsi, dan masing-masing diperiksa saat tiba. File yang diterima ada di Download/Nectarlink.</string>
+    <string name="guide_files_privacy">File dikirim ke PC Anda secara terenkripsi, dan masing-masing diperiksa saat tiba. File yang diterima ada di Download/Nectarlink atau di folder yang Anda pilih.</string>
     <string name="guide_files_limits">Hingga 5.000 file per kelompok.</string>
     <string name="guide_queue_title">Menunggu dikirim</string>
     <string name="guide_queue_summary">File, tautan, klip, dan rekaman menunggu selama PC Anda offline dan terkirim saat PC terhubung kembali.</string>
@@ -1684,7 +1688,8 @@
     <string name="transfer_waiting">Menunggu %1$s</string>
     <string name="transfer_preparing">Menyiapkan · %1$s dari %2$s</string>
     <string name="transfer_paused_progress">Dijeda · %1$s / %2$s</string>
-    <string name="transfer_received_from">Dari %1$s · di Download/Nectarlink</string>
+    <string name="transfer_received_from">Dari %1$s · di %2$s</string>
+    <string name="transfer_folder_unreachable">Disimpan di Download/Nectarlink. Folder yang Anda pilih tidak bisa dipakai saat ini.</string>
     <string name="transfer_unsaved">Sudah tiba, tetapi tidak bisa disimpan ke Download.</string>
     <string name="transfer_unsaved_some">%1$d dari %2$d file sudah tiba, tetapi tidak bisa disimpan ke Download.</string>
     <string name="transfer_unsaved_no_space">Ponsel terlalu penuh. Kosongkan sedikit ruang, lalu coba lagi.</string>

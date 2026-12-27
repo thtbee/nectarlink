@@ -233,7 +233,8 @@
     <string name="transfer_waiting">%1$s 기다리는 중</string>
     <string name="transfer_preparing">준비 중 · %1$s / %2$s</string>
     <string name="transfer_paused_progress">일시정지됨 · %1$s / %2$s</string>
-    <string name="transfer_received_from">%1$s에서 받음 · Download/Nectarlink에 저장됨</string>
+    <string name="transfer_received_from">%1$s에서 받음 · %2$s에 저장됨</string>
+    <string name="transfer_folder_unreachable">Download/Nectarlink에 저장했습니다. 선택한 폴더를 지금 사용할 수 없습니다.</string>
     <string name="transfer_unsaved">도착했지만 다운로드에 저장하지 못했습니다.</string>
     <string name="transfer_unsaved_some">파일 %2$d개 중 %1$d개가 도착했지만 다운로드에 저장하지 못했습니다.</string>
     <string name="transfer_unsaved_no_space">휴대폰 저장 공간이 부족합니다. 공간을 확보한 다음 다시 시도하세요.</string>
@@ -1401,7 +1402,7 @@
     <string name="guide_files_pc_1">PC의 NectarLink 창이나 Shelf로 파일을 끌어다 놓으세요.</string>
     <string name="guide_files_opt_1">파일 보내기 / 폴더 보내기: 선택한 파일 또는 폴더와 그 안의 모든 항목을 보냅니다.</string>
     <string name="guide_files_opt_2">일시중지 / 재개: 같은 항목을 두 번 보내지 않고 멈춘 곳부터 이어집니다.</string>
-    <string name="guide_files_privacy">파일은 암호화되어 PC로 전송되며 도착하면 하나씩 확인합니다. 받은 파일은 Download/Nectarlink에 있습니다.</string>
+    <string name="guide_files_privacy">파일은 암호화되어 PC로 전송되며 도착하면 하나씩 확인합니다. 받은 파일은 Download/Nectarlink 또는 선택한 폴더에 있습니다.</string>
     <string name="guide_files_limits">한 번에 최대 5,000개 파일까지 보낼 수 있습니다.</string>
 
     <!-- 8. Send queue -->
@@ -2150,6 +2151,10 @@
     <string name="share_confirm_send">보내기</string>
     <string name="settings_open_shared_files">PC에서 공유한 파일 열기</string>
     <string name="settings_open_shared_files_hint">PC에서 넘겨준 사진이나 문서가 도착하는 즉시 열립니다. 꺼져 있으면 알림을 탭하여 여세요.</string>
+    <string name="settings_save_folder">받은 파일 저장 위치</string>
+    <string name="settings_save_folder_hint">PC와 다른 기기에서 받은 파일과 폴더를 저장하는 폴더입니다.</string>
+    <string name="settings_save_folder_unreachable">지금 이 폴더를 사용할 수 없습니다. 받은 파일은 Download/Nectarlink에 저장됩니다.</string>
+    <string name="settings_save_folder_default">Download/Nectarlink로 되돌리기</string>
     <string name="settings_received_folder">받은 파일을 볼 앱</string>
     <string name="settings_received_folder_downloads">Android 다운로드</string>
     <string name="settings_received_folder_hint">받은 파일 알림이나 Timeline에서 폴더에서 보기를 누르면 열리는 앱입니다.</string>

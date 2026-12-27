@@ -232,7 +232,8 @@
     <string name="transfer_waiting">Oczekiwanie na %1$s</string>
     <string name="transfer_preparing">Przygotowywanie · %1$s z %2$s</string>
     <string name="transfer_paused_progress">Wstrzymano · %1$s / %2$s</string>
-    <string name="transfer_received_from">Z %1$s · w folderze Download/Nectarlink</string>
+    <string name="transfer_received_from">Z %1$s · w folderze %2$s</string>
+    <string name="transfer_folder_unreachable">Zapisano w Download/Nectarlink. Wybranego folderu nie można teraz użyć.</string>
     <string name="transfer_unsaved">Plik dotarł, ale nie udało się go zapisać w Pobranych.</string>
     <string name="transfer_unsaved_some">Dotarło %1$d z %2$d plików, ale nie udało się ich zapisać w Pobranych.</string>
     <string name="transfer_unsaved_no_space">Telefon jest zbyt pełny. Zwolnij trochę miejsca i spróbuj ponownie.</string>
@@ -1421,7 +1422,7 @@
     <string name="guide_files_pc_1">Przeciągnij pliki na okno NectarLink lub jego Shelf na komputerze.</string>
     <string name="guide_files_opt_1">Wyślij pliki / Wyślij folder: Wysyła wybrane pliki albo folder z całą zawartością.</string>
     <string name="guide_files_opt_2">Wstrzymaj / Wznów: Kontynuuje od miejsca zatrzymania, bez wysyłania czegokolwiek dwa razy.</string>
-    <string name="guide_files_privacy">Pliki trafiają na komputer zaszyfrowane, a każdy jest sprawdzany po dotarciu. Odebrane pliki są w Download/Nectarlink.</string>
+    <string name="guide_files_privacy">Pliki trafiają na komputer zaszyfrowane, a każdy jest sprawdzany po dotarciu. Odebrane pliki są w Download/Nectarlink albo w wybranym folderze.</string>
     <string name="guide_files_limits">Do 5000 plików w jednej partii.</string>
 
     <!-- 8. Send queue -->
@@ -2179,6 +2180,10 @@
     <string name="share_confirm_send">Wyślij</string>
     <string name="settings_open_shared_files">Otwieraj pliki udostępnione z komputera</string>
     <string name="settings_open_shared_files_hint">Zdjęcie lub dokument przekazany z komputera otwiera się zaraz po odebraniu. Gdy wyłączone, dotknij powiadomienia, aby go otworzyć.</string>
+    <string name="settings_save_folder">Zapisuj odebrane pliki w</string>
+    <string name="settings_save_folder_hint">Folder na pliki i foldery z komputerów i innych urządzeń.</string>
+    <string name="settings_save_folder_unreachable">Tego folderu nie można teraz użyć. Odebrane pliki trafiają do Download/Nectarlink.</string>
+    <string name="settings_save_folder_default">Wróć do Download/Nectarlink</string>
     <string name="settings_received_folder">Pokazuj odebrane pliki w</string>
     <string name="settings_received_folder_downloads">Pobieranie Androida</string>
     <string name="settings_received_folder_hint">Aplikacja, którą otwiera Pokaż w folderze, z powiadomienia o odebranym pliku lub z Timeline.</string>

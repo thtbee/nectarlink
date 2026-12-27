@@ -61,7 +61,8 @@ to add.
   the clipboard once it has focus, as Android requires; and writing text a
   PC sent. `SendActivity` also takes shared files.
 - `files/`: opening files to send, publishing received files to
-  Download/Nectarlink (MediaStore on Android 10+), and the transfer
+  Download/Nectarlink (MediaStore on Android 10+) or the folder the user
+  picked (`ReceiveDestination`), and the transfer
   notifications with progress and Cancel.
 - `media/`: this phone's media sessions for PCs (`PhoneMedia`, with
   notification access), and a PC's player in Android's media controls

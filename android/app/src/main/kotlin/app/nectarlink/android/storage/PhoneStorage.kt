@@ -1123,6 +1123,8 @@ class PhoneStorage(
             prefs.edit().putStringSet(KEY_TREES, current).commit()
             for (entry in removed) {
                 val rawUri = parseSafEntry(entry)?.second ?: continue
+                // Received files are saved there too.
+                if (rawUri in app.nectarlink.android.files.ReceiveDestination.trees(context)) continue
                 val uri = runCatching { Uri.parse(rawUri) }.getOrNull()
                 if (uri != null) {
                     runCatching {

@@ -101,6 +101,8 @@ missing.
   可限定 AI 智能体能使用的设备
 - Hide pages from the sidebar
   可在侧边栏中隐藏页面
+- Choose the folder for received files on the phone
+  可在手机上选择收到的文件的保存文件夹，也支持 SD 卡
 - Reduce motion inside NectarLink
   可单独为 NectarLink 减弱动态效果
 - Hide the tray icon

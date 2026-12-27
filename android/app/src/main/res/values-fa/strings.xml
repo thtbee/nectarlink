@@ -234,7 +234,8 @@
     <string name="transfer_waiting">در انتظار %1$s</string>
     <string name="transfer_preparing">در حال آماده‌سازی · %1$s از %2$s</string>
     <string name="transfer_paused_progress">مکث شده · %1$s از %2$s</string>
-    <string name="transfer_received_from">از %1$s · در Download/Nectarlink</string>
+    <string name="transfer_received_from">از %1$s · در %2$s</string>
+    <string name="transfer_folder_unreachable">در Download/Nectarlink ذخیره شد. پوشه‌ای که انتخاب کرده‌اید الان در دسترس نیست.</string>
     <string name="transfer_unsaved">رسید، ولی در «دانلودها» ذخیره نشد.</string>
     <string name="transfer_unsaved_some">%1$d فایل از %2$d فایل رسید، ولی در «دانلودها» ذخیره نشد.</string>
     <string name="transfer_unsaved_no_space">گوشی پر است. کمی جا باز کنید و دوباره امتحان کنید.</string>
@@ -1321,7 +1322,7 @@
     <string name="guide_files_pc_1">روی کامپیوتر، فایل‌ها را روی پنجره NectarLink یا Shelf آن بکشید.</string>
     <string name="guide_files_opt_1">ارسال فایل / ارسال پوشه: فایل‌هایی را که انتخاب می‌کنید یا یک پوشه را با همه محتوایش می‌فرستد.</string>
     <string name="guide_files_opt_2">مکث / ادامه: از همان‌جا که مانده ادامه می‌دهد و چیزی را دوباره نمی‌فرستد.</string>
-    <string name="guide_files_privacy">فایل‌ها رمزنگاری‌شده به کامپیوترتان می‌روند و هرکدام موقع رسیدن بررسی می‌شود. فایل‌های دریافتی در Download/Nectarlink هستند.</string>
+    <string name="guide_files_privacy">فایل‌ها رمزنگاری‌شده به کامپیوترتان می‌روند و هرکدام موقع رسیدن بررسی می‌شود. فایل‌های دریافتی در Download/Nectarlink یا پوشه‌ای که انتخاب کرده‌اید هستند.</string>
     <string name="guide_files_limits">در هر دسته تا ۵٬۰۰۰ فایل.</string>
     <string name="guide_queue_title">صف ارسال</string>
     <string name="guide_queue_summary">فایل‌ها، لینک‌ها، کپی‌ها و ضبط‌ها وقتی کامپیوترتان آفلاین است منتظر می‌مانند و وقتی وصل شد می‌روند.</string>
@@ -2022,6 +2023,10 @@
     <string name="share_confirm_send">ارسال</string>
     <string name="settings_open_shared_files">باز کردن فایل‌های ارسالی از کامپیوتر</string>
     <string name="settings_open_shared_files_hint">عکس یا سندی که کامپیوتر به گوشی می‌سپارد همین که برسد باز می‌شود. اگر خاموش باشد، برای باز کردن روی اعلانش بزنید.</string>
+    <string name="settings_save_folder">ذخیرهٔ فایل‌های دریافتی در</string>
+    <string name="settings_save_folder_hint">پوشهٔ فایل‌ها و پوشه‌هایی که از کامپیوترها و دستگاه‌های دیگرتان می‌رسند.</string>
+    <string name="settings_save_folder_unreachable">این پوشه الان در دسترس نیست. فایل‌های دریافتی به Download/Nectarlink می‌روند.</string>
+    <string name="settings_save_folder_default">بازگشت به Download/Nectarlink</string>
     <string name="settings_received_folder">نمایش فایل‌های دریافتی در</string>
     <string name="settings_received_folder_downloads">«دانلودها»ی اندروید</string>
     <string name="settings_received_folder_hint">برنامه‌ای که «نمایش در پوشه» از اعلان فایل دریافتی یا Timeline باز می‌کند.</string>

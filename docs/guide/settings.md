@@ -591,6 +591,7 @@ The power level as one thing, with a bar of three steps lit up to where the phon
 | **All files access** *(not Play on Android 11 and later)* | Off until allowed | Lets File Explorer browsing and folder sync reach all your shared storage. |
 | **Selected folders only** | None | Shown while All files access is off: **Add folder** picks folders with Android's picker, each with **Remove**. |
 | **Received from your PCs › Open files shared from the PC** | **Off** | A photo or document the PC hands to the phone opens as soon as it arrives. When off, it's saved to `Download/Nectarlink` and its notification has **Open**. |
+| **Received from your PCs › Save received files in** | **Download/Nectarlink** | The folder for files and folders from your PCs and other devices, picked with Android's folder picker, also on an SD card. **Reset** goes back to `Download/Nectarlink`, where files also go while the folder can't be used. It isn't copied to another phone with the settings file. |
 | **Received from your PCs › Show received files in** | **Android's Downloads** | A page of its own: the file manager that **Show in folder** opens, from a received file's notification or the Timeline. Lists the apps on the phone that can show a folder. |
 | *Each device: Browse this phone from it* | | Leads to that device's File Explorer switch. |
 | **Nearby › LocalSend** | **Off** | Send and receive files with nearby LocalSend devices on your Wi-Fi. Incoming files always ask first. |
@@ -691,7 +692,7 @@ Live banners and incoming requests always show above the cards. Setup cards sit 
 | **History › Desk clock tasks** | **Clear**, after you confirm | Your [to-do list on the Desk clock](input-and-control.md#to-do-list). It's kept only on this phone. |
 | **Caches › Message cache** | **Clear** | Temporary MMS files, cleared by themselves after 5 minutes. |
 | **Caches › Photo thumbnails and camera cache** | **Clear** | Temporary photos and scans, cleared by themselves within 24 hours. |
-| **Caches › Received-file history** | **Clear** | The transfer list, not the files in `Download/Nectarlink`. |
+| **Caches › Received-file history** | **Clear** | The transfer list, not the files themselves. |
 | **Caches › Clear everything** | **Clear**, after you confirm | Clipboard history, the Timeline, the messages in your chats, Desk clock tasks, transfer records and caches on this phone. Your paired devices and settings stay. |
 | **Settings file › Export settings**, **Import settings** | **Export**, **Import** | [This phone's settings to a file, or another phone's from one](#settings-file-on-the-phone). |
 | **Privacy › Send a daily count** | **On** (**Off** in the F-Droid build; in the Google Play build too until you switch it on, here or on setup's last page) | As on the PC. |

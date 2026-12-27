@@ -42,4 +42,14 @@ class ReceivedFolderTest {
         // Gone, or no longer showing folders: Android's Downloads list instead.
         assertNull(ReceivedFolder.typeFor("gone/.X", resource, handledBy))
     }
+
+    @Test
+    fun `a folder in another place is found by its path, and only on Android's own storage`() {
+        assertEquals("primary:Documents/Work/Trip", ReceivedFolder.placeAt("Documents/Work/").inside("/Trip/"))
+        assertEquals("primary:Trip", ReceivedFolder.placeAt("").inside("Trip"))
+        val card = ReceivedFolder.Place("SD card/Films", ReceivedFolder.STORAGE_AUTHORITY, "1A2B-3C4D:Films")
+        assertEquals("1A2B-3C4D:Films", card.inside(null))
+        assertEquals("1A2B-3C4D:Films/Trip", card.inside("Trip"))
+        assertEquals("doc7", ReceivedFolder.Place("Work", "com.termux.documents", "doc7").inside("Trip"))
+    }
 }

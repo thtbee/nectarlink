@@ -222,7 +222,8 @@
     <string name="transfer_waiting">En attente de %1$s</string>
     <string name="transfer_preparing">Préparation · %1$s sur %2$s</string>
     <string name="transfer_paused_progress">En pause · %1$s / %2$s</string>
-    <string name="transfer_received_from">De %1$s · dans Download/Nectarlink</string>
+    <string name="transfer_received_from">De %1$s · dans %2$s</string>
+    <string name="transfer_folder_unreachable">Enregistré dans Download/Nectarlink. Le dossier choisi est inutilisable pour le moment.</string>
     <string name="transfer_unsaved">Arrivé, mais impossible de l’enregistrer dans Téléchargements.</string>
     <string name="transfer_unsaved_some">%1$d fichiers sur %2$d sont arrivés, mais n’ont pas pu être enregistrés dans Téléchargements.</string>
     <string name="transfer_unsaved_no_space">Le téléphone est trop plein. Libérez de la place, puis réessayez.</string>
@@ -1277,7 +1278,7 @@
     <string name="guide_files_pc_1">Glissez des fichiers sur la fenêtre de NectarLink ou sur son Shelf sur votre PC.</string>
     <string name="guide_files_opt_1">Envoyer des fichiers / Envoyer un dossier : envoie les fichiers choisis, ou un dossier avec tout son contenu.</string>
     <string name="guide_files_opt_2">Pause / Reprendre : reprend là où le transfert s\'est arrêté, sans rien envoyer deux fois.</string>
-    <string name="guide_files_privacy">Les fichiers sont envoyés chiffrés à votre PC, et chacun est vérifié à l\'arrivée. Les fichiers reçus sont dans Download/Nectarlink.</string>
+    <string name="guide_files_privacy">Les fichiers sont envoyés chiffrés à votre PC, et chacun est vérifié à l\'arrivée. Les fichiers reçus sont dans Download/Nectarlink ou dans le dossier choisi.</string>
     <string name="guide_files_limits">Jusqu\'à 5 000 fichiers par lot.</string>
     <string name="guide_queue_title">En attente d\'envoi</string>
     <string name="guide_queue_summary">Fichiers, liens, extraits et enregistrements attendent tant que votre PC est hors ligne et partent quand il se reconnecte.</string>
@@ -1962,6 +1963,10 @@
     <string name="share_confirm_send">Envoyer</string>
     <string name="settings_open_shared_files">Ouvrir les fichiers partagés depuis le PC</string>
     <string name="settings_open_shared_files_hint">Une photo ou un document transmis par le PC s\'ouvre dès son arrivée. Désactivé, touchez sa notification pour l\'ouvrir.</string>
+    <string name="settings_save_folder">Enregistrer les fichiers reçus dans</string>
+    <string name="settings_save_folder_hint">Le dossier des fichiers et dossiers venant de vos PC et autres appareils.</string>
+    <string name="settings_save_folder_unreachable">Ce dossier est inutilisable pour le moment. Les fichiers reçus vont dans Download/Nectarlink.</string>
+    <string name="settings_save_folder_default">Revenir à Download/Nectarlink</string>
     <string name="settings_received_folder">Afficher les fichiers reçus dans</string>
     <string name="settings_received_folder_downloads">Téléchargements Android</string>
     <string name="settings_received_folder_hint">L\'appli qu\'ouvre Afficher dans le dossier, depuis la notification d\'un fichier reçu ou la Timeline.</string>

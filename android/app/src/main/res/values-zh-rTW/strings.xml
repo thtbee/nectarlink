@@ -224,7 +224,8 @@
     <string name="transfer_waiting">正在等待 %1$s</string>
     <string name="transfer_preparing">正在準備 · %1$s / %2$s</string>
     <string name="transfer_paused_progress">已暫停 · %1$s / %2$s</string>
-    <string name="transfer_received_from">來自 %1$s · 位於 Download/Nectarlink</string>
+    <string name="transfer_received_from">來自 %1$s · 位於 %2$s</string>
+    <string name="transfer_folder_unreachable">已儲存到 Download/Nectarlink。你選擇的資料夾目前無法使用。</string>
     <string name="transfer_unsaved">已收到，但無法儲存到「下載」。</string>
     <string name="transfer_unsaved_some">%2$d 個檔案中有 %1$d 個已收到，但無法儲存到「下載」。</string>
     <string name="transfer_unsaved_no_space">手機空間不足。請騰出一些空間，然後重試。</string>
@@ -1309,7 +1310,7 @@
     <string name="guide_files_pc_1">將檔案拖到電腦上的 NectarLink 視窗或它的 Shelf。</string>
     <string name="guide_files_opt_1">傳送檔案 / 傳送資料夾：傳送你選擇的檔案，或某個資料夾及其中的全部內容。</string>
     <string name="guide_files_opt_2">暫停 / 繼續：從停止的位置繼續，不會重複傳送。</string>
-    <string name="guide_files_privacy">檔案會加密傳送到電腦，每個檔案送達時都會檢查。收到的檔案位於 Download/Nectarlink。</string>
+    <string name="guide_files_privacy">檔案會加密傳送到電腦，每個檔案送達時都會檢查。收到的檔案位於 Download/Nectarlink 或你選擇的資料夾。</string>
     <string name="guide_files_limits">每批最多 5,000 個檔案。</string>
     <string name="guide_queue_title">等待傳送</string>
     <string name="guide_queue_summary">電腦離線時，檔案、連結、剪貼內容和錄音會等待，並在它重新連線後傳送。</string>
@@ -2015,6 +2016,10 @@
     <string name="share_confirm_send">傳送</string>
     <string name="settings_open_shared_files">開啟從電腦分享的檔案</string>
     <string name="settings_open_shared_files_hint">電腦傳來的照片或文件一到就會開啟。關閉時，輕觸通知即可開啟。</string>
+    <string name="settings_save_folder">收到的檔案儲存到</string>
+    <string name="settings_save_folder_hint">用於儲存來自電腦和其他裝置的檔案和資料夾。</string>
+    <string name="settings_save_folder_unreachable">此資料夾目前無法使用。收到的檔案會儲存到 Download/Nectarlink。</string>
+    <string name="settings_save_folder_default">恢復為 Download/Nectarlink</string>
     <string name="settings_received_folder">用此應用程式顯示收到的檔案</string>
     <string name="settings_received_folder_downloads">Android 的「下載」</string>
     <string name="settings_received_folder_hint">在收到檔案的通知或 Timeline 中輕觸「在資料夾中顯示」時開啟的應用程式。</string>

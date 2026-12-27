@@ -11,12 +11,15 @@ import android.content.pm.ResolveInfo
 import android.net.Uri
 import android.os.Build
 import android.provider.DocumentsContract
+import android.provider.MediaStore
 import androidx.core.content.edit
+import java.io.File
 
 /**
  * Where files from a PC are, shown in the file manager the user picked
  * (#1162): Download/Nectarlink, or the folder that came, opened in that app.
- * With none picked, or the picked one gone, it's Android's Downloads list.
+ * With none picked, or the picked one gone, it's Android's Downloads list, or
+ * for files saved in another folder ([ReceiveDestination]) any app that shows it.
  *
  * There's no one intent for "show this folder": file managers take a folder
  * as a view of its document with one of a few types. The picker lists the
@@ -26,7 +29,57 @@ internal object ReceivedFolder {
     private const val PREFS = "transfers"
     private const val APP = "folder_app"
     private const val APP_TYPE = "folder_app_type"
-    private const val STORAGE_AUTHORITY = "com.android.externalstorage.documents"
+
+    /** Android's own storage: its folders' IDs are their paths (`primary:Download/Nectarlink`). */
+    internal const val STORAGE_AUTHORITY = "com.android.externalstorage.documents"
+
+    /** Where received files go when the user hasn't picked a folder. */
+    internal const val DEFAULT_FOLDER = "Download/Nectarlink"
+
+    /** A folder received files were saved in: its name for people, and its document. */
+    internal data class Place(val label: String, val authority: String, val documentId: String) {
+        /** The document of [folder] in it. Only Android's own storage has IDs to make one from. */
+        fun inside(folder: String?): String {
+            val inner = folder?.trim('/')?.takeIf { it.isNotEmpty() }
+            if (inner == null || authority != STORAGE_AUTHORITY) return documentId
+            return if (documentId.endsWith(':')) documentId + inner else "$documentId/$inner"
+        }
+    }
+
+    /** Download/Nectarlink. */
+    internal fun defaultPlace(context: Context): Place =
+        Place(DEFAULT_FOLDER, STORAGE_AUTHORITY, documentId(Build.VERSION.SDK_INT, context.packageName, null))
+
+    /** The folder at [path] on the phone's own storage. */
+    internal fun placeAt(path: String): Place {
+        val clean = path.trim('/')
+        return Place(clean.ifEmpty { "/" }, STORAGE_AUTHORITY, "primary:$clean")
+    }
+
+    /**
+     * The folder the received file at [target] (a Timeline entry's path or
+     * `content://` address) was saved in, or Download/Nectarlink when it doesn't say.
+     */
+    private fun placeOf(context: Context, target: String): Place = runCatching {
+        if (!target.startsWith("content://")) {
+            val parent = File(target).parentFile?.takeIf { it.startsWith(ReceiveDestination.sharedStorage()) }
+            return@runCatching parent?.let { placeAt(it.relativeTo(ReceiveDestination.sharedStorage()).invariantSeparatorsPath) }
+        }
+        val uri = Uri.parse(target)
+        if (uri.pathSegments.firstOrNull() == "tree") {
+            return@runCatching Place("", uri.authority.orEmpty(), DocumentsContract.getTreeDocumentId(uri))
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || uri.authority != MediaStore.AUTHORITY) return@runCatching null
+        context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.RELATIVE_PATH), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0)?.let(::placeAt) else null
+        }
+    }.getOrNull()?.takeUnless { isDefault(context, it) } ?: defaultPlace(context)
+
+    /** Whether [place] is Download/Nectarlink or in it. */
+    private fun isDefault(context: Context, place: Place): Boolean {
+        val default = defaultPlace(context)
+        return place.authority == default.authority && "${place.documentId}/".startsWith("${default.documentId}/")
+    }
 
     /** The types file managers take a folder as, the system's own first (`DocumentsContract.Document.MIME_TYPE_DIR`). */
     internal val FOLDER_TYPES = listOf(
@@ -45,9 +98,9 @@ internal object ReceivedFolder {
      */
     internal fun documentId(sdk: Int, packageName: String, folder: String?): String {
         val base = if (sdk >= Build.VERSION_CODES.Q) {
-            "Download/Nectarlink"
+            DEFAULT_FOLDER
         } else {
-            "Android/data/$packageName/files/Download/Nectarlink"
+            "Android/data/$packageName/files/$DEFAULT_FOLDER"
         }
         val inside = folder?.trim('/')?.takeIf { it.isNotEmpty() }
         return "primary:" + if (inside == null) base else "$base/$inside"
@@ -72,8 +125,8 @@ internal object ReceivedFolder {
     internal fun typeFor(chosen: String, saved: String?, handledBy: Map<String, Set<String>>): String? =
         (listOfNotNull(saved) + FOLDER_TYPES).distinct().firstOrNull { chosen in handledBy[it].orEmpty() }
 
-    private fun folderUri(context: Context, folder: String?): Uri =
-        DocumentsContract.buildDocumentUri(STORAGE_AUTHORITY, documentId(Build.VERSION.SDK_INT, context.packageName, folder))
+    private fun folderUri(place: Place, folder: String?): Uri =
+        DocumentsContract.buildDocumentUri(place.authority, place.inside(folder))
 
     private fun viewIntent(uri: Uri, type: String) = Intent(Intent.ACTION_VIEW).setDataAndType(uri, type)
 
@@ -85,7 +138,7 @@ internal object ReceivedFolder {
 
     /** The apps that can show a folder, each once, NectarLink left out. */
     fun apps(context: Context): List<App> {
-        val uri = folderUri(context, null)
+        val uri = folderUri(defaultPlace(context), null)
         return FOLDER_TYPES.flatMap { type ->
             handlers(context, uri, type).map { App(ComponentName(it.activityInfo.packageName, it.activityInfo.name), type, it) }
         }
@@ -112,24 +165,33 @@ internal object ReceivedFolder {
     }
 
     /**
-     * What shows [folder] of Download/Nectarlink (`null`: Download/Nectarlink
-     * itself): the picked app, if it's still there and still takes folders,
-     * or else Android's Downloads list.
+     * What shows [folder] of [place] (`null`: [place] itself): the picked app,
+     * if it's still there and still takes folders, or else Android's Downloads
+     * list. That list doesn't have the files of another folder, so for one of
+     * those it's the app Android has for folders.
      */
-    fun intent(context: Context, folder: String?): Intent {
+    fun intent(context: Context, folder: String?, place: Place = defaultPlace(context)): Intent {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val chosen = chosen(context) ?: return downloads()
-        val uri = folderUri(context, folder)
+        val uri = folderUri(place, folder)
+        val chosen = chosen(context) ?: return anyApp(context, place, uri)
         val handledBy = FOLDER_TYPES.associateWith { type ->
             handlers(context, uri, type).map { ComponentName(it.activityInfo.packageName, it.activityInfo.name).flattenToString() }.toSet()
         }
-        val type = typeFor(chosen.flattenToString(), prefs.getString(APP_TYPE, null), handledBy) ?: return downloads()
+        val type = typeFor(chosen.flattenToString(), prefs.getString(APP_TYPE, null), handledBy) ?: return anyApp(context, place, uri)
         return viewIntent(uri, type).setComponent(chosen)
     }
 
-    /** Shows [folder] of Download/Nectarlink now (`null`: Download/Nectarlink itself). */
-    fun open(context: Context, folder: String? = null) {
-        val shown = runCatching { context.startActivity(intent(context, folder).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    private fun anyApp(context: Context, place: Place, uri: Uri): Intent {
+        if (place == defaultPlace(context)) return downloads()
+        val type = FOLDER_TYPES.firstOrNull { handlers(context, uri, it).isNotEmpty() } ?: return downloads()
+        return viewIntent(uri, type)
+    }
+
+    /** Shows the folder the received file at [target] is in now. */
+    fun open(context: Context, target: String) {
+        val shown = runCatching {
+            context.startActivity(intent(context, null, placeOf(context, target)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
         if (shown.isFailure) runCatching { context.startActivity(downloads().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 

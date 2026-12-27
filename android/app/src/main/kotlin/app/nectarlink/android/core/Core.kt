@@ -372,6 +372,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     @Volatile private var runScope: CoroutineScope? = null
     @Volatile private var networkChange: Job? = null
     private val lifecycleMutex = Mutex()
+    private val receiveFolderMutex = Mutex()
     private val startGuard = StartGuard()
     @Volatile private var activeStartSeq = 0
     private val wakeTimers = java.util.concurrent.ConcurrentHashMap<String, Job>()
@@ -1126,6 +1127,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     val storageAllFilesAccess = PhoneStorage.hasAllFilesAccess(context)
                     val storageSafFolders = PhoneStorage.safFolders(context).map { it.name }
                     if (!storageAllFilesAccess) storage.stopWatching()
+                    // The picked folder may have been removed, or be there again.
+                    if (app.nectarlink.android.files.ReceiveDestination.chosen(context) != null) refreshReceiveFolder()
                     val localNetwork = LocalNetwork.granted(context)
                     val closedOften = BackgroundAccess.oemGuideResId() != null &&
                         app.nectarlink.android.diag.Crashes.closedOften(context)
@@ -3883,6 +3886,27 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun addSafFolder(treeUri: Uri) {
         PhoneStorage.addSafFolder(context, treeUri)
         refreshNotificationAccess()
+    }
+
+    /** Saves received files in the folder [tree] from now on (#1773), or (`null`) in Download/Nectarlink. */
+    fun setReceiveFolder(tree: Uri?) {
+        app.nectarlink.android.files.ReceiveDestination.choose(context, tree)
+        refreshReceiveFolder()
+    }
+
+    /**
+     * Tells the core where received files go now. Transfers under way keep the
+     * folder they started with.
+     */
+    private fun refreshReceiveFolder() {
+        scope.launch(Dispatchers.IO) {
+            startJob?.join()
+            receiveFolderMutex.withLock {
+                val into = ReceivedFiles.receiveInto(context).absolutePath
+                runCatching { node?.setDownloadsDir(into) }
+                    .onFailure { Log.i(TAG, "can't change the folder for received files: ${it.javaClass.name}") }
+            }
+        }
     }
 
     fun removeSafFolder(name: String) {

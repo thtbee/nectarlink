@@ -97,7 +97,7 @@ internal class CoreTransfers(
             host.scope.launch(Dispatchers.IO) { timeline.refreshDataRetention() }
             return
         }
-        // Into Downloads, for what came into the app's cache, then tell the user.
+        // Into Downloads or the picked folder, for what came into the app's cache, then tell the user.
         host.scope.launch(Dispatchers.IO) {
             if (transfer.shareOnArrival) timeline.pruneOldTempCaches()
             UnsavedFiles.add(context, transfer, pc)
@@ -131,8 +131,8 @@ internal class CoreTransfers(
     private val saving = ConcurrentHashMap.newKeySet<String>()
 
     /**
-     * Copies a finished transfer's files from the cache to Downloads, unless they came
-     * straight there, and tells the user.
+     * Copies a finished transfer's files from the cache to Downloads or the folder the
+     * user picked, unless they came straight there, and tells the user.
      * What can't be copied stays in the cache; with [tellFailure] a notification says so.
      * A single file goes on the clipboard too, unless it's late or was fetched from here
      * ([toClipboard]): then it isn't something the PC just sent.
@@ -147,9 +147,10 @@ internal class CoreTransfers(
         if (!saving.add(transfer.id)) return
         try {
             val failed = mutableListOf<java.io.File>()
-            val published = items.flatMap {
-                ReceivedFiles.publish(context, java.io.File(it), forSharing = transfer.shareOnArrival, onFailed = failed::add)
-            }
+            val published = ReceivedFiles.publish(
+                context, items.map { java.io.File(it) }, forSharing = transfer.shareOnArrival, onFailed = failed::add,
+            )
+            ReceivedFiles.noteSavedIn(transfer.id, published)
             if (failed.isEmpty()) UnsavedFiles.remove(context, transfer.id)
             if (published.isNotEmpty()) {
                 if (toClipboard && published.size == 1 && transfer.files <= 1u && !transfer.recording) {

@@ -233,7 +233,8 @@
     <string name="transfer_waiting">Esperando a %1$s</string>
     <string name="transfer_preparing">Preparando · %1$s de %2$s</string>
     <string name="transfer_paused_progress">En pausa · %1$s / %2$s</string>
-    <string name="transfer_received_from">De %1$s · en Download/Nectarlink</string>
+    <string name="transfer_received_from">De %1$s · en %2$s</string>
+    <string name="transfer_folder_unreachable">Guardado en Download/Nectarlink. La carpeta que elegiste no se puede usar ahora.</string>
     <string name="transfer_unsaved">Llegó, pero no se pudo guardar en Descargas.</string>
     <string name="transfer_unsaved_some">Llegaron %1$d de %2$d archivos, pero no se pudieron guardar en Descargas.</string>
     <string name="transfer_unsaved_no_space">El teléfono está demasiado lleno. Libera espacio e inténtalo de nuevo.</string>
@@ -1416,7 +1417,7 @@
     <string name="guide_files_pc_1">Arrastra archivos a la ventana de NectarLink o a Shelf en tu PC.</string>
     <string name="guide_files_opt_1">Enviar archivos / Enviar una carpeta: Envía los archivos que elijas, o una carpeta con todo su contenido.</string>
     <string name="guide_files_opt_2">Pausar / Reanudar: Sigue donde se detuvo, sin enviar nada dos veces.</string>
-    <string name="guide_files_privacy">Los archivos van cifrados a tu PC y cada uno se comprueba al llegar. Los archivos recibidos están en Download/Nectarlink.</string>
+    <string name="guide_files_privacy">Los archivos van cifrados a tu PC y cada uno se comprueba al llegar. Los archivos recibidos están en Download/Nectarlink o en la carpeta que elegiste.</string>
     <string name="guide_files_limits">Hasta 5000 archivos por lote.</string>
 
     <!-- 8. Send queue -->
@@ -2172,6 +2173,10 @@
     <string name="share_confirm_send">Enviar</string>
     <string name="settings_open_shared_files">Abrir archivos compartidos desde el PC</string>
     <string name="settings_open_shared_files_hint">Una foto o un documento que el PC te pasa se abre en cuanto llega. Si está desactivado, toca su notificación para abrirlo.</string>
+    <string name="settings_save_folder">Guardar archivos recibidos en</string>
+    <string name="settings_save_folder_hint">La carpeta para los archivos y carpetas de tus PC y otros dispositivos.</string>
+    <string name="settings_save_folder_unreachable">Esta carpeta no se puede usar ahora. Los archivos recibidos van a Download/Nectarlink.</string>
+    <string name="settings_save_folder_default">Volver a Download/Nectarlink</string>
     <string name="settings_received_folder">Mostrar archivos recibidos en</string>
     <string name="settings_received_folder_downloads">Descargas de Android</string>
     <string name="settings_received_folder_hint">La aplicación que abre Mostrar en la carpeta, desde la notificación de un archivo recibido o desde Timeline.</string>

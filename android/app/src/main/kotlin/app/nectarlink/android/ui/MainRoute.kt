@@ -295,6 +295,7 @@ internal fun SettingsRoute(
         onSetStartWithoutAsking = { pc, on -> app.nectarlink.android.service.PcAutoStart.set(context, pc, on) },
         onAddSafFolder = core::addSafFolder,
         onRemoveSafFolder = core::removeSafFolder,
+        onSetReceiveFolder = core::setReceiveFolder,
         onSetClipboardHistoryEnabled = core::setClipboardHistoryEnabled,
         onClearClipboardHistory = core::clearClipboardHistory,
         suggestClipboardActions = suggestClipboardActions,

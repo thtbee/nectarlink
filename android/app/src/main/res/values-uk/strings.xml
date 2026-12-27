@@ -232,7 +232,8 @@
     <string name="transfer_waiting">Чекаємо на %1$s</string>
     <string name="transfer_preparing">Підготовка · %1$s з %2$s</string>
     <string name="transfer_paused_progress">Призупинено · %1$s / %2$s</string>
-    <string name="transfer_received_from">Від %1$s · у Download/Nectarlink</string>
+    <string name="transfer_received_from">Від %1$s · у %2$s</string>
+    <string name="transfer_folder_unreachable">Збережено в Download/Nectarlink. Вибрана папка зараз недоступна.</string>
     <string name="transfer_unsaved">Файл отримано, але зберегти його в «Завантаження» не вдалося.</string>
     <string name="transfer_unsaved_some">Отримано файлів: %1$d із %2$d, але зберегти їх у «Завантаження» не вдалося.</string>
     <string name="transfer_unsaved_no_space">На телефоні замало місця. Звільніть місце та спробуйте ще раз.</string>
@@ -1421,7 +1422,7 @@
     <string name="guide_files_pc_1">Перетягніть файли на вікно NectarLink або його Shelf на ПК.</string>
     <string name="guide_files_opt_1">Надіслати файли / Надіслати папку: Надсилає вибрані файли або папку з усім вмістом.</string>
     <string name="guide_files_opt_2">Пауза / Продовжити: Продовжує з місця зупинки, нічого не надсилаючи двічі.</string>
-    <string name="guide_files_privacy">Файли передаються на ПК у зашифрованому вигляді, і кожен перевіряється після надходження. Отримані файли містяться в Download/Nectarlink.</string>
+    <string name="guide_files_privacy">Файли передаються на ПК у зашифрованому вигляді, і кожен перевіряється після надходження. Отримані файли містяться в Download/Nectarlink або у вибраній папці.</string>
     <string name="guide_files_limits">До 5 000 файлів за раз.</string>
 
     <!-- 8. Send queue -->
@@ -2180,6 +2181,10 @@
     <string name="share_confirm_send">Надіслати</string>
     <string name="settings_open_shared_files">Відкривати файли, надіслані з ПК</string>
     <string name="settings_open_shared_files_hint">Фото чи документ, передані з ПК, відкриваються, щойно надійдуть. Коли вимкнено, торкніться сповіщення, щоб відкрити.</string>
+    <string name="settings_save_folder">Зберігати отримані файли в</string>
+    <string name="settings_save_folder_hint">Папка для файлів і папок із ваших ПК та інших пристроїв.</string>
+    <string name="settings_save_folder_unreachable">Ця папка зараз недоступна. Отримані файли зберігаються в Download/Nectarlink.</string>
+    <string name="settings_save_folder_default">Повернутися до Download/Nectarlink</string>
     <string name="settings_received_folder">Показувати отримані файли в</string>
     <string name="settings_received_folder_downloads">Завантаження Android</string>
     <string name="settings_received_folder_hint">Застосунок, який відкриває «Показати в папці» в сповіщенні про отриманий файл або в Timeline.</string>
