@@ -48,6 +48,8 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Agents", "Choose a folder on this PC, not one on the network."), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Command"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Does"), // desktop/app/src/agents.rs
+    QT_TRANSLATE_NOOP("Agents", "Opens %1"), // desktop/app/src/agents.rs
+    QT_TRANSLATE_NOOP("Agents", "Presses %1"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Runs a command"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Runs steps that include a command"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Shuts down the PC"), // desktop/app/src/agents.rs
@@ -56,6 +58,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Agents", "That's too much to share. Choose a folder inside it."), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "The folder couldn't be saved. Try again."), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Tile"), // desktop/app/src/agents.rs
+    QT_TRANSLATE_NOOP("Agents", "Types text"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("App", "%1 is viewing this PC's screen"), // desktop/app/src/sharing_sign.rs
     QT_TRANSLATE_NOOP("App", "%1 is viewing this PC's webcam"), // desktop/app/src/sharing_sign.rs
     QT_TRANSLATE_NOOP("App", "%1 wants to be the microphone"), // desktop/app/src/second_phone.rs
@@ -150,6 +153,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Apps", "Turned on %1."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Uninstalled %1."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Uninstalled %1. Its data stays on %2."), // desktop/app/src/bridge/mirror.rs
+    QT_TRANSLATE_NOOP("Automations", "The rule \"%1\" ran a moment ago, so it didn't run again."), // desktop/app/src/automations.rs
     QT_TRANSLATE_NOOP("Badge", "Texts and missed calls waiting: %1"), // desktop/app/src/win/badge.rs
     QT_TRANSLATE_NOOP("Battery", "%1 has reached %2% charge"), // desktop/app/src/battery.rs
     QT_TRANSLATE_NOOP("Battery", "%1 is at %2%"), // desktop/app/src/battery.rs
