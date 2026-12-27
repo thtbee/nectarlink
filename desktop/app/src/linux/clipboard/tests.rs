@@ -29,6 +29,11 @@ use super::*;
 
 static TEST_LOCK: Mutex<()> = Mutex::new(());
 
+/// [`report_if_changed`] for something copied just now, with a phone to send it to.
+fn copied(clip: Clip, callback: impl FnOnce(Clip)) -> bool {
+    report_if_changed(clip, Cue::Copied, true, Instant::now(), callback)
+}
+
 #[test]
 fn cf_html_round_trips_utf8_fragment() {
     let fragment = "<p>Hello <b>world</b> · café 日本</p>";
@@ -59,7 +64,7 @@ fn failed_private_write_keeps_the_previous_copy() {
     let before = read();
     assert!(write_text_with("new", None, None, true, |_, _, _, _| Err("busy".into())).is_err());
     assert_eq!(read(), before);
-    assert!(!report_if_changed(before, |_| panic!("previous copy echoed")));
+    assert!(!copied(before, |_| panic!("previous copy echoed")));
 }
 
 #[test]
@@ -200,7 +205,7 @@ fn smaller_png_option_scales_only_png_offer_and_keeps_original_jpeg() {
     let read_bmp = image::decode(&read_png).expect("decode read png");
     assert_eq!((read_bmp.width, read_bmp.height), (MAX_SMALLER_PNG_EDGE, 13));
     assert_eq!(
-        *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()),
+        LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()).map(|last| last.what),
         Some(Fingerprint::Image(fnv(&read_bmp.bgra)))
     );
 }
@@ -236,22 +241,22 @@ fn loop_prevention_fingerprint_deduplicates_writes_and_copies() {
     let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     write("from phone").expect("write from phone");
 
-    // Because write() updated LAST_REPORTED, report_if_changed() must not
+    // Because write() updated LAST_REPORTED, the watcher must not
     // echo "from phone" back to the phone (even with CRLF differences).
     let mut reported = Vec::new();
-    assert!(!report_if_changed(Clip::Text { text: "from phone\r\n".into(), html: None, rtf: None }, |c| {
+    assert!(!copied(Clip::Text { text: "from phone\r\n".into(), html: None, rtf: None }, |c| {
         reported.push(c)
     }));
     let _ = write("from phone");
-    assert!(!report_if_changed(Clip::Text { text: "from phone".into(), html: None, rtf: None }, |c| {
+    assert!(!copied(Clip::Text { text: "from phone".into(), html: None, rtf: None }, |c| {
         reported.push(c)
     }));
     assert!(reported.is_empty());
 
     // When new user content appears on the PC, it is reported exactly once.
     let user_clip = Clip::Text { text: "copied on PC".into(), html: None, rtf: None };
-    assert!(report_if_changed(user_clip.clone(), |c| reported.push(c)));
-    assert!(!report_if_changed(user_clip, |c| reported.push(c)));
+    assert!(copied(user_clip.clone(), |c| reported.push(c)));
+    assert!(!copied(user_clip, |c| reported.push(c)));
     assert_eq!(reported.len(), 1);
 
     // Pre-existing clipboard contents when start() runs must be seeded into
@@ -260,7 +265,7 @@ fn loop_prevention_fingerprint_deduplicates_writes_and_copies() {
         Clip::Text { text: "already on clipboard before launch".into(), html: None, rtf: None };
     *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = None;
     seed_initial_clipboard();
-    assert!(!report_if_changed(read(), |c| reported.push(c)));
+    assert!(!copied(read(), |c| reported.push(c)));
     assert_eq!(reported.len(), 1);
 }
 
@@ -327,7 +332,7 @@ fn copied_files_uri_list_is_not_treated_as_text_clip() {
     assert!(write_files(&paths));
     assert_eq!(read(), Clip::Empty);
     let mut reported = Vec::new();
-    assert!(!report_if_changed(
+    assert!(!copied(
         Clip::Text {
             text: "file:///home/jochen/Downloads/Nectarlink/PXL_20261016_130349832.MP.jpg".into(),
             html: None,
@@ -344,15 +349,54 @@ fn print(text: &str) -> Fingerprint {
 
 #[test]
 fn old_pc_text_seen_after_a_write_that_went_nowhere_isnt_a_new_copy() {
+    let now = Instant::now();
     let (phone, old, other) = (print("from the phone"), print("old on the PC"), print("copied now"));
+    let last = Reported::written(phone, now);
+    let seen = |print, stale| classify(print, Cue::Look, Some(&last), stale, now);
     // The phone's text is what we last wrote; the PC still shows its old text.
-    assert_eq!(classify(&old, Some(&phone), Some(&old)), Seen::Stale);
+    assert_eq!(seen(old, Some(&old)), Seen::Stale);
     // Something really copied since still goes.
-    assert_eq!(classify(&other, Some(&phone), Some(&old)), Seen::New);
+    assert!(matches!(seen(other, Some(&old)), Seen::New(_)));
     // The write landed after all.
-    assert_eq!(classify(&phone, Some(&phone), Some(&old)), Seen::Same);
+    assert_eq!(seen(phone, Some(&old)), Seen::Same);
     // Elsewhere nothing's stale, so copying the old text again goes too.
-    assert_eq!(classify(&old, Some(&phone), None), Seen::New);
+    assert!(matches!(seen(old, None), Seen::New(_)));
+}
+
+fn text_clip(text: &str) -> Clip {
+    Clip::Text { text: text.into(), html: None, rtf: None }
+}
+
+#[test]
+fn the_same_text_copied_again_is_sent_again() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let start = Instant::now();
+    let at =
+        |secs, cue, clip: Clip| report_if_changed(clip, cue, true, start + Duration::from_secs(secs), |_| {});
+    assert!(at(0, Cue::Copied, text_clip("an address")));
+    assert!(!at(1, Cue::Copied, text_clip("an address")), "one copy, written in steps");
+    assert!(!at(600, Cue::Look, text_clip("an address")), "a window that got the focus copied nothing");
+    assert!(at(601, Cue::Copied, text_clip("an address")));
+
+    // Its app closed, and a clipboard manager kept the text.
+    assert!(!at(900, Cue::Copied, Clip::Empty));
+    assert!(!at(901, Cue::Copied, text_clip("an address")));
+    // Cleared and copied again by hand.
+    assert!(!at(1000, Cue::Copied, Clip::Empty));
+    assert!(at(1010, Cue::Copied, text_clip("an address")));
+}
+
+#[test]
+fn a_text_copied_while_no_phone_was_there_isnt_taken_for_sent() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let start = Instant::now();
+    let at = |secs, wanted| {
+        let now = start + Duration::from_secs(secs);
+        report_if_changed(text_clip("for the phone"), Cue::Copied, wanted, now, |_| {})
+    };
+    assert!(!at(0, false));
+    assert!(at(1, true), "copied again once it's back, however soon");
+    assert!(!at(2, true));
 }
 
 /// Whether these clipboard targets carry a password manager's privacy hint,

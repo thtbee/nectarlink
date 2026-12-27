@@ -775,7 +775,8 @@ change things that need a step from you, and its notes say so.
   [@Iaotle](https://github.com/Iaotle) ([#1669](https://github.com/thtbee/nectarlink/pull/1669)).
 - **The volume buttons change the phone's loudness while it's the PC's speaker**
   ([#1641](https://github.com/thtbee/nectarlink/issues/1641)).
-- **Copying the same text again sends it again.**
+- **Copying the same text again sends it again,** also on Linux and the Mac, and also when your phone wasn't there
+  the first time.
 - **A game controller drives the phone only while its window is in front.**
 - **With a phone beside the PC, keys follow the keyboard layout in use.**
 - **With two PCs, one that disconnects no longer takes the other's mouse off your phone.**

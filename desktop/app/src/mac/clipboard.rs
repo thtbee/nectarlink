@@ -10,11 +10,12 @@ use std::{
         Mutex, OnceLock,
         atomic::{AtomicBool, Ordering},
     },
+    time::Instant,
 };
 
 use nectarlink_core::CLIP_MAX_IMAGE_BYTES;
 
-use crate::qt_image::MAX_PIXELS;
+use crate::{qt_image::MAX_PIXELS, same_copy::Reported};
 
 /// The most that's read of a copied picture, in bytes. A larger one reads as
 /// [`Clip::Empty`].
@@ -77,7 +78,8 @@ pub enum Clip {
 
 type OnCopy = Box<dyn Fn(Clip, bool) + Send + Sync>;
 static ON_COPY: OnceLock<OnCopy> = OnceLock::new();
-static LAST_TEXT: Mutex<Option<String>> = Mutex::new(None);
+/// The last text sent from here or written here.
+static LAST_TEXT: Mutex<Option<Reported<String>>> = Mutex::new(None);
 static LAST_COUNT: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(-1);
 /// Whether anything takes what's copied now. Until it says yes a copy isn't
 /// read: macOS may ask the user each time (15.4 and later).
@@ -86,21 +88,6 @@ static WANTED: OnceLock<fn() -> bool> = OnceLock::new();
 /// nothing takes it: if another app only put the same text there again,
 /// [`clear_private`] still has to empty the clipboard.
 static LAST_TEXT_PRIVATE: AtomicBool = AtomicBool::new(false);
-
-/// The same text again this soon is still the same copy, as on Windows: apps write one in
-/// steps. Later it's a copy of its own, which the phone may have copied over meanwhile.
-const SAME_COPY: std::time::Duration = std::time::Duration::from_secs(2);
-
-/// Whether the text from before, there again at `now`, is a new copy: only if nothing but
-/// that copy was there since. `reported` is the change count and time it went out with, and
-/// `last_count` the last change known, which NectarLink's own writes move on too.
-fn copied_again(
-    reported: Option<(i64, std::time::Instant)>,
-    last_count: i64,
-    now: std::time::Instant,
-) -> bool {
-    reported.is_some_and(|(count, at)| count == last_count && now.saturating_duration_since(at) >= SAME_COPY)
-}
 
 /// Sets what [`start`]'s watcher asks before it reads a copy.
 pub fn set_wanted(wanted: fn() -> bool) {
@@ -116,8 +103,6 @@ pub fn start(on_copy: impl Fn(Clip, bool) + Send + Sync + 'static) {
     std::thread::Builder::new()
         .name("mac-clipboard-watcher".into())
         .spawn(|| {
-            // The text sent last, while it's still the last one known.
-            let mut reported = None;
             loop {
                 let poll = if crate::core_host::has_online_device() {
                     std::time::Duration::from_millis(500)
@@ -147,19 +132,14 @@ pub fn start(on_copy: impl Fn(Clip, bool) + Send + Sync + 'static) {
                     let clip = if wanted { read_with_picture(Limits::WATCHED) } else { read() };
                     match &clip {
                         Clip::Text { text, .. } => {
-                            let now = std::time::Instant::now();
-                            if last_text.as_deref() != Some(text) || copied_again(reported, last, now) {
-                                reported = Some((count, now));
-                                *last_text = Some(text.clone());
+                            if let Some(copy) = new_copy(text, last_text.as_ref(), Instant::now()) {
+                                // Sent to nobody, the same text is a new copy the next time.
+                                *last_text = wanted.then_some(copy);
                                 LAST_TEXT_PRIVATE.store(false, Ordering::Relaxed);
                                 drop(last_text);
                                 if let Some(cb) = ON_COPY.get() {
                                     cb(clip, false);
                                 }
-                            } else if let Some((known, _)) = &mut reported
-                                && *known == last
-                            {
-                                *known = count;
                             }
                         }
                         Clip::Private | Clip::Image(_) => {
@@ -184,9 +164,24 @@ pub fn start(on_copy: impl Fn(Clip, bool) + Send + Sync + 'static) {
         .ok();
 }
 
+/// What to note for `text` found on the clipboard `now`, or `None` when it's still the
+/// copy in `last`. A password or a code NectarLink wrote always is: put there again by
+/// another app, without its mark, it must not be sent.
+fn new_copy(text: &str, last: Option<&Reported<String>>, now: Instant) -> Option<Reported<String>> {
+    if LAST_TEXT_PRIVATE.load(Ordering::Relaxed) && is_text(last, text) {
+        return None;
+    }
+    Reported::copied(text.to_owned(), true, last, now)
+}
+
+/// Whether `last` is `text`.
+fn is_text(last: Option<&Reported<String>>, text: &str) -> bool {
+    last.is_some_and(|last| last.what == text)
+}
+
 /// Empties the clipboard if nothing has been copied since NectarLink wrote `text`.
 pub fn clear_private(text: &str) {
-    let ours = LAST_TEXT.lock().unwrap_or_else(|e| e.into_inner()).as_deref() == Some(text);
+    let ours = is_text(LAST_TEXT.lock().unwrap_or_else(|e| e.into_inner()).as_ref(), text);
     let unchanged =
         LAST_COUNT.load(Ordering::Relaxed) == crate::bridge::native::ffi::mac_clipboard_change_count();
     if ours
@@ -248,7 +243,7 @@ pub fn restore_if_unchanged(previous: &crate::paste::RestorableClip, mark: u64) 
     ) {
         return false;
     }
-    *last_text = Some(previous.text.clone());
+    *last_text = Some(Reported::written(previous.text.clone(), Instant::now()));
     LAST_COUNT.store(crate::bridge::native::ffi::mac_clipboard_change_count(), Ordering::Relaxed);
     true
 }
@@ -257,7 +252,7 @@ pub fn restore_if_unchanged(previous: &crate::paste::RestorableClip, mark: u64) 
 /// ([`write_secret`]) stands for: nothing was copied since, by anyone, not
 /// even the same text again.
 pub fn clear_secret(text: &str, mark: u64) {
-    let ours = LAST_TEXT.lock().unwrap_or_else(|e| e.into_inner()).as_deref() == Some(text);
+    let ours = is_text(LAST_TEXT.lock().unwrap_or_else(|e| e.into_inner()).as_ref(), text);
     if ours
         && u64::try_from(crate::bridge::native::ffi::mac_clipboard_change_count()) == Ok(mark)
         && let Err(reason) = write_private("")
@@ -448,7 +443,7 @@ pub fn write(text: &str) -> Result<(), String> {
 fn write_text(text: &str, private: bool) -> Result<i64, String> {
     let mut last_text = LAST_TEXT.lock().unwrap_or_else(|e| e.into_inner());
     if crate::bridge::native::ffi::mac_clipboard_write_text(text, private) {
-        *last_text = Some(text.to_string());
+        *last_text = Some(Reported::written(text.to_string(), Instant::now()));
         LAST_TEXT_PRIVATE.store(private && !text.is_empty(), Ordering::Relaxed);
         let count = crate::bridge::native::ffi::mac_clipboard_change_count();
         LAST_COUNT.store(count, Ordering::Relaxed);
@@ -504,12 +499,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_same_text_copied_again_later_is_a_new_copy() {
-        let at = std::time::Instant::now();
-        assert!(!copied_again(Some((7, at)), 7, at + SAME_COPY / 2), "written in steps");
-        assert!(copied_again(Some((7, at)), 7, at + SAME_COPY));
-        assert!(!copied_again(Some((7, at)), 8, at + SAME_COPY), "NectarLink wrote it since");
-        assert!(!copied_again(None, 7, at + SAME_COPY));
+    fn a_text_copied_again_goes_again_but_never_a_password() {
+        let start = Instant::now();
+        let later = start + std::time::Duration::from_secs(45);
+        let last = Reported::written("text".to_owned(), start);
+        assert!(new_copy("text", Some(&last), later).is_some());
+        assert!(new_copy("text", Some(&last), start).is_none(), "what NectarLink wrote itself");
+        LAST_TEXT_PRIVATE.store(true, Ordering::Relaxed);
+        assert!(new_copy("text", Some(&last), later).is_none());
+        assert!(new_copy("other", Some(&last), later).is_some());
+        LAST_TEXT_PRIVATE.store(false, Ordering::Relaxed);
     }
 
     #[test]

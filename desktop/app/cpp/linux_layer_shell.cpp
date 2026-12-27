@@ -267,7 +267,12 @@ std::unique_ptr<QGuiApplication> create_qt_app()
         Qt::QueuedConnection);
 #ifdef __linux__
     if (QClipboard *cb = QGuiApplication::clipboard()) {
-        QObject::connect(cb, &QClipboard::dataChanged, cb, []() {
+        QObject::connect(cb, &QClipboard::dataChanged, cb, [cb]() {
+            // Klipper puts the last copy back when the app it's from closes, and marks it
+            // so: nobody copied anything.
+            const QMimeData *mime = cb->mimeData();
+            if (mime && mime->hasFormat(QStringLiteral("application/x-kde-onlyReplaceEmpty")))
+                return;
             linux_clipboard_notify_external();
         });
     }

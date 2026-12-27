@@ -355,10 +355,10 @@ pub fn clear_unpinned_history() {
     }
 }
 
-/// Starts watching the Windows clipboard.
+/// Starts watching the clipboard.
 pub fn start() {
-    // Windows and the Mac read a copy only when it will be sent (#688).
-    #[cfg(any(windows, target_os = "macos"))]
+    // Windows and the Mac read a copy only when it will be sent (#688). On Linux one that
+    // won't be isn't taken for sent, so it goes when it's copied again.
     clipboard::set_wanted(|| {
         AUTO_SEND.load(Ordering::Relaxed) && core_host::try_host().is_some() && !receivers().is_empty()
     });

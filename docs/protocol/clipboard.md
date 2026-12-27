@@ -90,7 +90,8 @@ PNG arrived; Android as a content URI from the app's own provider.
   clipboard; it goes in the history as usual, and the answer is `ok`. It reads one image at
   a time from each device, and puts one at a time on the clipboard.
 - **No echoes.** A device does not send text it just received with
-  `clip.set`, and does not send a received image by itself, to any device, also
+  `clip.set` (NectarLink on a PC: for 30 seconds, since other apps put it on the
+  clipboard again), and does not send a received image by itself, to any device, also
   not when another app has put it on the clipboard again. Such a copy often has
   other bytes (it was saved as a bitmap or JPEG, made smaller, or lost its
   transparency), so images **SHOULD** be compared by what they show. An image that

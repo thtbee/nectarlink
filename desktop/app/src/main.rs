@@ -134,6 +134,8 @@ mod remote;
 mod replaced;
 mod report_requests;
 mod ring_sound;
+#[cfg(any(target_os = "linux", target_os = "macos", test))]
+mod same_copy;
 pub(crate) use nectarlink_desktop_logic::search;
 pub(crate) use nectarlink_desktop_logic::section_status;
 mod send_to;

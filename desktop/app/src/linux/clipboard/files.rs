@@ -123,7 +123,7 @@ pub fn write_files(paths: &[PathBuf]) -> bool {
     let uri_list = format_uri_list(paths);
     let trimmed = uri_list.trim_end_matches(&['\r', '\n'][..]);
     *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) =
-        Some(Fingerprint::Text(fnv(trimmed.as_bytes())));
+        Some(Reported::written(Fingerprint::Text(fnv(trimmed.as_bytes())), Instant::now()));
     *LAST_WRITTEN_RICH.lock().unwrap_or_else(|e| e.into_inner()) = None;
     *LAST_PRIVATE_TEXT.lock().unwrap_or_else(|e| e.into_inner()) = None;
     *LAST_CLIP.lock().unwrap_or_else(|e| e.into_inner()) = Clip::Empty;

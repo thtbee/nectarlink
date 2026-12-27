@@ -118,6 +118,13 @@ fn query_os_targets() -> Option<(bool, String)> {
     None
 }
 
+/// Whether Klipper only put the last copy back so the clipboard isn't empty, after the app
+/// it's from closed. It says so with a type of its own.
+pub(super) fn kept_by_klipper() -> bool {
+    query_os_targets()
+        .is_some_and(|(_, targets)| has_mime_target(&targets, "application/x-kde-onlyReplaceEmpty"))
+}
+
 pub(super) fn read_os_mime(wayland: bool, mime: &str) -> Option<Vec<u8>> {
     if super::data_control::active() {
         let res = super::data_control::read(mime);
