@@ -49,7 +49,7 @@ const ON_THE_PHONE: &[&str] = &[
 /// A command ready to run on a phone.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AdbCommand {
-    /// What adb gets after the phone's serial.
+    /// What adb gets after the phone's number.
     pub args: Vec<String>,
     /// The PC's side of a forward this makes or removes (`tcp:5000`). adb keeps one list
     /// for all devices, so whose it is has to be checked before it runs.
@@ -136,20 +136,22 @@ pub fn parse(line: &str, windows: bool) -> Result<AdbCommand, Refusal> {
     Ok(AdbCommand { args, forward })
 }
 
-/// Everything adb gets to run `command` on the phone it calls `serial`.
+/// Everything adb gets to run `command` over its one connection numbered `transport`
+/// (`-t`). A serial (`-s`) could be another device's by the time adb starts, or two devices'
+/// at once; adb finds no device once that connection is gone.
 ///
 /// `-H` with an address, and not `localhost`, makes adb take its server for another
 /// computer's: it uses the one that runs, and never starts one. A server started from
 /// here would be a child of this command and end with it, for every program that uses adb.
 /// It also keeps the environment (`ADB_SERVER_SOCKET`) from naming another server.
-pub fn full_args(server: SocketAddr, serial: &str, command: &AdbCommand) -> Vec<String> {
+pub fn full_args(server: SocketAddr, transport: u64, command: &AdbCommand) -> Vec<String> {
     let mut args = vec![
         "-H".to_owned(),
         server.ip().to_string(),
         "-P".to_owned(),
         server.port().to_string(),
-        "-s".to_owned(),
-        serial.to_owned(),
+        "-t".to_owned(),
+        transport.to_string(),
     ];
     args.extend(command.args.iter().cloned());
     args
@@ -405,8 +407,8 @@ mod tests {
         let command = parse("shell id -u", true).unwrap();
         let server = "127.0.0.1:5037".parse().unwrap();
         assert_eq!(
-            full_args(server, "PIXEL9", &command),
-            ["-H", "127.0.0.1", "-P", "5037", "-s", "PIXEL9", "shell", "id -u"]
+            full_args(server, 12, &command),
+            ["-H", "127.0.0.1", "-P", "5037", "-t", "12", "shell", "id -u"]
         );
     }
 }

@@ -71,6 +71,15 @@ pub enum PowerLevel {
     NotApplicable,
 }
 
+/// What this phone answers a PC's probe through adb.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct AdbProbeAnswer {
+    /// This phone's device ID.
+    pub phone: String,
+    /// Its signature on the PC's ID and the nonce, as lowercase hex.
+    pub signature: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Battery {
     /// 0-100.

@@ -374,10 +374,12 @@ impl NectarlinkNode {
 
     /// Phone: keeps a nonce the PC `pc` sent through adb, so the tunnel that PC
     /// opens next may pair without pairing mode, and returns this phone's device
-    /// ID. Call it only for the shell or root (the adb probe provider checks the
-    /// caller's UID). `None` when either isn't one.
-    pub fn allow_usb_pairing(&self, pc: String, nonce: String) -> Option<String> {
-        self.node.allow_usb_pairing(&pc, &nonce)
+    /// ID with its signature on the two, which shows the PC who answered. Call it
+    /// only for the shell or root (the adb probe provider checks the caller's UID).
+    /// `None` when either isn't one.
+    pub fn answer_adb_probe(&self, pc: String, nonce: String) -> Option<AdbProbeAnswer> {
+        let core::AdbProbeAnswer { phone, signature } = self.node.answer_adb_probe(&pc, &nonce)?;
+        Some(AdbProbeAnswer { phone, signature })
     }
 
     pub fn relay_snapshot(&self) -> RelaySnapshot {

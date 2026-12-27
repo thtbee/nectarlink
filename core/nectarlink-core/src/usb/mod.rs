@@ -219,14 +219,25 @@ impl UsbNonces {
     }
 }
 
+/// What a phone answers a PC's probe through adb.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AdbProbeAnswer {
+    /// Its device ID.
+    pub phone: String,
+    /// Its signature on the PC's ID and the nonce, as lowercase hex.
+    pub signature: String,
+}
+
 mod adb;
 mod phone;
+mod signature;
 mod tunnel;
 mod workers;
 
 pub(crate) use adb::*;
 pub use phone::{AdbPhone, ForwardOwner, ProvedAdb};
 pub(crate) use phone::{find_phone, forward_owner};
+pub(crate) use signature::sign_probe;
 pub(crate) use tunnel::*;
 pub(crate) use workers::*;
 

@@ -94,6 +94,8 @@ core/nectarlink-core/src/
                           (row readers), types.rs, tests/ (one file per area)
   transfer/               mod.rs, send.rs, recv.rs, staging.rs, tests/
   usb/                    mod.rs, adb.rs (probing the phone through adb),
+                          phone.rs (which adb device is a paired phone),
+                          signature.rs (the phone's signature on that),
                           tunnel.rs (the NLQU tunnel), workers.rs (one worker per
                           plugged-in phone), tests.rs
   mirror/                 mod.rs, phone.rs, pc.rs, stream.rs, audio.rs, tests.rs

@@ -8,14 +8,16 @@ package app.nectarlink.android.usb
  * --uri content://app.nectarlink.adbprobe/usb/<pc>/<nonce>`): the core keeps the nonce
  * for that PC, and the tunnel whose hello carries it may pair without pairing mode
  * (usb.rs). The answer is this phone's device ID, so the PC knows which listener is the
- * phone.
+ * phone, and its signature on the PC and the nonce, so no other device in the PC's adb can
+ * give it (docs/protocol/elevated-usb.md §5).
  *
  * Only the shell (adb) or root may ask. That is the caller's kernel UID, which no Android
  * permission an app can be granted changes (DUMP, for one, can be granted to any app that
  * asks for it).
  */
 internal object AdbProbe {
-    const val COLUMN = "phone"
+    /** The answer's columns: the device ID, then the signature. PCs read them by name. */
+    val COLUMNS = arrayOf("phone", "sig")
 
     private const val ROOT_UID = 0
     private const val SHELL_UID = 2000
@@ -37,12 +39,12 @@ internal object AdbProbe {
     }
 
     /**
-     * This phone's device ID for a probe from [callingUid] with the URI's path
-     * [segments] (`usb`, the PC's device ID, the nonce), with [allow] keeping the
-     * nonce for that PC; null for anyone but the shell or root, or a path that isn't
+     * What [allow] answers a probe from [callingUid] with the URI's path
+     * [segments] (`usb`, the PC's device ID, the nonce), keeping the nonce for that
+     * PC; null for anyone but the shell or root, or a path that isn't
      * one, or when [allow] says no (the core isn't running).
      */
-    fun answer(callingUid: Int, segments: List<String>, allow: (pc: String, nonce: String) -> String?): String? {
+    fun <T : Any> answer(callingUid: Int, segments: List<String>, allow: (pc: String, nonce: String) -> T?): T? {
         if (!isShellOrRoot(callingUid)) return null
         if (segments.size != 3 || segments[0] != USB) return null
         val (pc, nonce) = segments[1] to segments[2]

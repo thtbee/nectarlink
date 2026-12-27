@@ -742,6 +742,16 @@ impl Node {
         self.shared.usb_nonces.allow(pc, nonce, std::time::Instant::now()).then(|| self.shared.id.to_string())
     }
 
+    /// Phone: all it answers a PC's probe through adb with: [`Node::allow_usb_pairing`]'s
+    /// device ID, and this phone's signature on that PC's ID and `nonce`, which shows the PC
+    /// that the answer is this phone's own. Call it only where that may be called.
+    pub fn answer_adb_probe(&self, pc: &str, nonce: &str) -> Option<crate::AdbProbeAnswer> {
+        let phone = self.allow_usb_pairing(pc, nonce)?;
+        let pc: DeviceId = pc.parse().ok()?;
+        let signature = crate::usb::sign_probe(&self.shared.secret, &pc, nonce)?;
+        Some(crate::AdbProbeAnswer { phone, signature })
+    }
+
     /// Phone: starts (once) the loopback listener the platform pipes each
     /// incoming Bluetooth link into, and returns its port.
     pub fn start_bluetooth_listener(&self) -> Option<u16> {

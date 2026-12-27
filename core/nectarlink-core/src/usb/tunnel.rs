@@ -16,12 +16,11 @@ pub(super) enum TunnelProof {
     Unsupported,
 }
 
-/// Probes the phone through `shell` (one adb shell command, its output or `None`): who
-/// owns the provider, then the default user, then each other user, until one is `phone`.
+/// Probes the phone through `shell` ([`ask_app`]) until one of its users' apps is `phone`.
 /// Only a phone whose app adb shows without the provider, at a version from before it,
 /// counts as an older app; nothing else vouches for a listener.
 pub(super) async fn prove_tunnel<F, Fut>(
-    mut shell: F,
+    shell: F,
     pc: &DeviceId,
     nonce: &str,
     phone: &DeviceId,
@@ -30,20 +29,47 @@ where
     F: FnMut(String) -> Fut,
     Fut: std::future::Future<Output = Option<String>>,
 {
-    match probe_owner(&shell(owner_command()).await.unwrap_or_default()) {
-        ProbeOwner::App => {}
-        ProbeOwner::OlderApp => return TunnelProof::Unsupported,
-        ProbeOwner::Unknown => return TunnelProof::NoAnswer,
+    let mut proof = TunnelProof::NoAnswer;
+    let owner = ask_app(shell, pc, nonce, |output| {
+        match probe_answer(output) {
+            Some(id) if id == *phone => proof = TunnelProof::Vouched,
+            Some(_) => proof = TunnelProof::Refused,
+            None => {}
+        }
+        proof == TunnelProof::Vouched
+    })
+    .await;
+    match owner {
+        ProbeOwner::App => proof,
+        ProbeOwner::OlderApp => TunnelProof::Unsupported,
+        ProbeOwner::Unknown => TunnelProof::NoAnswer,
     }
-    let mut named_another = false;
+}
+
+/// Asks a phone's app the probe through `shell` (one adb shell command, its output or
+/// `None`): who owns the provider, then the default user, then each other user, handing each
+/// answer to `enough` until it says so. Returns the owner; only for [`ProbeOwner::App`] was
+/// anything else asked.
+pub(super) async fn ask_app<F, Fut>(
+    mut shell: F,
+    pc: &DeviceId,
+    nonce: &str,
+    mut enough: impl FnMut(&str) -> bool,
+) -> ProbeOwner
+where
+    F: FnMut(String) -> Fut,
+    Fut: std::future::Future<Output = Option<String>>,
+{
+    let owner = probe_owner(&shell(owner_command()).await.unwrap_or_default());
+    if owner != ProbeOwner::App {
+        return owner;
+    }
     let mut users: Vec<Option<u32>> = vec![None];
     let mut listed = false;
     while let Some(user) = users.pop() {
         let output = shell(probe_command(user, pc, nonce)).await.unwrap_or_default();
-        match probe_answer(&output) {
-            Some(id) if id == *phone => return TunnelProof::Vouched,
-            Some(_) => named_another = true,
-            None => {}
+        if enough(&output) {
+            break;
         }
         if !listed {
             listed = true;
@@ -51,7 +77,7 @@ where
             users = parse_users(&output).into_iter().take(MAX_PROBED_USERS).rev().map(Some).collect();
         }
     }
-    if named_another { TunnelProof::Refused } else { TunnelProof::NoAnswer }
+    owner
 }
 
 /// Gives the phone `nonce` through adb. Returns whether `am` says it went through.

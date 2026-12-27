@@ -307,7 +307,7 @@ fn work(phone: DeviceId, command: &AdbCommand, run: &Arc<Run>, output: &Arc<Mute
     tracing::info!(peer = %phone.short(), by = ?run.by, wireless = proved.wireless, "running an adb command");
     run.started.store(true, Ordering::Release);
     changed();
-    let args = adb_command::full_args(proved.server, &proved.serial, command);
+    let args = adb_command::full_args(proved.server, proved.transport, command);
     let into = output.clone();
     // The page reads it on its own time, so a flood of output asks nothing of the window.
     match adb_command::run(&adb, &args, &folder(), &run.control, move |bytes| lock(&into).push(bytes)) {
@@ -560,6 +560,11 @@ fn status(found: Option<&AdbPhone>, name: &str) -> Status {
             "NectarLink on %1 is too old to show adb which phone it is. Update it.",
             name
         )),
+        Some(AdbPhone::OldAdb) => todo(tr!(
+            "AdbCommands",
+            "The adb running on this PC is too old for this page. Update Android's platform-tools, then \
+             restart this PC."
+        )),
         Some(AdbPhone::Offline) => todo(tr!(
             "AdbCommands",
             "The phone doesn't answer adb. Unplug it and plug it in again, or turn Wireless debugging off and on."
@@ -770,6 +775,7 @@ mod tests {
             AdbPhone::NoPermissions,
             AdbPhone::NoAnswer,
             AdbPhone::OlderApp,
+            AdbPhone::OldAdb,
             AdbPhone::Offline,
             AdbPhone::WirelessRefused,
             AdbPhone::NotThere,

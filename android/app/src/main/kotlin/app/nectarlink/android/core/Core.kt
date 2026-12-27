@@ -55,6 +55,7 @@ import app.nectarlink.android.ui.settings.DeviceAccess
 import app.nectarlink.android.webcam.WebcamRequests
 import app.nectarlink.android.webcam.WebcamService
 import app.nectarlink.services.client.NectarlinkServiceContract
+import app.nectarlink.core.AdbProbeAnswer
 import app.nectarlink.core.DeviceInfo
 import app.nectarlink.core.FfiQueueStatus
 import app.nectarlink.core.Event
@@ -2377,11 +2378,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     /**
      * Hands the core a nonce the PC [pc] sent through adb
      * ([app.nectarlink.android.usb.AdbProbeProvider], which answers only the shell), so the
-     * USB tunnel that PC opens next may pair. Returns this phone's device ID, or null while
-     * the core isn't running: the PC asks only a phone that answered it.
+     * USB tunnel that PC opens next may pair. Returns this phone's device ID with its
+     * signature on the two, or null while the core isn't running: the PC asks only a phone
+     * that answered it.
      */
-    fun allowUsbPairing(pc: String, nonce: String): String? =
-        runCatching { node?.allowUsbPairing(pc, nonce) }
+    fun answerAdbProbe(pc: String, nonce: String): AdbProbeAnswer? =
+        runCatching { node?.answerAdbProbe(pc, nonce) }
             .onFailure { Log.w(TAG, "couldn't hand the core a USB nonce", it) }
             .getOrNull()
 

@@ -304,7 +304,7 @@ If you use Android's `adb`, a page in the PC app runs one command at a time on t
 3. Type what comes after `adb`, such as `shell getprop ro.product.model`, `logcat`, `install C:\Downloads\app.apk` or `pull /sdcard/DCIM/photo.jpg`, and press **Enter** or **Run**. The output shows as it comes, with the exit code at the end. **Stop** ends the command, and so does leaving the page.
 4. **Save…** keeps a command under a name, to run with one click. The up arrow brings back what you ran since NectarLink started; that isn't kept.
 
-**The right phone.** Before each command, NectarLink asks its own app on the phone, through `adb`, which phone it is, and runs nothing unless it's the one you picked. The phone needs NectarLink 0.1.7 or newer, and has to have been unlocked once since it started.
+**The right phone.** Before each command, NectarLink asks its own app on the phone, through `adb`, which phone it is, and runs nothing unless it's the one you picked. The phone signs its answer with its own key, so a device that only claims to be it is passed by. The phone needs NectarLink 0.1.8 or newer, and has to have been unlocked once since it started. The PC needs `adb` 1.0.40 or newer.
 
 **Without a cable**, turn on **Wireless debugging** in the phone's **Developer options** and pair it with this PC once, with `adb pair` in a terminal. After that NectarLink finds the phone by itself on the same network. It never turns debugging on, and never pairs `adb`.
 

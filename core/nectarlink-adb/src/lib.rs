@@ -265,6 +265,13 @@ impl AdbDevice {
     pub fn is_online(&self) -> bool {
         self.state == "device"
     }
+
+    /// adb's number for this one connection to it. The server never gives it to another,
+    /// where a serial can be an address, or the same on two devices. `None` from an adb
+    /// older than those numbers (1.0.39).
+    pub fn transport(&self) -> Option<u64> {
+        self.transport_id.as_deref()?.parse().ok()
+    }
 }
 
 /// Parses the output of `host:devices-l` or `host:track-devices`, filtering out
@@ -419,8 +426,13 @@ pub async fn shell(server: SocketAddr, serial: &str, command: &str) -> Result<Tc
     if !is_serial_allowed(serial) {
         return Err(AdbError::BlockedSerial(serial.to_owned()));
     }
+    open_shell(server, &format!("host:transport:{serial}"), command).await
+}
+
+/// Runs `command` on the device that `pick` has the server choose.
+async fn open_shell(server: SocketAddr, pick: &str, command: &str) -> Result<TcpStream, AdbError> {
     let mut stream = connect_adb(server).await?;
-    send_command(&mut stream, &format!("host:transport:{serial}")).await?;
+    send_command(&mut stream, pick).await?;
     send_command(&mut stream, &format!("shell:{command}")).await?;
     Ok(stream)
 }
@@ -443,7 +455,22 @@ pub async fn shell_output(
     command: &str,
     limit: usize,
 ) -> Result<String, AdbError> {
-    let stream = shell(server, serial, command).await?;
+    read_output(shell(server, serial, command).await?, limit).await
+}
+
+/// [`shell_output`] over the connection with the number `transport` ([`AdbDevice::transport`]),
+/// and no other: it fails once that connection is gone.
+pub async fn shell_output_over(
+    server: SocketAddr,
+    transport: u64,
+    command: &str,
+    limit: usize,
+) -> Result<String, AdbError> {
+    let stream = open_shell(server, &format!("host:transport-id:{transport}"), command).await?;
+    read_output(stream, limit).await
+}
+
+async fn read_output(stream: TcpStream, limit: usize) -> Result<String, AdbError> {
     let mut out = Vec::new();
     tokio::time::timeout(SHELL_OUTPUT_LIMIT, stream.take(limit as u64).read_to_end(&mut out))
         .await
@@ -818,6 +845,9 @@ mod tests {
         assert_eq!(devices[0].transport_id.as_deref(), Some("3"));
         assert_eq!(devices[1].state, "device");
         assert_eq!(devices[1].model.as_deref(), Some("Pixel_7"));
+        assert_eq!(devices[1].transport(), Some(1));
+        // An adb from before those numbers.
+        assert_eq!(parse_devices_l("R5CT20 device model:Pixel_7\n")[0].transport(), None);
     }
 
     #[test]
@@ -985,6 +1015,22 @@ emulator-5554          device product:sdk_gphone64_x86_64 model:Pixel_9 device:e
         let (addr, commands) = forward_server(vec![Some("cannot bind listener")]).await;
         assert!(forward_tcp(addr, "emulator-5554", 5000, 53319).await.is_err());
         assert_eq!(commands.lock().unwrap().len(), 1, "a port the caller chose is not swapped");
+    }
+
+    #[tokio::test]
+    async fn a_command_over_one_connection_names_it_by_its_number() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let transport = read_payload(&mut socket).await.unwrap();
+            socket.write_all(b"OKAY").await.unwrap();
+            let shell = read_payload(&mut socket).await.unwrap();
+            socket.write_all(b"OKAYhi\n").await.unwrap();
+            (transport, shell)
+        });
+        assert_eq!(shell_output_over(addr, 12, "echo hi", 64).await.unwrap(), "hi\n");
+        assert_eq!(server.await.unwrap(), ("host:transport-id:12".to_owned(), "shell:echo hi".to_owned()));
     }
 
     #[tokio::test]
