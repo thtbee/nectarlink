@@ -263,7 +263,11 @@ fn run(receiver: Receiver<Event>) {
                         state.notification = None;
                     }
                     media_sessions::pause_for_automation_now(notification_paused);
-                    crate::video_player::pause();
+                    if notification_paused {
+                        crate::video_player::pause();
+                    } else {
+                        crate::video_player::pause_for_rule();
+                    }
                     continue;
                 }
             }

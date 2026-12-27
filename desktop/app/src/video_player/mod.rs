@@ -300,8 +300,21 @@ pub(crate) fn toggle() {
     changed();
 }
 
-/// Pauses it, if it plays.
+/// Pauses it for good: one a call paused doesn't play on after the call either.
 pub(crate) fn pause() {
+    let mut state = lock();
+    if let Some(open) = &mut state.open {
+        open.paused_for_call = false;
+    }
+    if state.open.as_ref().is_some_and(|open| open.playing) {
+        state.set_playing(false);
+        drop(state);
+        changed();
+    }
+}
+
+/// A trigger-action rule pauses PC media: what a call paused before plays on after it.
+pub(crate) fn pause_for_rule() {
     let mut state = lock();
     if state.open.as_ref().is_some_and(|open| open.playing) {
         state.set_playing(false);
@@ -463,6 +476,7 @@ mod tests {
         // Each of these finds nothing open.
         toggle();
         pause();
+        pause_for_rule();
         pause_for_call();
         resume_after_call();
         seek(f64::NAN);
@@ -500,6 +514,23 @@ mod tests {
         pause_for_call();
         toggle();
         pause();
+        resume_after_call();
+        assert_eq!(super::view().phase, "paused");
+        assert_eq!(take(), ["play", "pause", "play", "pause"]);
+        // Its page left, or opened in the default player, during the call: it stays paused.
+        toggle();
+        pause_for_call();
+        pause();
+        resume_after_call();
+        assert_eq!(super::view().phase, "paused");
+        assert_eq!(take(), ["play", "pause"]);
+        // A rule's pause during the call changes nothing about that, as with other players.
+        toggle();
+        pause_for_call();
+        pause_for_rule();
+        resume_after_call();
+        assert_eq!(super::view().phase, "playing");
+        pause_for_rule();
         resume_after_call();
         assert_eq!(super::view().phase, "paused");
         assert_eq!(take(), ["play", "pause", "play", "pause"]);
