@@ -113,9 +113,16 @@ object ReceivedFiles {
     val savedIn: StateFlow<Map<String, String>> = _savedIn.asStateFlow()
 
     internal fun noteSavedIn(transferId: String, files: List<Published>) {
-        val place = files.firstOrNull()?.place ?: return
+        val place = placeOf(files) ?: return
         _savedIn.update { it + (transferId to place.label) }
     }
+
+    /**
+     * The folder to name and show for [files]: the one they're in, or Download/Nectarlink
+     * when some went there because the picked folder didn't take them.
+     */
+    internal fun placeOf(files: List<Published>): ReceivedFolder.Place? =
+        (files.firstOrNull { it.fellBack } ?: files.firstOrNull())?.place
 
     internal const val SHARE_CACHE = "received-share"
 
@@ -155,8 +162,9 @@ object ReceivedFiles {
     /**
      * Moves received files, and folders with everything in them, into [into], the folder
      * picked when they began to arrive (`null`: Downloads), unless they're in place
-     * already. What the picked folder doesn't take goes to Downloads. Returns what's
-     * there now; a file that failed stays where it is, is left out and is told to [onFailed].
+     * already. Once the picked folder doesn't take one, that and the rest go to Downloads.
+     * Returns what's there now; a file that failed stays where it is, is left out and is
+     * told to [onFailed].
      */
     internal fun publish(
         context: Context,
@@ -173,8 +181,11 @@ object ReceivedFiles {
         return published
     }
 
-    /** Where files are copied: with [saver] into the folder that was [picked]. [took]: that folder got one. */
-    private class Target(val picked: ReceiveDestination.Picked?, val saver: ReceiveDestination.Saver?, var took: Boolean = false)
+    /**
+     * Where files are copied: with [saver] into the folder that was [picked], until it
+     * fails once (a full card, or one that was pulled out). [took]: that folder got one.
+     */
+    private class Target(val picked: ReceiveDestination.Picked?, var saver: ReceiveDestination.Saver?, var took: Boolean = false)
 
     private fun publishItem(
         context: Context,
@@ -235,11 +246,13 @@ object ReceivedFiles {
             val own = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
             return Published(scanned(context, file) ?: own, file.name, mime, place, own.takeIf { forSharing }, folder)
         }
-        val picked = target.saver?.let { saver ->
-            runCatching { saver.save(file, folder) }
-                .onFailure { Log.w("Nectarlink", "couldn't save a received file in the picked folder: ${it.javaClass.name}") }
-                .getOrNull()
-        }
+        val saver = target.saver
+        val picked = saver?.runCatching { save(file, folder) }
+            ?.onFailure {
+                Log.w("Nectarlink", "couldn't save a received file in the picked folder: ${it.javaClass.name}")
+                target.saver = null
+            }
+            ?.getOrNull()
         if (picked != null) target.took = true
         val uri = picked ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             toMediaStore(context, file, file.name, folder)
@@ -252,7 +265,7 @@ object ReceivedFiles {
             else -> cacheForSharing(context, file)
         }
         file.delete()
-        val savedIn = target.saver?.place?.takeIf { picked != null } ?: ReceivedFolder.defaultPlace(context)
+        val savedIn = saver?.place?.takeIf { picked != null } ?: ReceivedFolder.defaultPlace(context)
         Published(uri, file.name, mime, savedIn, shareUri, folder, fellBack = target.picked != null && picked == null)
     }.onFailure {
         Log.w("Nectarlink", "couldn't save a received file to Downloads", it)

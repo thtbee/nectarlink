@@ -260,7 +260,7 @@ internal object TransferNotifications {
         // except in the Play build (tapFor).
         val tapTo = tapFor(BuildConfig.PLAY, files.size, first.mime, allNamed = transfer.files.toInt() == transfer.names.size)
         val isApp = tapTo == Tap.INSTALL
-        val place = first.place
+        val place = ReceivedFiles.placeOf(files) ?: first.place
         val showFolder = ReceivedFolder.intent(
             context,
             ReceivedFolder.commonFolder(files.filter { it.place == place }.map { it.folder }),

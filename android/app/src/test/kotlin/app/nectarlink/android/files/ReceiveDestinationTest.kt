@@ -198,6 +198,28 @@ class ReceiveDestinationTest {
     }
 
     @Test
+    @Config(sdk = [28])
+    fun `once the picked folder fails, the rest goes to Download Nectarlink too`() {
+        val films = pick("1A2B-3C4D:Films")
+        val saver = FakeSaver(films, refused = "b.txt")
+        val failed = mutableListOf<java.io.File>()
+        val files = received("a.txt", "b.txt", "c.txt")
+        val saved = ReceivedFiles.publish(context, files, films, saverFor = { saver }, onFailed = failed::add)
+
+        assertTrue(failed.isEmpty())
+        assertEquals("not tried again", listOf("a.txt", "b.txt"), saver.asked)
+        assertEquals(listOf(false, true, true), saved.map { it.fellBack })
+        assertEquals(listOf(films.label, "Download/Nectarlink", "Download/Nectarlink"), saved.map { it.place.label })
+
+        // Home, the notification's text and its Show in folder all go by this one.
+        assertEquals("Download/Nectarlink", ReceivedFiles.placeOf(saved)?.label)
+        ReceivedFiles.noteSavedIn("mixed", saved)
+        assertEquals("Download/Nectarlink", ReceivedFiles.savedIn.value["mixed"])
+        assertEquals("all on the card", films.label, ReceivedFiles.placeOf(saved.take(1))?.label)
+        assertNull(ReceivedFiles.placeOf(emptyList()))
+    }
+
+    @Test
     fun `only what's in the picked folder counts as put there`() {
         val work = pick("primary:Documents/Work")
         val shared = ReceiveDestination.sharedStorage()
