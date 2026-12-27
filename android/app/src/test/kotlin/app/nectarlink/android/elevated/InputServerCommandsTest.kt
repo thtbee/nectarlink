@@ -186,6 +186,11 @@ class InputServerCommandsTest {
                     "--bind", "read:i:1", "--bind", "seen:i:1",
                     "--where", "thread_id=42 AND read=0",
                 ),
+                listOf(
+                    "content", "update", "--uri", "content://mms/inbox",
+                    "--bind", "read:i:1", "--bind", "seen:i:1",
+                    "--where", "thread_id=42 AND read=0",
+                ),
                 listOf("appops", "set", "com.android.shell", "WRITE_SMS", "ignore"),
             ),
             commands,

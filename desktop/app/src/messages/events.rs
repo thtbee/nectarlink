@@ -282,11 +282,12 @@ pub fn on_event(event: &NodeEvent) {
         NodeEvent::ContactsChanged { device: d } if Some(*d) == device => {
             READS.run(reload);
         }
-        // Read again on a new connection, not on another path for the same one.
+        // Read again on a new connection, not on another path for the same one: the phone
+        // doesn't say what came while it was away, for the open conversation neither.
         NodeEvent::LinkChanged { device: d, link: LinkState::Online { .. } }
             if Some(*d) == device && core_host::link_is_news(d) =>
         {
-            READS.run(load_threads);
+            READS.run(reload);
         }
         // Its texts were allowed, there or here.
         NodeEvent::Capabilities(matrix)

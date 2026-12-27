@@ -795,3 +795,9 @@ missing.
   普通来电结束后，电脑上的 WhatsApp 通话不再被一起结束
 - A "When phone rings" rule runs once per call
   “手机响铃时”规则每次来电只运行一次
+- The PC shows what came while the phone was away
+  手机重新连接后，打开的对话和通话记录会立即更新
+- Missed calls keep their badge while the window is minimized
+  窗口最小化时，未接来电的角标不再消失
+- New picture messages and group texts count as unread on the PC
+  新的彩信和群组短信现在也会在电脑上计为未读

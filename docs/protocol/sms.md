@@ -69,7 +69,7 @@ thread = {
   ? names: [ text ],      // Their contact names, in the same order ("" when not a contact)
   ? snippet: text,        // The latest message's text, or a description like "Picture"
   date: int,              // The latest message, in Unix milliseconds
-  ? unread: uint,
+  ? unread: uint,         // Messages received and not read, picture messages and group texts too
   ? fresh: uint,          // Of the unread, the new ones not yet seen on the phone (with a notification); absent: all of them
   ? photo: bytes,         // One-person conversations: the contact's photo, a JPEG of at most 16 KiB
 }
@@ -137,7 +137,7 @@ messaging app keeps its own state besides, so a phone presses the app's own
 **Mark as read** button on the conversation's notification (found by its
 title, a contact name or a number of the conversation; an app without one has
 the notification dismissed). With its Elevated helper running it also marks
-the texts read in the phone's messages (the shell may write once it allows
+the texts and picture messages read in the phone's messages (the shell may write once it allows
 itself the SMS write app-op for the one change, then restores the mode it read first). A phone offers
 `sms.mark_read` with notification access or a running helper; one that
 doesn't answers `UNSUPPORTED`. The PC sends it only if the user turned on

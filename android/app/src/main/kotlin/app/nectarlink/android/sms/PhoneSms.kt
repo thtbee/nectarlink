@@ -170,11 +170,27 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
     }
 
     /**
-     * The texts of a conversation not read yet; with [unseenOnly], only the new ones the phone
+     * The messages of a conversation not read yet; with [unseenOnly], only the new ones the phone
      * hasn't shown as seen (the ones its messaging app has a notification for). The others, left
      * unread or marked so, are only unread.
      */
     private fun unreadIn(thread: Long, unseenOnly: Boolean = false): UInt =
+        unreadTexts(thread, unseenOnly) + unreadPictureMessages(thread, unseenOnly)
+
+    /** Picture messages, and every text in a group. */
+    internal fun unreadPictureMessages(thread: Long, unseenOnly: Boolean): UInt =
+        resolver.query(
+            Telephony.Mms.CONTENT_URI,
+            arrayOf(Telephony.Mms._ID),
+            "${Telephony.Mms.THREAD_ID} = ? AND ${Telephony.Mms.MESSAGE_BOX} = ?" +
+                // Not the reports about messages sent, which the store keeps with them.
+                " AND ${Telephony.Mms.MESSAGE_TYPE} IN ($MMS_TO_DOWNLOAD, $MMS_RECEIVED)" +
+                " AND ${Telephony.Mms.READ} = 0" + if (unseenOnly) " AND ${Telephony.Mms.SEEN} = 0" else "",
+            arrayOf(thread.toString(), Telephony.Mms.MESSAGE_BOX_INBOX.toString()),
+            null,
+        )?.use { it.count.toUInt() } ?: 0u
+
+    private fun unreadTexts(thread: Long, unseenOnly: Boolean): UInt =
         resolver.query(
             Telephony.Sms.CONTENT_URI,
             arrayOf(Telephony.Sms._ID),
@@ -542,6 +558,9 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
         // MMS address types (PduHeaders.FROM and TO).
         private const val PDU_FROM = 137
         private const val PDU_TO = 151
+        // MMS message types (PduHeaders.MESSAGE_TYPE_NOTIFICATION_IND and MESSAGE_TYPE_RETRIEVE_CONF).
+        private const val MMS_TO_DOWNLOAD = 130
+        private const val MMS_RECEIVED = 132
         private const val MAX_SIM_LABEL = 64
 
         private val required = arrayOf(

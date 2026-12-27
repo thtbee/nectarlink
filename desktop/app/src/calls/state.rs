@@ -134,7 +134,11 @@ pub fn on_event(event: &NodeEvent) {
             load_call_log(None);
         }
         NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } if Some(*device) == page_device => {
-            if page_state(|s| !matches!(s.log_status, Status::Ready | Status::Loading)) {
+            // The phone doesn't say which calls came while it was away; on another path for
+            // the same connection nothing was missed.
+            if core_host::link_is_news(device)
+                || page_state(|s| !matches!(s.log_status, Status::Ready | Status::Loading))
+            {
                 load_call_log(None);
             }
             if page_state(|s| !matches!(s.contacts_status, Status::Ready | Status::Loading)) {

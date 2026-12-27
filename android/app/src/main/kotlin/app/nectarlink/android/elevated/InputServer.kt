@@ -443,14 +443,19 @@ object InputServer {
     }
 
     /**
-     * The commands that mark a conversation's received texts read: allow the
-     * write, make it, put the app-op back to the mode it had (`previousMode`,
+     * The commands that mark a conversation's received texts and picture messages
+     * (every text in a group is one) read: allow the write, make it, put the app-op back to the mode it had (`previousMode`,
      * from [parseAppOpMode]).
      */
     internal fun smsReadCommands(thread: Long, previousMode: String): List<Array<String>> = listOf(
         arrayOf("appops", "set", "com.android.shell", "WRITE_SMS", "allow"),
         arrayOf(
             "content", "update", "--uri", "content://sms/inbox",
+            "--bind", "read:i:1", "--bind", "seen:i:1",
+            "--where", "thread_id=$thread AND read=0",
+        ),
+        arrayOf(
+            "content", "update", "--uri", "content://mms/inbox",
             "--bind", "read:i:1", "--bind", "seen:i:1",
             "--where", "thread_id=$thread AND read=0",
         ),

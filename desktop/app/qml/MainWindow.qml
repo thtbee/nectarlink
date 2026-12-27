@@ -100,7 +100,6 @@ NativeWindow {
         if (AppController.currentPage !== page) AppController.currentPage = page
         whatsNewLoader.hide()
         pendingQueueLoader.hide()
-        HomeDiscovery.setCallsOpen(page === "calls")
     }
     Connections {
         target: AppController
@@ -578,7 +577,7 @@ NativeWindow {
     }
     Component.onCompleted: {
         HomeDiscovery.watchBadges(window.currentDeviceId)
-        HomeDiscovery.setCallsOpen(window.page === "calls")
+        HomeDiscovery.setCallsOpen(window.callsInView)
         HomeDiscovery.setNotificationsOpen(window.notificationsInView)
         followBackdrop()
         if (!window.activeFocusItem && window.contentItem)
@@ -1137,9 +1136,13 @@ NativeWindow {
     // is looking at its missed calls.
     onCurrentDeviceIdChanged: HomeDiscovery.watchBadges(window.currentDeviceId)
     // The Notifications page on screen is looking at what it shows (#1104).
-    readonly property bool notificationsInView: !window.welcome && window.page === "notifications"
-        && window.visible && window.visibility !== Window.Minimized && window.visibility !== Window.Hidden
+    readonly property bool canBeSeen: !window.welcome && window.visible
+        && window.visibility !== Window.Minimized && window.visibility !== Window.Hidden
+    readonly property bool notificationsInView: canBeSeen && window.page === "notifications"
     onNotificationsInViewChanged: HomeDiscovery.setNotificationsOpen(window.notificationsInView)
+    // And the Calls page at the calls it lists: one missed behind a minimized window still counts.
+    readonly property bool callsInView: canBeSeen && window.page === "calls"
+    onCallsInViewChanged: HomeDiscovery.setCallsOpen(window.callsInView)
     Component.onDestruction: {
         HomeDiscovery.setCallsOpen(false)
         HomeDiscovery.setNotificationsOpen(false)

@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+package app.nectarlink.android.sms
+
+import android.app.Application
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.net.Uri
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
+import org.robolectric.shadows.ShadowContentResolver
+
+/** Picture messages and group texts count as unread too: Android keeps them apart from SMS. */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
+@ConscryptMode(ConscryptMode.Mode.OFF)
+class PhoneSmsUnreadTest {
+    /** A messages store with three unread picture messages, two of them new. */
+    private class Mms : ContentProvider() {
+        val asked = mutableListOf<Pair<String, List<String>>>()
+        override fun onCreate() = true
+        override fun query(uri: Uri, projection: Array<out String>?, selection: String?, args: Array<out String>?, order: String?): Cursor {
+            asked += selection.orEmpty() to args.orEmpty().toList()
+            return MatrixCursor(arrayOf("_id")).apply {
+                repeat(if ("seen = 0" in selection.orEmpty()) 2 else 3) { addRow(arrayOf<Any>(it)) }
+            }
+        }
+        override fun getType(uri: Uri): String? = null
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+        override fun delete(uri: Uri, selection: String?, args: Array<out String>?) = 0
+        override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<out String>?) = 0
+    }
+
+    @Test
+    fun pictureMessagesOfTheConversationAreCounted() {
+        val store = Mms()
+        ShadowContentResolver.registerProviderInternal("mms", store)
+        val sms = PhoneSms(RuntimeEnvironment.getApplication()) {}
+        assertEquals(3u, sms.unreadPictureMessages(5, unseenOnly = false))
+        assertEquals(2u, sms.unreadPictureMessages(5, unseenOnly = true))
+        for ((selection, args) in store.asked) {
+            // Received ones of this conversation, not read.
+            assertEquals(listOf("5", "1"), args)
+            assertTrue(selection, "read = 0" in selection && "m_type IN (130, 132)" in selection)
+        }
+        assertFalse("seen" in store.asked.first().first)
+    }
+}

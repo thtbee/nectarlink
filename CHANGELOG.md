@@ -1256,6 +1256,11 @@ change things that need a step from you, and its notes say so.
   to the phone, and paused music started again. Now only the call that ended goes. Update the phone too.
 - **A "When phone rings" rule runs once per call.** It ran again when the phone learned the number or its ringer was
   silenced, so a rule could switch something on and straight off again.
+- **The PC shows what came while the phone was away.** After a reconnect, an open conversation and the open call list
+  stayed as they were until you clicked again.
+- **Missed calls keep their badge while the window is minimized** on the **Calls** page. They counted as seen.
+- **New picture messages and group texts count as unread on the PC,** in the list and in the badges, and **Sync read
+  state with the phone** marks them read there too. Update the phone.
 
 ## 0.1.7 (2026-12-14)
 
