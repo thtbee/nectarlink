@@ -424,11 +424,14 @@ int quarterTurns(CGAffineTransform t)
 
 - (void)tell
 {
-    AVPlayer *player = _player;
-    AVPlayerItem *item = _item;
-    const double at = _ready ? seconds(player.currentTime) : 0;
+    // Until it's ready, the main queue still fills these in: asked once, so all of this goes by
+    // the same answer.
+    const bool ready = _ready;
+    AVPlayer *player = ready ? _player : nil;
+    AVPlayerItem *item = ready ? _item : nil;
+    const double at = ready ? seconds(player.currentTime) : 0;
     double loaded = 0;
-    if (_ready && _jump < 0) {
+    if (ready && _jump < 0) {
         for (NSValue *value in item.loadedTimeRanges) {
             const CMTimeRange range = value.CMTimeRangeValue;
             if (seconds(range.start) <= at + 0.5)
@@ -438,16 +441,18 @@ int quarterTurns(CGAffineTransform t)
     _loadedAhead = loaded;
 
     NLVideoNews news = {};
-    news.turns = _turns;
-    news.width = _width;
-    news.height = _height;
-    news.has_sound = _hasSound;
+    if (ready) {
+        news.turns = _turns;
+        news.width = _width;
+        news.height = _height;
+        news.has_sound = _hasSound;
+    }
     const int64_t jump = _jump;
-    news.duration_us = _ready ? int64_t(seconds(item.duration) * 1e6) : 0;
+    news.duration_us = ready ? int64_t(seconds(item.duration) * 1e6) : 0;
     news.position_us = jump >= 0 ? jump : int64_t(at * 1e6);
-    if (_failed || (_ready && (item.status == AVPlayerItemStatusFailed || player.status == AVPlayerStatusFailed)))
+    if (_failed || (ready && (item.status == AVPlayerItemStatusFailed || player.status == AVPlayerStatusFailed)))
         news.phase = NLVideoFailed;
-    else if (!_ready)
+    else if (!ready)
         news.phase = NLVideoOpening;
     else if (_ended)
         news.phase = NLVideoEnded;
