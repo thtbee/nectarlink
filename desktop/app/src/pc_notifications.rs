@@ -148,7 +148,7 @@ pub fn extract_notify_call(msg: &zbus::message::Message) -> Option<(String, Stri
         String,
         String,
         Vec<String>,
-        std::collections::HashMap<String, zbus::zvariant::OwnedValue>,
+        std::collections::HashMap<String, zbus::OwnedVariant>,
         i32,
     );
     let (app_name, _replaces_id, _app_icon, summary, body, _actions, hints, _timeout) =
@@ -212,7 +212,7 @@ fn dbus_monitor_loop() {
             continue;
         }
 
-        for msg in zbus::blocking::MessageIterator::from(conn) {
+        for msg in conn.messages() {
             if !settings::forward_pc_notifications_to_phone() {
                 break;
             }
@@ -274,15 +274,11 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn extract_notify_call_preserves_multiline_body() {
-        let hints: std::collections::HashMap<&str, zbus::zvariant::Value<'_>> =
-            std::collections::HashMap::new();
+        let hints: std::collections::HashMap<&str, zbus::Variant<'_>> = std::collections::HashMap::new();
         let actions: Vec<&str> = vec!["default", "Open"];
         let msg = zbus::message::Message::method_call("/org/freedesktop/Notifications", "Notify")
-            .unwrap()
             .interface("org.freedesktop.Notifications")
-            .unwrap()
             .destination("org.freedesktop.Notifications")
-            .unwrap()
             .build(&(
                 "Signal Desktop",
                 0u32,

@@ -74,8 +74,16 @@ impl TestBus {
         Some(Self { daemon, address: address.trim().to_owned(), dir })
     }
 
-    pub fn connect(&self) -> zbus::blocking::connection::Builder<'static> {
-        zbus::blocking::connection::Builder::address(self.address.as_str()).unwrap()
+    pub fn connect(&self) -> zbus::connection::Builder<'static> {
+        zbus::connection::Builder::address(self.address.as_str())
+    }
+
+    /// A connection to this bus, with what `set` adds: a name, what it serves.
+    pub fn open(
+        &self,
+        set: impl FnOnce(zbus::connection::Builder<'static>) -> zbus::connection::Builder<'static>,
+    ) -> super::dbus::Connection {
+        super::dbus::Connection::open(set(self.connect())).unwrap()
     }
 }
 

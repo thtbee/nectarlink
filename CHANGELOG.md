@@ -1160,6 +1160,10 @@ change things that need a step from you, and its notes say so.
 - **A PC you pair again while it's connected no longer shows as offline** on the phone.
 - **A pairing that fails says why.** When you said the codes don't match, the other device could say the
   pairing was cancelled, and after a few minutes the reason on screen could change to an expired code.
+- **Another program can no longer cut NectarLink off from the desktop on Linux.** Where the system uses
+  dbus-broker, one unusual D-Bus message was enough, and media keys, portals, Bluetooth and sleep notices could stop
+  until a restart. This was a bug in the zbus library
+  ([RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724)), which is updated.
 
 ## 0.1.7 (2026-12-14)
 

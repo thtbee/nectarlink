@@ -12,7 +12,7 @@
 
 use std::{collections::HashMap, sync::Mutex};
 
-use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
+use zbus::{OwnedObjectPath, OwnedVariant, Variant};
 
 const NM: &str = "org.freedesktop.NetworkManager";
 const NM_PATH: &str = "/org/freedesktop/NetworkManager";
@@ -20,12 +20,12 @@ const BLUEZ: &str = "org.bluez";
 const ADAPTER: &str = "org.bluez.Adapter1";
 const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
 
-type ManagedObjects = HashMap<OwnedObjectPath, HashMap<String, HashMap<String, OwnedValue>>>;
+type ManagedObjects = HashMap<OwnedObjectPath, HashMap<String, HashMap<String, OwnedVariant>>>;
 
 /// The system bus, kept between reads: the radios are read every few seconds
 /// while someone can see them. Dropped only when the bus itself fails, so a PC
 /// without Wi-Fi or Bluetooth keeps its connection too.
-static SYSTEM_BUS: Mutex<Option<zbus::blocking::Connection>> = Mutex::new(None);
+static SYSTEM_BUS: Mutex<Option<super::dbus::Connection>> = Mutex::new(None);
 
 /// What a look on the bus found: `Ok(None)` when the answer tells nothing (an
 /// error reply, no such service, adapter or property), `Err` only when the
@@ -49,30 +49,24 @@ fn has_wifi_device() -> bool {
         .unwrap_or(false)
 }
 
-fn get_bool(
-    conn: &zbus::blocking::Connection,
-    dest: &str,
-    path: &str,
-    iface: &str,
-    name: &str,
-) -> Look<bool> {
+fn get_bool(conn: &super::dbus::Connection, dest: &str, path: &str, iface: &str, name: &str) -> Look<bool> {
     let Some(reply) = answer(conn.call_method(Some(dest), path, Some(PROPERTIES), "Get", &(iface, name)))?
     else {
         return Ok(None);
     };
-    let value: Option<OwnedValue> = reply.body().deserialize().ok();
+    let value: Option<OwnedVariant> = reply.body().deserialize().ok();
     Ok(value.and_then(|value| bool::try_from(value).ok()))
 }
 
 fn set_bool(
-    conn: &zbus::blocking::Connection,
+    conn: &super::dbus::Connection,
     dest: &str,
     path: &str,
     iface: &str,
     name: &str,
     on: bool,
 ) -> Result<(), String> {
-    conn.call_method(Some(dest), path, Some(PROPERTIES), "Set", &(iface, name, Value::from(on)))
+    conn.call_method(Some(dest), path, Some(PROPERTIES), "Set", &(iface, name, Variant::from(on)))
         .map(|_| ())
         .map_err(|e| e.to_string())
 }
@@ -80,7 +74,7 @@ fn set_bool(
 /// BlueZ's first adapter, by path. Asks only a BlueZ that runs: a call would
 /// start it, and on a PC without Bluetooth it never comes up, so the bus holds
 /// the call for 25 seconds.
-fn adapter(conn: &zbus::blocking::Connection) -> Look<OwnedObjectPath> {
+fn adapter(conn: &super::dbus::Connection) -> Look<OwnedObjectPath> {
     if !super::dbus_name_has_owner(conn, BLUEZ) {
         return Ok(None);
     }
@@ -121,7 +115,7 @@ pub fn read() -> (Option<bool>, Option<bool>) {
     })
 }
 
-fn read_on(conn: &zbus::blocking::Connection) -> Result<(Option<bool>, Option<bool>), zbus::Error> {
+fn read_on(conn: &super::dbus::Connection) -> Result<(Option<bool>, Option<bool>), zbus::Error> {
     let wifi = if has_wifi_device() { get_bool(conn, NM, NM_PATH, NM, "WirelessEnabled")? } else { None };
     let bluetooth = match adapter(conn)? {
         Some(path) => get_bool(conn, BLUEZ, path.as_str(), ADAPTER, "Powered")?,
@@ -204,7 +198,7 @@ fn unblock_bluetooth() -> Result<(), String> {
 
 /// BlueZ's adapter, waiting for it to come back after an unblock.
 fn adapter_within(
-    conn: &zbus::blocking::Connection,
+    conn: &super::dbus::Connection,
     wait: std::time::Duration,
 ) -> Result<Option<OwnedObjectPath>, String> {
     let until = std::time::Instant::now() + wait;
@@ -269,7 +263,7 @@ mod tests {
     #[test]
     fn a_pc_without_bluetooth_isnt_held_up_by_starting_bluez() {
         let Some(bus) = crate::platform::test_bus::TestBus::with_dead_service(BLUEZ) else { return };
-        let conn = bus.connect().build().unwrap();
+        let conn = bus.open(|b| b);
         let started = std::time::Instant::now();
         assert!(adapter(&conn).unwrap().is_none());
         assert!(started.elapsed() < std::time::Duration::from_secs(2), "{:?}", started.elapsed());

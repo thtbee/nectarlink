@@ -17,10 +17,8 @@ use std::{
 
 use anyhow::{Context, Result, bail};
 use zbus::{
-    Connection, MatchRule, MessageStream,
-    export::futures_core::Stream,
-    message::Type,
-    zvariant::{OwnedObjectPath, OwnedValue, Value},
+    Connection, MatchRule, MessageStream, OwnedObjectPath, OwnedVariant, Variant,
+    export::futures_core::Stream, message::Type,
 };
 
 use super::input::RemoteDesktopPortal;
@@ -35,8 +33,8 @@ const INPUT_DEVICES: u32 = 3; // Keyboard and pointer.
 const TIMEOUT: Duration = Duration::from_secs(20);
 const CLOSE_TIMEOUT: Duration = Duration::from_millis(500);
 
-type Options<'a> = HashMap<&'static str, Value<'a>>;
-type Response = HashMap<String, OwnedValue>;
+type Options<'a> = HashMap<&'static str, Variant<'a>>;
+type Response = HashMap<String, OwnedVariant>;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ScreenSource {
@@ -171,7 +169,7 @@ impl ScreenPortal {
             )
             .await
             .context("open the portal's PipeWire connection")?;
-        let remote: zbus::zvariant::OwnedFd = reply.body().deserialize()?;
+        let remote: zbus::OwnedFd = reply.body().deserialize()?;
         Ok(remote.into())
     }
 
@@ -240,7 +238,7 @@ struct PortalRequest {
 
 impl PortalRequest {
     async fn connect() -> Result<Self> {
-        let conn = zbus::connection::Builder::session()?
+        let conn = zbus::connection::Builder::session()
             .method_timeout(Duration::from_secs(3))
             .build()
             .await
@@ -250,10 +248,10 @@ impl PortalRequest {
         // lets the portal answer immediately.
         let rule = MatchRule::builder()
             .msg_type(Type::Signal)
-            .sender(PORTAL)?
-            .interface(REQUEST)?
-            .member("Response")?
-            .build();
+            .sender(PORTAL)
+            .interface(REQUEST)
+            .member("Response")
+            .build()?;
         let responses = MessageStream::for_match_rule(rule, &conn, None).await?;
         Ok(Self { conn, responses, sender, session: None, request: None, method: "" })
     }
@@ -270,9 +268,9 @@ impl PortalRequest {
         };
         let token_path = token_dir.join(token_name);
         let restore = read_restore_token(&token_path);
-        let mut persist = Options::from([("persist_mode", Value::from(2u32))]);
+        let mut persist = Options::from([("persist_mode", Variant::from(2u32))]);
         if let Some(token) = restore.as_deref() {
-            persist.insert("restore_token", Value::from(token));
+            persist.insert("restore_token", Variant::from(token));
         }
 
         // The predicted paths also let cancellation close a request whose
@@ -280,32 +278,32 @@ impl PortalRequest {
         self.session = Some(self.path("session", "nectarlink_screen")?);
         let results = self
             .request(interface, "CreateSession", "create", |mut opts| {
-                opts.insert("session_handle_token", Value::from("nectarlink_screen"));
+                opts.insert("session_handle_token", Variant::from("nectarlink_screen"));
                 (opts,)
             })
             .await?;
         // session_handle was originally declared as a string by mistake.
         let handle = results.get("session_handle").context("missing portal session handle")?;
         let path = <&str>::try_from(handle)
-            .or_else(|_| <&zbus::zvariant::ObjectPath<'_>>::try_from(handle).map(|p| p.as_str()))?;
+            .or_else(|_| <&zbus::ObjectPath<'_>>::try_from(handle).map(|p| p.as_str()))?;
         let path = OwnedObjectPath::try_from(path)?;
         self.session = Some(path.clone());
 
         let rule = MatchRule::builder()
             .msg_type(Type::Signal)
-            .sender(PORTAL)?
-            .interface(SESSION)?
-            .member("Closed")?
-            .path(path.as_str())?
-            .build();
+            .sender(PORTAL)
+            .interface(SESSION)
+            .member("Closed")
+            .path(path.as_str())
+            .build()?;
         let closed = MessageStream::for_match_rule(rule, &self.conn, None).await?;
         let mut sources = Options::from([
-            ("types", Value::from(1u32)),       // Monitor.
-            ("cursor_mode", Value::from(2u32)), // Embedded.
-            ("multiple", Value::from(true)),
+            ("types", Variant::from(1u32)),       // Monitor.
+            ("cursor_mode", Variant::from(2u32)), // Embedded.
+            ("multiple", Variant::from(true)),
         ]);
         if input {
-            persist.insert("types", Value::from(INPUT_DEVICES));
+            persist.insert("types", Variant::from(INPUT_DEVICES));
             self.request(REMOTE_DESKTOP, "SelectDevices", "input", |mut opts| {
                 opts.extend(persist);
                 (&path, opts)
@@ -373,7 +371,7 @@ impl PortalRequest {
             .await;
         reply
             .ok()
-            .and_then(|reply| reply.body().deserialize::<OwnedValue>().ok())
+            .and_then(|reply| reply.body().deserialize::<OwnedVariant>().ok())
             .and_then(|value| u32::try_from(value).ok())
             .is_some_and(|types| types & INPUT_DEVICES == INPUT_DEVICES)
     }
@@ -390,11 +388,11 @@ impl PortalRequest {
         body: impl FnOnce(Options<'a>) -> B,
     ) -> Result<Response>
     where
-        B: serde::Serialize + zbus::zvariant::DynamicType,
+        B: serde::Serialize + zbus::DynamicType,
     {
         self.method = method;
         self.request = Some(self.path("request", token)?);
-        let opts = Options::from([("handle_token", Value::from(token))]);
+        let opts = Options::from([("handle_token", Variant::from(token))]);
         let reply = self
             .conn
             .call_method(Some(PORTAL), DESKTOP, Some(interface), method, &body(opts))
@@ -506,23 +504,15 @@ mod tests {
         let path = OwnedObjectPath::try_from(format!("{DESKTOP}/session/1_2/nectarlink_screen")).unwrap();
         let (portal, mut calls) = runtime.block_on(async {
             // Stands in for the portal, to see the session closed.
-            let peer = zbus::connection::Builder::address(address)
-                .unwrap()
-                .name(PORTAL)
-                .unwrap()
-                .build()
-                .await
-                .unwrap();
-            let conn = zbus::connection::Builder::address(address).unwrap().build().await.unwrap();
+            let peer = zbus::connection::Builder::address(address).name(PORTAL).build().await.unwrap();
+            let conn = zbus::connection::Builder::address(address).build().await.unwrap();
             let rule = MatchRule::builder()
                 .msg_type(Type::Signal)
                 .interface(SESSION)
-                .unwrap()
                 .member("Closed")
-                .unwrap()
                 .path(path.as_str())
-                .unwrap()
-                .build();
+                .build()
+                .unwrap();
             let closed = MessageStream::for_match_rule(rule, &conn, None).await.unwrap();
             let portal = ScreenPortal {
                 session: Some(PortalSession {
@@ -568,7 +558,7 @@ mod tests {
                     85,
                     Response::from([
                         ("source_type".into(), 1u32.into()),
-                        ("size".into(), OwnedValue::try_from(Value::from((2560i32, 1440i32))).unwrap()),
+                        ("size".into(), OwnedVariant::try_from(Variant::from((2560i32, 1440i32))).unwrap()),
                         ("pipewire-serial".into(), 26_946u64.into()),
                     ]),
                 ),

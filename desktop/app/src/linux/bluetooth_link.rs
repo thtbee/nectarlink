@@ -24,7 +24,7 @@ use std::{
 };
 
 use nectarlink_core::{DeviceId, Node};
-use zbus::zvariant::{OwnedObjectPath, OwnedValue};
+use zbus::{OwnedObjectPath, OwnedVariant};
 
 use crate::bluetooth_link::{self as pace, Facts, LinkStatus, Pacer};
 
@@ -114,7 +114,7 @@ const CONNECT_WITHIN: Duration = Duration::from_secs(40);
 static ENABLED: AtomicBool = AtomicBool::new(false);
 static STARTED: AtomicBool = AtomicBool::new(false);
 
-type ManagedObjects = HashMap<OwnedObjectPath, HashMap<String, HashMap<String, OwnedValue>>>;
+type ManagedObjects = HashMap<OwnedObjectPath, HashMap<String, HashMap<String, OwnedVariant>>>;
 
 /// Turns looking for phones over Bluetooth on or off.
 pub fn set_enabled(on: bool) {
@@ -155,8 +155,8 @@ impl Profile {
     fn new_connection(
         &self,
         _device: OwnedObjectPath,
-        fd: zbus::zvariant::OwnedFd,
-        _properties: HashMap<String, OwnedValue>,
+        fd: zbus::OwnedFd,
+        _properties: HashMap<String, OwnedVariant>,
     ) {
         let socket = UnixStream::from(std::os::fd::OwnedFd::from(fd));
         let Ok(listener) = TcpListener::bind(("127.0.0.1", 0)) else { return };
@@ -198,11 +198,8 @@ fn run(node: Node) {
     let connected = Arc::new(AtomicBool::new(false));
     let profile =
         Profile { node: node.clone(), registered: registered.clone(), connected: connected.clone() };
-    let conn = match zbus::blocking::connection::Builder::system()
-        .map(|b| b.method_timeout(CONNECT_WITHIN))
-        .and_then(|b| b.serve_at(PROFILE_PATH, profile))
-        .and_then(|b| b.build())
-    {
+    let builder = zbus::connection::Builder::system().method_timeout(CONNECT_WITHIN);
+    let conn = match super::dbus::Connection::open(builder.serve_at(PROFILE_PATH, profile)) {
         Ok(conn) => conn,
         Err(e) => {
             tracing::info!(error = %e, "no D-Bus system bus: no Bluetooth links");
@@ -280,7 +277,7 @@ fn no_bus_loop() {
 
 /// Registers the profile unless the BlueZ that runs now has it: one that was
 /// restarted, or crashed without a word, knows nothing of it.
-fn ensure_registered(conn: &zbus::blocking::Connection, registered: &Registered) -> bool {
+fn ensure_registered(conn: &super::dbus::Connection, registered: &Registered) -> bool {
     let Some(bluez) = super::dbus_name_owner(conn, "org.bluez") else { return false };
     if registered.lock().unwrap_or_else(|e| e.into_inner()).as_deref() == Some(bluez.as_str()) {
         return true;
@@ -290,12 +287,10 @@ fn ensure_registered(conn: &zbus::blocking::Connection, registered: &Registered)
     done
 }
 
-fn register(conn: &zbus::blocking::Connection) -> bool {
-    let path = zbus::zvariant::ObjectPath::try_from(PROFILE_PATH).expect("a valid object path");
-    let options: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::from([
-        ("Name", zbus::zvariant::Value::from("NectarLink")),
-        ("Role", zbus::zvariant::Value::from("client")),
-    ]);
+fn register(conn: &super::dbus::Connection) -> bool {
+    let path = zbus::ObjectPath::try_from(PROFILE_PATH).expect("a valid object path");
+    let options: HashMap<&str, zbus::Variant<'_>> =
+        HashMap::from([("Name", zbus::Variant::from("NectarLink")), ("Role", zbus::Variant::from("client"))]);
     let result = conn.call_method(
         Some("org.bluez"),
         "/org/bluez",
@@ -309,7 +304,7 @@ fn register(conn: &zbus::blocking::Connection) -> bool {
     result.is_ok()
 }
 
-fn connect_profile(conn: &zbus::blocking::Connection, device: &OwnedObjectPath) -> zbus::Result<()> {
+fn connect_profile(conn: &super::dbus::Connection, device: &OwnedObjectPath) -> zbus::Result<()> {
     conn.call_method(
         Some("org.bluez"),
         device.as_str(),
@@ -321,7 +316,7 @@ fn connect_profile(conn: &zbus::blocking::Connection, device: &OwnedObjectPath) 
 }
 
 /// Paired phones BlueZ knows: `(object path, name)`.
-fn paired_phones(conn: &zbus::blocking::Connection) -> Vec<(OwnedObjectPath, String)> {
+fn paired_phones(conn: &super::dbus::Connection) -> Vec<(OwnedObjectPath, String)> {
     // A call would start BlueZ, which never comes up without an adapter.
     if !super::dbus_name_has_owner(conn, "org.bluez") {
         return Vec::new();
@@ -340,7 +335,7 @@ fn paired_phones(conn: &zbus::blocking::Connection) -> Vec<(OwnedObjectPath, Str
 }
 
 fn phones_in(objects: &ManagedObjects) -> Vec<(OwnedObjectPath, String)> {
-    let text = |props: &HashMap<String, OwnedValue>, key: &str| {
+    let text = |props: &HashMap<String, OwnedVariant>, key: &str| {
         props.get(key).and_then(|v| String::try_from(v.clone()).ok()).unwrap_or_default()
     };
     objects
@@ -404,8 +399,8 @@ fn copy(from: &mut impl Read, to: &mut impl Write) {
 mod tests {
     use super::*;
 
-    fn device(paired: bool, icon: &str, alias: &str) -> HashMap<String, HashMap<String, OwnedValue>> {
-        let value = |v: zbus::zvariant::Value<'_>| OwnedValue::try_from(v).unwrap();
+    fn device(paired: bool, icon: &str, alias: &str) -> HashMap<String, HashMap<String, OwnedVariant>> {
+        let value = |v: zbus::Variant<'_>| OwnedVariant::try_from(v).unwrap();
         HashMap::from([(
             "org.bluez.Device1".to_owned(),
             HashMap::from([
@@ -425,7 +420,7 @@ mod tests {
             &self,
             _path: OwnedObjectPath,
             _uuid: String,
-            _options: HashMap<String, OwnedValue>,
+            _options: HashMap<String, OwnedVariant>,
         ) {
             self.0.fetch_add(1, Ordering::SeqCst);
         }
@@ -434,15 +429,14 @@ mod tests {
     #[test]
     fn the_profile_is_registered_again_with_a_restarted_bluez() {
         let Some(bus) = crate::platform::test_bus::TestBus::start() else { return };
-        let conn = bus.connect().build().unwrap();
+        let conn = bus.open(|b| b);
         let registered = Registered::default();
         assert!(!ensure_registered(&conn, &registered), "no BlueZ");
 
         let count = Arc::new(std::sync::atomic::AtomicU32::new(0));
         let start = || {
             let manager = FakeBluez(count.clone());
-            let bluez = bus.connect().name("org.bluez").unwrap();
-            bluez.serve_at("/org/bluez", manager).unwrap().build().unwrap()
+            bus.open(|b| b.name("org.bluez").serve_at("/org/bluez", manager))
         };
         let bluez = start();
         assert!(ensure_registered(&conn, &registered));

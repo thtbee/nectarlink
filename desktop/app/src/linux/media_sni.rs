@@ -24,12 +24,9 @@ use std::{
     time::Duration,
 };
 
-use zbus::{
-    blocking::Connection,
-    object_server::SignalEmitter,
-    zvariant::{ObjectPath, OwnedValue, Type, Value},
-};
+use zbus::{ObjectPath, OwnedVariant, Type, Variant, object_server::SignalEmitter};
 
+use super::dbus::{Connection, Waiting};
 use crate::media_tray::{Glyph, Item, Menu, glyph};
 
 /// What tells this item from NectarLink's own icon, which Qt gives the app's name.
@@ -82,20 +79,20 @@ pub type Action = Arc<dyn Fn(&'static str) + Send + Sync>;
 #[derive(Debug, Clone, serde::Serialize, Type)]
 struct Node {
     id: i32,
-    props: HashMap<String, OwnedValue>,
-    children: Vec<OwnedValue>,
+    props: HashMap<String, OwnedVariant>,
+    children: Vec<OwnedVariant>,
 }
 
-fn text(s: &str) -> OwnedValue {
-    OwnedValue::try_from(Value::from(s)).expect("a string is a value")
+fn text(s: &str) -> OwnedVariant {
+    OwnedVariant::try_from(Variant::from(s)).expect("a string is a value")
 }
 
-fn flag(b: bool) -> OwnedValue {
-    OwnedValue::try_from(Value::from(b)).expect("a bool is a value")
+fn flag(b: bool) -> OwnedVariant {
+    OwnedVariant::try_from(Variant::from(b)).expect("a bool is a value")
 }
 
 /// The entry `id`'s properties: the label, whether it can be picked, a separator's type.
-fn properties(menu: &Menu, id: i32) -> Option<HashMap<String, OwnedValue>> {
+fn properties(menu: &Menu, id: i32) -> Option<HashMap<String, OwnedVariant>> {
     let entry = |item: &Item| {
         HashMap::from([
             ("label".to_owned(), text(&item.label)),
@@ -125,7 +122,7 @@ fn layout(menu: &Menu, parent: i32, depth: i32) -> Option<Node> {
             .iter()
             .filter_map(|&id| {
                 let node = Node { id, props: properties(menu, id)?, children: Vec::new() };
-                OwnedValue::try_from(node_value(&node)).ok()
+                OwnedVariant::try_from(node_value(&node)).ok()
             })
             .collect()
     } else {
@@ -135,18 +132,18 @@ fn layout(menu: &Menu, parent: i32, depth: i32) -> Option<Node> {
 }
 
 /// A node as the value `dbusmenu` nests in its parent: `(ia{sv}av)`.
-fn node_value(node: &Node) -> Value<'static> {
-    let props: HashMap<String, Value<'static>> =
-        node.props.iter().map(|(k, v)| (k.clone(), Value::from(v.try_clone().expect("no fds")))).collect();
-    let children: Vec<Value<'static>> =
-        node.children.iter().map(|c| Value::from(c.try_clone().expect("no fds"))).collect();
-    let structure = zbus::zvariant::StructureBuilder::new()
-        .append_field(Value::from(node.id))
-        .append_field(Value::from(zbus::zvariant::Dict::from(props)))
-        .append_field(Value::from(zbus::zvariant::Array::from(children)))
+fn node_value(node: &Node) -> Variant<'static> {
+    let props: HashMap<String, Variant<'static>> =
+        node.props.iter().map(|(k, v)| (k.clone(), Variant::from(v.try_clone().expect("no fds")))).collect();
+    let children: Vec<Variant<'static>> =
+        node.children.iter().map(|c| Variant::from(c.try_clone().expect("no fds"))).collect();
+    let structure = zbus::Structure::builder()
+        .append_field(Variant::from(node.id))
+        .append_field(Variant::from(zbus::Dict::from(props)))
+        .append_field(Variant::from(zbus::Array::from(children)))
         .build()
         .expect("a menu entry is a structure");
-    Value::from(structure)
+    Variant::from(structure)
 }
 
 /// What picking entry `id` does, when it can be picked.
@@ -340,7 +337,7 @@ impl ItemInterface {
 
 struct MenuInterface(Arc<Shared>);
 
-type Properties = HashMap<String, OwnedValue>;
+type Properties = HashMap<String, OwnedVariant>;
 
 #[zbus::interface(name = "com.canonical.dbusmenu")]
 impl MenuInterface {
@@ -379,13 +376,13 @@ impl MenuInterface {
         ids.into_iter().filter_map(|id| Some((id, properties(menu, id)?))).collect()
     }
 
-    fn get_property(&self, id: i32, name: String) -> zbus::fdo::Result<OwnedValue> {
+    fn get_property(&self, id: i32, name: String) -> zbus::fdo::Result<OwnedVariant> {
         properties(&self.0.content().menu, id)
             .and_then(|mut p| p.remove(&name))
             .ok_or_else(|| zbus::fdo::Error::InvalidArgs(format!("no property {name} on entry {id}")))
     }
 
-    fn event(&self, id: i32, event_id: String, _data: Value<'_>, _timestamp: u32) {
+    fn event(&self, id: i32, event_id: String, _data: Variant<'_>, _timestamp: u32) {
         // Not under the content's lock: the action may take a moment.
         let action = (event_id == "clicked").then(|| action_for(&self.0.content().menu, id)).flatten();
         if let Some(action) = action {
@@ -393,7 +390,7 @@ impl MenuInterface {
         }
     }
 
-    fn event_group(&self, events: Vec<(i32, String, Value<'_>, u32)>) -> Vec<i32> {
+    fn event_group(&self, events: Vec<(i32, String, Variant<'_>, u32)>) -> Vec<i32> {
         let mut unknown = Vec::new();
         for (id, event_id, data, timestamp) in events {
             if properties(&self.0.content().menu, id).is_none() {
@@ -445,26 +442,21 @@ pub struct Bus {
 impl Bus {
     /// The session bus, or `None` when it can't be reached within [`BUS_TIMEOUT`].
     pub fn session() -> Option<Bus> {
-        Self::connect(zbus::blocking::connection::Builder::session)
+        Self::connect(zbus::connection::Builder::session)
     }
 
     /// Connects with what `builder` gives, giving up after [`BUS_TIMEOUT`].
-    fn connect(
-        builder: impl FnOnce() -> zbus::Result<zbus::blocking::connection::Builder<'static>> + Send + 'static,
-    ) -> Option<Bus> {
+    fn connect(builder: impl FnOnce() -> zbus::connection::Builder<'static> + Send + 'static) -> Option<Bus> {
         let (tx, rx) = std::sync::mpsc::sync_channel(1);
         // A thread of its own, so a bus that never answers costs only that thread.
         std::thread::Builder::new()
             .name("media-tray-connect".into())
             .spawn(move || {
-                let connection = builder().and_then(|b| b.method_timeout(BUS_TIMEOUT).build());
+                let connection = Connection::open(builder().method_timeout(BUS_TIMEOUT));
                 if let Ok(connection) = &connection {
-                    // The object server starts a task the first time it's used,
-                    // which needs zbus's runtime: outside it, that panics. Start
-                    // it here, where items going on and off later find it running.
-                    zbus::block_on(async {
-                        let _ = connection.inner().object_server();
-                    });
+                    // The object server starts the first time it's used: here,
+                    // so items going on and off later find it running.
+                    let _ = connection.inner().object_server();
                 }
                 let _ = tx.send(connection);
             })
@@ -487,13 +479,13 @@ impl Bus {
     /// listening before it looks, so a panel that restarts at any moment is
     /// told about. `None` when the bus won't let it listen.
     pub fn follow_watcher(&self, changed: impl Fn(Option<String>) + Send + 'static) -> Option<()> {
-        let dbus = zbus::blocking::fdo::DBusProxy::new(&self.connection)
-            .map_err(|e| tracing::debug!(error = %e, "can't follow the tray watcher"))
-            .ok()?;
-        let owners = dbus
-            .receive_name_owner_changed_with_args(&[(0, WATCHER)])
-            .map_err(|e| tracing::debug!(error = %e, "can't follow the tray watcher"))
-            .ok()?;
+        let owners = zbus::block_on(async {
+            let dbus = zbus::fdo::DBusProxy::new(self.connection.inner()).await?;
+            dbus.receive_name_owner_changed_with_args(&[(0, WATCHER)]).await
+        })
+        .map(Waiting::new)
+        .map_err(|e| tracing::debug!(error = %e, "can't follow the tray watcher"))
+        .ok()?;
         changed(self.watcher_owner());
         std::thread::Builder::new()
             .name("media-tray-watcher".into())
@@ -512,9 +504,7 @@ impl Bus {
 
     /// Who has the watcher's name now.
     fn watcher_owner(&self) -> Option<String> {
-        let dbus = zbus::blocking::fdo::DBusProxy::new(&self.connection).ok()?;
-        let owner = dbus.get_name_owner(zbus::names::BusName::try_from(WATCHER).ok()?).ok()?;
-        Some(owner.to_string())
+        super::dbus_name_owner(&self.connection, WATCHER)
     }
 }
 
@@ -539,16 +529,17 @@ impl MediaItem {
         );
         let shared = Arc::new(Shared { content: Mutex::new(content), revision: Mutex::new(1), action });
         let connection = bus.connection.clone();
-        // `at` is false where something is served at the path already: only one
-        // item at a time goes on a connection.
-        let taken = || zbus::Error::Failure("another media tray item is on the bus".into());
-        let served = connection
-            .object_server()
-            .at(ITEM_PATH, ItemInterface(Arc::clone(&shared)))
-            .and_then(|added| if added { Ok(()) } else { Err(taken()) })
-            .and_then(|()| connection.object_server().at(MENU_PATH, MenuInterface(Arc::clone(&shared))))
-            .and_then(|added| if added { Ok(()) } else { Err(taken()) })
-            .and_then(|()| connection.request_name(service.as_str()));
+        let served = zbus::block_on(async {
+            let server = connection.inner().object_server();
+            // `at` hands the interface back where something is served at the
+            // path already: only one item at a time goes on a connection.
+            if server.at(ITEM_PATH, ItemInterface(Arc::clone(&shared))).await?.is_some()
+                || server.at(MENU_PATH, MenuInterface(Arc::clone(&shared))).await?.is_some()
+            {
+                return Err(zbus::Error::Failure("another media tray item is on the bus".into()));
+            }
+            connection.inner().request_name(service.as_str()).await
+        });
         // From here, dropping it takes it off the bus again.
         let item = MediaItem { connection, service, shared };
         if let Err(e) = served {
@@ -585,9 +576,9 @@ impl MediaItem {
             *now = content;
             changed
         };
-        let server = self.connection.object_server();
+        let server = self.connection.inner().object_server();
         if changed.icon || changed.title || changed.tooltip {
-            match server.interface::<_, ItemInterface>(ITEM_PATH) {
+            match zbus::block_on(server.interface::<_, ItemInterface>(ITEM_PATH)) {
                 Ok(item) => {
                     let emitter = item.signal_emitter();
                     if changed.icon {
@@ -604,11 +595,12 @@ impl MediaItem {
             }
         }
         if changed.direction || changed.menu {
-            match server.interface::<_, MenuInterface>(MENU_PATH) {
+            match zbus::block_on(server.interface::<_, MenuInterface>(MENU_PATH)) {
                 Ok(menu) => {
                     let emitter = menu.signal_emitter();
                     if changed.direction {
-                        let sent = zbus::block_on(menu.get().text_direction_changed(emitter));
+                        let sent =
+                            zbus::block_on(async { menu.get().await.text_direction_changed(emitter).await });
                         report(sent, "TextDirection");
                     }
                     if changed.menu {
@@ -640,15 +632,18 @@ impl Drop for MediaItem {
         if let Err(e) = self.connection.release_name(self.service.as_str()) {
             tracing::debug!(error = %e, "couldn't take the media tray item's name off the bus");
         }
-        let server = self.connection.object_server();
-        let _ = server.remove::<ItemInterface, _>(ITEM_PATH);
-        let _ = server.remove::<MenuInterface, _>(MENU_PATH);
+        let server = self.connection.inner().object_server();
+        zbus::block_on(async {
+            let _ = server.remove::<ItemInterface, _>(ITEM_PATH).await;
+            let _ = server.remove::<MenuInterface, _>(MENU_PATH).await;
+        });
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::platform::dbus::Proxy;
 
     fn menu() -> Menu {
         Menu {
@@ -671,7 +666,7 @@ mod tests {
         }
     }
 
-    fn label(props: &HashMap<String, OwnedValue>) -> String {
+    fn label(props: &HashMap<String, OwnedVariant>) -> String {
         String::try_from(props["label"].try_clone().unwrap()).unwrap()
     }
 
@@ -740,10 +735,7 @@ mod tests {
         // The signature dbusmenu wants for a layout: (ia{sv}av).
         assert_eq!(Node::SIGNATURE.to_string(), "(ia{sv}av)");
         let root = layout(&menu(), 0, -1).unwrap();
-        let bytes = zbus::zvariant::to_bytes(
-            zbus::zvariant::serialized::Context::new_dbus(zbus::zvariant::LE, 0),
-            &root,
-        );
+        let bytes = zbus::wire::to_bytes(zbus::wire::serialized::Context::new(zbus::wire::LE, 0), &root);
         assert!(bytes.is_ok(), "{bytes:?}");
     }
 
@@ -752,8 +744,8 @@ mod tests {
         // A variant inside a variant is not what a panel reads: it saw empty entries with arrows.
         let root = layout(&menu(), 0, -1).unwrap();
         for child in &root.children {
-            let value: Value<'_> = child.try_clone().unwrap().into();
-            assert!(matches!(value, Value::Structure(_)), "{value:?}");
+            let value: Variant<'_> = child.try_clone().unwrap().into();
+            assert!(matches!(value, Variant::Structure(_)), "{value:?}");
         }
     }
 
@@ -829,13 +821,13 @@ mod tests {
             Some(Self { daemon, address: address.trim().to_owned() })
         }
 
-        fn builder(&self) -> zbus::blocking::connection::Builder<'static> {
-            zbus::blocking::connection::Builder::address(self.address.as_str()).unwrap()
+        fn builder(&self) -> zbus::connection::Builder<'static> {
+            zbus::connection::Builder::address(self.address.as_str())
         }
 
         fn bus(&self) -> Bus {
             let address = self.address.clone();
-            Bus::connect(move || zbus::blocking::connection::Builder::address(address.as_str())).unwrap()
+            Bus::connect(move || zbus::connection::Builder::address(address.as_str())).unwrap()
         }
     }
 
@@ -861,13 +853,7 @@ mod tests {
 
     impl FakeWatcher {
         fn serve(&self, bus: &TestBus) -> Connection {
-            bus.builder()
-                .name(WATCHER)
-                .unwrap()
-                .serve_at(WATCHER_PATH, self.clone())
-                .unwrap()
-                .build()
-                .unwrap()
+            Connection::open(bus.builder().name(WATCHER).serve_at(WATCHER_PATH, self.clone())).unwrap()
         }
 
         fn take(&self) -> Vec<String> {
@@ -943,23 +929,23 @@ mod tests {
         let action: Action = Arc::new(move |a| record.lock().unwrap().push(a));
         let item = MediaItem::start(&bus, content(), action).unwrap();
 
-        let host = test_bus.builder().build().unwrap();
-        let property = |path: &str, iface: &str, name: &str| -> OwnedValue {
-            let props = zbus::blocking::fdo::PropertiesProxy::builder(&host)
-                .destination(item.service.as_str())
-                .unwrap()
-                .path(path)
-                .unwrap()
-                .build()
-                .unwrap();
-            props.get(zbus::names::InterfaceName::try_from(iface).unwrap(), name).unwrap()
+        let host = Connection::open(test_bus.builder()).unwrap();
+        let property = |path: &str, iface: &str, name: &str| -> OwnedVariant {
+            let reply = host.call_method(
+                Some(item.service.as_str()),
+                path,
+                Some("org.freedesktop.DBus.Properties"),
+                "Get",
+                &(iface, name),
+            );
+            reply.unwrap().body().deserialize().unwrap()
         };
         let item_iface = "org.kde.StatusNotifierItem";
         assert_eq!(String::try_from(property(ITEM_PATH, item_iface, "Id")).unwrap(), ITEM_ID);
         assert_eq!(String::try_from(property(ITEM_PATH, item_iface, "Title")).unwrap(), "NectarLink media");
         assert_eq!(i32::try_from(property(ITEM_PATH, item_iface, "WindowId")).unwrap(), 0);
-        match Value::from(property(ITEM_PATH, item_iface, "IconPixmap")) {
-            Value::Array(sizes) => assert_eq!(sizes.len(), PIXMAP_SIZES.len()),
+        match Variant::from(property(ITEM_PATH, item_iface, "IconPixmap")) {
+            Variant::Array(sizes) => assert_eq!(sizes.len(), PIXMAP_SIZES.len()),
             other => panic!("IconPixmap is {other:?}"),
         }
         assert_eq!(
@@ -968,14 +954,8 @@ mod tests {
         );
 
         // The signals are in the introspection.
-        let xml = zbus::blocking::fdo::IntrospectableProxy::builder(&host)
-            .destination(item.service.as_str())
-            .unwrap()
-            .path(ITEM_PATH)
-            .unwrap()
-            .build()
-            .unwrap()
-            .introspect()
+        let xml: String = Proxy::new(&host, &item.service, ITEM_PATH, "org.freedesktop.DBus.Introspectable")
+            .and_then(|item| item.call("Introspect", &()))
             .unwrap();
         for signal in ["NewTitle", "NewIcon", "NewAttentionIcon", "NewOverlayIcon", "NewToolTip", "NewStatus"]
         {
@@ -989,7 +969,7 @@ mod tests {
                 MENU_PATH,
                 Some("com.canonical.dbusmenu"),
                 "Event",
-                &(id, "clicked", Value::from(0i32), 0u32),
+                &(id, "clicked", Variant::from(0i32), 0u32),
             )
             .unwrap();
         }

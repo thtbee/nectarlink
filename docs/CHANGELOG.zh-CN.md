@@ -721,3 +721,5 @@ missing.
   重新配对已连接的电脑后不再显示为离线
 - A pairing that fails says why
   配对失败时会显示正确的原因
+- Another program can no longer cut NectarLink off from the desktop on Linux
+  在 Linux 上，其他程序不再能让 NectarLink 与桌面断开连接
