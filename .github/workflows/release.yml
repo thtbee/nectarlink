@@ -36,6 +36,8 @@ jobs:
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: The changelog has what the release notes need
+        run: python3 .github/scripts/release-notes.py check "${GITHUB_REF_NAME#v}" CHANGELOG.md
       - name: Require successful builds on the tagged commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -103,14 +105,13 @@ jobs:
           name=$(awk '/^\[workspace.metadata.release\]/{f=1;next} /^\[/{f=0} f && /^name = /{print $3}' source/Cargo.toml | tr -d '"')
           title="NectarLink ${GITHUB_REF_NAME#v}${name:+ $name}"
           cd files
-          # The notes: a summary paragraph (the one under this version's heading in
-          # CHANGELOG.md, or written from its section), then the section in a part
-          # that opens on a click. GitHub's generated notes when there's no section.
+          # The notes: the summary under this version's heading in CHANGELOG.md and
+          # the downloads, then the rest of its section in a part that opens on a
+          # click. The first job checked that they're there.
           python3 ../source/.github/scripts/release-notes.py changelog "${GITHUB_REF_NAME#v}" \
-            ../source/CHANGELOG.md > notes.md || true
-          if [ -s notes.md ]; then notes=(--notes-file notes.md); else notes=(--generate-notes); fi
+            ../source/CHANGELOG.md > notes.md
           gh release create "$GITHUB_REF_NAME" *.exe *.dmg *.deb *.rpm *.AppImage *.AppImage.zsync *.tar.gz *.tar.xz *.apk install.sh SHA256SUMS.txt \
-            --repo "${{ github.repository }}" --draft "${notes[@]}" --title "$title"
+            --repo "${{ github.repository }}" --draft --notes-file notes.md --title "$title"
           # The debug symbols and the R8 mapping, which read crash reports from this
           # release (#532), stay off the release: they're in this run's windows,
           # windows-arm64 and android artifacts for 90 days. Keep a copy before then.

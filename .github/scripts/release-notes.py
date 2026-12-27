@@ -17,6 +17,11 @@ list in a section that opens on a click.
       break in release notes. A "### Downloads" part shows under the
       summary, outside the section that opens on a click.
 
+  release-notes.py check <version> <CHANGELOG.md>
+      Fails, saying what's missing, unless that version's section has what a
+      release's notes need: a date, a summary, and a "### Downloads" table
+      first, whose links are all to this version's files.
+
 GitHub refuses release notes over 125,000 characters, so a list that would
 pass that stops at a whole item, with a line saying how many more there are
 and where to read them.
@@ -259,6 +264,39 @@ def changelog_notes(version: str, changelog: str) -> str:
     return with_details(summary, body, label, shown, more)
 
 
+DATED = re.compile(r"\(\d{4}-\d{2}-\d{2}\)$")
+DOWNLOAD = re.compile(r"/releases/download/v([^/)\s]+)/([^)\s]+)")
+
+
+def changelog_problems(version: str, changelog: str) -> list[str]:
+    """What the version's section lacks for a release (docs/technical/releasing.md)."""
+    heading = next(
+        (line.strip() for line in changelog.splitlines() if line.split()[:2] == ["##", version]), None
+    )
+    if heading is None:
+        return [f'there is no "## {version}" section']
+    problems = []
+    if not DATED.search(heading):
+        problems.append(f'its heading has no date: "{heading}"')
+    section = changelog_section(version, changelog)
+    first = next((i for i, line in enumerate(section) if line.startswith("### ")), len(section))
+    if not any(line.strip() for line in section[:first]):
+        problems.append('there is no summary paragraph before the first "###"')
+    if first == len(section) or section[first].strip().lower() != "### downloads":
+        problems.append('"### Downloads" isn\'t the first part after the summary')
+        return problems
+    end = next((i for i in range(first + 1, len(section)) if section[i].startswith("### ")), len(section))
+    downloads = section[first + 1 : end]
+    if not any(line.startswith("|") and DOWNLOAD.search(line) for line in downloads):
+        problems.append('"### Downloads" has no table with links to the files')
+    for linked, file in DOWNLOAD.findall("\n".join(downloads)):
+        if linked != version:
+            problems.append(f"a download is {linked}'s: {file}")
+        elif file != "SHA256SUMS.txt" and version not in file:
+            problems.append(f"a download's name isn't this version's: {file}")
+    return problems
+
+
 def main() -> None:
     args = sys.argv[1:]
     if len(args) >= 4 and args[0] == "commits":
@@ -275,6 +313,14 @@ def main() -> None:
     elif len(args) == 3 and args[0] == "changelog":
         with open(args[2], encoding="utf-8") as f:
             sys.stdout.write(changelog_notes(args[1], f.read()))
+    elif len(args) == 3 and args[0] == "check":
+        with open(args[2], encoding="utf-8") as f:
+            problems = changelog_problems(args[1], f.read())
+        for problem in problems:
+            print(f"::error file=CHANGELOG.md::{args[1]} can't be released yet: {problem}")
+        if problems:
+            sys.exit(1)
+        print(f"The changelog has what {args[1]}'s release notes need")
     else:
         sys.exit(__doc__)
 

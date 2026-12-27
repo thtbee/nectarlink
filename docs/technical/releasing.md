@@ -61,7 +61,11 @@ Linux install takes its own kind of package.
    reads; the Android build stops if a release's two don't match.
 2. **Changelog.** Give the version's heading in CHANGELOG.md its date, a
    summary paragraph before the first `###`, and a `### Downloads` table
-   like the last release's. What's new in the apps is built in from this file
+   like the last release's. The `Release` workflow stops at once if one is
+   missing or a link is to another version's file; try it with
+   `python .github/scripts/release-notes.py check <version> CHANGELOG.md`.
+   It can't tell whether the summary says what people must do themselves,
+   such as what macOS asks after an update. What's new in the apps is built in from this file
    and, in Simplified Chinese, from docs/CHANGELOG.zh-CN.md, for Nightlies too, so
    there's nothing to do for it here; CI warns of lines without their Chinese.
    The notes on GitHub, which the update feeds link to, are in English.
@@ -88,8 +92,8 @@ Linux install takes its own kind of package.
 6. **Review the draft.** The workflow creates a draft release whose notes
    start with a short summary paragraph, then this version's CHANGELOG.md
    section in a part that opens on a click (`release-notes.py`). The summary
-   is the paragraph under the version's heading in CHANGELOG.md, before its
-   first `###`; without one it's written from the section. Edit the notes if
+   is the text under the version's heading in CHANGELOG.md, before its
+   first `###`. Edit the notes if
    anything users must do is missing, check the files are there, then
    **Publish**. Publishing runs `channels.yml`, which
    points the stable feed at the release; installed copies on Stable see it

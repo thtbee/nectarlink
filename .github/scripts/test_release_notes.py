@@ -145,5 +145,51 @@ class ChangelogNotes(unittest.TestCase):
                 self.assertTrue(line.endswith("words"), line[-20:])
 
 
+class ReleaseCheck(unittest.TestCase):
+    READY = """# Changelog
+
+## 0.1.8 (2027-01-02)
+
+What's in it.
+
+### Downloads
+
+| Download | For |
+|---|---|
+| [Nectarlink-0.1.8-x64-setup.exe](https://github.com/o/r/releases/download/v0.1.8/Nectarlink-0.1.8-x64-setup.exe) | Windows |
+
+All are listed in [SHA256SUMS.txt](https://github.com/o/r/releases/download/v0.1.8/SHA256SUMS.txt).
+
+### New
+
+- **Thing.**
+
+## 0.1.7 (2026-12-14)
+
+### New
+"""
+
+    def problems(self, *change):
+        return notes.changelog_problems("0.1.8", self.READY.replace(*change) if change else self.READY)
+
+    def test_a_finished_section_passes(self):
+        self.assertEqual(self.problems(), [])
+
+    def test_what_is_missing_is_said(self):
+        for change, said in [
+            (("## 0.1.8 (2027-01-02)", "## 0.1.8 (unreleased)"), "no date"),
+            (("What's in it.\n", ""), "no summary"),
+            (("### Downloads", "### Files"), "isn't the first part"),
+            (("| [Nectarlink", "[Nectarlink"), "no table"),
+            (("download/v0.1.8/Nectarlink-0.1.8", "download/v0.1.7/Nectarlink-0.1.7"), "0.1.7's"),
+            (("download/v0.1.8/Nectarlink-0.1.8", "download/v0.1.8/Nectarlink-0.1.7"), "name isn't"),
+            (("## 0.1.8", "## 0.1.9"), "no \"## 0.1.8\" section"),
+        ]:
+            with self.subTest(said):
+                found = self.problems(*change)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn(said, found[0])
+
+
 if __name__ == "__main__":
     unittest.main()
