@@ -1250,6 +1250,9 @@ change things that need a step from you, and its notes say so.
   as who it's to. Nothing that comes late changes that any more, and a text that didn't go out, or that you left
   for another, waits above the conversations with its own recipient. Two people whose numbers end alike are no
   longer taken for one.
+- **A phone call that ends no longer ends your WhatsApp call on the PC.** When a normal call rang during a call in an
+  app and was declined or missed, the app's call lost its card and its **End** button on the PC, its sound went back
+  to the phone, and paused music started again. Now only the call that ended goes. Update the phone too.
 
 ## 0.1.7 (2026-12-14)
 

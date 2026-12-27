@@ -90,7 +90,18 @@ call_entry = {
 Sent when a call starts ringing (and again when the phone learns more,
 such as the number), when it's answered, whenever its `controls` change,
 and when it ends. Not answered. A PC that connects during a call gets its
-latest `call.state` right away.
+latest `call.state` right away; with several going on (the phone's own, and
+those in apps), one for each, the one the phone is on last.
+
+`ended` is for the call with its `id` only: another call shown goes on. When
+the call the phone was on ends and another one goes on (a phone call that rang
+during an app's call was declined, say), the phone sends that one's
+`call.state` again. PCs from before 0.1.8 took any `ended` as the end of
+whatever they showed, and show it again then. A phone from before 0.1.8
+forgets the app's call when another one rings over it, and names only its
+latest call to a PC that connects; so a PC takes a call from an earlier
+connection as over when the phone reports the end of another call without
+having named it again.
 
 A PC that connects while the phone has no call gets `state: "none"` with an
 empty `id` instead. A call the PC still shows from before is over: its
@@ -136,7 +147,7 @@ A call that was declined, on the phone or from a PC, ends without
   `call.state`.
 - `dtmf`: plays the keypad tone `digit` on the active call (`call.incall`).
 
-Errors: `NOT_FOUND` when `id` isn't the call in progress, or the action
+Errors: `NOT_FOUND` when `id` isn't a call going on, or the action
 doesn't fit its state (`answer` and `silence` need it ringing; the others,
 except `decline`, need it active); `DENIED` when calls are off for the PC;
 `UNSUPPORTED` for an unknown action, a `dtmf` without a valid `digit`, or

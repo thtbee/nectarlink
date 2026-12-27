@@ -152,7 +152,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else if !shared.we_offer(calls::AUDIO) {
                 Envelope::error(ErrorCode::Unsupported, "this phone doesn't carry a call's sound")
             } else if !start.is_valid()
-                || !shared.calls.get().is_some_and(|c| c.id == start.id && c.state == calls::ACTIVE)
+                || !shared.calls.find(&start.id).is_some_and(|c| c.state == calls::ACTIVE)
             {
                 Envelope::error(ErrorCode::NotFound, "no such call in progress")
             } else if shared.call_audio_was_lost(&start.id) {
@@ -565,7 +565,7 @@ impl Shared {
         if self.call_audio_app.load(std::sync::atomic::Ordering::Relaxed) {
             return;
         }
-        let call = self.calls.get().map(|c| c.id);
+        let call = self.calls.phone_call().map(|c| c.id);
         *self.call_audio_lost.lock().unwrap_or_else(|e| e.into_inner()) = call;
     }
 

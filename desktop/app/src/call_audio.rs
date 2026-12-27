@@ -72,6 +72,12 @@ impl State {
         Some(self.attempt)
     }
 
+    /// Whether the sound here, or on its way, is `device`'s call `id`.
+    fn is_from_call(&self, device: DeviceId, id: &str) -> bool {
+        self.phase.device() == Some(device)
+            && matches!(&self.source, Some(Source::Call(from) | Source::AppCall(from)) if from == id)
+    }
+
     /// Whether start number `attempt` is the one going on.
     fn is_current(&self, attempt: u64) -> bool {
         self.phase != Phase::Off && self.attempt == attempt
@@ -138,10 +144,10 @@ pub fn chat_here(device: DeviceId) -> Option<(String, bool)> {
     })
 }
 
-/// `device`'s call is over: its sound ends. A picked voice chat isn't a call
-/// and goes on.
-pub fn call_over(device: DeviceId) {
-    if chat_here(device).is_none() {
+/// `device`'s call `id` is over: its sound ends. Another call's, or a picked
+/// voice chat's, goes on.
+pub fn call_over(device: DeviceId, id: &str) {
+    if state(|s| s.is_from_call(device, id)) {
         end(device);
     }
 }
@@ -672,6 +678,20 @@ mod tests {
         assert!(!is_kept(Some(FeatureState::Unsupported { reason: old })));
         assert!(!is_kept(Some(FeatureState::Available)));
         assert!(!is_kept(None));
+    }
+
+    #[test]
+    fn a_calls_sound_ends_only_with_that_call() {
+        let (phone, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
+        let mut s = State::default();
+        assert!(!s.is_from_call(phone, "1"));
+        s.claim(phone, Source::AppCall("app:1".into())).unwrap();
+        assert!(s.is_from_call(phone, "app:1"));
+        assert!(!s.is_from_call(phone, "1"), "a phone call declined meanwhile");
+        assert!(!s.is_from_call(other, "app:1"));
+        s.phase = Phase::Off;
+        s.claim(phone, Source::Chat { package: "chat".into(), name: "Chat".into() }).unwrap();
+        assert!(!s.is_from_call(phone, "app:1"), "a picked voice chat isn't a call");
     }
 
     #[test]

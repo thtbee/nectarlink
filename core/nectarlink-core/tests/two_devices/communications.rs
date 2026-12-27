@@ -604,6 +604,56 @@ async fn a_call_whose_end_was_lost_ends_on_the_pc() {
     assert_eq!(ended.id, "c2");
 }
 
+/// A phone call that rings and ends during an app's call ends only itself: the
+/// phone says the app's call goes on, and the PC can still end it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_call_that_ends_leaves_the_apps_call() {
+    use nectarlink_core::{CallCommand, CallState};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::CALLS_STATE]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let in_app = CallState {
+        id: "app:1".into(),
+        state: "active".into(),
+        incoming: true,
+        number: None,
+        name: Some("Sam".into()),
+        photo: None,
+        missed: false,
+        since: Some(1),
+        controls: None,
+        app: Some("WhatsApp".into()),
+        quiet: None,
+        silenced: false,
+    };
+    let own = CallState {
+        id: "c1".into(),
+        state: "ringing".into(),
+        name: Some("Ada".into()),
+        since: None,
+        app: None,
+        ..in_app.clone()
+    };
+    for call in [in_app.clone(), own.clone(), CallState { state: "ended".into(), missed: true, ..own }] {
+        phone.node.call_changed(call).await.unwrap();
+    }
+    let mut seen = Vec::new();
+    while seen.len() < 4 {
+        let call = wait_for(&mut pc, "a call", |e| match e {
+            NodeEvent::Call { device, call } if *device == phone_id => Some(call.clone()),
+            _ => None,
+        })
+        .await;
+        seen.push(format!("{} {}", call.id, call.state));
+    }
+    assert_eq!(seen, ["app:1 active", "c1 ringing", "c1 ended", "app:1 active"]);
+
+    with_timeout("end", pc.node.call_command(phone_id, "app:1".into(), CallCommand::Decline)).await.unwrap();
+    let asked: Vec<String> = phone.platform.calls.lock().unwrap().iter().map(|(id, _)| id.clone()).collect();
+    assert_eq!(asked, ["app:1"]);
+}
+
 /// A call in an app (#434): the phone reports it with the app's name, and a
 /// PC answers and ends it without the phone offering control of its own
 /// calls; a phone call's mute, keypad and silence don't apply.
