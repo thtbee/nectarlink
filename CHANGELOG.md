@@ -1194,6 +1194,8 @@ change things that need a step from you, and its notes say so.
 - **NectarLink in a work profile or for a second user leaves the main user's clipboard and app alone.** With
   Elevated it read and wrote the personal clipboard, and could start the main user's NectarLink instead of its
   own. Copies there now go by hand, as without Elevated.
+- **The NectarLink and USB only tiles ask to unlock the phone first.** On the lock screen, one tap by anyone
+  could cut the phone off from your PC. Turning NectarLink on still works there.
 
 ## 0.1.7 (2026-12-14)
 

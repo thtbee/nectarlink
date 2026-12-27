@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 /**
  * The "NectarLink" Quick Settings tile: on while NectarLink runs. Tapping it when on
  * does what Quit does in the app (the service, the core and every connection stop);
+ * (with the phone locked, once it's unlocked);
  * tapping it when off starts NectarLink again, the same as opening the app after Quit.
  * Long-pressing it opens the app (`QS_TILE_PREFERENCES` on [MainActivity]).
  */
@@ -79,10 +80,19 @@ class PowerTileService : TileService() {
     override fun onClick() {
         super.onClick()
         when (PowerTile.tap(quit = Preferences.isAppQuit(this))) {
-            PowerTile.Tap.QUIT -> app.quitApp()
+            PowerTile.Tap.QUIT -> whenUnlocked { app.quitApp() }
             PowerTile.Tap.START -> start()
         }
         follow()
+    }
+
+    /** Quitting cuts the phone off from its PCs, Ring and Lock too: on the lock screen it asks to unlock first. */
+    private fun whenUnlocked(action: () -> Unit) {
+        if (!isLocked) return action()
+        unlockAndRun {
+            action()
+            follow()
+        }
     }
 
     /**

@@ -745,3 +745,5 @@ missing.
   使用镜像、摄像头或麦克风期间，手机会一直保持唤醒
 - NectarLink in a work profile or for a second user leaves the main user's clipboard and app alone
   在工作资料或其他用户中运行时，不再读写主用户的剪贴板
+- The NectarLink and USB only tiles ask to unlock the phone first
+  在锁屏上使用 NectarLink 和仅 USB 快捷开关前需先解锁
