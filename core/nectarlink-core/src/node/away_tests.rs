@@ -749,6 +749,8 @@ async fn the_first_start_takes_its_first_port_and_another_when_thats_taken() {
     assert_ne!(others, free, "taken");
     first.shutdown().await;
     second.shutdown().await;
+    // Their sockets go with them.
+    drop((first, second));
     // It keeps the one it had, which the firewall may be open for.
     let again = start(&b, free).await.unwrap();
     assert_eq!(port(&again), others);

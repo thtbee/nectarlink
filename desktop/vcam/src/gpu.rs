@@ -923,7 +923,7 @@ impl GpuReader {
                     // This thread does its share, and all of it when Windows
                     // starts no other.
                     for _ in 1..cores {
-                        if std::thread::Builder::new().spawn_scoped(scope, &work).is_err() {
+                        if std::thread::Builder::new().spawn_scoped(scope, work).is_err() {
                             break;
                         }
                     }

@@ -490,7 +490,7 @@ mod tests {
         assert_eq!(told, Some(Stopped::CantWrite));
         assert_eq!(outcome.stopped, told);
         assert!(outcome.failed && outcome.files.is_empty());
-        assert_eq!(outcome.unfinished, [path.clone()]);
+        assert_eq!(outcome.unfinished, std::slice::from_ref(&path));
         assert_eq!(std::fs::read(&path).unwrap(), b"what there is");
     }
 

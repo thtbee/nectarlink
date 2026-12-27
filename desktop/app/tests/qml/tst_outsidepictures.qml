@@ -13,9 +13,9 @@ Item {
     height: 700
 
     // 50 x 2000, 2000 x 50 and 108 x 2000, a long screenshot's shape.
-    readonly property string tall: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAfQAQAAAACobzEbAAAAMklEQVR42u3FMQEAAAwCIPtHMaXHYgwe0hPbtm3btm3btm3btm3btm3btm3btm3b9usHGX5S/Qj9CBEAAAAASUVORK5CYII="
-    readonly property string wide: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAB9AAAAAyAQAAAAAsaH3TAAAAS0lEQVR42u3PAQ0AAAwCIPtHMaU5vkMD0reirq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urn6pPi/1bqnE3Of1AAAAAElFTkSuQmCC"
-    readonly property string screenshot: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGwAAAfQAQAAAAAPsofgAAAAVUlEQVR42u3HoQEAAAwCIP8/xSvNq8vQSI+oqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqfjtqYaX5pqO4OAAAAABJRU5ErkJggg=="
+    readonly property string tall: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAfQAQAAAACobzEbAAAAJElEQVR42u3BAQEAAACAkP6v7ggKAAAAAAAAAAAAAAAAAAAAaj6AAAHSdu+0AAAAAElFTkSuQmCC"
+    readonly property string wide: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAB9AAAAAyAQAAAAAsaH3TAAAAI0lEQVR42u3BAQ0AAADCoPdPbQ43oAAAAAAAAAAAAAAAAB4MMQYAAS1FML0AAAAASUVORK5CYII="
+    readonly property string screenshot: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGwAAAfQAQAAAAAPsofgAAAANElEQVR42u3BMQEAAADCoPVPbQlPoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgZ1MAABtNLolwAAAABJRU5ErkJggg=="
     // 4 x 4.
     readonly property string small: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAEAQAAAACBiqPTAAAADElEQVR42mNYxQCGAAqoAqmpFdbDAAAAAElFTkSuQmCC"
 

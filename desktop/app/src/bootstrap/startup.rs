@@ -328,6 +328,7 @@ pub(crate) fn start_toasts() {
 }
 
 /// `--remove-user-entries`: [`remove_user_entries`] for the uninstaller.
+#[cfg(windows)]
 pub(crate) const REMOVE_USER_ENTRIES_ARG: &str = "--remove-user-entries";
 
 /// Removes what the app set up in Windows: the "Send to" entries and the

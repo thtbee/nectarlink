@@ -268,7 +268,7 @@ async fn a_0_1_7_pc_hears_that_the_apps_call_goes_on() {
 
     let old = Old::new(&["--name", "Old PC", "--no-lan"]);
     let phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::CALLS_STATE]).await;
-    let pc = old.pair(&phone).await;
+    old.pair(&phone).await;
     // `pair` stays for the first connection only.
     let mut pc_shows = old.start(&["calls"]);
     let mut lines = pc_shows.lines();
