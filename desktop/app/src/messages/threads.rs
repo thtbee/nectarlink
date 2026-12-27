@@ -205,6 +205,7 @@ pub fn load_threads() {
         open_pending();
         release_link_body();
         mark_open_read();
+        drop_sent(&node, device).await;
     });
 }
 

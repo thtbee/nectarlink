@@ -1261,6 +1261,9 @@ change things that need a step from you, and its notes say so.
 - **Missed calls keep their badge while the window is minimized** on the **Calls** page. They counted as seen.
 - **New picture messages and group texts count as unread on the PC,** in the list and in the badges, and **Sync read
   state with the phone** marks them read there too. Update the phone.
+- **A text your phone did send no longer stays "Not sent" on the PC.** When the phone went away before it answered, the
+  text showed twice, and you could send it again by mistake. It now says to check on the phone, until the phone's own
+  messages show it.
 
 ## 0.1.7 (2026-12-14)
 

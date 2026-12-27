@@ -82,6 +82,8 @@ impl Node {
 
     /// Sends a text or MMS through a paired phone on the SIM `sim` (an id
     /// from [`sms_sims`](Self::sms_sims)), or on its default when `None`.
+    /// [`Error::Timeout`] when no answer came and the phone may have sent it;
+    /// [`Error::Offline`] when it never got it.
     pub async fn send_sms_on(
         &self,
         peer: DeviceId,

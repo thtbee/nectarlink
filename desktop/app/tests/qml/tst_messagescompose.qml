@@ -148,6 +148,15 @@ Item {
             compare(Messages.lastAsk("keepDraft"), "+15550100: For Alice")
         }
 
+        // One that may have gone out isn't put back in the box, ready to go out twice.
+        function test_a_text_that_may_have_gone_out_stays_in_the_list() {
+            Messages.device = "phone"
+            Messages.kept = kept(1, "+15550100", "Alice", "For Alice", "unsure")
+            verify(!page.composing)
+            compare(root.find(page, "composeBodyInput").text, "")
+            tryVerify(() => root.find(page, "keptText_1") !== null)
+        }
+
         // Going to another page and back doesn't put the first person back.
         function test_who_a_message_started_with_is_not_put_back() {
             const bodyField = root.find(page, "composeBodyInput")

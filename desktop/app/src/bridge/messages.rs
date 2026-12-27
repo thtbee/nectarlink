@@ -47,7 +47,8 @@ pub mod qobject {
         /// is being written.
         #[qproperty(i32, arrived)]
         /// Texts to someone new that weren't sent, newest first (JSON:
-        /// `[{ "id", "to", "name", "body", "attachment", "state" }]`).
+        /// `[{ "id", "to", "name", "body", "attachment", "state" }]`, state
+        /// "draft", "failed", or "unsure" when it may have gone out).
         #[qproperty(QString, kept)]
         /// Text a clicked link starts the message with ("" for none), until
         /// the page takes it (`takeComposeBody`).

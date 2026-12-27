@@ -32,7 +32,7 @@ Item {
     // The time is under the last of a few that go together; one that isn't
     // sent yet, or wasn't, always says so.
     readonly property bool showMeta: message.joinsNext !== true
-        || message.status === "failed" || message.status === "pending"
+        || message.status === "failed" || message.status === "pending" || message.status === "unsure"
     height: day.height + sender.height + content.height + (showMeta ? meta.height + 6 : 0) + codeRow.height + 4
 
     HoverHandler { id: bubbleHover }
@@ -318,6 +318,7 @@ Item {
         color: bubble.message.status === "failed" ? Theme.error : Theme.surfaceContentVariant
         text: bubble.message.status === "failed" ? qsTranslate("MessagesPage", "Not sent")
             : bubble.message.status === "pending" ? qsTranslate("MessagesPage", "Sending…")
+            : bubble.message.status === "unsure" ? qsTranslate("MessagesPage", "May not have gone out. Check on the phone.")
             // The day is in the separator above.
             : bubble.time
     }

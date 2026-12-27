@@ -214,8 +214,19 @@ pub(crate) async fn send(
     let env = Envelope::new(types::SMS_SEND, &send)?;
     // As long as a delete gets: a phone that took longer (a picture message, a sleeping
     // radio) still sent it, and the user, told it failed, sent it again.
-    session.request(env, CHANGE_TIMEOUT).await?.expect(types::OK)?;
+    let (reply, went_out) = session.request_tracked(env, CHANGE_TIMEOUT).await;
+    reply.map_err(|e| unanswered(e, went_out))?.expect(types::OK)?;
     Ok(())
+}
+
+/// Why no answer came to a text: [`Error::Timeout`] when the phone was asked and may have sent
+/// it, also when the link went before it answered; [`Error::Offline`] when it surely didn't.
+fn unanswered(error: Error, went_out: bool) -> Error {
+    match error {
+        Error::Offline | Error::Timeout if went_out => Error::Timeout,
+        Error::Offline | Error::Timeout => Error::Offline,
+        other => other,
+    }
 }
 
 pub(crate) async fn part(shared: &Shared, session: &Session, id: String) -> Result<(String, Vec<u8>)> {
@@ -482,6 +493,15 @@ pub(crate) fn fit<T: Clone>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_text_the_phone_never_got_surely_wasnt_sent() {
+        for lost in [|| Error::Offline, || Error::Timeout] {
+            assert!(matches!(unanswered(lost(), true), Error::Timeout));
+            assert!(matches!(unanswered(lost(), false), Error::Offline));
+        }
+        assert!(matches!(unanswered(Error::Denied, true), Error::Denied));
+    }
 
     fn text(date: i64, outgoing: bool) -> SmsMessage {
         SmsMessage {

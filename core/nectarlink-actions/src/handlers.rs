@@ -590,7 +590,17 @@ handler!(sms_messages, ThreadArgs, |ctx, a| {
 handler!(sms_send, SmsSendArgs, |ctx, a| {
     check_sms(&a)?;
     let count = a.to.len();
-    ctx.node()?.sms_send(ctx.device()?, a.to, a.body).await?;
+    ctx.node()?.sms_send(ctx.device()?, a.to, a.body).await.map_err(|e| match e {
+        // Not to be tried again by itself: whoever it's to could get it twice.
+        nectarlink_core::Error::Timeout => ActionError {
+            retryable: false,
+            ..ActionError::new(
+                Code::Timeout,
+                "The phone didn't answer in time, and may have sent the text. Look in the conversation before sending it again.",
+            )
+        },
+        e => e.into(),
+    })?;
     Ok(json!({ "sent": true, "recipients": count }))
 });
 

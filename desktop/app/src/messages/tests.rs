@@ -53,6 +53,17 @@ fn a_text_sent_from_here_stays_until_the_phone_lists_it() {
     assert_eq!(super::unlisted_local(&shown, &page).len(), 2);
 }
 
+/// The link went before the phone answered: its list decides, so it isn't there twice.
+#[test]
+fn a_text_that_may_have_gone_out_goes_by_the_phones_list() {
+    let shown = [text("local:1000:1", "on my way", 1_000, true, Some("unsure"))];
+    assert_eq!(super::unlisted_local(&shown, &[]).len(), 1);
+    let page = [text("8", "on my way", 4_000, true, Some("sent"))];
+    assert!(super::unlisted_local(&shown, &page).is_empty());
+    assert!(super::is_copy(&page[0], "on my way ", 1_000));
+    assert!(!super::is_copy(&page[0], "on my way", 1_000 + 2 * super::SENT_MATCH_MS));
+}
+
 fn sms_thread(id: &str, name: &str, number: &str, snippet: &str, date: i64) -> super::SmsThread {
     super::SmsThread {
         id: id.into(),

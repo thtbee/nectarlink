@@ -494,7 +494,14 @@ fn send_problem(error: &Error, group: bool) -> String {
             "Messages",
             "The phone doesn't send texts for this PC. Allow it in the NectarLink app on the phone."
         ),
-        Error::Offline | Error::NotPaired | Error::Timeout => tr!("Messages", "The phone isn't connected."),
+        // It got the text, and the link went or it took too long: it may have sent it.
+        Error::Timeout => {
+            tr!(
+                "Messages",
+                "The phone didn't answer. Check there if your text went out before you send it again."
+            )
+        }
+        Error::Offline | Error::NotPaired => tr!("Messages", "The phone isn't connected."),
         Error::TooLarge => {
             tr!("Messages", "That attachment or message is too large (MMS supports up to 900 KB).")
         }
@@ -702,16 +709,28 @@ fn send_text(device: DeviceId, thread: Option<String>, to: Vec<String>, name: St
             node.send_sms_on(device, to.clone(), body, attachments, sim).await
         };
         let is_new = unsent.is_some();
+        // The phone may have sent it: its own list says, once it can be read.
+        let unsure = matches!(result, Err(Error::Timeout));
         if result.is_err()
-            && let Some(unsent) = unsent
+            && let Some(mut unsent) = unsent
         {
+            if unsure {
+                unsent.kind = KeptKind::Unsure { sent: now };
+            }
             // Never into the box from here: it may have someone else's text by now. The page
             // takes it when nothing is being written, and lists it as not sent until then.
             keep(unsent);
         }
         state(|s| {
             s.sending = false;
-            s.set_status(&local_id, if result.is_ok() { "sent" } else { "failed" });
+            s.set_status(
+                &local_id,
+                match &result {
+                    Ok(()) => "sent",
+                    Err(_) if unsure => "unsure",
+                    Err(_) => "failed",
+                },
+            );
         });
         changed();
         match result {
@@ -723,7 +742,13 @@ fn send_text(device: DeviceId, thread: Option<String>, to: Vec<String>, name: St
                 }
                 reload();
             }
-            Err(e) => crate::bridge::app::show_message(send_problem(&e, group)),
+            Err(e) => {
+                crate::bridge::app::show_message(send_problem(&e, group));
+                // Still connected: its list says now. Else it's read when it's back.
+                if unsure && node.session_epoch(&device).is_some() {
+                    reload();
+                }
+            }
         }
     });
     true
@@ -757,20 +782,22 @@ impl State {
 pub(super) const SENT_MATCH_MS: i64 = 10 * 60 * 1000;
 
 /// The texts sent from here (`local:` ones) that `page`, the phone's latest
-/// list, doesn't have: failed ones always, and sent or pending ones until an
-/// outgoing text with the same body shows up near the same time.
+/// list, doesn't have: failed ones always, and the others (sent, pending, or
+/// not known) until an outgoing text with the same body shows up near the same time.
 pub(super) fn unlisted_local(messages: &[SmsMessage], page: &[SmsMessage]) -> Vec<SmsMessage> {
     messages
         .iter()
         .filter(|m| m.id.starts_with("local:"))
         .filter(|m| {
-            m.status.as_deref() == Some("failed")
-                || !page.iter().any(|p| {
-                    p.outgoing && p.body.trim() == m.body.trim() && (p.date - m.date).abs() <= SENT_MATCH_MS
-                })
+            m.status.as_deref() == Some("failed") || !page.iter().any(|p| is_copy(p, &m.body, m.date))
         })
         .cloned()
         .collect()
+}
+
+/// Whether `listed` is the phone's copy of the text `body` sent from here at `date`.
+pub(super) fn is_copy(listed: &SmsMessage, body: &str, date: i64) -> bool {
+    listed.outgoing && listed.body.trim() == body.trim() && (listed.date - date).abs() <= SENT_MATCH_MS
 }
 
 // ---- Texts to someone new that wait here ----
@@ -796,6 +823,8 @@ pub(super) enum KeptKind {
     Draft,
     /// Sent, and it didn't go out.
     Failed,
+    /// Sent (ms) to a phone that never answered: it may have gone out.
+    Unsure { sent: i64 },
 }
 
 /// Kept while the app runs, as drafts are. Locked on its own, never while [`state`] is asked for.
@@ -831,11 +860,34 @@ pub(super) fn kept_json(device: Option<DeviceId>) -> Value {
                     "state": match k.kind {
                         KeptKind::Draft => "draft",
                         KeptKind::Failed => "failed",
+                        KeptKind::Unsure { .. } => "unsure",
                     },
                 })
             })
             .collect()
     })
+}
+
+/// Drops the kept texts to `device` that may have gone out and are in its conversations: they did.
+pub(super) async fn drop_sent(node: &nectarlink_core::Node, device: DeviceId) {
+    let unsure: Vec<(i32, Vec<String>, String, i64)> = kept(|all| {
+        all.iter()
+            .filter(|k| k.device == device)
+            .filter_map(|k| {
+                let KeptKind::Unsure { sent } = k.kind else { return None };
+                Some((k.id, k.to.split(", ").map(Into::into).collect(), k.body.clone(), sent))
+            })
+            .collect()
+    });
+    for (id, to, body, sent) in unsure {
+        let thread =
+            state(|s| (s.device == Some(device)).then(|| conversation_with(&s.threads, &to)).flatten());
+        let Some(thread) = thread else { continue };
+        let Ok(page) = node.sms_messages(device, thread, None, PAGE).await else { continue };
+        if page.iter().any(|m| is_copy(m, &body, sent)) {
+            drop_kept(id);
+        }
+    }
 }
 
 /// Sets a new message aside, unsent, as a draft to who it's for: the box is needed for

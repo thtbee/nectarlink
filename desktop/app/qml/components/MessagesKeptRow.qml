@@ -58,6 +58,7 @@ Item {
                 elide: Text.ElideRight
                 color: row.failed ? Theme.error : Theme.surfaceContent
                 text: row.failed ? qsTranslate("MessagesPage", "Not sent: %1").arg(row.who)
+                    : row.kept.state === "unsure" ? qsTranslate("MessagesPage", "Check on the phone: %1").arg(row.who)
                     : row.who.length > 0 ? qsTranslate("MessagesPage", "Draft: %1").arg(row.who)
                     : qsTranslate("MessagesPage", "Draft")
             }

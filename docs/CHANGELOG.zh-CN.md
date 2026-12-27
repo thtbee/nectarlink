@@ -801,3 +801,5 @@ missing.
   窗口最小化时，未接来电的角标不再消失
 - New picture messages and group texts count as unread on the PC
   新的彩信和群组短信现在也会在电脑上计为未读
+- A text your phone did send no longer stays "Not sent" on the PC
+  手机已发出的短信在电脑上不再一直显示“未发送”
