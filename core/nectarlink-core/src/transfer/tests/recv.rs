@@ -71,6 +71,7 @@ fn queued_files_are_hashed_in_order_and_a_missing_one_says_so() {
         size: 3,
         mtime_ms: 0,
         staged,
+        resolved: false,
         blake3,
     };
     let mut specs = Vec::new();
@@ -128,6 +129,7 @@ fn hash_queued_cancellable_stops_immediately_when_cancelled() {
         size: bytes.len() as u64,
         mtime_ms: 0,
         staged: false,
+        resolved: false,
         blake3: None,
     };
 
@@ -167,6 +169,7 @@ fn a_queued_file_with_a_known_digest_is_not_read_again() {
         size: meta.len(),
         mtime_ms: crate::file_mtime_ms(&meta),
         staged: false,
+        resolved: false,
         blake3: None,
     };
     let mut payload = crate::QueuePayload::Files { files: vec![spec.clone()], share_on_arrival: false };

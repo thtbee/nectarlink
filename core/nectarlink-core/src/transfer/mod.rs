@@ -23,6 +23,8 @@ use nectarlink_protocol::{
 };
 use tokio_util::sync::CancellationToken;
 
+use own_file::open_resolved;
+
 use crate::{Error, Result, events::NodeEvent, node::Shared, session::Session};
 
 /// The device toggle that allows files for a device.
@@ -286,6 +288,9 @@ pub fn storable_name(name: &str) -> String {
 #[derive(Debug)]
 pub enum FileSource {
     Path(PathBuf),
+    /// A path without links in it, for a file that was checked: refused each time it's opened
+    /// if a link has taken its place ([`own_file::open_resolved`]).
+    Resolved(PathBuf),
     /// An open file (e.g. a descriptor the Android app got for a shared
     /// item). Must be seekable for resuming.
     File(std::fs::File),
@@ -631,6 +636,7 @@ fn transfer_timeline_detail(entries: &[FileEntry], recording: bool, markers: &[R
 }
 
 mod open;
+pub(crate) mod own_file;
 mod recv;
 mod send;
 mod speed;

@@ -810,6 +810,13 @@ pub(crate) async fn serve_read(
                     return;
                 }
             },
+            FileSource::Resolved(p) => match crate::transfer::own_file::open_resolved(&p) {
+                Ok(f) => f,
+                Err(e) => {
+                    let _ = tx.blocking_send(Err(e.to_string()));
+                    return;
+                }
+            },
             FileSource::File(f) => f,
             FileSource::Uri(uri) => match platform.open_uri(&uri) {
                 Ok(f) => f,

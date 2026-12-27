@@ -158,6 +158,7 @@ fn send_queue_fifo_clipboard_replacement_capacity_ttl_recovery_and_reassign() {
                     size: 1024,
                     mtime_ms: now_ms,
                     staged: false,
+                    resolved: false,
                     blake3: None,
                 }],
             },
@@ -212,6 +213,7 @@ fn send_queue_fifo_clipboard_replacement_capacity_ttl_recovery_and_reassign() {
             size: MAX_QUEUE_ACTIVE_BYTES + 1,
             mtime_ms: now_ms,
             staged,
+            resolved: false,
             blake3: None,
         }],
     };
@@ -264,6 +266,7 @@ fn a_staged_copy_goes_even_when_its_queue_row_cant_be_read() {
             size: meta.len(),
             mtime_ms: file_mtime_ms(&meta),
             staged: true,
+            resolved: false,
             blake3: None,
         };
         store
@@ -310,6 +313,8 @@ fn send_queue_preserved_on_clear_history_and_staged_files_deleted_on_all_termina
             size: meta.len(),
             mtime_ms: file_mtime_ms(&meta),
             staged: true,
+            resolved: false,
+            resolved: false,
             blake3: None,
         }
     };
@@ -417,6 +422,7 @@ fn staging_cleanup_never_deletes_outside_the_items_staging_folder() {
         size: 1,
         mtime_ms: 0,
         staged: true,
+        resolved: false,
         blake3: None,
     };
     // A damaged row: a staged file outside staging, and a path escaping it.
@@ -524,6 +530,7 @@ fn files_and_messages_wait_in_lanes_of_their_own() {
         size: 1 << 30,
         mtime_ms: 1,
         staged: false,
+        resolved: false,
         blake3: None,
     };
     store
@@ -604,6 +611,7 @@ fn send_queue_clipboard_image_size_cap_and_active_bytes_accounting() {
                     mtime_ms: now_ms,
                     // A copy NectarLink holds: only copies count toward the cap.
                     staged: true,
+                    resolved: false,
                     blake3: None,
                 }],
             },
@@ -910,6 +918,7 @@ fn structured_queue_full_errors_report_kind_and_numbers_and_uri_items_bypass_cop
             size: 32 * 1024 * 1024 * 1024,
             mtime_ms: now_ms,
             staged: false,
+            resolved: false,
             blake3: None,
         }],
     };
@@ -939,6 +948,7 @@ fn structured_queue_full_errors_report_kind_and_numbers_and_uri_items_bypass_cop
                     size: four_gb,
                     mtime_ms: now_ms,
                     staged: true,
+                    resolved: false,
                     blake3: None,
                 }],
             },
@@ -1130,6 +1140,7 @@ fn remove_queue_item_for_peer_enforces_peer_isolation() {
             size: 5,
             mtime_ms: 0,
             staged: true,
+            resolved: false,
             blake3: Some("11".repeat(32)),
         }],
     };
@@ -1165,6 +1176,7 @@ fn enqueue_send_item_or_existing_deduplicates_active_file_sends_only() {
             size,
             mtime_ms: 10,
             staged: false,
+            resolved: false,
             blake3: None,
         }],
     };
@@ -1234,6 +1246,7 @@ fn enqueue_send_item_or_existing_deduplicates_active_file_sends_only() {
             size: 1234,
             mtime_ms: 20,
             staged: false,
+            resolved: false,
             blake3: None,
         }],
     };
@@ -1253,6 +1266,7 @@ fn enqueue_send_item_or_existing_deduplicates_active_file_sends_only() {
             size: 999,
             mtime_ms: 30,
             staged: true,
+            resolved: false,
             blake3: Some("ab".repeat(32)),
         }],
     };
@@ -1360,6 +1374,7 @@ fn a_file_is_taken_out_of_a_send_only_before_it_begins() {
             size: name.len() as u64,
             mtime_ms: 1,
             staged: true,
+            resolved: false,
             blake3: None,
         }
     };
@@ -1404,6 +1419,7 @@ fn the_last_file_left_is_the_send_itself() {
         size: 1,
         mtime_ms: 1,
         staged: false,
+        resolved: false,
         blake3: None,
     };
     let payload = QueuePayload::Files { share_on_arrival: false, files: vec![file] };

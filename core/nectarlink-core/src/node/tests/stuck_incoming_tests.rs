@@ -671,6 +671,7 @@ async fn peer_cancel_removes_queued_outgoing_item_and_sticks_across_restart() {
                 size: 4096,
                 mtime_ms: 1,
                 staged: false,
+                resolved: false,
                 blake3: None,
             }],
         };

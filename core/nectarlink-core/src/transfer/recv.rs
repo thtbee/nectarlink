@@ -317,6 +317,12 @@ pub(super) fn hash_queued_cancellable(
             return hash_file_with_stop(&file, None, threads, stop)
                 .map_err(|_| format!("Cannot read source file: {}", spec.name));
         }
+        if spec.resolved {
+            let file = open_resolved(&spec.path)
+                .map_err(|_| format!("File was modified before sending: {}", spec.name))?;
+            return hash_file_with_stop(&file, None, threads, stop)
+                .map_err(|_| format!("Cannot read source file: {}", spec.name));
+        }
         let file = std::fs::File::open(&spec.path)
             .map_err(|_| format!("File was deleted before sending: {}", spec.name))?;
         hash_file_with_stop(&file, Some(&spec.path), threads, stop)
@@ -829,8 +835,13 @@ pub(super) fn read_ahead(
     for (source, mut at, mut left) in plan {
         // Read by position (never through a shared cursor): an older attempt's
         // reader may still hold the same open file.
-        let file = match source {
-            ReadSource::Path(path) => match std::fs::File::open(&path) {
+        let by_path = match &source {
+            ReadSource::Path(path) => Some(std::fs::File::open(path)),
+            ReadSource::Resolved(path) => Some(open_resolved(path)),
+            ReadSource::File(_) | ReadSource::Uri(..) => None,
+        };
+        let file = match (by_path, source) {
+            (Some(opened), _) => match opened {
                 Ok(f) => f,
                 Err(e) => {
                     let failure = TransferFailure::Other(format!("can't read a file: {}", e.kind()));
@@ -838,8 +849,8 @@ pub(super) fn read_ahead(
                     return;
                 }
             },
-            ReadSource::File(f) => f,
-            ReadSource::Uri(uri, platform) => match platform.open_uri(&uri) {
+            (None, ReadSource::File(f)) => f,
+            (None, ReadSource::Uri(uri, platform)) => match platform.open_uri(&uri) {
                 Ok(f) => f,
                 Err(_) => {
                     let failure = TransferFailure::Other("can't read a file".into());
@@ -847,6 +858,8 @@ pub(super) fn read_ahead(
                     return;
                 }
             },
+            // Opened above.
+            (None, ReadSource::Path(_) | ReadSource::Resolved(_)) => return,
         };
         while left > 0 {
             let mut block = vec![0u8; BLOCK.min(usize::try_from(left).unwrap_or(usize::MAX))];

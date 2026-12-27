@@ -820,7 +820,8 @@ async fn run_upload(
             &session,
             upload.clone(),
             path.clone(),
-            FileSource::Path(source.clone()),
+            // Opened again for each try, maybe long after it was agreed to.
+            FileSource::Resolved(source.clone()),
             None,
             None,
             None,
@@ -885,6 +886,7 @@ pub(crate) async fn write_with_id(
         tokio::task::spawn_blocking(move || -> Result<(std::fs::File, u64, Option<i64>, String)> {
             let f = match source {
                 FileSource::Path(p) => std::fs::File::open(&p)?,
+                FileSource::Resolved(p) => crate::transfer::own_file::open_resolved(&p)?,
                 FileSource::File(f) => f,
                 FileSource::Uri(uri) => platform
                     .open_uri(&uri)

@@ -72,12 +72,15 @@ pub(crate) async fn send_photos_files(
     let mut source_targets: Vec<String> = Vec::new();
     for file in files {
         match &file.source {
-            FileSource::Path(path) => source_targets.push(outgoing_target_path(path, None)),
+            FileSource::Path(path) | FileSource::Resolved(path) => {
+                source_targets.push(outgoing_target_path(path, None))
+            }
             FileSource::Uri(uri) => source_targets.push(uri.clone()),
             FileSource::File(_) => {}
         }
         let source = match file.source {
             FileSource::Path(path) => OutgoingDataSource::Path(path),
+            FileSource::Resolved(path) => OutgoingDataSource::Resolved(path),
             FileSource::File(handle) => OutgoingDataSource::File(tokio::fs::File::from_std(handle)),
             FileSource::Uri(uri) => OutgoingDataSource::Uri(uri),
         };
@@ -307,6 +310,21 @@ pub(super) fn prepare_outgoing(
                     size: meta.len(),
                     mtime_ms: crate::file_mtime_ms(&meta),
                     staged: false,
+                    resolved: false,
+                    blake3: None,
+                }
+            }
+            FileSource::Resolved(path) => {
+                let meta = open_resolved(&path)?.metadata()?;
+                crate::QueuedFileSpec {
+                    path,
+                    uri: None,
+                    name: clean_name.clone(),
+                    folder: file.folder.clone(),
+                    size: meta.len(),
+                    mtime_ms: crate::file_mtime_ms(&meta),
+                    staged: false,
+                    resolved: true,
                     blake3: None,
                 }
             }
@@ -323,6 +341,7 @@ pub(super) fn prepare_outgoing(
                     size: meta.len(),
                     mtime_ms: crate::file_mtime_ms(&meta),
                     staged: false,
+                    resolved: false,
                     blake3: None,
                 }
             }
@@ -337,6 +356,7 @@ pub(super) fn prepare_outgoing(
                     size: meta.len(),
                     mtime_ms: crate::file_mtime_ms(&meta),
                     staged: true,
+                    resolved: false,
                     blake3: None,
                 }
             }
@@ -455,7 +475,7 @@ async fn enqueue_outgoing(
         .iter()
         .filter_map(|f| match &f.source {
             FileSource::File(file) => file.metadata().ok().map(|m| m.len()),
-            FileSource::Path(_) | FileSource::Uri(_) => None,
+            FileSource::Path(_) | FileSource::Resolved(_) | FileSource::Uri(_) => None,
         })
         .fold(0u64, u64::saturating_add);
     let remaining_budget = shared.store.check_queue_capacity(queue_kind, estimated_staged_bytes)?;
@@ -1156,6 +1176,7 @@ pub(crate) async fn deliver_queued_files(
             let source = match (open.get(i), &spec.uri) {
                 (Some(Some(file)), _) => OutgoingDataSource::Open(file.clone()),
                 (_, Some(uri)) => OutgoingDataSource::Uri(uri.clone()),
+                (_, None) if spec.resolved => OutgoingDataSource::Resolved(spec.path.clone()),
                 (_, None) => OutgoingDataSource::Path(spec.path.clone()),
             };
             (entry, source)
@@ -1837,6 +1858,8 @@ async fn network_back(shared: &Arc<Shared>, peer: &DeviceId) {
 
 enum OutgoingDataSource {
     Path(PathBuf),
+    /// [`FileSource::Resolved`]
+    Resolved(PathBuf),
     File(tokio::fs::File),
     /// One another app opened for this one ([`OpenSources`]).
     Open(Arc<std::fs::File>),
@@ -1848,6 +1871,7 @@ impl OutgoingDataSource {
     async fn reader(&self, shared: &Shared) -> std::io::Result<ReadSource> {
         Ok(match self {
             OutgoingDataSource::Path(path) => ReadSource::Path(path.clone()),
+            OutgoingDataSource::Resolved(path) => ReadSource::Resolved(path.clone()),
             OutgoingDataSource::File(file) => ReadSource::File(file.try_clone().await?.into_std().await),
             OutgoingDataSource::Open(file) => ReadSource::File(file.try_clone()?),
             OutgoingDataSource::Uri(uri) => ReadSource::Uri(uri.clone(), shared.platform.clone()),
@@ -1867,7 +1891,8 @@ impl OutgoingDataSource {
             let file = reader.open()?;
             let path = match &reader {
                 ReadSource::Path(path) => Some(path.as_path()),
-                ReadSource::File(_) | ReadSource::Uri(..) => None,
+                // Not opened a second time by its path.
+                ReadSource::Resolved(_) | ReadSource::File(_) | ReadSource::Uri(..) => None,
             };
             hash_file_with_stop(&file, path, hash_threads(), Some(&stop))
         })
@@ -1878,6 +1903,8 @@ impl OutgoingDataSource {
 
 pub(super) enum ReadSource {
     Path(PathBuf),
+    /// [`FileSource::Resolved`]
+    Resolved(PathBuf),
     File(std::fs::File),
     Uri(String, Arc<dyn crate::Platform>),
 }
@@ -1886,6 +1913,7 @@ impl ReadSource {
     fn open(&self) -> std::io::Result<std::fs::File> {
         match self {
             ReadSource::Path(path) => std::fs::File::open(path),
+            ReadSource::Resolved(path) => open_resolved(path),
             ReadSource::File(file) => file.try_clone(),
             ReadSource::Uri(uri, platform) => {
                 platform.open_uri(uri).map_err(|e| std::io::Error::new(std::io::ErrorKind::NotFound, e))

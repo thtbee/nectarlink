@@ -102,6 +102,8 @@ impl Node {
 
     /// Starts copying the local file `source` to `path` on a connected phone in
     /// the background, reported and controlled like [`Node::storage_save`].
+    /// `source` is a path without links in it (as `canonicalize` gives): it's opened
+    /// again after a pause, and refused if a link has taken its place.
     pub async fn storage_upload(
         &self,
         peer: DeviceId,

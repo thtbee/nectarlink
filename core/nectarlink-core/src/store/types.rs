@@ -222,6 +222,10 @@ pub struct QueuedFileSpec {
     /// `true` if the file was copied into `<data_dir>/queue_staging/<id>/` from an ephemeral FD/URI.
     #[serde(default)]
     pub staged: bool,
+    /// Only the file at `path` itself goes, not one a link there leads to
+    /// ([`crate::FileSource::Resolved`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub resolved: bool,
     /// BLAKE3 digest (hex): of a staged copy, taken while it was made; of a file read
     /// from where it is, once a first try at sending it worked it out.
     #[serde(default, skip_serializing_if = "Option::is_none")]

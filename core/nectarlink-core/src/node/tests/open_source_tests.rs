@@ -36,6 +36,7 @@ fn queue(node: &Node, id: &str, contents: &[u8]) -> Vec<crate::QueuedFileSpec> {
         size: contents.len() as u64,
         mtime_ms: 1_000,
         staged: true,
+        resolved: false,
         blake3: None,
     }];
     let payload = crate::QueuePayload::Files { share_on_arrival: false, files: specs.clone() };

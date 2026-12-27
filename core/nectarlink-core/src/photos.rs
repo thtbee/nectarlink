@@ -696,6 +696,7 @@ async fn open_range(
         let file = match file.source {
             FileSource::File(file) => file,
             FileSource::Path(path) => std::fs::File::open(path)?,
+            FileSource::Resolved(path) => crate::transfer::own_file::open_resolved(&path)?,
             FileSource::Uri(uri) => platform.open_uri(&uri).map_err(Error::Internal)?,
         };
         let meta = file.metadata()?;

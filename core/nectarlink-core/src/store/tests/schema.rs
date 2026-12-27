@@ -328,6 +328,7 @@ fn migrates_from_every_schema_version_v7_onward_keeping_its_data() {
             size: 4096,
             mtime_ms: now_ms - 5000,
             staged: false,
+            resolved: false,
             blake3: None,
         };
         let files_json = serde_json::to_string(&QueuePayload::Files {

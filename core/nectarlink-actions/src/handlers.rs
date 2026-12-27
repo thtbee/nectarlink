@@ -833,6 +833,18 @@ handler!(files_send, FilesSendArgs, |ctx, a| {
         return Err(ActionError::invalid("Nothing to send there."));
     }
     let count = files.len();
+    // They may wait long for the device: only these files go then, not what a link leads to.
+    let files: Vec<_> = files
+        .into_iter()
+        .map(|f| match f.source {
+            nectarlink_core::FileSource::Path(path) => nectarlink_core::OutgoingFile {
+                source: nectarlink_core::FileSource::Resolved(path),
+                name: f.name,
+                folder: f.folder,
+            },
+            source => nectarlink_core::OutgoingFile { source, name: f.name, folder: f.folder },
+        })
+        .collect();
     let id = ctx.node()?.send_files(ctx.device()?, files).await?;
     Ok(json!({ "transfer_id": id, "files": count }))
 });
