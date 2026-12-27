@@ -16,6 +16,23 @@ use nectarlink_core::CLIP_MAX_IMAGE_BYTES;
 
 use crate::qt_image::MAX_PIXELS;
 
+/// The most that's read of a copied picture, in bytes. A larger one reads as
+/// [`Clip::Empty`].
+#[derive(Clone, Copy)]
+struct Limits {
+    png: u64,
+    tiff: u64,
+}
+
+impl Limits {
+    /// For the watcher: what can be sent. A TIFF is mostly not compressed (a 5K
+    /// screen is 59 MB), and its PNG is smaller.
+    const WATCHED: Limits = Limits { png: CLIP_MAX_IMAGE_BYTES, tiff: 2 * CLIP_MAX_IMAGE_BYTES };
+    /// For a read the user asked for, as on Windows: a picture that's too large
+    /// is then said to be, or made smaller for a text.
+    const ASKED: Limits = Limits { png: 160 * 1024 * 1024, tiff: 160 * 1024 * 1024 };
+}
+
 /// A copied picture, as the app offered it.
 #[derive(Clone, PartialEq, Eq)]
 pub enum Image {
@@ -110,7 +127,7 @@ pub fn start(on_copy: impl Fn(Clip, bool) + Send + Sync + 'static) {
                     }
                     // Nothing takes it: only whether it's the same text again matters, and a
                     // picture isn't read for that.
-                    let clip = if wanted { read_with_picture() } else { read() };
+                    let clip = if wanted { read_with_picture(Limits::WATCHED) } else { read() };
                     match &clip {
                         Clip::Text { text, .. } => {
                             if last_text.as_deref() != Some(text) {
@@ -255,16 +272,16 @@ pub fn read() -> Clip {
 }
 
 /// The copied text, or the picture when there's no text.
-fn read_with_picture() -> Clip {
+fn read_with_picture(limits: Limits) -> Clip {
     match read() {
-        Clip::Empty => read_picture(None, CLIP_MAX_IMAGE_BYTES),
+        Clip::Empty => read_picture(None, limits),
         clip => clip,
     }
 }
 
 /// The copied text or picture, for sending it.
 pub fn read_for_sync() -> (Clip, bool) {
-    (read_with_picture(), false)
+    (read_with_picture(Limits::ASKED), false)
 }
 
 pub fn read_for_paste() -> Clip {
@@ -275,7 +292,7 @@ pub fn read_for_paste() -> Clip {
 /// converted off the UI thread. `None` when there's text with it, or when it's
 /// marked private.
 pub fn read_image_for_paste() -> Option<Image> {
-    match read_picture(None, CLIP_MAX_IMAGE_BYTES) {
+    match read_picture(None, Limits::ASKED) {
         Clip::Image(image) => Some(image),
         _ => None,
     }
@@ -329,33 +346,32 @@ unsafe extern "C" fn collect(context: *mut c_void, bytes: *const u8, size: usize
 }
 
 /// The picture on the pasteboard `name` (the one everyone copies to for
-/// `None`), when there's no text and no file with it. One that can't be sent,
-/// over `max_bytes` (a TIFF: twice that) or [`MAX_PIXELS`], isn't given.
+/// `None`), when there's no text and no file with it. One over `limits` or
+/// [`MAX_PIXELS`] isn't given.
 #[allow(unsafe_code)]
-fn read_picture(name: Option<&CStr>, max_bytes: u64) -> Clip {
+fn read_picture(name: Option<&CStr>, limits: Limits) -> Clip {
     let mut bytes = Vec::new();
     // SAFETY: the name is NULL or NUL-terminated and outlives the call, and
     // `collect` gets the Vec it expects, only during the call.
     let found = unsafe {
         nl_mac_clipboard_picture(
             name.map_or(std::ptr::null(), CStr::as_ptr),
-            max_bytes,
-            // Mostly not compressed: a 5K screen is 59 MB.
-            max_bytes.saturating_mul(2),
+            limits.png,
+            limits.tiff,
             (&raw mut bytes).cast(),
             collect,
         )
     };
     match found {
         1 if png_pixels(&bytes).is_some_and(|pixels| pixels > MAX_PIXELS) => {
-            tracing::debug!("the copied picture has too many pixels to send");
+            tracing::debug!("the copied picture has too many pixels to read");
             Clip::Empty
         }
         1 if bytes.starts_with(PNG) => Clip::Image(Image::Png(bytes)),
         1 => Clip::Image(Image::Bitmap(bytes)),
         2 => Clip::Private,
         3 => {
-            tracing::debug!("the copied picture is too large to send");
+            tracing::debug!("the copied picture is too large to read");
             Clip::Empty
         }
         _ => Clip::Empty,
@@ -533,7 +549,7 @@ mod tests {
         }
 
         fn read(&self) -> Clip {
-            read_picture(Some(&self.0), CLIP_MAX_IMAGE_BYTES)
+            read_picture(Some(&self.0), Limits::WATCHED)
         }
     }
 
@@ -627,12 +643,17 @@ mod tests {
     }
 
     #[test]
-    fn a_picture_too_big_to_send_isnt_read() {
+    fn a_picture_too_big_to_read_isnt_given() {
         let board = Board::new("big");
         board.copy(&[(PNG_TYPE, &png())]);
+        let read = |png, tiff| read_picture(Some(&board.0), Limits { png, tiff });
         let size = png().len() as u64;
-        assert_eq!(read_picture(Some(&board.0), size), Clip::Image(Image::Png(png())));
-        assert_eq!(read_picture(Some(&board.0), size - 1), Clip::Empty);
+        assert_eq!(read(size, 0), Clip::Image(Image::Png(png())));
+        assert_eq!(read(size - 1, u64::MAX), Clip::Empty);
+        board.copy(&[(TIFF_TYPE, &tiff())]);
+        let size = tiff().len() as u64;
+        assert_eq!(read(0, size), Clip::Image(Image::Bitmap(tiff())));
+        assert_eq!(read(u64::MAX, size - 1), Clip::Empty);
 
         // A small file that says it's 60000 x 60000.
         let mut huge = png();
@@ -644,6 +665,24 @@ mod tests {
         assert!(convert_to_png(&tiff(), 2).is_ok());
         assert!(convert_to_png(&tiff(), 1).is_err());
         assert!(convert_to_png(b"not a picture", MAX_PIXELS).is_err());
+    }
+
+    /// One the watcher leaves alone still comes when the user asks for it, so the
+    /// app can say it's too large to send, or make it smaller.
+    #[test]
+    fn a_larger_picture_is_read_when_the_user_asks() {
+        let board = Board::new("asked");
+        let mut large = png();
+        large.resize(CLIP_MAX_IMAGE_BYTES as usize + 1, 0);
+        board.copy(&[(PNG_TYPE, &large)]);
+        assert!(board.read() == Clip::Empty);
+        assert!(read_picture(Some(&board.0), Limits::ASKED) == Clip::Image(Image::Png(large)));
+
+        let mut large = tiff();
+        large.resize(2 * CLIP_MAX_IMAGE_BYTES as usize + 1, 0);
+        board.copy(&[(TIFF_TYPE, &large)]);
+        assert!(board.read() == Clip::Empty);
+        assert!(read_picture(Some(&board.0), Limits::ASKED) == Clip::Image(Image::Bitmap(large)));
     }
 
     #[test]
