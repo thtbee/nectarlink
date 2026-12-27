@@ -1152,7 +1152,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                         app.nectarlink.android.diag.Crashes.closedOften(context)
                     if (localNetwork && !_state.value.localNetwork) {
                         // Just allowed: reach the PCs now rather than at the next retry.
-                        scope.launch { node?.networkChanged() }
+                        scope.launch { whileOpen { node?.networkChanged() } }
                     }
                     val prevPhotos = _state.value.photoAccess
                     val prevAllFiles = _state.value.storageAllFilesAccess
@@ -2998,7 +2998,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         lastReconnectNow = now
         scope.launch {
             if (!app.nectarlink.android.ui.Preferences.canReconnectInBackground(context)) return@launch
-            node?.networkChanged()
+            whileOpen { node?.networkChanged() }
             if (!Elevated.running) Elevated.start()
         }
     }
