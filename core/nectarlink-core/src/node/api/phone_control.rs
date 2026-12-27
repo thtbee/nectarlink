@@ -155,11 +155,35 @@ impl Node {
         action: String,
         reply: Option<String>,
     ) -> Result<()> {
-        let (chat, label) = if self.shared.tells_chats_apart(&peer) {
-            self.shared.notifications.shown_as(peer, &key, &action, reply.is_some())
-        } else {
-            (None, None)
-        };
+        let asked = self.shared.notifications.shown_as(peer, &key, &action, reply.is_some());
+        self.act_on_notification(peer, key, action, reply, asked).await
+    }
+
+    /// [`run_notification_action`](Self::run_notification_action) from a pop-up that shows the
+    /// notification as it was before (`shown`): the phone refuses when it shows another chat now.
+    pub async fn run_notification_action_as_shown(
+        &self,
+        peer: DeviceId,
+        key: String,
+        action: String,
+        reply: Option<String>,
+        shown: &crate::NotificationShown,
+    ) -> Result<()> {
+        let asked = shown.asked(&action, reply.is_some());
+        self.act_on_notification(peer, key, action, reply, asked).await
+    }
+
+    /// Asks for `action`, with the chat and the button's title it was meant for (`asked`), for
+    /// a phone that can tell.
+    async fn act_on_notification(
+        &self,
+        peer: DeviceId,
+        key: String,
+        action: String,
+        reply: Option<String>,
+        asked: (Option<nectarlink_protocol::messages::NotifyActionChat>, Option<String>),
+    ) -> Result<()> {
+        let (chat, label) = if self.shared.tells_chats_apart(&peer) { asked } else { (None, None) };
         let env = Envelope::new(
             types::NOTIFY_ACTION,
             &NotifyAction { key: key.clone(), action, reply: reply.clone(), chat, label },

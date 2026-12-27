@@ -16,7 +16,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use nectarlink_core::{DataKey, DeviceId, Error, KeyProtector, NodeEvent, Notification};
+use nectarlink_core::{DataKey, DeviceId, Error, KeyProtector, NodeEvent, Notification, NotificationShown};
 
 use crate::{
     core_host, icons,
@@ -91,6 +91,19 @@ static POSTED_EXISTING: Mutex<Option<(DeviceId, String)>> = Mutex::new(None);
 
 fn toasted<T>(f: impl FnOnce(&mut HashMap<DeviceId, HashSet<String>>) -> T) -> T {
     f(TOASTED.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new))
+}
+
+/// What each pop-up of a chat (or with a reply box) shows. The notification under its key can
+/// turn to another chat without the pop-up following, and an answer is for the one it shows.
+/// Kept after the pop-up is taken down, for an answer that was on its way.
+fn popup_chats<T>(f: impl FnOnce(&mut HashMap<(DeviceId, String), NotificationShown>) -> T) -> T {
+    static CHATS: Mutex<Option<HashMap<(DeviceId, String), NotificationShown>>> = Mutex::new(None);
+    f(CHATS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new))
+}
+
+/// Whether the pop-up for `n`'s key shows another chat than `n` does now.
+fn shows_another_chat(device: DeviceId, n: &Notification) -> bool {
+    popup_chats(|c| c.get(&(device, n.key.clone())).is_some_and(|shown| !shown.is_still(n)))
 }
 
 fn live_toasts<T>(f: impl FnOnce(&mut HashSet<(DeviceId, String)>) -> T) -> T {
@@ -665,11 +678,15 @@ pub fn update_toasts(event: &NodeEvent) {
             toasted(|t| t.get_mut(device).map(|keys| keys.remove(key)));
             live_toasts(|l| l.remove(&(*device, key.clone())));
             otp_codes(|c| c.remove(&(*device, key.clone())));
+            popup_chats(|c| c.remove(&(*device, key.clone())));
             toast::remove(&device.to_string(), key);
             drop_popup_pictures(|d, k| d == device && k == key);
         }
         NodeEvent::NotificationsReset { device, items } => {
             for n in items {
+                if shows_another_chat(*device, n) {
+                    take_down(*device, &n.key);
+                }
                 let rule = core_host::host().hub.read(|s| s.app_rule(&n.app));
                 if let Some(code) = visible_code(n, rule) {
                     otp_codes(|c| c.insert((*device, n.key.clone()), code));
@@ -686,6 +703,7 @@ pub fn update_toasts(event: &NodeEvent) {
             });
             live_toasts(|l| l.retain(|(d, k)| d != device || keep.contains(k.as_str())));
             otp_codes(|c| c.retain(|(d, k), _| d != device || keep.contains(k.as_str())));
+            popup_chats(|c| c.retain(|(d, k), _| d != device || keep.contains(k.as_str())));
             for key in gone {
                 toast::remove(&device.to_string(), &key);
             }
@@ -705,6 +723,7 @@ pub fn update_toasts(event: &NodeEvent) {
             toasted(|t| t.remove(device));
             live_toasts(|l| l.retain(|(d, _)| d != device));
             otp_codes(|c| c.retain(|(d, _), _| d != device));
+            popup_chats(|c| c.retain(|(d, _), _| d != device));
             toast::remove_device(&device.to_string());
             drop_popup_pictures(|d, _| d == device);
         }
@@ -740,6 +759,10 @@ fn visible_code(n: &Notification, rule: AppRule) -> Option<String> {
 }
 
 fn show(device: DeviceId, n: &Notification) {
+    // Whether or not a new pop-up comes for it: the old one's reply box is for someone else.
+    if shows_another_chat(device, n) {
+        take_down(device, &n.key);
+    }
     // Cleared here already: the same post sent again doesn't pop up again.
     if core_host::host().hub.read(|s| s.is_cleared(device, n)) {
         return;
@@ -839,6 +862,15 @@ fn show(device: DeviceId, n: &Notification) {
         persistent: false,
     };
     toasted(|t| t.entry(device).or_default().insert(n.key.clone()));
+    // Not a live one's: its title changes as it goes.
+    let answers_someone = progress.is_none() && (n.conversation.is_some() || reply.is_some());
+    popup_chats(|c| {
+        if answers_someone {
+            c.insert(id.clone(), NotificationShown::of(n));
+        } else {
+            c.remove(&id);
+        }
+    });
     if progress.is_some() {
         live_toasts(|l| l.insert(id));
     }
@@ -1077,8 +1109,8 @@ pub fn on_toast(event: ToastEvent) {
                 }
             }
         }
-        ToastEvent::Action { device, key, action } => run_action(&device, key, action, None),
-        ToastEvent::Reply { device, key, action, text } => run_action(&device, key, action, Some(text)),
+        ToastEvent::Action { device, key, action } => run_popup_action(&device, key, action, None),
+        ToastEvent::Reply { device, key, action, text } => run_popup_action(&device, key, action, Some(text)),
         ToastEvent::Dismissed { device, key } => dismiss(&device, key),
     }
 }
@@ -1216,8 +1248,45 @@ pub fn dismiss(device: &str, key: String) {
     });
 }
 
+/// Runs an action of a pop-up on the phone, for the chat the pop-up shows: refused when the
+/// notification shows another one by now.
+fn run_popup_action(device: &str, key: String, action: String, reply: Option<String>) {
+    let Ok(id) = device.parse::<DeviceId>() else { return };
+    let shown = popup_chats(|c| c.get(&(id, key.clone())).cloned());
+    let moved_on = shown.as_ref().is_some_and(|shown| {
+        core_host::host().hub.read(|s| {
+            let now = s.notifications.iter().find(|n| n.device == id && n.notification.key == key);
+            now.is_some_and(|now| !shown.is_still(&now.notification))
+        })
+    });
+    if moved_on {
+        take_down(id, &key);
+        crate::bridge::app::show_message(if reply.is_some() {
+            tr!(
+                "Messages",
+                "Couldn't send that reply. The notification is gone from your phone, or shows another chat now."
+            )
+        } else {
+            tr!("Notifications", "That notification is gone from the phone.")
+        });
+        return;
+    }
+    run_action_as(device, key, action, reply, shown);
+}
+
 /// Runs a notification's action on the phone (`reply` for a reply action).
 pub fn run_action(device: &str, key: String, action: String, reply: Option<String>) {
+    run_action_as(device, key, action, reply, None);
+}
+
+/// [`run_action`], for the chat in `shown` rather than the one the phone last showed.
+fn run_action_as(
+    device: &str,
+    key: String,
+    action: String,
+    reply: Option<String>,
+    shown: Option<NotificationShown>,
+) {
     let (Ok(device), Some(node)) = (device.parse::<DeviceId>(), core_host::node()) else { return };
     // Acted on here: it's been looked at (#1104).
     crate::badges::notification_seen(device, &key);
@@ -1228,7 +1297,12 @@ pub fn run_action(device: &str, key: String, action: String, reply: Option<Strin
         hub.update(|s| s.reply_sending(device, &key, text));
     }
     core_host::spawn(async move {
-        let result = node.run_notification_action(device, key.clone(), action, reply.clone()).await;
+        let result = match &shown {
+            Some(shown) => {
+                node.run_notification_action_as_shown(device, key.clone(), action, reply.clone(), shown).await
+            }
+            None => node.run_notification_action(device, key.clone(), action, reply.clone()).await,
+        };
         if let Some(text) = &reply {
             core_host::host().hub.update(|s| s.reply_done(device, &key, text, result.is_ok()));
         }
@@ -1345,6 +1419,29 @@ mod tests {
         assert_eq!(notification_text("Mum", "See you at 6"), "Mum\nSee you at 6");
         assert_eq!(notification_text(" Mum ", ""), "Mum");
         assert_eq!(notification_text("  ", "  "), "");
+    }
+
+    #[test]
+    fn a_pop_up_is_for_the_chat_it_shows() {
+        let device = DeviceId([0x87; 32]);
+        let mut sam = make_note(Some("Sam"), Some("hi"));
+        popup_chats(|c| c.insert((device, sam.key.clone()), NotificationShown::of(&sam)));
+        sam.text = Some("are you there?".into());
+        assert!(!shows_another_chat(device, &sam), "another message of the same chat");
+        let ada = make_note(Some("Ada"), Some("hello"));
+        assert!(shows_another_chat(device, &ada), "the app put another chat in it");
+        assert!(!shows_another_chat(DeviceId([0x88; 32]), &ada));
+
+        // Two chats called the same, told apart by the phone.
+        let chat = |id: &str| {
+            let mut n = make_note(Some("Sam"), Some("hi"));
+            n.conversation =
+                Some(serde_json::from_value(serde_json::json!({ "id": id, "title": "Sam" })).unwrap());
+            n
+        };
+        let shown = NotificationShown::of(&chat("a"));
+        assert!(shown.is_still(&chat("a")));
+        assert!(!shown.is_still(&chat("b")));
     }
 
     #[test]

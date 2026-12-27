@@ -235,7 +235,8 @@ pub use nectarlink_protocol::{
 };
 pub use node::{DataRetentionCounts, Node, PeerDiagnostics, PeerPermissions};
 pub use notifications::{
-    CHAT_ID as NOTIFY_CHAT_ID, NotificationError, SAME_PICTURES as NOTIFY_SAME_PICTURES, SHOW as NOTIFY_SHOW,
+    CHAT_ID as NOTIFY_CHAT_ID, NotificationError, NotificationShown, SAME_PICTURES as NOTIFY_SAME_PICTURES,
+    SHOW as NOTIFY_SHOW,
 };
 pub use palette::{
     ACHROMATIC_SEED_RGB, MAX_SAMPLE_SIDE, Palette as ThemePaletteMap, RolePalette, ThemeScheme,

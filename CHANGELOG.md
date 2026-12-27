@@ -840,7 +840,8 @@ change things that need a step from you, and its notes say so.
 - **Files can be attached in a chat with a connected PC.**
 - **NectarLink connects right away on Linux PCs without Bluetooth.**
 - **On Wayland, Settings shows your desktop's own shortcut keys** and opens where to change them.
-- **Replies go to the right chat** when two chats share a name.
+- **Replies go to the right chat** when two chats share a name. A pop-up also goes away once its notification
+  shows another chat, instead of sending your reply there.
 - **Big transfers resume without starting over.**
 - **Copying a large picture no longer freezes the window.**
 - **QR code links stay open while files are still coming,** up to an hour.
