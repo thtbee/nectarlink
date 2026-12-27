@@ -480,6 +480,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **One wrong value no longer resets every setting on the PC.** Only that setting is reset, and sharing and
+  history go off, not on, when their switch can't be read. If the whole file is damaged, NectarLink goes back
+  to its last copy. The file it couldn't read stays beside it, and a pop-up tells you.
 - **Chinese one-time codes work without a space after the label.** NectarLink now recognises digits
   directly after labels such as 验证码 and 验证码为 in messages and notifications. Thanks to
   [@h897105167](https://github.com/h897105167) for finding and fixing it

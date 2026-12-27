@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+//! Says once, with a pop-up, that the settings couldn't be read when the app started,
+//! and what NectarLink did about it.
+
+use std::time::Duration;
+
+use crate::{i18n::tr, platform::toast, settings::Trouble};
+
+const TOAST_GROUP: &str = "stored_data";
+/// The app's language is there by then, and so is what shows pop-ups.
+const AFTER_START: Duration = Duration::from_secs(3);
+
+/// Says what was wrong with the settings.
+pub fn tell_about_settings(trouble: Option<Trouble>) {
+    let Some(trouble) = trouble else { return };
+    // The file is read before the log is open.
+    tracing::warn!(?trouble, "the settings couldn't be read as they were");
+    nectarlink_core::threads::spawn("settings-trouble", move || {
+        std::thread::sleep(AFTER_START);
+        let body = match trouble {
+            Trouble::SomeLost => tr!("StoredData", "Some of them couldn't be read and were reset."),
+            Trouble::FromCopy => {
+                tr!("StoredData", "The file was damaged, so NectarLink went back to its last copy.")
+            }
+            Trouble::StartedOver => {
+                tr!("StoredData", "The file was damaged, so they were reset, with clipboard sharing off.")
+            }
+        };
+        show("settings", tr!("StoredData", "Check your settings"), body);
+    });
+}
+
+fn show(key: &str, title: String, body: String) {
+    toast::show(toast::Toast {
+        device: TOAST_GROUP.into(),
+        key: key.into(),
+        title,
+        body,
+        attribution: "NectarLink".into(),
+        icon: None,
+        image: None,
+        actions: Vec::new(),
+        reply: None,
+        silent: true,
+        progress: None,
+        call: false,
+        persistent: false,
+    });
+}

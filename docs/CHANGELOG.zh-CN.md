@@ -267,6 +267,8 @@ missing.
 
 ### Fixed
 
+- One wrong value no longer resets every setting on the PC
+  电脑端的设置文件中有一项出错时，不再重置全部设置
 - Chinese one-time codes work without a space after the label
   中文短信和通知中，数字紧跟“验证码”或“验证码为”时也能识别
 - One PC that hangs no longer holds up your other PCs

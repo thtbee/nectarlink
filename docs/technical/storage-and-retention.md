@@ -31,6 +31,8 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 ├── texts-backup/<phone id>.db    Texts and calls backup, each row sealed (desktop, opt-in)
 ├── contacts-backup/<phone id>.json  Where a contacts backup's files are; no contact in it (desktop, opt-in)
 ├── desktop-settings.json         The app's settings (desktop)
+├── desktop-settings.last.json    The same as last saved, for when that file is damaged or gone (desktop)
+├── desktop-settings.old-<day>.json  A settings file with something in it that couldn't be read, 10 at most (desktop)
 └── api-token.json                256-bit Bearer token for opt-in localhost HTTP API (desktop)
 ```
 

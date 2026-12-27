@@ -393,7 +393,16 @@ fn a_file_gone_or_corrupt_meanwhile_gets_the_last_saved_settings_back() {
     assert!(flush(FLUSH));
     let on_disk = Settings::load(dir.path());
     assert!(on_disk.amoled && on_disk.theme == Theme::Graphite && !on_disk.comb_motion);
-    assert!(dir.path().join("desktop-settings.json.corrupt").exists(), "set aside, not deleted");
+    assert_eq!(super::persistence::set_aside(dir.path()).len(), 1, "set aside, not deleted");
+
+    // A value that doesn't fit is what it was; the rest of the edit counts.
+    let mut edited = serde_json::to_value(&on_disk).unwrap();
+    edited["amoled"] = "yes".into();
+    edited["enterSends"] = true.into();
+    fs::write(&path, edited.to_string()).unwrap();
+    Settings::update(dir.path(), |s| s.star_prompt_minutes = 5).unwrap();
+    let on_disk = Settings::load(dir.path());
+    assert!(on_disk.amoled && on_disk.enter_sends && on_disk.star_prompt_minutes == 5);
 
     fs::remove_file(&path).unwrap();
     Settings::update(dir.path(), |s| s.backdrop = false).unwrap();

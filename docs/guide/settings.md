@@ -14,7 +14,7 @@ After the update that brought One page, Settings asks once whether to try it. **
 
 A feature's section starts with a card for each paired device it works with, holding that device's switches for the feature on this PC, then the options for the whole app. A switch the device hasn't allowed yet is greyed with a button under it (**Allow Contacts on Pixel 9**, **Allow this on Pixel 9**), which opens the right screen on the phone; it then says *Sent. Finish on Pixel 9.* A phone on 0.1.6 or older gets the reason and *Open NectarLink on Pixel 9 to allow it* instead of the button. A section's header shows **Needs permission** when something switched on can't work on a device yet, and **Limited** when it works with a limit, such as the clipboard at Assist. All of it comes from the same capability matrix the app uses everywhere ([Capabilities](../architecture/capabilities.md)).
 
-Preferences are stored atomically in `%LOCALAPPDATA%\Nectarlink\desktop-settings.json`, and the per-device switches in the local SQLite database (`nectarlink.db`). Links to the old sections (Camera & Audio, Files & Sync, Community, Report a problem) open where those settings are now.
+Preferences are stored atomically in `%LOCALAPPDATA%\Nectarlink\desktop-settings.json`, and the per-device switches in the local SQLite database (`nectarlink.db`). `desktop-settings.last.json` beside it is a copy of the last save. If a value in the file can't be read, only that setting is reset (sync, history and the daily count go off); if the file can't be read at all, the copy is used. The file as it was stays there as `desktop-settings.old-<day>.json`. Links to the old sections (Camera & Audio, Files & Sync, Community, Report a problem) open where those settings are now.
 
 ---
 

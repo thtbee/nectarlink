@@ -146,6 +146,7 @@ mod startup;
 mod state;
 mod storage;
 mod storage_thumbs;
+mod stored_data;
 pub(crate) use nectarlink_desktop_logic::switch_worker;
 mod texts_backup;
 mod transfers;
@@ -772,6 +773,7 @@ fn main() -> ExitCode {
         }
     }
     bridge::report::set_daily_count(settings.daily_count);
+    stored_data::tell_about_settings(settings::take_trouble());
     // A test instance (own data folder) leaves the user's menu and sign-in
     // alone.
     if options.data_dir.is_none() {

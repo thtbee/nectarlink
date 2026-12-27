@@ -26,25 +26,82 @@ impl Settings {
         dir.join(FILE_NAME)
     }
 
-    /// Loads the settings, falling back to defaults if the file is missing.
-    /// A corrupt file is set aside (not deleted) so it can be inspected.
+    /// The copy of the last settings saved, beside the file: what there is to go back to
+    /// when a power cut, the disk or an edit by hand broke it.
+    fn copy_path(dir: &Path) -> PathBuf {
+        dir.join("desktop-settings.last.json")
+    }
+
+    /// The settings in `dir`, whatever state the file is in ([`Settings::usable`]
+    /// says how). Only reads: the file is put right by the app's own start, and by the next
+    /// save.
     pub fn load(dir: &Path) -> Settings {
-        match Self::read_disk(dir) {
-            OnDisk::Read(settings) => *settings,
-            OnDisk::Missing => Settings::default(),
-            OnDisk::Unreadable(e) => {
-                tracing::warn!(error = %e, "can't read settings; using defaults");
-                Settings::default()
+        Self::usable(dir, Self::read_disk(dir)).0
+    }
+
+    /// The settings to use after reading the file in `dir` found `found`, and what was
+    /// wrong. No file and no copy is a new install: the defaults. A file with values that
+    /// don't fit loses only those. One that isn't settings, can't be read or is gone gives
+    /// way to the last copy, and without one to defaults that share nothing.
+    fn usable(dir: &Path, found: OnDisk) -> (Settings, Option<Trouble>) {
+        match found {
+            OnDisk::Read { settings, lost } if lost.is_empty() => return (*settings, None),
+            OnDisk::Read { mut settings, lost } => {
+                tracing::warn!(?lost, "settings that can't be read; reset");
+                for key in &lost {
+                    settings.go_quiet(key);
+                }
+                return (*settings, Some(Trouble::SomeLost));
             }
-            OnDisk::Corrupt(e) => {
-                tracing::warn!(error = %e, "settings file is corrupt; using defaults");
-                Settings::default()
-            }
+            OnDisk::Missing if !Self::copy_path(dir).exists() => return (Settings::default(), None),
+            OnDisk::Missing => tracing::warn!("the settings file is gone"),
+            OnDisk::Unreadable(e) => tracing::warn!(error = %e, "can't read settings"),
+            OnDisk::Corrupt(e) => tracing::warn!(error = %e, "settings file is corrupt"),
+        }
+        match fs::read_to_string(Self::copy_path(dir)).map(|text| Self::parse(&text)) {
+            Ok(Ok((settings, lost))) if lost.is_empty() => (settings, Some(Trouble::FromCopy)),
+            _ => (Settings::quiet(), Some(Trouble::StartedOver)),
         }
     }
 
-    /// Reads the settings file. A corrupt one is set aside (not deleted) so
-    /// it can be inspected.
+    /// The settings in `dir` and what was wrong with them, for the app's start and for a
+    /// change: what was wrong is put right, with the original kept beside
+    /// ([`keep_original`]). Called under the save lock.
+    pub(super) fn load_repaired(dir: &Path) -> (Settings, Option<Trouble>) {
+        let found = Self::read_disk(dir);
+        let held = matches!(found, OnDisk::Unreadable(_));
+        let (settings, trouble) = Self::usable(dir, found);
+        let path = Self::path(dir);
+        if held {
+            // Something else has it open, so it may well be right: it stays as it is, and
+            // the next change is made on it. The copy is the same settings.
+            return (settings, trouble.filter(|trouble| *trouble != Trouble::FromCopy));
+        }
+        if trouble.is_some() {
+            keep_original(&path);
+            if let Err(e) = settings.save_locked(dir) {
+                tracing::warn!(error = %e, "can't put the settings file right yet");
+            }
+        } else if let Ok(text) = fs::read(&path) {
+            // Another version or a hand may have changed it since the last save here.
+            Self::keep_copy(dir, &text);
+        }
+        (settings, trouble)
+    }
+
+    /// What `text` holds, and the settings whose values didn't fit.
+    fn parse(text: &str) -> serde_json::Result<(Settings, Vec<String>)> {
+        // Some editors start a file with a byte order mark.
+        let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+        let (mut settings, lost) = match serde_json::from_str::<Settings>(text) {
+            Ok(settings) => (settings, Vec::new()),
+            Err(_) => rescue(&serde_json::from_str(text)?),
+        };
+        settings.move_tray_icon_default();
+        Ok((settings.sanitized(), lost))
+    }
+
+    /// Reads the settings file.
     pub(super) fn read_disk(dir: &Path) -> OnDisk {
         let path = Self::path(dir);
         // Security software can hold the file for a moment. Defaults now would
@@ -62,25 +119,15 @@ impl Settings {
                 _ => break,
             }
         }
-        let text = match read {
-            Ok(text) => text,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return OnDisk::Missing,
+        match read.map(|text| Self::parse(&text)) {
+            Ok(Ok((settings, lost))) => OnDisk::Read { settings: Box::new(settings), lost },
+            Ok(Err(e)) => OnDisk::Corrupt(e),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => OnDisk::Missing,
             // Not even text: as corrupt as text that isn't settings.
             Err(e) if e.kind() == std::io::ErrorKind::InvalidData => {
-                let _ = fs::rename(&path, path.with_extension("json.corrupt"));
-                return OnDisk::Corrupt(serde::de::Error::custom(e));
+                OnDisk::Corrupt(serde::de::Error::custom(e))
             }
-            Err(e) => return OnDisk::Unreadable(e),
-        };
-        match serde_json::from_str::<Settings>(&text) {
-            Ok(mut settings) => {
-                settings.move_tray_icon_default();
-                OnDisk::Read(Box::new(settings.sanitized()))
-            }
-            Err(e) => {
-                let _ = fs::rename(&path, path.with_extension("json.corrupt"));
-                OnDisk::Corrupt(e)
-            }
+            Err(e) => OnDisk::Unreadable(e),
         }
     }
 
@@ -128,7 +175,7 @@ impl Settings {
             drop(guard);
             return result;
         }
-        let mut settings = Settings::load(dir);
+        let (mut settings, _) = Settings::load_repaired(dir);
         let before = settings.clone();
         change(&mut settings);
         if settings == before {
@@ -138,24 +185,37 @@ impl Settings {
     }
 
     pub(super) fn save_locked(&self, dir: &Path) -> std::io::Result<()> {
-        let path = Self::path(dir);
-        let tmp = path.with_extension("json.tmp");
-        {
-            let mut file = create_private_file(&tmp)?;
-            file.write_all(serde_json::to_string_pretty(self)?.as_bytes())?;
-            file.sync_all()?;
+        let text = serde_json::to_vec_pretty(self)?;
+        nectarlink_core::state_file::write_private(&Self::path(dir), &text)?;
+        // After the file itself: cut off at any point, one of the two is whole.
+        Self::keep_copy(dir, &text);
+        Ok(())
+    }
+
+    /// Keeps `text`, the settings file as it is now, as the last copy. Without it the
+    /// settings are saved all the same.
+    fn keep_copy(dir: &Path, text: &[u8]) {
+        let copy = Self::copy_path(dir);
+        if fs::read(&copy).is_ok_and(|kept| kept == text) {
+            return;
         }
-        fs::rename(&tmp, &path)
+        if let Err(e) = nectarlink_core::state_file::write_private(&copy, text) {
+            tracing::warn!(error = %e, "can't keep a copy of the settings");
+        }
     }
 }
 
 /// What reading the settings file found.
 pub(super) enum OnDisk {
-    Read(Box<Settings>),
+    /// The settings, and those of them whose values didn't fit ([`rescue`]).
+    Read {
+        settings: Box<Settings>,
+        lost: Vec<String>,
+    },
     Missing,
     /// It couldn't be read, even after a few tries.
     Unreadable(std::io::Error),
-    /// It isn't settings; it was set aside as `.json.corrupt`.
+    /// It isn't settings.
     Corrupt(serde_json::Error),
 }
 
