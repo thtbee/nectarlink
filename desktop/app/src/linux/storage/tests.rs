@@ -59,9 +59,15 @@ fn xbel_bookmark_upsert_and_removal_preserve_user_places() {
     assert!(with_phone.contains("href=\"file:///home/alice/Nectarlink/Pixel%209%20Pro\""));
     assert!(with_phone.contains("<bookmark:icon name=\"smartphone\"/>"));
 
-    // Upsert is idempotent.
     let again = upsert_xbel_bookmarks_content(&with_phone, mount, "Pixel 9 Pro");
-    assert_eq!(again.matches("href=\"file:///home/alice/Nectarlink/Pixel%209%20Pro\"").count(), 1);
+    assert_eq!(again, with_phone);
+    // With two phones, neither moves the other's to the end.
+    let other = Path::new("/home/alice/Nectarlink/Galaxy");
+    let both = upsert_xbel_bookmarks_content(&with_phone, other, "Galaxy");
+    assert_eq!(upsert_xbel_bookmarks_content(&both, mount, "Pixel 9 Pro"), both);
+    // What the user changed in Dolphin stays.
+    let renamed = both.replace("Pixel 9 Pro (NectarLink)", "My phone");
+    assert_eq!(upsert_xbel_bookmarks_content(&renamed, mount, "Pixel 9 Pro"), renamed);
 
     let cleaned = remove_xbel_bookmarks_content(&again, mount);
     assert!(cleaned.contains("href=\"file:///home/alice/Downloads\""));
