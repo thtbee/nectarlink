@@ -288,14 +288,15 @@ impl Link {
                 .storage_read_stream(self.device, rel_path, 0, None)
                 .await
                 .map_err(|e| storage_errno(&e))?;
-            loop {
-                match recv.read_chunk(STREAM_READ_CHUNK_BYTES).await {
-                    Ok(Some(chunk)) if chunk.is_empty() => {}
-                    Ok(Some(chunk)) => spool.write_at(spool.len, &chunk).map_err(|e| io_errno(&e))?,
-                    Ok(None) => return all_arrived(spool.len, meta.length),
-                    Err(_) => return Err(-libc::EIO),
+            while let Some(chunk) = in_time(READ_TIMEOUT, recv.read_chunk(STREAM_READ_CHUNK_BYTES)).await? {
+                // One that sends without end would fill this PC's disk.
+                if spool.len + chunk.len() as u64 > meta.length {
+                    tracing::debug!("the phone sent more than it said");
+                    return Err(-libc::EIO);
                 }
+                spool.write_at(spool.len, &chunk).map_err(|e| io_errno(&e))?;
             }
+            all_arrived(spool.len, meta.length)
         })?;
         Ok(spool)
     }
@@ -326,31 +327,60 @@ struct Request {
 /// file from or to the phone runs on a thread of its own, or the whole folder
 /// would hang for as long. Changes to that file wait their turn behind it, and
 /// so does renaming or deleting it, or a folder it's in.
+///
+/// Reading a part of a file from the phone has a thread for each file too: a
+/// phone that stops halfway holds up that file, not the folder.
 pub(super) struct FuseMount {
     fd: OwnedFd,
     pub(super) state: Arc<Mutex<FuseState>>,
-    /// Each file being copied (by inode), and what waits for it.
-    copying: Mutex<HashMap<u64, VecDeque<Request>>>,
+    busy: Mutex<Busy>,
     /// A file is done.
     done: Condvar,
     link: Arc<Link>,
 }
 
+/// What a file's thread does.
+#[derive(Clone, Copy)]
+enum Lane {
+    Copying,
+    Reading,
+}
+
+/// Each file with a thread at work (by inode), and what waits for that.
+#[derive(Default)]
+struct Busy {
+    copying: HashMap<u64, VecDeque<Request>>,
+    reading: HashMap<u64, VecDeque<Request>>,
+}
+
+impl Busy {
+    fn lane(&mut self, lane: Lane) -> &mut HashMap<u64, VecDeque<Request>> {
+        match lane {
+            Lane::Copying => &mut self.copying,
+            Lane::Reading => &mut self.reading,
+        }
+    }
+}
+
 impl FuseMount {
     pub(super) fn new(fd: OwnedFd, state: Arc<Mutex<FuseState>>) -> Arc<Self> {
         let link = Arc::clone(&lock(&state).link);
-        Arc::new(Self { fd, state, copying: Mutex::default(), done: Condvar::new(), link })
+        Arc::new(Self { fd, state, busy: Mutex::default(), done: Condvar::new(), link })
     }
 
     /// Answers a request now, or has it answered in its turn. False when the
     /// kernel ended the session.
     pub(super) fn dispatch(self: &Arc<Self>, hdr: FuseInHeader, body: &[u8]) -> bool {
+        if reads_from_phone(&lock(&self.state), &hdr, body) {
+            self.queue(Lane::Reading, hdr.nodeid, Request { hdr, body: body.to_vec() });
+            return true;
+        }
         let file = self
             .waits_for(&hdr, body, None)
             .or_else(|| copies_a_file(&lock(&self.state), &hdr, body).then_some(hdr.nodeid));
         match file {
             Some(file) => {
-                self.queue(file, Request { hdr, body: body.to_vec() });
+                self.queue(Lane::Copying, file, Request { hdr, body: body.to_vec() });
                 true
             }
             None => handle_fuse_request(self.fd.as_raw_fd(), &self.state, hdr, body),
@@ -360,7 +390,7 @@ impl FuseMount {
     /// The file being copied that a request has to wait for, other than `mine`.
     fn waits_for(&self, hdr: &FuseInHeader, body: &[u8], mine: Option<u64>) -> Option<u64> {
         let copying: Vec<u64> =
-            lock(&self.copying).keys().copied().filter(|file| Some(*file) != mine).collect();
+            lock(&self.busy).copying.keys().copied().filter(|file| Some(*file) != mine).collect();
         if copying.is_empty() {
             return None;
         }
@@ -388,32 +418,35 @@ impl FuseMount {
         }
     }
 
-    fn queue(self: &Arc<Self>, file: u64, request: Request) {
+    fn queue(self: &Arc<Self>, lane: Lane, file: u64, request: Request) {
         {
-            let mut copying = lock(&self.copying);
-            if let Some(waiting) = copying.get_mut(&file) {
+            let mut busy = lock(&self.busy);
+            let files = busy.lane(lane);
+            if let Some(waiting) = files.get_mut(&file) {
                 waiting.push_back(request);
                 return;
             }
-            copying.insert(file, VecDeque::from([request]));
+            files.insert(file, VecDeque::from([request]));
         }
         let mount = Arc::clone(self);
-        let started =
-            std::thread::Builder::new().name("storage-fuse-file".into()).spawn(move || mount.work_off(file));
+        let started = std::thread::Builder::new()
+            .name("storage-fuse-file".into())
+            .spawn(move || mount.work_off(lane, file));
         if started.is_err() {
-            self.work_off(file);
+            self.work_off(lane, file);
         }
     }
 
     /// Answers what waits for `file`, in order, until nothing does.
-    fn work_off(self: &Arc<Self>, file: u64) {
-        let _given_up = GivenUp { mount: self, file };
+    fn work_off(self: &Arc<Self>, lane: Lane, file: u64) {
+        let _given_up = GivenUp { mount: self, lane, file };
         loop {
             let next = {
-                let mut copying = lock(&self.copying);
-                let next = copying.get_mut(&file).and_then(VecDeque::pop_front);
+                let mut busy = lock(&self.busy);
+                let files = busy.lane(lane);
+                let next = files.get_mut(&file).and_then(VecDeque::pop_front);
                 if next.is_none() {
-                    copying.remove(&file);
+                    files.remove(&file);
                     self.done.notify_all();
                 }
                 next
@@ -421,7 +454,7 @@ impl FuseMount {
             let Some(request) = next else { return };
             // A folder's rename may have another file in it to wait for.
             if let Some(other) = self.waits_for(&request.hdr, &request.body, Some(file)) {
-                self.queue(other, request);
+                self.queue(Lane::Copying, other, request);
                 continue;
             }
             handle_fuse_request(self.fd.as_raw_fd(), &self.state, request.hdr, &request.body);
@@ -459,11 +492,11 @@ impl FuseMount {
     fn save_what_is_left(&self) {
         // What the kernel asked before is still answered. Once the time is up
         // nothing in it waits for the phone, only for this PC's disk.
-        let mut copying = lock(&self.copying);
-        while !copying.is_empty() {
-            copying = self.done.wait(copying).unwrap_or_else(|e| e.into_inner());
+        let mut busy = lock(&self.busy);
+        while !(busy.copying.is_empty() && busy.reading.is_empty()) {
+            busy = self.done.wait(busy).unwrap_or_else(|e| e.into_inner());
         }
-        drop(copying);
+        drop(busy);
         // Nobody else changes these now: the mount's thread and its files' are done.
         let unsaved: Vec<_> = {
             let state = lock(&self.state);
@@ -500,13 +533,14 @@ impl FuseMount {
 /// Has nothing wait for a file whose thread panicked: the mount couldn't end.
 struct GivenUp<'a> {
     mount: &'a FuseMount,
+    lane: Lane,
     file: u64,
 }
 
 impl Drop for GivenUp<'_> {
     fn drop(&mut self) {
         if std::thread::panicking() {
-            lock(&self.mount.copying).remove(&self.file);
+            lock(&self.mount.busy).lane(self.lane).remove(&self.file);
             self.mount.done.notify_all();
         }
     }

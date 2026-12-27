@@ -951,6 +951,30 @@ mod fuse_requests {
         assert!(copies(FUSE_SETATTR, other, as_bytes(&open(3))));
         assert!(!copies(FUSE_SETATTR, other, as_bytes(&open(0))), "nothing of it stays");
         assert!(!copies(FUSE_READ, other, as_bytes(&read_in(7, 0, 10))));
+
+        // Reading a part has its own threads, unless it's here already.
+        let reads = |ino, fh| {
+            reads_from_phone(&lock(&k.state), &header(FUSE_READ, ino), as_bytes(&read_in(fh, 2, 4)))
+        };
+        assert!(!reads(3, 5), "what's written here is read here");
+        assert!(reads(other, 7));
+        lock(&k.state).handles.get_mut(&7).unwrap().read_cache_data = b"01234567".to_vec();
+        assert!(!reads(other, 7));
+        lock(&k.state).forget_read(other);
+        assert!(reads(other, 7));
+    }
+
+    /// A phone that stops halfway through a file: the next bytes never come.
+    #[test]
+    fn a_read_that_gets_nothing_ends() {
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap();
+        runtime.block_on(async {
+            let limit = Duration::from_millis(10);
+            let nothing = std::future::pending::<Result<(), ()>>();
+            assert_eq!(in_time(limit, nothing).await, Err(-libc::ETIMEDOUT));
+            assert_eq!(in_time(limit, async { Ok::<_, ()>(5) }).await, Ok(5));
+            assert_eq!(in_time(limit, async { Err::<(), _>("reset") }).await, Err(-libc::EIO));
+        });
     }
 
     /// Everything about one file is answered in order, on whichever thread.

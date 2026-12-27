@@ -3,6 +3,10 @@
 
 use super::*;
 
+/// How long a read waits for the next bytes. The phone's card, or the app behind
+/// a folder picked there, can hang while the phone itself still answers.
+const READ_TIMEOUT: Duration = Duration::from_secs(30);
+
 pub(super) fn handle_propfind(
     req: &HttpRequest,
     stream: &mut TcpStream,
@@ -143,14 +147,14 @@ pub(super) fn handle_get_or_head(
         let mut remaining = length;
         while remaining > 0 {
             let want = (remaining as usize).min(STREAM_READ_CHUNK_BYTES);
-            match recv.read_chunk(want).await {
-                Ok(Some(chunk)) if !chunk.is_empty() => {
+            match tokio::time::timeout(READ_TIMEOUT, recv.read_chunk(want)).await {
+                Ok(Ok(Some(chunk))) if !chunk.is_empty() => {
                     let take = chunk.len().min(remaining as usize);
                     stream.write_all(&chunk[..take]).map_err(|_| "500 Internal Server Error")?;
                     remaining -= take as u64;
                 }
-                // Shorter than promised: closing the connection tells Finder,
-                // which would wait for the rest otherwise.
+                // Shorter than promised, or nothing comes: closing the connection
+                // tells Finder, which would wait for the rest otherwise.
                 Ok(_) | Err(_) => return Err("502 Bad Gateway"),
             }
         }

@@ -30,6 +30,14 @@ pub(super) struct Edit {
     pub(super) spool: Spool,
 }
 
+impl OpenFileHandle {
+    /// `want` bytes at `offset`, if the last read from the phone brought them all.
+    fn read_before(&self, offset: u64, want: usize) -> Option<&[u8]> {
+        let start = usize::try_from(offset.checked_sub(self.read_cache_offset)?).ok()?;
+        self.read_cache_data.get(start..start.checked_add(want)?)
+    }
+}
+
 pub(super) struct FuseState {
     pub(super) link: Arc<Link>,
     uid: u32,
@@ -373,15 +381,9 @@ fn read_remote_slice(link: &Link, rel_path: &str, offset: u64, size: usize) -> R
         let mut out = Vec::with_capacity(size.min(128 * 1024));
         while out.len() < size {
             let want = (size - out.len()).min(STREAM_READ_CHUNK_BYTES);
-            match recv.read_chunk(want).await {
-                Ok(Some(chunk)) => {
-                    if chunk.is_empty() {
-                        break;
-                    }
-                    out.extend_from_slice(&chunk);
-                }
-                Ok(None) => break,
-                Err(_) => return Err(-libc::EIO),
+            match in_time(READ_TIMEOUT, recv.read_chunk(want)).await? {
+                Some(chunk) if !chunk.is_empty() => out.extend_from_slice(&chunk),
+                _ => break,
             }
         }
         all_arrived(out.len() as u64, meta.length)?;
@@ -390,6 +392,24 @@ fn read_remote_slice(link: &Link, rel_path: &str, offset: u64, size: usize) -> R
         }
         Ok(out)
     })
+}
+
+/// How long a read waits for the next bytes. The phone's card, or the app behind
+/// a folder picked there, can hang while the phone itself still answers.
+pub(super) const READ_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// What `read` brings from the phone, or an error when nothing comes within `limit`.
+pub(super) async fn in_time<T, E>(
+    limit: Duration,
+    read: impl std::future::Future<Output = Result<T, E>>,
+) -> Result<T, i32> {
+    match tokio::time::timeout(limit, read).await {
+        Ok(read) => read.map_err(|_| -libc::EIO),
+        Err(_) => {
+            tracing::debug!("the phone stopped in the middle of a read");
+            Err(-libc::ETIMEDOUT)
+        }
+    }
 }
 
 /// Whether a read brought what the phone said it would. A phone from before
@@ -770,14 +790,10 @@ fn fuse_read(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &FuseInHeader
             }
             return;
         }
-        if offset >= h.read_cache_offset {
-            let rel_off = (offset - h.read_cache_offset) as usize;
-            if rel_off + want <= h.read_cache_data.len() {
-                let slice = h.read_cache_data[rel_off..rel_off + want].to_vec();
-                drop(state);
-                send_fuse_reply(fuse_fd, hdr.unique, 0, &slice);
-                return;
-            }
+        if let Some(slice) = h.read_before(offset, want).map(<[u8]>::to_vec) {
+            drop(state);
+            send_fuse_reply(fuse_fd, hdr.unique, 0, &slice);
+            return;
         }
     }
     let Some(rel_path) = state
@@ -807,7 +823,14 @@ fn fuse_read(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &FuseInHeader
             drop(state);
             send_fuse_reply(fuse_fd, hdr.unique, 0, &ret_slice);
         }
-        Err(err) => send_fuse_reply(fuse_fd, hdr.unique, err, &[]),
+        Err(err) => {
+            // Renamed between looking up its path and asking the phone: it has a new one.
+            let path = lock(state_arc).handles.get(&read_in.fh).map(|h| h.rel_path.clone());
+            if path.is_some_and(|path| path != rel_path) {
+                return fuse_read(fuse_fd, state_arc, hdr, body);
+            }
+            send_fuse_reply(fuse_fd, hdr.unique, err, &[]);
+        }
     }
 }
 
@@ -1004,6 +1027,17 @@ pub(super) fn paths_changed(state: &FuseState, hdr: &FuseInHeader, body: &[u8]) 
     };
     let Some((old, new)) = parse_two_cstrs(&body[names..]) else { return Vec::new() };
     in_folder(hdr.nodeid, old).into_iter().chain(in_folder(newdir, new)).collect()
+}
+
+/// Whether answering a request reads a part of a file from the phone.
+pub(super) fn reads_from_phone(state: &FuseState, hdr: &FuseInHeader, body: &[u8]) -> bool {
+    if hdr.opcode != FUSE_READ {
+        return false;
+    }
+    let Some(read) = read_struct::<FuseReadIn>(body) else { return false };
+    !state.handles.get(&read.fh).is_some_and(|h| {
+        state.edits.contains_key(&h.nodeid) || h.read_before(read.offset, read.size as usize).is_some()
+    })
 }
 
 /// Whether answering a request copies a whole file from or to the phone.

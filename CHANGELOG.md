@@ -799,6 +799,8 @@ change things that need a step from you, and its notes say so.
   deletes at once.
 - **The phone's folder keeps answering during big copies on Linux,** and on a Mac an ejected one comes
   back.
+- **A phone that stops halfway through a file no longer hangs its folder** on Linux and Mac. After 30 seconds the
+  program gets an error, and on Linux the other files open meanwhile.
 - **On Linux, a file that didn't reach the phone is kept when NectarLink ends,** also when you quit or sign out
   during a slow copy, or after a crash. It's put in your folder for received files under its own name, at the
   latest when NectarLink starts again, and a notification says so.
