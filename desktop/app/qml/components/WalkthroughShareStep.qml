@@ -110,11 +110,12 @@ GridLayout {
     Choices {
         title: qsTranslate("WalkthroughPage", "Off until you turn them on")
         rows: [
-            { key: "pc_mirror", label: qsTranslate("WalkthroughPage", "See this PC's screen") },
+            // A Mac can't share its screen, as in Settings.
+            { key: "pc_mirror", platforms: ["windows", "linux"], label: qsTranslate("WalkthroughPage", "See this PC's screen") },
             { key: "remote_input", label: qsTranslate("WalkthroughPage", "Control this PC") },
             // Not `storage`: on a PC that one shows the phone's files here.
             { key: "pc_folders", label: qsTranslate("WalkthroughPage", "Open this PC's folders") }
-        ]
+        ].filter(row => row.platforms === undefined || row.platforms.includes(Qt.platform.os))
         usable: share.paired
         note: share.paired ? qsTranslate("WalkthroughPage", "Your phone can ask for these later too.")
                            : qsTranslate("WalkthroughPage", "Pair a phone first. It can ask for these later too.")

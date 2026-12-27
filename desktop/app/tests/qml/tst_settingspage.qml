@@ -325,7 +325,8 @@ Item {
             ]
             for (let i = 0; i < cases.length; i++) {
                 const row = page.findRow(cases[i][0], cases[i][1])
-                if ((Qt.platform.os === "osx" && (cases[i][0] === "shortcuts" || cases[i][1] === "passwords"))
+                if ((Qt.platform.os === "osx" && (cases[i][0] === "shortcuts" || cases[i][1] === "passwords"
+                                                   || cases[i][1] === "wol"))
                         || (Qt.platform.os === "linux" && cases[i][1] === "calls")) {
                     compare(row, null)
                     continue

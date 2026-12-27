@@ -72,6 +72,10 @@ Item {
             compare(Preferences.firstPhoneOff, "")
         }
 
+        function test_a_screen_this_pc_cant_share_isnt_offered() {
+            compare(findChild(step, "share_pc_mirror") !== null, ["windows", "linux"].includes(Qt.platform.os))
+        }
+
         // The phone needs its own switch and the app's "Your PC in your pocket" to see the folders.
         function test_the_pc_folders_switch_turns_on_all_it_needs() {
             setup.hasPairedDevice = true

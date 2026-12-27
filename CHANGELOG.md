@@ -1181,6 +1181,8 @@ change things that need a step from you, and its notes say so.
   instead. Now it turns on what the phone needs: **See this PC's folders** for it, and **Your PC in your
   pocket**. What you turned on before stays as it is.
 - **Pair a new phone in the command palette shows the code.** It only opened Home.
+- **A Mac no longer offers what it can't do yet:** **See this PC's screen** in setup, and **Wake from your
+  phone** in Settings and the guide.
 
 ## 0.1.7 (2026-12-14)
 

@@ -735,3 +735,5 @@ missing.
   在设置向导中开启“打开这台电脑的文件夹”后，手机现在能看到它们
 - Pair a new phone in the command palette shows the code
   命令面板中的“配对新手机”现在会直接显示配对码
+- A Mac no longer offers what it can't do yet
+  Mac 上不再显示暂不支持的选项

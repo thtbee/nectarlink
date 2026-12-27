@@ -26,9 +26,9 @@ Item {
             DeviceList.clear()
             Preferences.walkthroughStep = 4
             AppController.deviceTogglesFor = {
-                pc: [{ name: "pc_mirror", on: false }, { name: "remote_input", on: false }],
-                p1: [{ name: "pc_mirror", on: false }, { name: "remote_input", on: false }],
-                p2: [{ name: "pc_mirror", on: false }, { name: "remote_input", on: false }]
+                pc: [{ name: "pc_folders", on: false }, { name: "remote_input", on: false }],
+                p1: [{ name: "pc_folders", on: false }, { name: "remote_input", on: false }],
+                p2: [{ name: "pc_folders", on: false }, { name: "remote_input", on: false }]
             }
             page = createTemporaryObject(pageComponent, root)
             verify(page, "WalkthroughPage loads with the stubs")
@@ -38,6 +38,7 @@ Item {
             DeviceList.clear()
             AppController.deviceTogglesFor = ({})
             Preferences.walkthroughStep = 0
+            Preferences.sharePcStorage = false
         }
 
         function add(id, kind, os, pairedAt) {
@@ -52,22 +53,22 @@ Item {
             add("p1", "phone", "android", 1)
             compare(page.activeDeviceId, "p1")
             compare(page.activeDeviceName, "Name of p1")
-            const screen = findChild(page, "share_pc_mirror")
+            const folders = findChild(page, "share_pc_folders")
             const control = findChild(page, "share_remote_input")
-            verify(screen.enabled && control.enabled)
-            screen.toggled(true)
+            verify(folders.enabled && control.enabled)
+            folders.toggled(true)
             control.toggled(true)
-            verify(on("p1", "pc_mirror") && on("p1", "remote_input"))
-            verify(!on("pc", "pc_mirror") && !on("pc", "remote_input"))
+            verify(on("p1", "pc_folders") && on("p1", "remote_input"))
+            verify(!on("pc", "pc_folders") && !on("pc", "remote_input"))
         }
 
         function test_with_only_another_pc_there_is_no_phone_yet() {
             add("pc", "unknown", "linux", 5)
             compare(page.activeDeviceId, "")
             verify(!page.hasPairedDevice)
-            verify(!findChild(page, "share_pc_mirror").enabled)
-            page.setDeviceToggleValue("pc_mirror", true)
-            verify(!on("pc", "pc_mirror"))
+            verify(!findChild(page, "share_pc_folders").enabled)
+            page.setDeviceToggleValue("pc_folders", true)
+            verify(!on("pc", "pc_folders"))
         }
 
         function test_the_phone_paired_last_is_the_one_being_set_up() {
