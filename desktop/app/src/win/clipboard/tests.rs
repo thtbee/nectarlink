@@ -76,13 +76,38 @@ fn a_password_is_cleared_whatever_the_mark_unless_something_else_was_copied() {
 fn the_same_text_copied_again_later_is_a_copy_of_its_own() {
     let text = |t: &str| fingerprint(&Clip::Text { text: t.into(), html: None, rtf: None }).unwrap();
     let at = Instant::now();
-    let last = Some((text("address"), at));
+    let last = new_copy(text("address"), true, None, at);
+    assert!(last.is_some());
     // An app writing one copy in steps.
-    assert!(same_copy(text("address"), last, at + Duration::from_millis(500)));
-    assert!(!same_copy(text("other"), last, at + Duration::from_millis(500)));
+    assert_eq!(new_copy(text("address"), true, last, at + Duration::from_millis(500)), None);
+    assert!(new_copy(text("other"), true, last, at + Duration::from_millis(500)).is_some());
     // Copied again by hand: the phone may hold something else by now.
-    assert!(!same_copy(text("address"), last, at + SAME_COPY));
-    assert!(!same_copy(text("address"), None, at));
+    assert!(new_copy(text("address"), true, last, at + SAME_COPY).is_some());
+}
+
+// Another tool shares the clipboard between the same two PCs, and puts a text back there a
+// few seconds after NectarLink did.
+#[test]
+fn a_text_another_tool_puts_back_doesnt_go_round() {
+    let start = Instant::now();
+    let written = Some(Reported { print: 1, at: start, same_for: WRITTEN_COPY });
+    assert_eq!(new_copy(1, true, written, start + Duration::from_secs(10)), None, "it came from there");
+    assert!(new_copy(1, true, written, start + WRITTEN_COPY).is_some());
+
+    // Where it was copied it's sent again, but not for ever.
+    let rounds = |every: Duration, text: bool| {
+        let (mut last, mut sent) = (None, 0);
+        for round in 0..20u32 {
+            if let Some(copy) = new_copy(1, text, last, start + every * round) {
+                last = Some(copy);
+                sent += 1;
+            }
+        }
+        sent
+    };
+    assert!(rounds(Duration::from_secs(5), true) < 8, "less and less often");
+    assert_eq!(rounds(COPIED_LONG_AGO, true), 20, "copied by hand now and then, it goes each time");
+    assert_eq!(rounds(SAME_COPY, false), 20, "the core looks after pictures");
 }
 
 // #1765: an app that puts a picture back on the clipboard writes it as a bitmap, so its

@@ -82,7 +82,7 @@ pub fn restore_if_unchanged(previous: &crate::paste::RestorableClip, mark: u64) 
     if let Some(ref r) = previous.rtf {
         let _ = set_block(format("Rich Text Format"), &encode_cf_rtf(r));
     }
-    note_reported(&Clip::Text { text: previous.text.clone(), html: None, rtf: None });
+    note_written(&Clip::Text { text: previous.text.clone(), html: None, rtf: None });
     // SAFETY: no preconditions.
     let next_seq = unsafe { GetClipboardSequenceNumber() };
     *LAST_SEQUENCE.lock().unwrap_or_else(|e| e.into_inner()) = Some(next_seq);
@@ -268,7 +268,7 @@ fn write_text_with_history(
                 None
             };
     }
-    note_reported(&Clip::Text { text: text.to_owned(), html: None, rtf: None });
+    note_written(&Clip::Text { text: text.to_owned(), html: None, rtf: None });
     crate::mirror::note_remote_clipboard(text);
     Ok(())
 }
@@ -314,6 +314,7 @@ fn write_clipboard_image(mime: &str, bytes: &[u8], history: Option<bool>) -> Res
     for (format, data) in blocks {
         set_block(format, &data)?;
     }
-    *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = Some((print, Instant::now()));
+    *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) =
+        Some(Reported { print, at: Instant::now(), same_for: SAME_COPY });
     Ok(())
 }
