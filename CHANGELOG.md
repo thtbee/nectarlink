@@ -1198,6 +1198,8 @@ change things that need a step from you, and its notes say so.
   could cut the phone off from your PC. Turning NectarLink on still works there.
 - **The NectarLink tile says Off when NectarLink isn't running.** With **Run in the background** off or **USB
   only** on, it said On after the app had stopped, and a tap quit an app that wasn't there. A tap starts it now.
+- **A notification from your PC that's gone right away no longer stays on the phone.** It could be taken away
+  before it was shown, and then stay until you swiped it.
 
 ## 0.1.7 (2026-12-14)
 

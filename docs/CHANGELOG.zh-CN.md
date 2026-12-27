@@ -749,3 +749,5 @@ missing.
   在锁屏上使用 NectarLink 和仅 USB 快捷开关前需先解锁
 - The NectarLink tile says Off when NectarLink isn't running
   NectarLink 未运行时，快捷开关现在会显示为关闭
+- A notification from your PC that's gone right away no longer stays on the phone
+  电脑上很快消失的通知不再滞留在手机上

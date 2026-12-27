@@ -148,6 +148,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
     private val ringer = Ringer(this.context)
     private val pcNotificationPoster = PcNotificationPoster(this.context)
+
+    /** Shows and takes away other devices' notifications one after the other, as they came: a removal never overtakes its post. */
+    private val mirroredNotifications: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
     private val pcSpeakerPlayer = PcSpeakerPlayer().also {
         it.bufferMs = app.nectarlink.android.ui.Preferences.pcSoundBufferMs(context)
     }
@@ -1338,14 +1341,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 // sit in this phone's media controls as if it were playing here (#454).
                 pcMedia.update(event.id, pcName, if (peer) emptyList() else event.players)
             }
-            is Event.NotificationPosted -> launchEvent("NotificationPosted", Dispatchers.Default) {
+            is Event.NotificationPosted -> launchEvent("NotificationPosted", mirroredNotifications) {
                 val (peer, name) = peerOf(event.id)
                 pcNotificationPoster.post(event.id, event.notification, peer, name)
             }
-            is Event.NotificationRemoved -> launchEvent("NotificationRemoved", Dispatchers.Default) {
+            is Event.NotificationRemoved -> launchEvent("NotificationRemoved", mirroredNotifications) {
                 pcNotificationPoster.cancel(event.id, event.key)
             }
-            is Event.NotificationsReset -> launchEvent("NotificationsReset", Dispatchers.Default) {
+            is Event.NotificationsReset -> launchEvent("NotificationsReset", mirroredNotifications) {
                 val (peer, name) = peerOf(event.id)
                 pcNotificationPoster.reset(event.id, event.items, peer, name)
             }
@@ -1529,6 +1532,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 app.nectarlink.android.mirror.AppManage.set(context, event.id, false)
                 launchEvent("DeviceRemoved", Dispatchers.Default) {
                     pcMedia.update(event.id, "", emptyList())
+                }
+                launchEvent("DeviceRemovedNotifications", mirroredNotifications) {
                     pcNotificationPoster.cancelAll(event.id)
                 }
                 pcSpeakerPlayer.stopForPc(event.id)
