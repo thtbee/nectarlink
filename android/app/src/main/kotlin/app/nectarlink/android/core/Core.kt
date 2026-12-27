@@ -2,8 +2,10 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.core
 
+import android.content.ComponentCallbacks
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.service.notification.NotificationListenerService
@@ -53,6 +55,7 @@ import app.nectarlink.android.ui.settings.DeviceAccess
 import app.nectarlink.android.webcam.WebcamRequests
 import app.nectarlink.android.webcam.WebcamService
 import app.nectarlink.services.client.NectarlinkServiceContract
+import app.nectarlink.core.DeviceInfo
 import app.nectarlink.core.FfiQueueStatus
 import app.nectarlink.core.Event
 import app.nectarlink.core.EventListener
@@ -805,6 +808,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                         .onFailure { Log.w(TAG, "can't send the new device name", it) }
                 }
             }
+            currentRunScope.launch(Dispatchers.IO) { tellScreenChanges(started, options.device) }
             currentRunScope.launch(Dispatchers.IO) {
                 _state
                     .map { s ->
@@ -3770,6 +3774,38 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     // ---- Phone storage (File Explorer on PC) ----
 
     /**
+     * Measures the phone's screen again when it changes (a foldable opens or closes) and tells
+     * the PCs when its shape isn't what [first], the details the core started with, said.
+     */
+    private suspend fun tellScreenChanges(node: NectarlinkNode, first: DeviceInfo) {
+        var told = first.screen
+        callbackFlow {
+            val callbacks = object : ComponentCallbacks {
+                override fun onConfigurationChanged(newConfig: Configuration) {
+                    trySend(Unit)
+                }
+
+                @Deprecated("Deprecated in Java")
+                override fun onLowMemory() = Unit
+            }
+            context.registerComponentCallbacks(callbacks)
+            awaitClose { context.unregisterComponentCallbacks(callbacks) }
+        }.collectLatest {
+            // The screen may still be turning.
+            delay(SCREEN_SETTLE_MS)
+            val screen = measureScreenShape(context) ?: return@collectLatest
+            if (told?.let { sameScreen(it, screen) } == true) return@collectLatest
+            runCatching {
+                // Opened or closed, it's the same device to the PCs, of the same kind.
+                node.updateDeviceInfo(
+                    deviceInfo(context, _state.value.activeMediaColor).copy(kind = first.kind, screen = screen),
+                )
+            }.onSuccess { told = screen }
+                .onFailure { Log.w(TAG, "can't send the new screen shape", it) }
+        }
+    }
+
+    /**
      * Gives this phone a name of its own on the PCs it's paired with, or ""
      * to go by Android's (#648). Connected PCs get it at once.
      */
@@ -3956,6 +3992,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         const val TASKS_AWAY_MS = 30 * 60_000L
         /** How often, at most, waking the screen checks the connections. */
         const val RECONNECT_CHECK_EVERY_MS = 30_000L
+        /** How long after the screen changed it is measured again. */
+        const val SCREEN_SETTLE_MS = 1_000L
         /** What a device that takes notes offers (`chat.messages` in the protocol). */
         const val CHAT_CAPABILITY = CapabilityIds.CHAT_MESSAGES
         /** What a PC that plays the phone's sound sent as Opus offers (#1043). */

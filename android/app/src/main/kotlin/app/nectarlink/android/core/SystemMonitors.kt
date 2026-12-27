@@ -56,6 +56,7 @@ import app.nectarlink.core.ScreenShape
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.Locale
+import kotlin.math.abs
 
 internal fun normalizeArgbSeed(argb: Int): UInt = (argb.toUInt() or 0xFF00_0000u)
 
@@ -202,13 +203,12 @@ private fun installId(context: Context): String? = runCatching {
  * exact aspect ratio, corner radii and camera cutout without model tables.
  */
 fun measureScreenShape(context: Context): ScreenShape? = runCatching {
-    val wm = context.getSystemService(WindowManager::class.java) ?: return null
     val display = context.getSystemService(DisplayManager::class.java)
         ?.getDisplay(Display.DEFAULT_DISPLAY)
     val rotation = display?.rotation ?: Surface.ROTATION_0
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        val metrics = wm.maximumWindowMetrics
+        val metrics = PhoneDisplay.metrics(context)
         val bounds = metrics.bounds
         val rawW = bounds.width()
         val rawH = bounds.height()
@@ -255,7 +255,7 @@ fun measureScreenShape(context: Context): ScreenShape? = runCatching {
         )
     } else {
         @Suppress("DEPRECATION")
-        val legacyDisplay = display ?: wm.defaultDisplay ?: return null
+        val legacyDisplay = display ?: context.getSystemService(WindowManager::class.java)?.defaultDisplay ?: return null
         val dm = DisplayMetrics()
         @Suppress("DEPRECATION")
         legacyDisplay.getRealMetrics(dm)
@@ -282,6 +282,15 @@ fun measureScreenShape(context: Context): ScreenShape? = runCatching {
         )
     }
 }.getOrNull()
+
+/**
+ * Whether two measurements are of one screen, so nothing needs telling again. The shape and
+ * what's cut out of it count, not the last digits: those differ as the phone is turned.
+ */
+internal fun sameScreen(a: ScreenShape, b: ScreenShape): Boolean =
+    abs(a.aspect - b.aspect) <= 0.01f * b.aspect &&
+        a.cutouts.size == b.cutouts.size &&
+        (a.corners == null) == (b.corners == null)
 
 internal fun unrotateDimensions(rawW: Int, rawH: Int, rotation: Int): Pair<Int, Int> = when (rotation) {
     Surface.ROTATION_90, Surface.ROTATION_270 -> rawH to rawW

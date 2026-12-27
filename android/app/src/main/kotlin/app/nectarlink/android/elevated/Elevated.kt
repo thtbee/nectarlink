@@ -14,12 +14,12 @@ import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import android.view.KeyEvent
-import android.view.WindowManager
 import androidx.core.content.edit
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.banking.AssistOnDemand
 import app.nectarlink.android.banking.BankingPause
 import app.nectarlink.android.calls.CallCompanion
+import app.nectarlink.android.core.PhoneDisplay
 import app.nectarlink.android.core.ReconnectPolicy
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.usb.AdbState
@@ -2929,17 +2929,8 @@ object Elevated {
     private fun density(): Float = context.resources.displayMetrics.density
 
     /** The screen's size in pixels, as it's turned now. */
-    private fun screen(): Pair<Float, Float> {
-        val windows = context.getSystemService(WindowManager::class.java)
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            windows.maximumWindowMetrics.bounds.let { it.width().toFloat() to it.height().toFloat() }
-        } else {
-            val metrics = android.util.DisplayMetrics()
-            @Suppress("DEPRECATION")
-            windows.defaultDisplay.getRealMetrics(metrics)
-            metrics.widthPixels.toFloat() to metrics.heightPixels.toFloat()
-        }
-    }
+    private fun screen(): Pair<Float, Float> =
+        PhoneDisplay.size(context).let { (w, h) -> w.toFloat() to h.toFloat() }
 
     private const val ADB_WIFI = "adb_wifi_enabled"
     /** How long after Wireless debugging went off Elevated looks whether the network changed. */

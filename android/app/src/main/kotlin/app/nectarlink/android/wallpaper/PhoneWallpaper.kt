@@ -20,12 +20,11 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.util.DisplayMetrics
 import android.util.Log
-import android.view.WindowManager
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.core.CapabilityIds
+import app.nectarlink.android.core.PhoneDisplay
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.core.PhoneWallpaper as CorePhoneWallpaper
 import java.io.ByteArrayOutputStream
@@ -315,18 +314,8 @@ class PhoneWallpaper(
 
         /** The screen's full size in pixels. */
         private fun screenSize(context: Context): Pair<Int, Int> {
-            val windows = context.getSystemService(WindowManager::class.java)
-            if (windows != null) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    val bounds = windows.maximumWindowMetrics.bounds
-                    if (bounds.width() > 0 && bounds.height() > 0) return bounds.width() to bounds.height()
-                } else {
-                    val metrics = DisplayMetrics()
-                    @Suppress("DEPRECATION")
-                    windows.defaultDisplay.getRealMetrics(metrics)
-                    if (metrics.widthPixels > 0 && metrics.heightPixels > 0) return metrics.widthPixels to metrics.heightPixels
-                }
-            }
+            val screen = PhoneDisplay.size(context)
+            if (screen.first > 0 && screen.second > 0) return screen
             val metrics = context.resources.displayMetrics
             return metrics.widthPixels to metrics.heightPixels
         }

@@ -488,6 +488,9 @@ change things that need a step from you, and its notes say so.
   didn't hear devices looking for it on the network. Thanks to [@15759928829](https://github.com/15759928829) for
   finding and fixing it ([#1778](https://github.com/thtbee/nectarlink/issues/1778),
   [#1779](https://github.com/thtbee/nectarlink/pull/1779)).
+- **Home's picture of your phone has the phone's own shape.** It could be too wide and miss the camera, because the
+  phone sometimes sent the shape of a window instead of its screen's. The phone also tells the PC when its screen
+  changes, as when a foldable opens.
 - **On Linux, NectarLink no longer crashes now and then as it starts.** It gave Qt its options while other parts of
   the app were already reading theirs. They're now set before anything else runs.
 - **The animation that moves Home's cards no longer loses its values.** In our tests on a busy PC, Qt often

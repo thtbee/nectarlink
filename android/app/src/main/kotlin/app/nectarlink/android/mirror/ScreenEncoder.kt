@@ -17,7 +17,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Display
 import android.view.Surface
-import android.view.WindowManager
+import app.nectarlink.android.core.PhoneDisplay
 import app.nectarlink.core.MirrorEndReason
 import app.nectarlink.core.MirrorSendResult
 import app.nectarlink.core.MirrorStream
@@ -366,15 +366,7 @@ internal class ScreenEncoder(
         fun supportsHevcDecoder(): Boolean = hevcDecoderSupported
 
         fun computeScreenSize(context: Context, maxSize: Int): Triple<Int, Int, Int> {
-            val windows = context.getSystemService(WindowManager::class.java)
-            val (w, h) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                windows.maximumWindowMetrics.bounds.let { it.width() to it.height() }
-            } else {
-                val metrics = android.util.DisplayMetrics()
-                @Suppress("DEPRECATION")
-                windows.defaultDisplay.getRealMetrics(metrics)
-                metrics.widthPixels to metrics.heightPixels
-            }
+            val (w, h) = PhoneDisplay.size(context)
             val scale = min(1.0, maxSize.toDouble() / max(w, h))
             fun fit(v: Int) = max(16, ((v * scale) / 16).toInt() * 16)
             return Triple(fit(w), fit(h), context.resources.displayMetrics.densityDpi)

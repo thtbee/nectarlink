@@ -15,11 +15,11 @@ import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import android.view.Display
-import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import app.nectarlink.android.R
 import app.nectarlink.android.banking.BankingPause
+import app.nectarlink.android.core.PhoneDisplay
 import app.nectarlink.android.elevated.AppDisplay
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.elevated.ElevatedDisplayStream
@@ -412,17 +412,7 @@ class AppWindows(
     }
 
     /** The phone's screen, in pixels. */
-    private fun screen(): Pair<Int, Int> {
-        val windows = context.getSystemService(WindowManager::class.java)
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            windows.maximumWindowMetrics.bounds.let { it.width() to it.height() }
-        } else {
-            val metrics = android.util.DisplayMetrics()
-            @Suppress("DEPRECATION")
-            windows.defaultDisplay.getRealMetrics(metrics)
-            metrics.widthPixels to metrics.heightPixels
-        }
-    }
+    private fun screen(): Pair<Int, Int> = PhoneDisplay.size(context)
 
     /** The phone's screen shape scaled to fit [maxSize] (see [WindowShape]), upright, and its density likewise. */
     private fun size(maxSize: Int): Triple<Int, Int, Int> {
