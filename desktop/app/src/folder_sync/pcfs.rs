@@ -388,7 +388,8 @@ pub(super) fn keep_both(part: &Path, dest: &Path, conflict_dst: &Path) -> std::i
 pub(super) fn keep_phone_date(path: &Path, modified_ms: i64) {
     nectarlink_core::mark_from_elsewhere(path);
     let Ok(ms) = u64::try_from(modified_ms) else { return };
-    let date = UNIX_EPOCH + Duration::from_millis(ms);
+    // Windows' dates end long before the phone's numbers do: one past that isn't kept.
+    let Some(date) = UNIX_EPOCH.checked_add(Duration::from_millis(ms)) else { return };
     let set = std::fs::OpenOptions::new().write(true).open(path).and_then(|f| f.set_modified(date));
     if let Err(error) = set {
         tracing::debug!(%error, "can't keep a synced file's date");

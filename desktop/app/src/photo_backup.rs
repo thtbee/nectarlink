@@ -865,11 +865,12 @@ fn place(staged: &Path, folder: &Path, item: &Pending) -> std::io::Result<u64> {
         }
         crate::photos::move_or_copy(staged, &dest)?;
     }
-    if let Some(when) = u64::try_from(item.date).ok().filter(|ms| *ms > 0) {
-        let modified = UNIX_EPOCH + Duration::from_millis(when);
-        if let Ok(file) = std::fs::OpenOptions::new().write(true).open(&dest) {
-            let _ = file.set_modified(modified);
-        }
+    // Windows' dates end long before the phone's numbers do: one past that isn't kept.
+    if let Some(when) = u64::try_from(item.date).ok().filter(|ms| *ms > 0)
+        && let Some(modified) = UNIX_EPOCH.checked_add(Duration::from_millis(when))
+        && let Ok(file) = std::fs::OpenOptions::new().write(true).open(&dest)
+    {
+        let _ = file.set_modified(modified);
     }
     Ok(size)
 }
@@ -1455,6 +1456,21 @@ mod tests {
         assert_eq!(folder_name("Bee's: phone?"), "Bee's_ phone_");
         assert_eq!(folder_name("  ..  "), "Phone");
         assert_eq!(folder_name("Galaxy. "), "Galaxy");
+    }
+
+    #[test]
+    fn a_photo_with_a_date_no_pc_has_is_still_filed() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("backup");
+        // Microseconds where milliseconds belong.
+        let date = 1_710_504_000_000_000;
+        let pending = Pending { id: "1".into(), name: "IMG_1.jpg".into(), size: 5, date };
+        let staged = dir.path().join("IMG_1.jpg");
+        std::fs::write(&staged, b"first").unwrap();
+        assert_eq!(place(&staged, &folder, &pending).unwrap(), 5);
+        let (year, month) = year_month(date);
+        let filed = folder.join(format!("{year:04}")).join(format!("{month:02}")).join("IMG_1.jpg");
+        assert_eq!(std::fs::read(filed).unwrap(), b"first");
     }
 
     #[test]

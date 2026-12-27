@@ -646,6 +646,18 @@ fn many_picked_files_are_found_in_one_pass_in_their_order() {
 }
 
 #[test]
+fn a_date_no_pc_has_leaves_the_copy_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("photo.jpg");
+    std::fs::write(&path, b"jpg").unwrap();
+    // Microseconds where milliseconds belong, and the largest number there is.
+    for date in [1_577_836_800_000_000, i64::MAX] {
+        mark_and_date(&path, date);
+        assert_eq!(std::fs::read(&path).unwrap(), b"jpg");
+    }
+}
+
+#[test]
 fn a_copy_keeps_the_phones_date_with_its_mark() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("photo.jpg");

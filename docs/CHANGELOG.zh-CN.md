@@ -275,6 +275,8 @@ missing.
   在 Mac 上复制的图片现在也会发送到你的其他设备
 - Show in folder and Open folder use the File Explorer window that already shows the folder
   “在文件夹中显示”和“打开文件夹”会使用已打开该文件夹的资源管理器窗口，不再重复打开新窗口
+- A photo or file with an impossible date no longer interrupts photo backup, folder sync or a download
+  日期异常的照片或文件不再中断照片备份、文件夹同步或下载
 - A rare crash of the PC app while it draws its icons
   修复电脑端绘制图标时的偶发崩溃
 - A PC short of memory no longer stops a transfer or the phone's screen

@@ -137,7 +137,8 @@ pub(super) async fn read_to_file(
 pub(super) fn mark_and_date(path: &Path, modified: i64) {
     nectarlink_core::mark_from_elsewhere(path);
     let Ok(ms) = u64::try_from(modified) else { return };
-    let date = std::time::UNIX_EPOCH + Duration::from_millis(ms);
+    // Windows' dates end long before the phone's numbers do: one past that isn't kept.
+    let Some(date) = std::time::UNIX_EPOCH.checked_add(Duration::from_millis(ms)) else { return };
     let set = std::fs::OpenOptions::new().write(true).open(path).and_then(|f| f.set_modified(date));
     if let Err(e) = set {
         tracing::debug!(error = %e, "can't keep a phone file's date");

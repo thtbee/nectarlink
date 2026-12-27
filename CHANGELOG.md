@@ -495,6 +495,8 @@ change things that need a step from you, and its notes say so.
 - **Show in folder and Open folder use the File Explorer window that already shows the folder.** Each click
   opened another one. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1759](https://github.com/thtbee/nectarlink/pull/1759), [#1758](https://github.com/thtbee/nectarlink/issues/1758)).
+- **A photo or file with an impossible date no longer interrupts photo backup, folder sync or a download** on
+  Windows. One dated tens of thousands of years ahead stopped them. The file is kept, with the date it came.
 - **A rare crash of the PC app while it draws its icons** ([#1755](https://github.com/thtbee/nectarlink/issues/1755)).
 - **A PC short of memory no longer stops a transfer or the phone's screen.** When Windows couldn't start another
   thread, checking a large file failed, and a phone's screen or a video drawn without the graphics card stopped.

@@ -106,6 +106,18 @@ fn a_synced_copy_keeps_the_phones_date() {
 }
 
 #[test]
+fn a_date_no_pc_has_leaves_the_synced_copy_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("a.jpg");
+    std::fs::write(&path, b"x").unwrap();
+    // Microseconds where milliseconds belong, and the largest number there is.
+    for date in [1_700_000_000_000_000, i64::MAX] {
+        keep_phone_date(&path, date);
+        assert_eq!(std::fs::read(&path).unwrap(), b"x");
+    }
+}
+
+#[test]
 fn both_ways_a_deletion_on_either_side_goes_across() {
     let phone = vec![entry("keep.txt", 1, 1_000), entry("gone_from_pc.txt", 2, 2_000)];
     let pc = vec![entry("keep.txt", 1, 1_000), entry("gone_from_phone.txt", 3, 3_000)];
