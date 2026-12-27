@@ -170,6 +170,33 @@ class PhoneStorageTest {
     }
 
     @Test
+    fun aCardThatWasTakenOutIsGoneAndNotAFolderToMake() {
+        val internal = Files.createTempDirectory("nectarlink-storage-card-test").toFile()
+        try {
+            val sd = File("/storage/1A2B-3C4D")
+            val seen = setOf("SD card")
+            assertEquals(
+                sd to "Music/a.mp3",
+                PhoneStorage.locate(listOf(Volume("SD card", sd)), "SD card/Music/a.mp3", internal, seen),
+            )
+            for (path in listOf("SD card", "SD card/Music/a.mp3")) {
+                try {
+                    PhoneStorage.locate(emptyList(), path, internal, seen)
+                    fail("$path isn't there")
+                } catch (_: StorageFailure.NotFound) {
+                    // As expected.
+                }
+            }
+            // Any other name, and a folder of the user's own by that name, are where they were.
+            assertEquals(internal to "Music/a.mp3", PhoneStorage.locate(emptyList(), "Music/a.mp3", internal, seen))
+            assertTrue(File(internal, "SD card").mkdir())
+            assertEquals(internal to "SD card/b", PhoneStorage.locate(emptyList(), "SD card/b", internal, seen))
+        } finally {
+            internal.deleteRecursively()
+        }
+    }
+
+    @Test
     fun blocksDeletingOrMovingAncestorsOfBlockedDirectoriesAndSymlinksToBlockedTargets() {
         val temp = Files.createTempDirectory("nectarlink-storage-ancestor-test").toFile()
         try {

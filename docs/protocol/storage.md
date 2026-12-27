@@ -57,6 +57,8 @@ phone's shared storage root:
   folder in internal storage has that name). Paths under it are on that
   volume, with the same rules; the folder itself can't be renamed or deleted,
   and a rename between volumes is refused (`INTERNAL`), so the PC copies instead.
+  Once the card is out, paths under it are `NOT_FOUND`, also for `storage.write`
+  and `storage.mkdir`: no folder of that name is made in internal storage.
 
 ## 3. Control-stream messages
 

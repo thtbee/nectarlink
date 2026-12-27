@@ -81,7 +81,7 @@ class PhoneStorage(
         if (hasAllFilesAccess(context)) {
             val epoch = currentWatchEpoch()
             val volumes = removableVolumes()
-            val (root, rel) = locate(volumes, path)
+            val (root, rel) = place(volumes, path)
             val blocked = blockedDirs(context, root)
             val dir = resolveExistingInRoot(root, blocked, rel, allowRoot = true)
             if (!dir.isDirectory) throw StorageFailure.NotFound()
@@ -126,7 +126,7 @@ class PhoneStorage(
             throw StorageFailure.Invalid("invalid file path")
         }
         if (hasAllFilesAccess(context)) {
-            val (root, rel) = locate(removableVolumes(), path)
+            val (root, rel) = place(removableVolumes(), path)
             val file = resolveExistingInRoot(root, blockedDirs(context, root), rel, allowRoot = false)
             if (!file.isFile) throw StorageFailure.NotFound()
             return StorageReadFile(
@@ -152,7 +152,11 @@ class PhoneStorage(
      */
     fun stagingDir(path: String): String? {
         if (!isValidPath(path) || !hasAllFilesAccess(context)) return null
-        val root = locate(removableVolumes(), path).first
+        val root = try {
+            place(removableVolumes(), path).first
+        } catch (_: StorageFailure.NotFound) {
+            return null
+        }
         if (!root.canWrite()) return null
         val dir = File(root, STAGING_DIR)
         removeOldStaged(dir, System.currentTimeMillis())
@@ -169,7 +173,7 @@ class PhoneStorage(
             throw StorageFailure.Failed("missing staged file")
         }
         if (hasAllFilesAccess(context)) {
-            val (root, rel) = locate(removableVolumes(), path)
+            val (root, rel) = place(removableVolumes(), path)
             val blocked = blockedDirs(context, root)
             val dest = resolveTargetInRoot(root, blocked, rel)
             val parent = dest.parentFile ?: throw StorageFailure.Denied()
@@ -204,7 +208,7 @@ class PhoneStorage(
             throw StorageFailure.Invalid("invalid folder path")
         }
         if (hasAllFilesAccess(context)) {
-            val (root, rel) = locate(removableVolumes(), path)
+            val (root, rel) = place(removableVolumes(), path)
             val blocked = blockedDirs(context, root)
             val dest = resolveTargetInRoot(root, blocked, rel)
             if (!dest.exists() && !dest.mkdirs() && !dest.isDirectory) {
@@ -234,8 +238,8 @@ class PhoneStorage(
         }
         if (hasAllFilesAccess(context)) {
             val volumes = removableVolumes()
-            val (root, fromRel) = locate(volumes, from)
-            val (toRoot, toRel) = locate(volumes, to)
+            val (root, fromRel) = place(volumes, from)
+            val (toRoot, toRel) = place(volumes, to)
             // A rename can't cross from one storage to another.
             if (toRoot != root) throw StorageFailure.Failed("can't move between the phone's storage and an SD card")
             val blocked = blockedDirs(context, root)
@@ -298,7 +302,7 @@ class PhoneStorage(
             throw StorageFailure.Invalid("invalid delete path")
         }
         if (hasAllFilesAccess(context)) {
-            val (root, rel) = locate(removableVolumes(), path)
+            val (root, rel) = place(removableVolumes(), path)
             val blocked = blockedDirs(context, root)
             val canonRoot = runCatching { root.canonicalFile }.getOrElse { throw StorageFailure.NotFound() }
             val target = resolveEntryInRoot(root, blocked, rel)
@@ -331,7 +335,7 @@ class PhoneStorage(
             throw StorageFailure.Invalid("invalid delete path")
         }
         if (hasAllFilesAccess(context)) {
-            val (root, rel) = locate(removableVolumes(), path)
+            val (root, rel) = place(removableVolumes(), path)
             val blocked = blockedDirs(context, root)
             val target = resolveEntryInRoot(root, blocked, rel)
             val targetCanon = runCatching { target.canonicalFile }.getOrElse { throw StorageFailure.Denied() }
@@ -371,7 +375,7 @@ class PhoneStorage(
             else -> throw StorageFailure.Unsupported()
         }
         if (hasAllFilesAccess(context)) {
-            val (root, rel) = locate(removableVolumes(), path)
+            val (root, rel) = place(removableVolumes(), path)
             val file = resolveExistingInRoot(root, blockedDirs(context, root), rel, allowRoot = false)
             if (!file.isFile) throw StorageFailure.NotFound()
             return runThumbTask { signal ->
@@ -518,9 +522,28 @@ class PhoneStorage(
             }
         }.getOrDefault(emptyList())
         val removable = found.filter { (volume, _) -> volume.isRemovable && volume.isReadable() }
-        return volumeNames(removable.map { (volume, dir) -> volume.getDescription(context) to dir }) { name ->
+        val volumes = volumeNames(removable.map { (volume, dir) -> volume.getDescription(context) to dir }) { name ->
             File(internal, name).exists()
         }
+        noteVolumes(volumes.map { it.name })
+        return volumes
+    }
+
+    /** [locate], where a card that was here before and isn't now is gone, not a folder to make. */
+    private fun place(volumes: List<Volume>, path: String): Pair<File, String> =
+        locate(volumes, path, seen = seenVolumes.orEmpty())
+
+    /** The names cards and drives have had at the root, also before the app was started. */
+    @Volatile
+    private var seenVolumes: Set<String>? = null
+
+    @Synchronized
+    private fun noteVolumes(names: List<String>) {
+        val prefs = context.getSharedPreferences(VOLUMES_PREFS, Context.MODE_PRIVATE)
+        val seen = seenVolumes ?: prefs.getStringSet(KEY_SEEN_VOLUMES, null).orEmpty().toSet()
+        val now = seen + names
+        if (now.size != seen.size) prefs.edit().putStringSet(KEY_SEEN_VOLUMES, now).apply()
+        seenVolumes = now
     }
 
     private fun StorageVolume.isReadable(): Boolean =
@@ -850,6 +873,8 @@ class PhoneStorage(
 
     companion object {
         private const val PREFS_NAME = "nectarlink_storage_saf"
+        private const val VOLUMES_PREFS = "nectarlink_storage_volumes"
+        private const val KEY_SEEN_VOLUMES = "seen"
         private const val KEY_TREES = "trees"
         /** Enough for a synced folder and the folders in it: past this, a PC finds changes only when it next looks. */
         private const val MAX_WATCHED_DIRS = 64
@@ -1201,10 +1226,22 @@ class PhoneStorage(
         /**
          * Where a protocol path lives: on the removable volume its first
          * segment names, at the rest of the path, or else in internal storage.
+         * One that's only among the names [seen] before was taken out: nothing
+         * is there, unless internal storage has a folder of that name. What was
+         * meant for the card would otherwise go into a new folder there.
          */
-        internal fun locate(volumes: List<Volume>, path: String, internal: File = sharedRoot()): Pair<File, String> {
+        internal fun locate(
+            volumes: List<Volume>,
+            path: String,
+            internal: File = sharedRoot(),
+            seen: Set<String> = emptySet(),
+        ): Pair<File, String> {
             val first = path.substringBefore('/')
-            val volume = volumes.firstOrNull { it.name == first } ?: return internal to path
+            val volume = volumes.firstOrNull { it.name == first }
+            if (volume == null) {
+                if (first in seen && !File(internal, first).exists()) throw StorageFailure.NotFound()
+                return internal to path
+            }
             return volume.dir to path.substringAfter('/', missingDelimiterValue = "")
         }
 
