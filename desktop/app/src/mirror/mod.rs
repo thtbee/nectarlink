@@ -21,8 +21,8 @@ use std::{
 
 use cxx_qt_lib::{QList, QString, QStringList, QUrl};
 use nectarlink_core::{
-    DeviceId, Error, LinkState, MIRROR_SCREEN, MirrorAudioConfig, MirrorConfig, MirrorSink, MirrorStart,
-    NodeEvent,
+    AppIconKey, DeviceId, Error, LinkState, MIRROR_SCREEN, MirrorAudioConfig, MirrorConfig, MirrorSink,
+    MirrorStart, NodeEvent, PhoneAppIcon,
 };
 
 use crate::{
@@ -932,6 +932,10 @@ pub fn on_event(event: &NodeEvent) {
             let cleared_kb = state(|s| {
                 s.apps.remove(device);
                 s.all_apps.remove(device);
+                // Kept icons still show; nothing is asked for until its next list.
+                if let Some(icons) = s.app_icons.get_mut(device) {
+                    icons.reset_offline();
+                }
                 s.end_screen_off(device);
                 if s.keyboard_device == Some(*device) {
                     s.keyboard_device = None;
@@ -950,6 +954,8 @@ pub fn on_event(event: &NodeEvent) {
             let cleared_kb = state(|s| {
                 s.apps.remove(id);
                 s.all_apps.remove(id);
+                // Its files go with the rest (`device_gone`, `forget_apps`).
+                s.forget_hd_icons(id);
                 s.end_screen_off(id);
                 if s.keyboard_device == Some(*id) {
                     s.keyboard_device = None;

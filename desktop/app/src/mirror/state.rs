@@ -2,6 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
 use super::*;
+use crate::app_icons::HdIconsState;
 
 /// A mirroring on this PC: a phone and the session, 0 for its screen,
 /// others for its apps in windows of their own.
@@ -67,6 +68,9 @@ pub struct App {
     pub label: String,
     /// The icon, saved for QML.
     pub icon: Option<PathBuf>,
+    /// The revision of the icon's sharper version, from a phone that sends
+    /// one (`mirror.apps.icons`).
+    pub icon_rev: Option<String>,
     /// Secondary Android user profile (`None` for the main user `0`).
     pub user_id: Option<u32>,
     /// Secondary profile kind (`"work"` or `"clone"`), or `None` for main user.
@@ -271,10 +275,27 @@ pub(super) struct State {
     pub(super) apps: AppCache<Apps>,
     /// Every app of a phone, once System apps was turned on for it (#762).
     pub(super) all_apps: AppCache<AllApps>,
+    pub(super) app_icons: HashMap<DeviceId, HdIconsState>,
+    pub(super) icons_version: u64,
     pub(super) saved: SavedWindows,
 }
 
 impl State {
+    pub(super) fn hd_icon(&self, device: &DeviceId, key: &str) -> Option<&PathBuf> {
+        self.app_icons.get(device)?.icon_path(key)
+    }
+
+    pub(super) fn icons_changed(&mut self) {
+        self.icons_version = self.icons_version.wrapping_add(1);
+    }
+
+    /// Drops what's in memory of a phone's sharper icons; a fetch for it ends.
+    pub(super) fn forget_hd_icons(&mut self, device: &DeviceId) {
+        if self.app_icons.remove(device).is_some_and(|icons| !icons.have().is_empty()) {
+            self.icons_changed();
+        }
+    }
+
     /// Sets what `device`'s screen starts as, unless a window is already open.
     pub(super) fn reset_screen_off(&mut self, device: &DeviceId) {
         let kept = crate::settings::keep_screen_off_phones().contains(&device.to_string());
@@ -367,6 +388,8 @@ impl Default for State {
             end_reasons: HashMap::new(),
             apps: AppCache::default(),
             all_apps: AppCache::default(),
+            app_icons: HashMap::new(),
+            icons_version: 0,
             saved: SavedWindows::load(),
         }
     }

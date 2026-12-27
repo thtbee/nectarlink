@@ -18,6 +18,8 @@ fn empty() -> State {
         end_reasons: HashMap::new(),
         apps: AppCache::default(),
         all_apps: AppCache::default(),
+        app_icons: HashMap::new(),
+        icons_version: 0,
         saved: SavedWindows::default(),
     }
 }

@@ -13,21 +13,26 @@ use std::{
     time::SystemTime,
 };
 
-const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
+pub(crate) const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
 
 pub fn icons_dir(data_dir: &Path) -> PathBuf {
     data_dir.join("cache").join("icons")
 }
 
-/// A file name for a package: package names are already safe
+/// A package name as part of a file name: package names are already safe
 /// (`[A-Za-z0-9._]`); anything else is replaced.
-fn file_name(app: &str) -> String {
+pub(crate) fn safe_name(app: &str) -> String {
     let safe: String = app
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '_' { c } else { '_' })
         .collect();
     let safe = safe.trim_matches('.');
-    format!("{}.png", if safe.is_empty() { "_" } else { safe })
+    if safe.is_empty() { "_".to_owned() } else { safe.to_owned() }
+}
+
+/// The file name of a package's icon.
+fn file_name(app: &str) -> String {
+    format!("{}.png", safe_name(app))
 }
 
 /// Stores an app's icon and returns its path. Only PNG data is accepted.

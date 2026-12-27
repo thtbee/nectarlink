@@ -181,8 +181,8 @@ fn decoder_accepts_a_keyframe_at_the_gap_and_wrapping_sequences() {
 
 use super::{
     App, GamepadState, LEFT_THUMB_DEADZONE, RIGHT_THUMB_DEADZONE, TRIGGER_THRESHOLD, apk_paths,
-    dropped_paths, listed_apps, merge_recent_apps, normalize_gamepad_state, save_apps, saved_apps,
-    saved_apps_path, saved_label, sort_apps, told_apart,
+    dropped_paths, listed_apps, merge_recent_apps, normalize_gamepad_state, save_app_icons, save_apps,
+    saved_apps, saved_apps_path, saved_label, sort_apps, told_apart,
 };
 
 #[test]
@@ -297,6 +297,7 @@ fn a_clone_with_a_name_of_its_own_is_told_apart() {
         pkg: pkg.into(),
         label: label.into(),
         icon: None,
+        icon_rev: None,
         user_id,
         profile_kind: user_id.map(|_| "clone".into()),
         off: false,
@@ -317,6 +318,7 @@ fn a_phones_apps_sort_by_name_with_chinese_names_by_pinyin() {
         pkg: format!("org.example.{}", label.len()),
         label: label.into(),
         icon: None,
+        icon_rev: None,
         user_id,
         profile_kind: None,
         off: false,
@@ -414,6 +416,7 @@ fn a_phones_apps_are_kept_for_the_next_run_with_their_icons() {
             pkg: "org.example.maps".into(),
             label: "Maps".into(),
             icon: Some(icon.clone()),
+            icon_rev: Some("0a1b2c3d4e5f6789".into()),
             user_id: None,
             profile_kind: None,
             off: false,
@@ -422,6 +425,7 @@ fn a_phones_apps_are_kept_for_the_next_run_with_their_icons() {
             pkg: "org.example.maps".into(),
             label: "Maps".into(),
             icon: Some(clone_icon.clone()),
+            icon_rev: Some("ff".into()),
             user_id: Some(999),
             profile_kind: Some("clone".into()),
             off: false,
@@ -430,6 +434,7 @@ fn a_phones_apps_are_kept_for_the_next_run_with_their_icons() {
             pkg: "org.example.notes".into(),
             label: "Notes".into(),
             icon: None,
+            icon_rev: None,
             user_id: None,
             profile_kind: None,
             off: false,
@@ -440,6 +445,7 @@ fn a_phones_apps_are_kept_for_the_next_run_with_their_icons() {
         pkg: "org.example.radio".into(),
         label: "Radio".into(),
         icon: None,
+        icon_rev: None,
         user_id: None,
         profile_kind: None,
         off: true,
@@ -452,6 +458,57 @@ fn a_phones_apps_are_kept_for_the_next_run_with_their_icons() {
     assert!(saved_apps(dir.path(), &nectarlink_core::DeviceId([0x33; 32])).is_none());
     std::fs::write(saved_apps_path(dir.path(), &phone), b"{not json").unwrap();
     assert!(saved_apps(dir.path(), &phone).is_none());
+}
+
+#[test]
+fn a_saved_apps_icon_revision_is_read_back_only_if_it_is_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let phone = nectarlink_core::DeviceId([0x44; 32]);
+    let path = saved_apps_path(dir.path(), &phone);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    // A list saved before revisions, one with a good one, and damaged ones.
+    let saved = serde_json::json!([
+        { "pkg": "org.example.old", "label": "Old" },
+        { "pkg": "org.example.good", "label": "Good", "icon_rev": "00ff" },
+        { "pkg": "org.example.path", "label": "Path", "icon_rev": "../00" },
+        { "pkg": "org.example.upper", "label": "Upper", "icon_rev": "00FF" },
+        { "pkg": "org.example.empty", "label": "Empty", "icon_rev": "" },
+    ]);
+    std::fs::write(&path, serde_json::to_vec(&saved).unwrap()).unwrap();
+    let apps = saved_apps(dir.path(), &phone).unwrap();
+    let revs: Vec<Option<&str>> = apps.iter().map(|a| a.icon_rev.as_deref()).collect();
+    assert_eq!(revs, [None, Some("00ff"), None, None, None]);
+
+    save_apps(dir.path(), &phone, &apps);
+    assert_eq!(saved_apps(dir.path(), &phone), Some(apps));
+    let written = std::fs::read_to_string(&path).unwrap();
+    assert_eq!(written.matches("icon_rev").count(), 1, "left out where there is none");
+}
+
+#[test]
+fn only_an_icon_that_says_its_revision_is_kept() {
+    let dir = tempfile::tempdir().unwrap();
+    let phone = nectarlink_core::DeviceId([0x55; 32]);
+    let png = b"\x89PNG\r\n\x1a\nicon".to_vec();
+    let icon = |pkg: &str, user_id, rev: Option<&str>, png: Option<&Vec<u8>>| nectarlink_core::PhoneAppIcon {
+        pkg: pkg.into(),
+        user_id,
+        rev: rev.map(str::to_owned),
+        png: png.cloned(),
+    };
+    let saved = save_app_icons(
+        dir.path(),
+        &phone,
+        vec![
+            icon("org.example.maps", Some(999), Some("0a"), Some(&png)),
+            icon("org.example.norev", None, None, Some(&png)),
+            icon("org.example.blank", None, None, None),
+            icon("org.example.nopng", None, Some("0a"), None),
+        ],
+    );
+    let path = crate::app_icons::file_path(dir.path(), &phone.to_string(), "org.example.maps.999", "0a");
+    assert_eq!(saved, [("org.example.maps.999".to_owned(), "0a".to_owned(), path.clone().unwrap())]);
+    assert_eq!(std::fs::read(path.unwrap()).unwrap(), png);
 }
 
 #[cfg(target_os = "linux")]
@@ -680,6 +737,7 @@ fn app_cache_bumps_version_on_every_state_icon_profile_error_and_remove_transiti
         pkg: "com.chat".into(),
         label: "Chat".into(),
         icon: None,
+        icon_rev: None,
         user_id: None,
         profile_kind: None,
         off: false,
