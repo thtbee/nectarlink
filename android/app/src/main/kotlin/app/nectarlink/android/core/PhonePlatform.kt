@@ -5,6 +5,7 @@ package app.nectarlink.android.core
 import app.nectarlink.android.unlock.LinuxUnlockKeys
 import app.nectarlink.android.unlock.UnlockKeys
 import app.nectarlink.android.unlock.UnlockPrompts
+import app.nectarlink.core.AppIconKey
 import app.nectarlink.core.LinuxUnlockAttempt
 import app.nectarlink.core.UnlockRefusal
 import android.app.Notification
@@ -53,6 +54,7 @@ import app.nectarlink.core.MediaAction
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.MirrorOptions
 import app.nectarlink.core.PhoneApp
+import app.nectarlink.core.PhoneAppIcon
 import app.nectarlink.core.PhoneToggleValue
 import app.nectarlink.core.PhotoAlbum
 import app.nectarlink.core.PhotoItem
@@ -651,6 +653,10 @@ internal class PhonePlatform(
     /** The apps a PC may show: on Play, only once the user allowed it (its disclosure). */
     override fun phoneApps(withOff: Boolean): List<PhoneApp> =
         if (app.nectarlink.android.ui.Disclosures.appsShared(context)) AppWindows.list(context, withOff) else emptyList()
+
+    /** Sharper icons of those apps, under the same disclosure. */
+    override fun phoneAppIcons(apps: List<AppIconKey>): List<PhoneAppIcon> =
+        if (app.nectarlink.android.ui.Disclosures.appsShared(context)) AppWindows.icons(context, apps) else emptyList()
 
     /** Every app of the main user, for a PC's System apps (#762), through the Elevated helper. */
     override fun allPhoneApps(): List<PhoneApp> =

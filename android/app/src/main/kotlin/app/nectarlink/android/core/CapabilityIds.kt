@@ -354,7 +354,7 @@ object CapabilityIds {
 
     /**
      * Sends sharper app icons, a batch at a time (`mirror.apps.icons`), and marks each app in
-     * `mirror.apps` with its icon's `icon_rev`. Sent by nobody yet.
+     * `mirror.apps` with its icon's `icon_rev`. Sent by phone/android.
      */
     const val MIRROR_APPS_ICONS = "mirror.apps.icons"
 

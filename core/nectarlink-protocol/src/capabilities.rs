@@ -244,7 +244,7 @@ pub const MIRROR_APP_PROFILES: &str = "mirror.app_profiles";
 pub const MIRROR_APPS_ALL: &str = "mirror.apps.all";
 
 /// Sends sharper app icons, a batch at a time (`mirror.apps.icons`), and marks each app in
-/// `mirror.apps` with its icon's `icon_rev`. Sent by nobody yet.
+/// `mirror.apps` with its icon's `icon_rev`. Sent by phone/android.
 pub const MIRROR_APPS_ICONS: &str = "mirror.apps.icons";
 
 /// Looks after its apps for a PC: `mirror.apps.manage`, and turned-off apps in `mirror.apps` when a

@@ -24,17 +24,20 @@ import app.nectarlink.android.elevated.AppDisplay
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.elevated.ElevatedDisplayStream
 import app.nectarlink.android.elevated.InputServer
+import app.nectarlink.core.AppIconKey
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.MirrorOptions
 import app.nectarlink.core.MirrorSendResult
 import app.nectarlink.core.MirrorStream
 import app.nectarlink.core.PhoneApp
+import app.nectarlink.core.PhoneAppIcon
 import app.nectarlink.core.TouchPhase
 import app.nectarlink.core.VideoPacketKind
 import app.nectarlink.core.mirrorConfig
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.EOFException
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -524,6 +527,9 @@ class AppWindows(
 
         @Volatile private var instance: AppWindows? = null
         @Volatile private var lastListedSecondary: Pair<Long, Set<Pair<String, Int>>>? = null
+        /** The last list's sharper-icon sources, by package and user id (0: main user); null before any list. */
+        @Volatile private var sources: Map<Pair<String, UInt>, ListedSource>? = null
+        private val sourcesLock = Any()
 
         /** Whether [display] is one an app runs on for a PC. */
         fun isWindowDisplay(display: Int): Boolean =
@@ -690,6 +696,24 @@ class AppWindows(
                 }
             }
 
+            // Before unused drawings are forgotten below.
+            val newSources = HashMap<Pair<String, UInt>, ListedSource>()
+            for (entry in apps) {
+                val (load, rev) = revSource(entry.source, used) ?: continue
+                entry.rev = rev
+                newSources[entry.pkg to (entry.userId ?: 0u)] = ListedSource(load, rev, entry.off)
+            }
+            synchronized(sourcesLock) {
+                // Keep turned-off apps' sources, for a PC that listed them earlier.
+                if (!withOff) {
+                    val listed = apps.mapTo(HashSet()) { it.pkg to (it.userId ?: 0u) }
+                    sources?.forEach { (key, source) ->
+                        if (source.off && key !in listed) newSources[key] = source
+                    }
+                }
+                sources = newSources
+            }
+
             val listedSecondary = apps
                 .mapNotNull { a -> a.userId?.let { a.pkg to it.toInt() } }
                 .toSet()
@@ -706,9 +730,34 @@ class AppWindows(
                     pkg = it.pkg,
                     label = it.label,
                     icon = it.icon,
+                    iconRev = it.rev,
                     userId = it.userId,
                     profileKind = it.profileKind,
                     off = it.off,
+                )
+            }
+        }
+
+        /** Sharper icons of [keys]: one entry each, in order, blank if unlisted or undrawable. */
+        fun icons(context: Context, keys: List<AppIconKey>): List<PhoneAppIcon> {
+            // A PC holding a list from before this process started asks without listing again.
+            if (sources == null) {
+                synchronized(sourcesLock) {
+                    if (sources == null) list(context, withOff = true)
+                }
+            }
+            val listed = sources.orEmpty()
+            return keys.map { key ->
+                val source = listed[key.pkg to (key.userId ?: 0u)]
+                // Not cached with the list's drawings: the PC keeps these itself.
+                val png = source
+                    ?.let { runCatching { it.load()?.let { drawable -> drawPng(drawable, HD_ICON_PX) } }.getOrNull() }
+                    ?.takeIf { it.size <= HD_ICON_BYTES }
+                PhoneAppIcon(
+                    pkg = key.pkg,
+                    userId = key.userId,
+                    rev = if (png == null) null else source?.rev,
+                    png = png,
                 )
             }
         }
@@ -723,7 +772,10 @@ class AppWindows(
             val off: Boolean = false,
         ) {
             var icon: ByteArray? = null
+            var rev: String? = null
         }
+
+        private class ListedSource(val load: () -> Drawable?, val rev: String, val off: Boolean)
 
         /**
          * Where an app's icon can come from, best first, each with the key
@@ -782,6 +834,10 @@ class AppWindows(
 
         private const val MAX_APP_USER = 100_000
 
+        /** The protocol's `HD_ICON_PX` and `MAX_HD_ICON_BYTES`. */
+        private const val HD_ICON_PX = 96
+        private const val HD_ICON_BYTES = 48 * 1024
+
         /** A PC keeps 100 characters of a name: room for a clone's number after it. */
         private const val MAX_CLONED_LABEL = 70
 
@@ -789,6 +845,17 @@ class AppWindows(
         private fun iconWithin(source: IconSource, maxBytes: Int, used: MutableSet<String>): ByteArray? {
             for ((key, load) in source.candidates) {
                 drawn(key, maxBytes, used, load)?.let { return it }
+            }
+            return null
+        }
+
+        /**
+         * The first of [source]'s icons that draws, with its revision. Drawn
+         * outside the list's budget so the revision doesn't depend on the app count.
+         */
+        private fun revSource(source: IconSource, used: MutableSet<String>): Pair<() -> Drawable?, String>? {
+            for ((key, load) in source.candidates) {
+                drawn(key, Int.MAX_VALUE, used, load)?.let { return load to iconRevHex(it) }
             }
             return null
         }
@@ -829,6 +896,11 @@ class AppWindows(
         }
     }
 }
+
+/** An icon's revision: the first 8 bytes of the SHA-256 of [bytes], as 16 lowercase hex digits. */
+internal fun iconRevHex(bytes: ByteArray): String =
+    MessageDigest.getInstance("SHA-256").digest(bytes).take(8)
+        .joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
 
 /** How long a closing window waits to tell the PC why; a healthy link answers in milliseconds. */
 internal const val ENDED_WAIT_MS = 1_500L
