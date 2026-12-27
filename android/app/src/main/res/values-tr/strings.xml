@@ -550,6 +550,7 @@
     <string name="gamepad_hide_controls">Kontrolleri gizle</string>
     <string name="gamepad_show_controls">Kontrolleri göster</string>
     <string name="gamepad_controller_connected">Kumanda bağlandı</string>
+    <string name="gamepad_back_again">Çıkmak için Geri\'ye tekrar basın</string>
     <string name="gamepad_auto_hide">Otomatik gizle</string>
     <string name="settings_gamepad_auto_hide">Kumanda ile kontrolleri otomatik gizle</string>
     <string name="settings_gamepad_auto_hide_hint">Bağlı bir oyun kumandası kullandığınızda ekrandaki düğmeleri gizler</string>

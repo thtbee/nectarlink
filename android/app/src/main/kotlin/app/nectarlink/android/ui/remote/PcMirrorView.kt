@@ -626,6 +626,7 @@ internal fun PcMirrorView(
             exitFullScreen(fromManualCollapse = true)
         }
     }
+    GamepadBackHandler(physicalGamepad, playing = padAllowedState)
 
     // Observe Settings.System.ACCELEROMETER_ROTATION changes in real time.
     DisposableEffect(context) {

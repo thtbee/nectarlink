@@ -4,12 +4,15 @@ package app.nectarlink.android.ui.remote
 
 import android.content.Context
 import android.hardware.input.InputManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
@@ -18,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -26,10 +30,12 @@ import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nectarlink.android.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
@@ -38,6 +44,8 @@ import kotlin.math.roundToInt
 internal data class ConnectedGamepad(
     val id: Int,
     val name: String,
+    /** Its Back button may reach the app only as Android's Back ([PhysicalGamepadMapper.backIsAndroids]). */
+    val backIsAndroids: Boolean = false,
 )
 
 /** Receives physical controller events dispatched by the host Activity before Compose focus. */
@@ -128,6 +136,14 @@ internal object PhysicalGamepadMapper {
         (sources and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
             (sources and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
 
+    /**
+     * Whether Android keeps a controller's Back button for itself: from Android 13, with the
+     * manifest's `enableOnBackInvokedCallback`, it turns every `KEYCODE_BACK` into a Back before
+     * the app sees the key. Most controllers send `KEYCODE_BUTTON_SELECT` and don't have the key.
+     */
+    fun backIsAndroids(sdk: Int, hasBackKey: Boolean): Boolean =
+        sdk >= Build.VERSION_CODES.TIRAMISU && hasBackKey
+
     /** Lists all currently attached physical game controllers in system order. */
     fun connectedGamepads(inputManager: InputManager?): List<ConnectedGamepad> {
         val ids = inputManager?.inputDeviceIds ?: return emptyList()
@@ -136,7 +152,8 @@ internal object PhysicalGamepadMapper {
             val device = inputManager.getInputDevice(id) ?: continue
             if (isGamepadDevice(device)) {
                 val name = device.name?.trim().orEmpty()
-                result += ConnectedGamepad(id = id, name = name)
+                val backKey = runCatching { device.hasKeys(KeyEvent.KEYCODE_BACK)[0] }.getOrDefault(false)
+                result += ConnectedGamepad(id, name, backIsAndroids(Build.VERSION.SDK_INT, backKey))
             }
         }
         return result
@@ -390,6 +407,23 @@ internal class PhysicalGamepadTracker(
         return next
     }
 
+    /**
+     * Holds or lets go of Back on the active controller, for a press Android kept
+     * ([GamepadBackHandler]). The new [PadSnapshot], or `null` if nothing changed.
+     */
+    fun setBack(pressed: Boolean): PadSnapshot? {
+        val state = activeDeviceId?.let { devices[it] } ?: return null
+        state.buttonBits = if (pressed) {
+            state.buttonBits or PadSnapshot.BACK
+        } else {
+            state.buttonBits and PadSnapshot.BACK.inv()
+        }
+        val next = state.toSnapshot()
+        if (next == snapshot) return null
+        snapshot = next
+        return next
+    }
+
     /** Clears all held inputs (for example when the screen pauses or closes). */
     fun reset(): PadSnapshot {
         for (state in devices.values) {
@@ -619,8 +653,11 @@ internal data class PhysicalGamepadBridgeState(
     val connectedDevices: List<ConnectedGamepad>,
     val snapshot: PadSnapshot,
     val lastActivityMs: Long,
+    /** Presses the controller's Back on the PC once. */
+    val tapBack: () -> Unit = {},
 ) {
     val hasController: Boolean get() = connectedDevices.isNotEmpty()
+    val backIsAndroids: Boolean get() = connectedDevices.any { it.backIsAndroids }
     val primaryName: String? get() = connectedDevices.firstOrNull()?.name?.takeIf { it.isNotBlank() }
 }
 
@@ -752,11 +789,57 @@ internal fun rememberPhysicalGamepadBridge(
         }
     }
 
+    val scope = rememberCoroutineScope()
+    val tapBack: () -> Unit = remember(tracker, scope) {
+        fun publish(next: PadSnapshot?) {
+            if (next == null) return
+            if (latestTrackSnapshot) snapshot = next
+            latestCallback(next, true, true)
+        }
+        val tap: () -> Unit = {
+            publish(tracker.setBack(true))
+            scope.launch {
+                delay(BACK_TAP_MS)
+                publish(tracker.setBack(false))
+            }
+        }
+        tap
+    }
+
     return PhysicalGamepadBridgeState(
         connectedDevices = connected,
         snapshot = snapshot,
         lastActivityMs = lastActivityMs,
+        tapBack = tapBack,
     )
+}
+
+/** How long the game sees Back held for a press that Android kept. */
+private const val BACK_TAP_MS = 100L
+
+/** A second Back within this time does what Back does on the screen. */
+internal const val BACK_AGAIN_MS = 2_000L
+
+/**
+ * Back while a controller whose Back button is Android's ([ConnectedGamepad.backIsAndroids])
+ * plays on the PC ([playing]). Android doesn't say which Back it was, the controller's or the
+ * phone's: the first goes to the game, and a second within [BACK_AGAIN_MS] leaves. Goes after the
+ * screen's own `BackHandler`, so that one is asked only then.
+ */
+@Composable
+internal fun GamepadBackHandler(gamepad: PhysicalGamepadBridgeState, playing: Boolean) {
+    val context = LocalContext.current
+    var again by remember { mutableStateOf(false) }
+    LaunchedEffect(again) {
+        if (!again) return@LaunchedEffect
+        delay(BACK_AGAIN_MS)
+        again = false
+    }
+    BackHandler(enabled = playing && gamepad.backIsAndroids && !again) {
+        again = true
+        gamepad.tapBack()
+        Toast.makeText(context, R.string.gamepad_back_again, Toast.LENGTH_SHORT).show()
+    }
 }
 
 /** Keeps the phone's screen awake while a physical controller was used recently. */

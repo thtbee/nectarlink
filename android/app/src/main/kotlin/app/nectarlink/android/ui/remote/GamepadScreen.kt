@@ -280,6 +280,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
             }
         },
     )
+    GamepadBackHandler(physicalBridge, playing = allowed)
     // Keep the phone awake while playing with a physical controller (even without touching the screen).
     val physicalRecent = rememberPhysicalGamepadRecentlyActive(physicalBridge.lastActivityMs)
     KeepScreenOn(device.online && physicalRecent)

@@ -544,6 +544,7 @@
     <string name="gamepad_hide_controls">Ẩn điều khiển</string>
     <string name="gamepad_show_controls">Hiện điều khiển</string>
     <string name="gamepad_controller_connected">Đã kết nối tay cầm</string>
+    <string name="gamepad_back_again">Nhấn Quay lại lần nữa để thoát</string>
     <string name="gamepad_auto_hide">Tự động ẩn</string>
     <string name="settings_gamepad_auto_hide">Tự động ẩn điều khiển khi dùng tay cầm</string>
     <string name="settings_gamepad_auto_hide_hint">Ẩn các nút trên màn hình khi bạn dùng tay cầm đã kết nối</string>

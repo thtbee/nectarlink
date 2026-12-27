@@ -549,6 +549,7 @@
     <string name="gamepad_hide_controls">컨트롤 숨기기</string>
     <string name="gamepad_show_controls">컨트롤 표시</string>
     <string name="gamepad_controller_connected">컨트롤러 연결됨</string>
+    <string name="gamepad_back_again">나가려면 뒤로를 한 번 더 누르세요</string>
     <string name="gamepad_auto_hide">자동 숨김</string>
     <string name="settings_gamepad_auto_hide">컨트롤러 사용 시 컨트롤 자동 숨김</string>
     <string name="settings_gamepad_auto_hide_hint">연결된 게임 컨트롤러를 사용할 때 화면의 버튼을 숨깁니다</string>

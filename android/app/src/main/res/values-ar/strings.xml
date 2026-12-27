@@ -555,6 +555,7 @@
     <string name="gamepad_hide_controls">إخفاء عناصر التحكم</string>
     <string name="gamepad_show_controls">إظهار عناصر التحكم</string>
     <string name="gamepad_controller_connected">تم توصيل يد التحكم</string>
+    <string name="gamepad_back_again">اضغط على رجوع مرة أخرى للخروج</string>
     <string name="gamepad_auto_hide">إخفاء تلقائي</string>
     <string name="settings_gamepad_auto_hide">إخفاء عناصر التحكم تلقائياً مع يد التحكم</string>
     <string name="settings_gamepad_auto_hide_hint">إخفاء الأزرار على الشاشة عند استخدام يد تحكم متصلة</string>

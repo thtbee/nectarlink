@@ -551,6 +551,7 @@
     <string name="gamepad_hide_controls">Ocultar controles</string>
     <string name="gamepad_show_controls">Mostrar controles</string>
     <string name="gamepad_controller_connected">Controle conectado</string>
+    <string name="gamepad_back_again">Pressione Voltar de novo para sair</string>
     <string name="gamepad_auto_hide">Ocultar automaticamente</string>
     <string name="settings_gamepad_auto_hide">Ocultar controles automaticamente com controle</string>
     <string name="settings_gamepad_auto_hide_hint">Oculta os botões na tela quando você usa um controle conectado</string>

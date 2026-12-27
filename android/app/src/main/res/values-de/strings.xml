@@ -550,6 +550,7 @@
     <string name="gamepad_hide_controls">Steuerung ausblenden</string>
     <string name="gamepad_show_controls">Steuerung einblenden</string>
     <string name="gamepad_controller_connected">Controller verbunden</string>
+    <string name="gamepad_back_again">Zum Verlassen noch einmal „Zurück“ drücken</string>
     <string name="gamepad_auto_hide">Automatisch ausblenden</string>
     <string name="settings_gamepad_auto_hide">Steuerung mit Controller automatisch ausblenden</string>
     <string name="settings_gamepad_auto_hide_hint">Bildschirmtasten ausblenden, wenn ein angeschlossener Controller verwendet wird</string>

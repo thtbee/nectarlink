@@ -575,6 +575,7 @@
     <string name="gamepad_hide_controls">Hide controls</string>
     <string name="gamepad_show_controls">Show controls</string>
     <string name="gamepad_controller_connected">Controller connected</string>
+    <string name="gamepad_back_again">Press Back again to leave</string>
     <string name="gamepad_auto_hide">Auto-hide</string>
     <string name="settings_gamepad_auto_hide">Auto-hide controls with controller</string>
     <string name="settings_gamepad_auto_hide_hint">Hide on-screen buttons when you use a connected game controller</string>

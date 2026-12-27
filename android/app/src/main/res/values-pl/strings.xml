@@ -560,6 +560,7 @@
     <string name="gamepad_hide_controls">Ukryj sterowanie</string>
     <string name="gamepad_show_controls">Pokaż sterowanie</string>
     <string name="gamepad_controller_connected">Kontroler podłączony</string>
+    <string name="gamepad_back_again">Naciśnij Wróć jeszcze raz, aby wyjść</string>
     <string name="gamepad_auto_hide">Ukrywaj automatycznie</string>
     <string name="settings_gamepad_auto_hide">Ukrywaj sterowanie z kontrolerem</string>
     <string name="settings_gamepad_auto_hide_hint">Ukrywa przyciski na ekranie podczas korzystania z podłączonego kontrolera</string>

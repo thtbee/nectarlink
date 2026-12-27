@@ -547,6 +547,7 @@
     <string name="gamepad_hide_controls">پنهان کردن کنترل‌ها</string>
     <string name="gamepad_show_controls">نمایش کنترل‌ها</string>
     <string name="gamepad_controller_connected">دسته وصل شد</string>
+    <string name="gamepad_back_again">برای خروج دوباره دکمه برگشت را بزنید</string>
     <string name="gamepad_auto_hide">پنهان شدن خودکار</string>
     <string name="settings_gamepad_auto_hide">پنهان شدن خودکار کنترل‌ها با دسته</string>
     <string name="settings_gamepad_auto_hide_hint">وقتی از دسته بازی وصل‌شده استفاده می‌کنید، دکمه‌های روی صفحه را پنهان می‌کند</string>

@@ -536,6 +536,7 @@
     <string name="gamepad_hide_controls">隱藏控制按鈕</string>
     <string name="gamepad_show_controls">顯示控制按鈕</string>
     <string name="gamepad_controller_connected">已連接遊戲手把</string>
+    <string name="gamepad_back_again">再按一次返回即可離開</string>
     <string name="gamepad_auto_hide">自動隱藏</string>
     <string name="settings_gamepad_auto_hide">使用遊戲手把時自動隱藏控制按鈕</string>
     <string name="settings_gamepad_auto_hide_hint">使用已連接的遊戲手把時隱藏螢幕上的按鈕</string>

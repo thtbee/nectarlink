@@ -560,6 +560,7 @@
     <string name="gamepad_hide_controls">Сховати елементи керування</string>
     <string name="gamepad_show_controls">Показати елементи керування</string>
     <string name="gamepad_controller_connected">Контролер підключено</string>
+    <string name="gamepad_back_again">Натисніть «Назад» ще раз, щоб вийти</string>
     <string name="gamepad_auto_hide">Автоприховування</string>
     <string name="settings_gamepad_auto_hide">Ховати кнопки з підключеним контролером</string>
     <string name="settings_gamepad_auto_hide_hint">Ховати екранні кнопки, коли ви користуєтеся підключеним геймпадом</string>

@@ -210,6 +210,28 @@ class PhysicalGamepadTest {
     }
 
     @Test
+    fun androidKeepsBackFromAndroid13OnlyForAControllerWithThatKey() {
+        assertTrue(PhysicalGamepadMapper.backIsAndroids(sdk = 33, hasBackKey = true))
+        assertTrue(PhysicalGamepadMapper.backIsAndroids(sdk = 37, hasBackKey = true))
+        assertFalse(PhysicalGamepadMapper.backIsAndroids(sdk = 32, hasBackKey = true))
+        assertFalse(PhysicalGamepadMapper.backIsAndroids(sdk = 37, hasBackKey = false))
+    }
+
+    @Test
+    fun aBackAndroidKeptIsPressedOnTheActiveController() {
+        val pad = fakeGamepad(id = 7)
+        val tracker = PhysicalGamepadTracker { if (it == 7) pad else null }
+        assertNull("no controller", tracker.setBack(true))
+
+        tracker.onDeviceAdded(7)
+        tracker.onKeyEvent(keyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_A, deviceId = 7))
+        assertEquals(PadSnapshot.A or PadSnapshot.BACK, tracker.setBack(true)?.buttons)
+        assertNull("already held", tracker.setBack(true))
+        assertEquals(PadSnapshot.A, tracker.setBack(false)?.buttons)
+        assertEquals(PadSnapshot.A, tracker.snapshot.buttons)
+    }
+
+    @Test
     fun mapsSticksWithYInversionAndDeadZones() {
         val pad = fakeGamepad(id = 7, flatStick = 0.15f)
         val tracker = PhysicalGamepadTracker { if (it == 7) pad else null }

@@ -545,6 +545,7 @@
     <string name="gamepad_hide_controls">コントロールを隠す</string>
     <string name="gamepad_show_controls">コントロールを表示</string>
     <string name="gamepad_controller_connected">コントローラー接続済み</string>
+    <string name="gamepad_back_again">もう一度「戻る」を押すと終了します</string>
     <string name="gamepad_auto_hide">自動で隠す</string>
     <string name="settings_gamepad_auto_hide">コントローラー使用時にコントロールを自動で隠す</string>
     <string name="settings_gamepad_auto_hide_hint">接続したコントローラーを使用するときに画面上のボタンを隠します</string>
