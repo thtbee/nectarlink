@@ -61,9 +61,8 @@ pub mod qobject {
         #[qproperty(QString, apps_state, cxx_name = "appsState")]
         /// Why they couldn't be loaded.
         #[qproperty(QString, apps_error, cxx_name = "appsError")]
-        /// The sharper icons kept of `appsDevice`'s apps, as JSON by app key:
-        /// `{ "<key>": "<file URL>" }`. An app that isn't in it has only the
-        /// `icon` in `apps`; `needAppIcon` asks for its sharper one.
+        /// `appsDevice`'s kept sharper icons, as JSON:
+        /// `{ "<app key>": "<file URL>" }`.
         #[qproperty(QString, app_icons, cxx_name = "appIcons")]
         /// Every app of `appsDevice`'s main user, once System apps loaded
         /// them (#762), as JSON: `[{ key, pkg, label, icon, off, system,
@@ -187,8 +186,7 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "loadAllApps"]
         fn load_all_apps(self: Pin<&mut Mirror>, device: &QString);
-        /// A phone app's icon (`key`, its app key) is on screen: fetches its
-        /// sharper version, which shows in `appIcons` once it's here.
+        /// An app's icon is on screen: fetches its sharper version into `appIcons`.
         #[qinvokable]
         #[cxx_name = "needAppIcon"]
         fn need_app_icon(self: &Mirror, device: &QString, key: &QString);
@@ -435,7 +433,10 @@ impl qobject::Mirror {
                     .flatten()
                     .or_else(|| user_id.map(|_| "clone".to_owned()));
                 let icon = (!app_key.is_empty())
-                    .then(|| crate::icons::existing(data_dir, &app_key))
+                    .then(|| {
+                        mirror::hd_icon(&window.device, &app_key)
+                            .or_else(|| crate::icons::existing(data_dir, &app_key))
+                    })
                     .flatten()
                     .as_deref()
                     .map(crate::icons::file_url)

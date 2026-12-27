@@ -99,7 +99,6 @@ pub fn hd_icons_with_version(device: &DeviceId) -> (u64, HashMap<String, PathBuf
     state(|s| (s.icons_version, s.app_icons.get(device).map(|i| i.have().clone()).unwrap_or_default()))
 }
 
-#[allow(dead_code)]
 pub fn hd_icon(device: &DeviceId, key: &str) -> Option<PathBuf> {
     state(|s| s.hd_icon(device, key).cloned())
 }
@@ -202,13 +201,14 @@ pub(super) fn save_app_icons(
     device: &DeviceId,
     icons: Vec<PhoneAppIcon>,
 ) -> Vec<(String, String, PathBuf)> {
-    let device = device.to_string();
+    let name = device.to_string();
     icons
         .into_iter()
         .filter_map(|icon| {
             let (rev, png) = (icon.rev?, icon.png?);
             let key = nectarlink_core::app_key(&icon.pkg, icon.user_id);
-            let path = crate::app_icons::save(data_dir, &device, &key, &rev, &png)?;
+            let path = crate::app_icons::save(data_dir, &name, &key, &rev, &png)?;
+            crate::app_shortcuts::refresh_menu_icon(data_dir, *device, &key, &path);
             Some((key, rev, path))
         })
         .collect()
@@ -278,7 +278,7 @@ pub fn load_apps(device: DeviceId) {
             if with_off { node.mirror_apps_with_off(device).await } else { node.mirror_apps(device).await };
         let loaded = match listed {
             Ok(apps) => {
-                let (apps, revs, have) = tokio::task::spawn_blocking(move || {
+                let (apps, revs, have, in_menu) = tokio::task::spawn_blocking(move || {
                     let mut apps: Vec<App> = apps
                         .into_iter()
                         .map(|a| {
@@ -302,11 +302,20 @@ pub fn load_apps(device: DeviceId) {
                     let dir = crate::app_icons::device_dir(&data_dir, &device.to_string());
                     // An empty list is no reason to throw every icon away.
                     let have = crate::app_icons::scan(&dir, &revs, !apps.is_empty());
-                    (apps, revs, have)
+                    let in_menu: Vec<String> = crate::app_shortcuts::menu_icon_keys(&data_dir, device)
+                        .into_iter()
+                        .filter(|key| revs.contains_key(key))
+                        .collect();
+                    for key in &in_menu {
+                        if let Some(png) = have.get(key) {
+                            crate::app_shortcuts::refresh_menu_icon(&data_dir, device, key, png);
+                        }
+                    }
+                    (apps, revs, have, in_menu)
                 })
                 .await
                 .unwrap_or_default();
-                live_icons = Some((revs, have));
+                live_icons = Some((revs, have, in_menu));
                 // Counts only: which apps a phone has is its user's business.
                 tracing::info!(
                     apps = apps.len(),
@@ -330,8 +339,15 @@ pub fn load_apps(device: DeviceId) {
         let supported = node.peer_offers(device, nectarlink_protocol::capabilities::MIRROR_APPS_ICONS);
         let fetch = state(|s| {
             s.apps.insert(device, loaded);
-            let (revs, have) = live_icons?;
-            let (changed, fetch) = s.app_icons.entry(device).or_default().apply_live(revs, have, supported);
+            let (revs, have, in_menu) = live_icons?;
+            let icons = s.app_icons.entry(device).or_default();
+            let (changed, mut fetch) = icons.apply_live(revs, have, supported);
+            // The app menu shows these whether or not a page draws them.
+            for key in in_menu {
+                if let Some(generation) = icons.need(key) {
+                    fetch = Some(generation);
+                }
+            }
             if changed {
                 s.icons_changed();
             }
@@ -471,6 +487,7 @@ pub fn forget_apps(device: DeviceId) {
         }
     });
     crate::app_icons::remove_device(data_dir, &device.to_string());
+    crate::app_shortcuts::remove_device_menu_icons(data_dir, device);
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]

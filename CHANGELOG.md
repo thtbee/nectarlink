@@ -383,6 +383,10 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **Sharper app icons on the PC.** The Apps page and the list of a phone's apps to open show them at
+  96 px, and the PC keeps them on its disk, so they're there at once the next time. App windows and new
+  shortcuts use them too. Both apps need this version
+  ([#1789](https://github.com/thtbee/nectarlink/issues/1789)).
 - **Setting up unlock with the phone on Windows says which password it needs:** your account password, not your
   PIN. If you type the PIN by mistake, it tells you. Thanks to [@w-rakeeb](https://github.com/w-rakeeb)
   ([#1749](https://github.com/thtbee/nectarlink/pull/1749)).

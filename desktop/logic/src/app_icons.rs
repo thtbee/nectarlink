@@ -65,7 +65,7 @@ pub fn save(data_dir: &Path, device: &str, key: &str, rev: &str, png: &[u8]) -> 
 
 /// Writes beside `path` and renames over it, so a picture is never read half
 /// written. The temporary file's name is its own: two writers don't share it.
-fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
+pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let dir = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
     fs::create_dir_all(dir)?;
     let mut tmp = tempfile::Builder::new().suffix(".tmp").tempfile_in(dir)?;
