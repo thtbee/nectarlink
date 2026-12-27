@@ -803,3 +803,5 @@ missing.
   新的彩信和群组短信现在也会在电脑上计为未读
 - A text your phone did send no longer stays "Not sent" on the PC
   手机已发出的短信在电脑上不再一直显示“未发送”
+- Notifications from your PC go away on the phone once you clear them on the PC
+  在电脑上清除的通知，手机重启应用后也会同步清除

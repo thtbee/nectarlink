@@ -1264,6 +1264,8 @@ change things that need a step from you, and its notes say so.
 - **A text your phone did send no longer stays "Not sent" on the PC.** When the phone went away before it answered, the
   text showed twice, and you could send it again by mistake. It now says to check on the phone, until the phone's own
   messages show it.
+- **Notifications from your PC go away on the phone once you clear them on the PC,** also after the phone app was
+  updated or restarted.
 
 ## 0.1.7 (2026-12-14)
 

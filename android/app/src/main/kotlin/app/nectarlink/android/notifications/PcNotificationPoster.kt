@@ -139,15 +139,27 @@ class PcNotificationPoster(context: Context) {
         }
         // What the PC shows now replaces what was known; the rest is gone.
         activeKeysByDevice[deviceId]?.retainAll(newKeys)
+        // Also those from before this app last started: Android kept showing them.
+        cancelShown(deviceId, keep = newKeys.mapTo(HashSet()) { notificationId(deviceId, it) })
         for (item in items) {
             post(deviceId, item, fromPeer, deviceName)
         }
     }
 
     fun cancelAll(deviceId: String) {
-        val keys = activeKeysByDevice.remove(deviceId) ?: return
-        for (key in keys) {
+        for (key in activeKeysByDevice.remove(deviceId).orEmpty()) {
             runCatching { manager?.cancel(tagOf(deviceId), notificationId(deviceId, key)) }
+        }
+        cancelShown(deviceId, keep = emptySet())
+    }
+
+    /** Takes away what Android shows from [deviceId] but for the numbers in [keep]. */
+    private fun cancelShown(deviceId: String, keep: Set<Int>) {
+        val tag = tagOf(deviceId)
+        runCatching {
+            manager?.activeNotifications.orEmpty()
+                .filter { it.tag == tag && it.id !in keep }
+                .forEach { manager?.cancel(tag, it.id) }
         }
     }
 
