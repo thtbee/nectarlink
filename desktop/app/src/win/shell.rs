@@ -4,6 +4,8 @@
 
 #![allow(unsafe_code)]
 
+use std::{path::Path, time::Duration};
+
 use windows::{
     Win32::{
         Foundation::{LPARAM, WPARAM},
@@ -25,7 +27,16 @@ use windows::{
     core::{HSTRING, w},
 };
 
+use super::limited::{Limited, Unanswered};
+
 pub use super::recycle::recycle_file;
+
+/// Looking for a folder's window asks every Explorer window, and one that hangs
+/// (its network drive is gone) doesn't answer: a new window opens after this.
+static LOOKUPS: Limited = Limited::new("find-folder", Duration::from_millis(500));
+/// Explorer opens a folder and selects files in it. It can be busy with a slow
+/// drive; what's opened after it waits no longer than this.
+static SELECTIONS: Limited = Limited::new("select-files", Duration::from_secs(2));
 
 /// Opens a link in the default browser.
 pub fn open_url(url: &str) -> Result<(), String> {
@@ -446,9 +457,11 @@ fn canonical_local_folder(path: &std::path::Path) -> Option<std::path::PathBuf> 
     std::fs::canonicalize(path).ok()
 }
 
-/// Brings an already-open File Explorer window showing `path` in its active
-/// tab to the foreground instead of opening a duplicate window (#1758).
-fn focus_open_folder(path: &std::path::Path) -> bool {
+/// The already-open File Explorer window that shows `path` in its active tab
+/// (#1758), as its handle's number, which another thread may have. Waits for
+/// every window it asks, so it runs in [`LOOKUPS`], and changes nothing: an
+/// answer that comes too late is no window coming to the front.
+fn find_open_folder(path: &Path) -> Option<isize> {
     use windows::{
         Win32::{
             Foundation::HWND,
@@ -458,10 +471,7 @@ fn focus_open_folder(path: &std::path::Path) -> bool {
             },
             UI::{
                 Shell::{IShellBrowser, IShellWindows, IWebBrowserApp, SID_STopLevelBrowser, ShellWindows},
-                WindowsAndMessaging::{
-                    ASFW_ANY, AllowSetForegroundWindow, FindWindowExW, IsIconic, SW_RESTORE,
-                    SetForegroundWindow, ShowWindow,
-                },
+                WindowsAndMessaging::FindWindowExW,
             },
         },
         core::{Interface, PCWSTR},
@@ -469,14 +479,9 @@ fn focus_open_folder(path: &std::path::Path) -> bool {
     let canonical_target = canonical_local_folder(path);
     super::with_com(|| {
         // SAFETY: COM is initialized by `with_com`; standard ShellWindows query.
-        let Ok(windows) = (unsafe { CoCreateInstance::<_, IShellWindows>(&ShellWindows, None, CLSCTX_ALL) })
-        else {
-            return false;
-        };
+        let windows: IShellWindows = unsafe { CoCreateInstance(&ShellWindows, None, CLSCTX_ALL) }.ok()?;
         // SAFETY: valid COM pointer.
-        let Ok(count) = (unsafe { windows.Count() }) else {
-            return false;
-        };
+        let count = unsafe { windows.Count() }.ok()?;
         for index in 0..count {
             let key = VARIANT::from(index);
             // SAFETY: valid COM pointer with `index` in `0..count`.
@@ -526,40 +531,124 @@ fn focus_open_folder(path: &std::path::Path) -> bool {
                     continue;
                 }
             }
-            // SAFETY: restoring and focusing an existing top-level Explorer window.
-            unsafe {
-                let _ = AllowSetForegroundWindow(ASFW_ANY);
-                if IsIconic(hwnd).as_bool() {
-                    let _ = ShowWindow(hwnd, SW_RESTORE);
-                }
-                let _ = SetForegroundWindow(hwnd);
-            }
-            return true;
+            return Some(raw_hwnd.0);
         }
-        false
+        None
     })
 }
 
-/// Opens a directory in File Explorer, focusing an already-open window
-/// showing `path` instead of spawning a duplicate (#1758).
-pub fn open_folder(path: &std::path::Path) -> Result<(), String> {
-    if focus_open_folder(path) {
-        return Ok(());
+/// Brings the Explorer window [`find_open_folder`] found to the foreground.
+fn bring_to_front(window: isize) {
+    use windows::Win32::{
+        Foundation::HWND,
+        UI::WindowsAndMessaging::{
+            ASFW_ANY, AllowSetForegroundWindow, IsIconic, SW_RESTORE, SetForegroundWindow, ShowWindowAsync,
+        },
+    };
+    let hwnd = HWND(window as *mut std::ffi::c_void);
+    // SAFETY: restoring and focusing a top-level Explorer window; the calls
+    // fail on one that's gone by now.
+    unsafe {
+        let _ = AllowSetForegroundWindow(ASFW_ANY);
+        if IsIconic(hwnd).as_bool() {
+            // Not waiting for that window's own thread.
+            let _ = ShowWindowAsync(hwnd, SW_RESTORE);
+        }
+        let _ = SetForegroundWindow(hwnd);
     }
+}
+
+/// Starts Explorer with `argument`: it opens a new window, whatever the others do.
+fn new_explorer(argument: std::ffi::OsString) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
     let windows = super::admin_folder::windows_dir().ok_or("Windows didn't say where it is")?;
+    // raw_arg: a normal argument with a space in it gets quoted whole, and
+    // Explorer then ignores it and opens Documents.
     std::process::Command::new(windows.join("explorer.exe"))
-        .raw_arg(explorer_folder(path))
+        .raw_arg(argument)
         .spawn()
         .map(|_| ())
         .map_err(|e| e.to_string())
 }
 
-/// Opens `folder` in File Explorer with `files` (items inside it) selected,
-/// through `SHOpenFolderAndSelectItems` (which reuses an existing Explorer
-/// window for `folder`), or opens `folder` when none of them can be resolved
-/// (#1342, #1758).
-pub fn select_in_folder(folder: &std::path::Path, files: &[&std::path::Path]) -> Result<(), String> {
+/// Opens a directory in File Explorer, focusing an already-open window
+/// showing `path` instead of spawning a duplicate (#1758).
+pub fn open_folder(path: &Path) -> Result<(), String> {
+    let wanted = path.to_path_buf();
+    focus_or_open(
+        &LOOKUPS,
+        move || find_open_folder(&wanted),
+        bring_to_front,
+        || new_explorer(explorer_folder(path)),
+    )
+}
+
+/// Has the window that `find` finds in time brought to the front, else opens a new one.
+fn focus_or_open(
+    lookups: &'static Limited,
+    find: impl FnOnce() -> Option<isize> + Send + 'static,
+    to_front: impl FnOnce(isize),
+    open_new: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    match lookups.run(find) {
+        Ok(Some(window)) => {
+            to_front(window);
+            Ok(())
+        }
+        Ok(None) | Err(_) => open_new(),
+    }
+}
+
+/// Opens `folder` in File Explorer with `files` (items inside it) selected, in
+/// the window that already shows `folder` if there is one (#1342, #1758). While
+/// an Explorer window hangs, a new one opens with the first file selected.
+pub fn select_in_folder(folder: &Path, files: &[&Path]) -> Result<(), String> {
+    let Some(first) = files.first().map(|file| file.to_path_buf()) else {
+        return open_folder(folder);
+    };
+    let wanted = folder.to_path_buf();
+    let folder = folder.to_path_buf();
+    let files: Vec<_> = files.iter().map(|file| file.to_path_buf()).collect();
+    select_or_open(
+        (&LOOKUPS, &SELECTIONS),
+        move || find_open_folder(&wanted),
+        move || select_items(&folder, &files),
+        move || new_explorer(crate::transfers::explorer_select_arg(&first)),
+    )
+}
+
+/// Runs `select` when `find` says in time that the open windows answer, else
+/// `open_new`. A `select` that takes long can't be called off and still shows
+/// the folder in the end, so nothing opens next to it, unless it fails then.
+fn select_or_open(
+    (lookups, selections): (&'static Limited, &'static Limited),
+    find: impl FnOnce() -> Option<isize> + Send + 'static,
+    select: impl FnOnce() -> Result<(), String> + Send + 'static,
+    open_new: impl Fn() -> Result<(), String> + Clone + Send + 'static,
+) -> Result<(), String> {
+    if lookups.run(find).is_err() {
+        return open_new();
+    }
+    let instead = open_new.clone();
+    let selected = selections.run(move || {
+        select().or_else(|error| {
+            tracing::info!(%error, "Explorer couldn't select files; opening a new window");
+            instead()
+        })
+    });
+    match selected {
+        Ok(result) => result,
+        Err(Unanswered::Late) => {
+            tracing::info!("Explorer is slow to select files; going on without it");
+            Ok(())
+        }
+        Err(Unanswered::NotRun) => open_new(),
+    }
+}
+
+/// `SHOpenFolderAndSelectItems`, which waits for Explorer, so it runs in
+/// [`SELECTIONS`]. Opens `folder` alone when none of `files` can be resolved.
+fn select_items(folder: &Path, files: &[std::path::PathBuf]) -> Result<(), String> {
     use windows::Win32::UI::{
         Shell::{Common::ITEMIDLIST, ILCreateFromPathW, ILFindLastID, ILFree, SHOpenFolderAndSelectItems},
         WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow},
@@ -638,6 +727,109 @@ mod tests {
         assert_eq!(argument(r"D:\Photos,2024"), r#""D:\Photos,2024""#);
         assert_eq!(argument(r"D:\My photos\"), r#""D:\My photos""#);
         assert_eq!(argument(r"D:\"), r"D:\");
+    }
+
+    /// An Explorer window that hangs until the sender is dropped or sends.
+    fn hanging() -> (std::sync::mpsc::Sender<()>, impl FnOnce() + Send + 'static) {
+        let (release, hangs) = std::sync::mpsc::channel::<()>();
+        (release, move || {
+            let _ = hangs.recv();
+        })
+    }
+
+    #[derive(Clone, Default)]
+    struct Count(std::sync::Arc<std::sync::atomic::AtomicUsize>);
+
+    impl Count {
+        fn up(&self) -> Result<(), String> {
+            self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            Ok(())
+        }
+
+        fn get(&self) -> usize {
+            self.0.load(std::sync::atomic::Ordering::SeqCst)
+        }
+
+        fn reaches(&self, count: usize) {
+            let until = std::time::Instant::now() + Duration::from_secs(10);
+            while self.get() < count {
+                assert!(std::time::Instant::now() < until, "never happened");
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }
+    }
+
+    #[test]
+    fn a_window_that_hangs_doesnt_hold_up_a_folder_or_come_to_the_front_later() {
+        static ASKS: Limited = Limited::new("test-find-folder", Duration::from_millis(50));
+        let (opened, answered) = (Count::default(), Count::default());
+        let (release, hangs) = hanging();
+        let late = answered.clone();
+        let find = move || {
+            hangs();
+            let _ = late.up();
+            Some(1)
+        };
+        let not_shown = |_: isize| panic!("it came to the front");
+        focus_or_open(&ASKS, find, not_shown, || opened.up()).unwrap();
+        assert_eq!(opened.get(), 1);
+        // The next click doesn't ask again while that one still waits.
+        focus_or_open(&ASKS, || panic!("it asked again"), not_shown, || opened.up()).unwrap();
+        assert_eq!(opened.get(), 2);
+        drop(release);
+        answered.reaches(1);
+        assert_eq!(opened.get(), 2);
+    }
+
+    #[test]
+    fn a_window_that_answers_comes_to_the_front_and_no_other_opens() {
+        static ASKS: Limited = Limited::new("test-find-folder-open", Duration::from_secs(20));
+        let shown = std::cell::Cell::new(0);
+        focus_or_open(&ASKS, || Some(7), |window| shown.set(window), || panic!("a second window")).unwrap();
+        assert_eq!(shown.get(), 7);
+    }
+
+    #[test]
+    fn a_window_that_hangs_doesnt_hold_up_show_in_folder() {
+        static ASKS: Limited = Limited::new("test-find-for-select", Duration::from_millis(50));
+        static SELECTS: Limited = Limited::new("test-select-unused", Duration::from_millis(50));
+        let opened = Count::default();
+        let (_release, hangs) = hanging();
+        let find = move || {
+            hangs();
+            None
+        };
+        let open_new = {
+            let opened = opened.clone();
+            move || opened.up()
+        };
+        // Never asked to select, so it can't open a second window later.
+        select_or_open((&ASKS, &SELECTS), find, || panic!("it was asked to select"), open_new).unwrap();
+        assert_eq!(opened.get(), 1);
+    }
+
+    #[test]
+    fn a_slow_selection_is_left_to_finish_and_opens_no_second_window() {
+        static ASKS: Limited = Limited::new("test-find-answers", Duration::from_secs(20));
+        static SELECTS: Limited = Limited::new("test-select-slow", Duration::from_millis(50));
+        let opened = Count::default();
+        let open_new = {
+            let opened = opened.clone();
+            move || opened.up()
+        };
+        let (release, hangs) = hanging();
+        let select = move || {
+            hangs();
+            Err("it failed in the end".to_owned())
+        };
+        select_or_open((&ASKS, &SELECTS), || None, select, open_new.clone()).unwrap();
+        assert_eq!(opened.get(), 0, "it may still show the folder");
+        // The next click isn't held up by it.
+        select_or_open((&ASKS, &SELECTS), || None, || panic!("it was asked again"), open_new).unwrap();
+        assert_eq!(opened.get(), 1);
+        // It failed after all: now its folder opens too.
+        drop(release);
+        opened.reaches(2);
     }
 
     #[test]

@@ -471,21 +471,13 @@ fn show_in_folder_now(path: &Path) {
     }
     #[cfg(windows)]
     {
-        // `SHOpenFolderAndSelectItems` reuses an already-open Explorer window for
-        // the parent folder and highlights `path`, avoiding duplicate windows (#1758).
+        // In the window that already shows the parent folder, if there is one (#1758).
         let shown = match path.parent().filter(|p| !p.as_os_str().is_empty()) {
             Some(parent) => crate::platform::shell::select_in_folder(parent, &[path]),
             None => crate::platform::shell::open_folder(path),
         };
         if let Err(e) = shown {
-            use std::os::windows::process::CommandExt;
-            // raw_arg: a normal argument with a space in it gets quoted whole, and
-            // Explorer then ignores it and opens Documents.
-            if let Err(fallback) =
-                std::process::Command::new("explorer").raw_arg(explorer_select_arg(path)).spawn()
-            {
-                tracing::warn!(error = %e, fallback = %fallback, "can't show a received file");
-            }
+            tracing::warn!(error = %e, "can't show a received file");
         }
     }
     #[cfg(target_os = "macos")]
@@ -547,7 +539,7 @@ fn native_windows_path(path: &Path) -> std::ffi::OsString {
 /// What Explorer needs to select `path`: `/select,"C:\folder\file"`, with the
 /// quotes around the path only and backslashes (with `/` it opens the Desktop).
 #[cfg(windows)]
-fn explorer_select_arg(path: &Path) -> std::ffi::OsString {
+pub(crate) fn explorer_select_arg(path: &Path) -> std::ffi::OsString {
     let mut arg = std::ffi::OsString::from("/select,\"");
     arg.push(native_windows_path(path));
     arg.push("\"");
