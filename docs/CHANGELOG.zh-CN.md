@@ -273,6 +273,8 @@ missing.
   修复电脑端绘制图标时的偶发崩溃
 - The PC app no longer keeps a CPU core busy on some Windows PCs
   修复在部分 Windows 电脑上持续占满一个 CPU 核心的问题
+- Home's picture of your phone has the phone's own shape
+  首页上的手机图片现在与手机的真实形状一致
 - On Linux, NectarLink no longer crashes now and then as it starts
   在 Linux 上启动时不再偶尔崩溃
 - The animation that moves Home's cards no longer loses its values
