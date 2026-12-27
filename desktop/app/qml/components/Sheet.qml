@@ -67,6 +67,12 @@ ModalLayer {
 
     function open() { opened = true }
     function close() { opened = false }
+    // Closes without the fade, where its window goes at the same time.
+    function closeNow() {
+        opened = false
+        move.stop()
+        entrance = 0
+    }
 
     Accessible.role: Accessible.Dialog
     Accessible.name: heading

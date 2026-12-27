@@ -903,9 +903,9 @@ Window {
             menu.entries = []
             menu.returnFocus = null
         }
-        editSheet.close()
+        editSheet.closeNow()
         editSheet.editText.text = ""
-        clearSheet.close()
+        clearSheet.closeNow()
         clearSheet.removePinned = false
         selectedClip = null
         lastTap = null

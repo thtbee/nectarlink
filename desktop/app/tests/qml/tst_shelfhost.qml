@@ -208,6 +208,56 @@ Item {
             verify(root.texts(window).includes("secret new one"))
         }
 
+        function test_the_edit_box_starts_at_its_top() {
+            const window = openToUse()
+            const sheet = root.findAll(window.contentItem, it => it.editText !== undefined)[0]
+            const box = root.named(window, "shelfEditFlick")
+            const long = Array(40).fill("line").join("\n")
+            const edit = (text) => {
+                sheet.editText.text = text
+                sheet.open()
+                sheet.editText.forceActiveFocus()
+            }
+            edit(long)
+            compare(box.contentY, 0)
+            tryVerify(() => box.contentHeight > box.height + 150)
+            // Scrolled with the wheel, so the caret stays at the top.
+            box.contentY = 150
+            sheet.close()
+            edit("short")
+            compare(box.contentY, 0, "another clip")
+            sheet.close()
+            // The same clip again, left at its end.
+            edit(long)
+            sheet.editText.cursorPosition = long.length
+            tryVerify(() => box.contentY > 0)
+            sheet.close()
+            edit(long)
+            compare(box.contentY, 0, "the same clip")
+            compare(sheet.editText.cursorPosition, 0)
+            box.contentY = 150
+            closeShelf()
+            compare(openToUse(), window)
+            edit("short")
+            compare(box.contentY, 0, "after the Shelf was closed")
+        }
+
+        function test_no_sheet_fades_on_a_hidden_window() {
+            const window = openToUse()
+            const sheets = root.findAll(window.contentItem, it => typeof it.closeNow === "function")
+            compare(sheets.length, 2)
+            for (const sheet of sheets)
+                sheet.open()
+            window.keepOpen = true
+            tryVerify(() => sheets.every(sheet => sheet.entrance === 1))
+            window.putAway()
+            for (const sheet of sheets) {
+                verify(!sheet.opened)
+                verify(!sheet.visible)
+                compare(sheet.entrance, 0)
+            }
+        }
+
         function test_history_cleared_while_hidden_opens_empty() {
             const window = openToUse()
             closeShelf()
