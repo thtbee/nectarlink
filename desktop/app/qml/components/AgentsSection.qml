@@ -103,6 +103,7 @@ Column {
         case "confirm_denied": return qsTr("denied by you")
         case "confirm_timeout": return qsTr("not approved in time")
         case "confirm_pending": return qsTr("waiting for you")
+        case "confirm_late": return qsTr("allowed too late")
         case "scope_denied": return qsTr("not permitted")
         case "read_only": return qsTr("blocked, read-only")
         case "toggle_denied": return qsTr("off for that device")

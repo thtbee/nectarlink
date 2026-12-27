@@ -1266,6 +1266,9 @@ change things that need a step from you, and its notes say so.
   messages show it.
 - **Notifications from your PC go away on the phone once you clear them on the PC,** also after the phone app was
   updated or restarted.
+- **What you answer an agent counts, also after it stopped waiting.** After 45 seconds, a no wasn't counted, **Always
+  allow** and **Always from this folder** weren't saved, and allowing did nothing without a word. Now they count, and
+  NectarLink says when the agent has to ask again.
 
 ## 0.1.7 (2026-12-14)
 

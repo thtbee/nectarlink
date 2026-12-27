@@ -174,7 +174,142 @@ struct Pending {
     action: &'static str,
     args_hash: String,
     decision: watch::Receiver<Option<Decision>>,
+    wait: Arc<Mutex<Wait>>,
     expires: TokioInstant,
+}
+
+/// Who waits for the answer to a confirmation.
+#[derive(Debug, Default)]
+struct Wait {
+    calls: usize,
+    answered: bool,
+}
+
+/// A call that waits for the answer; dropped, it doesn't any more.
+struct Waiting {
+    wait: Arc<Mutex<Wait>>,
+    gave_up: bool,
+}
+
+impl Waiting {
+    fn new(wait: Arc<Mutex<Wait>>) -> Waiting {
+        lock(&wait).calls += 1;
+        Waiting { wait, gave_up: false }
+    }
+
+    /// Stops waiting: whether the answer came at that very moment, and is this call's after all.
+    fn give_up(&mut self) -> bool {
+        let mut wait = lock(&self.wait);
+        if !std::mem::replace(&mut self.gave_up, true) {
+            wait.calls -= 1;
+        }
+        wait.answered
+    }
+}
+
+impl Drop for Waiting {
+    fn drop(&mut self) {
+        self.give_up();
+    }
+}
+
+/// When each client was last told no.
+type Denials = Arc<Mutex<HashMap<String, Vec<Instant>>>>;
+
+/// What an answer means from then on, done as soon as it comes: the window stays open longer
+/// than a call waits, and the user's no, or the folder they chose, counts either way.
+struct Answering {
+    store: Arc<Store>,
+    host: Arc<dyn ActionHost>,
+    denials: Denials,
+    client: Client,
+    action: &'static str,
+    /// The folder "Always from this folder" adds.
+    offer: Option<PathBuf>,
+    /// "Always allow" holds for the action.
+    remember: bool,
+    wait: Arc<Mutex<Wait>>,
+    /// Its row in the activity log, for an answer no call waits for.
+    late: Activity,
+    started: Instant,
+}
+
+impl Answering {
+    /// Notes `answer`, then hands it to the calls that wait. An approval nobody waits for runs
+    /// nothing: the agent has to come back for it.
+    fn answered(self, answer: Decision, tx: &watch::Sender<Option<Decision>>) {
+        let late = {
+            let mut wait = lock(&self.wait);
+            match answer {
+                Decision::AllowAlways => self.always(),
+                Decision::Deny => denied(&self.store, &self.denials, &self.client),
+                Decision::Allow | Decision::Expired => {}
+            }
+            wait.answered = true;
+            let _ = tx.send(Some(answer));
+            wait.calls == 0
+        };
+        if late {
+            self.log_late(answer);
+        }
+    }
+
+    fn always(&self) {
+        if let Some(folder) = &self.offer
+            && let Err(e) = folders::add(&self.store, folder)
+        {
+            tracing::warn!(error = %e, "can't keep a folder agents may send from");
+        }
+        // The folder is all the window spoke of: an action with a question of its own still
+        // asks it, the next time.
+        if self.remember {
+            let _ = self.store.change_client(&self.client.id, |c| {
+                c.remembered.insert(self.action.to_owned());
+            });
+        }
+    }
+
+    fn log_late(self, answer: Decision) {
+        let (decision, error_code) = match answer {
+            Decision::Allow | Decision::AllowAlways => ("confirm_late", None),
+            Decision::Deny => (decision_of(Code::ConfirmDenied), Some(Code::ConfirmDenied.as_str())),
+            Decision::Expired => return,
+        };
+        // Removed since: its rows went with it.
+        if !matches!(self.store.client(&self.client.id), Ok(Some(_))) {
+            return;
+        }
+        let row = Activity {
+            ts: now(),
+            decision: decision.into(),
+            confirm: "pc".into(),
+            error_code,
+            duration_ms: self.started.elapsed().as_millis() as i64,
+            ..self.late
+        };
+        if let Err(e) = self.store.log_call(&row) {
+            tracing::warn!(error = %e, "agent activity not saved");
+        }
+        self.host.agent_called();
+        if answer != Decision::Deny {
+            self.host.allowed_late(&self.client.display_name);
+        }
+    }
+}
+
+/// Counts a denial; three in ten minutes pause the client.
+fn denied(store: &Store, denials: &Denials, client: &Client) {
+    let now = Instant::now();
+    let mut denials = lock(denials);
+    let list = denials.entry(client.id.clone()).or_default();
+    list.retain(|t| now.duration_since(*t) < DENIAL_WINDOW);
+    list.push(now);
+    if list.len() >= DENIALS_TO_PAUSE {
+        list.clear();
+        if let Ok(Some(c)) = store.change_client(&client.id, |c| c.paused = true) {
+            tracing::warn!(client = %c.label, "agent paused after repeated denials");
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -186,7 +321,7 @@ pub struct Gateway {
     limits: Mutex<RateLimiter>,
     refusals: Arc<Mutex<Refusals>>,
     pending: Mutex<HashMap<String, Pending>>,
-    denials: Mutex<HashMap<String, Vec<Instant>>>,
+    denials: Denials,
     actions: &'static [ActionDef],
     events: Arc<EventLog>,
     run_timeout: Duration,
@@ -211,7 +346,7 @@ impl Gateway {
             limits: Mutex::new(RateLimiter::default()),
             refusals: Arc::new(Mutex::new(Refusals::default())),
             pending: Mutex::new(HashMap::new()),
-            denials: Mutex::new(HashMap::new()),
+            denials: Denials::default(),
             actions,
             events: Arc::new(EventLog::new()),
             run_timeout: RUN_TIMEOUT,
@@ -373,7 +508,14 @@ impl Gateway {
         let review = self.review(client, def, &args, device, node.as_deref())?;
         lock(&self.limits).check(&client.id, def.rate, Instant::now()).map_err(too_many)?;
         record.reached = true;
-        let asked = Asked { args: &args, device, device_name: device_name.as_deref(), node: node.as_deref() };
+        let asked = Asked {
+            args: &args,
+            device,
+            device_name: device_name.as_deref(),
+            node: node.as_deref(),
+            row: record.row("confirm_pending".into(), None),
+            started: record.started,
+        };
         record.confirm = self.confirm(client, def, asked, review.as_ref(), confirmation_id).await?;
         // Access can change while the user is deciding: turning agent access
         // off, removing or pausing the agent, a new key, narrower scopes or
@@ -591,7 +733,7 @@ impl Gateway {
                         "That confirmation was for a different request. Send the same arguments, or ask again without it.",
                     ));
                 }
-                (id, p.decision.clone())
+                (id, p.decision.clone(), Waiting::new(p.wait.clone()))
             }
             None => {
                 let mut shown = review.map(|r| r.shown.clone()).unwrap_or_default();
@@ -610,8 +752,23 @@ impl Gateway {
                 };
                 let (tx, rx) = watch::channel(None);
                 let answer = self.host.confirm(request, CONFIRM_EXPIRES_S);
+                let wait = Arc::new(Mutex::new(Wait::default()));
+                let waiting = Waiting::new(wait.clone());
+                let answering = Answering {
+                    store: self.store.clone(),
+                    host: self.host.clone(),
+                    denials: self.denials.clone(),
+                    client: client.clone(),
+                    action: def.id,
+                    offer,
+                    remember: rule == ConfirmRule::FirstUse,
+                    wait: wait.clone(),
+                    late: call.row,
+                    started: call.started,
+                };
                 tokio::spawn(async move {
-                    let _ = tx.send(Some(answer.await));
+                    let answer = answer.await;
+                    answering.answered(answer, &tx);
                 });
                 let mut pending = lock(&self.pending);
                 prune_expired(&mut pending);
@@ -622,16 +779,20 @@ impl Gateway {
                         action: def.id,
                         args_hash: hash,
                         decision: rx.clone(),
+                        wait,
                         expires: TokioInstant::now() + Duration::from_secs(CONFIRM_EXPIRES_S),
                     },
                 );
-                (id, rx)
+                (id, rx, waiting)
             }
         };
-        let answered = tokio::time::timeout(CONFIRM_WAIT, decision.1.wait_for(Option::is_some)).await;
+        let answered = tokio::time::timeout(CONFIRM_WAIT, decision.1.wait_for(Option::is_some))
+            .await
+            .map(|answer| answer.map(|v| *v));
         let value = match answered {
-            Ok(Ok(v)) => *v,
+            Ok(Ok(v)) => v,
             Ok(Err(_)) => Some(Decision::Expired),
+            Err(_) if decision.2.give_up() => *decision.1.borrow(),
             Err(_) => None,
         };
         let id = decision.0;
@@ -658,32 +819,15 @@ impl Gateway {
                     ));
                 }
                 match answer {
-                    Decision::Allow => Ok("pc"),
-                    Decision::AllowAlways => {
-                        if let Some(folder) = &offer
-                            && let Err(e) = folders::add(&self.store, folder)
-                        {
-                            tracing::warn!(error = %e, "can't keep a folder agents may send from");
-                        }
-                        // The folder is all the window spoke of: an action with a
-                        // question of its own still asks it, the next time.
-                        if rule == ConfirmRule::FirstUse {
-                            let _ = self.store.change_client(&client.id, |c| {
-                                c.remembered.insert(def.id.to_owned());
-                            });
-                        }
-                        Ok("pc")
-                    }
-                    Decision::Deny => {
-                        self.denied(client);
-                        Err(ActionError::new(
-                            Code::ConfirmDenied,
-                            because(
-                                outside,
-                                "The user said no. Don't try again or rephrase it; ask the user what they want instead.",
-                            ),
-                        ))
-                    }
+                    // What it means for later was seen to as it came ([`Answering`]).
+                    Decision::Allow | Decision::AllowAlways => Ok("pc"),
+                    Decision::Deny => Err(ActionError::new(
+                        Code::ConfirmDenied,
+                        because(
+                            outside,
+                            "The user said no. Don't try again or rephrase it; ask the user what they want instead.",
+                        ),
+                    )),
                     Decision::Expired => {
                         let expired = ActionError::new(
                             Code::ConfirmTimeout,
@@ -692,21 +836,6 @@ impl Gateway {
                         Err(if outside { expired.user_action(CHOOSE_FOLDERS) } else { expired })
                     }
                 }
-            }
-        }
-    }
-
-    /// Counts a denial; three in ten minutes pause the client.
-    fn denied(&self, client: &Client) {
-        let now = Instant::now();
-        let mut denials = lock(&self.denials);
-        let list = denials.entry(client.id.clone()).or_default();
-        list.retain(|t| now.duration_since(*t) < DENIAL_WINDOW);
-        list.push(now);
-        if list.len() >= DENIALS_TO_PAUSE {
-            list.clear();
-            if let Ok(Some(c)) = self.store.change_client(&client.id, |c| c.paused = true) {
-                tracing::warn!(client = %c.label, "agent paused after repeated denials");
             }
         }
     }
@@ -732,21 +861,7 @@ impl Gateway {
             Ok(_) => ("ok".to_owned(), None),
             Err(e) => (decision_of(e.code).to_owned(), Some(e.code.as_str())),
         };
-        let row = Activity {
-            id: 0,
-            ts: now(),
-            client_id: r.client.id.clone(),
-            client_name: r.client.display_name.clone(),
-            channel: r.channel.to_owned(),
-            action: r.action.clone(),
-            device: r.device.clone(),
-            summary: r.summary.clone(),
-            decision,
-            confirm: r.confirm.to_owned(),
-            error_code: code,
-            duration_ms: r.started.elapsed().as_millis() as i64,
-        };
-        if let Err(e) = self.store.log_call(&row) {
+        if let Err(e) = self.store.log_call(&r.row(decision, code)) {
             tracing::warn!(error = %e, "agent activity not saved");
         }
     }
@@ -783,12 +898,14 @@ impl Gateway {
 }
 
 /// What a confirmation is about, beside what [`Gateway::review`] found.
-#[derive(Clone, Copy)]
 struct Asked<'a> {
     args: &'a Value,
     device: Option<DeviceId>,
     device_name: Option<&'a str>,
     node: Option<&'a Node>,
+    /// The call's activity row, for an answer that comes after it.
+    row: Activity,
+    started: Instant,
 }
 
 /// One call as the activity log will have it. Dropped before it's closed (the
@@ -809,6 +926,24 @@ struct Record<'a> {
 }
 
 impl Record<'_> {
+    /// Its row in the activity log as it stands.
+    fn row(&self, decision: String, error_code: Option<String>) -> Activity {
+        Activity {
+            id: 0,
+            ts: now(),
+            client_id: self.client.id.clone(),
+            client_name: self.client.display_name.clone(),
+            channel: self.channel.to_owned(),
+            action: self.action.clone(),
+            device: self.device.clone(),
+            summary: self.summary.clone(),
+            decision,
+            confirm: self.confirm.to_owned(),
+            error_code,
+            duration_ms: self.started.elapsed().as_millis() as i64,
+        }
+    }
+
     fn close(&mut self, outcome: &Result<Value, ActionError>) {
         if std::mem::replace(&mut self.open, false) {
             self.gateway.audit(self, outcome);

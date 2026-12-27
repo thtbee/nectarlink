@@ -524,6 +524,14 @@ impl ActionHost for DesktopHost {
         core_host::host().hub.changed(Changes::AGENTS);
     }
 
+    fn allowed_late(&self, client: &str) {
+        crate::bridge::app::show_message(crate::i18n::tr!(
+            "Agents",
+            "%1 isn't waiting any more, so nothing was done. Ask it to try again.",
+            client
+        ));
+    }
+
     fn confirm(&self, request: ConfirmRequest, expires_s: u64) -> BoxFuture<Decision> {
         let (tx, rx) = oneshot::channel();
         let id = request.id.clone();

@@ -36,6 +36,8 @@ struct FakeHost {
     history: Mutex<Vec<(DeviceId, Notification)>>,
     /// Calls reported by the host, also cut-off ones.
     called: std::sync::atomic::AtomicUsize,
+    /// The agents told that an approval came too late.
+    late: Mutex<Vec<String>>,
 }
 
 impl ActionHost for FakeHost {
@@ -77,6 +79,9 @@ impl ActionHost for FakeHost {
     }
     fn agent_called(&self) {
         self.called.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    }
+    fn allowed_late(&self, client: &str) {
+        self.late.lock().unwrap().push(client.to_owned());
     }
     fn deck_tile(&self, tile: &str) -> Option<DeckTile> {
         self.tiles.lock().unwrap().get(tile).cloned()
@@ -386,6 +391,70 @@ async fn one_approval_runs_the_action_once_however_many_requests_carry_it() {
     for r in results.iter().filter_map(|r| r.as_ref().err()) {
         assert_eq!(r.code, Code::NotFound);
     }
+}
+
+/// The window outlasts the call: what the user answers then still counts, but runs nothing.
+#[tokio::test(start_paused = true)]
+async fn an_answer_that_comes_late_still_counts() {
+    use nectarlink_actions::gateway::CONFIRM_WAIT;
+    // Popped from the end: allowed once, always allowed, then no three times.
+    let host = FakeHost {
+        answers: Mutex::new(vec![
+            Decision::Deny,
+            Decision::Deny,
+            Decision::Deny,
+            Decision::AllowAlways,
+            Decision::Allow,
+        ]),
+        delay: CONFIRM_WAIT + CONFIRM_WAIT / 2,
+        ..Default::default()
+    };
+    let s = deck_setup(host, &[(Scope::Deck, Access::Write)]);
+    let decisions = || -> Vec<String> {
+        s.gw.store().activity(None, 20).unwrap().into_iter().map(|a| a.decision).collect()
+    };
+    let remembered = || s.gw.store().client(&s.client_id).unwrap().unwrap().remembered.contains("deck.run");
+
+    assert_eq!(press(&s, "play").await.unwrap_err().code, Code::ConfirmationPending);
+    tokio::time::sleep(CONFIRM_WAIT).await;
+    assert!(s.host.pressed.lock().unwrap().is_empty(), "allowing late runs nothing");
+    assert!(!remembered());
+    assert_eq!(decisions(), ["confirm_late", "confirm_pending"]);
+    assert_eq!(s.host.late.lock().unwrap().len(), 1);
+
+    assert_eq!(press(&s, "play").await.unwrap_err().code, Code::ConfirmationPending);
+    tokio::time::sleep(CONFIRM_WAIT).await;
+    assert!(s.host.pressed.lock().unwrap().is_empty());
+    assert!(remembered(), "always is for the next time");
+
+    // Asked about each time, whatever is remembered: three late no's pause the agent.
+    s.gw.store().change_client(&s.client_id, |c| c.remembered.clear()).unwrap();
+    for _ in 0..3 {
+        assert_eq!(press(&s, "play").await.unwrap_err().code, Code::ConfirmationPending);
+        tokio::time::sleep(CONFIRM_WAIT).await;
+    }
+    assert_eq!(decisions()[0], "confirm_denied");
+    assert_eq!(press(&s, "play").await.unwrap_err().code, Code::ClientPaused);
+}
+
+/// An agent that comes back for its answer gets it, and a no is counted only once.
+#[tokio::test(start_paused = true)]
+async fn a_late_answer_waits_for_the_agent_and_counts_once() {
+    use nectarlink_actions::gateway::CONFIRM_WAIT;
+    let host = FakeHost {
+        answers: Mutex::new(vec![Decision::Allow, Decision::Deny]),
+        delay: CONFIRM_WAIT + CONFIRM_WAIT / 2,
+        ..Default::default()
+    };
+    let s = setup(host, &[(Scope::Messages, Access::Write)]);
+    for expected in [Some(Code::ConfirmDenied), None] {
+        let err = s.gw.invoke(&s.caller, "t.always", json!({ "body": "hi" })).await.unwrap_err();
+        let id = err.details.unwrap()["confirmation_id"].as_str().unwrap().to_owned();
+        tokio::time::sleep(CONFIRM_WAIT).await;
+        let args = json!({ "body": "hi", "confirmation_id": id });
+        assert_eq!(s.gw.invoke(&s.caller, "t.always", args).await.err().map(|e| e.code), expected);
+    }
+    assert!(s.gw.invoke(&s.caller, "t.read", json!({})).await.is_ok(), "one no, not two or three");
 }
 
 #[tokio::test(start_paused = true)]

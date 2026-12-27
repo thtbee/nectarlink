@@ -69,7 +69,8 @@ pub struct Activity {
     pub action: String,
     pub device: Option<String>,
     pub summary: String,
-    /// `ok`, `error`, or why it didn't run (`scope_denied`, `confirm_denied`…).
+    /// `ok`, `error`, or why it didn't run (`scope_denied`, `confirm_denied`…; `confirm_late`
+    /// when it was allowed after the agent had stopped waiting).
     pub decision: String,
     /// `none`, `pc` or `remembered`.
     pub confirm: String,

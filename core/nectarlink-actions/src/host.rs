@@ -101,6 +101,10 @@ pub trait ActionHost: Send + Sync + std::fmt::Debug {
     /// app can show them.
     fn agent_called(&self) {}
 
+    /// The user allowed something `client` no longer waits for, so nothing was done: the agent
+    /// has to ask again.
+    fn allowed_late(&self, _client: &str) {}
+
     /// Locks, sleeps, hibernates or shuts down this PC.
     fn pc_power(&self, _action: PowerAction) -> Result<(), String> {
         Err(UNSUPPORTED.into())

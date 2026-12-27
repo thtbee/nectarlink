@@ -805,3 +805,5 @@ missing.
   手机已发出的短信在电脑上不再一直显示“未发送”
 - Notifications from your PC go away on the phone once you clear them on the PC
   在电脑上清除的通知，手机重启应用后也会同步清除
+- What you answer an agent counts, also after it stopped waiting
+  AI 智能体停止等待后，你的回答仍然有效

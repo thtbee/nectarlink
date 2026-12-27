@@ -91,6 +91,10 @@ NectarLink, no agent can read its texts either.
 
 - **Read-only for every agent** stops all of them from changing anything at once.
 - **Pause** stops one agent until you resume it. **Remove** deletes it and its key.
+- The window that asks stays open for two minutes, longer than an agent waits. If you
+  allow something after that, nothing happens by itself and NectarLink says so: the agent
+  has to ask again. A no counts all the same, and so do **Always allow** and **Always from
+  this folder**.
 - **Activity** lists what each agent did or tried, and what you answered, for all of
   them or one at a time. It records who and what, never the text of your messages. When
   an agent keeps asking for things it may not do, those calls share one line.
