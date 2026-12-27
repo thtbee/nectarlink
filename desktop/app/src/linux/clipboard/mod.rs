@@ -369,7 +369,9 @@ where
         let next = if clip == Clip::Empty { emptied.or(Some(now)) } else { None };
         std::mem::replace(&mut *emptied, next)
     };
-    if matches!(clip, Clip::Private | Clip::Excluded | Clip::Empty) {
+    if matches!(clip, Clip::Private | Clip::Excluded | Clip::Empty)
+        || matches!(&clip, Clip::Text { text, .. } if crate::last_private::is(text))
+    {
         return false;
     }
     // A clipboard manager kept the last copy when its app closed: nobody copied it again.
@@ -498,12 +500,8 @@ pub fn peek_text() -> Option<String> {
 /// Reads the current clipboard contents.
 pub fn read() -> Clip {
     if let Some(os_clip) = read_from_os(true) {
-        // If we wrote a private clip whose fingerprint matches what's still on
-        // the OS clipboard, keep treating it as `Clip::Private`.
-        if let Some(fp) = fingerprint(&os_clip)
-            && LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()).is_some_and(|last| last.what == fp)
-            && matches!(*LAST_CLIP.lock().unwrap_or_else(|e| e.into_inner()), Clip::Private)
-        {
+        // The password or code written here last, without its mark.
+        if matches!(&os_clip, Clip::Text { text, .. } if crate::last_private::is(text)) {
             return Clip::Private;
         }
         return os_clip;

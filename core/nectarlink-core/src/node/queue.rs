@@ -319,9 +319,22 @@ async fn deliver_queued_rpc(
         | crate::QueuePayload::ClipboardImage { no_history: true, .. } => (Err(Error::Denied), false),
         // Something newer went there meanwhile without waiting (a password, say): this one
         // would replace it.
-        crate::QueuePayload::Clipboard { .. } | crate::QueuePayload::ClipboardImage { .. }
+        crate::QueuePayload::Clipboard { text, skip_history, .. }
             if shared.outgoing_clips.passed(&peer, item.created_at) =>
         {
+            // It's still something that was copied here, unless it was cleared meanwhile.
+            if !*skip_history && shared.store.has_queue_item(&item.id) {
+                crate::clipboard::record_text(shared, peer, text.clone(), false, began).await;
+            }
+            (Ok(()), false)
+        }
+        crate::QueuePayload::ClipboardImage { mime, skip_history, asked: false, .. }
+            if shared.outgoing_clips.passed(&peer, item.created_at) =>
+        {
+            if let Some(bytes) = blob.filter(|_| !*skip_history && shared.store.has_queue_item(&item.id)) {
+                crate::clipboard::record_image(shared, peer, mime.clone(), Arc::new(bytes), false, began)
+                    .await;
+            }
             (Ok(()), false)
         }
         crate::QueuePayload::Clipboard { text, html, rtf, skip_history, no_history } => {
@@ -357,7 +370,7 @@ async fn deliver_queued_rpc(
             };
             (res, false)
         }
-        crate::QueuePayload::ClipboardImage { mime, skip_history, no_history, .. } => (
+        crate::QueuePayload::ClipboardImage { mime, skip_history, no_history, asked, .. } => (
             match blob {
                 Some(bytes) if !bytes.is_empty() => {
                     let image = crate::clipboard::OutgoingImage {
@@ -366,8 +379,8 @@ async fn deliver_queued_rpc(
                         skip_history: *skip_history,
                         no_history: *no_history,
                         began,
-                        // A newer clip takes its place while it waits, too.
-                        replaceable: Some(turn),
+                        // A newer clip takes a copied one's place while it waits, too.
+                        replaceable: (!*asked).then_some(turn),
                     };
                     crate::clipboard::send_image(shared, session, image).await.map(|_| ())
                 }

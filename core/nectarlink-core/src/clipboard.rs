@@ -99,6 +99,9 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     })
                     .await
                 };
+                if let Ok(Ok(())) = written {
+                    shared.outgoing_clips.received(peer);
+                }
                 match written {
                     // No history, Timeline or suggestion: nothing keeps a password.
                     Ok(Ok(())) if sensitive => {
@@ -381,6 +384,7 @@ async fn take_image(
                 record_image(shared, peer, mime, bytes, true, began).await;
             }
             if on_clipboard {
+                shared.outgoing_clips.received(peer);
                 shared.emit(NodeEvent::ClipboardReceived { device: peer });
             }
             Ok(())

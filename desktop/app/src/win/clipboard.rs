@@ -386,6 +386,9 @@ fn on_clipboard_changed(hwnd: HWND) -> bool {
         }
     }
     let Some(print) = fingerprint(&clip) else { return true };
+    if matches!(&clip, Clip::Text { text, .. } if crate::last_private::is(text)) {
+        return true;
+    }
     {
         let mut last = LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner());
         let text = matches!(clip, Clip::Text { .. });

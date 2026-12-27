@@ -97,7 +97,9 @@ impl Outgoing {
     pub(crate) fn arrived(&self, turn: Turn) {
         let mut latest = lock(&self.latest);
         let latest = latest.entry(turn.peer).or_default();
-        latest.arrived_ms = latest.arrived_ms.max(turn.at_ms);
+        // One from a time when the clock was ahead no longer counts.
+        let before = Some(latest.arrived_ms).filter(|ms| *ms <= crate::now_unix_ms()).unwrap_or_default();
+        latest.arrived_ms = before.max(turn.at_ms);
     }
 
     /// Whether a newer clip than that of `turn` goes to the same device.
@@ -119,9 +121,17 @@ impl Outgoing {
         }
     }
 
-    /// Whether a clip queued for `peer` at `queued_ms` was passed by a newer one.
+    /// Whether a clip queued for `peer` at `queued_ms` was passed by a newer one. One that
+    /// arrived later than it is now says nothing: the clock was ahead then.
     pub(crate) fn passed(&self, peer: &DeviceId, queued_ms: i64) -> bool {
-        lock(&self.latest).get(peer).is_some_and(|latest| latest.arrived_ms > queued_ms)
+        let now = crate::now_unix_ms();
+        lock(&self.latest).get(peer).is_some_and(|latest| (queued_ms + 1..=now).contains(&latest.arrived_ms))
+    }
+
+    /// A clip from `peer` is on this clipboard: older pictures on their way there end, or
+    /// they'd replace what was copied there after them.
+    pub(crate) fn received(&self, peer: DeviceId) {
+        self.goes(self.turn(peer));
     }
 }
 
@@ -275,6 +285,21 @@ mod tests {
         clips.arrived(direct);
         assert!(clips.passed(&PHONE, 900));
         assert!(!clips.passed(&PHONE, 1_100) && !clips.passed(&TABLET, 900));
+        // The clock was an hour ahead when this one went.
+        let ahead = crate::now_unix_ms() + 3_600_000;
+        clips.arrived(Turn { peer: TABLET, number: 2, at_ms: ahead });
+        assert!(!clips.passed(&TABLET, crate::now_unix_ms()));
+    }
+
+    #[test]
+    fn a_clip_from_a_device_ends_the_pictures_on_their_way_there() {
+        let clips = Outgoing::default();
+        let (picture, other) = (clips.turn(PHONE), clips.turn(TABLET));
+        clips.goes(picture);
+        clips.goes(other);
+        clips.received(PHONE);
+        assert!(clips.is_replaced(picture) && !clips.is_replaced(other));
+        assert!(!clips.is_replaced(clips.turn(PHONE)), "what's copied from now on goes");
     }
 
     #[tokio::test]

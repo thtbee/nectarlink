@@ -32,6 +32,7 @@ pub(super) fn write_text_with(
     // fingerprint before the desktop announces our own write.
     if private {
         let mark = write(text, None, None, true)?;
+        crate::last_private::note(text);
         *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = written;
         *LAST_WRITTEN_RICH.lock().unwrap_or_else(|e| e.into_inner()) = None;
         *LAST_PRIVATE_TEXT.lock().unwrap_or_else(|e| e.into_inner()) = Some(text.to_owned());

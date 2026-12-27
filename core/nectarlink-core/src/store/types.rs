@@ -324,6 +324,9 @@ pub enum QueuePayload {
         skip_history: bool,
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         no_history: bool,
+        /// The user sent it, instead of only copying it: a newer clip doesn't take its place.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        asked: bool,
     },
     Link {
         url: String,

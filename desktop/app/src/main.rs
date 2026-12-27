@@ -66,6 +66,7 @@ mod i18n;
 pub(crate) use nectarlink_desktop_logic::icons;
 mod input_share;
 mod keymap;
+mod last_private;
 mod launch;
 pub(crate) use nectarlink_desktop_logic::link_change;
 mod links;

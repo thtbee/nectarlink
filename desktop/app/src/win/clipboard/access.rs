@@ -268,6 +268,9 @@ fn write_text_with_history(
                 None
             };
     }
+    if private {
+        crate::last_private::note(text);
+    }
     note_written(
         &Clip::Text { text: text.to_owned(), html: None, rtf: None },
         if private { PRIVATE_COPY } else { WRITTEN_COPY },

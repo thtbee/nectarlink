@@ -131,8 +131,15 @@ pub fn start(on_copy: impl Fn(Clip, bool) + Send + Sync + 'static) {
                     // picture isn't read for that.
                     let clip = if wanted { read_with_picture(Limits::WATCHED) } else { read() };
                     match &clip {
+                        // Put back by another app: [`clear_private`] still has to end it.
+                        Clip::Text { text, .. } if crate::last_private::is(text) => {
+                            *last_text = Some(Reported::written(text.clone(), Instant::now()));
+                            LAST_TEXT_PRIVATE.store(true, Ordering::Relaxed);
+                        }
                         Clip::Text { text, .. } => {
-                            if let Some(copy) = new_copy(text, last_text.as_ref(), Instant::now()) {
+                            if let Some(copy) =
+                                Reported::copied(text.clone(), true, last_text.as_ref(), Instant::now())
+                            {
                                 // Sent to nobody, the same text is a new copy the next time.
                                 *last_text = wanted.then_some(copy);
                                 LAST_TEXT_PRIVATE.store(false, Ordering::Relaxed);
@@ -162,16 +169,6 @@ pub fn start(on_copy: impl Fn(Clip, bool) + Send + Sync + 'static) {
             }
         })
         .ok();
-}
-
-/// What to note for `text` found on the clipboard `now`, or `None` when it's still the
-/// copy in `last`. A password or a code NectarLink wrote always is: put there again by
-/// another app, without its mark, it must not be sent.
-fn new_copy(text: &str, last: Option<&Reported<String>>, now: Instant) -> Option<Reported<String>> {
-    if LAST_TEXT_PRIVATE.load(Ordering::Relaxed) && is_text(last, text) {
-        return None;
-    }
-    Reported::copied(text.to_owned(), true, last, now)
 }
 
 /// Whether `last` is `text`.
@@ -445,6 +442,9 @@ fn write_text(text: &str, private: bool) -> Result<i64, String> {
     if crate::bridge::native::ffi::mac_clipboard_write_text(text, private) {
         *last_text = Some(Reported::written(text.to_string(), Instant::now()));
         LAST_TEXT_PRIVATE.store(private && !text.is_empty(), Ordering::Relaxed);
+        if private {
+            crate::last_private::note(text);
+        }
         let count = crate::bridge::native::ffi::mac_clipboard_change_count();
         LAST_COUNT.store(count, Ordering::Relaxed);
         Ok(count)
@@ -497,19 +497,6 @@ pub fn write_files(_paths: &[PathBuf]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_text_copied_again_goes_again_but_never_a_password() {
-        let start = Instant::now();
-        let later = start + std::time::Duration::from_secs(45);
-        let last = Reported::written("text".to_owned(), start);
-        assert!(new_copy("text", Some(&last), later).is_some());
-        assert!(new_copy("text", Some(&last), start).is_none(), "what NectarLink wrote itself");
-        LAST_TEXT_PRIVATE.store(true, Ordering::Relaxed);
-        assert!(new_copy("text", Some(&last), later).is_none());
-        assert!(new_copy("other", Some(&last), later).is_some());
-        LAST_TEXT_PRIVATE.store(false, Ordering::Relaxed);
-    }
 
     #[test]
     fn write_image_rejects_empty_data() {

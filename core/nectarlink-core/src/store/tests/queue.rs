@@ -87,6 +87,7 @@ fn send_queue_fifo_clipboard_replacement_capacity_ttl_recovery_and_reassign() {
                 height: 80,
                 skip_history: false,
                 no_history: false,
+                asked: false,
             },
             Some(&[1, 2, 3, 4]),
             now_ms + 40,
@@ -589,6 +590,7 @@ fn send_queue_clipboard_image_size_cap_and_active_bytes_accounting() {
             height: 100,
             skip_history: false,
             no_history: false,
+            asked: false,
         },
         Some(&oversized),
         now_ms,
@@ -628,6 +630,7 @@ fn send_queue_clipboard_image_size_cap_and_active_bytes_accounting() {
             height: 10,
             skip_history: false,
             no_history: false,
+            asked: false,
         },
         Some(&[0u8; 20]),
         now_ms + 1,
@@ -742,6 +745,7 @@ fn queued_images_are_sealed_and_files_are_left_alone() {
         height: 1,
         skip_history: false,
         no_history: false,
+        asked: false,
     };
     store.enqueue_send_item("i1", &peer, &image, Some(&bytes), 1000).unwrap();
     assert_ne!(raw_queue_columns(&store)[0].3.as_deref(), Some(bytes.as_slice()));
@@ -988,6 +992,7 @@ fn structured_queue_full_errors_report_kind_and_numbers_and_uri_items_bypass_cop
             height: 10,
             skip_history: false,
             no_history: false,
+            asked: false,
         },
         Some(&oversized),
         now_ms + 1,

@@ -407,6 +407,7 @@ impl Node {
             height: 0,
             skip_history: image.skip_history,
             no_history: false,
+            asked: image.replaceable.is_none(),
         };
         self.shared.store.enqueue_send_item_with_expiry(
             &id,

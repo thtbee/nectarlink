@@ -413,6 +413,7 @@ fn queued_clips_remember_whether_to_skip_history() {
         height: 30,
         skip_history: true,
         no_history: true,
+        asked: false,
     };
     let saved = serde_json::to_vec(&payload).unwrap();
     assert_eq!(serde_json::from_slice::<QueuePayload>(&saved).unwrap(), payload);

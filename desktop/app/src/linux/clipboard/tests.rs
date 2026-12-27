@@ -100,6 +100,9 @@ fn text_and_rich_text_round_trip_and_preserve_last_written_rich() {
     // Writing private text marks the clipboard as Private and clears rich state.
     write_private("948271").expect("write private");
     assert_eq!(read(), Clip::Private);
+    // Another app puts it back after a copy of its own: only that copy is one.
+    assert!(copied(text_clip("a snippet"), |_| {}));
+    assert!(!copied(text_clip("948271"), |_| panic!("a code is never sent")));
     assert!(LAST_WRITTEN_RICH.lock().unwrap_or_else(|e| e.into_inner()).is_none());
 }
 
