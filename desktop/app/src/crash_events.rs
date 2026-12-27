@@ -65,6 +65,15 @@ pub extern "C" fn nectarlink_end_without_display(x11_refused: bool, wayland_refu
     use std::io::Write;
     let set = |name| std::env::var_os(name).is_some_and(|value| !value.is_empty());
     if !no_display(set("DISPLAY"), x11_refused, set("WAYLAND_DISPLAY"), wayland_refused) {
+        if set("DISPLAY") && !x11_refused {
+            // The display never got asked: Qt's X11 plugin didn't load (#1595).
+            let _ = writeln!(
+                std::io::stderr(),
+                "nectarlink: a library for opening a window on X11 is missing. Install \
+                 libxcb-cursor0 and libxkbcommon-x11-0 (Debian, Ubuntu, Mint) or \
+                 xcb-util-cursor and libxkbcommon-x11 (Fedora, Arch), then start NectarLink again."
+            );
+        }
         return;
     }
     tracing::warn!(x11_refused, wayland_refused, "no display to open a window on");

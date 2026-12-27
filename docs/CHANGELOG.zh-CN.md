@@ -637,6 +637,8 @@ missing.
   修复发送到已配对设备的链接被重复打开的问题
 - The Linux installer adds the libraries Qt needs to open a window
   Linux 安装程序会自动补齐打开窗口所需的 Qt 依赖库
+- The AppImage opens on X11 desktops without libxcb-cursor
+  在没有 libxcb-cursor 的 X11 桌面上也能打开 AppImage
 - App windows now match your PC's display scaling and window pixels
   应用窗口会匹配电脑的显示缩放和实际像素，显示更清晰
 - The phone's Desk clock reads correctly in Arabic, Hebrew, Persian and Urdu

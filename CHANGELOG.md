@@ -941,6 +941,8 @@ change things that need a step from you, and its notes say so.
   platform plugin could be initialized" because `xcb-util-cursor` and a few other X11 libraries
   were missing. `install.sh` now installs them
   ([#1595](https://github.com/thtbee/nectarlink/issues/1595)).
+- **The AppImage opens on X11 desktops without `libxcb-cursor`.** It now brings that library and the ones
+  that go with it ([#1595](https://github.com/thtbee/nectarlink/issues/1595)).
 - **App windows now match your PC's display scaling and window pixels.** With Flex mode on, phone
   apps opened in their own PC windows render at the window's real pixels and a density matched to
   your monitor's scaling, so text and controls look the same size as normal PC apps at 100% zoom

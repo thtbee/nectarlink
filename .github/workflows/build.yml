@@ -385,6 +385,12 @@ jobs:
           done
           grep -q '^Third-party code inside Qt$' /tmp/squashfs-root/usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
           grep -q '^LayerShellQt$' /tmp/squashfs-root/usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
+          # What Qt's X11 plugin needs and many desktops don't have (#1595), with its license.
+          for lib in cursor.so.0 icccm.so.4 image.so.0 keysyms.so.1 render-util.so.0 util.so.1; do
+            (cd /tmp && "$GITHUB_WORKSPACE"/dist/*.AppImage --appimage-extract "usr/lib/libxcb-$lib" >/dev/null)
+            test -s "/tmp/squashfs-root/usr/lib/libxcb-$lib"
+            grep -Fxq "libxcb-$lib" /tmp/squashfs-root/usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
+          done
           ls -l dist
       - name: Check that each package starts
         # A package that doesn't start must not ship. The .deb goes into a
