@@ -1088,6 +1088,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Prefs", "Settings imported."), // desktop/app/src/bridge/prefs/transfer.rs
     QT_TRANSLATE_NOOP("Prefs", "Settings saved to a file."), // desktop/app/src/bridge/prefs/transfer.rs
     QT_TRANSLATE_NOOP("Prefs", "That isn't a folder on this PC. Choose a folder on one of its drives."), // desktop/app/src/bridge/prefs/folders.rs
+    QT_TRANSLATE_NOOP("Prefs", "These are a phone's settings. Export a file from a PC instead."), // desktop/app/src/bridge/prefs/transfer.rs
     QT_TRANSLATE_NOOP("Prefs", "These settings are from a newer NectarLink. Update NectarLink to import them."), // desktop/app/src/bridge/prefs/transfer.rs
     QT_TRANSLATE_NOOP("Prefs", "This isn't a NectarLink settings file."), // desktop/app/src/bridge/prefs/transfer.rs
     QT_TRANSLATE_NOOP("Recordings", "%1 markers"), // desktop/app/src/recordings/mod.rs
