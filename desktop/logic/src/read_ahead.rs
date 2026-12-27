@@ -78,11 +78,6 @@ impl<T> ReadAhead<T> {
         (self.at..self.at + self.enough).all(|block| block >= end || self.blocks.contains_key(&block))
     }
 
-    /// Whether `block` is being fetched.
-    pub fn is_fetching(&self, block: u64) -> bool {
-        self.fetching.contains(&block)
-    }
-
     /// Whether nothing is being fetched.
     pub fn is_idle(&self) -> bool {
         self.fetching.is_empty()
