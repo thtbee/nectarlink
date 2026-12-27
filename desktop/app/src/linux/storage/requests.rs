@@ -4,6 +4,8 @@
 use super::*;
 
 const DIR_CACHE_TTL: Duration = Duration::from_secs(3);
+/// How often a file is saved at most while more processes that have it close it.
+const SAVE_AGAIN_AFTER: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone)]
 pub(super) struct InodeMeta {
@@ -18,6 +20,9 @@ pub(super) struct OpenFileHandle {
     pub(super) rel_path: String,
     /// The file was changed through this one: closing it saves the file.
     pub(super) wrote: bool,
+    /// A close of it saved the file before. Each process that got it from its
+    /// parent closes it as well.
+    pub(super) flushed: bool,
     pub(super) read_cache_offset: u64,
     pub(super) read_cache_data: Vec<u8>,
 }
@@ -32,6 +37,8 @@ pub(super) struct Edit {
     from_phone: bool,
     /// The phone has no room for it, and a program that wrote it was told.
     pub(super) refused: bool,
+    /// When the phone last got it.
+    pub(super) saved_at: Option<Instant>,
 }
 
 impl OpenFileHandle {
@@ -186,7 +193,7 @@ impl FuseState {
             meta.size = spool.len;
         }
         self.changes += 1;
-        self.edits.insert(ino, Edit { spool, from_phone, refused: false });
+        self.edits.insert(ino, Edit { spool, from_phone, refused: false, saved_at: None });
     }
 
     /// Changes what's being written to `ino`, noted as unsaved before.
@@ -230,10 +237,21 @@ impl FuseState {
         Some((rel_path.clone(), edit.spool.path.clone()))
     }
 
+    /// Whether a close of `fh` can leave saving to a later one: the phone got the
+    /// file moments ago through an earlier close, and the last one always saves.
+    /// `for f in *; do md5sum "$f"; done > sums.txt` closes it once for each file.
+    fn saves_later(&mut self, fh: u64) -> bool {
+        let Some(handle) = self.handles.get_mut(&fh) else { return false };
+        let again = std::mem::replace(&mut handle.flushed, true);
+        let saved_at = self.edits.get(&handle.nodeid).and_then(|edit| edit.saved_at);
+        again && saved_at.is_some_and(|at| at.elapsed() < SAVE_AGAIN_AFTER)
+    }
+
     /// The phone has what was written to `ino`.
     fn saved(&mut self, ino: u64, rel_path: &str) {
         if let Some(edit) = self.edits.get_mut(&ino) {
             edit.spool.mark_saved();
+            edit.saved_at = Some(Instant::now());
         }
         self.invalidate_dir(parent_and_name(rel_path).0);
     }
@@ -245,6 +263,7 @@ impl FuseState {
     pub(super) fn save_refused(&mut self, ino: u64, err: i32) {
         if let Some(edit) = self.edits.get_mut(&ino) {
             edit.refused = err == -libc::ENOSPC && !edit.from_phone;
+            edit.saved_at = None;
         }
     }
 
@@ -772,6 +791,7 @@ fn fuse_open(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &FuseInHeader
             nodeid: hdr.nodeid,
             rel_path,
             wrote: false,
+            flushed: false,
             read_cache_offset: 0,
             read_cache_data: Vec::new(),
         },
@@ -886,6 +906,7 @@ fn fuse_create_or_mknod(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &F
                 nodeid: ino,
                 rel_path: child_rel,
                 wrote: false,
+                flushed: false,
                 read_cache_offset: 0,
                 read_cache_data: Vec::new(),
             },
@@ -973,6 +994,11 @@ fn fuse_flush_or_fsync(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &Fu
         // Closing a file that was only read saves nothing: others may be in the
         // middle of writing it. An fsync is for the file, whoever wrote it.
         let ino = handle.filter(|(_, wrote)| *wrote || hdr.opcode == FUSE_FSYNC).map(|(ino, _)| ino);
+        if hdr.opcode == FUSE_FLUSH && ino.is_some() && state.saves_later(fh) {
+            drop(state);
+            send_fuse_reply(fuse_fd, hdr.unique, 0, &[]);
+            return;
+        }
         let unsaved = ino.and_then(|ino| state.unsaved(ino).map(|(rel_path, spool)| (ino, rel_path, spool)));
         // A file deleted, or replaced by a rename, while open: its writes must
         // not bring it back or save over its replacement.

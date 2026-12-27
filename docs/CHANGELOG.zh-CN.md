@@ -527,6 +527,8 @@ missing.
   在文件视图中删除时，需要再按一次确认
 - The phone's folder keeps answering during big copies on Linux
   在 Linux 上复制大文件时，手机文件夹不再失去响应
+- A script that writes to a phone's folder on Linux no longer sends the whole file for every command in it
+  在 Linux 上，脚本写入手机文件夹时，不再每条命令都重传整个文件
 - The Linux installer opens the firewall for the port NectarLink really uses
   Linux 安装程序现在会为 NectarLink 实际使用的端口开放防火墙
 - Copying to a full phone on Linux no longer fills your PC

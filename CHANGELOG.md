@@ -799,6 +799,7 @@ change things that need a step from you, and its notes say so.
   deletes at once.
 - **The phone's folder keeps answering during big copies on Linux,** and on a Mac an ejected one comes
   back.
+- **A script that writes to a phone's folder on Linux no longer sends the whole file for every command in it.**
 - **The Linux installer opens the firewall for the port NectarLink really uses.** It opened 7718, which the app
   didn't use, so with ufw or firewalld on a phone often couldn't reach the PC. An update puts that right where the
   firewall was opened before, Connection Doctor no longer says all is fine with **Connect over mobile data** on,

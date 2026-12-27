@@ -142,6 +142,7 @@ fn handle(nodeid: u64, rel_path: &str) -> OpenFileHandle {
         nodeid,
         rel_path: rel_path.to_owned(),
         wrote: false,
+        flushed: false,
         read_cache_offset: 0,
         read_cache_data: Vec::new(),
     }
@@ -604,6 +605,27 @@ mod fuse_requests {
         let spool = k.spools.join(left.iter().find(|name| name.ends_with(".tmp")).unwrap());
         assert_eq!(fs::read(&spool).unwrap(), b"from a, from b, a again.");
         assert_eq!(Noted::read(&spool).unwrap().rel_path, "DCIM/a.jpg");
+    }
+
+    /// A script's output goes to the phone once every few seconds, not once for
+    /// each command in it.
+    #[test]
+    fn closing_a_file_again_right_away_saves_it_later() {
+        let mut k = Kernel::new("again");
+        k.open_with_spool(5, 3, "DCIM/a.jpg", b"hello", true);
+        let saved_now = |k: &Kernel| {
+            lock(&k.state).edits.get_mut(&3).unwrap().saved_at = Some(Instant::now());
+        };
+        saved_now(&k);
+        // The first close tells the program how it went.
+        assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush_in(5))), Reply::err(libc::ENOTCONN));
+        saved_now(&k);
+        assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush_in(5))), Reply::ok(&[]));
+        assert_eq!(k.is_unsaved(3), Some(true), "still to be saved");
+        let fsync = FuseFsyncIn { fh: 5, fsync_flags: 0, padding: 0 };
+        assert_eq!(k.call(FUSE_FSYNC, 3, as_bytes(&fsync)), Reply::err(libc::ENOTCONN), "asked for now");
+        // One that failed is tried again.
+        assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush_in(5))), Reply::err(libc::ENOTCONN));
     }
 
     /// `cp -r` to a full phone: the program was told, and has its own files.
