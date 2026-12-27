@@ -46,6 +46,21 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
 /**
+ * How many app windows the phone runs at once: each takes a video encoder and one of the Elevated
+ * helper's places (`HelperDoor.MAX_SERVED`), which its sound, app list and pictures need too.
+ */
+internal object WindowLimit {
+    const val PER_PC = 10
+    const val IN_ALL = 12
+
+    /** Whether [window] (a PC and its session) may open beside [open]; one that takes the place of its own session always may. */
+    fun allows(open: Collection<Pair<String, UInt>>, window: Pair<String, UInt>): Boolean {
+        val others = open.filter { it != window }
+        return others.size < IN_ALL && others.count { it.first == window.first } < PER_PC
+    }
+}
+
+/**
  * Phone apps in windows of their own on a PC (Elevated): each runs on a
  * display the shell-side helper makes for it, whose video goes to the PC
  * as a mirroring session of its own. A notification says so while any are
@@ -118,6 +133,10 @@ class AppWindows(
     fun open(pc: String, options: MirrorOptions): Boolean {
         val pkg = options.app ?: return false
         if (!mayOpen(options)) return false
+        if (!WindowLimit.allows(windows.keys, pc to options.session)) {
+            Log.i(TAG, "no room for another app window (${windows.size} open)")
+            return false
+        }
         val userId = options.appUser?.toInt() ?: 0
         if (userId !in 0..MAX_APP_USER) return false
         if (userId > 0) {
@@ -140,6 +159,11 @@ class AppWindows(
         // Opened from a notification on the PC: its screen opens once the app is there.
         options.notificationKey?.let { window.notifications.trySend(it) }
         val previous = synchronized(powerLock) {
+            // Several may have opened at once since the look above.
+            if (!WindowLimit.allows(windows.keys, pc to options.session)) {
+                runCatching { socket.close() }
+                return false
+            }
             // Additional windows inherit the PC's live power setting.
             power.putIfAbsent(pc, options.stayAwake to options.screenOff)
             val replaced = windows.put(pc to options.session, window)
