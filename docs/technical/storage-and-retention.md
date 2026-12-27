@@ -169,7 +169,7 @@ Clipboard text and images, links and task alerts in `send_queue` are sealed with
 Recent clipboard items are persisted in `<data_dir>/clipboard_history.enc` and `<data_dir>/clipboard_images/<id>.enc`:
 
 - **At-Rest Protection (`KeyProtector`)**: Both the CBOR index (`clipboard_history.enc`, prefixed with 5-byte magic header `NLCB\x01`) and each image file (`clipboard_images/<id>.enc`, prefixed with 5-byte magic header `NLCI\x01`) are sealed directly via `KeyProtector::seal` and `KeyProtector::open` (`DpapiKeyProtector` using Windows DPAPI tied to the user logon credential on Windows, or `KeystoreKeyProtector` using AES-256-GCM inside Android Keystore on Android).
-- **Choices kept apart**: Whether the history is on, Incognito and its limits are also in `clipboard_history.choices.json`, with no clips in it. When the index can't be opened and is cleared, the new one takes them from there; if that file isn't there either, the history stays off until it's turned on.
+- **Choices kept apart**: Whether the history is on, Incognito and its limits are also in `clipboard_history.choices.json`, with no clips in it. When the index can't be opened and is cleared, the new one takes them from there; if that file isn't there either, the history stays off until it's turned on. So does one that takes the place of an index set aside as `clipboard_history.enc.bad`.
 - **Atomic Writes**: Updates write to `.tmp` files (`clipboard_history.enc.tmp` and `<id>.enc.tmp`) and atomically rename them into place.
 - **Retention Limits**:
   - Up to `MAX_CLIPBOARD_HISTORY = 50` unpinned entries by default; the PC's settings can change it.

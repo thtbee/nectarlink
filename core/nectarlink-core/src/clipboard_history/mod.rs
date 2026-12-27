@@ -167,7 +167,7 @@ impl ClipboardHistoryStore {
         let state = match index {
             Ok(bytes) => Self::decode(&protector, &bytes),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                Some(kept_choices.clone().map_or_else(StoredState::default, Choices::into_state))
+                Some(kept_choices.clone().map_or_else(|| Self::first_state(data_dir), Choices::into_state))
             }
             Err(_) => None,
         }
@@ -226,6 +226,13 @@ impl ClipboardHistoryStore {
                 let _ = fs::remove_file(file.path());
             }
         }
+    }
+
+    /// A history that starts without knowing what was chosen before: on, as on a new device,
+    /// unless one that couldn't be opened was set aside. That one may have been off.
+    fn first_state(data_dir: &Path) -> StoredState {
+        let had_one = state_file::beside(&data_dir.join(INDEX_FILE), ".bad").exists();
+        StoredState { enabled: !had_one, ..StoredState::default() }
     }
 
     fn read_choices(data_dir: &Path) -> Option<Choices> {

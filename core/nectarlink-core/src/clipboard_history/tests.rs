@@ -237,6 +237,26 @@ fn clearing_an_unreadable_history_of_an_older_version_leaves_it_off() {
 }
 
 #[test]
+fn a_history_that_takes_the_place_of_one_set_aside_starts_off_unless_the_choices_are_known() {
+    let dir = tempfile::tempdir().unwrap();
+    let open = || ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    let index = dir.path().join(INDEX_FILE);
+    fs::write(&index, b"sealed with another key").unwrap();
+    state_file::set_aside(&index);
+    assert!(!open().enabled() && !open().record_text("new clip", "PC", false), "it may have been off");
+    let store = open();
+    store.set_enabled(true).unwrap();
+    assert!(store.record_text("new clip", "PC", false) && open().enabled());
+
+    // Known: it was on, with a limit of its own.
+    store.set_policy(false, 25, 3600).unwrap();
+    drop(store);
+    state_file::set_aside(&index);
+    assert!(open().list(None).is_empty() && open().enabled());
+    assert_eq!(open().policy(), (false, 25, 3600));
+}
+
+#[test]
 fn a_clip_that_was_on_its_way_while_clips_were_cleared_isnt_recorded() {
     let dir = tempfile::tempdir().unwrap();
     let store = ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
