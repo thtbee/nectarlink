@@ -4,21 +4,22 @@
 use super::*;
 
 /// Re-checks the signed update feeds before downloading, so an install always
-/// takes the newest build instead of a remembered older one. On a fetch error
-/// (offline), falls back to `remembered` silently.
+/// takes the newest build instead of a remembered older one. `None` when the
+/// feeds have nothing newer now: the remembered build was withdrawn. On a fetch
+/// error (offline), falls back to `remembered` silently.
 pub(super) fn refresh_before_install(
     remembered: Update,
     fetch: impl FnOnce() -> Result<Option<Update>, String>,
-) -> (Update, bool) {
+) -> Option<(Update, bool)> {
     match fetch() {
-        Ok(Some(fresh)) => (fresh, true),
-        Ok(None) => (remembered, false),
+        Ok(Some(fresh)) => Some((fresh, true)),
+        Ok(None) => None,
         Err(e) => {
             tracing::info!(
                 error = %e,
                 "couldn't re-check for updates before installing; using the remembered build"
             );
-            (remembered, false)
+            Some((remembered, false))
         }
     }
 }
@@ -26,8 +27,16 @@ pub(super) fn refresh_before_install(
 pub(super) fn prepare_install() -> Option<(u64, Update)> {
     let started = *revision();
     let remembered = available()?;
-    let (update, refreshed) = refresh_before_install(remembered, latest);
+    let refreshed = refresh_before_install(remembered, latest);
     let current = revision();
+    let Some((update, refreshed)) = refreshed else {
+        // After a channel switch meanwhile, that answer was the old channel's.
+        if *current == started {
+            tracing::info!("the update found before isn't offered anymore");
+            nothing_newer();
+        }
+        return None;
+    };
     if !eligible(started, *current, channel(), &update) {
         return None;
     }

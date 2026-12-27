@@ -123,19 +123,23 @@ pub fn check_now(told: bool) -> Option<String> {
             Some(tr!("Updater", "NectarLink %1 is available.", update.title()))
         }
         Ok(None) => {
-            mark_checked();
-            // Nothing newer on this channel now (it may have just changed):
-            // what was found before isn't for this install anymore.
-            if found().take().is_some() {
-                toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
-                core_host::host().hub.update(|_| Changes::UPDATE);
-            }
+            nothing_newer();
             told.then(|| tr!("Updater", "NectarLink is up to date."))
         }
         Err(e) => {
             tracing::info!(error = %e, "couldn't check for updates");
             told.then(|| tr!("Updater", "Couldn't check for updates. Check your internet connection."))
         }
+    }
+}
+
+/// Nothing newer on this channel now (it may have just changed, or a release
+/// was withdrawn): what was found before isn't for this install anymore.
+pub(super) fn nothing_newer() {
+    mark_checked();
+    if found().take().is_some() {
+        toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
+        core_host::host().hub.update(|_| Changes::UPDATE);
     }
 }
 

@@ -676,11 +676,9 @@ fn a_channel_switch_retires_in_flight_checks_and_downloads() {
     let stable = service_update("0.1.7");
     assert!(!eligible(1, 2, Channel::Stable, &stable));
     assert!(!eligible(1, 3, Channel::Nightly, &nightly));
-    for result in [Ok(None), Err("offline".into())] {
-        let (fallback, _) = refresh_before_install(nightly.clone(), || result);
-        assert!(!eligible(1, 1, Channel::Stable, &fallback));
-        assert!(eligible(1, 1, Channel::Nightly, &fallback));
-    }
+    let (fallback, _) = refresh_before_install(nightly, || Err("offline".into())).unwrap();
+    assert!(!eligible(1, 1, Channel::Stable, &fallback));
+    assert!(eligible(1, 1, Channel::Nightly, &fallback));
     assert!(eligible(1, 1, Channel::Nightly, &stable));
 }
 
@@ -688,17 +686,18 @@ fn a_channel_switch_retires_in_flight_checks_and_downloads() {
 fn install_recheck_takes_newer_build_and_falls_back_on_error() {
     let old = service_update("0.1.7-nightly.8");
     let newer = service_update("0.1.7-nightly.9");
-    let (picked, refreshed) = refresh_before_install(old.clone(), || Ok(Some(newer.clone())));
+    let (picked, refreshed) = refresh_before_install(old.clone(), || Ok(Some(newer.clone()))).unwrap();
     assert_eq!(picked, newer);
     assert!(refreshed);
 
-    let (kept, refreshed) = refresh_before_install(old.clone(), || Err("offline".into()));
+    let (kept, refreshed) = refresh_before_install(old.clone(), || Err("offline".into())).unwrap();
     assert_eq!(kept, old);
     assert!(!refreshed);
+}
 
-    let (kept_none, refreshed) = refresh_before_install(old.clone(), || Ok(None));
-    assert_eq!(kept_none, old);
-    assert!(!refreshed);
+#[test]
+fn a_withdrawn_release_is_not_installed() {
+    assert_eq!(refresh_before_install(service_update("0.1.8"), || Ok(None)), None);
 }
 
 #[test]

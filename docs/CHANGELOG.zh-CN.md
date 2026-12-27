@@ -573,6 +573,8 @@ missing.
   手机应用的桌面快捷方式不再覆盖电脑上的同名快捷方式
 - Unmuting a phone brings back its own volume
   取消手机静音后，会恢复原来的音量
+- Update no longer installs a release that was taken back
+  点“更新”时，不再安装已撤回的版本
 - Setup says so when a file was in use
   更新时若文件被占用，安装程序会给出提示
 - Files show as pictures only when they are

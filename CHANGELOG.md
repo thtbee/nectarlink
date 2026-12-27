@@ -822,6 +822,8 @@ change things that need a step from you, and its notes say so.
 - **Start with Windows shows as off** when Task Manager has it off.
 - **A phone app's desktop shortcut no longer replaces the PC's own.**
 - **Unmuting a phone brings back its own volume.**
+- **Update no longer installs a release that was taken back.** If a release is withdrawn after your PC
+  found it, **Update** looks again first, says there's nothing to install, and stops offering it.
 - **Setup says so when a file was in use.** An update that couldn't replace all of NectarLink's files
   on Windows still reported success. It now tries again for a moment, then asks you to restart the
   PC, and NectarLink offers the update again.
