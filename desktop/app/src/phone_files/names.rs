@@ -11,12 +11,13 @@ pub(crate) enum NameProblem {
     Empty,
     /// Has `/`, `\` or a control character, is `.` or `..`, or is too long.
     Invalid,
-    /// Something in the folder has it (any case).
+    /// Something in the folder has it, in any case or way of writing accents.
     Taken,
 }
 
 /// The name to give, trimmed, or why it can't be: `current` is the entry
-/// being renamed, which may keep its name or change only its case.
+/// being renamed, which may keep its name or change only its case or how its
+/// accents are written.
 pub(crate) fn check_name(
     name: &str,
     entries: &[StorageEntry],
@@ -29,9 +30,9 @@ pub(crate) fn check_name(
     if !nectarlink_core::is_valid_storage_name(name) {
         return Err(NameProblem::Invalid);
     }
-    let lower = name.to_lowercase();
-    let renaming_itself = current.is_some_and(|c| c.to_lowercase() == lower);
-    if !renaming_itself && entries.iter().any(|e| e.name.to_lowercase() == lower) {
+    let key = name_key(name);
+    let renaming_itself = current.is_some_and(|c| name_key(c) == key);
+    if !renaming_itself && entries.iter().any(|e| name_key(&e.name) == key) {
         return Err(NameProblem::Taken);
     }
     Ok(name.to_owned())

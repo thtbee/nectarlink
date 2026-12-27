@@ -65,7 +65,6 @@ impl Rereads {
 
 /// How a phone's shared storage tells names apart: letter case and the way
 /// accents are written don't count (the phone app's `PhoneStorage.nameKey`).
-#[cfg_attr(not(any(target_os = "linux", target_os = "macos")), allow(dead_code))]
 pub fn name_key(name: &str) -> String {
     use unicode_normalization::UnicodeNormalization;
     name.to_lowercase().nfc().collect()

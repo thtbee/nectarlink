@@ -271,6 +271,14 @@ fn names_are_checked_before_they_reach_the_phone() {
     assert_eq!(check_name("work", &entries, None), Err(NameProblem::Taken), "any case");
     assert_eq!(check_name("Notes.TXT", &entries, Some("notes.txt")), Ok("Notes.TXT".into()), "only its case");
     assert_eq!(check_name("work", &entries, Some("notes.txt")), Err(NameProblem::Taken));
+    // An accent as its own character, as a Mac writes it.
+    let entries = vec![file("Caf\u{e9}.txt", 1, 1)];
+    assert_eq!(check_name("Cafe\u{301}.txt", &entries, None), Err(NameProblem::Taken));
+    assert_eq!(
+        check_name("Cafe\u{301}.txt", &entries, Some("Caf\u{e9}.txt")),
+        Ok("Cafe\u{301}.txt".into()),
+        "only how its accent is written"
+    );
 }
 
 #[test]
@@ -356,6 +364,42 @@ fn a_drop_names_around_whats_there_and_walks_folders() {
 
     let root = plan_upload(&[base.join("notes.txt")], "", &[]);
     assert_eq!(root.files[0].remote, "notes.txt", "the phone's root");
+}
+
+/// The phone takes both ways to write an accent for one name, and would put the
+/// file sent in place of its own.
+#[test]
+fn a_name_with_its_accents_written_another_way_is_taken() {
+    let temp = tempfile::tempdir().unwrap();
+    let (one, two) = ("R\u{e9}sum\u{e9}", "Re\u{301}sume\u{301}");
+    for (here, there) in [(one, two), (two, one)] {
+        let source = temp.path().join(format!("{here}.pdf"));
+        std::fs::write(&source, b"mine").unwrap();
+        let plan = plan_upload(&[source], "Documents", &[format!("{there}.pdf").to_uppercase()]);
+        let remote = &plan.files[0].remote;
+        assert!(remote.ends_with(" (2).pdf"), "{remote}");
+
+        let moving = format!("Download/{here}.pdf");
+        let plan = plan_move(std::slice::from_ref(&moving), "Documents", &[format!("{there}.pdf")]);
+        assert_eq!(plan, [(moving, format!("Documents/{here} (2).pdf"))]);
+    }
+
+    let mut taken = HashSet::new();
+    let first = reserve(temp.path(), &format!("{one}.txt"), &mut taken);
+    let second = reserve(temp.path(), &format!("{two}.txt"), &mut taken);
+    assert_eq!(first.file_name().unwrap().to_str(), Some(format!("{one}.txt").as_str()));
+    assert_eq!(second.file_name().unwrap().to_str(), Some(format!("{two} (2).txt").as_str()));
+
+    // Both in one folder, where this PC keeps them apart.
+    let album = temp.path().join("Album");
+    std::fs::create_dir(&album).unwrap();
+    for name in [one, two] {
+        std::fs::write(album.join(name), name).unwrap();
+    }
+    let here = std::fs::read_dir(&album).unwrap().count();
+    let plan = plan_upload(&[album], "Documents", &[]);
+    let remotes: HashSet<String> = plan.files.iter().map(|f| name_key(&f.remote)).collect();
+    assert_eq!((plan.files.len(), remotes.len()), (here, here));
 }
 
 #[test]

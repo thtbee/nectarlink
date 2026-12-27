@@ -28,14 +28,14 @@ pub(super) struct DownloadPlan {
 /// A free name in `dir` for `name`, not one already planned.
 pub(super) fn reserve(dir: &Path, name: &str, taken: &mut HashSet<(PathBuf, String)>) -> PathBuf {
     let free = free_name(&local_name(name), |n| {
-        if taken.contains(&(dir.to_path_buf(), n.to_lowercase())) {
+        if taken.contains(&(dir.to_path_buf(), name_key(n))) {
             return true;
         }
         // `symlink_metadata` sees broken symlinks too, unlike `Path::exists`.
         std::fs::symlink_metadata(dir.join(n)).is_ok()
     });
     let path = dir.join(&free);
-    taken.insert((dir.to_path_buf(), free.to_lowercase()));
+    taken.insert((dir.to_path_buf(), name_key(&free)));
     path
 }
 
@@ -215,7 +215,8 @@ pub(crate) struct UploadPlan {
 /// number, and links inside folders are skipped.
 pub(crate) fn plan_upload(sources: &[PathBuf], folder: &str, existing: &[String]) -> UploadPlan {
     let mut plan = UploadPlan::default();
-    let mut taken: HashSet<String> = existing.iter().map(|n| n.to_lowercase()).collect();
+    // As the phone tells names apart: it puts a file in place of one it takes for the same.
+    let mut taken: HashSet<String> = existing.iter().map(|n| name_key(n)).collect();
     for source in sources {
         let Ok(meta) = std::fs::metadata(source) else {
             plan.left_out += 1;
@@ -225,8 +226,8 @@ pub(crate) fn plan_upload(sources: &[PathBuf], folder: &str, existing: &[String]
             plan.left_out += 1;
             continue;
         };
-        let name = free_name(name, |n| taken.contains(&n.to_lowercase()));
-        taken.insert(name.to_lowercase());
+        let name = free_name(name, |n| taken.contains(&name_key(n)));
+        taken.insert(name_key(&name));
         let remote = join(folder, &name);
         if !nectarlink_core::is_valid_storage_path(&remote) {
             plan.left_out += 1;
@@ -251,11 +252,18 @@ fn walk_local(dir: &Path, remote: &str, depth: usize, plan: &mut UploadPlan) {
     };
     let mut children: Vec<_> = read.filter_map(Result::ok).collect();
     children.sort_by_key(|e| e.file_name());
+    // Two files here can be one name to the phone, where the second would replace the first.
+    let mut taken = HashSet::new();
     for child in children {
         let Ok(kind) = child.file_type() else { continue };
         let path = child.path();
         let name = child.file_name();
-        let child_remote = name.to_str().map(|n| join(remote, n));
+        let child_remote = name.to_str().map(|n| {
+            let free = free_name(n, |n| taken.contains(&name_key(n)));
+            let child_remote = join(remote, &free);
+            taken.insert(name_key(&free));
+            child_remote
+        });
         let Some(child_remote) = child_remote.filter(|r| nectarlink_core::is_valid_storage_path(r)) else {
             plan.left_out += 1;
             continue;

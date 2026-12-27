@@ -49,6 +49,11 @@ mod imp {
         ticks.saturating_sub(116_444_736_000_000_000).max(0) / 10_000
     }
 
+    pub fn name_key(name: &str) -> String {
+        use unicode_normalization::UnicodeNormalization;
+        name.to_lowercase().nfc().collect()
+    }
+
     pub fn relative_path_under_root(root_path: &Path, full_path: &Path) -> Option<String> {
         full_path.strip_prefix(root_path).ok().and_then(|p| p.to_str()).map(|s| s.replace('\\', "/"))
     }

@@ -769,6 +769,8 @@ change things that need a step from you, and its notes say so.
 - **A file you put in a phone's folder in File Explorer never replaces one it didn't show.** If the phone has
   another file of that name by the time yours gets there, both are kept, also for files that waited since
   0.1.7.
+- **A file sent from Files never replaces one whose name has the same accents,** written another way, as Macs
+  often do. It gets a number, like any name that's taken.
 - **Deleting in Files needs a second press of its own.** Holding Delete or double-clicking it no longer
   deletes at once.
 - **The phone's folder keeps answering during big copies on Linux,** and on a Mac an ejected one comes
