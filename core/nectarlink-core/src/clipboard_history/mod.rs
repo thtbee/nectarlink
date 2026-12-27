@@ -25,7 +25,7 @@ use crate::{
     Error,
     data_key::{DataKey, write_synced},
     identity::KeyProtector,
-    otp,
+    otp, state_file,
 };
 
 /// Maximum number of clips retained in history.
@@ -44,6 +44,8 @@ const MAX_IMAGES_TOTAL: u64 = 128 * 1024 * 1024;
 const SAME_SEND_SECS: i64 = 120;
 
 const INDEX_FILE: &str = "clipboard_history.enc";
+/// What the user chose for the history ([`Choices`]).
+const CHOICES_FILE: &str = "clipboard_history.choices.json";
 const IMAGES_DIR: &str = "clipboard_images";
 pub(crate) const KEY_FILE: &str = "clipboard_history.key";
 /// How 0.1.7 and earlier named a history that couldn't be read when it was cleared.
@@ -102,6 +104,8 @@ pub struct ClipboardHistoryStore {
     state: Mutex<StoredState>,
     /// How often clips were cleared. Changed only with `state` locked.
     clears: AtomicU64,
+    /// What [`CHOICES_FILE`] holds, as far as is known.
+    kept_choices: Mutex<Option<Choices>>,
 }
 
 /// When a clip began its way to or from a device ([`ClipboardHistoryStore::began`]).
@@ -128,9 +132,14 @@ impl ClipboardHistoryStore {
 
     pub(crate) fn open_with_pruned(data_dir: &Path, protector: Arc<dyn KeyProtector>) -> (Self, Vec<String>) {
         let protector = DataKey::new(data_dir, KEY_FILE, protector);
-        let state = match fs::read(data_dir.join(INDEX_FILE)) {
+        let kept_choices = Self::read_choices(data_dir);
+        let index = fs::read(data_dir.join(INDEX_FILE));
+        let has_index = index.is_ok();
+        let state = match index {
             Ok(bytes) => Self::decode(&protector, &bytes),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Some(StoredState::default()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                Some(kept_choices.clone().map_or_else(StoredState::default, Choices::into_state))
+            }
             Err(_) => None,
         }
         .unwrap_or_else(|| StoredState {
@@ -143,9 +152,13 @@ impl ClipboardHistoryStore {
             protector,
             state: Mutex::new(state),
             clears: AtomicU64::new(0),
+            kept_choices: Mutex::new(kept_choices),
         };
         let pruned = {
             let mut s = store.state.lock().unwrap_or_else(|e| e.into_inner());
+            if has_index && matches!(s.index_read, IndexRead::Ready) {
+                store.keep_choices(&s);
+            }
             let backfilled = store.backfill_image_hashes_locked(&mut s);
             sort_items(&mut s.items);
             let mut next = s.clone();
@@ -183,6 +196,30 @@ impl ClipboardHistoryStore {
             if !known.contains(&file.path()) {
                 let _ = fs::remove_file(file.path());
             }
+        }
+    }
+
+    fn read_choices(data_dir: &Path) -> Option<Choices> {
+        match state_file::read(&data_dir.join(CHOICES_FILE)) {
+            state_file::Kept::Read(choices) => Some(choices),
+            _ => None,
+        }
+    }
+
+    fn write_choices(&self, choices: Choices) -> Result<(), Error> {
+        let mut kept = self.kept_choices.lock().unwrap_or_else(|e| e.into_inner());
+        if kept.as_ref() != Some(&choices) {
+            let json = serde_json::to_vec(&choices).map_err(|e| Error::Internal(e.to_string()))?;
+            state_file::write(&self.data_dir.join(CHOICES_FILE), &json)?;
+            *kept = Some(choices);
+        }
+        Ok(())
+    }
+
+    /// Writes the choices in `state` to their own file, if they aren't there.
+    fn keep_choices(&self, state: &StoredState) {
+        if let Err(e) = self.write_choices(Choices::of(state)) {
+            tracing::warn!(error = %e, "can't keep the clipboard history's settings beside it");
         }
     }
 
@@ -624,6 +661,15 @@ impl ClipboardHistoryStore {
         let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
         let path = self.data_dir.join(INDEX_FILE);
         if !matches!(s.index_read, IndexRead::Ready) {
+            // The choices stay. Without them (the last version didn't keep them apart) nobody
+            // knows whether anything may be recorded, so nothing is until the user says so.
+            let kept = self.kept_choices.lock().unwrap_or_else(|e| e.into_inner()).clone();
+            let fresh = kept.map_or_else(
+                || StoredState { enabled: false, ..StoredState::default() },
+                Choices::into_state,
+            );
+            // First, so the next start finds the same.
+            self.write_choices(Choices::of(&fresh))?;
             // Gone like any other: kept aside, it could be read again once the key store opens.
             match fs::remove_file(&path) {
                 Ok(()) => {}
@@ -631,7 +677,7 @@ impl ClipboardHistoryStore {
                 Err(e) => return Err(e.into()),
             }
             self.protector.replace_unreadable();
-            *s = StoredState::default();
+            *s = fresh;
             self.clears.fetch_add(1, Ordering::Release);
             let _ = fs::remove_dir_all(self.data_dir.join(IMAGES_DIR));
             return Ok(());
@@ -715,6 +761,7 @@ impl ClipboardHistoryStore {
         let tmp = path.with_extension("enc.tmp");
         write_synced(&tmp, &sealed)?;
         fs::rename(&tmp, &path)?;
+        self.keep_choices(state);
         Ok(())
     }
 }

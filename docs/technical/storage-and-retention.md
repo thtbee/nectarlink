@@ -15,6 +15,7 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 ├── identity.key                  Ed25519 secret key (NLK1 header + DPAPI/Keystore ciphertext)
 ├── nectarlink.db                 SQLite database (WAL mode, schema v18)
 ├── clipboard_history.enc         KeyProtector-encrypted clipboard index (NLCB\x01 header)
+├── clipboard_history.choices.json What's chosen for the clipboard history (on or off, Incognito, limits), not sealed
 ├── clipboard_images/
 │   └── <clip_id>.enc             KeyProtector-encrypted PNG/image payloads (NLCI\x01 header)
 ├── incoming/
@@ -168,6 +169,7 @@ Clipboard text and images, links and task alerts in `send_queue` are sealed with
 Recent clipboard items are persisted in `<data_dir>/clipboard_history.enc` and `<data_dir>/clipboard_images/<id>.enc`:
 
 - **At-Rest Protection (`KeyProtector`)**: Both the CBOR index (`clipboard_history.enc`, prefixed with 5-byte magic header `NLCB\x01`) and each image file (`clipboard_images/<id>.enc`, prefixed with 5-byte magic header `NLCI\x01`) are sealed directly via `KeyProtector::seal` and `KeyProtector::open` (`DpapiKeyProtector` using Windows DPAPI tied to the user logon credential on Windows, or `KeystoreKeyProtector` using AES-256-GCM inside Android Keystore on Android).
+- **Choices kept apart**: Whether the history is on, Incognito and its limits are also in `clipboard_history.choices.json`, with no clips in it. When the index can't be opened and is cleared, the new one takes them from there; if that file isn't there either, the history stays off until it's turned on.
 - **Atomic Writes**: Updates write to `.tmp` files (`clipboard_history.enc.tmp` and `<id>.enc.tmp`) and atomically rename them into place.
 - **Retention Limits**:
   - Up to `MAX_CLIPBOARD_HISTORY = 50` unpinned entries by default; the PC's settings can change it.

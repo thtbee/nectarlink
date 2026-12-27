@@ -331,10 +331,12 @@ pub fn delete_history_item(id: &str) {
 
 pub fn clear_history() {
     crate::drag_files::clean_up();
-    if let Some(node) = core_host::node()
-        && let Err(error) = node.clear_clipboard_history()
-    {
-        show_message(describe(&error));
+    if let Some(node) = core_host::node() {
+        if let Err(error) = node.clear_clipboard_history() {
+            show_message(describe(&error));
+        }
+        // One that couldn't be read starts afresh, and may not know what's chosen here.
+        apply_history_setting(&node);
     }
 }
 

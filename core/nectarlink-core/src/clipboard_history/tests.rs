@@ -138,12 +138,77 @@ fn an_unreadable_index_waits_before_retrying_and_preserves_pins() {
 #[test]
 fn clearing_an_unreadable_history_deletes_it_and_starts_fresh() {
     let dir = tempfile::tempdir().unwrap();
+    let open = || ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    assert!(open().record_text("old clip", "PC", false));
     fs::write(dir.path().join(INDEX_FILE), b"unreadable").unwrap();
-    let store = ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    let store = open();
     store.clear().unwrap();
-    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0, "nothing is kept aside");
-    assert!(store.record_text("new clip", "PC", false));
+    let mut left: Vec<_> = fs::read_dir(dir.path()).unwrap().flatten().map(|file| file.file_name()).collect();
+    left.retain(|name| *name != CHOICES_FILE && *name != KEY_FILE);
+    assert!(left.is_empty(), "nothing is kept aside: {left:?}");
+    assert!(store.record_text("new clip", "PC", false), "it was on before");
     assert_eq!(store.list(None).len(), 1);
+}
+
+#[test]
+fn clearing_an_unreadable_history_keeps_what_the_user_chose() {
+    let dir = tempfile::tempdir().unwrap();
+    let open = || ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    let store = open();
+    store.set_policy(true, 25, 3600).unwrap();
+    store.set_move_to_top(false).unwrap();
+    store.set_enabled(false).unwrap();
+    drop(store);
+    fs::write(dir.path().join(INDEX_FILE), b"unreadable").unwrap();
+    let store = open();
+    store.clear().unwrap();
+    for store in [store, open()] {
+        assert!(!store.enabled() && !store.move_to_top());
+        assert_eq!(store.policy(), (true, 25, 3600));
+        assert!(!store.record_text("new clip", "PC", false));
+    }
+}
+
+#[test]
+fn clearing_an_unreadable_history_of_an_older_version_leaves_it_off() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join(INDEX_FILE), b"unreadable").unwrap();
+    let open = || ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    let store = open();
+    store.clear().unwrap();
+    assert!(!store.enabled() && !open().enabled(), "it may have been off");
+    store.set_enabled(true).unwrap();
+    assert!(store.record_text("new clip", "PC", false) && open().enabled());
+}
+
+#[test]
+fn a_clip_that_was_on_its_way_while_clips_were_cleared_isnt_recorded() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    for clear in [
+        |s: &ClipboardHistoryStore| s.clear().unwrap(),
+        |s: &ClipboardHistoryStore| {
+            s.clear_recent(None).unwrap();
+        },
+    ] {
+        let began = store.began();
+        clear(&store);
+        assert!(store.record_text_from("text", "PC", false, None, began).is_none());
+        assert!(store.record_image_from("image/png", b"picture", ("PC", None), false, began).is_none());
+        assert!(store.record_text("later", "PC", false));
+    }
+}
+
+#[test]
+fn a_picture_that_took_a_while_is_listed_by_when_it_was_copied() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    let mut began = store.began();
+    began.at -= 30;
+    assert!(store.record_text("copied after it", "PC", false));
+    store.record_image_from("image/png", b"picture", ("PC", None), false, began).unwrap();
+    let kinds: Vec<_> = store.list(None).into_iter().map(|clip| clip.kind).collect();
+    assert_eq!(kinds, [ClipboardItemKind::Text, ClipboardItemKind::Image]);
 }
 
 #[test]
