@@ -184,7 +184,7 @@ internal class CorePairing(
     fun ignoreAsk() {
         val ask = host.state.value.pairingAsk ?: return
         host.updateState { if (it.pairingAsk == ask) it.copy(pairingAsk = null) else it }
-        host.scope.launch(Dispatchers.IO) { runCatching { node?.pairingAnswer(ask.peer, ask.code, false) } }
+        host.scope.launch(Dispatchers.IO) { runCatching { node?.pairingIgnore(ask.peer, ask.code) } }
     }
 
     /**

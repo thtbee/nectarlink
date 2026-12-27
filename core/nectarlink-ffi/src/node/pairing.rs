@@ -46,6 +46,13 @@ impl NectarlinkNode {
         Ok(self.node.pairing_answer(&parse_id(&peer)?, &code, codes_match)?)
     }
 
+    /// Turns down the comparison of `code` with `peer` without looking at the codes:
+    /// `peer` learns it was cancelled, not that they differ.
+    pub fn pairing_ignore(&self, peer: String, code: String) -> Result<()> {
+        self.node.pairing_ignore(&parse_id(&peer)?, &code);
+        Ok(())
+    }
+
     pub fn pairing_cancel(&self) {
         self.node.pairing_cancel();
     }
