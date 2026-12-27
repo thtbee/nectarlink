@@ -32,7 +32,7 @@ from pathlib import Path
 EVERYTHING = re.compile(
     r"^(Cargo\.(toml|lock)|rust-toolchain\.toml|\.cargo/|third_party/"
     r"|\.github/workflows/ci\.yml|\.github/actions/"
-    r"|\.github/scripts/(ci_surfaces\.py|docs-only\.sh))"
+    r"|\.github/scripts/(ci_surfaces\.py|cpp_cache\.py|docs-only\.sh))"
 )
 
 # Paths no build or test reads beyond what every run checks anyway (format,

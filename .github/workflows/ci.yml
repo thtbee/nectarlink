@@ -34,8 +34,9 @@ env:
 # GitHub keeps 10 GB of caches and drops the least used beyond that, which was
 # always something a job still wanted. So only what speeds up the slowest
 # required jobs, and Canary and Nightly, is saved, and only by pushes to main:
-# together under 8 GB. The Core, Android core and Linux ARM64 jobs finish long
-# before the others without one.
+# together under 10 GB. The Core, Android core and Linux ARM64 jobs finish long
+# before the others without one. The app's own C++ has a small cache of its own
+# (.github/actions/cpp-cache) in the jobs that take longest.
 jobs:
   # What the change touches (ci_surfaces.py), so a pull request builds only
   # the parts of the project it reaches. A push to main builds everything
@@ -242,11 +243,20 @@ jobs:
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Clippy
         run: cargo clippy --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov --all-targets -- -D warnings
+      - name: C++ cache
+        uses: ./.github/actions/cpp-cache
+        with:
+          name: desktop-checks-windows-x64
       # Together, so the shared crates and the generated C++ compile once.
       - name: Build the tests and the app
         run: cargo build --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov --bins --tests
       - name: Tests
         run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov
+      - name: Save the C++ cache
+        uses: ./.github/actions/cpp-cache/save
+        with:
+          name: desktop-checks-windows-x64
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       # The release jobs check their builds have none of it; this shows the check finds it.
       - name: The debug build has the dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py --expect-present target/debug/nectarlink-desktop.exe
@@ -349,6 +359,10 @@ jobs:
           host: windows
           arch: win64_msvc2022_64
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      - name: C++ cache
+        uses: ./.github/actions/cpp-cache
+        with:
+          name: app-release-windows-x64
       # With the debug info published builds have (build.yml), so both can use
       # the same compiled dependencies. This build isn't shipped: the app's own
       # crate, which one core would spend most of this job on, is split over all
@@ -358,6 +372,11 @@ jobs:
           CARGO_PROFILE_RELEASE_DEBUG: limited
           CARGO_PROFILE_RELEASE_STRIP: none
         run: cargo build --locked --release ${{ needs.changes.outputs.fast_profile == 'true' && '--config profile.release.package.nectarlink-desktop.codegen-units=16' || '' }} -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov
+      - name: Save the C++ cache
+        uses: ./.github/actions/cpp-cache/save
+        with:
+          name: app-release-windows-x64
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: The release build has no dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop.exe
       - name: The release build names no folder of this machine
@@ -427,6 +446,10 @@ jobs:
       - name: Install NSIS
         shell: pwsh
         run: ./scripts/install-nsis.ps1
+      - name: C++ cache
+        uses: ./.github/actions/cpp-cache
+        with:
+          name: app-release-windows-arm64
       # Debug info and the quicker build as in the x64 job.
       - name: Build and Package
         shell: pwsh
@@ -434,6 +457,11 @@ jobs:
           CARGO_PROFILE_RELEASE_DEBUG: limited
           CARGO_PROFILE_RELEASE_STRIP: none
         run: ./scripts/package.ps1 -Arch arm64 ${{ needs.changes.outputs.fast_profile == 'true' && '-Quick' || '' }}
+      - name: Save the C++ cache
+        uses: ./.github/actions/cpp-cache/save
+        with:
+          name: app-release-windows-arm64
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: The release build has no dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py target/package/Nectarlink/nectarlink-desktop.exe
       - name: The release build names no folder of this machine
@@ -504,12 +532,21 @@ jobs:
           host: mac
           arch: clang_64
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      - name: C++ cache
+        uses: ./.github/actions/cpp-cache
+        with:
+          name: app-release-macos-arm64
       # Built as the Apple silicon half of the published app is (build.yml), so
       # both can use the same compiled dependencies.
       - name: Release build
         env:
           MACOSX_DEPLOYMENT_TARGET: "14.4"
         run: cargo build --locked --release --target aarch64-apple-darwin ${{ needs.changes.outputs.fast_profile == 'true' && '--config profile.release.package.nectarlink-desktop.codegen-units=16' || '' }} -p nectarlink-desktop -p nectarlink-mcp
+      - name: Save the C++ cache
+        uses: ./.github/actions/cpp-cache/save
+        with:
+          name: app-release-macos-arm64
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: The release build has no dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py target/aarch64-apple-darwin/release/nectarlink-desktop
       # The same packaging Nightlies and releases use, for this runner's
@@ -741,8 +778,17 @@ jobs:
           host: ${{ matrix.arch == 'arm64' && 'linux_arm64' || 'linux' }}
           arch: ${{ matrix.arch == 'arm64' && 'linux_gcc_arm64' || 'linux_gcc_64' }}
           save: ${{ matrix.arch == 'x64' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      - name: C++ cache
+        uses: ./.github/actions/cpp-cache
+        with:
+          name: app-release-linux-${{ matrix.arch }}
       - name: Release build
         run: cargo build --locked --release ${{ needs.changes.outputs.fast_profile == 'true' && '--config profile.release.package.nectarlink-desktop.codegen-units=16' || '' }} -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-cli
+      - name: Save the C++ cache
+        uses: ./.github/actions/cpp-cache/save
+        with:
+          name: app-release-linux-${{ matrix.arch }}
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: The release build has no dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop
       - name: The release build names no folder of this machine

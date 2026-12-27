@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+name: C++ cache
+description: >-
+  Lets the desktop app's build take the C++ that didn't change (what cxx-qt, moc
+  and qmlcachegen write, and our own) from the last build on main instead of
+  compiling it (.github/scripts/cpp_cache.py). After the Rust cache and before
+  the build; the save action beside this one goes after it. Only for builds
+  nobody gets: Nightly, Canary and releases compile everything.
+
+inputs:
+  name:
+    description: The build it belongs to, one name per job
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Restore the C++ cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ${{ runner.temp }}/cpp-cache
+        # Never this run's own: the newest one main saved.
+        key: cpp-v1-${{ inputs.name }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: cpp-v1-${{ inputs.name }}-
+    - name: Start sccache
+      shell: bash
+      env:
+        CPP_CACHE_DIR: ${{ runner.temp }}/cpp-cache
+        SCRIPT: ${{ github.action_path }}/../../scripts/cpp_cache.py
+      run: python3 "$SCRIPT" start

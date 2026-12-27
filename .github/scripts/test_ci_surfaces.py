@@ -204,7 +204,8 @@ class PullRequests(unittest.TestCase):
 
     def test_build_settings_build_everything(self):
         for path in ("Cargo.lock", "Cargo.toml", "rust-toolchain.toml", ".cargo/config.toml", "third_party/x/lib.rs",
-                     ".github/workflows/ci.yml", ".github/actions/install-qt/action.yml", ".github/scripts/ci_surfaces.py"):
+                     ".github/workflows/ci.yml", ".github/actions/install-qt/action.yml", ".github/scripts/ci_surfaces.py",
+                     ".github/scripts/cpp_cache.py"):
             result = pr(path)
             self.assertEqual(len(result["core_os"]), 4, path)
             self.assertIn("macos_release", ran(result), path)

@@ -774,7 +774,28 @@ fn capture_shaders() {
     }
 }
 
+/// CI only (.github/scripts/cpp_cache.py): has the C++ compiled through the
+/// sccache that NECTARLINK_CXX_CACHE names, which hands back what it compiled
+/// before. Set here and not for all of Cargo, so it's only for this crate's C++:
+/// other crates' and Rust's own work are in the Cargo cache already.
+#[allow(unsafe_code)]
+fn use_cpp_cache() {
+    println!("cargo::rerun-if-env-changed=NECTARLINK_CXX_CACHE");
+    let Some(sccache) = std::env::var_os("NECTARLINK_CXX_CACHE").filter(|path| !path.is_empty()) else {
+        return;
+    };
+    // SAFETY: called first in main, while this script has one thread.
+    unsafe {
+        // What cc looks for, here and in cxx-qt-build.
+        std::env::set_var("RUSTC_WRAPPER", sccache);
+        // rcc writes each file's date into its C++, and a checkout's files are
+        // always new. This format has no dates; the app doesn't read them.
+        std::env::set_var("CXX_QT_AUTORCC_OPTIONS", "--format-version:1");
+    }
+}
+
 fn main() {
+    use_cpp_cache();
     println!("cargo::rustc-check-cfg=cfg(linux_ffmpeg_video)");
     println!("cargo::rustc-check-cfg=cfg(linux_gst_nvenc)");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {

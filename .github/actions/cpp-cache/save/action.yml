@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+name: Save the C++ cache
+description: >-
+  After a build with the C++ cache action: says how much it reused (also in the
+  job's summary) and, when something was compiled anew, saves what this build
+  used, and only that, so the cache doesn't grow.
+
+inputs:
+  name:
+    description: The name given to the C++ cache action
+    required: true
+  save:
+    description: Save it ("true" for pushes to main only, so other runs don't fill the cache)
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: What the C++ cache saved
+      id: finish
+      shell: bash
+      env:
+        CPP_CACHE_DIR: ${{ runner.temp }}/cpp-cache
+        SCRIPT: ${{ github.action_path }}/../../../scripts/cpp_cache.py
+      run: python3 "$SCRIPT" finish
+    - name: Save the C++ cache
+      if: inputs.save == 'true' && steps.finish.outputs.new == 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ${{ runner.temp }}/cpp-cache
+        key: cpp-v1-${{ inputs.name }}-${{ github.run_id }}-${{ github.run_attempt }}

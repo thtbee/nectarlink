@@ -232,6 +232,10 @@ impl QtBuild {
         if qt_modules.is_empty() {
             qt_modules.push("Core".to_owned());
         }
+        // NectarLink patch: cxx-qt-build hands these over from a HashSet, in another
+        // order each time, and so the compiler its include folders. A compiler cache
+        // takes that for another command.
+        qt_modules.sort();
 
         Self {
             qt_installation,
