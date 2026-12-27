@@ -409,7 +409,7 @@ internal fun TouchpadView(
                 OutlinedTextField(
                     value = typed,
                     onValueChange = { next ->
-                        val diff = typingDiff(typed.text, next.text)
+                        val diff = typingDiff(typedOnPc(typed.text), typedOnPc(next.text))
                         if (activeMods.isNotEmpty() && diff.backspaces == 0 && diff.added.length == 1 &&
                             diff.added[0].isLetterOrDigit()
                         ) {
@@ -421,7 +421,16 @@ internal fun TouchpadView(
                         repeat(diff.backspaces) { i ->
                             core.remoteKey(pcId, "backspace", if (i == 0) activeMods.toList() else emptyList(), onStatus)
                         }
-                        if (diff.added.isNotEmpty()) core.remoteText(pcId, diff.added, onStatus = onStatus)
+                        // The field takes line breaks: from a paste, "new line" said to the
+                        // keyboard, or a real keyboard's Enter.
+                        val enterMods = if (diff == TypingDiff(0, "\n")) activeMods.toList() else emptyList()
+                        typeLines(
+                            diff.added,
+                            type = { line -> core.remoteText(pcId, line, onStatus = onStatus) },
+                            enter = { core.remoteKey(pcId, "enter", enterMods, onStatus) },
+                        )
+                        // What's dictated next doesn't start with a space.
+                        if (diff.added.endsWith('\n')) utteranceJoiner.reset()
                         if (diff.backspaces > 0 || diff.added.isNotEmpty()) activeMods.clear()
                         // The cursor and selection here are free to move: an edit anywhere
                         // goes over as Backspaces from the end, then what follows it again.

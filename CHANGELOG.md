@@ -825,6 +825,9 @@ change things that need a step from you, and its notes say so.
   moved a finger on it while NectarLink was stopping or starting on the phone, that movement was
   never sent, and every one after it waited behind it. Sticks on the Gamepad could stop the same way
   ([#1631](https://github.com/thtbee/nectarlink/issues/1631)).
+- **Line breaks in text you paste into Control PC's typing field reach the PC,** as Enter. The lines ran
+  together there before, and Backspaces after that deleted too much. The same goes for a real keyboard's
+  Enter in that field.
 - **The phone can move the PC's pointer again when every window is closed.** A program running as
   administrator without a window could hold the focus, and Windows then ignored the phone. NectarLink now
   takes the focus back from it, within about a third of a second. Thanks to [@wsjohncai](https://github.com/wsjohncai) for reporting and

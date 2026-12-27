@@ -571,6 +571,8 @@ missing.
   修复部分手机的通知无法传到电脑的问题
 - Control PC's touchpad no longer stops moving the pointer until the phone app restarts
   修复“控制电脑”的触控板失灵、需重启应用才能恢复的问题
+- Line breaks in text you paste into Control PC's typing field reach the PC
+  粘贴到“控制电脑”输入框的多行文字会在电脑上正确换行
 - The phone can move the PC's pointer again when every window is closed
   关闭所有窗口后，手机可以重新移动电脑的光标
 - The PC app no longer crashes on Windows when a file picker opens a second time

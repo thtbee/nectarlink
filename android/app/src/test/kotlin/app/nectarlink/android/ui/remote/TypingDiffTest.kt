@@ -52,4 +52,31 @@ class TypingDiffTest {
     fun noChangeSendsNothing() {
         assertEquals(TypingDiff(0, ""), typingDiff("same", "same"))
     }
+
+    private fun keysFor(old: String, new: String): List<String> {
+        val diff = typingDiff(typedOnPc(old), typedOnPc(new))
+        val keys = MutableList(diff.backspaces) { "<back>" }
+        typeLines(diff.added, type = { keys += it }, enter = { keys += "<enter>" })
+        return keys
+    }
+
+    @Test
+    fun aLineBreakIsEnterAndOneBackspaceTakesItBack() {
+        assertEquals(listOf("hello", "<enter>", "world"), keysFor("", "hello\nworld"))
+        assertEquals(listOf("<enter>"), keysFor("hello", "hello\n"))
+        assertEquals(listOf("one", "<enter>", "<enter>", "two", "<enter>"), keysFor("", "one\n\ntwo\n"))
+        assertEquals(listOf("<back>", "<back>"), keysFor("hello\nw", "hello"))
+        // Voice typing that changes its mind across the line break.
+        assertEquals(listOf("<back>", "<back>", "<back>", " we"), keysFor("hello\nwe", "hello we"))
+    }
+
+    @Test
+    fun whatNeverGoesToThePcIsntTakenBackThere() {
+        // Copied on Windows: one line break, not two.
+        assertEquals(listOf("a", "<enter>", "b"), keysFor("", "a\r\nb"))
+        assertEquals(listOf("<back>", "<back>"), keysFor("a\r\nb", "a"))
+        assertEquals(listOf("a b"), keysFor("", "a\tb\u0007"))
+        assertEquals(listOf("<back>", "<back>"), keysFor("a\tb\u0007", "a"))
+        assertEquals(emptyList<String>(), keysFor("a", "a\u0007"))
+    }
 }
