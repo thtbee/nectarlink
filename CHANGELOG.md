@@ -186,7 +186,7 @@ change things that need a step from you, and its notes say so.
   to put **Notifications**, **Messages**, **Calls**, **Photos**, **Apps**, **Deck** and **Guide**
   in your own order; **Home** stays first and **Settings** stays last. The other buttons slide aside
   and show where it will land. You can also move a focused button with `Alt+Up` and `Alt+Down`
-  (`Option` on a Mac), right-click a button in the rail, or open **Reorder pages** and **Reset
+  (`Option` on a Mac), right-click a button in the rail, or open **Edit pages** and **Reset
   order** in **Settings › Appearance › Sidebar pages**. The order stays across restarts in every
   theme. Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#1062](https://github.com/thtbee/nectarlink/issues/1062)).

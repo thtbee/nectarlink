@@ -288,7 +288,7 @@ missing.
 - On Linux, NectarLink no longer crashes now and then as it starts
   在 Linux 上启动时不再偶尔崩溃
 - The animation that moves Home's cards no longer loses its values
-  主页卡片的移动动画不再丢失数值
+  首页卡片的移动动画不再丢失数值
 - What another PC may do is yours to see and take back
   可查看并收回授予另一台电脑的权限
 - Translated texts name switches and buttons as they're written
@@ -430,7 +430,7 @@ missing.
 - A big file says it's being prepared before it goes
   大文件发送前会显示正在准备
 - A file shows once on the phone's Home
-  同一文件在手机主页只显示一次
+  同一文件在手机首页只显示一次
 - A paused transfer shows the same percentage and size on both devices
   暂停的传输在两端显示相同的进度和大小
 - The mirror window says when the connection was lost
@@ -616,7 +616,7 @@ missing.
 - Mirroring your phone's screen no longer raises the phone's own volume to 100%
   镜像手机屏幕时，不再将手机音量调到 100%
 - LocalSend nearby explains missing paired devices and drops devices that are gone
-  “LocalSend 附近”会说明为何不列出已配对设备，并移除已离开的设备
+  “附近的 LocalSend”会说明为何不列出已配对设备，并移除已离开的设备
 - Typing with an input method and pasting into app windows work while the phone is locked
   手机锁定时，也能在应用窗口中用输入法打字和粘贴
 - A cancelled transfer stays cancelled
