@@ -194,8 +194,17 @@ static READS: crate::worker::Worker = crate::worker::Worker::new("messages-read"
 pub fn on_event(event: &NodeEvent) {
     let device = state(|s| s.device);
     match event {
-        // Core also sends this after a notification changes stored chats.
+        // Core also sends this after a notification changes stored chats: those are read
+        // from the store. Nothing about the phone's texts changed, so they aren't asked for
+        // again, once they're here (#1729).
         // The notification event itself doesn't need another read.
+        NodeEvent::SmsChanged { device: d, thread: Some(thread) }
+            if thread.starts_with("chat:") && (Some(*d) != device || state(|s| !s.threads.is_empty())) =>
+        {
+            if Some(*d) == device {
+                READS.run(load_chat_threads);
+            }
+        }
         NodeEvent::SmsChanged { device: d, .. } => {
             if Some(*d) == device {
                 READS.run(|| {

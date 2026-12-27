@@ -526,7 +526,8 @@ change things that need a step from you, and its notes say so.
   woke it up. While nothing runs between the two on your local network, it's now about every 50
   seconds, and everything you send still goes out at once. A phone sleeps better, unless something on the PC
   waits for it to disconnect, such as a **When phone disconnects** rule or **Disconnect alerts**: then the
-  PC goes on checking every 5 seconds. Update both the PC and the phone. Thanks to
+  PC goes on checking every 5 seconds. A chat's notification no longer makes the PC read the phone's
+  texts and calls again either. Update both the PC and the phone. Thanks to
   [@Neubulae](https://github.com/Neubulae) for the measurements
   ([#1729](https://github.com/thtbee/nectarlink/issues/1729)).
 - **A PC no longer stays out of reach after a network change on Windows.** When Windows was slow to
