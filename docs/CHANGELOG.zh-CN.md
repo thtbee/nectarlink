@@ -625,6 +625,8 @@ missing.
   智能体可以将手机上的大文件复制到电脑
 - The phone app no longer stops responding when mobile signal changes on some phones
   修复部分手机在移动信号变化时应用无响应的问题
+- The phone app is less likely to stop responding while a PC is connected
+  连接电脑时，手机应用更不容易出现无响应
 - Problem-report logs keep useful activity instead of repeating network warnings
   问题报告日志保留更多有用记录，不再重复网络警告
 - Unplugging a USB cable while on Wi-Fi keeps the connection up

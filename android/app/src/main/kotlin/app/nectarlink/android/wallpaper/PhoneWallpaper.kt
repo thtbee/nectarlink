@@ -50,18 +50,18 @@ data class Crop(val left: Int, val top: Int, val right: Int, val bottom: Int) {
  */
 class PhoneWallpaper(
     context: Context,
+    private val handler: Handler = Handler(Looper.getMainLooper()),
     private val onChange: () -> Unit,
 ) {
     private val context = context.applicationContext
-    private val mainHandler = Handler(Looper.getMainLooper())
     private var started = false
 
     private val emit = Runnable { onChange() }
 
     private fun changedSoon() {
         // A new wallpaper fires both callbacks, and the colors more than once.
-        mainHandler.removeCallbacks(emit)
-        mainHandler.postDelayed(emit, CHANGE_SETTLE_MS)
+        handler.removeCallbacks(emit)
+        handler.postDelayed(emit, CHANGE_SETTLE_MS)
     }
 
     private val receiver = object : BroadcastReceiver() {
@@ -100,7 +100,7 @@ class PhoneWallpaper(
             ?.takeIf { it >= 0 }
     }.getOrNull()
 
-    /** Watches for a new home-screen wallpaper (on the main thread). */
+    /** Watches for a new home-screen wallpaper (on [handler]'s thread, as [stop]). */
     fun start() {
         if (started) return
         started = true
@@ -111,13 +111,13 @@ class PhoneWallpaper(
         @Suppress("DEPRECATION")
         val filter = IntentFilter(Intent.ACTION_WALLPAPER_CHANGED)
         runCatching {
-            ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            ContextCompat.registerReceiver(context, receiver, filter, null, handler, ContextCompat.RECEIVER_NOT_EXPORTED)
         }.onFailure { Log.w(TAG, "wallpaper receiver failed", it) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             colorsListener?.let { listener ->
                 runCatching {
                     context.getSystemService(WallpaperManager::class.java)
-                        ?.addOnColorsChangedListener(listener, mainHandler)
+                        ?.addOnColorsChangedListener(listener, handler)
                 }.onFailure { Log.w(TAG, "wallpaper colors listener failed", it) }
             }
         }
@@ -126,7 +126,7 @@ class PhoneWallpaper(
     fun stop() {
         if (!started) return
         started = false
-        mainHandler.removeCallbacks(emit)
+        handler.removeCallbacks(emit)
         runCatching { context.unregisterReceiver(receiver) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             colorsListener?.let { listener ->

@@ -956,6 +956,10 @@ change things that need a step from you, and its notes say so.
 - **The phone app no longer stops responding when mobile signal changes on some phones.** It
   asked the phone for its network type on every signal change, which can stall on some phones;
   it now uses the type Android already sends with each change (#1528).
+- **The phone app is less likely to stop responding while a PC is connected.** At every change of the
+  volume, brightness, battery or theme, and each time a PC connected, it asked Android for many settings
+  in a row and couldn't take a tap until all had answered. It now asks in the background
+  ([#1764](https://github.com/thtbee/nectarlink/issues/1764)).
 - **Problem-report logs keep useful activity instead of repeating network warnings.** Routine NAT
   address-discovery warnings (`iroh::net_report`) are no longer written to the activity log, and
   repeated identical log lines within a 10-minute window collapse into one line with a repeat count
