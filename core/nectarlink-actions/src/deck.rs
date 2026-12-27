@@ -24,6 +24,22 @@ pub struct TileEffects {
     pub runs_command: bool,
     pub shuts_down: bool,
     pub restarts: bool,
+    /// It types a text the user keeps in it, into whatever has the cursor.
+    pub types_text: bool,
+}
+
+/// What a tile does, as far as the confirmation window says so.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Does {
+    ShutsDown,
+    RunsCommand,
+    /// A macro or toggle with a command among its steps.
+    RunsSteps,
+    TypesText,
+    /// A program or an address.
+    Opens(String),
+    /// Keys, like `Ctrl+Alt+K`.
+    Presses(String),
 }
 
 impl TileEffects {
@@ -36,12 +52,13 @@ impl TileEffects {
             runs_command: action.requires_commands_toggle(),
             shuts_down: all.iter().any(|a| matches!(a, DeckAction::ShutDownPc)),
             restarts: all.iter().any(|a| matches!(a, DeckAction::RestartPc)),
+            types_text: all.iter().any(|a| matches!(a, DeckAction::TypeText { .. })),
         }
     }
 
     /// Whether the user is asked each time, whatever "Always allow" says.
     pub fn always_ask(self) -> bool {
-        self.runs_command || self.shuts_down || self.restarts
+        self.runs_command || self.shuts_down || self.restarts || self.types_text
     }
 }
 
@@ -56,23 +73,50 @@ pub fn commands(action: &DeckAction) -> Vec<&str> {
         .collect()
 }
 
-/// The confirmation window's lines for pressing `tile`, in English: its name,
-/// what it does when that is asked about every time, and the commands it
-/// runs. The desktop app shows its own translation of the same lines.
-pub fn details(tile: &DeckTile) -> Vec<(String, String)> {
-    let effects = TileEffects::of(&tile.action);
-    let does = if effects.shuts_down {
-        Some("Shuts down the PC")
-    } else if effects.runs_command && matches!(tile.action, DeckAction::RunCommand { .. }) {
-        Some("Runs a command")
+/// What the window says `action` does, each thing once: everything that reaches beyond this
+/// PC's sound, media and windows.
+pub fn does(action: &DeckAction) -> Vec<Does> {
+    let effects = TileEffects::of(action);
+    let mut out = Vec::new();
+    if effects.shuts_down {
+        out.push(Does::ShutsDown);
     } else if effects.runs_command {
-        Some("Runs steps that include a command")
-    } else {
-        None
-    };
+        let alone = matches!(action, DeckAction::RunCommand { .. });
+        out.push(if alone { Does::RunsCommand } else { Does::RunsSteps });
+    }
+    for step in flatten(action) {
+        let does = match step {
+            DeckAction::TypeText { .. } => Does::TypesText,
+            DeckAction::LaunchApp { path } => Does::Opens(untrusted::spelled_out(path)),
+            DeckAction::OpenUrl { url } => Does::Opens(untrusted::spelled_out(url)),
+            DeckAction::Shortcut { key, mods } => {
+                let keys = mods.iter().map(|m| format!("{m:?}")).chain([untrusted::clean(key, 40)]);
+                Does::Presses(keys.collect::<Vec<_>>().join("+"))
+            }
+            _ => continue,
+        };
+        if !out.contains(&does) {
+            out.push(does);
+        }
+    }
+    out
+}
+
+/// The confirmation window's lines for pressing `tile`, in English: its name,
+/// what it does ([`does`]), and the commands it runs. The desktop app shows
+/// its own translation of the same lines.
+pub fn details(tile: &DeckTile) -> Vec<(String, String)> {
     let mut lines = vec![("Tile".to_owned(), shown_label(&tile.label))];
-    if let Some(does) = does {
-        lines.push(("Does".to_owned(), does.to_owned()));
+    for does in does(&tile.action) {
+        let does = match does {
+            Does::ShutsDown => "Shuts down the PC".to_owned(),
+            Does::RunsCommand => "Runs a command".to_owned(),
+            Does::RunsSteps => "Runs steps that include a command".to_owned(),
+            Does::TypesText => "Types text".to_owned(),
+            Does::Opens(what) => format!("Opens {what}"),
+            Does::Presses(keys) => format!("Presses {keys}"),
+        };
+        lines.push(("Does".to_owned(), does));
     }
     if let Some(commands) = shown_commands(&tile.action) {
         lines.push(("Command".to_owned(), commands));
@@ -190,6 +234,14 @@ mod tests {
                 ("Command".to_owned(), "vpn up\nvpn down".to_owned()),
             ]
         );
+        let steps = vec![
+            MacroStep { action: DeckAction::LaunchApp { path: "C:\\a.exe".into() }, delay_ms: 0 },
+            MacroStep { action: DeckAction::TypeText { text: "secret".into() }, delay_ms: 0 },
+        ];
+        let typing = tile("Sign in", DeckAction::Macro { steps });
+        let shown = |does: &str| ("Does".to_owned(), does.to_owned());
+        assert_eq!(details(&typing)[1..], [shown("Opens C:\\a.exe"), shown("Types text")]);
+        assert!(TileEffects::of(&typing.action).always_ask(), "what it types can be read by the agent");
         assert_eq!(
             details(&tile("Play\u{202E}", DeckAction::MediaPlayPause)),
             [("Tile".to_owned(), "Play".to_owned())],

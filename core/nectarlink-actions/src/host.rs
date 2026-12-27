@@ -101,6 +101,10 @@ pub trait ActionHost: Send + Sync + std::fmt::Debug {
     /// app can show them.
     fn agent_called(&self) {}
 
+    /// Takes confirmations off the screen, by their IDs, because the agent may no longer do what
+    /// it asked: each resolves as `Expired`.
+    fn withdraw(&self, _ids: &[String]) {}
+
     /// The user allowed something `client` no longer waits for, so nothing was done: the agent
     /// has to ask again.
     fn allowed_late(&self, _client: &str) {}

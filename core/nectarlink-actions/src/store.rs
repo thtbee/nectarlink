@@ -24,7 +24,8 @@ pub const ACTIVITY_ROWS: i64 = 20_000;
 /// What has been done to the database once, in `PRAGMA user_version`.
 /// 1: agents from before new permission areas got today's presets.
 /// 2: agents always allowed to send files ask again (see [`Store::upgrade`]).
-const VERSION: i64 = 2;
+/// 3: agents always allowed to press Deck tiles ask again, for each tile.
+const VERSION: i64 = 3;
 
 /// One agent installation: "Claude Code", "Cursor", "my backup script".
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -176,6 +177,7 @@ impl Store {
     ///
     /// "Always allow" for sending files used to mean any file on the PC. Now it's
     /// about folders, so those answers go, once: the user says which folders.
+    /// The same for pressing any tile of the Deck: that is allowed tile by tile.
     fn upgrade(&self) -> Result<(), StoreError> {
         let version: i64 = self.lock().query_row("PRAGMA user_version", [], |r| r.get(0))?;
         if version >= VERSION {
@@ -183,10 +185,12 @@ impl Store {
         }
         for client in self.clients()? {
             let grants = (version < 1).then(|| crate::upgrade_preset(&client.grants)).flatten();
-            let sends = |action: &String| crate::folders::SENDS.contains(&action.as_str());
-            if grants.is_some() || client.remembered.iter().any(sends) {
+            let ends = |action: &String| {
+                (version < 2 && crate::folders::SENDS.contains(&action.as_str())) || action == "deck.run"
+            };
+            if grants.is_some() || client.remembered.iter().any(ends) {
                 self.change_client(&client.id, |c| {
-                    c.remembered.retain(|action| !sends(action));
+                    c.remembered.retain(|action| !ends(action));
                     if let Some(grants) = grants {
                         c.grants = grants;
                     }
@@ -604,6 +608,23 @@ mod tests {
         store.change_client(&id, |c| c.remembered.extend(["storage.upload".to_owned()])).unwrap();
         drop(store);
         assert!(client(&Store::open(&path).unwrap()).remembered.contains("storage.upload"));
+    }
+
+    #[test]
+    fn always_allow_for_the_whole_deck_ends_and_folders_stay() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("agents.db");
+        let id = {
+            let store = Store::open(&path).unwrap();
+            let (client, _) = store.create_client("old", "Old", "cli", &crate::preset_everyday()).unwrap();
+            let always = ["deck.run", "deck.run#ab.cd", "storage.upload"];
+            store.change_client(&client.id, |c| c.remembered = always.map(str::to_owned).into()).unwrap();
+            store.lock().pragma_update(None, "user_version", 2).unwrap();
+            client.id
+        };
+        let store = Store::open(&path).unwrap();
+        let kept = ["deck.run#ab.cd", "storage.upload"].map(str::to_owned);
+        assert_eq!(store.client(&id).unwrap().unwrap().remembered, kept.into());
     }
 
     #[test]

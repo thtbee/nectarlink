@@ -189,6 +189,8 @@ pub struct StorageUploadArgs {
     pub source: String,
     /// Where it goes on the phone, folder and name, like `Download/report.pdf`.
     pub path: String,
+    /// True to replace a file with that name, for good. The user approves that each time.
+    pub replace: Option<bool>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -518,10 +520,37 @@ handler!(storage_save, StoragePathArgs, |ctx, a| {
     }))
 });
 
+/// Refuses `path` when the phone has something of that name.
+async fn name_is_free(ctx: &Ctx, path: &str) -> Result<(), ActionError> {
+    let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
+    let there = match ctx.node()?.storage_list_folder(ctx.device()?, folder).await {
+        Ok(there) => there,
+        // A folder that isn't there yet is made for the file.
+        Err(nectarlink_core::Error::NotFound) => return Ok(()),
+        Err(e) => return Err(e.into()),
+    };
+    // Phones' shared storage doesn't tell upper from lower case.
+    let taken = there.entries.iter().any(|e| e.name.to_lowercase() == name.to_lowercase());
+    if taken || !there.complete {
+        let why = if taken {
+            "The phone has a file or folder with that name."
+        } else {
+            "That folder has too many files to see whether the name is free."
+        };
+        return Err(ActionError::invalid(format!(
+            "{why} Use another name, or replace: true to replace it for good, which the user is asked about."
+        )));
+    }
+    Ok(())
+}
+
 handler!(storage_upload, StorageUploadArgs, |ctx, a| {
     let source = upload_source(&a)?;
     ctx.check_sending(std::slice::from_ref(&source))?;
     let path = phone_path(&a.path, false)?;
+    if a.replace != Some(true) {
+        name_is_free(&ctx, &path).await?;
+    }
     let started = ctx.node()?.storage_upload(ctx.device()?, path.clone(), source).await?;
     Ok(json!({
         "transfer_id": started.transfer_id,

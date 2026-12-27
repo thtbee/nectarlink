@@ -195,7 +195,14 @@ fn folders_json(folders: &[std::path::PathBuf]) -> Value {
     Value::Array(folders.iter().map(folder).collect())
 }
 
+/// The action that `remembered` is about: "Always allow" for a Deck tile is kept by tile, as
+/// `deck.run#…`.
+fn action_of(remembered: &str) -> &str {
+    remembered.split_once('#').map_or(remembered, |(action, _)| action)
+}
+
 fn client_json(c: &nectarlink_actions::Client) -> Value {
+    let remembered: std::collections::BTreeSet<&str> = c.remembered.iter().map(|r| action_of(r)).collect();
     json!({
         "id": c.id,
         "label": c.label,
@@ -204,7 +211,7 @@ fn client_json(c: &nectarlink_actions::Client) -> Value {
         "preset": preset_of(&c.grants),
         "grants": c.grants_text(),
         "devices": c.devices,
-        "remembered": c.remembered,
+        "remembered": remembered,
         "paused": c.paused,
         "lastUsed": c.last_used.unwrap_or(0),
     })
@@ -253,7 +260,7 @@ fn set_level(c: &mut nectarlink_actions::Client, scope: nectarlink_actions::Scop
     c.grants.retain(|g| g.scope != scope);
     c.grants.extend(after.iter().map(|access| Grant::new(scope, *access)));
     for action in nectarlink_actions::registry::all().iter().filter(|a| a.scope == scope) {
-        c.remembered.remove(action.id);
+        c.remembered.retain(|r| action_of(r) != action.id);
     }
 }
 
@@ -296,7 +303,8 @@ impl qobject::Agents {
 
     pub fn ask_again(&self, id: &QString, action: &QString) {
         crate::agents::update_client(&String::from(id), |c| {
-            c.remembered.remove(&String::from(action));
+            let action = String::from(action);
+            c.remembered.retain(|r| action_of(r) != action);
         });
     }
 
@@ -587,6 +595,15 @@ mod tests {
         assert!(!c.remembered.contains("files.send"));
         assert!(c.remembered.contains("phone.settings_set"), "other areas keep theirs");
         assert_eq!(c.grants, nectarlink_actions::preset_everyday());
+    }
+
+    #[test]
+    fn tiles_always_allowed_show_as_one_line_and_go_together() {
+        let mut c = client();
+        c.remembered = ["deck.run#1.2", "deck.run#3.4", "phone.settings_set"].map(str::to_owned).into();
+        assert_eq!(client_json(&c)["remembered"], json!(["deck.run", "phone.settings_set"]));
+        set_level(&mut c, nectarlink_actions::Scope::Deck, "write");
+        assert_eq!(c.remembered, ["phone.settings_set".to_owned()].into());
     }
 
     #[test]

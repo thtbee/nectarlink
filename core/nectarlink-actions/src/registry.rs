@@ -237,7 +237,7 @@ static ACTIONS: &[ActionDef] = &[
         TS::Storage, S::Storage, Write, Risk::Low, C::FirstUse, R::Write, T::Device,
         tainted: false, idem: false, open: false, m::StoragePathArgs, m::storage_save),
     action!("storage.upload", "Put a file on the phone",
-        "Copies a file from this PC to a folder on the phone. An existing file there is replaced. Outside the folders the user chose in NectarLink, the user approves it first. Returns a transfer id to follow with transfers_list.",
+        "Copies a file from this PC to a folder on the phone. A name that's taken is refused; with `replace` the file there is replaced, and the user approves that each time. Outside the folders the user chose in NectarLink, the user approves it first. Returns a transfer id to follow with transfers_list.",
         TS::Storage, S::Storage, Write, Risk::Medium, C::FirstUse, R::Write, T::Device,
         tainted: false, idem: true, open: false, m::StorageUploadArgs, m::storage_upload),
     action!("storage.mkdir", "Make a folder on the phone",
@@ -279,7 +279,7 @@ static ACTIONS: &[ActionDef] = &[
         TS::Deck, S::Deck, Read, Risk::Low, C::Never, R::Read, T::None,
         tainted: true, idem: true, open: false, m::NoArgs, m::deck_tiles),
     action!("deck.run", "Press a Deck tile",
-        "Runs one of the user's Deck tiles on this PC, as pressing it on the phone would. The user approves tiles that run a command or shut the PC down in NectarLink every time.",
+        "Runs one of the user's Deck tiles on this PC, as pressing it on the phone would. The user approves tiles that run a command, type text or shut the PC down in NectarLink every time.",
         TS::Deck, S::Deck, Write, Risk::Medium, C::FirstUse, R::Write, T::None,
         tainted: false, idem: false, open: false, m::TileArgs, m::deck_run),
     // ---- more ----

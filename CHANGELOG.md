@@ -1355,6 +1355,9 @@ change things that need a step from you, and its notes say so.
   Pictures from conversations and photos of callers now also go from the PC's disk after 90 days, as the guide said.
 - **A rule runs at most once in 5 seconds for a phone.** The app says when one was held back. Rules that lock the PC
   always run.
+- **An AI agent asks for each Deck tile, and before it replaces a file on your phone.** **Always allow** used to
+  cover every tile of the Deck; now it's for the one you saw, and a tile that types text asks every time. The
+  window says what a tile opens, presses or runs.
 
 ## 0.1.7 (2026-12-14)
 

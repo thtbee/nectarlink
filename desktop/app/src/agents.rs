@@ -31,7 +31,9 @@ use tokio::{
 
 use crate::{
     core_host,
-    local_api::{HttpRequest, bearer_token, read_http_request, write_json_response},
+    local_api::{
+        HttpRequest, MAX_TURNED_AWAY, bearer_token, read_http_request, turn_away, write_json_response,
+    },
     settings::Settings,
     state::Changes,
 };
@@ -301,6 +303,7 @@ fn serve(listener: std::net::TcpListener, gateway: Arc<Gateway>) -> std::io::Res
     let port = listener.local_addr()?.port();
     let (stop_tx, mut stop_rx) = oneshot::channel::<()>();
     let permits = Arc::new(Semaphore::new(MAX_CONCURRENT_CONNECTIONS));
+    let spare = Arc::new(Semaphore::new(MAX_TURNED_AWAY));
     core_host::spawn(async move {
         let listener = match TcpListener::from_std(listener) {
             Ok(l) => l,
@@ -324,7 +327,8 @@ fn serve(listener: std::net::TcpListener, gateway: Arc<Gateway>) -> std::io::Res
                         }
                     };
                     let Ok(permit) = permits.clone().try_acquire_owned() else {
-                        drop(stream);
+                        let busy = ActionError::new(Code::RateLimited, "Too many requests at once. Try again soon.");
+                        turn_away(stream, &spare, busy.to_json());
                         continue;
                     };
                     let gateway = gateway.clone();
@@ -530,6 +534,11 @@ impl ActionHost for DesktopHost {
             "%1 isn't waiting any more, so nothing was done. Ask it to try again.",
             client
         ));
+    }
+
+    fn withdraw(&self, ids: &[String]) {
+        end_unanswered(&self.pending, |p| ids.contains(&p.request.id));
+        core_host::host().hub.changed(Changes::AGENTS);
     }
 
     fn confirm(&self, request: ConfirmRequest, expires_s: u64) -> BoxFuture<Decision> {
@@ -776,8 +785,18 @@ pub fn answer(id: &str, decision: Decision) {
 /// Nobody said no, so they end as unanswered: a denial would tell the agent
 /// the user refused, and three of them pause it.
 fn close_all(a: &Agents) {
-    let all: Vec<Pending> = lock(&a.pending).drain(..).collect();
-    for p in all {
+    end_unanswered(&a.pending, |_| true);
+}
+
+/// Ends the requests `which` names, as unanswered.
+fn end_unanswered(pending: &Mutex<Vec<Pending>>, which: impl Fn(&Pending) -> bool) {
+    let ended: Vec<Pending> = {
+        let mut pending = lock(pending);
+        let (ended, kept) = pending.drain(..).partition(|p| which(p));
+        *pending = kept;
+        ended
+    };
+    for p in ended {
         let _ = p.answer.send(Decision::Expired);
     }
 }
@@ -838,6 +857,7 @@ pub fn remove_client(id: &str) {
         let _ = a.gateway.store().delete_client(id);
         let _ =
             std::fs::remove_file(agents_dir(&core_host::host().data_dir).join(format!("{}.token", c.label)));
+        a.gateway.client_changed(id);
     }
     core_host::host().hub.changed(Changes::AGENTS);
 }
@@ -848,6 +868,7 @@ pub fn update_client(id: &str, f: impl FnOnce(&mut Client)) {
     if let Err(e) = a.gateway.store().change_client(id, f) {
         tracing::warn!(error = %e, "can't save an agent's settings");
     }
+    a.gateway.client_changed(id);
     core_host::host().hub.changed(Changes::AGENTS);
 }
 
@@ -1009,19 +1030,19 @@ fn filter_event(state: &crate::state::AppState, hidden_keys: &mut HiddenKeys, ev
 /// The confirmation window's lines for an agent pressing `tile`, in the
 /// app's language: [`nectarlink_actions::deck::details`], translated.
 fn tile_details(tile: &DeckTile) -> Vec<(String, String)> {
-    let effects = TileEffects::of(&tile.action);
-    let does = if effects.shuts_down {
-        Some(crate::i18n::tr!("Agents", "Shuts down the PC"))
-    } else if effects.runs_command && matches!(tile.action, nectarlink_core::DeckAction::RunCommand { .. }) {
-        Some(crate::i18n::tr!("Agents", "Runs a command"))
-    } else if effects.runs_command {
-        Some(crate::i18n::tr!("Agents", "Runs steps that include a command"))
-    } else {
-        None
-    };
+    use nectarlink_actions::deck::Does;
+
     let mut lines =
         vec![(crate::i18n::tr!("Agents", "Tile"), nectarlink_actions::deck::shown_label(&tile.label))];
-    if let Some(does) = does {
+    for does in nectarlink_actions::deck::does(&tile.action) {
+        let does = match does {
+            Does::ShutsDown => crate::i18n::tr!("Agents", "Shuts down the PC"),
+            Does::RunsCommand => crate::i18n::tr!("Agents", "Runs a command"),
+            Does::RunsSteps => crate::i18n::tr!("Agents", "Runs steps that include a command"),
+            Does::TypesText => crate::i18n::tr!("Agents", "Types text"),
+            Does::Opens(what) => crate::i18n::tr!("Agents", "Opens %1", what),
+            Does::Presses(keys) => crate::i18n::tr!("Agents", "Presses %1", keys),
+        };
         lines.push((crate::i18n::tr!("Agents", "Does"), does));
     }
     if let Some(commands) = nectarlink_actions::deck::shown_commands(&tile.action) {
@@ -1128,6 +1149,12 @@ mod tests {
                 },
             },
             DeckTile { label: "Play".into(), action: DeckAction::MediaPlayPause },
+            DeckTile { label: "Sign".into(), action: DeckAction::TypeText { text: "me".into() } },
+            DeckTile { label: "Site".into(), action: DeckAction::OpenUrl { url: "https://a.b/%1".into() } },
+            DeckTile {
+                label: "Copy".into(),
+                action: DeckAction::Shortcut { key: "c".into(), mods: vec![nectarlink_core::KeyMod::Ctrl] },
+            },
         ] {
             assert_eq!(tile_details(&tile), nectarlink_actions::deck::details(&tile), "{}", tile.label);
         }

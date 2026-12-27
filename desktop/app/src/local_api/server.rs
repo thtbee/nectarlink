@@ -244,6 +244,7 @@ pub async fn start_on_port(port: u16, token: String) -> std::io::Result<(SocketA
     let actual_port = addr.port();
     let (tx, mut rx) = oneshot::channel::<()>();
     let permits = Arc::new(Semaphore::new(MAX_CONCURRENT_CONNECTIONS));
+    let spare = Arc::new(Semaphore::new(MAX_TURNED_AWAY));
 
     let task = tokio::spawn(async move {
         loop {
@@ -261,7 +262,7 @@ pub async fn start_on_port(port: u16, token: String) -> std::io::Result<(SocketA
                         }
                     };
                     let Ok(permit) = permits.clone().try_acquire_owned() else {
-                        drop(stream);
+                        turn_away(stream, &spare, json!({ "ok": false, "error": "too_many_requests" }));
                         continue;
                     };
                     let expected_token = token.clone();

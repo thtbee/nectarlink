@@ -137,6 +137,24 @@ pub(crate) async fn write_json_response(
     stream.flush().await
 }
 
+/// How many connections past the limit are told so at a time; the rest are only closed.
+pub(crate) const MAX_TURNED_AWAY: usize = 16;
+
+/// Answers `body` with "503 Service Unavailable" to a connection there's no room for, without
+/// looking at what it asks.
+pub(crate) fn turn_away(mut stream: TcpStream, spare: &Arc<Semaphore>, body: Value) {
+    let Ok(permit) = spare.clone().try_acquire_owned() else { return };
+    tokio::spawn(async move {
+        let _permit = permit;
+        // Closing on a request that wasn't read would take the answer with it.
+        let _ = tokio::time::timeout(IO_TIMEOUT, async {
+            read_http_request(&mut stream).await?;
+            write_json_response(&mut stream, 503, "Service Unavailable", &body).await
+        })
+        .await;
+    });
+}
+
 pub(super) async fn handle_connection(mut stream: TcpStream, expected_token: &str) -> std::io::Result<()> {
     let Ok(read) = tokio::time::timeout(IO_TIMEOUT, read_http_request(&mut stream)).await else {
         return Ok(());

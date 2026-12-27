@@ -879,3 +879,5 @@ missing.
   取消配对一部手机后，其他手机的已读状态不再丢失
 - A rule runs at most once in 5 seconds for a phone
   同一规则对同一部手机 5 秒内最多运行一次
+- An AI agent asks for each Deck tile, and before it replaces a file on your phone
+  AI 代理会按每个 Deck 磁贴分别询问，替换手机文件前也会询问

@@ -41,6 +41,9 @@ impl Shown {
 /// How long looking up names on the phone may hold up the window.
 const NAMES_WAIT: Duration = Duration::from_secs(2);
 
+/// The window's words for an upload that may replace a file.
+const REPLACES: &str = "The file with that name, for good";
+
 fn line(label: &str, value: impl Into<String>) -> Line {
     (label.to_owned(), value.into())
 }
@@ -104,6 +107,14 @@ pub(crate) fn lines(
             if id == "notification.reply" {
                 shown.details.push(line("message", text(args, "text")));
             }
+            // What the button is about: the amount, the place. It's part of what's approved,
+            // so a notification that says something else by then isn't pressed.
+            if id != "notification.dismiss"
+                && let Some(says) = note.text.as_deref().filter(|t| !t.trim().is_empty())
+            {
+                let start: String = says.chars().take(2_000).collect();
+                shown.details.push(line("text", lines_spelled_out(&start)));
+            }
         }
         "call.dial" => {
             shown.target.push(line("to", spelled_out(text(args, "number"))));
@@ -151,6 +162,9 @@ pub(crate) fn lines(
         }
         "storage.upload" => {
             shown.target.push(line("to", spelled_out(text(args, "path"))));
+            if args.get("replace") == Some(&Value::Bool(true)) {
+                shown.target.push(line("replaces", REPLACES));
+            }
         }
         "storage.save" | "storage.mkdir" | "storage.delete" => {
             shown.target.push(line("path", spelled_out(text(args, "path"))));

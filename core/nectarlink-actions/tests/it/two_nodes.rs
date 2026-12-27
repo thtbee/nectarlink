@@ -546,7 +546,7 @@ async fn chat_actions_and_notification_writes_respect_hidden_apps_and_toggle() {
             asked[1].target,
             lines(&[("notification", "Alice"), ("app", "com.visible"), ("button", "Reply")])
         );
-        assert_eq!(asked[1].details, lines(&[("message", &sent)]));
+        assert_eq!(asked[1].details, lines(&[("message", &sent), ("text", "hello")]));
         asked.clear();
     }
     // The key and the ID an agent kept from before still name the same ones.
@@ -1218,6 +1218,10 @@ struct PhoneThatFinishesLater {
 }
 
 impl Platform for PhoneThatFinishesLater {
+    fn storage_list(&self, path: &str) -> Result<Vec<StorageEntry>, StorageError> {
+        self.storage.list(path)
+    }
+
     fn storage_write(
         &self,
         path: &str,
@@ -1244,6 +1248,7 @@ async fn storage_upload_completes_past_action_timeout_and_can_be_cancelled() {
         finish: Mutex::new(finished),
     });
     let mut phone_cfg = config(&phone_dir, "Test Phone", DeviceKind::Phone);
+    phone_cfg.capabilities.push(nectarlink_core::STORAGE_READ.into());
     phone_cfg.capabilities.push(nectarlink_core::STORAGE_WRITE.into());
     let phone = Node::start(phone_cfg, platform).await.unwrap();
     let pc =
@@ -1309,7 +1314,23 @@ async fn storage_upload_completes_past_action_timeout_and_can_be_cancelled() {
     }
     assert!(remembered().contains("storage.upload"), "that answer is kept, as before");
 
-    // 3. What can't start says so right away.
+    // 3. A name that's taken is refused, unless it's to be replaced: asked about each time.
+    let taken = gw.invoke(&caller, "storage.upload", upload("Download/VIDEO.bin")).await.unwrap_err();
+    assert_eq!(taken.code, Code::InvalidArguments);
+    let mut replace = upload("Download/video.bin");
+    replace["replace"] = json!(true);
+    for asked in [3, 4] {
+        std::fs::write(&source, vec![asked as u8; 2_000]).unwrap();
+        finish.send(()).unwrap();
+        let started = gw.invoke(&caller, "storage.upload", replace.clone()).await.unwrap();
+        wait_transfer(&gw, &caller, started["transfer_id"].as_str().unwrap(), "done").await;
+        let window = host.asked.lock().unwrap();
+        assert_eq!(window.len(), asked);
+        assert!(!window[asked - 1].can_remember);
+        assert!(window[asked - 1].target.iter().any(|(label, _)| label == "replaces"));
+    }
+
+    // 4. What can't start says so right away.
     let missing = json!({ "source": sources.path().to_string_lossy(), "path": "Download/x.bin" });
     let not_a_file = gw.invoke(&caller, "storage.upload", missing).await.unwrap_err();
     assert_eq!(not_a_file.code, Code::InvalidArguments);
