@@ -47,6 +47,7 @@ mod photos;
 mod proximity;
 mod queue;
 mod reconnect;
+mod released;
 mod resume;
 mod status;
 mod storage;

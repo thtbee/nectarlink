@@ -180,6 +180,26 @@ jobs:
           # A renamed test would match nothing and pass quietly.
           grep -q "test result: ok. 8 passed" "$RUNNER_TEMP/network.log" ||
             { echo "::error::expected all 8 network tests to run"; exit 1; }
+      # The released 0.1.7's command line as the other device (tests/two_devices/released.rs):
+      # most pairs are one new and one old app for weeks after a release.
+      - name: Tests against 0.1.7
+        if: matrix.os == 'ubuntu-latest' && needs.changes.outputs.core == 'true'
+        timeout-minutes: 8
+        env:
+          NECTARLINK_LOOPBACK_ONLY: "0"
+          ARCHIVE: https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-linux-x86_64-cli.tar.xz
+          SHA256: 3789c5e95715d74416f23033d7dbad883ea63f9e89742df0e9c2be3c823ac843
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/0.1.7"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/0.1.7.tar.xz" "$ARCHIVE"
+          echo "$SHA256  $RUNNER_TEMP/0.1.7.tar.xz" | sha256sum --check
+          tar -xJf "$RUNNER_TEMP/0.1.7.tar.xz" -C "$RUNNER_TEMP/0.1.7"
+          NECTARLINK_0_1_7="$RUNNER_TEMP/0.1.7/nectarlink" \
+            cargo test --locked -p nectarlink-core --test two_devices -- --ignored released:: 2>&1 |
+            tee "$RUNNER_TEMP/released.log"
+          grep -q "test result: ok. 3 passed" "$RUNNER_TEMP/released.log" ||
+            { echo "::error::expected all 3 tests against 0.1.7 to run"; exit 1; }
       # The Android app's Kotlin bindings change only when the ffi surface
       # does, on purpose (core/nectarlink-ffi/kotlin-bindings.sha256).
       - name: The ffi's Kotlin bindings are the recorded ones
