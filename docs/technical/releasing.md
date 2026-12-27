@@ -18,7 +18,7 @@ by the `Release` workflow's draft job:
 | `Nectarlink-<version>-linux-aarch64-cli.tar.xz` | The `linux-arm64-cli` job runs `desktop/packaging/linux/build-cli-tarball.sh` on Ubuntu 24.04 ARM, checks the extracted binary and the example `node.toml`, and includes its GPL-3.0-or-later license and the headless node's systemd units |
 | `Nectarlink-<version>-linux-x86_64-cli.tar.xz` | The same archive for x86_64, made by the `linux` job's x86_64 build after the packages (the .deb and .rpm also carry `/usr/bin/nectarlink` and the units) |
 | `install.sh` | The one-line Linux install, from `desktop/packaging/linux/install.sh` |
-| `Nectarlink-<version>-android.apk` | The `android` job: a release build for 64-bit and 32-bit ARM. `android-signed` signs it with the release key and checks it with `apksigner verify` |
+| `Nectarlink-<version>-android.apk` | The `android` job: a release build for 64-bit and 32-bit ARM. `android-signed` signs it with the release key and checks that each APK has the certificate installed apps have |
 | `Nectarlink-<version>-android-arm64-v8a.apk`, `Nectarlink-<version>-android-armeabi-v7a.apk` | The same app with one processor's libraries only, about half the size. The app updates itself to the phone's own; apps up to 0.1.7 and the PC take the one above, so its name stays |
 | `SHA256SUMS.txt` | The draft job, over every file above |
 
@@ -188,6 +188,9 @@ signed with the same key as the installed app, so:
 - Keep an offline backup of the keystore and its password. If the key is
   lost, no existing install can ever be updated again; everyone would have to
   uninstall and reinstall.
+- `build.yml` has the certificate's SHA-256, taken from 0.1.7's published
+  APK, and stops before anything is published when a signed APK has another
+  one. It's public: `apksigner verify --print-certs <apk>` shows it.
 - Builds signed with the debug key (local `assembleGithubRelease` without
   `NECTARLINK_KEYSTORE`) can't update to or from official releases.
 - To sign locally: set `NECTARLINK_KEYSTORE` to the `.jks` path and

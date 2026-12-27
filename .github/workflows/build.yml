@@ -593,6 +593,23 @@ jobs:
             sign "$RUNNER_TEMP/one.apk" "out/Nectarlink-${VERSION}-android-$keep.apk"
           done
           rm out/unsigned.apk
+      # Android only installs an update signed with the certificate the installed
+      # app has. This is 0.1.7's, from its published APK (apksigner verify
+      # --print-certs Nectarlink-0.1.7-android.apk), and nightlies and canaries have
+      # the same one. It's public; a fork that signs with its own key puts its own here.
+      - name: Check the APKs have the certificate installed apps have
+        env:
+          CERTIFICATE_SHA256: c7c09a125ca5320b1670e710e798486de08b318127243b2790f3ff13511924f1
+        run: |
+          set -euo pipefail
+          for apk in out/*.apk; do
+            found=$("$TOOLS/apksigner" verify --print-certs "$apk" | sed -n 's/^.*certificate SHA-256 digest: *//p' | sort -u)
+            if [ "$found" != "$CERTIFICATE_SHA256" ]; then
+              echo "::error::$apk is signed with ${found:-no certificate}, not with $CERTIFICATE_SHA256: no installed app could update to it"
+              exit 1
+            fi
+            echo "$apk: $found"
+          done
       - name: Forget the key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
