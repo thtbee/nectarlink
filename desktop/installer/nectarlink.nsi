@@ -118,6 +118,8 @@ Var DirChecked
 Var HeardAsk
 ; update.busy, open while files are swapped (finish-update.cmd).
 Var Busy
+; setup.busy, open so no second setup starts (0: not taken).
+Var SetupLock
 
 !macro Progress line
   ${If} $Progress != ""
@@ -1070,7 +1072,7 @@ Section "Install"
       StrCpy $DirChecked 1
     ${EndIf}
     ; One setup at a time: a second one would empty "new" while the first fills
-    ; it. Held until setup ends, and then gone. Said to its own window only: the
+    ; it. Held until the files are in their place, and then gone. Said to its own window only: the
     ; first one still writes update.log and opens the app.
     ${If} $CustomFolder != 1
       ; Below Program Files, where only administrators can add anything.
@@ -1080,6 +1082,7 @@ Section "Install"
       ; GENERIC_WRITE, shared with nobody, CREATE_ALWAYS, FILE_FLAG_DELETE_ON_CLOSE.
       System::Call 'kernel32::CreateFileW(w "$INSTDIR\setup.busy", i 0x40000000, i 0, p 0, i 2, i 0x04000000, p 0) p .r1 ?e'
       Pop $0
+      StrCpy $SetupLock $1
       ${If} $1 == -1
       ${AndIf} $0 == 32 ; ERROR_SHARING_VIOLATION
         !insertmacro Progress "error ${RUNNING_ERROR}"
@@ -1167,6 +1170,11 @@ Section "Install"
   Call FlushDrive
   RMDir "$INSTDIR\new"
   Call DropWayBack
+  ; Everything in the folder gets its owner below, and nobody else can open
+  ; this one.
+  ${If} $SetupLock > 0
+    System::Call 'kernel32::CloseHandle(p $SetupLock)'
+  ${EndIf}
   ; Windows' camera service and LogonUI may still have the old webcam and
   ; sign-in DLLs loaded.
   !insertmacro DeleteSetAside "/REBOOTOK"
