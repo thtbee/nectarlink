@@ -93,6 +93,10 @@ fn a_text_another_tool_puts_back_doesnt_go_round() {
     let written = Some(Reported { print: 1, at: start, same_for: WRITTEN_COPY });
     assert_eq!(new_copy(1, true, written, start + Duration::from_secs(10)), None, "it came from there");
     assert!(new_copy(1, true, written, start + WRITTEN_COPY).is_some());
+    // A password never goes back, however late it's there again.
+    let password = Some(Reported { print: 1, at: start, same_for: PRIVATE_COPY });
+    assert_eq!(new_copy(1, true, password, start + Duration::from_secs(3600)), None);
+    assert!(new_copy(2, true, password, start).is_some());
 
     // Where it was copied it's sent again, but not for ever.
     let rounds = |every: Duration, text: bool| {

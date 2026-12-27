@@ -82,7 +82,7 @@ pub fn restore_if_unchanged(previous: &crate::paste::RestorableClip, mark: u64) 
     if let Some(ref r) = previous.rtf {
         let _ = set_block(format("Rich Text Format"), &encode_cf_rtf(r));
     }
-    note_written(&Clip::Text { text: previous.text.clone(), html: None, rtf: None });
+    note_written(&Clip::Text { text: previous.text.clone(), html: None, rtf: None }, WRITTEN_COPY);
     // SAFETY: no preconditions.
     let next_seq = unsafe { GetClipboardSequenceNumber() };
     *LAST_SEQUENCE.lock().unwrap_or_else(|e| e.into_inner()) = Some(next_seq);
@@ -268,7 +268,10 @@ fn write_text_with_history(
                 None
             };
     }
-    note_written(&Clip::Text { text: text.to_owned(), html: None, rtf: None });
+    note_written(
+        &Clip::Text { text: text.to_owned(), html: None, rtf: None },
+        if private { PRIVATE_COPY } else { WRITTEN_COPY },
+    );
     crate::mirror::note_remote_clipboard(text);
     Ok(())
 }

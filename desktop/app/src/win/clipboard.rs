@@ -90,6 +90,9 @@ const SAME_COPY: Duration = Duration::from_secs(2);
 /// clipboard between the same PCs puts it there again, a little later, and
 /// sent back it would go round.
 const WRITTEN_COPY: Duration = Duration::from_secs(30);
+/// And for a password or a code NectarLink wrote: put there again by another
+/// app, without its mark, it must never be sent.
+const PRIVATE_COPY: Duration = Duration::MAX;
 /// Unseen for this long, a text that was copied again and again starts over
 /// at [`SAME_COPY`].
 const COPIED_LONG_AGO: Duration = Duration::from_secs(60);
@@ -217,9 +220,9 @@ fn fingerprint(clip: &Clip) -> Option<u64> {
 }
 
 /// Notes `clip`, a text, as the last content, written here by NectarLink.
-fn note_written(clip: &Clip) {
+fn note_written(clip: &Clip, same_for: Duration) {
     *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) =
-        fingerprint(clip).map(|print| Reported { print, at: Instant::now(), same_for: WRITTEN_COPY });
+        fingerprint(clip).map(|print| Reported { print, at: Instant::now(), same_for });
 }
 
 /// What to note for content with this fingerprint found on the clipboard
