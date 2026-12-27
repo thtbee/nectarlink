@@ -747,3 +747,5 @@ missing.
   在工作资料或其他用户中运行时，不再读写主用户的剪贴板
 - The NectarLink and USB only tiles ask to unlock the phone first
   在锁屏上使用 NectarLink 和仅 USB 快捷开关前需先解锁
+- The NectarLink tile says Off when NectarLink isn't running
+  NectarLink 未运行时，快捷开关现在会显示为关闭

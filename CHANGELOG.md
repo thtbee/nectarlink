@@ -1196,6 +1196,8 @@ change things that need a step from you, and its notes say so.
   own. Copies there now go by hand, as without Elevated.
 - **The NectarLink and USB only tiles ask to unlock the phone first.** On the lock screen, one tap by anyone
   could cut the phone off from your PC. Turning NectarLink on still works there.
+- **The NectarLink tile says Off when NectarLink isn't running.** With **Run in the background** off or **USB
+  only** on, it said On after the app had stopped, and a tap quit an app that wasn't there. A tap starts it now.
 
 ## 0.1.7 (2026-12-14)
 
