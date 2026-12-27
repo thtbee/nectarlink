@@ -740,14 +740,18 @@
         <translation>%1 đang hỏi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="46"/>
         <source>%1 isn&apos;t waiting any more, so nothing was done. Ask it to try again.</source>
-        <translation>%1 không còn chờ nữa nên chưa có gì được thực hiện. Hãy yêu cầu thử lại.</translation>
+        <translation type="vanished">%1 không còn chờ nữa nên chưa có gì được thực hiện. Hãy yêu cầu thử lại.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="46"/>
+        <source>%1. Open NectarLink to allow or deny it.</source>
+        <translation>%1. Mở NectarLink để cho phép hoặc từ chối.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="47"/>
-        <source>%1. Open NectarLink to allow or deny it.</source>
-        <translation>%1. Mở NectarLink để cho phép hoặc từ chối.</translation>
+        <source>Allowed. It happens if %1 asks again soon.</source>
+        <translation>Đã cho phép. Việc này sẽ diễn ra nếu %1 sớm hỏi lại.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="48"/>
@@ -959,9 +963,13 @@
         <translation>đang chờ bạn</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="106"/>
         <source>allowed too late</source>
-        <translation>cho phép quá muộn</translation>
+        <translation type="vanished">cho phép quá muộn</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="106"/>
+        <source>allowed later</source>
+        <translation>được cho phép sau</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="107"/>
@@ -1569,12 +1577,12 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="69"/>
-        <source>Another phone is the microphone now, and stays it until you switch.</source>
+        <source>Another phone is the microphone now. It stays the microphone until you switch.</source>
         <translation>Điện thoại khác đang là micrô và sẽ giữ nguyên cho đến khi bạn chuyển.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="70"/>
-        <source>Another phone is the webcam now, and stays it until you switch.</source>
+        <source>Another phone is the webcam now. It stays the webcam until you switch.</source>
         <translation>Điện thoại khác đang là webcam và sẽ giữ nguyên cho đến khi bạn chuyển.</translation>
     </message>
     <message>

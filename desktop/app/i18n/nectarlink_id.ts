@@ -740,14 +740,18 @@
         <translation>%1 meminta izin</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="46"/>
         <source>%1 isn&apos;t waiting any more, so nothing was done. Ask it to try again.</source>
-        <translation>%1 sudah tidak menunggu, jadi tidak ada yang dilakukan. Minta untuk mencoba lagi.</translation>
+        <translation type="vanished">%1 sudah tidak menunggu, jadi tidak ada yang dilakukan. Minta untuk mencoba lagi.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="46"/>
+        <source>%1. Open NectarLink to allow or deny it.</source>
+        <translation>%1. Buka NectarLink untuk mengizinkan atau menolaknya.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="47"/>
-        <source>%1. Open NectarLink to allow or deny it.</source>
-        <translation>%1. Buka NectarLink untuk mengizinkan atau menolaknya.</translation>
+        <source>Allowed. It happens if %1 asks again soon.</source>
+        <translation>Diizinkan. Ini terjadi jika %1 segera meminta lagi.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="48"/>
@@ -935,9 +939,8 @@
         <translation>menunggu Anda</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="106"/>
         <source>allowed too late</source>
-        <translation>diizinkan terlambat</translation>
+        <translation type="vanished">diizinkan terlambat</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="107"/>
@@ -1094,6 +1097,11 @@
         <location filename="../qml/components/AgentsSection.qml" line="143"/>
         <source>Read-only for every agent</source>
         <translation>Hanya baca untuk semua agen</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="106"/>
+        <source>allowed later</source>
+        <translation>diizinkan kemudian</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="141"/>
@@ -1501,12 +1509,12 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="69"/>
-        <source>Another phone is the microphone now, and stays it until you switch.</source>
+        <source>Another phone is the microphone now. It stays the microphone until you switch.</source>
         <translation>Ponsel lain sedang menjadi mikrofon, dan tetap begitu sampai Anda beralih.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="70"/>
-        <source>Another phone is the webcam now, and stays it until you switch.</source>
+        <source>Another phone is the webcam now. It stays the webcam until you switch.</source>
         <translation>Ponsel lain sedang menjadi webcam, dan tetap begitu sampai Anda beralih.</translation>
     </message>
     <message>

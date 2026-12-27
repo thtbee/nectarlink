@@ -43,8 +43,8 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("AdbCommands", "adb isn't answering. Try again in a moment."), // desktop/app/src/adb_commands.rs
     QT_TRANSLATE_NOOP("AdbCommands", "adb reaches a phone, but NectarLink on it didn't say which one it is. Unlock %1 and open NectarLink on it."), // desktop/app/src/adb_commands.rs
     QT_TRANSLATE_NOOP("Agents", "%1 is asking"), // desktop/app/src/agents.rs
-    QT_TRANSLATE_NOOP("Agents", "%1 isn't waiting any more, so nothing was done. Ask it to try again."), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "%1. Open NectarLink to allow or deny it."), // desktop/app/src/agents.rs
+    QT_TRANSLATE_NOOP("Agents", "Allowed. It happens if %1 asks again soon."), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Choose a folder on this PC, not one on the network."), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Command"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Does"), // desktop/app/src/agents.rs
@@ -66,8 +66,8 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("App", "%1 · %2 waiting"), // desktop/app/src/bridge/app/tray_events.rs
     QT_TRANSLATE_NOOP("App", "%1 · %2%, charging"), // desktop/app/src/bridge/app/tray_events.rs
     QT_TRANSLATE_NOOP("App", "Already on clipboard."), // desktop/app/src/bridge/clipboard_overlays.rs
-    QT_TRANSLATE_NOOP("App", "Another phone is the microphone now, and stays it until you switch."), // desktop/app/src/second_phone.rs
-    QT_TRANSLATE_NOOP("App", "Another phone is the webcam now, and stays it until you switch."), // desktop/app/src/second_phone.rs
+    QT_TRANSLATE_NOOP("App", "Another phone is the microphone now. It stays the microphone until you switch."), // desktop/app/src/second_phone.rs
+    QT_TRANSLATE_NOOP("App", "Another phone is the webcam now. It stays the webcam until you switch."), // desktop/app/src/second_phone.rs
     QT_TRANSLATE_NOOP("App", "Cancel transfer"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Cleared all local history and caches"), // desktop/app/src/bridge/diagnostics.rs
     QT_TRANSLATE_NOOP("App", "Command palette"), // desktop/app/src/bridge/app.rs

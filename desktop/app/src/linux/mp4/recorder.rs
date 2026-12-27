@@ -473,7 +473,16 @@ impl MirrorRecorder {
     }
 }
 
-/// Puts the sound at `wav` in the recording, with the `ffmpeg` on `PATH`: in a
+/// The `ffmpeg` to use: the one on `PATH`, or on a Mac where Homebrew puts it, which isn't on
+/// the `PATH` of an app opened from Finder.
+fn ffmpeg() -> &'static str {
+    ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"]
+        .into_iter()
+        .find(|path| cfg!(target_os = "macos") && Path::new(path).exists())
+        .unwrap_or("ffmpeg")
+}
+
+/// Puts the sound at `wav` in the recording, with the [`ffmpeg`] there is: in a
 /// copy, which takes the recording's place once it's complete. Whether it did.
 fn mux_audio_with_ffmpeg(mp4_path: &Path, wav: &Path) -> bool {
     let stem = mp4_path.file_stem().and_then(|s| s.to_str()).unwrap_or("rec");
@@ -481,7 +490,7 @@ fn mux_audio_with_ffmpeg(mp4_path: &Path, wav: &Path) -> bool {
     if open_private_temp_file(&with_sound).is_err() {
         return false;
     }
-    let status = Command::new("ffmpeg")
+    let status = Command::new(ffmpeg())
         .args(["-y", "-loglevel", "error", "-i"])
         .arg(mp4_path)
         .arg("-i")

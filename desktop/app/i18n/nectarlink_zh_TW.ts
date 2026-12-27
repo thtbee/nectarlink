@@ -740,14 +740,18 @@
         <translation>%1 正在請求</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="46"/>
         <source>%1 isn&apos;t waiting any more, so nothing was done. Ask it to try again.</source>
-        <translation>%1 已不再等待，因此沒有執行任何動作。請讓它重試。</translation>
+        <translation type="vanished">%1 已不再等待，因此沒有執行任何動作。請讓它重試。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="46"/>
+        <source>%1. Open NectarLink to allow or deny it.</source>
+        <translation>%1。開啟 NectarLink 來允許或拒絕。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="47"/>
-        <source>%1. Open NectarLink to allow or deny it.</source>
-        <translation>%1。開啟 NectarLink 來允許或拒絕。</translation>
+        <source>Allowed. It happens if %1 asks again soon.</source>
+        <translation>已允許。如果 %1 很快再次要求，就會執行。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="48"/>
@@ -959,9 +963,13 @@
         <translation>等待你確認</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="106"/>
         <source>allowed too late</source>
-        <translation>批准得太晚</translation>
+        <translation type="vanished">批准得太晚</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="106"/>
+        <source>allowed later</source>
+        <translation>稍後已允許</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="107"/>
@@ -1569,12 +1577,12 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="69"/>
-        <source>Another phone is the microphone now, and stays it until you switch.</source>
+        <source>Another phone is the microphone now. It stays the microphone until you switch.</source>
         <translation>另一支手機正在用作麥克風，在你切換之前會一直保持。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="70"/>
-        <source>Another phone is the webcam now, and stays it until you switch.</source>
+        <source>Another phone is the webcam now. It stays the webcam until you switch.</source>
         <translation>另一支手機正在用作攝影機，在你切換之前會一直保持。</translation>
     </message>
     <message>

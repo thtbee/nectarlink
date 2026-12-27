@@ -740,14 +740,18 @@
         <translation>%1 izin istiyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="46"/>
         <source>%1 isn&apos;t waiting any more, so nothing was done. Ask it to try again.</source>
-        <translation>%1 artık beklemiyor, bu yüzden hiçbir şey yapılmadı. Yeniden denemesini isteyin.</translation>
+        <translation type="vanished">%1 artık beklemiyor, bu yüzden hiçbir şey yapılmadı. Yeniden denemesini isteyin.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="46"/>
+        <source>%1. Open NectarLink to allow or deny it.</source>
+        <translation>%1. İzin vermek ya da reddetmek için NectarLink&apos;i açın.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="47"/>
-        <source>%1. Open NectarLink to allow or deny it.</source>
-        <translation>%1. İzin vermek ya da reddetmek için NectarLink&apos;i açın.</translation>
+        <source>Allowed. It happens if %1 asks again soon.</source>
+        <translation>İzin verildi. %1 yakında yeniden isterse gerçekleşir.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="48"/>
@@ -959,9 +963,13 @@
         <translation>sizi bekliyor</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="106"/>
         <source>allowed too late</source>
-        <translation>çok geç izin verildi</translation>
+        <translation type="vanished">çok geç izin verildi</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="106"/>
+        <source>allowed later</source>
+        <translation>sonradan izin verildi</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="107"/>
@@ -1569,12 +1577,12 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="69"/>
-        <source>Another phone is the microphone now, and stays it until you switch.</source>
+        <source>Another phone is the microphone now. It stays the microphone until you switch.</source>
         <translation>Şu anda mikrofon başka bir telefon ve siz değiştirene kadar öyle kalır.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="70"/>
-        <source>Another phone is the webcam now, and stays it until you switch.</source>
+        <source>Another phone is the webcam now. It stays the webcam until you switch.</source>
         <translation>Şu anda web kamerası başka bir telefon ve siz değiştirene kadar öyle kalır.</translation>
     </message>
     <message>

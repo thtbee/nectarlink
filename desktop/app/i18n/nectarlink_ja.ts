@@ -740,14 +740,18 @@
         <translation>%1 が確認を求めています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="46"/>
         <source>%1 isn&apos;t waiting any more, so nothing was done. Ask it to try again.</source>
-        <translation>%1 はもう待っていないため、何も行われませんでした。もう一度試すよう伝えてください。</translation>
+        <translation type="vanished">%1 はもう待っていないため、何も行われませんでした。もう一度試すよう伝えてください。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="46"/>
+        <source>%1. Open NectarLink to allow or deny it.</source>
+        <translation>%1。許可または拒否するには NectarLink を開いてください。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="47"/>
-        <source>%1. Open NectarLink to allow or deny it.</source>
-        <translation>%1。許可または拒否するには NectarLink を開いてください。</translation>
+        <source>Allowed. It happens if %1 asks again soon.</source>
+        <translation>許可しました。%1 がまもなくもう一度求めると実行されます。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="48"/>
@@ -959,9 +963,13 @@
         <translation>あなたの確認待ち</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="106"/>
         <source>allowed too late</source>
-        <translation>許可が遅すぎました</translation>
+        <translation type="vanished">許可が遅すぎました</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="106"/>
+        <source>allowed later</source>
+        <translation>後から許可</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="107"/>
@@ -1569,12 +1577,12 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="69"/>
-        <source>Another phone is the microphone now, and stays it until you switch.</source>
+        <source>Another phone is the microphone now. It stays the microphone until you switch.</source>
         <translation>今は別のスマートフォンがマイクです。切り替えるまでそのままです。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="70"/>
-        <source>Another phone is the webcam now, and stays it until you switch.</source>
+        <source>Another phone is the webcam now. It stays the webcam until you switch.</source>
         <translation>今は別のスマートフォンがウェブカメラです。切り替えるまでそのままです。</translation>
     </message>
     <message>

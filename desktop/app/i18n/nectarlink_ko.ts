@@ -740,14 +740,18 @@
         <translation>%1이(가) 확인을 요청합니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="46"/>
         <source>%1 isn&apos;t waiting any more, so nothing was done. Ask it to try again.</source>
-        <translation>%1이(가) 더 이상 기다리지 않아 아무 작업도 하지 않았습니다. 다시 시도하도록 요청하세요.</translation>
+        <translation type="vanished">%1이(가) 더 이상 기다리지 않아 아무 작업도 하지 않았습니다. 다시 시도하도록 요청하세요.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="46"/>
+        <source>%1. Open NectarLink to allow or deny it.</source>
+        <translation>%1. 허용하거나 거부하려면 NectarLink를 여세요.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="47"/>
-        <source>%1. Open NectarLink to allow or deny it.</source>
-        <translation>%1. 허용하거나 거부하려면 NectarLink를 여세요.</translation>
+        <source>Allowed. It happens if %1 asks again soon.</source>
+        <translation>허용했습니다. %1이(가) 곧 다시 요청하면 실행됩니다.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="48"/>
@@ -935,9 +939,8 @@
         <translation>사용자 확인 대기 중</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="106"/>
         <source>allowed too late</source>
-        <translation>너무 늦게 허용됨</translation>
+        <translation type="vanished">너무 늦게 허용됨</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="107"/>
@@ -1094,6 +1097,11 @@
         <location filename="../qml/components/AgentsSection.qml" line="143"/>
         <source>Read-only for every agent</source>
         <translation>모든 에이전트를 읽기 전용으로</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="106"/>
+        <source>allowed later</source>
+        <translation>나중에 허용됨</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="141"/>
@@ -1501,12 +1509,12 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="69"/>
-        <source>Another phone is the microphone now, and stays it until you switch.</source>
+        <source>Another phone is the microphone now. It stays the microphone until you switch.</source>
         <translation>지금은 다른 휴대폰이 마이크이며, 전환할 때까지 그대로 유지됩니다.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="70"/>
-        <source>Another phone is the webcam now, and stays it until you switch.</source>
+        <source>Another phone is the webcam now. It stays the webcam until you switch.</source>
         <translation>지금은 다른 휴대폰이 웹캠이며, 전환할 때까지 그대로 유지됩니다.</translation>
     </message>
     <message>

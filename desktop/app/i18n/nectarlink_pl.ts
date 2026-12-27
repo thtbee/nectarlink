@@ -740,14 +740,18 @@
         <translation>%1 prosi o zgodę</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="46"/>
         <source>%1 isn&apos;t waiting any more, so nothing was done. Ask it to try again.</source>
-        <translation>%1 już nie czeka, więc nic się nie stało. Poproś o ponowną próbę.</translation>
+        <translation type="vanished">%1 już nie czeka, więc nic się nie stało. Poproś o ponowną próbę.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="46"/>
+        <source>%1. Open NectarLink to allow or deny it.</source>
+        <translation>%1. Otwórz NectarLink, aby zezwolić lub odmówić.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="47"/>
-        <source>%1. Open NectarLink to allow or deny it.</source>
-        <translation>%1. Otwórz NectarLink, aby zezwolić lub odmówić.</translation>
+        <source>Allowed. It happens if %1 asks again soon.</source>
+        <translation>Zezwolono. Stanie się to, jeśli %1 wkrótce poprosi ponownie.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="48"/>
@@ -959,9 +963,13 @@
         <translation>czeka na ciebie</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="106"/>
         <source>allowed too late</source>
-        <translation>zatwierdzone za późno</translation>
+        <translation type="vanished">zatwierdzone za późno</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="106"/>
+        <source>allowed later</source>
+        <translation>dozwolone później</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="107"/>
@@ -1569,12 +1577,12 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="69"/>
-        <source>Another phone is the microphone now, and stays it until you switch.</source>
+        <source>Another phone is the microphone now. It stays the microphone until you switch.</source>
         <translation>Mikrofonem jest teraz inny telefon i tak pozostanie, dopóki nie przełączysz.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="70"/>
-        <source>Another phone is the webcam now, and stays it until you switch.</source>
+        <source>Another phone is the webcam now. It stays the webcam until you switch.</source>
         <translation>Kamerą jest teraz inny telefon i tak pozostanie, dopóki nie przełączysz.</translation>
     </message>
     <message>

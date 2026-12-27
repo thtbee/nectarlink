@@ -740,14 +740,18 @@
         <translation>‏%1 يطلب الإذن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="46"/>
         <source>%1 isn&apos;t waiting any more, so nothing was done. Ask it to try again.</source>
-        <translation>لم يعد %1 ينتظر، لذلك لم يحدث شيء. اطلب منه المحاولة مجددًا.</translation>
+        <translation type="vanished">لم يعد %1 ينتظر، لذلك لم يحدث شيء. اطلب منه المحاولة مجددًا.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="46"/>
+        <source>%1. Open NectarLink to allow or deny it.</source>
+        <translation>‏%1. افتح NectarLink للسماح به أو رفضه.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="47"/>
-        <source>%1. Open NectarLink to allow or deny it.</source>
-        <translation>‏%1. افتح NectarLink للسماح به أو رفضه.</translation>
+        <source>Allowed. It happens if %1 asks again soon.</source>
+        <translation>تم السماح. سيحدث ذلك إذا طلبه %1 مجددًا قريبًا.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="48"/>
@@ -935,9 +939,8 @@
         <translation>بانتظارك</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="106"/>
         <source>allowed too late</source>
-        <translation>سُمح به بعد فوات الأوان</translation>
+        <translation type="vanished">سُمح به بعد فوات الأوان</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="107"/>
@@ -1094,6 +1097,11 @@
         <location filename="../qml/components/AgentsSection.qml" line="143"/>
         <source>Read-only for every agent</source>
         <translation>للقراءة فقط لكل وكيل</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="106"/>
+        <source>allowed later</source>
+        <translation>سُمح به لاحقًا</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="141"/>
@@ -1501,12 +1509,12 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="69"/>
-        <source>Another phone is the microphone now, and stays it until you switch.</source>
+        <source>Another phone is the microphone now. It stays the microphone until you switch.</source>
         <translation>هاتف آخر هو الميكروفون الآن، ويبقى كذلك إلى أن تبدّل.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="70"/>
-        <source>Another phone is the webcam now, and stays it until you switch.</source>
+        <source>Another phone is the webcam now. It stays the webcam until you switch.</source>
         <translation>هاتف آخر هو كاميرا الويب الآن، ويبقى كذلك إلى أن تبدّل.</translation>
     </message>
     <message>

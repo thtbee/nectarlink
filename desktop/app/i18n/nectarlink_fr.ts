@@ -740,14 +740,18 @@
         <translation>%1 demande</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="46"/>
         <source>%1 isn&apos;t waiting any more, so nothing was done. Ask it to try again.</source>
-        <translation>%1 n&apos;attend plus, donc rien n&apos;a été fait. Demandez-lui de réessayer.</translation>
+        <translation type="vanished">%1 n&apos;attend plus, donc rien n&apos;a été fait. Demandez-lui de réessayer.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="46"/>
+        <source>%1. Open NectarLink to allow or deny it.</source>
+        <translation>%1. Ouvrez NectarLink pour autoriser ou refuser.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="47"/>
-        <source>%1. Open NectarLink to allow or deny it.</source>
-        <translation>%1. Ouvrez NectarLink pour autoriser ou refuser.</translation>
+        <source>Allowed. It happens if %1 asks again soon.</source>
+        <translation>Autorisé. Cela se fera si %1 le redemande bientôt.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="48"/>
@@ -935,9 +939,8 @@
         <translation>en attente de votre réponse</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="106"/>
         <source>allowed too late</source>
-        <translation>autorisé trop tard</translation>
+        <translation type="vanished">autorisé trop tard</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="107"/>
@@ -1094,6 +1097,11 @@
         <location filename="../qml/components/AgentsSection.qml" line="143"/>
         <source>Read-only for every agent</source>
         <translation>Lecture seule pour tous les agents</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="106"/>
+        <source>allowed later</source>
+        <translation>autorisé plus tard</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="141"/>
@@ -1501,12 +1509,12 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="69"/>
-        <source>Another phone is the microphone now, and stays it until you switch.</source>
+        <source>Another phone is the microphone now. It stays the microphone until you switch.</source>
         <translation>Un autre téléphone est actuellement le microphone et le reste jusqu&apos;à ce que vous changiez.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="70"/>
-        <source>Another phone is the webcam now, and stays it until you switch.</source>
+        <source>Another phone is the webcam now. It stays the webcam until you switch.</source>
         <translation>Un autre téléphone est actuellement la webcam et le reste jusqu&apos;à ce que vous changiez.</translation>
     </message>
     <message>

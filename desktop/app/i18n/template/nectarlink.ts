@@ -741,12 +741,12 @@
     </message>
     <message>
         <location filename="../rust_strings.h" line="46"/>
-        <source>%1 isn&apos;t waiting any more, so nothing was done. Ask it to try again.</source>
+        <source>%1. Open NectarLink to allow or deny it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="47"/>
-        <source>%1. Open NectarLink to allow or deny it.</source>
+        <source>Allowed. It happens if %1 asks again soon.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -935,11 +935,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/components/AgentsSection.qml" line="106"/>
-        <source>allowed too late</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../../qml/components/AgentsSection.qml" line="107"/>
         <source>not permitted</source>
         <translation type="unfinished"></translation>
@@ -1092,6 +1087,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../../qml/components/AgentsSection.qml" line="106"/>
+        <source>allowed later</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../../qml/components/AgentsSection.qml" line="141"/>
         <source>Agents can look, but can&apos;t send, change or delete anything.</source>
         <translation type="unfinished"></translation>
@@ -1239,12 +1239,12 @@
     </message>
     <message>
         <location filename="../rust_strings.h" line="69"/>
-        <source>Another phone is the microphone now, and stays it until you switch.</source>
+        <source>Another phone is the microphone now. It stays the microphone until you switch.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../rust_strings.h" line="70"/>
-        <source>Another phone is the webcam now, and stays it until you switch.</source>
+        <source>Another phone is the webcam now. It stays the webcam until you switch.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
