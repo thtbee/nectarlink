@@ -69,7 +69,8 @@ Linux install takes its own kind of package.
    the commit to release. On main only the newest waiting push gets a run, so
    a commit in between may have none: tag the one that ran, or start CI by hand
    while the commit is the newest (`gh workflow run CI --ref main`), which
-   counts the same.
+   counts the same. A push's run compiles the apps' own code with quicker
+   settings than a release has; one started by hand uses the release's.
 4. **Device tests.** CI compiles the tests in `android/app/src/androidTest`,
    but they need Android itself. Start an emulator with Android 11 or newer
    and run them from `android/`:

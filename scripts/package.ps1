@@ -25,7 +25,7 @@ param(
     [switch]$SkipBuild,
     [switch]$StageOnly,
     # Compiles the app's own crate on every core. Quicker, a little larger, and
-    # only for builds nobody gets: CI's pull requests.
+    # only for builds nobody gets: CI's own, not Nightly's or a release's.
     [switch]$Quick
 )
 

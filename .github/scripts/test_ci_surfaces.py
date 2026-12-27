@@ -21,10 +21,10 @@ def ran(result):
 
 
 class Modes(unittest.TestCase):
-    def test_main_builds_everything_with_the_real_profile(self):
+    def test_main_builds_everything_with_the_fast_profile(self):
         result = classify(["desktop/app/src/main.rs"], "push")
         self.assertIn("macos_release", ran(result))
-        self.assertNotIn("fast_profile", ran(result))
+        self.assertIn("fast_profile", ran(result))
         self.assertEqual(len(result["core_os"]), 4)
         self.assertEqual(result["linux_arch"], ["x64", "arm64"])
 
@@ -34,8 +34,15 @@ class Modes(unittest.TestCase):
             self.assertEqual(ran(result), set())
             self.assertEqual(result["core_os"], [])
 
-    def test_a_manual_run_builds_everything(self):
-        self.assertEqual(len(classify([], "all")["core_os"]), 4)
+    def test_a_manual_run_builds_everything_with_the_release_profile(self):
+        result = classify([], "all")
+        self.assertEqual(len(result["core_os"]), 4)
+        self.assertNotIn("fast_profile", ran(result))
+
+    def test_no_paths_build_everything_with_the_fast_profile(self):
+        # What the workflow passes when it can't read the commit to compare with.
+        for mode in ("push", "pull-request"):
+            self.assertEqual(classify([], mode), {**classify([], "all"), "fast_profile": True}, mode)
 
     def test_an_empty_diff_builds_everything(self):
         self.assertEqual(len(pr()["core_os"]), 4)
@@ -187,7 +194,7 @@ class PullRequests(unittest.TestCase):
         # whats_new.rs embeds CHANGELOG.md and its Chinese, and tests them.
         for paths in (["CHANGELOG.md"], ["docs/CHANGELOG.zh-CN.md"], ["CHANGELOG.md", "android/app/build.gradle.kts"]):
             self.assertTrue({"core", "android", "desktop"} <= ran(pr(*paths)))
-        self.assertEqual(classify(["CHANGELOG.md"], "push"), classify([], "all"))
+        self.assertEqual(classify(["CHANGELOG.md"], "push"), classify([], "push"))
 
     def test_checks_only(self):
         for path in ("docs/design/README-colors.txt", ".github/dependabot.yml", "deny.toml", "rustfmt.toml"):

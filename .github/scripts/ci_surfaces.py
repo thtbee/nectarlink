@@ -7,7 +7,7 @@ $GITHUB_OUTPUT. Modes:
 
   --pull-request  build what the changed paths touch (a pull request)
   --push          build everything, unless only docs changed (main)
-  --all           build everything (a manual run, or a base we can't read)
+  --all           build everything, with the settings a release has (a manual run)
 
 A pull request builds each part of the project its paths reach: the core
 crates, the desktop app, the Android app, the Linux packages, the report
@@ -132,6 +132,9 @@ LINUX_ARCH = ["x64", "arm64"]
 REQUIRED_CORE_OS = ["ubuntu-latest", "windows-latest"]
 REQUIRED_LINUX_ARCH = ["x64"]
 
+# fast_profile compiles the desktop app's own crate and the Android core quicker
+# than a release does. Nobody gets those builds: Nightly, Canary and releases
+# compile their own (build.yml), with the settings in Cargo.toml.
 FLAGS = [
     "code",
     "core",
@@ -190,7 +193,7 @@ def classify(paths, mode, root=Path(".")):
     if paths and not any(built(p) for p in paths):
         return nothing()
     if mode == "push":
-        return everything(fast_profile=False)
+        return everything(fast_profile=True)
 
     # CHANGELOG.md is docs to docs-only.sh, but in a change that builds
     # anything the core's tests read it.

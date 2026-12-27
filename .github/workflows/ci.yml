@@ -40,10 +40,12 @@ jobs:
   # What the change touches (ci_surfaces.py), so a pull request builds only
   # the parts of the project it reaches. A push to main builds everything
   # unless only docs changed; skipped jobs count as passed. Anything it can't
-  # tell, such as a new branch, a force push or a manual run, builds
-  # everything. A manual run with pr_scope builds what the branch's pull
-  # request into main would: it compares the whole branch with main, so its
-  # checks match the pull request's own.
+  # tell, such as a new branch or a force push, builds everything. So does a
+  # manual run, with the settings a release has: the others compile the apps'
+  # own code quicker (fast_profile), as nobody gets their builds. A manual run
+  # with pr_scope builds what the branch's pull request into main would: it
+  # compares the whole branch with main, so its checks match the pull
+  # request's own.
   changes:
     name: What changed
     runs-on: ubuntu-latest
@@ -94,7 +96,7 @@ jobs:
               if readable "$BASE"; then
                 git -c core.quotepath=off diff --name-only --no-renames "$BASE...HEAD" | surfaces --pull-request
               else
-                surfaces --all
+                surfaces --pull-request < /dev/null
               fi ;;
             push)
               # Not the push before this one: that may never have run.
@@ -103,7 +105,7 @@ jobs:
                 echo "Comparing with $passed, the last commit that passed"
                 git -c core.quotepath=off diff --name-only --no-renames "$passed" HEAD | surfaces --push
               else
-                surfaces --all
+                surfaces --push < /dev/null
               fi ;;
             *) surfaces --all ;;
           esac
@@ -348,9 +350,9 @@ jobs:
           arch: win64_msvc2022_64
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       # With the debug info published builds have (build.yml), so both can use
-      # the same compiled dependencies. A pull request's build isn't shipped:
-      # the app's own crate, which one core spends most of this job on, is
-      # split over all of them. Only that crate, so main's cache still fits.
+      # the same compiled dependencies. This build isn't shipped: the app's own
+      # crate, which one core would spend most of this job on, is split over all
+      # of them. Only that crate, so Nightly and Canary can still use the cache.
       - name: Release build
         env:
           CARGO_PROFILE_RELEASE_DEBUG: limited
@@ -425,7 +427,7 @@ jobs:
       - name: Install NSIS
         shell: pwsh
         run: ./scripts/install-nsis.ps1
-      # Debug info and quicker pull requests as in the x64 job.
+      # Debug info and the quicker build as in the x64 job.
       - name: Build and Package
         shell: pwsh
         env:
@@ -855,11 +857,10 @@ jobs:
         run: python3 scripts/build-paths.py
       - name: Install cargo-ndk
         uses: ./.github/actions/install-cargo-ndk
-      # A pull request's Android build isn't shipped: without LTO and with
-      # parallel code generation its Rust builds in 4.5 minutes instead of 6,
-      # even though every crate rebuilds for the changed profile. main and
-      # the release workflow keep the real profile.
-      - name: Quicker Android builds for pull requests
+      # This build isn't shipped: without LTO and with parallel code generation
+      # its Rust builds in 4.5 minutes instead of 6. The release workflow and a
+      # manual run of everything keep the real profile.
+      - name: Quicker Android builds
         if: needs.changes.outputs.fast_profile == 'true'
         run: |
           echo "CARGO_PROFILE_ANDROID_LTO=off" >> "$GITHUB_ENV"
