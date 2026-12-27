@@ -36,6 +36,7 @@ import app.nectarlink.core.CallCommand
 import app.nectarlink.core.CallLogEntry
 import app.nectarlink.core.CallPhase
 import app.nectarlink.core.CallSim
+import app.nectarlink.core.ReadFailure
 import app.nectarlink.services.client.NectarlinkServiceContract
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
@@ -577,7 +578,10 @@ internal class PhoneCalls(
         return done || (command == CallCommand.Decline && endCallIfIdle(id))
     }
 
-    /** Recent calls from the phone's call history (`call.log`). */
+    /**
+     * Recent calls from the phone's call history (`call.log`). Throws [ReadFailure] when it can't
+     * be read: an empty list would say there are none.
+     */
     @SuppressLint("MissingPermission")
     fun callLog(before: Long?, limit: Int): List<CallLogEntry> {
         if (!canReadLog(context)) return emptyList()
@@ -623,7 +627,8 @@ internal class PhoneCalls(
                 "${CallLog.Calls.DATE} < ?" to arrayOf(before.toString())
             }
             val max = limit.coerceIn(1, MAX_LOG_PAGE)
-            resolver.query(CallLog.Calls.CONTENT_URI, columns, selection, args, "${CallLog.Calls.DATE} DESC")?.use { c ->
+            val found = resolver.query(CallLog.Calls.CONTENT_URI, columns, selection, args, "${CallLog.Calls.DATE} DESC")
+            (found ?: throw ReadFailure.Failed("no answer")).use { c ->
                 buildList {
                     while (size < max && c.moveToNext()) {
                         // Withheld numbers come through empty, and the protocol carries them
@@ -649,10 +654,10 @@ internal class PhoneCalls(
                         )
                     }
                 }
-            }.orEmpty()
+            }
         } catch (e: Exception) {
             Log.w(TAG, "can't read call log: ${e.javaClass.name}")
-            emptyList()
+            throw e as? ReadFailure ?: ReadFailure.Failed(e.javaClass.name)
         }
     }
 

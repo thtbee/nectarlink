@@ -885,3 +885,5 @@ missing.
   本地 API 未运行时会如实显示；每次启动都会更换令牌，工具需重新读取
 - An AI agent's request to delete or copy photos shows them
   AI 代理请求删除或复制照片时，会显示具体是哪些照片
+- The PC no longer says a phone has no contacts or calls when it only couldn't read them
+  读取联系人或通话记录失败时，电脑不再误报“没有”，并保留原有联系人

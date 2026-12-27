@@ -250,7 +250,7 @@ pub trait Platform: Send + Sync {
     fn call_command(&self, id: String, command: CallCommand) -> bool;
     /// A PC asked for recent calls before `before` (Unix ms; the latest when
     /// null), newest first.
-    fn call_log(&self, before: Option<i64>, limit: u32) -> Vec<CallLogEntry>;
+    fn call_log(&self, before: Option<i64>, limit: u32) -> Result<Vec<CallLogEntry>, ReadFailure>;
     /// A PC asked to call `number` (or open the dialer with it filled in).
     /// False if the phone couldn't.
     fn call_dial(&self, number: String) -> bool;
@@ -260,7 +260,7 @@ pub trait Platform: Send + Sync {
     fn call_dial_on(&self, number: String, sim: String) -> bool;
     /// A PC asked for contacts matching `query` (or all with phone numbers
     /// when null), favorites first then alphabetical, skipping `offset`.
-    fn contacts(&self, query: Option<String>, offset: u32, limit: u32) -> Vec<Contact>;
+    fn contacts(&self, query: Option<String>, offset: u32, limit: u32) -> Result<Vec<Contact>, ReadFailure>;
     /// This phone's part of a problem report a paired PC is making: what it
     /// says about itself and its checks (`Reports.phone`).
     fn diag_facts(&self) -> Option<ReportDevice>;

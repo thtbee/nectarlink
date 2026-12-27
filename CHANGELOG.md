@@ -1364,6 +1364,8 @@ change things that need a step from you, and its notes say so.
   isn't pressed through it.
 - **An AI agent's request to delete or copy photos shows them.** The window said only how many there were. It also
   says they go to the phone's trash.
+- **The PC no longer says a phone has no contacts or calls when it only couldn't read them.** It says so, and keeps the
+  contacts it had.
 
 ## 0.1.7 (2026-12-14)
 

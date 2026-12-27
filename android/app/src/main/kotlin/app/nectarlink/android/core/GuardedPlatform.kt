@@ -184,7 +184,7 @@ internal class GuardedPlatform internal constructor(
     override fun endCallIfIdle(id: String): Boolean = guard("endCallIfIdle", false) { inner.endCallIfIdle(id) }
     override fun callCommand(id: String, command: CallCommand): Boolean = guard("callCommand", false) { inner.callCommand(id, command) }
 
-    override fun callLog(before: Long?, limit: UInt): List<CallLogEntry> = guard("callLog", emptyList()) { inner.callLog(before, limit) }
+    override fun callLog(before: Long?, limit: UInt): List<CallLogEntry> = guardRead("callLog") { inner.callLog(before, limit) }
 
     override fun callDial(number: String): Boolean = guard("callDial", false) { inner.callDial(number) }
 
@@ -192,7 +192,7 @@ internal class GuardedPlatform internal constructor(
 
     override fun callDialOn(number: String, sim: String): Boolean = guard("callDialOn", false) { inner.callDialOn(number, sim) }
 
-    override fun contacts(query: String?, offset: UInt, limit: UInt): List<Contact> = guard("contacts", emptyList()) { inner.contacts(query, offset, limit) }
+    override fun contacts(query: String?, offset: UInt, limit: UInt): List<Contact> = guardRead("contacts") { inner.contacts(query, offset, limit) }
 
     override fun diagFacts(): ReportDevice? = guard("diagFacts", null) { inner.diagFacts() }
 
