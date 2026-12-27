@@ -827,7 +827,7 @@ mod tests {
             serial: "adb-R5CT20-abc._adb-tls-connect._tcp".into(),
             addr: "192.168.1.40:37123".parse().unwrap(),
         };
-        assert_eq!(parse_wireless_debugging(list), [found.clone()]);
+        assert_eq!(parse_wireless_debugging(list), std::slice::from_ref(&found));
         assert_eq!(parse_wireless_debugging(&list.replace("._tcp", "._tcp.")), [found]);
         assert!(parse_wireless_debugging("").is_empty());
     }
