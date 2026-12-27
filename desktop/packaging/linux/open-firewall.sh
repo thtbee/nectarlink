@@ -19,25 +19,43 @@ as_user() {
     NL_DATA="$data" NL_NOTE="$new_note" su -s /bin/sh "$user" -c "$1" 2>/dev/null </dev/null
 }
 
-# Whether port $1 is still open, by the rules in $rules.
-still_open() {
+# The rules of the firewalld zone $1.
+zone_rules() {
+    firewall-cmd --zone="$1" --list-rich-rules 2>/dev/null </dev/null
+}
+
+# Whether the rules $2 have port $1 open.
+is_open() {
     case "$kind" in
-        ufw) printf '%s\n' "$rules" | grep -q "^$1/udp .*ALLOW" ;;
-        firewalld) printf '%s\n' "$rules" | grep -q "port=\"$1\" protocol=\"udp\" accept" ;;
+        ufw) printf '%s\n' "$2" | grep -q "^$1/udp .*ALLOW" ;;
+        firewalld) printf '%s\n' "$2" | grep -q "port=\"$1\" protocol=\"udp\" accept" ;;
     esac
 }
 
-# Opens port $1 to the network $2, of the family $3.
+# Opens port $1 to the network $2, of the family $3, in the zone $4 (firewalld).
 open_port() {
     for proto in tcp udp; do
         case "$kind" in
             ufw) ufw allow from "$2" to any port "$1" proto "$proto" ;;
             firewalld)
                 rule="rule family=\"$3\" source address=\"$2\" port port=\"$1\" protocol=\"$proto\" accept"
-                firewall-cmd --permanent --add-rich-rule="$rule" && firewall-cmd --add-rich-rule="$rule"
+                firewall-cmd --permanent --zone="$4" --add-rich-rule="$rule" \
+                    && firewall-cmd --zone="$4" --add-rich-rule="$rule"
                 ;;
         esac >/dev/null 2>&1 </dev/null || return 1
     done
+}
+
+# Sets ZONES to the firewalld zones of the networks this computer is on: a rule
+# in another one lets nobody in.
+find_zones() {
+    ZONES=""
+    for dev in $(ip -o route show default 2>/dev/null </dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | sort -u); do
+        zone="$(firewall-cmd --get-zone-of-interface="$dev" 2>/dev/null </dev/null)" || zone=""
+        zone="${zone:-$default_zone}"
+        case " $ZONES " in *" $zone "*) ;; *) ZONES="$ZONES $zone" ;; esac
+    done
+    ZONES="${ZONES:-$default_zone}"
 }
 
 main() {
@@ -69,9 +87,14 @@ main() {
     if command -v ufw >/dev/null 2>&1 && rules="$(ufw status 2>/dev/null </dev/null)" \
         && printf '%s\n' "$rules" | grep -q '^Status: active'; then
         kind=ufw
+        # It has no zones: one round of the loop below.
+        ZONES=all
     elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1 </dev/null; then
         kind=firewalld
-        rules="$(firewall-cmd --list-rich-rules 2>/dev/null </dev/null)"
+        default_zone="$(firewall-cmd --get-default-zone 2>/dev/null </dev/null)"
+        find_zones
+        # Up to 0.1.7 the rules went to the default zone, whichever was in use.
+        rules="$(for zone in $default_zone $ZONES; do zone_rules "$zone"; done)"
     else
         return 0
     fi
@@ -79,19 +102,25 @@ main() {
     # Who closed them all again doesn't want any open.
     open=""
     for port in $noted; do
-        if still_open "$port"; then open="$open $port"; fi
+        if is_open "$port" "$rules"; then open="$open $port"; fi
     done
     [ -n "$open" ] || return 0
     added=""
     failed=""
-    for port in $all_ports; do
-        case " $open " in *" $port "*) continue ;; esac
-        if printf '%s\n' "$main_ports" | grep -qx "$port"; then
-            for net in $NETS; do open_port "$port" "$net" ipv4 || { failed="$failed $port"; continue 2; }; done
-        fi
-        # Fails where IPv6 is off, and then nothing comes in that way.
-        open_port "$port" fe80::/10 ipv6 || true
-        added="$added $port"
+    for zone in $ZONES; do
+        here="$rules"
+        [ "$kind" = ufw ] || here="$(zone_rules "$zone")"
+        for port in $all_ports; do
+            if is_open "$port" "$here"; then continue; fi
+            if printf '%s\n' "$main_ports" | grep -qx "$port"; then
+                for net in $NETS; do
+                    open_port "$port" "$net" ipv4 "$zone" || { failed="$failed $port"; continue 2; }
+                done
+            fi
+            # Fails where IPv6 is off, and then nothing comes in that way.
+            open_port "$port" fe80::/10 ipv6 "$zone" || true
+            added="$added $port"
+        done
     done
     [ -n "$added$failed" ] || return 0
     [ -z "$added" ] || echo "NectarLink: opened the firewall for the port it uses, to your local network only."

@@ -125,6 +125,22 @@ fn ask(program: &str, args: &[&str]) -> Option<String> {
     out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
+/// Whether `spec`, ports as firewalls write them (`7718`, `7718/udp`,
+/// `1025-65535/tcp`, `80,7000:8000/udp`), has `port` for `protocol`.
+fn covers(spec: &str, port: u16, protocol: &str) -> bool {
+    let (ports, only) = spec.split_once('/').map_or((spec, None), |(ports, only)| (ports, Some(only)));
+    only.is_none_or(|only| only.eq_ignore_ascii_case(protocol))
+        && ports.split(',').any(|range| {
+            let (first, last) = range.split_once(['-', ':']).unwrap_or((range, range));
+            matches!((first.parse::<u16>(), last.parse::<u16>()), (Ok(first), Ok(last)) if (first..=last).contains(&port))
+        })
+}
+
+/// What devices reach `port` with: LocalSend is HTTPS, NectarLink itself QUIC.
+fn protocol_of(port: u16) -> &'static str {
+    if port == LOCALSEND_PORT { "tcp" } else { "udp" }
+}
+
 pub fn parse_ufw_status_for_port(output: &str, port: u16) -> Option<Firewall> {
     let lower = output.to_ascii_lowercase();
     if lower.contains("status: inactive") {
@@ -133,11 +149,6 @@ pub fn parse_ufw_status_for_port(output: &str, port: u16) -> Option<Firewall> {
     if !lower.contains("status: active") {
         return None;
     }
-
-    let port_str = port.to_string();
-    let port_tcp = format!("{port}/tcp");
-    let port_udp = format!("{port}/udp");
-    let port_colon = format!("{port}:");
 
     let mut tcp_allowed = false;
     let mut udp_allowed = false;
@@ -156,12 +167,8 @@ pub fn parse_ufw_status_for_port(output: &str, port: u16) -> Option<Firewall> {
         if tokens.len() < 2 {
             continue;
         }
-        let port_spec = tokens[0].to_ascii_lowercase();
-        let touches_port = port_spec == port_str
-            || port_spec == port_tcp
-            || port_spec == port_udp
-            || port_spec.starts_with(&port_colon);
-        if !touches_port {
+        let (tcp, udp) = (covers(tokens[0], port, "tcp"), covers(tokens[0], port, "udp"));
+        if !tcp && !udp {
             continue;
         }
         let upper_line = trimmed.to_ascii_uppercase();
@@ -169,14 +176,8 @@ pub fn parse_ufw_status_for_port(output: &str, port: u16) -> Option<Firewall> {
             // The first rule that fits decides, so one after ours does nothing.
             blocked |= !(tcp_allowed && udp_allowed);
         } else if upper_line.contains("ALLOW") {
-            if port_spec == port_str {
-                tcp_allowed = true;
-                udp_allowed = true;
-            } else if port_spec.ends_with("/tcp") {
-                tcp_allowed = true;
-            } else if port_spec.ends_with("/udp") {
-                udp_allowed = true;
-            }
+            tcp_allowed |= tcp;
+            udp_allowed |= udp;
         }
     }
 
@@ -184,30 +185,76 @@ pub fn parse_ufw_status_for_port(output: &str, port: u16) -> Option<Firewall> {
     Some(Firewall { on: true, allowed, blocked })
 }
 
+/// One of a firewalld rich rule's settings: `port="1025-65535"`.
+fn rich_setting<'a>(rule: &'a str, name: &str) -> Option<&'a str> {
+    let rest = &rule[rule.find(&format!(" {name}=\""))? + name.len() + 3..];
+    rest.split('"').next()
+}
+
 pub fn parse_firewalld_output_for_port(state: &str, ports: &str, rich_rules: &str, port: u16) -> Firewall {
     if !state.trim().eq_ignore_ascii_case("running") {
         return Firewall { on: false, allowed: true, blocked: false };
     }
-    let port_tcp = format!("{port}/tcp");
-    let port_dash = format!("{port}-");
-    let port_attr = format!("port=\"{port}\"");
-
+    let protocol = protocol_of(port);
     let mut blocked = false;
-    let mut rich_allowed = false;
-    for line in rich_rules.lines() {
-        let lower = line.to_ascii_lowercase();
-        if lower.contains(&port_attr) {
-            if lower.contains("reject") || lower.contains("drop") {
-                blocked = true;
-            } else if lower.contains("accept") {
-                rich_allowed = true;
-            }
+    let mut allowed = ports.split_whitespace().any(|spec| covers(spec, port, protocol));
+    for rule in rich_rules.lines() {
+        // A forwarded or a source port says nothing about what comes in here.
+        let named = rule.contains(" port port=")
+            && rich_setting(rule, "port").is_some_and(|spec| covers(spec, port, protocol))
+            && rich_setting(rule, "protocol").is_none_or(|p| p.eq_ignore_ascii_case(protocol));
+        if named {
+            blocked |= rule.contains(" reject") || rule.contains(" drop");
+            allowed |= rule.contains(" accept");
         }
     }
+    Firewall { on: true, allowed: allowed && !blocked, blocked }
+}
 
-    let port_allowed =
-        ports.split_whitespace().any(|p| p.eq_ignore_ascii_case(&port_tcp) || p.starts_with(&port_dash));
-    Firewall { on: true, allowed: !blocked && (port_allowed || rich_allowed), blocked }
+/// What a zone (`firewall-cmd --zone=... --list-all`) does with `port`.
+fn parse_firewalld_zone(listed: &str, port: u16) -> Firewall {
+    let setting =
+        |name: &str| listed.lines().find_map(|line| line.trim().strip_prefix(name)).unwrap_or_default();
+    let rich = listed.split_once("rich rules:").map_or("", |(_, rules)| rules);
+    let mut found = parse_firewalld_output_for_port("running", setting("ports:"), rich, port);
+    // The "trusted" zone lets everything in.
+    found.allowed |= setting("target:").trim() == "ACCEPT" && !found.blocked;
+    found
+}
+
+/// The zones `interfaces` are in: the ones `firewall-cmd --get-active-zones`
+/// (`active`) names for them, and the default one for the rest. No interface
+/// means no network, and the default zone is the one that will count.
+fn zones_of(active: &str, default: &str, interfaces: &[String]) -> Vec<String> {
+    let mut zone_of: HashMap<&str, &str> = HashMap::new();
+    let mut zone = "";
+    for line in active.lines() {
+        if !line.starts_with(char::is_whitespace) {
+            // Newer versions add "(default)".
+            zone = line.split_whitespace().next().unwrap_or_default();
+        } else if let Some(names) = line.trim().strip_prefix("interfaces:") {
+            zone_of.extend(names.split_whitespace().map(|name| (name, zone)));
+        }
+    }
+    let default = default.trim();
+    let mut zones: Vec<String> = Vec::new();
+    let used = interfaces.iter().map(|name| *zone_of.get(name.as_str()).unwrap_or(&default));
+    for zone in used.chain(interfaces.is_empty().then_some(default)) {
+        // It becomes part of a command root runs.
+        let named =
+            !zone.is_empty() && zone.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'));
+        if named && !zones.iter().any(|z| z == zone) {
+            zones.push(zone.to_owned());
+        }
+    }
+    zones
+}
+
+/// The firewalld zones phones come in through.
+fn firewalld_zones() -> Vec<String> {
+    let active = ask("firewall-cmd", &["--get-active-zones"]).unwrap_or_default();
+    let default = ask("firewall-cmd", &["--get-default-zone"]).unwrap_or_default();
+    zones_of(&active, &default, &interfaces_with_ipv4().0)
 }
 
 fn check_ufw_config_fallback(port: u16) -> Option<Firewall> {
@@ -286,22 +333,22 @@ fn ufw(port: u16) -> Option<Firewall> {
         .filter(|ufw| ufw.on)
 }
 
-/// What firewalld says about `port`, if it's running.
+/// What firewalld says about `port`, if it's running: allowed only where every
+/// network this PC is on lets it in.
 fn firewalld(port: u16) -> Option<Firewall> {
-    let state = ask("firewall-cmd", &["--state"])?;
-    let ports = ask("firewall-cmd", &["--list-ports"]);
-    let rich = ask("firewall-cmd", &["--list-rich-rules"]);
-    let mut found = parse_firewalld_output_for_port(
-        &state,
-        ports.as_deref().unwrap_or_default(),
-        rich.as_deref().unwrap_or_default(),
-        port,
-    );
+    ask("firewall-cmd", &["--state"]).filter(|state| state.trim().eq_ignore_ascii_case("running"))?;
     // The note only counts while the rules themselves can't be read.
-    if (ports.is_none() || rich.is_none()) && !found.blocked {
-        found.allowed |= was_opened(&opened_file(), None, port);
-    }
-    found.on.then_some(found)
+    let noted = || Firewall { on: true, allowed: was_opened(&opened_file(), None, port), blocked: false };
+    let zones = firewalld_zones().into_iter().map(|zone| {
+        let listed = ask("firewall-cmd", &[&format!("--zone={zone}"), "--list-all"]);
+        listed.map_or_else(noted, |listed| parse_firewalld_zone(&listed, port))
+    });
+    let all = zones.reduce(|a, b| Firewall {
+        on: true,
+        allowed: a.allowed && b.allowed,
+        blocked: a.blocked || b.blocked,
+    });
+    Some(all.unwrap_or_else(noted))
 }
 
 /// The firewall that's on, and what it does with `port`.
@@ -427,11 +474,12 @@ fn interfaces_with_ipv4() -> (Vec<String>, Option<String>) {
                     continue;
                 };
                 let lower = name.to_ascii_lowercase();
-                if lower == "lo" {
-                    continue;
-                }
                 if is_vpn(&lower) {
                     vpn.get_or_insert_with(|| name.to_string());
+                    continue;
+                }
+                // A container's or a virtual machine's network is there without any other.
+                if super::wol::is_virtual_interface_name(name) {
                     continue;
                 }
                 if !ifa.ifa_addr.is_null() && i32::from((*ifa.ifa_addr).sa_family) == libc::AF_INET {
@@ -714,16 +762,22 @@ pub fn build_ufw_fix_script(ports: &[u16], ipv6: Option<u16>) -> String {
 }
 
 /// Added for good and to the running firewall, instead of reloading it, which
-/// would drop what other programs (Docker, say) added while it runs.
-pub fn build_firewalld_fix_script(ports: &[u16], ipv6: Option<u16>) -> String {
-    rules_to_add(ports, ipv6)
-        .into_iter()
-        .map(|(network, port, protocol)| {
+/// would drop what other programs (Docker, say) added while it runs. In each of
+/// `zones`, or the default one without any.
+pub fn build_firewalld_fix_script(ports: &[u16], ipv6: Option<u16>, zones: &[String]) -> String {
+    let zones: Vec<String> = match zones {
+        [] => vec![String::new()],
+        zones => zones.iter().map(|zone| format!("--zone={zone} ")).collect(),
+    };
+    zones
+        .iter()
+        .flat_map(|zone| rules_to_add(ports, ipv6).into_iter().map(move |rule| (zone, rule)))
+        .map(|(zone, (network, port, protocol))| {
             let family = if network == LINK_LOCAL { "ipv6" } else { "ipv4" };
             let rule = format!(
                 "--add-rich-rule='rule family=\"{family}\" source address=\"{network}\" port port=\"{port}\" protocol=\"{protocol}\" accept'"
             );
-            format!("firewall-cmd --permanent {rule}\nfirewall-cmd {rule}\n")
+            format!("firewall-cmd --permanent {zone}{rule}\nfirewall-cmd {zone}{rule}\n")
         })
         .collect()
 }
@@ -733,7 +787,7 @@ pub fn fix_firewall(_exe: &Path) -> Result<bool> {
     let mut ports = ports_to_open(node, localsend_on());
     let script = match active_firewall(node.main) {
         Some((Kind::Ufw, _)) => build_ufw_fix_script(&ports, node.ipv6),
-        Some((Kind::Firewalld, _)) => build_firewalld_fix_script(&ports, node.ipv6),
+        Some((Kind::Firewalld, _)) => build_firewalld_fix_script(&ports, node.ipv6, &firewalld_zones()),
         None => return Ok(false),
     };
     match super::elevated::run_script(&script, &[]) {
@@ -870,7 +924,7 @@ To                         Action      From
             Firewall { on: true, allowed: true, blocked: false }
         );
 
-        let rich = "rule family=\"ipv4\" source address=\"192.168.0.0/16\" port port=\"49152\" protocol=\"tcp\" accept\n";
+        let rich = "rule family=\"ipv4\" source address=\"192.168.0.0/16\" port port=\"49152\" protocol=\"udp\" accept\n";
         assert_eq!(
             parse_firewalld_output_for_port("running\n", "", rich, 49152),
             Firewall { on: true, allowed: true, blocked: false }
@@ -895,12 +949,72 @@ To                         Action      From
         // Only the IPv6 rules may fail.
         assert!(ufw.lines().all(|l| l.contains("fe80::/10") == l.ends_with("|| true")), "{ufw}");
 
-        let firewalld = build_firewalld_fix_script(&[7718, 45678], None);
+        let firewalld = build_firewalld_fix_script(&[7718, 45678], None, &[]);
         let rule = "--add-rich-rule='rule family=\"ipv4\" source address=\"192.168.0.0/16\" port port=\"7718\" protocol=\"tcp\" accept'";
         assert!(firewalld.contains(&format!("firewall-cmd --permanent {rule}\nfirewall-cmd {rule}\n")));
         assert!(firewalld.contains("port=\"45678\""));
         assert!(firewalld.contains("family=\"ipv6\" source address=\"fe80::/10\""));
         assert!(!firewalld.contains("--reload"));
+        let zones = ["home".to_owned(), "work".to_owned()];
+        let firewalld = build_firewalld_fix_script(&[7718], None, &zones);
+        assert!(firewalld.contains(&format!("firewall-cmd --permanent --zone=work {rule}\n")));
+        assert!(firewalld.contains(&format!("firewall-cmd --zone=home {rule}\n")));
+    }
+
+    #[test]
+    fn port_ranges_and_lists_count() {
+        assert!(covers("1025-65535/udp", 7718, "udp") && !covers("1025-65535/udp", 7718, "tcp"));
+        assert!(covers("80,7000:8000/tcp", 7718, "tcp"));
+        assert!(covers("7718", 7718, "udp"));
+        for other in ["7719-8000", "77180", "Anywhere", "", "7718-", "8000-7000/udp"] {
+            assert!(!covers(other, 7718, "udp"), "{other}");
+        }
+        let ufw = "Status: active\n7000:8000/tcp ALLOW Anywhere\n7000:8000/udp ALLOW Anywhere\n";
+        assert!(parse_ufw_status_for_port(ufw, 7718).unwrap().allowed);
+    }
+
+    #[test]
+    fn a_firewalld_zone_is_read_whole() {
+        // Fedora Workstation's own, which lets every phone in.
+        let workstation = "\
+FedoraWorkstation (default, active)
+  target: default
+  interfaces: wlp2s0
+  services: dhcpv6-client samba-client ssh
+  ports: 1025-65535/udp 1025-65535/tcp
+  forward-ports: 
+  source-ports: 
+  rich rules: 
+";
+        let open = Firewall { on: true, allowed: true, blocked: false };
+        let closed = Firewall { on: true, allowed: false, blocked: false };
+        assert_eq!(parse_firewalld_zone(workstation, 7718), open);
+        assert_eq!(parse_firewalld_zone(workstation, LOCALSEND_PORT), open);
+        let public = "public\n  target: default\n  ports: \n  source-ports: 7718/udp\n  rich rules: \n";
+        assert_eq!(parse_firewalld_zone(public, 7718), closed);
+        let ours = "\trule family=\"ipv4\" source address=\"10.0.0.0/8\" port port=\"7718\" protocol=\"udp\" accept\n";
+        assert_eq!(parse_firewalld_zone(&format!("{public}{ours}"), 7718), open);
+        // NectarLink doesn't come in over TCP.
+        assert_eq!(parse_firewalld_zone(&format!("{public}{}", ours.replace("udp", "tcp")), 7718), closed);
+        let refused = format!("{workstation}{}", ours.replace("accept", "reject"));
+        assert_eq!(
+            parse_firewalld_zone(&refused, 7718),
+            Firewall { on: true, allowed: false, blocked: true }
+        );
+        assert_eq!(parse_firewalld_zone("trusted\n  target: ACCEPT\n  ports: \n", 7718), open);
+    }
+
+    #[test]
+    fn the_zones_that_count_are_the_ones_of_the_networks_in_use() {
+        let active = "docker\n  interfaces: docker0\nhome\n  interfaces: wlp2s0 enp3s0\npublic (default)\n  interfaces: eth1\n";
+        let zones = |interfaces: &[&str]| {
+            let interfaces: Vec<String> = interfaces.iter().map(|name| (*name).to_owned()).collect();
+            zones_of(active, "public\n", &interfaces)
+        };
+        assert_eq!(zones(&["wlp2s0", "enp3s0"]), ["home"]);
+        assert_eq!(zones(&["wlp2s0", "usb0"]), ["home", "public"]);
+        assert_eq!(zones(&[]), ["public"]);
+        assert!(zones_of("a;b\n  interfaces: x\n", "", &["x".to_owned()]).is_empty());
     }
 
     #[test]

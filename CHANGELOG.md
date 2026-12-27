@@ -822,6 +822,9 @@ change things that need a step from you, and its notes say so.
   didn't use, so with ufw or firewalld on a phone often couldn't reach the PC. An update puts that right where the
   firewall was opened before, Connection Doctor no longer says all is fine with **Connect over mobile data** on,
   and uninstalling closes every port that was opened.
+- **Connection Doctor reads the firewall of the network you're on, on Linux.** On Fedora Workstation it said that
+  NectarLink wasn't allowed although phones could connect, and after a change of the network's zone it went on
+  reading the old one.
 - **Copying to a full phone on Linux no longer fills your PC.** Each file that didn't fit was put in your folder
   for received files as well, with a notification of its own.
 - **A phone that stops halfway through a file no longer hangs its folder** on Linux and Mac. After 30 seconds the

@@ -566,15 +566,48 @@ ufw_rules() {
     done
 }
 
+# The commands for firewalld, in each of $ZONES.
 firewalld_rules() {
-    for net in $PRIVATE_NETS fe80::/10; do
-        case "$net" in fe80::*) family=ipv6 ;; *) family=ipv4 ;; esac
-        for port in $(ports_for "$net"); do
-            for proto in tcp udp; do
-                echo "firewall-cmd --permanent --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$port\" protocol=\"$proto\" accept'"
+    for zone in $ZONES; do
+        for net in $PRIVATE_NETS fe80::/10; do
+            case "$net" in fe80::*) family=ipv6 ;; *) family=ipv4 ;; esac
+            for port in $(ports_for "$net"); do
+                for proto in tcp udp; do
+                    echo "firewall-cmd --permanent --zone=$zone --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$port\" protocol=\"$proto\" accept'"
+                done
             done
+            echo "firewall-cmd --permanent --zone=$zone --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$MDNS_PORT\" protocol=\"udp\" accept'"
         done
-        echo "firewall-cmd --permanent --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$MDNS_PORT\" protocol=\"udp\" accept'"
+    done
+}
+
+# Adds the firewalld zone $1 to ZONES, once.
+add_zone() {
+    case "$1" in "" | *[!A-Za-z0-9_-]*) return 0 ;; esac
+    case " $ZONES " in *" $1 "*) ;; *) ZONES="$ZONES $1" ;; esac
+}
+
+# Sets ZONES to the ones of the networks this computer is on: a rule in another
+# zone lets nobody in.
+find_zones() {
+    ZONES=""
+    default_zone="$(firewall-cmd --get-default-zone 2>/dev/null </dev/null)"
+    for dev in $(ip -o route show default 2>/dev/null </dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | sort -u); do
+        zone="$(firewall-cmd --get-zone-of-interface="$dev" 2>/dev/null </dev/null)" || zone=""
+        add_zone "${zone:-$default_zone}"
+    done
+    [ -n "$ZONES" ] || add_zone "$default_zone"
+}
+
+# Sets ZONES to the ones with a rule for one of $OPEN_PORTS.
+find_opened_zones() {
+    ZONES=""
+    any_port="$(printf '%s' "$OPEN_PORTS" | tr '\n' '|')"
+    for zone in $($SUDO firewall-cmd --permanent --get-zones 2>/dev/null </dev/null); do
+        if $SUDO firewall-cmd --permanent --zone="$zone" --list-rich-rules 2>/dev/null </dev/null \
+            | grep -Eq "port=\"($any_port)\""; then
+            add_zone "$zone"
+        fi
     done
 }
 
@@ -624,6 +657,7 @@ setup_firewall() {
             ;;
         firewalld)
             say "Opening NectarLink's ports to your local network only"
+            find_zones
             # For good, and in the running firewall: reloading it would drop what
             # other programs (Docker, say) added since it started.
             admin_commands "$(firewalld_rules add; firewalld_rules add | sed 's/ --permanent//')" || { note "Some rules didn't apply; NectarLink's Settings can fix this later."; return 0; }
@@ -826,6 +860,7 @@ uninstall() {
                 good "NectarLink's ports are closed again"
                 ;;
             firewalld)
+                find_opened_zones
                 admin_commands "$(firewalld_rules remove | sed 's/$/ || true/'
                     firewalld_rules remove | sed -e 's/ --permanent//' -e 's/$/ || true/')" || true
                 good "NectarLink's ports are closed again"

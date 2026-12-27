@@ -545,6 +545,8 @@ missing.
   在 Linux 上，脚本写入手机文件夹时，不再每条命令都重传整个文件
 - The Linux installer opens the firewall for the port NectarLink really uses
   Linux 安装程序现在会为 NectarLink 实际使用的端口开放防火墙
+- Connection Doctor reads the firewall of the network you're on, on Linux
+  在 Linux 上，连接诊断会读取当前网络所用的防火墙规则
 - Copying to a full phone on Linux no longer fills your PC
   在 Linux 上，向已满的手机复制文件不再占满电脑空间
 - A phone that stops halfway through a file no longer hangs its folder

@@ -205,6 +205,55 @@ check firewall docker.io/library/ubuntu:24.04 '
     echo "earlier 40000" >> "$share/firewall_verified"
     sh /dist/install.sh --uninstall
     test "$(cat /tmp/ufw-rules)" = "22/tcp ALLOW Anywhere"'
+# With firewalld, in the zone of the network in use, and out of every zone after.
+cat > "${DIST}/firewall-cmd" <<'STANDIN'
+#!/bin/sh
+# Keeps the rules in a file, as "<zone> <rule>": for good and for now are one.
+rules=/tmp/firewalld-rules
+touch "$rules"
+zone=public
+for arg in "$@"; do
+    case "$arg" in
+        --zone=*) zone="${arg#--zone=}" ;;
+        --state) echo running ;;
+        --get-default-zone) echo public ;;
+        --get-zones) echo "home public work" ;;
+        --get-zone-of-interface=eth0) echo home ;;
+        --get-zone-of-interface=*) exit 2 ;;
+        --list-rich-rules) sed -n "s/^${zone} //p" "$rules" ;;
+        --add-rich-rule=*)
+            rule="${zone} ${arg#--add-rich-rule=}"
+            grep -qxF "$rule" "$rules" || echo "$rule" >> "$rules"
+            ;;
+        --remove-rich-rule=*)
+            grep -vxF "${zone} ${arg#--remove-rich-rule=}" "$rules" > "$rules.new"
+            mv "$rules.new" "$rules"
+            ;;
+    esac
+done
+STANDIN
+cat > "${DIST}/ip" <<'STANDIN'
+#!/bin/sh
+echo "default via 192.168.1.1 dev eth0 proto dhcp metric 100"
+STANDIN
+chmod 755 "${DIST}/firewall-cmd" "${DIST}/ip"
+# shellcheck disable=SC2016
+check firewalld docker.io/library/ubuntu:24.04 '
+    mkdir /standins && cp /dist/firewall-cmd /dist/ip /standins/
+    export PATH="/standins:$PATH"
+    theirs="work rule service name=\"ssh\" accept"
+    echo "$theirs" > /tmp/firewalld-rules
+    sh /dist/install.sh
+    cat /tmp/firewalld-rules
+    grep -F "home rule" /tmp/firewalld-rules | grep -F "port=\"7718\" protocol=\"udp\" accept"
+    if grep "^public" /tmp/firewalld-rules; then
+        echo "install.sh opened a zone that is not in use" >&2
+        exit 1
+    fi
+    # From before the network was moved to another zone.
+    firewall-cmd --add-rich-rule="rule family=\"ipv4\" source address=\"10.0.0.0/8\" port port=\"7718\" protocol=\"udp\" accept"
+    sh /dist/install.sh --uninstall
+    test "$(cat /tmp/firewalld-rules)" = "$theirs"'
 # An update opens the port in use where the firewall was opened for another one,
 # and leaves one alone that was closed again.
 # shellcheck disable=SC2016
