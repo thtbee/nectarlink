@@ -93,6 +93,12 @@ for f in /usr/bin/nectarlink /usr/lib/systemd/user/nectarlink-node.service /usr/
     test -f "${WORK}/deb-content${f}"
     grep -qx "${f}" "${WORK}/rpm-content"
 done
+# The rule that lets the phone type and point, in both, and the same as install.sh writes for the tarball.
+for f in /usr/lib/udev/rules.d/70-nectarlink-uinput.rules /usr/lib/modules-load.d/nectarlink-uinput.conf; do
+    test -s "${WORK}/deb-content${f}"
+    grep -qx "${f}" "${WORK}/rpm-content"
+done
+grep -qF "'$(grep '^KERNEL' "${SCRIPT_DIR}/70-nectarlink-uinput.rules")'" "${SCRIPT_DIR}/install.sh"
 tar -tzf "${DIST}/Nectarlink-9.9.9-linux-$(uname -m).tar.gz" > "${WORK}/tar-content"
 grep -q '^Nectarlink-9.9.9-linux-[^/]*/nectarlink_pt_BR.qm$' "${WORK}/tar-content"
 grep -q '^Nectarlink-9.9.9-linux-[^/]*/THIRD-PARTY-NOTICES.txt$' "${WORK}/tar-content"
@@ -160,14 +166,15 @@ check() {
 ROOT_ROUND_TRIP='
     sh /dist/install.sh
     nectarlink-desktop --version >/dev/null
-    test -f /etc/udev/rules.d/70-nectarlink-uinput.rules
+    test -f /usr/lib/udev/rules.d/70-nectarlink-uinput.rules || test -f /etc/udev/rules.d/70-nectarlink-uinput.rules
     sh /dist/install.sh --uninstall
     hash -r
     if command -v nectarlink-desktop; then
         echo "nectarlink-desktop is still installed" >&2
         exit 1
     fi
-    ! test -e /etc/udev/rules.d/70-nectarlink-uinput.rules'
+    test ! -e /etc/udev/rules.d/70-nectarlink-uinput.rules
+    test ! -e /usr/lib/udev/rules.d/70-nectarlink-uinput.rules'
 
 check deb docker.io/library/ubuntu:24.04 "${ROOT_ROUND_TRIP}"
 check rpm registry.fedoraproject.org/fedora:40 "${ROOT_ROUND_TRIP}"

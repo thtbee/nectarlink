@@ -16,7 +16,7 @@
 #
 # Options, after `sh -s --` when piped:
 #   --uninstall        Remove NectarLink and the system settings this added
-#   --no-extras        Install the app only
+#   --no-extras        Install the app only (no webcam or firewall setup)
 #   --user             Install into your home folder, without administrator rights
 #   --version X.Y.Z    Install that release instead of the latest
 #   --package KIND     deb, rpm or tarball, instead of the one that fits
@@ -38,6 +38,8 @@ VCAM_MODULES_CONF="/etc/modules-load.d/nectarlink-vcam.conf"
 VCAM_MODPROBE_CONF="/etc/modprobe.d/nectarlink-vcam.conf"
 UINPUT_RULE="/etc/udev/rules.d/70-nectarlink-uinput.rules"
 UINPUT_MODULES_CONF="/etc/modules-load.d/nectarlink-uinput.conf"
+# The same rule as the .deb and .rpm bring it, from 0.1.8 on.
+PACKAGED_UINPUT_RULE="/usr/lib/udev/rules.d/70-nectarlink-uinput.rules"
 PRIVATE_NETS="192.168.0.0/16 10.0.0.0/8 172.16.0.0/12"
 
 STEP=0
@@ -127,7 +129,7 @@ Installs NectarLink on Linux, with everything it needs.
 
 Options:
   --uninstall        Remove NectarLink and the system settings this added
-  --no-extras        Install the app only (no webcam, keyboard or firewall setup)
+  --no-extras        Install the app only (no webcam or firewall setup)
   --user             Install into your home folder, without administrator rights
   --version X.Y.Z    Install that release instead of the latest
   --package KIND     deb, rpm or tarball, instead of the one that fits
@@ -490,6 +492,10 @@ setup_webcam() {
 
 setup_input() {
     step "Phone as keyboard and mouse"
+    if [ -e "$PACKAGED_UINPUT_RULE" ]; then
+        good "Ready: the package lets your phone type and move the pointer here"
+        return 0
+    fi
     if [ "$EXTRAS" -eq 0 ]; then say "Skipped."; return 0; fi
     if [ ! -d /etc/udev ]; then
         note "Skipped: this system has no udev."

@@ -1,0 +1,3 @@
+# The signed-in user (not every account) may create input devices, as with game
+# controller drivers: the phone as touchpad, keyboard, gamepad and pen.
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"

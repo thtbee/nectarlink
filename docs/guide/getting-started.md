@@ -35,10 +35,10 @@ It shows each step as it runs, and `sudo` asks for your password once. It:
 2. Downloads the package for your system (a `.deb` with apt on Ubuntu and Debian, an `.rpm` with dnf on Fedora or zypper on openSUSE, the tarball elsewhere) and checks it against the release's `SHA256SUMS.txt`. If it doesn't match, nothing is installed.
 3. Installs it with the libraries and tools it needs, and adds NectarLink to your app menu.
 4. Sets up the phone as a webcam: installs the `v4l2loopback` driver and loads it as **NectarLink Webcam**, now and at every start. On Fedora the driver comes from RPM Fusion, which the installer doesn't add for you; it tells you how. With Secure Boot on, it also tells you how to enroll the driver's key.
-5. Lets the phone type and move the pointer: a udev rule gives the signed-in user access to `/dev/uinput`, as game controller drivers do.
+5. Lets the phone type and move the pointer: a udev rule gives the signed-in user access to `/dev/uinput`, as game controller drivers do. The `.deb` and `.rpm` bring that rule themselves.
 6. Opens NectarLink's ports (7718, or the one it already uses, mDNS on 5353, and LocalSend on 53317) in ufw or firewalld, to your local network only. NectarLink takes 7718 the first time it starts and keeps its port from then on. If something else has 7718, it takes another, and **Connection Doctor** opens that one.
 
-To install only the app, end the command with `sh -s -- --no-extras` instead of `sh`. Without administrator rights (no `sudo` or `doas`, or an account that may not use them), it installs the tarball in your home folder and skips steps 4 to 6; `sh -s -- --user` does that on purpose.
+To leave out steps 4 and 6, end the command with `sh -s -- --no-extras` instead of `sh` (with the tarball, step 5 too). Without administrator rights (no `sudo` or `doas`, or an account that may not use them), it installs the tarball in your home folder and skips steps 4 to 6; `sh -s -- --user` does that on purpose.
 
 It works on 64-bit Intel and AMD PCs and, from 0.1.7, on 64-bit ARM ones too, with the same systems (Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer), and picks the right package by itself. A 32-bit system on an ARM board can't run it.
 
