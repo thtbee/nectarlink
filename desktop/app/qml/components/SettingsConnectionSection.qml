@@ -116,7 +116,7 @@ SettingsSection {
                 description: qsTranslate("SettingsPage", "A phone paired with this PC in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard. Turn it on in the phone's Settings too.")
                 reason: status === "no_adapter" ? qsTranslate("SettingsPage", "This PC has no Bluetooth")
                     : status === "bt_off" ? qsTranslate("SettingsPage", "Bluetooth is off on this PC")
-                    : status === "not_paired" ? qsTranslate("SettingsPage", "No phone is paired with this PC yet. Select Pair over Bluetooth and add your phone. On the phone, keep Bluetooth settings open so the PC can find it.")
+                    : status === "not_paired" ? qsTranslate("SettingsPage", "No phone is paired over Bluetooth yet. Open Bluetooth settings on the phone, then select Pair over Bluetooth.")
                     : status === "ready" ? qsTranslate("SettingsPage", "Ready for when there's no network")
                     : status === "waiting" ? qsTranslate("SettingsPage", "Waiting for the phone")
                     : status === "connected" ? qsTranslate("SettingsPage", "Connected over Bluetooth")

@@ -204,7 +204,7 @@ pub(super) fn candidates(inputs: PaletteInputs) -> Vec<PaletteCandidate> {
 }
 
 /// Step 1: the primary phone's quick commands ("Send clipboard", "Find phone",
-/// "Open last photo", "Record voice").
+/// "Open last photo", "Open voice recordings").
 fn push_primary_quick_actions(out: &mut Vec<PaletteCandidate>, primary: &PaletteDevice) {
     let &(_, dev_id, ref dev_name, online) = primary;
     let status_badge =
@@ -244,8 +244,8 @@ fn push_primary_quick_actions(out: &mut Vec<PaletteCandidate>, primary: &Palette
     });
     out.push(PaletteCandidate {
         id: format!("action:record_voice:{dev_id}"),
-        title: tr!("CommandPalette", "Record voice"),
-        subtitle: tr!("CommandPalette", "Open voice recordings folder for %1", dev_name),
+        title: tr!("CommandPalette", "Open voice recordings"),
+        subtitle: dev_name.clone(),
         category: tr!("CommandPalette", "Actions"),
         icon: "mic".into(),
         badge: status_badge.clone(),
@@ -863,7 +863,7 @@ fn push_navigation(
             "deck",
             "Go to Deck",
             tr!("CommandPalette", "Go to Deck"),
-            tr!("CommandPalette", "Now Playing controls and audio output switcher"),
+            tr!("CommandPalette", "Your tiles"),
             "deck",
         ),
         (

@@ -260,11 +260,7 @@ fn open_voice_recordings(device: DeviceId) {
     crate::transfers::open(&folder);
     let phone_name =
         core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
-    show_message(tr!(
-        "CommandPalette",
-        "Opened Recordings folder. Start a voice note in NectarLink on %1 to send it here.",
-        phone_name
-    ));
+    show_message(tr!("CommandPalette", "To record, start a voice note in NectarLink on %1.", phone_name));
 }
 
 fn execute_phone_toggle(rest: &str) {

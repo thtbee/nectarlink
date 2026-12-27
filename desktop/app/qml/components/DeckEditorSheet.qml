@@ -413,7 +413,7 @@ Sheet {
                             wrapMode: Text.WordWrap
                             role: "bodySmall"
                             color: Theme.warning
-                            text: qsTranslate("DeckPage", "Settings › Control › Run Deck shell commands")
+                            text: qsTranslate("DeckPage", "Phones can run this only if Run Deck shell commands is on in Settings › Control.")
                         }
                     }
 
@@ -641,7 +641,7 @@ Sheet {
                             wrapMode: Text.WordWrap
                             role: "bodySmall"
                             color: Theme.warning
-                            text: qsTranslate("DeckPage", "Settings › Control › Run Deck shell commands")
+                            text: qsTranslate("DeckPage", "Phones can run this only if Run Deck shell commands is on in Settings › Control.")
                         }
                     }
 

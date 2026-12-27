@@ -75,8 +75,8 @@ fn sample_candidates() -> Vec<PaletteCandidate> {
         },
         PaletteCandidate {
             id: format!("action:record_voice:{dev}"),
-            title: "Record voice".into(),
-            subtitle: "Open voice recordings folder for Pixel 9".into(),
+            title: "Open voice recordings".into(),
+            subtitle: "Pixel 9".into(),
             category: "Actions".into(),
             icon: "mic".into(),
             badge: "Pixel 9".into(),
@@ -144,7 +144,7 @@ fn fuzzy_search_ranks_all_planned_palette_commands() {
     assert_eq!(top("last photo"), "Open last photo");
     assert_eq!(top("shelf"), "Open Shelf");
     assert_eq!(top("mirror whatsapp"), "Mirror WhatsApp");
-    assert_eq!(top("record voice"), "Record voice");
+    assert_eq!(top("record voice"), "Open voice recordings");
     assert_eq!(top("take photo"), "Take photo with phone");
     assert_eq!(top("scan doc"), "Scan document with phone");
     assert_eq!(top("wake pc"), "Wake PC");
@@ -465,7 +465,7 @@ mod built {
             format!("action:send_clipboard:{a} | Send clipboard | Actions | Pixel 9 | 95"),
             format!("action:ring:{a} | Find phone | Actions | Pixel 9 | 92"),
             format!("action:open_last_photo:{a} | Open last photo | Actions | Pixel 9 | 90"),
-            format!("action:record_voice:{a} | Record voice | Actions | Pixel 9 | 84"),
+            format!("action:record_voice:{a} | Open voice recordings | Actions | Pixel 9 | 84"),
             "action:toggle_shelf | Open Shelf | Actions | Shelf | 91".to_owned(),
             "action:continuity_photo | Take photo with phone | Actions | Camera | 88".to_owned(),
             "action:continuity_scan | Scan document with phone | Actions | Camera | 86".to_owned(),
