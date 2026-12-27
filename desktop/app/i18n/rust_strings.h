@@ -1170,7 +1170,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Setup", "Choose a folder on one of this PC's drives."), // desktop/app/src/win/install_dir.rs
     QT_TRANSLATE_NOOP("Setup", "Closing NectarLink"), // desktop/app/src/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Copying files"), // desktop/app/src/setup.rs
-    QT_TRANSLATE_NOOP("Setup", "Couldn't start setup: %1"), // desktop/app/src/setup.rs
+    QT_TRANSLATE_NOOP("Setup", "Couldn't start setup: %1"), // desktop/app/src/bridge/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Not enough space on the disk."), // desktop/app/src/bridge/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Removing files"), // desktop/app/src/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Setting up updates"), // desktop/app/src/setup.rs
@@ -1199,9 +1199,9 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Shortcuts", "Update NectarLink on the other device to use the mouse there from the top edge."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Update NectarLink on the phone to lock it from this PC."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Storage", "%1 changed on both devices"), // desktop/app/src/storage/imp/win.rs
-    QT_TRANSLATE_NOOP("Storage", "%1 couldn't be saved on %2"), // desktop/app/src/linux/storage/spool.rs
+    QT_TRANSLATE_NOOP("Storage", "%1 couldn't be saved on %2"), // desktop/app/src/linux/storage/kept.rs
     QT_TRANSLATE_NOOP("Storage", "%1 files are waiting for %2"), // desktop/app/src/storage/imp/win.rs
-    QT_TRANSLATE_NOOP("Storage", "%1 files never reached %2"), // desktop/app/src/storage/imp/win.rs
+    QT_TRANSLATE_NOOP("Storage", "%1 files never reached %2"), // desktop/app/src/linux/storage/kept.rs
     QT_TRANSLATE_NOOP("Storage", "%1's files aren't shared with this PC"), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "%1's folders can't be changed from here"), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "1 file is waiting for %1"), // desktop/app/src/storage/imp/win.rs
@@ -1212,11 +1212,11 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Storage", "On the phone, allow All files access for NectarLink."), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "On the phone, turn on Browse this phone's storage for this PC in NectarLink."), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "Some files weren't copied. Make room on the phone, then copy them again."), // desktop/app/src/linux/storage/kept.rs
-    QT_TRANSLATE_NOOP("Storage", "Still on this PC, in %1."), // desktop/app/src/storage/imp/win.rs
+    QT_TRANSLATE_NOOP("Storage", "Still on this PC, in %1."), // desktop/app/src/linux/storage/kept.rs
     QT_TRANSLATE_NOOP("Storage", "The phone's folder isn't available"), // desktop/app/src/storage/imp/mod.rs
     QT_TRANSLATE_NOOP("Storage", "There's no room left on %1"), // desktop/app/src/linux/storage/kept.rs
     QT_TRANSLATE_NOOP("Storage", "Unsaved file"), // desktop/app/src/linux/storage/kept.rs
-    QT_TRANSLATE_NOOP("Storage", "What you wrote is in %1 on this PC."), // desktop/app/src/linux/storage/spool.rs
+    QT_TRANSLATE_NOOP("Storage", "What you wrote is in %1 on this PC."), // desktop/app/src/linux/storage/kept.rs
     QT_TRANSLATE_NOOP("Storage", "You can open and copy its files. What you add or change stays on this PC."), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("StoredData", "Check your settings"), // desktop/app/src/stored_data.rs
     QT_TRANSLATE_NOOP("StoredData", "NectarLink went back to its copy from the last update. Check your devices in Settings."), // desktop/app/src/stored_data.rs
