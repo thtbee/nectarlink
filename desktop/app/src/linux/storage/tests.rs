@@ -628,7 +628,21 @@ mod fuse_requests {
         assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush_in(5))), Reply::err(libc::ENOTCONN));
     }
 
-    /// `cp -r` to a full phone: the program was told, and has its own files.
+    /// `cp -r` to a full phone: the program was told, and has its own files. One that
+    /// writes its output there may have it nowhere else.
+    #[test]
+    fn a_full_phone_keeps_some_of_what_it_refused_on_this_pc() {
+        let (now, gb) = (Instant::now(), 1u64 << 30);
+        let (first, keeps) = keep_more(None, gb / 2, now);
+        assert!(keeps);
+        let (next, keeps) = keep_more(Some(first), gb, now);
+        assert!(!keeps, "too much of one copy");
+        let (next, keeps) = keep_more(Some(next), gb / 2, now + Duration::from_secs(59));
+        assert!(keeps, "a smaller one still fits");
+        assert!(!keep_more(Some(next), 1, now + Duration::from_secs(100)).1);
+        assert!(keep_more(Some(next), gb, now + Duration::from_secs(120)).1, "another copy, later");
+    }
+
     #[test]
     fn a_full_phone_doesnt_fill_this_pc() {
         let mut k = Kernel::new("full");
@@ -644,7 +658,7 @@ mod fuse_requests {
         assert!(!refused(&k), "nobody was told about what came after");
         lock(&k.state).save_refused(3, -libc::ENOSPC);
         assert_eq!(k.call(FUSE_RELEASE, 3, as_bytes(&release_in(fh))), Reply::ok(&[]));
-        assert!(names_in(&k.spools).is_empty());
+        assert!(!names_in(&k.spools).is_empty(), "a small one is kept");
 
         // The phone's own file with a change in it: that's nowhere else.
         let mut spool = Spool::create(&k.spools).unwrap();
@@ -818,7 +832,8 @@ mod fuse_requests {
         assert_eq!(k.call(FUSE_READ, 3, &[0; 8]), Reply::err(libc::EINVAL));
         k.open_with_spool(5, 3, "DCIM/a.jpg", b"hello world", true);
         assert_eq!(k.call(FUSE_READ, 3, as_bytes(&read_in(5, 6, 100))), Reply::ok(b"world"));
-        // Read before: kept from the last read.
+        // Read before, with nothing written: kept from the last read.
+        lock(&k.state).edits.clear();
         let mut cached = handle(3, "DCIM/a.jpg");
         cached.read_cache_offset = 10;
         cached.read_cache_data = b"0123456789".to_vec();

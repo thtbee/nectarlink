@@ -248,6 +248,36 @@ struct Told {
 
 static TOLD: Mutex<Option<Told>> = Mutex::new(None);
 
+/// How much of what a full phone refused is kept here, for one copy.
+const MOST_REFUSED: u64 = 1 << 30;
+
+/// What was kept of files a full phone refused, since when none came for a while.
+#[derive(Clone, Copy)]
+pub(super) struct Refused {
+    last: Instant,
+    bytes: u64,
+}
+
+/// Whether a file of `len` bytes that a full phone refused is kept on this PC. A program
+/// that makes its file there has it nowhere else, and may not notice the error. A large
+/// copy would fill this PC, so only its first files are.
+pub(super) fn keeps_refused(device: DeviceId, len: u64) -> bool {
+    static KEPT: Mutex<Option<HashMap<DeviceId, Refused>>> = Mutex::new(None);
+    let mut kept = lock(&KEPT);
+    let kept = kept.get_or_insert_with(HashMap::new);
+    let (now, keeps) = keep_more(kept.get(&device).copied(), len, Instant::now());
+    kept.insert(device, now);
+    keeps
+}
+
+/// The new state after a refused file of `len` bytes `now`, and whether it's kept.
+pub(super) fn keep_more(before: Option<Refused>, len: u64, now: Instant) -> (Refused, bool) {
+    let before = before.filter(|r| now.saturating_duration_since(r.last) < TOLD_TOGETHER);
+    let bytes = before.map_or(0, |r| r.bytes);
+    let keeps = bytes.saturating_add(len) <= MOST_REFUSED;
+    (Refused { last: now, bytes: if keeps { bytes + len } else { bytes } }, keeps)
+}
+
 /// Says that a phone is full, once for all the files of a copy.
 pub(super) fn tell_full(link: &Link) {
     use crate::platform::toast;

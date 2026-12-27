@@ -257,9 +257,10 @@ impl FuseState {
     }
 
     /// A program is told that saving `ino` failed with `err`. On a full phone
-    /// that's the end of it: whoever copies files there has them, and a copy of
-    /// each here would fill this PC instead. What was changed in a file of the
-    /// phone's is nowhere else, so that's still kept.
+    /// that's the end of it for most files of a large copy: whoever copies files
+    /// there has them, and a copy of each here would fill this PC instead
+    /// ([`keeps_refused`]). What was changed in a file of the phone's is nowhere
+    /// else, so that's still kept.
     pub(super) fn save_refused(&mut self, ino: u64, err: i32) {
         if let Some(edit) = self.edits.get_mut(&ino) {
             edit.refused = err == -libc::ENOSPC && !edit.from_phone;
@@ -1045,7 +1046,7 @@ fn fuse_release(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &FuseInHea
     // another program that wrote to it has it open, that one saves them.
     let closed = lock(state_arc).close(rel_in.fh);
     if let Some(mut edit) = closed.filter(|edit| edit.spool.unsaved()) {
-        if edit.refused {
+        if edit.refused && !keeps_refused(link.device, edit.spool.len) {
             edit.spool.mark_saved();
             tell_full(&link);
         } else {
