@@ -488,6 +488,10 @@ change things that need a step from you, and its notes say so.
   could stop for all of them. The phone now closes that connection after a while, and it comes back by itself.
 - **What you copied last stays on your other devices' clipboard.** On a slow connection a large picture could
   arrive after the text you copied next, and replace it. The picture now ends, or goes only in clipboard history.
+- **A copied password stays for its full minute when you copy it again.** The first copy's minute could end the
+  second one early on the other device.
+- **What couldn't be sent says why in your language.** A copied text or link that waited for a device could show an
+  English error in the list of what's waiting.
 - **Clearing clipboard history also covers clips on their way.** A picture still being sent came back into history
   and the Timeline once it arrived.
 - **The code a phone shows to pair another device always works.** After five minutes, or when you came back to the

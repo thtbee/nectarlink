@@ -273,6 +273,10 @@ missing.
   一台电脑卡住时，不再影响手机向其他电脑发送通知
 - What you copied last stays on your other devices' clipboard
   其他设备的剪贴板始终保留你最后复制的内容
+- A copied password stays for its full minute when you copy it again
+  再次复制同一密码时，会重新保留完整的一分钟
+- What couldn't be sent says why in your language
+  内容未能发送时，会用你的语言说明原因
 - Clearing clipboard history also covers clips on their way
   清除剪贴板历史记录时，也包括正在传输的内容
 - The code a phone shows to pair another device always works
