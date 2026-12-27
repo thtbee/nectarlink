@@ -19,11 +19,13 @@ NectarLink shares your clipboard between your PC and your Android phone. Copy pl
 
 ### Copying on Your PC to Paste on Your Phone
 
-1. On your PC, copy any plain text, formatted HTML text, or image (`Ctrl+C`, right-click **Copy**, or `Win+Shift+S` screen snip).
+1. On your PC, copy any plain text, formatted HTML text, or image (`Ctrl+C`, right-click **Copy**, or `Win+Shift+S` screen snip; `Cmd+C` or `Ctrl+Shift+Cmd+4` on a Mac).
 2. With **Sync clipboard** turned on in **Settings › Clipboard** (the default), NectarLink sends the copied content to your connected phone, and to other PCs paired with this one, automatically in the background.
 3. On your phone, tap **Paste** in any text field or image editor.
 4. For copied images, Android shows a silent notification with a **Save** button to keep a copy in `Pictures/Nectarlink` (so you can attach or share it in apps that do not support pasting images), or you can turn on **Save copied images automatically** in **Settings › Clipboard**.
 5. You can also send your current PC clipboard manually at any time by clicking **Send clipboard** on the PC Home screen or running **Send clipboard to phone** in the `Command Palette` (`Ctrl+Alt+Space`).
+
+On a Mac, a copied picture goes as a PNG. When there's text with it, as with a table or a part of a web page, the text goes instead. A copied file's icon isn't sent, nor anything an app marks as private or temporary.
 
 ### Copying on Your Phone to Paste on Your PC
 

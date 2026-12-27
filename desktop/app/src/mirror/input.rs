@@ -287,8 +287,12 @@ pub fn sync_clipboard_for_device(device: DeviceId) {
     }
 
     // A History only app's copy still goes, kept out of history (#1279).
-    if let (crate::platform::clipboard::Clip::Text { text, html, rtf }, no_history) =
-        crate::platform::clipboard::read_for_sync()
+    #[cfg(not(target_os = "macos"))]
+    let (clip, no_history) = crate::platform::clipboard::read_for_sync();
+    // Only text goes from here, and the Mac can read it without a picture.
+    #[cfg(target_os = "macos")]
+    let (clip, no_history) = (crate::platform::clipboard::read(), false);
+    if let crate::platform::clipboard::Clip::Text { text, html, rtf } = clip
         && !text.is_empty()
     {
         let normalized = text.replace("\r\n", "\n");

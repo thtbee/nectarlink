@@ -484,6 +484,10 @@ change things that need a step from you, and its notes say so.
   picture by what it shows, also as a bitmap, a JPEG or smaller. Thanks to
   [@herman925](https://github.com/herman925) for the report
   ([#1765](https://github.com/thtbee/nectarlink/issues/1765)).
+- **A picture copied on a Mac goes to your other devices.** Only text did. Screenshots and pictures from a browser
+  or Preview are sent as a PNG, also with **Send clipboard**, and you can paste one into a conversation. A copied
+  file's icon isn't sent. Thanks to [@herman925](https://github.com/herman925) for the report
+  ([#1786](https://github.com/thtbee/nectarlink/issues/1786)).
 - **Show in folder and Open folder use the File Explorer window that already shows the folder.** Each click
   opened another one. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1759](https://github.com/thtbee/nectarlink/pull/1759), [#1758](https://github.com/thtbee/nectarlink/issues/1758)).
