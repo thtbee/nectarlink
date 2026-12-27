@@ -234,7 +234,9 @@ jobs:
       # GitHub keeps 10 GB of them. Our own crates keep theirs.
       - name: Leave debug info out of the dependencies
         shell: bash
-        run: printf '[profile.dev.package."*"]\ndebug = false\n' >> "${CARGO_HOME:-$HOME/.cargo}/config.toml"
+        run: |
+          mkdir -p "${CARGO_HOME:-$HOME/.cargo}"
+          printf '[profile.dev.package."*"]\ndebug = false\n' >> "${CARGO_HOME:-$HOME/.cargo}/config.toml"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # A new name when the step above changes: the cache can't see it.
@@ -499,7 +501,9 @@ jobs:
       # GitHub keeps 10 GB of them. Our own crates keep theirs.
       - name: Leave debug info out of the dependencies
         shell: bash
-        run: printf '[profile.dev.package."*"]\ndebug = false\n' >> "${CARGO_HOME:-$HOME/.cargo}/config.toml"
+        run: |
+          mkdir -p "${CARGO_HOME:-$HOME/.cargo}"
+          printf '[profile.dev.package."*"]\ndebug = false\n' >> "${CARGO_HOME:-$HOME/.cargo}/config.toml"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # A new name when the step above changes: the cache can't see it.
@@ -613,7 +617,9 @@ jobs:
       # GitHub keeps 10 GB of them. Our own crates keep theirs.
       - name: Leave debug info out of the dependencies
         shell: bash
-        run: printf '[profile.dev.package."*"]\ndebug = false\n' >> "${CARGO_HOME:-$HOME/.cargo}/config.toml"
+        run: |
+          mkdir -p "${CARGO_HOME:-$HOME/.cargo}"
+          printf '[profile.dev.package."*"]\ndebug = false\n' >> "${CARGO_HOME:-$HOME/.cargo}/config.toml"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: matrix.arch == 'x64'
         with:
