@@ -123,7 +123,92 @@ pub(super) fn unverified(last_synced: &Baseline, key: &str) -> bool {
     last_synced.get(key).is_some_and(|s| s.unverified)
 }
 
-pub(super) type RuleBaselineMap = HashMap<String, Baseline>;
+pub(super) type RuleBaselineMap = HashMap<String, RuleRecords>;
+
+/// What a rule last synced, and what vouches for it. Nothing is deleted on the
+/// word of records that nothing vouches for ([`Self::vouched_for`]).
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "SavedRule", into = "SavedRule")]
+pub(super) struct RuleRecords {
+    /// The version that wrote them. `None`: one from before 0.1.8, which kept the
+    /// record of a file it was still bringing back when a pass was cut short.
+    pub(super) by: Option<String>,
+    /// The phone they're about.
+    pub(super) phone: String,
+    /// When the folder on this PC was made ([`folder_made`]).
+    pub(super) folder_made: Option<i64>,
+    pub(super) files: Baseline,
+}
+
+/// How [`RuleRecords`] are kept on disk. Before 0.1.8 a rule had its files alone.
+/// Those versions can't read the new form and begin without records, which
+/// deletes nothing either.
+#[derive(Serialize, Deserialize)]
+#[serde(untagged)]
+enum SavedRule {
+    Marked {
+        by: String,
+        phone: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        folder_made: Option<i64>,
+        files: Baseline,
+    },
+    Old(Baseline),
+}
+
+impl From<SavedRule> for RuleRecords {
+    fn from(saved: SavedRule) -> Self {
+        match saved {
+            SavedRule::Marked { by, phone, folder_made, files } => {
+                Self { by: Some(by), phone, folder_made, files }
+            }
+            SavedRule::Old(files) => Self { files, ..Self::default() },
+        }
+    }
+}
+
+impl From<RuleRecords> for SavedRule {
+    fn from(records: RuleRecords) -> Self {
+        match records.by {
+            Some(by) => Self::Marked {
+                by,
+                phone: records.phone,
+                folder_made: records.folder_made,
+                files: records.files,
+            },
+            None => Self::Old(records.files),
+        }
+    }
+}
+
+impl RuleRecords {
+    /// Written now, about `phone` and a folder here made at `folder_made`.
+    pub(super) fn new(files: Baseline, phone: &str, folder_made: Option<i64>) -> Self {
+        Self { by: Some(env!("CARGO_PKG_VERSION").into()), phone: phone.into(), folder_made, files }
+    }
+
+    /// Whether a file they name that's missing now can count as deleted by the
+    /// user. Not with records from before 0.1.8, and not when the folder here,
+    /// made at `folder_made`, is another one than they're about: on a new disk,
+    /// or made again under the same name. A `phone` paired anew may have been
+    /// wiped, too.
+    pub(super) fn vouched_for(&self, phone: &str, folder_made: Option<i64>) -> bool {
+        self.by.is_some()
+            && self.phone == phone
+            && match (self.folder_made, folder_made) {
+                (Some(then), Some(now)) => then == now,
+                // Not every file system says.
+                _ => true,
+            }
+    }
+}
+
+/// When the folder at `dir` was made, in Unix milliseconds: what tells it from
+/// another one put in its place.
+pub(super) fn folder_made(dir: &Path) -> Option<i64> {
+    let made = std::fs::metadata(dir).ok()?.created().ok()?;
+    i64::try_from(made.duration_since(UNIX_EPOCH).ok()?.as_millis()).ok()
+}
 
 static LAST_SYNCED: OnceLock<Mutex<RuleBaselineMap>> = OnceLock::new();
 
@@ -192,17 +277,17 @@ pub(super) fn baselines() -> &'static Mutex<RuleBaselineMap> {
 pub(super) fn keyed(saved: RuleBaselineMap) -> RuleBaselineMap {
     saved
         .into_iter()
-        .map(|(rule, files)| {
-            let mut out = Baseline::with_capacity(files.len());
+        .map(|(rule, records)| {
+            let mut out = Baseline::with_capacity(records.files.len());
             let mut shared = HashSet::new();
-            for (path, synced) in files {
+            for (path, synced) in records.files {
                 let key = sync_key(&path);
                 if out.insert(key.clone(), synced).is_some() {
                     shared.insert(key);
                 }
             }
             out.retain(|key, _| !shared.contains(key));
-            (rule, out)
+            (rule, RuleRecords { files: out, ..records })
         })
         .collect()
 }
@@ -229,7 +314,7 @@ pub(super) fn save_baselines(map: &std::sync::MutexGuard<'_, RuleBaselineMap>) -
 /// its pass copies anything. `false`: the pass may not go on. The rule was
 /// changed meanwhile, or the disk still has the old records, and then they're
 /// kept here as well, so the next pass tries this again.
-pub(super) fn save_before_copying(rule: &FolderSyncRule, records: Baseline) -> bool {
+pub(super) fn save_before_copying(rule: &FolderSyncRule, records: RuleRecords) -> bool {
     let mut map = baselines().lock().unwrap_or_else(|e| e.into_inner());
     if !still_syncing(rule, &settings::folder_sync_rules()) {
         return false;

@@ -208,22 +208,23 @@ pub(super) fn reconcile_baseline(
 }
 
 /// Drops the record of each file that's missing on one side and isn't taken for
-/// deleted there: this pass copies it back. With its record, a file whose copy
-/// doesn't land (the phone goes away, the disk is full, the app quits) would
-/// look deleted by the user to the next pass, once enough others are back, and
-/// would leave the other side as well. Without one it's a new file, which is
-/// only ever copied.
+/// deleted there. With its record, it could be later on: this pass copies it
+/// back, and if the copy doesn't land (the phone goes away, the disk is full, the
+/// app quits), the file would look deleted by the user to the next pass, once
+/// enough others are back, and would leave the other side as well. Without a
+/// record it's a new file, which is only ever copied.
 ///
-/// One that can't be copied back yet, as its folder on the other side can't be
-/// read, loses its record too when nothing missing counts as deleted now.
-/// Whether any record went.
+/// When a side is empty, or many files went missing at once, that's every missing
+/// file, also those this rule doesn't copy back. When nothing vouches for the
+/// records (`doubtful`, see [`RuleRecords::vouched_for`]), only those of files
+/// that are on both sides stay. Whether any record went.
 pub(super) fn forget_missing(
     records: &mut Baseline,
     rule: &FolderSyncRule,
     actions: &[SyncAction],
     removals: &Removals,
-    phone: &Listing,
-    pc: &Listing,
+    (phone, pc): (&Listing, &Listing),
+    doubtful: bool,
 ) -> bool {
     let coming_back: HashSet<String> = actions
         .iter()
@@ -236,11 +237,8 @@ pub(super) fn forget_missing(
         })
         .map(SyncAction::key)
         .collect();
-    let deletions_count = rule.remove_deleted
-        && rule.mode != MODE_PC_TO_PHONE
-        && removals.too_many == 0
-        && !phone.files.is_empty()
-        && !pc.files.is_empty();
+    let vanished = removals.too_many > 0 || phone.files.is_empty() || pc.files.is_empty();
+    let never_deletes = !rule.remove_deleted || rule.mode == MODE_PC_TO_PHONE;
     let missing = |side: &Listing, key: &str| !side.listed.contains(key) && !side.hides(key);
     let before = records.len();
     records.retain(|key, record| {
@@ -249,7 +247,14 @@ pub(super) fn forget_missing(
         if record.unverified {
             return true;
         }
-        let waits_to_come_back = !deletions_count
+        if doubtful && !(phone.listed.contains(key) && pc.listed.contains(key)) {
+            return false;
+        }
+        if vanished && (missing(phone, key) || missing(pc, key)) {
+            return false;
+        }
+        // Its folder on the other side can't be read, so it comes back later.
+        let waits_to_come_back = never_deletes
             && ((rule.mode != MODE_PC_TO_PHONE && missing(pc, key) && phone.hides(key))
                 || (rule.mode != MODE_PHONE_TO_PC && missing(phone, key) && pc.hides(key)));
         !coming_back.contains(key) && !waits_to_come_back

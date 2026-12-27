@@ -13,6 +13,8 @@ pub struct RuleNotes {
     pub unreadable: usize,
     /// Files gone from the phone that the Recycle Bin can't take.
     pub no_bin: usize,
+    /// Files on the phone that this PC's drive has no room for.
+    pub no_room: usize,
     /// Files that went missing at once, more than anyone deletes by hand.
     pub too_many: usize,
     /// Conflict copies in the two folders.
@@ -30,7 +32,7 @@ impl RuleNotes {
 
     /// Whether something needs the user.
     pub(super) fn warns(&self) -> bool {
-        self.stopped.is_some() || self.unreadable + self.no_bin > 0
+        self.stopped.is_some() || self.unreadable + self.no_bin + self.no_room > 0
     }
 
     pub(super) fn text(&self) -> String {
@@ -43,6 +45,13 @@ impl RuleNotes {
                 "FolderSync",
                 "Folders that couldn't be read: %1. Their files are left alone, and deletions wait.",
                 self.unreadable
+            ));
+        }
+        if self.no_room > 0 {
+            lines.push(tr!(
+                "FolderSync",
+                "There isn't enough room on this PC for files from the phone: %1. They come over once there is.",
+                self.no_room
             ));
         }
         if self.no_bin > 0 {

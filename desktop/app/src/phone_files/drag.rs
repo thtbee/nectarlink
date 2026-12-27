@@ -46,7 +46,7 @@ fn sweep_later(root: PathBuf) {
 
 /// Whether a drive with `free` bytes free (`None`: can't tell) takes `bytes`
 /// more and keeps [`DRAG_SPACE_MARGIN`].
-pub(super) fn has_room(free: Option<u64>, bytes: u64) -> bool {
+pub(crate) fn has_room(free: Option<u64>, bytes: u64) -> bool {
     free.is_none_or(|free| free >= bytes.saturating_add(DRAG_SPACE_MARGIN))
 }
 

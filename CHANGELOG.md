@@ -724,7 +724,10 @@ change things that need a step from you, and its notes say so.
   both sides changed.
 - **Folder sync deletes nothing after it was cut short.** With **Also remove deleted files** on, files it was
   bringing back to an emptied folder could be deleted on the other side if the phone went away halfway or one
-  couldn't be copied.
+  couldn't be copied. The first sync after this update deletes nothing: what's missing on one side comes back
+  once.
+- **Folder sync no longer fills your PC's drive** with files that don't fit. It leaves those out, copies the
+  smaller ones, and the folder's row says how many wait for room.
 - **Synced folders that would mix are refused or paused,** and each row says what needs you.
 - **A reinstalled phone keeps its synced folders and photo backup.** Photo backup no longer skips new
   photos, and copies edited ones again.

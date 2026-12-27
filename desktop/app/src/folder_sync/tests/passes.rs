@@ -477,6 +477,105 @@ async fn a_file_that_cant_come_back_stays_on_the_other_side() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn records_nothing_vouches_for_delete_nothing() {
+    let two = Two::start().await;
+    for (n, mode) in [MODE_TWO_WAY, MODE_PHONE_TO_PC].into_iter().enumerate() {
+        let mut s = Folders::new(&two, &format!("doubt{n}"), mode, true);
+        for name in ["gone here.txt", "gone there.txt", "locked/a.txt", "stays.txt"] {
+            s.both(name, "kept");
+        }
+        s.sync().await;
+        // What an older version's pass left when it was cut short, with nothing
+        // to tell it from what the user deleted.
+        std::fs::remove_file(s.pc.join("gone here.txt")).unwrap();
+        std::fs::remove_file(s.phone.join("gone there.txt")).unwrap();
+        two.locked.lock().unwrap().insert(format!("doubt{n}/locked"));
+        let pass = Pass { doubtful: true, ..pass(&two.pc, &s.rule, &s.rule.phone_folder, &s.pc) };
+        let (report, records, _) =
+            sync_rule_pass(&pass, s.records.clone(), |_| async { true }, |_| GoOn::Yes, |_, _, _| {}).await;
+        assert_eq!((report.removed, report.failed), (0, 0), "{mode}");
+        s.records = records.unwrap();
+        assert!(!s.records.contains_key("locked/a.txt"), "nobody can say about this one now");
+        two.locked.lock().unwrap().clear();
+
+        std::fs::remove_file(s.pc.join("locked/a.txt")).unwrap();
+        assert_eq!(s.sync().await.removed, 0, "{mode}");
+        assert_eq!(files(&s.pc).len(), 4, "{mode}");
+        assert_eq!(files(&s.phone).len(), if mode == MODE_TWO_WAY { 4 } else { 3 }, "{mode}");
+        // From here on a deletion is one again.
+        std::fs::remove_file(s.phone.join("stays.txt")).unwrap();
+        assert_eq!(s.sync().await.removed, 1, "{mode}");
+        assert_eq!(text(&s.pc, "stays.txt"), None);
+    }
+    two.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_emptied_phone_folder_never_empties_the_pcs_later() {
+    let two = Two::start().await;
+    // Emptied, or most of it gone at once.
+    for (n, left) in [0, 5].into_iter().enumerate() {
+        let mut s = Folders::new(&two, &format!("emptied{n}"), MODE_PHONE_TO_PC, true);
+        let all = if left == 0 { 6 } else { 20 };
+        for i in 0..all {
+            s.both(&format!("{i:02}.jpg"), "photo");
+        }
+        s.sync().await;
+        for i in left..all {
+            std::fs::remove_file(s.phone.join(format!("{i:02}.jpg"))).unwrap();
+        }
+        assert_eq!(s.sync().await.removed, 0);
+        // New photos make it look like an ordinary folder again.
+        for i in 0..30 {
+            write(&s.phone, &format!("new {i}.jpg"), "new");
+        }
+        for _ in 0..2 {
+            assert_eq!(s.sync().await.removed, 0);
+        }
+        assert_eq!(files(&s.pc).len(), all + 30);
+        std::fs::remove_file(s.phone.join("new 1.jpg")).unwrap();
+        assert_eq!(s.sync().await.removed, 1, "one deleted since");
+    }
+    two.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_the_drive_has_no_room_for_isnt_brought_over() {
+    const MIB: u64 = 1024 * 1024;
+    let two = Two::start().await;
+    let mut s = Folders::new(&two, "room", MODE_TWO_WAY, true);
+    write(&s.phone, "a big one.mp4", &"x".repeat(2 * MIB as usize));
+    write(&s.phone, "small.txt", "small");
+    write(&s.pc, "from here.txt", "goes to the phone");
+    for _ in 0..2 {
+        let mut pass = pass(&two.pc, &s.rule, &s.rule.phone_folder, &s.pc);
+        pass.retry_failed = false;
+        pass.pc_files.free_space = |_| Some(65 * MIB);
+        let (report, records, notes) =
+            sync_rule_pass(&pass, s.records.clone(), |_| async { true }, |_| GoOn::Yes, |_, _, _| {}).await;
+        assert_eq!((report.no_room, report.failed), (1, 0));
+        assert!(!found_work(&SyncReport { copied: 0, ..report }), "it isn't looked for more often");
+        let notes = notes.unwrap();
+        assert!(notes.warns() && notes.text().contains("room"), "{}", notes.text());
+        assert_ne!(report_text(&SyncReport { copied: 0, ..report }), report_text(&SyncReport::default()));
+        s.records = records.unwrap();
+        assert_eq!(files(&s.pc), ["from here.txt", "small.txt"]);
+        assert_eq!(files(&s.phone).len(), 3, "and it isn't taken for deleted");
+    }
+    // Room again, but the phone is on mobile data: not yet.
+    let mut pass = pass(&two.pc, &s.rule, &s.rule.phone_folder, &s.pc);
+    (pass.retry_failed, pass.phone_away) = (false, true);
+    let (report, ..) =
+        sync_rule_pass(&pass, s.records.clone(), |_| async { true }, |_| GoOn::Yes, |_, _, _| {}).await;
+    assert_eq!((report.copied, report.no_room, report.failed), (0, 0, 0));
+    pass.phone_away = false;
+    let (report, ..) =
+        sync_rule_pass(&pass, s.records.clone(), |_| async { true }, |_| GoOn::Yes, |_, _, _| {}).await;
+    assert_eq!((report.copied, report.no_room), (1, 0));
+    two.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn nothing_comes_back_before_its_record_is_off_the_disk() {
     let two = Two::start().await;
     let mut s = Folders::new(&two, "unsaved", MODE_TWO_WAY, true);
@@ -681,6 +780,7 @@ fn sync_now_says_what_it_couldnt_do() {
         SyncReport { unreadable: 1, ..nothing },
         SyncReport { stopped: 1, ..nothing },
         SyncReport { no_bin: 1, ..nothing },
+        SyncReport { no_room: 1, ..nothing },
     ] {
         assert_ne!(text(trouble), "Folders are up to date.", "{trouble:?}");
         assert_ne!(text(SyncReport { copied: 1, ..trouble }), text(trouble));
