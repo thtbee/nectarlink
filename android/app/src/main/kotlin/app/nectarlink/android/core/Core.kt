@@ -109,6 +109,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -666,6 +667,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 ) { ids, notShared -> ids.any { it !in notShared } }
                     .distinctUntilChanged()
                     .collect { app.nectarlink.android.elevated.Elevated.setClipboardWatch(it) }
+            }
+            // With nothing paired, the helper has no connection to bring the app back for.
+            currentRunScope.launch {
+                _state.filter { it.status is CoreStatus.Ready }.map { it.devices.isNotEmpty() }.distinctUntilChanged()
+                    .collect { Elevated.setAnyPaired(it) }
             }
             val initialAwayMode = app.nectarlink.android.ui.Preferences.isAwayModeEnabled(context)
             val initialUsbOnly = app.nectarlink.android.ui.Preferences.isUsbOnlyEnabled(context)

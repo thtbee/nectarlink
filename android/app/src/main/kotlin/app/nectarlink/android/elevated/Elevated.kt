@@ -110,6 +110,7 @@ object Elevated {
     private const val METHOD_WIRELESS = "wireless"
     /** Whether the Elevated helper brings NectarLink back if the phone closes it (#1165). */
     private const val WATCHDOG = "watchdog"
+    private const val ANY_PAIRED = "any_paired"
     /** The version [compileIfUpdated] last asked Android to compile. */
     private const val COMPILED_VERSION = "compiled_version"
     /** Whether NectarLink turns Wireless debugging back on by itself (on unless turned off). */
@@ -1200,6 +1201,16 @@ object Elevated {
         syncWatchdog()
     }
 
+    /**
+     * Whether any device is paired, once the core has read them: with none, the helper leaves a
+     * closed app closed. Kept, so a new process tells the helper right before its core is up.
+     */
+    fun setAnyPaired(any: Boolean) {
+        if (!::context.isInitialized || prefs().getBoolean(ANY_PAIRED, true) == any) return
+        prefs().edit { putBoolean(ANY_PAIRED, any) }
+        syncWatchdog()
+    }
+
     /** Tells the running helper whether to watch and restart the app if its connection drops (#1165). */
     fun syncWatchdog() {
         val writer = input ?: return
@@ -1220,6 +1231,7 @@ object Elevated {
         appQuit = app.nectarlink.android.ui.Preferences.isAppQuit(context),
         held = held,
         bankingPaused = BankingPause.isPaused(context),
+        anyPaired = prefs().getBoolean(ANY_PAIRED, true),
     )
 
     /**

@@ -49,6 +49,7 @@ internal class AppAbsence(
  * It never fights the user:
  * - Turning off the setting, turning off "Run in the background", turning on "USB only", or
  *   quitting NectarLink disarms it (and Quit/Stop ends the helper with [InputServer.QUIT]).
+ * - With no device paired there's no connection to bring back, so it's disarmed until one is.
  * - Force-stopping NectarLink in Android Settings sets `stopped=true` on User 0's package state;
  *   the watchdog checks that before restarting and stops trying if the app was force-stopped.
  *   The shell helper itself goes on for an hour ([AppAbsence]): some phones force-stop apps by
@@ -96,7 +97,9 @@ internal object AppWatchdog {
         appQuit: Boolean,
         held: Boolean,
         bankingPaused: Boolean,
-    ): Boolean = settingEnabled && backgroundServiceEnabled && !usbOnly && !appQuit && !held && !bankingPaused
+        anyPaired: Boolean,
+    ): Boolean = settingEnabled && backgroundServiceEnabled && !usbOnly && !appQuit && !held && !bankingPaused &&
+        anyPaired
 
     /**
      * `am start-foreground-service` command to bring NectarLink back.

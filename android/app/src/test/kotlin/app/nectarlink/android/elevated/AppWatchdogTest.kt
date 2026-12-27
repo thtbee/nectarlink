@@ -20,6 +20,7 @@ class AppWatchdogTest {
                 appQuit = false,
                 held = false,
                 bankingPaused = false,
+                anyPaired = true,
             ),
         )
         assertFalse(
@@ -30,6 +31,7 @@ class AppWatchdogTest {
                 appQuit = false,
                 held = false,
                 bankingPaused = false,
+                anyPaired = true,
             ),
         )
         assertFalse(
@@ -40,6 +42,7 @@ class AppWatchdogTest {
                 appQuit = false,
                 held = false,
                 bankingPaused = false,
+                anyPaired = true,
             ),
         )
         assertFalse(
@@ -50,6 +53,7 @@ class AppWatchdogTest {
                 appQuit = false,
                 held = false,
                 bankingPaused = false,
+                anyPaired = true,
             ),
         )
         assertFalse(
@@ -60,6 +64,7 @@ class AppWatchdogTest {
                 appQuit = true,
                 held = false,
                 bankingPaused = false,
+                anyPaired = true,
             ),
         )
         assertFalse(
@@ -70,6 +75,7 @@ class AppWatchdogTest {
                 appQuit = false,
                 held = true,
                 bankingPaused = false,
+                anyPaired = true,
             ),
         )
         assertFalse(
@@ -80,6 +86,22 @@ class AppWatchdogTest {
                 appQuit = false,
                 held = false,
                 bankingPaused = true,
+                anyPaired = true,
+            ),
+        )
+    }
+
+    @Test
+    fun shouldNotArmWithNothingPaired() {
+        assertFalse(
+            AppWatchdog.shouldArm(
+                settingEnabled = true,
+                backgroundServiceEnabled = true,
+                usbOnly = false,
+                appQuit = false,
+                held = false,
+                bankingPaused = false,
+                anyPaired = false,
             ),
         )
     }
