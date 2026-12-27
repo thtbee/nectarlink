@@ -905,7 +905,7 @@ Status: active
 
 To                         Action      From
 --                         ------      ----
-7718/tcp                   DENY        Anywhere
+7718/udp                   DENY        Anywhere
 ";
         assert_eq!(
             parse_ufw_status(blocked_output),
