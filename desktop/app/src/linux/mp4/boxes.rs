@@ -3,7 +3,12 @@
 
 use super::*;
 
-const TIMESCALE: u32 = 90_000;
+pub(super) const TIMESCALE: u32 = 90_000;
+
+/// A time in 100-ns units, in ticks.
+pub(super) fn ticks(hns: u64) -> u64 {
+    hns.saturating_mul(u64::from(TIMESCALE)) / 10_000_000
+}
 
 fn mp4_box(fourcc: &[u8; 4], payload: &[u8]) -> Vec<u8> {
     let total = (8 + payload.len()) as u32;
@@ -30,16 +35,14 @@ fn mp4_full_box(fourcc: &[u8; 4], version: u8, flags: u32, body: &[u8]) -> Vec<u
 /// picture run ahead of the sound, a second in an hour.
 pub(super) fn sample_deltas(frames: &[RecordedFrame], fps: u32) -> Vec<u32> {
     let Some(first) = frames.first() else { return Vec::new() };
-    let ticks = |frame: &RecordedFrame| {
-        frame.pts_100ns.saturating_sub(first.pts_100ns) * u64::from(TIMESCALE) / 10_000_000
-    };
     let mut shown_until = 0u64;
     let mut deltas: Vec<u32> = frames
         .iter()
         .skip(1)
         .map(|next| {
             // At least one tick, taken back from the frames after it.
-            let delta = ticks(next).saturating_sub(shown_until).max(1);
+            let delta =
+                ticks(next.pts_100ns.saturating_sub(first.pts_100ns)).saturating_sub(shown_until).max(1);
             shown_until += delta;
             u32::try_from(delta).unwrap_or(u32::MAX)
         })
@@ -48,101 +51,110 @@ pub(super) fn sample_deltas(frames: &[RecordedFrame], fps: u32) -> Vec<u32> {
     deltas
 }
 
-#[allow(clippy::too_many_arguments)]
-pub(super) fn write_mp4_container(
-    path: &Path,
-    payload_tmp_path: &Path,
-    payload_bytes: u64,
+/// Samples that lie one after the other in the file, and where they start.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Chunk {
+    pub(super) offset: u64,
+    pub(super) samples: u32,
+}
+
+/// The 16 bytes of a box that are its type and a 64-bit length.
+pub(super) fn wide_box_header(fourcc: &[u8; 4], total: u64) -> [u8; 16] {
+    let mut out = [0u8; 16];
+    out[..4].copy_from_slice(&1u32.to_be_bytes());
+    out[4..8].copy_from_slice(fourcc);
+    out[8..].copy_from_slice(&total.to_be_bytes());
+    out
+}
+
+/// Room for a [`wide_box_header`], which players skip until it's one.
+pub(super) fn free_box() -> [u8; 16] {
+    let mut out = [0u8; 16];
+    out[..4].copy_from_slice(&16u32.to_be_bytes());
+    out[4..8].copy_from_slice(b"free");
+    out
+}
+
+/// What a recording's file starts with: enough to play the fragments that
+/// follow it. Also where its [`free_box`] is.
+pub(super) fn build_start(width: u32, height: u32, sps_pps: &[u8]) -> (Vec<u8>, u64) {
+    let mut out = build_ftyp();
+    let free_at = out.len() as u64;
+    out.extend_from_slice(&free_box());
+    out.extend_from_slice(&build_index(width, height, sps_pps, &[], 0, &[], None));
+    (out, free_at)
+}
+
+/// The box that says where every picture and all the sound is. Without any
+/// frames it's the one fragments go by.
+pub(super) fn build_index(
     width: u32,
     height: u32,
-    fps: u32,
     sps_pps: &[u8],
     frames: &[RecordedFrame],
-    audio_track: Option<&EncodedAacTrack>,
-) -> Result<(), String> {
-    let mut sample_sizes = Vec::with_capacity(frames.len());
-    let sample_deltas = sample_deltas(frames, fps);
-    let mut sync_samples = Vec::new();
-
-    for (idx, frame) in frames.iter().enumerate() {
-        sample_sizes.push(frame.size);
-
-        if frame.keyframe {
-            sync_samples.push((idx + 1) as u32);
-        }
-    }
-
-    if sync_samples.is_empty() {
+    fps: u32,
+    chunks: &[Chunk],
+    audio: Option<(&EncodedAacTrack, u64)>,
+) -> Vec<u8> {
+    let sizes: Vec<u32> = frames.iter().map(|f| f.size).collect();
+    let mut sync_samples: Vec<u32> =
+        frames.iter().enumerate().filter(|(_, f)| f.keyframe).map(|(i, _)| i as u32 + 1).collect();
+    if sync_samples.is_empty() && !frames.is_empty() {
         sync_samples.push(1);
     }
-
-    let audio_payload_bytes = audio_track.map_or(0u64, |a| a.payload.len() as u64);
-    let total_mdat_payload = payload_bytes.saturating_add(audio_payload_bytes);
-
     let (sps, pps) = extract_sps_and_pps_vecs(sps_pps);
-    let ftyp = build_ftyp();
-    let dummy_moov = build_moov(
+    build_moov(
         width.max(1) as u16,
         height.max(1) as u16,
         &sps,
         &pps,
-        &sample_deltas,
+        &sample_deltas(frames, fps),
         &sync_samples,
-        &sample_sizes,
-        0,
-        audio_track,
-        0,
-    );
-    let use_large_mdat = total_mdat_payload + 8 > u64::from(u32::MAX);
-    let mdat_header_len = if use_large_mdat { 16 } else { 8 };
-    // The sound comes after the whole picture: past 4 GiB its offset needs a
-    // `co64` box, which is 4 bytes longer than the `stco` in `dummy_moov`.
-    let audio_offset_if_wide = (ftyp.len() + dummy_moov.len() + 4 + mdat_header_len) as u64 + payload_bytes;
-    let audio_wide = audio_track.is_some() && audio_offset_if_wide > u64::from(u32::MAX);
-    let moov_len = dummy_moov.len() + if audio_wide { 4 } else { 0 };
-    let video_chunk_offset = (ftyp.len() + moov_len + mdat_header_len) as u32;
-    let audio_chunk_offset = u64::from(video_chunk_offset) + payload_bytes;
-    let moov = build_moov(
-        width.max(1) as u16,
-        height.max(1) as u16,
-        &sps,
-        &pps,
-        &sample_deltas,
-        &sync_samples,
-        &sample_sizes,
-        video_chunk_offset,
-        audio_track,
-        audio_chunk_offset,
-    );
+        &sizes,
+        chunks,
+        audio,
+    )
+}
 
-    let mut payload_reader = File::open(payload_tmp_path)
-        .map_err(|e| format!("open temporary MP4 payload {}: {e}", payload_tmp_path.display()))?;
-    let mut file = File::create(path).map_err(|e| format!("create {}: {e}", path.display()))?;
-    file.write_all(&ftyp).map_err(|e| e.to_string())?;
-    file.write_all(&moov).map_err(|e| e.to_string())?;
-    if use_large_mdat {
-        file.write_all(&1u32.to_be_bytes()).map_err(|e| e.to_string())?;
-        file.write_all(b"mdat").map_err(|e| e.to_string())?;
-        file.write_all(&(total_mdat_payload + 16).to_be_bytes()).map_err(|e| e.to_string())?;
-    } else {
-        let total = (total_mdat_payload as u32).saturating_add(8);
-        file.write_all(&total.to_be_bytes()).map_err(|e| e.to_string())?;
-        file.write_all(b"mdat").map_err(|e| e.to_string())?;
-    }
-    std::io::copy(&mut payload_reader, &mut file).map_err(|e| e.to_string())?;
-    if let Some(audio) = audio_track {
-        file.write_all(&audio.payload).map_err(|e| e.to_string())?;
-    }
-    file.flush().map_err(|e| e.to_string())?;
-    Ok(())
+/// The boxes before a fragment's pictures. `start` is when the first one
+/// shows, `deltas` how long each does, both in ticks.
+pub(super) fn build_fragment(sequence: u32, start: u64, frames: &[RecordedFrame], deltas: &[u32]) -> Vec<u8> {
+    const KEYFRAME: u32 = 0x0200_0000;
+    const DEPENDS_ON_OTHERS: u32 = 0x0101_0000;
+    let moof = |data_offset: u32| {
+        let mut trun = Vec::with_capacity(8 + frames.len() * 12);
+        trun.extend_from_slice(&(frames.len() as u32).to_be_bytes());
+        trun.extend_from_slice(&data_offset.to_be_bytes());
+        for (frame, delta) in frames.iter().zip(deltas) {
+            trun.extend_from_slice(&delta.to_be_bytes());
+            trun.extend_from_slice(&frame.size.to_be_bytes());
+            let flags = if frame.keyframe { KEYFRAME } else { DEPENDS_ON_OTHERS };
+            trun.extend_from_slice(&flags.to_be_bytes());
+        }
+        // Offsets count from the `moof` (default-base-is-moof).
+        let mut traf = mp4_full_box(b"tfhd", 0, 0x02_0000, &1u32.to_be_bytes());
+        traf.extend_from_slice(&mp4_full_box(b"tfdt", 1, 0, &start.to_be_bytes()));
+        // With an offset, and each picture's length, size and flags.
+        traf.extend_from_slice(&mp4_full_box(b"trun", 0, 0x0701, &trun));
+        let mut body = mp4_full_box(b"mfhd", 0, 0, &sequence.to_be_bytes());
+        body.extend_from_slice(&mp4_box(b"traf", &traf));
+        mp4_box(b"moof", &body)
+    };
+    let mut out = moof(moof(0).len() as u32 + 8);
+    let payload: u32 = frames.iter().map(|f| f.size).sum();
+    out.extend_from_slice(&(payload + 8).to_be_bytes());
+    out.extend_from_slice(b"mdat");
+    out
 }
 
 fn build_ftyp() -> Vec<u8> {
-    let mut body = Vec::with_capacity(24);
+    let mut body = Vec::with_capacity(28);
     body.extend_from_slice(b"isom");
     body.extend_from_slice(&0x0000_0200u32.to_be_bytes());
     body.extend_from_slice(b"isom");
     body.extend_from_slice(b"iso2");
+    // Fragments whose offsets count from themselves.
+    body.extend_from_slice(b"iso5");
     body.extend_from_slice(b"avc1");
     body.extend_from_slice(b"mp41");
     mp4_box(b"ftyp", &body)
@@ -157,12 +169,11 @@ fn build_moov(
     sample_deltas: &[u32],
     sync_samples: &[u32],
     sample_sizes: &[u32],
-    chunk_offset: u32,
-    audio_track: Option<&EncodedAacTrack>,
-    audio_chunk_offset: u64,
+    chunks: &[Chunk],
+    audio: Option<(&EncodedAacTrack, u64)>,
 ) -> Vec<u8> {
-    let total_duration: u32 = sample_deltas.iter().copied().fold(0u32, u32::saturating_add).max(1);
-    let next_track_id = if audio_track.is_some() { 3 } else { 2 };
+    let total_duration = sample_deltas.iter().copied().fold(0u32, u32::saturating_add);
+    let next_track_id = if audio.is_some() { 3 } else { 2 };
     let mvhd = build_mvhd(total_duration, next_track_id);
     let trak = build_trak(
         width,
@@ -173,13 +184,21 @@ fn build_moov(
         sample_deltas,
         sync_samples,
         sample_sizes,
-        chunk_offset,
+        chunks,
     );
-    let audio_trak = audio_track.map(|a| build_audio_trak(a, audio_chunk_offset)).unwrap_or_default();
+    let audio_trak = audio.map(|(track, offset)| build_audio_trak(track, offset)).unwrap_or_default();
     let mut body = Vec::with_capacity(mvhd.len() + trak.len() + audio_trak.len());
     body.extend_from_slice(&mvhd);
     body.extend_from_slice(&trak);
     body.extend_from_slice(&audio_trak);
+    if sample_deltas.is_empty() {
+        // The pictures come in fragments.
+        let mut trex = Vec::with_capacity(20);
+        for value in [1u32, 1, 0, 0, 0] {
+            trex.extend_from_slice(&value.to_be_bytes());
+        }
+        body.extend_from_slice(&mp4_box(b"mvex", &mp4_full_box(b"trex", 0, 0, &trex)));
+    }
     mp4_box(b"moov", &body)
 }
 
@@ -279,9 +298,9 @@ fn build_audio_trak(audio: &EncodedAacTrack, chunk_offset: u64) -> Vec<u8> {
     stts_body.extend_from_slice(&1024u32.to_be_bytes());
     let stts = mp4_full_box(b"stts", 0, 0, &stts_body);
 
-    let stsc = build_stsc(num_frames);
+    let stsc = build_stsc([num_frames]);
     let stsz = build_stsz(&audio.frame_sizes);
-    let stco = build_stco(chunk_offset);
+    let stco = build_stco(&[chunk_offset]);
 
     let mut stbl_body = Vec::new();
     stbl_body.extend_from_slice(&stsd);
@@ -319,20 +338,11 @@ fn build_trak(
     sample_deltas: &[u32],
     sync_samples: &[u32],
     sample_sizes: &[u32],
-    chunk_offset: u32,
+    chunks: &[Chunk],
 ) -> Vec<u8> {
     let tkhd = build_tkhd(width, height, duration);
-    let mdia = build_mdia(
-        width,
-        height,
-        duration,
-        sps,
-        pps,
-        sample_deltas,
-        sync_samples,
-        sample_sizes,
-        chunk_offset,
-    );
+    let mdia =
+        build_mdia(width, height, duration, sps, pps, sample_deltas, sync_samples, sample_sizes, chunks);
     let mut body = Vec::with_capacity(tkhd.len() + mdia.len());
     body.extend_from_slice(&tkhd);
     body.extend_from_slice(&mdia);
@@ -369,7 +379,7 @@ fn build_mdia(
     sample_deltas: &[u32],
     sync_samples: &[u32],
     sample_sizes: &[u32],
-    chunk_offset: u32,
+    chunks: &[Chunk],
 ) -> Vec<u8> {
     let mut mdhd_body = Vec::with_capacity(20);
     mdhd_body.extend_from_slice(&0u32.to_be_bytes());
@@ -387,7 +397,7 @@ fn build_mdia(
     hdlr_body.extend_from_slice(b"VideoHandler\0");
     let hdlr = mp4_full_box(b"hdlr", 0, 0, &hdlr_body);
 
-    let minf = build_minf(width, height, sps, pps, sample_deltas, sync_samples, sample_sizes, chunk_offset);
+    let minf = build_minf(width, height, sps, pps, sample_deltas, sync_samples, sample_sizes, chunks);
 
     let mut body = Vec::with_capacity(mdhd.len() + hdlr.len() + minf.len());
     body.extend_from_slice(&mdhd);
@@ -405,7 +415,7 @@ fn build_minf(
     sample_deltas: &[u32],
     sync_samples: &[u32],
     sample_sizes: &[u32],
-    chunk_offset: u32,
+    chunks: &[Chunk],
 ) -> Vec<u8> {
     let vmhd = mp4_full_box(b"vmhd", 0, 1, &[0u8; 8]);
     let url = mp4_full_box(b"url ", 0, 1, &[]);
@@ -415,7 +425,7 @@ fn build_minf(
     let dref = mp4_full_box(b"dref", 0, 0, &dref_body);
     let dinf = mp4_box(b"dinf", &dref);
 
-    let stbl = build_stbl(width, height, sps, pps, sample_deltas, sync_samples, sample_sizes, chunk_offset);
+    let stbl = build_stbl(width, height, sps, pps, sample_deltas, sync_samples, sample_sizes, chunks);
 
     let mut body = Vec::with_capacity(vmhd.len() + dinf.len() + stbl.len());
     body.extend_from_slice(&vmhd);
@@ -433,19 +443,22 @@ fn build_stbl(
     sample_deltas: &[u32],
     sync_samples: &[u32],
     sample_sizes: &[u32],
-    chunk_offset: u32,
+    chunks: &[Chunk],
 ) -> Vec<u8> {
     let stsd = build_stsd(width, height, sps, pps);
     let stts = build_stts(sample_deltas);
     let stss = build_stss(sync_samples);
-    let stsc = build_stsc(sample_sizes.len() as u32);
+    let stsc = build_stsc(chunks.iter().map(|c| c.samples));
     let stsz = build_stsz(sample_sizes);
-    let stco = build_stco(u64::from(chunk_offset));
+    let stco = build_stco(&chunks.iter().map(|c| c.offset).collect::<Vec<_>>());
 
     let mut body = Vec::new();
     body.extend_from_slice(&stsd);
     body.extend_from_slice(&stts);
-    body.extend_from_slice(&stss);
+    // An empty one would say that no picture can be started from.
+    if !sync_samples.is_empty() {
+        body.extend_from_slice(&stss);
+    }
     body.extend_from_slice(&stsc);
     body.extend_from_slice(&stsz);
     body.extend_from_slice(&stco);
@@ -523,12 +536,21 @@ fn build_stss(sync_samples: &[u32]) -> Vec<u8> {
     mp4_full_box(b"stss", 0, 0, &body)
 }
 
-fn build_stsc(total_samples: u32) -> Vec<u8> {
-    let mut body = Vec::with_capacity(16);
-    body.extend_from_slice(&1u32.to_be_bytes()); // entry_count = 1
-    body.extend_from_slice(&1u32.to_be_bytes()); // first_chunk = 1
-    body.extend_from_slice(&total_samples.to_be_bytes()); // samples_per_chunk
-    body.extend_from_slice(&1u32.to_be_bytes()); // sample_description_index = 1
+/// How many samples each chunk holds, one entry per run of the same number.
+fn build_stsc(chunks: impl IntoIterator<Item = u32>) -> Vec<u8> {
+    let mut runs: Vec<(u32, u32)> = Vec::new();
+    for (first_chunk, samples) in (1u32..).zip(chunks) {
+        if runs.last().is_none_or(|run| run.1 != samples) {
+            runs.push((first_chunk, samples));
+        }
+    }
+    let mut body = Vec::with_capacity(4 + runs.len() * 12);
+    body.extend_from_slice(&(runs.len() as u32).to_be_bytes());
+    for (first_chunk, samples) in runs {
+        body.extend_from_slice(&first_chunk.to_be_bytes());
+        body.extend_from_slice(&samples.to_be_bytes());
+        body.extend_from_slice(&1u32.to_be_bytes()); // sample_description_index
+    }
     mp4_full_box(b"stsc", 0, 0, &body)
 }
 
@@ -542,18 +564,19 @@ fn build_stsz(sample_sizes: &[u32]) -> Vec<u8> {
     mp4_full_box(b"stsz", 0, 0, &body)
 }
 
-/// One chunk's offset: `stco`, or `co64` once it's past 4 GiB.
-pub(super) fn build_stco(chunk_offset: u64) -> Vec<u8> {
-    let mut body = Vec::with_capacity(12);
-    body.extend_from_slice(&1u32.to_be_bytes()); // entry_count = 1
-    match u32::try_from(chunk_offset) {
-        Ok(offset) => {
+/// Where the chunks are: `stco`, or `co64` once one is past 4 GiB.
+pub(super) fn build_stco(offsets: &[u64]) -> Vec<u8> {
+    let mut body = Vec::with_capacity(4 + offsets.len() * 8);
+    body.extend_from_slice(&(offsets.len() as u32).to_be_bytes());
+    if offsets.iter().all(|offset| *offset <= u64::from(u32::MAX)) {
+        for offset in offsets {
+            body.extend_from_slice(&(*offset as u32).to_be_bytes());
+        }
+        mp4_full_box(b"stco", 0, 0, &body)
+    } else {
+        for offset in offsets {
             body.extend_from_slice(&offset.to_be_bytes());
-            mp4_full_box(b"stco", 0, 0, &body)
         }
-        Err(_) => {
-            body.extend_from_slice(&chunk_offset.to_be_bytes());
-            mp4_full_box(b"co64", 0, 0, &body)
-        }
+        mp4_full_box(b"co64", 0, 0, &body)
     }
 }

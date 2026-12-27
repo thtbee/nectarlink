@@ -277,6 +277,8 @@ missing.
   数据库损坏时也能正常启动，并尽可能保留已配对的设备
 - One wrong value no longer resets every setting on the PC
   电脑端的设置文件中有一项出错时，不再重置全部设置
+- On Linux and Mac, a mirror recording is no longer lost when the drive has little room
+  Linux 和 Mac：磁盘空间不足时，不再丢失镜像录像
 - Chinese one-time codes work without a space after the label
   中文短信和通知中，数字紧跟“验证码”或“验证码为”时也能识别
 - One PC that hangs no longer holds up your other PCs

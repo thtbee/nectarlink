@@ -10,14 +10,47 @@ pub(super) struct RecordedFrame {
     pub(super) size: u32,
 }
 
-fn temp_path_for(mp4_path: &Path, kind: &str) -> PathBuf {
-    use std::sync::atomic::{AtomicU64, Ordering};
-    static SEQ: AtomicU64 = AtomicU64::new(0);
-    let seq = SEQ.fetch_add(1, Ordering::Relaxed);
-    let parent = mp4_path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
+/// A fragment is written once it holds this much time or this many bytes: what
+/// a crash or a power cut can cost at most.
+const FRAGMENT_HNS: u64 = 10_000_000;
+const FRAGMENT_BYTES: usize = 4 * 1024 * 1024;
+
+/// Where the sound of the recording at `mp4_path` goes until it's in there. It
+/// stays when it can't be put in.
+pub fn sound_path(mp4_path: &Path) -> PathBuf {
     let stem = mp4_path.file_stem().and_then(|s| s.to_str()).unwrap_or("rec");
-    let pid = std::process::id();
-    parent.join(format!(".{stem}.{pid}.{seq}.{kind}.tmp"))
+    mp4_path.with_file_name(format!("{stem} sound.wav"))
+}
+
+/// The bytes before the samples of a WAV file.
+pub(super) const WAV_HEADER: usize = 44;
+
+/// The header of a WAV file with `bytes` of 16-bit samples; as many as there
+/// are, for players that find `u32::MAX`.
+fn wav_header(rate: u32, channels: u8, bytes: u32) -> [u8; WAV_HEADER] {
+    let frame = u32::from(channels) * 2;
+    let mut out = [0u8; WAV_HEADER];
+    out[..4].copy_from_slice(b"RIFF");
+    out[4..8].copy_from_slice(&bytes.saturating_add(36).to_le_bytes());
+    out[8..16].copy_from_slice(b"WAVEfmt ");
+    out[16..20].copy_from_slice(&16u32.to_le_bytes());
+    out[20..22].copy_from_slice(&1u16.to_le_bytes()); // PCM
+    out[22..24].copy_from_slice(&u16::from(channels).to_le_bytes());
+    out[24..28].copy_from_slice(&rate.to_le_bytes());
+    out[28..32].copy_from_slice(&rate.saturating_mul(frame).to_le_bytes());
+    out[32..34].copy_from_slice(&(frame as u16).to_le_bytes());
+    out[34..36].copy_from_slice(&16u16.to_le_bytes());
+    out[36..40].copy_from_slice(b"data");
+    out[40..].copy_from_slice(&bytes.to_le_bytes());
+    out
+}
+
+/// Makes a new file, never over one that's there.
+fn create_new(path: &Path) -> std::io::Result<File> {
+    if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+        fs::create_dir_all(parent)?;
+    }
+    fs::OpenOptions::new().read(true).write(true).create_new(true).open(path)
 }
 
 fn open_private_temp_file(path: &Path) -> std::io::Result<File> {
@@ -45,12 +78,27 @@ fn open_private_temp_file(path: &Path) -> std::io::Result<File> {
 }
 
 /// Records a mirrored H.264 stream (and optional PCM audio stream) into an `.mp4` file.
+///
+/// While it goes on the file is a row of fragments, each complete in itself, so
+/// it plays up to the last one whatever happens: a crash, a full drive, one
+/// that's unplugged. [`finish`](Self::finish) adds the sound and one index for
+/// everything behind them and makes it an ordinary MP4, in place: no second
+/// copy of the picture is ever needed.
 #[derive(Debug)]
 pub struct MirrorRecorder {
     pub(super) path: PathBuf,
-    pub(super) payload_tmp_path: PathBuf,
-    payload_file: Option<File>,
-    pub(super) payload_bytes: u64,
+    file: Option<File>,
+    /// Where the file's last whole fragment ends.
+    end: u64,
+    /// Where the [`free_box`] is that becomes the header of the finished file's `mdat`.
+    free_at: u64,
+    pub(super) chunks: Vec<Chunk>,
+    /// The pictures of the next fragment, the last of `frames`.
+    pending: Vec<u8>,
+    /// How many of `frames` are in the file.
+    written: usize,
+    /// How long those show, in ticks.
+    shown: u64,
     pub(super) width: u32,
     pub(super) height: u32,
     pub(super) fps: u32,
@@ -63,8 +111,9 @@ pub struct MirrorRecorder {
     last_pts_us: u64,
     pub(super) frames: Vec<RecordedFrame>,
     /// The sound as it came, on disk until the end: an hour is 700 MB.
-    audio_tmp_path: PathBuf,
+    audio_path: PathBuf,
     audio_file: Option<std::io::BufWriter<File>>,
+    audio_bytes: u64,
     /// The first audio packet's time, and how many frames were written
     /// since: a later packet that comes after a gap (the phone stops sending
     /// while it's silent) gets the gap filled with silence first.
@@ -83,13 +132,16 @@ impl MirrorRecorder {
         fps: u32,
         audio_cfg: Option<(u32, u8)>,
     ) -> MirrorRecorder {
-        let payload_tmp_path = temp_path_for(&path, "mdat");
-        let audio_tmp_path = temp_path_for(&path, "pcm");
+        let audio_path = sound_path(&path);
         MirrorRecorder {
             path,
-            payload_tmp_path,
-            payload_file: None,
-            payload_bytes: 0,
+            file: None,
+            end: 0,
+            free_at: 0,
+            chunks: Vec::new(),
+            pending: Vec::new(),
+            written: 0,
+            shown: 0,
             width: width.max(1),
             height: height.max(1),
             fps: fps.max(1),
@@ -100,8 +152,9 @@ impl MirrorRecorder {
             first_pts_us: None,
             last_pts_us: 0,
             frames: Vec::new(),
-            audio_tmp_path,
+            audio_path,
             audio_file: None,
+            audio_bytes: 0,
             audio_first_us: None,
             audio_frames: 0,
             audio_lead_frames: 0,
@@ -118,6 +171,11 @@ impl MirrorRecorder {
     /// The stream's codec; only H.264 is recorded here (see [`can_record`]).
     pub fn set_codec(&mut self, _codec: VideoCodec) {}
 
+    /// The file it writes.
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
     /// Whether the first keyframe is in: from then on the size is fixed.
     pub fn is_writing(&self) -> bool {
         self.got_keyframe
@@ -128,23 +186,79 @@ impl MirrorRecorder {
         if sample_bytes.is_empty() {
             return Ok(());
         }
-        if self.payload_file.is_none() {
-            let f = open_private_temp_file(&self.payload_tmp_path).map_err(|e| {
-                format!("create temporary MP4 payload {}: {e}", self.payload_tmp_path.display())
-            })?;
-            self.payload_file = Some(f);
+        let waiting = self.frames.get(self.written).map(|first| pts_100ns.saturating_sub(first.pts_100ns));
+        let written = match waiting {
+            Some(time) if keyframe || time >= FRAGMENT_HNS || self.pending.len() >= FRAGMENT_BYTES => {
+                self.write_fragment(Some(pts_100ns))
+            }
+            _ => Ok(()),
+        };
+        // Kept either way: there may be room for it by the end.
+        self.pending.extend_from_slice(&sample_bytes);
+        self.frames.push(RecordedFrame { pts_100ns, keyframe, size: sample_bytes.len() as u32 });
+        written
+    }
+
+    /// Writes the pictures that wait as a fragment. `next` is when the picture
+    /// after them shows, if there is one.
+    fn write_fragment(&mut self, next: Option<u64>) -> Result<(), String> {
+        let frames = &self.frames[self.written..];
+        if frames.is_empty() {
+            return Ok(());
         }
-        if let Some(f) = self.payload_file.as_mut() {
-            f.write_all(&sample_bytes).map_err(|e| format!("write MP4 payload: {e}"))?;
+        let last = u64::from((TIMESCALE / self.fps).max(1));
+        let mut shown = self.shown;
+        let mut deltas = Vec::with_capacity(frames.len());
+        for i in 0..frames.len() {
+            // As `sample_deltas` counts them for the whole recording.
+            let until = frames.get(i + 1).map(|f| f.pts_100ns).or(next);
+            let delta = until.map_or(last, |until| ticks(until).saturating_sub(shown).max(1));
+            shown += delta;
+            deltas.push(u32::try_from(delta).unwrap_or(u32::MAX));
         }
-        let size = sample_bytes.len() as u32;
-        self.payload_bytes = self.payload_bytes.saturating_add(u64::from(size));
-        self.frames.push(RecordedFrame { pts_100ns, keyframe, size });
+        let sequence = self.chunks.len() as u32 + 1;
+        let mut bytes = build_fragment(sequence, self.shown, frames, &deltas);
+        let samples = frames.len() as u32;
+
+        if self.file.is_none() {
+            let file = create_new(&self.path).map_err(|e| format!("create {}: {e}", self.path.display()))?;
+            self.file = Some(file);
+        }
+        if self.end == 0 {
+            let (start, free_at) = build_start(self.width, self.height, &self.sps_pps);
+            self.append(&[&start])?;
+            self.free_at = free_at;
+        }
+        let offset = self.end + bytes.len() as u64;
+        bytes.extend_from_slice(&self.pending);
+        self.append(&[&bytes])?;
+        self.chunks.push(Chunk { offset, samples });
+        self.pending.clear();
+        self.written = self.frames.len();
+        self.shown = shown;
         Ok(())
     }
 
-    /// Processes an incoming Annex-B H.264 access unit, streaming its AVCC
-    /// payload bytes directly to the temporary `mdat` file on disk.
+    /// Adds `parts` to the file, all of them or, when that fails, nothing.
+    fn append(&mut self, parts: &[&[u8]]) -> Result<(), String> {
+        let Some(file) = self.file.as_mut() else { return Err("the recording has no file".into()) };
+        let end = self.end;
+        let added = file
+            .seek(SeekFrom::Start(end))
+            .and_then(|_| parts.iter().try_for_each(|part| file.write_all(part)));
+        if let Err(e) = added {
+            // What did get in would only stop players.
+            if let Err(e) = file.set_len(end) {
+                tracing::warn!(error = %e, "can't cut a recording back to its last whole fragment");
+            }
+            return Err(format!("write the recording: {e}"));
+        }
+        self.end += parts.iter().map(|part| part.len() as u64).sum::<u64>();
+        Ok(())
+    }
+
+    /// Processes an incoming Annex-B H.264 access unit, which goes to disk
+    /// with the next fragment.
     pub fn on_packet(&mut self, keyframe: bool, time_us: u64, data: &[u8]) -> Result<(), String> {
         if data.is_empty() {
             return Ok(());
@@ -215,13 +329,21 @@ impl MirrorRecorder {
     }
 
     fn push_sound(&mut self, pcm: &[u8]) -> Result<(), String> {
-        let path = &self.audio_tmp_path;
+        let path = &self.audio_path;
         let failed = |e: std::io::Error| format!("write the recording's sound {}: {e}", path.display());
         let file = match &mut self.audio_file {
             Some(file) => file,
-            none => none.insert(std::io::BufWriter::new(open_private_temp_file(path).map_err(failed)?)),
+            none => {
+                let (rate, channels) = self.audio_cfg.unwrap_or((48_000, 2));
+                let mut file = std::io::BufWriter::new(create_new(path).map_err(failed)?);
+                // The real length comes at the end, if it's kept.
+                file.write_all(&wav_header(rate, channels, u32::MAX)).map_err(failed)?;
+                none.insert(file)
+            }
         };
-        file.write_all(pcm).map_err(failed)
+        file.write_all(pcm).map_err(failed)?;
+        self.audio_bytes += pcm.len() as u64;
+        Ok(())
     }
 
     fn push_silence(&mut self, frames: u64, frame_bytes: usize) -> Result<(), String> {
@@ -236,114 +358,149 @@ impl MirrorRecorder {
         Ok(())
     }
 
+    /// The drive has no room from now on.
+    #[cfg(all(test, target_os = "linux"))]
+    pub(super) fn fill_drive(&mut self) {
+        self.file = Some(fs::OpenOptions::new().write(true).open("/dev/full").unwrap());
+    }
+
     /// What was written of the sound so far.
     #[cfg(test)]
     pub(super) fn recorded_sound(&mut self) -> Vec<u8> {
         if let Some(file) = &mut self.audio_file {
             file.flush().unwrap();
         }
-        fs::read(&self.audio_tmp_path).unwrap_or_default()
+        fs::read(&self.audio_path).unwrap_or_default().get(WAV_HEADER..).unwrap_or_default().to_vec()
     }
 
-    /// Finalizes the MP4 container and flushes it to disk.
+    /// Ends the file. What's in it is never taken back: when the end can't be
+    /// written, it stays as it is, which plays, and sound that can't go in
+    /// stays at [`sound_path`].
     pub fn finish(mut self) -> Result<PathBuf, String> {
-        if self.frames.is_empty() || self.payload_bytes == 0 {
-            self.payload_file = None;
-            let _ = fs::remove_file(&self.payload_tmp_path);
-            let _ = fs::remove_file(&self.path);
-            return Err("No video frames were recorded yet.".into());
-        }
-        if let Some(mut f) = self.payload_file.take() {
-            let _ = f.flush();
-        }
-        if let Some(parent) = self.path.parent() {
-            let _ = fs::create_dir_all(parent);
-        }
-
-        // The picture is kept even when the sound can't be.
-        let has_sound = self.audio_file.take().is_some_and(|mut file| file.flush().is_ok());
-        let audio_cfg = self.audio_cfg.filter(|&(rate, channels)| has_sound && rate > 0 && channels > 0);
-        let encoded_audio = audio_cfg.and_then(|(rate, channels)| {
-            encode_pcm_to_aac(rate, channels, File::open(&self.audio_tmp_path).ok()?)
-        });
-
-        let write_res = write_mp4_container(
-            &self.path,
-            &self.payload_tmp_path,
-            self.payload_bytes,
-            self.width,
-            self.height,
-            self.fps,
-            &self.sps_pps,
-            &self.frames,
-            encoded_audio.as_ref(),
-        );
-        let _ = fs::remove_file(&self.payload_tmp_path);
-        write_res?;
-
-        if encoded_audio.is_none()
-            && let Some((rate, channels)) = audio_cfg
+        // The sound's end may still be in memory. What can't be written of it is lost.
+        if let Some(mut sound) = self.audio_file.take()
+            && let Err(e) = sound.flush()
         {
-            mux_audio_with_ffmpeg(&self.path, rate, channels, &self.audio_tmp_path);
+            tracing::warn!(error = %e, "couldn't write the end of a recording's sound");
+        }
+        let last = self.write_fragment(None);
+        if self.written == 0 {
+            // Nothing but the start of a file, if anything.
+            if self.file.take().is_some() {
+                let _ = fs::remove_file(&self.path);
+            }
+            if self.audio_bytes > 0 {
+                let _ = fs::remove_file(&self.audio_path);
+            }
+            return Err(last.err().unwrap_or_else(|| "No video frames were recorded yet.".into()));
+        }
+        if let Err(e) = last {
+            tracing::warn!(error = %e, "couldn't write a recording's last pictures");
+            self.frames.truncate(self.written);
         }
 
+        let sound = self.audio_cfg.filter(|_| self.audio_bytes > 0);
+        let encoded = sound.and_then(|(rate, channels)| {
+            let mut wav = File::open(&self.audio_path).ok()?;
+            wav.seek(SeekFrom::Start(WAV_HEADER as u64)).ok()?;
+            encode_pcm_to_aac(rate, channels, wav)
+        });
+        let mut has_sound = false;
+        if let Some(track) = &encoded {
+            match self.write_end(Some(track)) {
+                Ok(()) => has_sound = true,
+                Err(e) => tracing::warn!(error = %e, "couldn't put the sound in a recording"),
+            }
+        }
+        if !has_sound && let Err(e) = self.write_end(None) {
+            tracing::warn!(error = %e, "couldn't write a recording's index; it stays in fragments");
+        }
+        self.file = None;
+        if let Some((rate, channels)) = sound {
+            if !has_sound && encoded.is_none() {
+                has_sound = mux_audio_with_ffmpeg(&self.path, &self.audio_path);
+            }
+            if has_sound {
+                let _ = fs::remove_file(&self.audio_path);
+            } else {
+                let bytes = u32::try_from(self.audio_bytes).unwrap_or(u32::MAX);
+                let length = fs::OpenOptions::new()
+                    .write(true)
+                    .open(&self.audio_path)
+                    .and_then(|mut wav| wav.write_all(&wav_header(rate, channels, bytes)));
+                if let Err(e) = length {
+                    tracing::warn!(error = %e, "couldn't finish the sound beside a recording");
+                }
+            }
+        }
         Ok(self.path.clone())
     }
-}
 
-impl Drop for MirrorRecorder {
-    fn drop(&mut self) {
-        self.payload_file = None;
-        let _ = fs::remove_file(&self.payload_tmp_path);
-        self.audio_file = None;
-        let _ = fs::remove_file(&self.audio_tmp_path);
+    /// Puts the sound and the index behind the fragments, then makes everything
+    /// before the index one `mdat` it points into. The file is unchanged when it fails.
+    fn write_end(&mut self, sound: Option<&EncodedAacTrack>) -> Result<(), String> {
+        let before = self.end;
+        // In a box of its own, so the file stays readable at every step.
+        let header = sound.map(|track| wide_box_header(b"mdat", track.payload.len() as u64 + 16));
+        let index_at = before + sound.map_or(0, |track| track.payload.len() as u64 + 16);
+        let index = build_index(
+            self.width,
+            self.height,
+            &self.sps_pps,
+            &self.frames,
+            self.fps,
+            &self.chunks,
+            sound.map(|track| (track, before + 16)),
+        );
+        let mut parts: Vec<&[u8]> = Vec::with_capacity(3);
+        if let (Some(header), Some(track)) = (&header, sound) {
+            parts.push(header);
+            parts.push(&track.payload);
+        }
+        parts.push(&index);
+        self.append(&parts)?;
+
+        let free_at = self.free_at;
+        let Some(file) = self.file.as_mut() else { return Err("the recording has no file".into()) };
+        let mut put = |bytes: &[u8]| file.seek(SeekFrom::Start(free_at)).and_then(|_| file.write_all(bytes));
+        if let Err(e) = put(&wide_box_header(b"mdat", index_at - free_at)) {
+            let _ = put(&free_box());
+            let _ = file.set_len(before);
+            self.end = before;
+            return Err(format!("finish the recording: {e}"));
+        }
+        Ok(())
     }
 }
 
-fn mux_audio_with_ffmpeg(mp4_path: &Path, rate: u32, channels: u8, pcm: &Path) {
-    use std::os::unix::fs::OpenOptionsExt;
-
-    let parent = mp4_path.parent().unwrap_or_else(|| Path::new("."));
+/// Puts the sound at `wav` in the recording, with the `ffmpeg` on `PATH`: in a
+/// copy, which takes the recording's place once it's complete. Whether it did.
+fn mux_audio_with_ffmpeg(mp4_path: &Path, wav: &Path) -> bool {
     let stem = mp4_path.file_stem().and_then(|s| s.to_str()).unwrap_or("rec");
-    let pid = std::process::id();
-    let video_tmp = parent.join(format!(".{stem}.{pid}.video.mp4"));
-
-    let Ok(mut src_file) = fs::OpenOptions::new().read(true).custom_flags(libc::O_NOFOLLOW).open(mp4_path)
-    else {
-        return;
-    };
-    let Ok(mut v_out) = fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .custom_flags(libc::O_NOFOLLOW)
-        .mode(0o600)
-        .open(&video_tmp)
-    else {
-        return;
-    };
-    if std::io::copy(&mut src_file, &mut v_out).is_err() {
-        let _ = fs::remove_file(&video_tmp);
-        return;
+    let with_sound = mp4_path.with_file_name(format!(".{stem}.{}.sound.mp4", std::process::id()));
+    if open_private_temp_file(&with_sound).is_err() {
+        return false;
     }
-    drop(v_out);
-    drop(src_file);
-
     let status = Command::new("ffmpeg")
         .args(["-y", "-loglevel", "error", "-i"])
-        .arg(&video_tmp)
-        .args(["-f", "s16le", "-ar", &rate.to_string(), "-ac", &channels.to_string(), "-i"])
-        .arg(pcm)
-        .args(["-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart"])
         .arg(mp4_path)
+        .arg("-i")
+        .arg(wav)
+        .args(["-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "-f", "mp4"])
+        .arg(&with_sound)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status();
-
-    if !status.is_ok_and(|s| s.success()) {
-        // Restore pure-Rust video MP4 if ffmpeg was unavailable or failed.
-        let _ = fs::copy(&video_tmp, mp4_path);
+    let done = status.is_ok_and(|s| s.success()) && {
+        // The copy was private while it was written.
+        if let Ok(meta) = fs::metadata(mp4_path) {
+            let _ = fs::set_permissions(&with_sound, meta.permissions());
+        }
+        fs::rename(&with_sound, mp4_path).is_ok()
+    };
+    if !done {
+        let _ = fs::remove_file(&with_sound);
     }
-    let _ = fs::remove_file(&video_tmp);
+    done
 }
