@@ -4,11 +4,13 @@ package app.nectarlink.android.files
 
 import android.app.Application
 import android.net.Uri
+import androidx.core.content.FileProvider
 import app.nectarlink.android.storage.PhoneStorage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -24,6 +26,14 @@ class ReceiveDestinationTest {
     private val context = RuntimeEnvironment.getApplication()
     private val cache = context.cacheDir.resolve("received")
     private val storage = "com.android.externalstorage.documents"
+
+    /** It keeps the folders of the first test that asks, and each test has its own. */
+    @Before
+    fun forgetFileProviderFolders() {
+        val field = FileProvider::class.java.getDeclaredField("sCache")
+        field.isAccessible = true
+        (field.get(null) as? MutableMap<*, *>)?.clear()
+    }
 
     private fun tree(id: String): Uri = Uri.parse("content://$storage/tree/${Uri.encode(id)}")
 
