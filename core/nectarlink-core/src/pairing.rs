@@ -682,6 +682,11 @@ pub(crate) async fn accept(shared: Arc<Shared>, conn: Connection) {
                 device
             }
             types::PAIR_COMMIT => {
+                if !shared.pairing.takes_nearby() && !is_usb {
+                    // Too many comparisons failed: only the QR code pairs now.
+                    conn.close(VarInt::from_u32(ErrorCode::Denied.close_code()), NOT_PAIRING);
+                    return Err(Error::NotPairing);
+                }
                 let without_pairing_mode = is_usb && !shared.pairing.takes_nearby();
                 let attempt = UsbCeremony(without_pairing_mode.then_some(&shared.pairing));
                 match accept_nearby(&shared, peer, first, &mut send, &mut recv, is_usb).await {
@@ -806,12 +811,6 @@ async fn accept_nearby(
     recv: &mut RecvStream,
     is_usb: bool,
 ) -> std::result::Result<Option<DeviceInfo>, (Error, Stage)> {
-    if !shared.pairing.takes_nearby() && !is_usb {
-        send_env(send, Envelope::error(ErrorCode::Denied, "pairing mode ended"))
-            .await
-            .map_err(|e| (e, Stage::Started))?;
-        return Ok(None);
-    }
     let Some(_nearby) = shared.pairing.begin_nearby() else {
         send_env(send, Envelope::error(ErrorCode::Busy, "another pairing is in progress"))
             .await

@@ -332,6 +332,10 @@ async fn after_too_many_failed_nearby_attempts_only_the_qr_code_pairs() {
     }
     let refused = with_timeout("a sixth", phone.node.pairing_start_nearby(pc_id)).await;
     assert!(refused.is_err(), "5 failed nearby attempts end nearby pairing");
+    wait_for(&mut phone, "that it isn't ready to pair", |e| {
+        matches!(e, NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::NotPairing))).then_some(())
+    })
+    .await;
     assert!(pc.node.is_pairing(), "the QR code is still up");
     with_timeout("by QR code", phone.node.pairing_join(&code)).await.expect("it still works");
 }
