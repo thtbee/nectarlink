@@ -129,9 +129,9 @@ impl Outgoing {
 #[derive(Debug, Default)]
 pub(crate) struct Written {
     number: u64,
-    /// Its text, for a password: it's cleared after a while. Only the newest one's, since
-    /// any other is gone from the clipboard.
-    private: Option<Private>,
+    /// The newest password and its number, until it's cleared. It stays when another clip
+    /// comes after it: an app may put the password back, and its time still ends it.
+    private: Option<(u64, Private)>,
 }
 
 /// Never prints the password (protocol v0 §11).
@@ -146,7 +146,10 @@ impl std::fmt::Debug for Private {
 impl Written {
     /// The clip of `number` is on the clipboard now. `private`: a password's text.
     pub(crate) fn set(&mut self, number: u64, private: Option<String>) {
-        *self = Written { number, private: private.map(Private) };
+        self.number = number;
+        if let Some(text) = private {
+            self.private = Some((number, Private(text)));
+        }
     }
 }
 
@@ -189,8 +192,9 @@ impl Incoming {
     }
 
     /// Once `wait` is over, runs `clear` with the text of the password `number`, unless
-    /// another clip arrived since, the same password again included: that one has its own
-    /// time. On a blocking thread, and no clip is written meanwhile.
+    /// another password arrived since, the same one again included: that one has its own
+    /// time. `clear` leaves anything else on the clipboard alone. On a blocking thread, and
+    /// no clip is written meanwhile.
     pub(crate) fn clear_private_after(
         &self,
         number: u64,
@@ -201,10 +205,7 @@ impl Incoming {
         tokio::spawn(async move {
             wait.await;
             let mut written = written.lock_owned().await;
-            if written.number != number {
-                return;
-            }
-            if let Some(Private(text)) = written.private.take() {
+            if let Some((_, Private(text))) = written.private.take_if(|(of, _)| *of == number) {
                 let _ = tokio::task::spawn_blocking(move || {
                     let _written = written;
                     clear(&text);
@@ -289,7 +290,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_password_is_cleared_only_while_its_the_newest_clip() {
+    async fn a_password_is_cleared_once_unless_a_newer_one_came() {
         let clips = Incoming::default();
         let cleared = Arc::new(Mutex::new(Vec::new()));
         let write = async |private: Option<&str>| {
@@ -311,11 +312,12 @@ mod tests {
         clear(second).await;
         assert_eq!(*lock(&cleared), ["hunter2"]);
         clear(second).await;
-        // Nothing to clear once a text came after it.
+        assert_eq!(lock(&cleared).len(), 1);
+        // A text came after it, and an app may have put the password back since.
         let password = write(Some("hunter2")).await;
         write(None).await;
         clear(password).await;
-        assert_eq!(lock(&cleared).len(), 1);
+        assert_eq!(lock(&cleared).len(), 2);
         assert!(!format!("{clips:?}").contains("hunter2"));
     }
 
