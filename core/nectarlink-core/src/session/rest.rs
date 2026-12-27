@@ -211,12 +211,14 @@ impl Session {
 
 impl Shared {
     /// Whether a screen, camera, microphone or call's sound runs between this device and
-    /// `peer`, also while its picture stands still and sends nothing.
+    /// `peer`, also while its picture stands still and sends nothing. Only streams that are
+    /// open: a mirroring that was asked for may never open one, and nothing tells when it
+    /// doesn't.
     fn has_stream_with(&self, peer: &DeviceId) -> bool {
         fn any<T>(set: &Mutex<T>, found: impl FnOnce(&T) -> bool) -> bool {
             found(&set.lock().unwrap_or_else(|e| e.into_inner()))
         }
-        any(&self.outgoing_mirror_sessions, |s| s.keys().any(|(to, _)| to == peer))
+        any(&self.mirror_sends, |s| s.contains_key(peer))
             || any(&self.mirror_stops, |s| s.keys().any(|(from, ..)| from == peer))
             || any(&self.webcam_stops, |s| s.contains_key(peer))
             || any(&self.mic_stops, |s| s.contains_key(peer))

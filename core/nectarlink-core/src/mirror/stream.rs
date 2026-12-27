@@ -212,24 +212,42 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -
     } else {
         None
     };
-    let outgoing = (!audio && is_local_desktop(shared)).then(|| {
-        let token = shared.record_outgoing_mirror_session(session.peer, mirror::SCREEN);
-        OutgoingSession { shared: shared.clone(), peer: session.peer, mirroring: mirror::SCREEN, token }
-    });
+    let token = (!audio && is_local_desktop(shared))
+        .then(|| shared.record_outgoing_mirror_session(session.peer, mirror::SCREEN));
+    let outgoing = OpenStream::new(shared, session.peer, token);
     let log = StreamLog { peer: session.peer, kind: if audio { "sound" } else { "screen" } };
-    Ok(MirrorStream::spawn_stream_inner(send, recv, audio, paced, on_end, Some(log), outgoing))
+    Ok(MirrorStream::spawn_stream_inner(send, recv, audio, paced, on_end, Some(log), Some(outgoing)))
 }
 
-struct OutgoingSession {
+/// A screen or sound stream open to `peer`, counted until it ends, however it does.
+struct OpenStream {
     shared: Arc<Shared>,
     peer: DeviceId,
-    mirroring: u32,
-    token: u64,
+    /// Of a PC's screen: the start it belongs to, which ends with it.
+    token: Option<u64>,
 }
 
-impl Drop for OutgoingSession {
+impl OpenStream {
+    fn new(shared: &Arc<Shared>, peer: DeviceId, token: Option<u64>) -> Self {
+        *shared.mirror_sends.lock().unwrap_or_else(|e| e.into_inner()).entry(peer).or_default() += 1;
+        Self { shared: shared.clone(), peer, token }
+    }
+}
+
+impl Drop for OpenStream {
     fn drop(&mut self) {
-        self.shared.remove_outgoing_mirror_session_if(&self.peer, self.mirroring, self.token);
+        {
+            let mut sends = self.shared.mirror_sends.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(open) = sends.get_mut(&self.peer) {
+                *open -= 1;
+                if *open == 0 {
+                    sends.remove(&self.peer);
+                }
+            }
+        }
+        if let Some(token) = self.token {
+            self.shared.remove_outgoing_mirror_session_if(&self.peer, mirror::SCREEN, token);
+        }
     }
 }
 
@@ -280,7 +298,7 @@ impl MirrorStream {
         paced: bool,
         on_end: Option<(Arc<Shared>, i64, std::time::Instant)>,
         log: Option<StreamLog>,
-        outgoing: Option<OutgoingSession>,
+        outgoing: Option<OpenStream>,
     ) -> MirrorStream {
         // Sound and video go out as soon as they're written; sound first.
         let _ = send.set_priority(if audio { AUDIO_PRIORITY } else { VIDEO_PRIORITY });

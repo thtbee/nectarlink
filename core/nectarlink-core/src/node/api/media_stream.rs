@@ -40,8 +40,7 @@ impl Node {
         let shown = self.shared.stop_showing(&peer, mirroring);
         if !shown {
             // The sender (phone or PC) ended what it was sending. Kept as going on, it
-            // would keep the link from resting (`session/rest.rs`) and confuse
-            // reverse-direction PC-to-PC mirror toggles.
+            // would confuse reverse-direction PC-to-PC mirror toggles.
             self.shared.remove_outgoing_mirror_session(&peer, mirroring);
         }
         if mirroring == crate::MIRROR_SCREEN {

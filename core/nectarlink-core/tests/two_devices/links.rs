@@ -1175,7 +1175,24 @@ async fn an_idle_link_rests_while_the_phones_screen_is_off() {
     assert_eq!(pc.node.session_epoch(&phone_id), Some(session), "still the same connection");
 }
 
+/// Sends the format of a mirrored screen and nothing after it: a picture that stands still.
+async fn show_still_screen(stream: &Arc<nectarlink_core::MirrorStream>) {
+    let config = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 1080,
+        height: 2400,
+        session: nectarlink_core::MIRROR_SCREEN,
+        display: None,
+    };
+    let sender = stream.clone();
+    let sent = tokio::task::spawn_blocking(move || {
+        sender.send(nectarlink_core::PacketKind::Config, 0, config.to_cbor())
+    });
+    assert_eq!(sent.await.unwrap(), nectarlink_core::MirrorSend::Queued);
+}
+
 /// A screen being shown keeps the phone's end lively, also while its picture stands still.
+/// One that was only asked for doesn't: its stream may never open.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_link_doesnt_rest_while_the_phones_screen_is_shown() {
     let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
@@ -1202,13 +1219,61 @@ async fn a_link_doesnt_rest_while_the_phones_screen_is_shown() {
     };
     with_timeout("start", pc.node.mirror_start(phone_id, screen)).await.unwrap();
     phone.node.set_screen_interactive(false);
+    eventually("the phone's end rests while no stream is open", || phone.node.link_rests(&pc_id)).await;
+
+    let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
+    show_still_screen(&stream).await;
+    eventually("the phone's end is lively", || !phone.node.link_rests(&pc_id)).await;
     // Past two looks, 7 s apart.
     tokio::time::sleep(Duration::from_secs(16)).await;
     assert!(!phone.node.link_rests(&pc_id), "the phone's screen is still shown");
 
     // Its user ends it there, as from the notification.
+    stream.close();
     phone.node.mirror_stop(pc_id, nectarlink_core::MIRROR_SCREEN).await;
     eventually("the phone's end rests", || phone.node.link_rests(&pc_id)).await;
+}
+
+/// The PC's end rests again once the stream of its webcam ends, also when screen sharing was
+/// turned off for the phone while it ran and the phone never said it stopped.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_link_rests_after_a_webcam_view_that_outlived_screen_sharing() {
+    use nectarlink_core::{MIRROR_CAMERA, MIRROR_CAPTURE, PC_CAMERA_TOGGLE, PC_MIRROR_TOGGLE};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[MIRROR_CAPTURE, MIRROR_CAMERA]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_VIEW]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, true).unwrap();
+    pc.node.set_device_toggle(phone_id, PC_CAMERA_TOGGLE, true).unwrap();
+    let webcam = nectarlink_core::MirrorStart {
+        max_size: 1280,
+        fps: 30,
+        bitrate: 4_000_000,
+        audio: false,
+        session: nectarlink_core::MIRROR_SCREEN,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: false,
+        display: None,
+        app_user: None,
+        window: None,
+        no_prompt: false,
+        notification_key: None,
+        camera: true,
+    };
+    with_timeout("view the webcam", phone.node.mirror_start(pc_id, webcam)).await.unwrap();
+    let stream = Arc::new(with_timeout("open", pc.node.mirror_open(phone_id)).await.unwrap());
+    show_still_screen(&stream).await;
+    pc.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, false).unwrap();
+    phone.node.set_screen_interactive(false);
+    // Past two looks, 7 s apart.
+    tokio::time::sleep(Duration::from_secs(16)).await;
+    assert!(!pc.node.link_rests(&phone_id), "the webcam is still shown");
+
+    stream.close();
+    eventually("the PC's end rests", || pc.node.link_rests(&phone_id)).await;
 }
 
 /// A PC where something waits for the phone to disconnect keeps its own side lively, whatever
