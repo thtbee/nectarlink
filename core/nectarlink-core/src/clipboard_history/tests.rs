@@ -150,6 +150,61 @@ fn clearing_an_unreadable_history_deletes_it_and_starts_fresh() {
     assert_eq!(store.list(None).len(), 1);
 }
 
+/// Seals like [`XorKeyProtector`], but opens nothing: a key store that lost its key.
+struct LostKeyProtector;
+
+impl KeyProtector for LostKeyProtector {
+    fn id(&self) -> u8 {
+        99
+    }
+    fn protect(&self, plaintext: &[u8]) -> std::io::Result<Vec<u8>> {
+        Ok([b"new:".as_slice(), plaintext].concat())
+    }
+    fn unprotect(&self, sealed: &[u8]) -> std::io::Result<Vec<u8>> {
+        sealed.strip_prefix(b"new:").map(<[u8]>::to_vec).ok_or_else(|| std::io::Error::other("another key"))
+    }
+}
+
+#[test]
+fn with_a_new_device_key_a_history_that_cant_be_opened_makes_way_for_a_new_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    let (id, _) = store.record_text_with_id("keep this", "PC", false).unwrap();
+    assert!(store.record_image("image/png", b"picture", "PC", false));
+    drop(store);
+
+    // The key store still opens it: nothing changes.
+    set_aside_unreadable(dir.path(), Arc::new(XorKeyProtector));
+    let store = ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    assert_eq!(store.entry(&id).unwrap().text, "keep this");
+    drop(store);
+
+    let open = || ClipboardHistoryStore::open(dir.path(), Arc::new(LostKeyProtector));
+    assert!(!open().record_text("lost", "PC", false), "it can't be opened, so nothing is recorded");
+    set_aside_unreadable(dir.path(), Arc::new(LostKeyProtector));
+    assert!(open().record_text("new clip", "PC", false));
+    let store = open();
+    assert_eq!(store.list(None).len(), 1, "it's kept over a restart");
+    let bad = |name: &str| dir.path().join(format!("{name}.bad"));
+    assert!(bad(INDEX_FILE).exists() && bad(KEY_FILE).exists());
+    assert!(!dir.path().join(IMAGES_DIR).exists());
+
+    store.clear().unwrap();
+    assert!(!bad(INDEX_FILE).exists() && !bad(KEY_FILE).exists(), "clearing leaves no old clips");
+}
+
+#[test]
+fn a_new_device_key_replaces_a_lost_history_key_without_a_history() {
+    let dir = tempfile::tempdir().unwrap();
+    set_aside_unreadable(dir.path(), Arc::new(LostKeyProtector));
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0, "a new device has nothing to move");
+    fs::write(dir.path().join(KEY_FILE), b"sealed before").unwrap();
+    set_aside_unreadable(dir.path(), Arc::new(LostKeyProtector));
+    let open = || ClipboardHistoryStore::open(dir.path(), Arc::new(LostKeyProtector));
+    assert!(open().record_text("new clip", "PC", false));
+    assert_eq!(open().list(None).len(), 1);
+}
+
 #[test]
 fn clearing_an_unreadable_history_keeps_what_the_user_chose() {
     let dir = tempfile::tempdir().unwrap();

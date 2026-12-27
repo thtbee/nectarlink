@@ -37,7 +37,12 @@ impl Node {
         std::fs::create_dir_all(&config.data_dir)?;
         crate::store::keep_private(&config.data_dir);
         let protector = config.key_protector.clone().unwrap_or_else(identity::default_protector);
+        let new_key = !identity::has_device_key(&config.data_dir);
         let secret = identity::load_or_create(&config.data_dir, protector.as_ref())?;
+        if new_key {
+            // Before anything that can fail: the next start has a key already.
+            crate::clipboard_history::set_aside_unreadable(&config.data_dir, protector.clone());
+        }
         let store = Store::open(&config.data_dir)?;
         let relay_settings = store.relay_settings().unwrap_or_else(|err| {
             tracing::warn!(%err, "can't load relay settings; using defaults");

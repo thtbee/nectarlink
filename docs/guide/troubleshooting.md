@@ -192,7 +192,7 @@ Windows N and KN editions (for example Windows 11 Pro N or Enterprise N LTSC) co
 Each device has a key of its own, and Windows and macOS keep it locked to your account. When someone else resets your Windows password (with a rescue tool, or from another administrator account), or NectarLink's data folder comes from another computer, the system can't open that key any more, and NectarLink says so instead of starting.
 
 - **Try again** helps if the system was only busy, or if you've just allowed NectarLink to use your Mac's Keychain.
-- **Start with a new key** starts over. Your settings, folders and history stay. Your phones see a new PC, so pair each of them again, and set up unlocking with your phone again if you use it. Copied text and links that were waiting to be sent are dropped.
+- **Start with a new key** starts over. Your settings, folders and history stay, except clipboard history the system can't open either: a new one starts then. Your phones see a new PC, so pair each of them again, and set up unlocking with your phone again if you use it. Copied text and links that were waiting to be sent are dropped.
 
 The old key isn't deleted: it stays in NectarLink's data folder as `identity-<number>.old`.
 

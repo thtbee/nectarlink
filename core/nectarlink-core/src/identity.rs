@@ -124,6 +124,11 @@ pub(crate) fn load_or_create(dir: &Path, protector: &dyn KeyProtector) -> Result
     }
 }
 
+/// Whether `dir` has a device key yet, one that opens or not.
+pub(crate) fn has_device_key(dir: &Path) -> bool {
+    !fs::symlink_metadata(dir.join(FILE_NAME)).is_err_and(|e| e.kind() == io::ErrorKind::NotFound)
+}
+
 /// The protection method of the device key stored in `dir`, or `None` when
 /// there is no key file yet (or it isn't one). Lets an app tell whether the key
 /// is already sealed before it picks a protector. A file that's there but can't
@@ -193,8 +198,9 @@ fn encode(key: &SecretKey, protector: &dyn KeyProtector) -> Result<Vec<u8>> {
 /// a new name, never deleted), so the next start makes a new one. This device is
 /// a new one to every peer then: each has to pair again. What was sealed with
 /// the old key or belongs to it goes too: copied text, links and pictures
-/// waiting to be sent, chats from apps, and unlocking with a phone. Only while no
-/// [`crate::Node`] runs on `data_dir`.
+/// waiting to be sent, chats from apps, and unlocking with a phone. The clipboard history
+/// stays if it still opens; the next start finds out. Only while no [`crate::Node`] runs
+/// on `data_dir`.
 pub fn set_device_key_aside(data_dir: &Path) -> Result<()> {
     // What lost the device key (a reset Windows password) lost the send queue's too, which
     // the chats have as well, and an unreadable one is never replaced: nothing could wait

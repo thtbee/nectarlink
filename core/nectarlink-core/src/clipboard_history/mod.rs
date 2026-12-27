@@ -123,6 +123,35 @@ impl std::fmt::Debug for ClipboardHistoryStore {
     }
 }
 
+/// Moves a history that `protector` can't open, and its key, out of the way, to
+/// `<name>.bad`, so a new one starts; its pictures go. Only for a device that just got a
+/// new key: what lost the old one can have lost this one's too, and nothing would be
+/// recorded again. At any other time the key store may only be locked. One that opens stays.
+pub(crate) fn set_aside_unreadable(data_dir: &Path, protector: Arc<dyn KeyProtector>) {
+    let index = data_dir.join(INDEX_FILE);
+    let key = DataKey::new(data_dir, KEY_FILE, protector);
+    let sealed = match state_file::read_bytes(&index) {
+        Ok(bytes) => Some(bytes),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => {
+            tracing::warn!(error = %e, "can't read the clipboard history yet");
+            return;
+        }
+    };
+    if sealed.as_ref().is_some_and(|bytes| ClipboardHistoryStore::decode(&key, bytes).is_some()) {
+        return;
+    }
+    if let Err(e) = key.set_aside_unreadable() {
+        tracing::warn!(error = %e, "can't read the clipboard history's key yet");
+        return;
+    }
+    if sealed.is_some() {
+        tracing::warn!("the clipboard history can't be opened with the new key; set aside");
+        state_file::set_aside(&index);
+        let _ = fs::remove_dir_all(data_dir.join(IMAGES_DIR));
+    }
+}
+
 impl ClipboardHistoryStore {
     /// Opens the clipboard history store in `data_dir`, decrypting any existing
     /// history with `protector` and applying the saved retention policy.
@@ -657,6 +686,13 @@ impl ClipboardHistoryStore {
     pub fn clear(&self) -> Result<(), Error> {
         let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
         let path = self.data_dir.join(INDEX_FILE);
+        // What `set_aside_unreadable` kept goes with the rest.
+        for name in [INDEX_FILE, KEY_FILE] {
+            match fs::remove_file(state_file::beside(&self.data_dir.join(name), ".bad")) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
+                _ => {}
+            }
+        }
         if !matches!(s.index_read, IndexRead::Ready) {
             // The choices stay. Without them (the last version didn't keep them apart) nobody
             // knows whether anything may be recorded, so nothing is until the user says so.
