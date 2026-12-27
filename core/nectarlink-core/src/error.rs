@@ -146,7 +146,8 @@ impl From<ProtocolError> for Error {
                 ErrorCode::NotFound => Error::NotFound,
                 ErrorCode::VersionTooOld => Error::VersionTooOld { side: Side::Local },
                 ErrorCode::Other(code) if code == crate::proximity::PHONE_AWAY => Error::PhoneAway,
-                other => Error::Protocol(format!("{other}: {msg}")),
+                // Logged and shown: no more than a line of the other device's own words.
+                other => Error::Protocol(format!("{other}: {msg}").chars().take(200).collect()),
             },
             ProtocolError::Io(e) => Error::Network(e.to_string()),
             ProtocolError::Closed => Error::Offline,

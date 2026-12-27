@@ -740,8 +740,8 @@ impl RemoteInput {
         if body.len() > remote::MAX_DATAGRAM_BYTES {
             return Err(crate::ProtocolError::FrameTooLarge(body.len()));
         }
-        let input: Self =
-            ciborium::from_reader(body).map_err(|e| crate::ProtocolError::BadMessage(e.to_string()))?;
+        let input: Self = ciborium::from_reader(body)
+            .map_err(|e| crate::ProtocolError::BadMessage(crate::error::decoding_error(&e)))?;
         if !input.is_valid() || !input.is_datagram_allowed() {
             return Err(crate::ProtocolError::BadMessage("invalid remote input datagram".into()));
         }

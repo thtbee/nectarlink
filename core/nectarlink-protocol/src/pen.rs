@@ -162,8 +162,8 @@ impl PenReport {
         if body.len() > MAX_DATAGRAM_BYTES {
             return Err(ProtocolError::FrameTooLarge(body.len()));
         }
-        let report: Self =
-            ciborium::from_reader(body).map_err(|e| ProtocolError::BadMessage(e.to_string()))?;
+        let report: Self = ciborium::from_reader(body)
+            .map_err(|e| ProtocolError::BadMessage(crate::error::decoding_error(&e)))?;
         if !report.is_valid() {
             return Err(ProtocolError::BadMessage("invalid pen report".into()));
         }

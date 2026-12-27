@@ -90,6 +90,34 @@ impl<'de> Deserialize<'de> for ErrorCode {
     }
 }
 
+/// What serde says about content it can't use, without that content: it quotes a text in
+/// full, and errors are logged. The names of our own fields stay.
+fn without_content(said: &str) -> String {
+    const MOST: usize = 120;
+    let names_field = ["missing field `", "duplicate field `"].iter().any(|start| said.starts_with(start));
+    let end = if names_field {
+        said.match_indices('`').nth(1).map(|(at, _)| at + 1)
+    } else {
+        said.find(['"', '`'])
+    };
+    said[..end.unwrap_or(said.len())].chars().take(MOST).collect::<String>().trim_end().to_owned()
+}
+
+/// Why CBOR couldn't be decoded, for a [`ProtocolError::BadMessage`].
+pub(crate) fn decoding_error<T: std::fmt::Debug>(error: &ciborium::de::Error<T>) -> String {
+    match error {
+        ciborium::de::Error::Semantic(_, said) => without_content(said),
+        // Only where it stopped.
+        other => other.to_string(),
+    }
+}
+
+/// Why a body isn't what its type says, for a [`ProtocolError::BadMessage`].
+pub(crate) fn value_error(error: &ciborium::value::Error) -> String {
+    let ciborium::value::Error::Custom(said) = error;
+    without_content(said)
+}
+
 /// Errors produced while encoding, decoding or framing messages.
 #[derive(Debug, thiserror::Error)]
 pub enum ProtocolError {
