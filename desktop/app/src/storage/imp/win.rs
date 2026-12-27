@@ -63,14 +63,15 @@ use windows::{
                 CfReportProviderProgress, CfRevertPlaceholder, CfSetInSyncState, CfUpdatePlaceholder,
             },
             FileSystem::{
-                BY_HANDLE_FILE_INFORMATION, CreateFileW, FILE_ACTION_ADDED, FILE_ACTION_MODIFIED,
+                BY_HANDLE_FILE_INFORMATION, CreateFileW, DELETE, FILE_ACTION_ADDED, FILE_ACTION_MODIFIED,
                 FILE_ACTION_RENAMED_NEW_NAME, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_NORMAL,
-                FILE_BASIC_INFO, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAGS_AND_ATTRIBUTES, FILE_LIST_DIRECTORY,
-                FILE_NOTIFY_CHANGE_DIR_NAME, FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE,
-                FILE_NOTIFY_CHANGE_SIZE, FILE_NOTIFY_INFORMATION, FILE_READ_ATTRIBUTES, FILE_READ_DATA,
-                FILE_SHARE_DELETE, FILE_SHARE_MODE, FILE_SHARE_NONE, FILE_SHARE_READ, FILE_SHARE_WRITE,
-                FILE_WRITE_ATTRIBUTES, FILE_WRITE_DATA, FindClose, FindFirstFileW,
-                GetFileInformationByHandle, OPEN_EXISTING, ReadDirectoryChangesW, WIN32_FIND_DATAW,
+                FILE_BASIC_INFO, FILE_DISPOSITION_INFO, FILE_FLAG_BACKUP_SEMANTICS,
+                FILE_FLAGS_AND_ATTRIBUTES, FILE_LIST_DIRECTORY, FILE_NOTIFY_CHANGE_DIR_NAME,
+                FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE, FILE_NOTIFY_CHANGE_SIZE,
+                FILE_NOTIFY_INFORMATION, FILE_READ_ATTRIBUTES, FILE_READ_DATA, FILE_SHARE_DELETE,
+                FILE_SHARE_MODE, FILE_SHARE_NONE, FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_WRITE_ATTRIBUTES,
+                FILE_WRITE_DATA, FileDispositionInfo, FindClose, FindFirstFileW, GetFileInformationByHandle,
+                OPEN_EXISTING, ReadDirectoryChangesW, SetFileInformationByHandle, WIN32_FIND_DATAW,
             },
         },
     },
@@ -139,6 +140,10 @@ pub(super) struct ActiveRoot {
     upload_slots: tokio::sync::Semaphore,
     /// Files the phone has that Windows wouldn't mark so, as they were sent.
     unmarked: Mutex<HashMap<String, FileStamp>>,
+    /// Which of the phone's versions the files here are made from ([`Known`]).
+    known: Mutex<Known>,
+    /// Files whose comparison with the phone's broke off once.
+    uncompared: Mutex<HashSet<String>>,
     /// A note about waiting files is on its way, and how many the last said.
     telling: AtomicBool,
     told_waiting: std::sync::atomic::AtomicUsize,
@@ -732,6 +737,8 @@ fn register_and_connect(device: DeviceId, name: &str, folder: &str, online: bool
         uploads: Mutex::default(),
         upload_slots: tokio::sync::Semaphore::new(UPLOADS_PER_PHONE),
         unmarked: Mutex::default(),
+        known: Mutex::default(),
+        uncompared: Mutex::default(),
         telling: AtomicBool::new(false),
         told_waiting: Default::default(),
         refreshing: Mutex::new((false, false)),
@@ -747,6 +754,11 @@ fn register_and_connect(device: DeviceId, name: &str, folder: &str, online: bool
     }
 
     start_directory_watcher(active.clone(), stop_watcher);
+    // Also with the phone away: what's edited meanwhile is sent when it's back.
+    let shown = active.clone();
+    core_host::spawn(async move {
+        let _ = tokio::task::spawn_blocking(move || note_all_shown(&shown)).await;
+    });
 
     if online {
         core_host::spawn(async move {
@@ -928,6 +940,9 @@ unsafe extern "system" fn on_fetch_placeholders(
             match list_folder(&node, root.device, &rel_path).await {
                 Ok(entries) => {
                     transfer_placeholders(connection_key, transfer_key, request_key, &entries);
+                    // Windows finishes the folder once it has the answer.
+                    tokio::time::sleep(Duration::from_millis(500)).await;
+                    let _ = tokio::task::spawn_blocking(move || note_shown(&root, &rel_path)).await;
                 }
                 Err(e) => {
                     tracing::debug!(
@@ -1295,6 +1310,9 @@ unsafe extern "system" fn on_fetch_data(
             if remaining == 0 && !same {
                 set_version(&local_path(&root.root_path, &rel_path), current);
             }
+            if remaining == 0 && whole {
+                lock(&root.known).note(&rel_path, current);
+            }
             // The phone's stream ended short: Explorer hears it now, instead
             // of waiting out its own timeout.
             if remaining > 0 {
@@ -1373,6 +1391,8 @@ unsafe extern "system" fn on_notify_rename(
         let target_full = PathBuf::from(format!("{vol}{target_norm}"));
         let new_rel = relative_path_under_root(&root.root_path, &target_full);
         let flags = rename.Flags;
+        // SAFETY: as above.
+        let version = unsafe { callback_version(cb) };
         let is_dir = (flags.0 & CF_CALLBACK_RENAME_FLAG_IS_DIRECTORY.0) != 0;
         // Out of the phone's folder, like into the Recycle Bin: the PC keeps
         // it, so it leaves the phone.
@@ -1391,7 +1411,14 @@ unsafe extern "system" fn on_notify_rename(
                     // Never replacing: a phone file this folder hasn't listed yet
                     // must not be overwritten unseen.
                     let status = match node.storage_rename(root.device, &old_rel, &new_rel, false).await {
-                        Ok(()) => STATUS_SUCCESS,
+                        Ok(()) => {
+                            let mut known = lock(&root.known);
+                            known.moved(&old_rel, &new_rel);
+                            if let Some(version) = version {
+                                known.note(&new_rel, version);
+                            }
+                            STATUS_SUCCESS
+                        }
                         Err(nectarlink_core::Error::Offline) => STATUS_CLOUD_NETWORK_UNAVAILABLE,
                         Err(nectarlink_core::Error::Denied) => STATUS_ACCESS_DENIED,
                         Err(nectarlink_core::Error::Unsupported) => {
@@ -1481,6 +1508,7 @@ async fn leave_phone_folder(
         return (deleted, None);
     }
     leaving.gone_from_phone();
+    lock(&root.known).forget(rel);
 
     let finished = tokio::task::spawn_blocking(move || {
         if is_dir {
@@ -1889,6 +1917,11 @@ unsafe extern "system" fn on_notify_delete(
             }
             return;
         };
+        // A program may be putting a new file in its place, made from this one.
+        // SAFETY: callback_info is provided by Windows cfapi.
+        if let Some(version) = unsafe { callback_info.as_ref().and_then(|cb| callback_version(cb)) } {
+            lock(&root.known).note(&rel_path, version);
+        }
         // SAFETY: callback_parameters is provided by Windows cfapi; the union
         // variant matches CF_CALLBACK_TYPE_NOTIFY_DELETE.
         let undelete = unsafe { callback_parameters.as_ref() }.is_some_and(|p| {
@@ -1944,10 +1977,18 @@ unsafe extern "system" fn on_notify_delete_completion(
         if std::fs::symlink_metadata(local_path(&root.root_path, &rel_path)).is_ok() {
             return;
         }
+        // SAFETY: callback_info is provided by Windows cfapi.
+        let version = unsafe { callback_info.as_ref().and_then(|cb| callback_version(cb)) };
         core_host::spawn(async move {
             let Some(node) = core_host::node() else { return };
             if delete_status(node.storage_delete(root.device, &rel_path, true).await) != STATUS_SUCCESS {
                 refresh_folder(root, parent_of(&rel_path)).await;
+                return;
+            }
+            let mut known = lock(&root.known);
+            match version {
+                Some(version) => known.forget_version(&rel_path, version),
+                None => known.forget(&rel_path),
             }
         });
     });
@@ -2137,6 +2178,89 @@ async fn refresh_folder(root: Arc<ActiveRoot>, rel_folder: &str) {
         tracing::debug!(%error, processed, "adding to a phone folder failed");
     }
     note_not_made(&create_infos);
+    for entry in missing.iter().filter(|e| !e.is_dir) {
+        let path = local_dir.join(&entry.name);
+        // What's there now: a file dropped in meanwhile isn't the phone's.
+        if let Ok(data) = std::fs::symlink_metadata(&path)
+            && let Some(version) = shown_version(&path, version_here(&data))
+        {
+            let rel = if rel_folder.is_empty() {
+                entry.name.clone()
+            } else {
+                format!("{rel_folder}/{}", entry.name)
+            };
+            lock(&root.known).note(&rel, version);
+        }
+    }
+}
+
+/// Notes which of the phone's versions the files in `rel_folder` show
+/// ([`Known`]), going by what's here. Returns the folders in it to look into,
+/// which are those read before: listing another fetches it from the phone.
+#[cfg(windows)]
+fn note_shown(root: &ActiveRoot, rel_folder: &str) -> Vec<String> {
+    let mut folders = Vec::new();
+    let local_dir = local_path(&root.root_path, rel_folder);
+    if !rel_folder.is_empty() && !fully_listed(&local_dir) {
+        return folders;
+    }
+    for child in std::fs::read_dir(&local_dir).into_iter().flatten().flatten() {
+        let name = child.file_name().to_string_lossy().into_owned();
+        // From the folder's own listing, so before its state is looked at: a
+        // file written to in between isn't in sync any more.
+        let Ok(data) = child.metadata() else { continue };
+        let path = child.path();
+        let rel = if rel_folder.is_empty() { name } else { format!("{rel_folder}/{name}") };
+        if data.is_dir() {
+            if local_state(&path) == LocalState::Mirror && fully_listed(&path) {
+                folders.push(rel);
+            }
+            continue;
+        }
+        if let Some(version) = shown_version(&path, version_here(&data)) {
+            lock(&root.known).note(&rel, version);
+        }
+    }
+    folders
+}
+
+/// [`note_shown`] for every folder read before.
+#[cfg(windows)]
+fn note_all_shown(root: &ActiveRoot) {
+    const MOST_FOLDERS: usize = 10_000;
+    let mut folders = vec![String::new()];
+    for _ in 0..MOST_FOLDERS {
+        let Some(folder) = folders.pop() else { return };
+        if root.stop_watcher.load(Ordering::Relaxed) {
+            return;
+        }
+        folders.extend(note_shown(root, &folder));
+    }
+}
+
+/// Which of the phone's versions the file at `path` shows, or was changed from.
+/// `here`: its size and date. `None` for a file that isn't a placeholder.
+#[cfg(windows)]
+fn shown_version(path: &Path, here: PhoneVersion) -> Option<PhoneVersion> {
+    if !placeholder_state(path).is_some_and(is_placeholder) {
+        return None;
+    }
+    let mirror = local_state(path) == LocalState::Mirror;
+    // One that isn't downloaded shows the phone's size and date: it needn't be opened.
+    if mirror && file_data_at(path) == FileData::OnPhone {
+        return Some(here);
+    }
+    // Made before 0.1.8, it carries no version. In sync, it's the one it shows.
+    placeholder_version(path).or(mirror.then_some(here))
+}
+
+/// A file's size and date, as the phone would give them.
+#[cfg(windows)]
+fn version_here(data: &std::fs::Metadata) -> PhoneVersion {
+    PhoneVersion {
+        size: data.len(),
+        modified: filetime_ticks_to_unix_ms(std::os::windows::fs::MetadataExt::last_write_time(data) as i64),
+    }
 }
 
 /// Removes the files in `rel_folder` whose placeholders Windows calls corrupt
@@ -2167,7 +2291,10 @@ fn remove_corrupt(root: &ActiveRoot, rel_folder: &str, entries: &[StorageEntry])
         }
         note_own_delete(root, &rel);
         match std::fs::remove_file(&path) {
-            Ok(()) => removed += 1,
+            Ok(()) => {
+                lock(&root.known).forget(&rel);
+                removed += 1;
+            }
             Err(e) => {
                 left += 1;
                 tracing::debug!(error = %e, "can't remove a file Windows calls corrupt");
@@ -2243,33 +2370,37 @@ fn update_shown(root: &Arc<ActiveRoot>, rel_folder: &str, entries: &[StorageEntr
         if data.is_dir() {
             continue;
         }
-        let here = PhoneVersion {
-            size: data.len(),
-            modified: filetime_ticks_to_unix_ms(
-                std::os::windows::fs::MetadataExt::last_write_time(&data) as i64
-            ),
-        };
+        let here = version_here(&data);
         let version = PhoneVersion::listed(entry);
         let path = child.path();
-        if here == version || local_state(&path) != LocalState::Mirror {
-            continue;
-        }
         let rel =
             if rel_folder.is_empty() { entry.name.clone() } else { format!("{rel_folder}/{}", entry.name) };
+        // Looked at once for each version of a file, not at every reading.
+        if here == version && lock(&root.known).get(&rel) == Some(version) {
+            continue;
+        }
+        if local_state(&path) != LocalState::Mirror {
+            continue;
+        }
+        if here == version {
+            lock(&root.known).note(&rel, version);
+            continue;
+        }
         if is_removing(root, &rel) {
             continue;
         }
         let downloaded = file_data_at(&path) == FileData::Here;
         match compare_shown(placeholder_version(&path), here, version, downloaded) {
-            Shown::Current => {}
+            Shown::Current => lock(&root.known).note(&rel, version),
             Shown::Outdated => match show_version(&path, version, None) {
-                Ok(()) => {}
+                Ok(()) => lock(&root.known).note(&rel, version),
                 Err(NotShown::InUse) => in_use = true,
                 Err(NotShown::Kept) => {}
             },
             // Sent beside the phone's: it isn't made from any version there.
             Shown::MaybeNewer => {
                 if mark_not_from_phone(&path) {
+                    lock(&root.known).forget(&rel);
                     queue_upload(root, rel);
                 }
             }
@@ -2517,8 +2648,9 @@ fn remove_gone(root: &ActiveRoot, rel_folder: &str, local_dir: &Path, on_phone: 
         note_own_delete(root, &rel);
         let removed =
             if path.is_dir() { std::fs::remove_dir_all(&path) } else { std::fs::remove_file(&path) };
-        if let Err(e) = removed {
-            tracing::debug!(error = %e, "can't remove a file the phone no longer has");
+        match removed {
+            Ok(()) => lock(&root.known).forget(&rel),
+            Err(e) => tracing::debug!(error = %e, "can't remove a file the phone no longer has"),
         }
         stop_removing(root, &rel);
     }
@@ -2901,21 +3033,44 @@ async fn upload_local_item(root: &Arc<ActiveRoot>, rel: &str, full_path: &Path) 
     }
     // Never closed, so there's always a permit to wait for.
     let slot = root.upload_slots.acquire().await;
-    // Edited on the phone since the version this one was made from: neither
-    // may replace the other.
-    if let Some(base) = placeholder_version(full_path) {
-        // Sent before, with the phone's answer lost on the way: that's this one.
-        let ours =
-            PhoneVersion { size: before.size, modified: filetime_ticks_to_unix_ms(before.written as i64) };
-        match phone_version(&node, root.device, rel).await {
-            Ok(Some(now)) if now != base && now != ours => {
-                return keep_both(root, &node, rel, full_path, before, now).await;
+    // The phone is asked for every file. One it has that nobody saw here, or
+    // that was edited there since, never makes way for the one here.
+    let base = match placeholder_version(full_path) {
+        Some(NO_VERSION) => None,
+        Some(version) => Some(version),
+        None => lock(&root.known).get(rel),
+    };
+    let ours = PhoneVersion { size: before.size, modified: filetime_ticks_to_unix_ms(before.written as i64) };
+    let there = match phone_version(&node, root.device, rel).await {
+        Ok(there) => there,
+        Err(e) => return not_sent(root, &e),
+    };
+    let over = match sending(base, ours, there) {
+        Sending::Over(versions) => versions,
+        Sending::KeepBoth(now) => return keep_both(root, &node, rel, full_path, before, now).await,
+        Sending::Compare(now) => {
+            let compared = node.storage_same_content(root.device, rel, full_path).await;
+            if file_stamp(full_path) != Some(before) {
+                return Sent::Changed;
             }
-            Ok(_) => {}
-            Err(e) => return not_sent(root, &e),
+            return match compared {
+                // Sent by an earlier version, say, that couldn't mark it.
+                Ok(Some(same)) => {
+                    lock(&root.uncompared).remove(rel);
+                    let version = PhoneVersion { size: same.size, modified: same.modified.max(0) };
+                    on_phone_now(root, rel, full_path, before, Some(version))
+                }
+                Ok(None) => keep_both(root, &node, rel, full_path, before, now).await,
+                Err(nectarlink_core::Error::NotFound) => Sent::Changed,
+                // Once more later. If it can't be told then either, it counts as another file.
+                Err(e) if lock(&root.uncompared).insert(rel.to_owned()) => not_sent(root, &e),
+                Err(_) => keep_both(root, &node, rel, full_path, before, now).await,
+            };
         }
-    }
-    let result = node.storage_write(root.device, rel, full_path).await;
+    };
+    // The phone looks again when it has it all. One from before 0.1.8 doesn't.
+    let over: Vec<nectarlink_core::StorageVersion> = over.into_iter().map(Into::into).collect();
+    let result = node.storage_write_over(root.device, rel, full_path, over).await;
     let done = match result {
         Ok(done) => done,
         // Saved again while it was read: that's what went wrong.
@@ -2925,10 +3080,29 @@ async fn upload_local_item(root: &Arc<ActiveRoot>, rel: &str, full_path: &Path) 
     let version = if done.actual {
         Some(PhoneVersion { size: done.size, modified: done.modified.max(0) })
     } else {
-        // An older phone answers with the date it was asked for.
-        phone_version(&node, root.device, rel).await.ok().flatten()
+        // An older phone answers with the date it was asked for. Another size
+        // is a version somebody put there since.
+        phone_version(&node, root.device, rel).await.ok().flatten().filter(|now| now.size == done.size)
     };
     drop(slot);
+    on_phone_now(root, rel, full_path, before, version)
+}
+
+/// The phone has the file at `full_path` as it was `before`, and gives it as
+/// `version`: marks it so, unless it was saved again since.
+#[cfg(windows)]
+fn on_phone_now(
+    root: &ActiveRoot,
+    rel: &str,
+    full_path: &Path,
+    before: FileStamp,
+    version: Option<PhoneVersion>,
+) -> Sent {
+    // Before it's marked: a program may put a new file in its place right after.
+    match version {
+        Some(version) => lock(&root.known).note(rel, version),
+        None => lock(&root.known).forget(rel),
+    }
     let marked = mark_sent(full_path, before, version);
     // What's sent next is made from what the phone has now.
     if marked != Marked::Yes
@@ -2987,19 +3161,42 @@ async fn keep_both(
     let named =
         crate::folder_sync::conflict_file_name(rel, &crate::folder_sync::current_date_yyyymmdd(), &host);
     let mut copy = named.clone();
+    let mut sent = false;
     for number in 2.. {
         match phone_version(node, root.device, &copy).await {
             Ok(None) => break,
-            Ok(Some(_)) => copy = numbered(&named, number),
+            Ok(Some(there)) => {
+                if there.size == before.size && there.size <= MOST_COMPARED {
+                    // This very file, sent there before without getting to the end?
+                    let same = node.storage_same_content(root.device, &copy, full_path).await;
+                    sent = matches!(same, Ok(Some(_)));
+                    if sent {
+                        break;
+                    }
+                }
+                copy = numbered(&named, number);
+            }
             Err(e) => return not_sent(root, &e),
         }
     }
-    if let Err(e) = node.storage_write(root.device, &copy, full_path).await {
+    if !sent && let Err(e) = node.storage_write_over(root.device, &copy, full_path, Vec::new()).await {
         return not_sent(root, &e);
     }
+    lock(&root.uncompared).remove(rel);
     let name = rel.rsplit('/').next().unwrap_or(rel);
     let copy_name = copy.rsplit('/').next().unwrap_or(&copy);
-    if show_version(full_path, now, Some(before)).is_err() {
+    // A placeholder shows the phone's version from now on. A plain file makes
+    // way for one, which the reading below adds.
+    let shown = show_version(full_path, now, Some(before)).is_ok();
+    if shown {
+        lock(&root.known).note(rel, now);
+    } else {
+        // Whatever Windows makes of it, the phone's file stays.
+        note_own_delete(root, rel);
+    }
+    if !shown && remove_sent(full_path, before) {
+        lock(&root.known).forget(rel);
+    } else if !shown {
         // Not sent once more until it changes: the phone has both.
         tracing::warn!(
             "a file changed on both sides was sent beside the phone's, but couldn't take the phone's version here"
@@ -3023,6 +3220,38 @@ async fn keep_both(
     });
     core_host::spawn(reread_changed(root.clone(), parent_of(rel).to_owned()));
     Sent::Done
+}
+
+/// Removes the plain file at `path`, which the phone has under another name, if
+/// it's still as it was `before` it was sent and nothing has it open. Never a
+/// placeholder: removing one here removes the phone's file.
+#[cfg(windows)]
+fn remove_sent(path: &Path, before: FileStamp) -> bool {
+    if placeholder_state(path)
+        .is_none_or(|state| state == CF_PLACEHOLDER_STATE_INVALID || is_placeholder(state))
+    {
+        return false;
+    }
+    // Held by nobody else until it's gone, so no save can slip in.
+    let Some(handle) = open_file(path, DELETE.0 | FILE_READ_ATTRIBUTES.0, FILE_SHARE_NONE) else {
+        return false;
+    };
+    let removed = stamp_of(handle) == Some(before) && {
+        let info = FILE_DISPOSITION_INFO { DeleteFile: 1 };
+        // SAFETY: handle is open with delete access; info is valid for the call.
+        unsafe {
+            SetFileInformationByHandle(
+                handle,
+                FileDispositionInfo,
+                std::ptr::from_ref(&info).cast(),
+                std::mem::size_of_val(&info) as u32,
+            )
+        }
+        .is_ok()
+    };
+    // SAFETY: handle came from CreateFileW.
+    let _ = unsafe { CloseHandle(handle) };
+    removed
 }
 
 /// Whether another program has the file open.

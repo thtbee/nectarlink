@@ -101,6 +101,12 @@ impl PhoneVersion {
     }
 }
 
+impl From<PhoneVersion> for nectarlink_core::StorageVersion {
+    fn from(version: PhoneVersion) -> Self {
+        Self { size: version.size, modified: version.modified }
+    }
+}
+
 /// What a placeholder carries for the app: the phone's version of the file it
 /// was made from. Where the file is on the phone follows from where it is here.
 /// Placeholders made before 0.1.8 carry its path instead, and some made since
@@ -151,6 +157,100 @@ fn compare_shown(
             Shown::MaybeNewer
         }
         None => Shown::Outdated,
+    }
+}
+
+/// The version of the phone's file that each file here was made from, by its
+/// place in the phone's folder. A placeholder carries its own, but a program
+/// that saves by putting a new file in its place takes that away, and the new
+/// file is still made from it. Only what a placeholder here showed is noted, or
+/// what this PC sent: never what the phone merely listed, which may be a file
+/// nobody saw here.
+#[derive(Debug, Default)]
+#[cfg_attr(not(windows), allow(dead_code))]
+struct Known(std::collections::BTreeMap<String, PhoneVersion>);
+
+#[cfg_attr(not(windows), allow(dead_code))]
+impl Known {
+    /// Windows takes names in any letter case for one file. Accents written
+    /// another way are two files here, so they stay apart.
+    fn key(rel: &str) -> String {
+        rel.to_lowercase()
+    }
+
+    /// The places at `rel` and in it.
+    fn at_and_in(&self, rel: &str) -> Vec<String> {
+        let key = Self::key(rel);
+        let inside = format!("{key}/");
+        let below = self.0.range(inside.clone()..).map(|(k, _)| k).take_while(|k| k.starts_with(&inside));
+        self.0.contains_key(&key).then_some(&key).into_iter().chain(below).cloned().collect()
+    }
+
+    fn get(&self, rel: &str) -> Option<PhoneVersion> {
+        self.0.get(&Self::key(rel)).copied()
+    }
+
+    fn note(&mut self, rel: &str, version: PhoneVersion) {
+        // Not a version of the phone's (`NO_VERSION`).
+        if version.modified >= 0 {
+            self.0.insert(Self::key(rel), version);
+        }
+    }
+
+    /// `rel`, and everything in it, isn't here any more.
+    fn forget(&mut self, rel: &str) {
+        for key in self.at_and_in(rel) {
+            self.0.remove(&key);
+        }
+    }
+
+    /// The phone's `version` of `rel` is gone. Another one may be there since.
+    fn forget_version(&mut self, rel: &str, version: PhoneVersion) {
+        if self.get(rel) == Some(version) {
+            self.0.remove(&Self::key(rel));
+        }
+    }
+
+    /// `from`, with everything in it, is at `to` now, here and on the phone.
+    fn moved(&mut self, from: &str, to: &str) {
+        let (from_key, to_key) = (Self::key(from), Self::key(to));
+        let moving: Vec<(String, PhoneVersion)> =
+            self.at_and_in(from).into_iter().filter_map(|key| self.0.remove_entry(&key)).collect();
+        for (key, version) in moving {
+            self.0.insert(format!("{to_key}{}", &key[from_key.len()..]), version);
+        }
+    }
+}
+
+/// The largest file read back from the phone to compare it with the one here.
+/// It costs about what sending it does.
+#[cfg_attr(not(windows), allow(dead_code))]
+const MOST_COMPARED: u64 = 2 << 30;
+
+/// What to do with a file here that the phone may have a file of the same name for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(not(windows), allow(dead_code))]
+enum Sending {
+    /// Send it, over one of these versions or where nothing is.
+    Over(Vec<PhoneVersion>),
+    /// Compare it with the phone's, which is as long. The same: nothing to
+    /// send. Another, or it can't be told: keep both.
+    Compare(PhoneVersion),
+    /// Neither may replace the other.
+    KeepBoth(PhoneVersion),
+}
+
+/// Whether the file here may take the place of the one on the phone (`there`).
+/// Only if it was made from that version (`base`), or is it (`ours`: its own
+/// size and date), sent before with the phone's answer lost on the way. A file
+/// without a `base` was put here with nobody seeing what the phone has.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn sending(base: Option<PhoneVersion>, ours: PhoneVersion, there: Option<PhoneVersion>) -> Sending {
+    match there {
+        None => Sending::Over(Vec::new()),
+        Some(there) if base == Some(there) || (base.is_some() && there == ours) => Sending::Over(vec![there]),
+        Some(there) if there.size == ours.size && there.size <= MOST_COMPARED => Sending::Compare(there),
+        Some(there) => Sending::KeepBoth(there),
     }
 }
 

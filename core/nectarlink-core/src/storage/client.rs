@@ -683,6 +683,43 @@ pub(crate) async fn download(
     Ok(meta)
 }
 
+/// Compares the file `path` on the other device with the local file `source`,
+/// byte for byte: its version there if they hold the same, `None` if not. It's
+/// read across only when both are the same size.
+pub(crate) async fn same_content(
+    shared: &Arc<Shared>,
+    session: &Arc<Session>,
+    path: String,
+    source: PathBuf,
+) -> Result<Option<StorageVersion>> {
+    let size = tokio::fs::metadata(&source).await?.len();
+    let (meta, mut recv) = open_read_stream(shared, session, path, 0, None).await?;
+    if meta.size != size {
+        return Ok(None);
+    }
+    let mut hasher = blake3::Hasher::new();
+    let mut got = 0u64;
+    loop {
+        let chunk = tokio::time::timeout(STREAM_TIMEOUT, recv.read_chunk(CHUNK_SIZE))
+            .await
+            .map_err(|_| Error::Timeout)?
+            .map_err(|_| Error::Offline)?;
+        let Some(chunk) = chunk else { break };
+        got += chunk.len() as u64;
+        hasher.update(&chunk);
+    }
+    if got != meta.size {
+        return Err(Error::Offline);
+    }
+    let (here_size, here) = tokio::task::spawn_blocking(move || {
+        crate::transfer::hash_whole_file(std::fs::File::open(source)?).map(|(_, size, hash)| (size, hash))
+    })
+    .await
+    .map_err(|e| Error::Internal(e.to_string()))??;
+    let same = here_size == got && hasher.finalize().to_hex().eq_ignore_ascii_case(&here);
+    Ok(same.then_some(StorageVersion { size: meta.size, modified: meta.modified }))
+}
+
 /// Starts copying the file `source` to `path` on a connected phone on a
 /// node-owned background task, as an outgoing [`NodeEvent::Transfer`] that can
 /// be paused, resumed and cancelled like any other.
@@ -786,6 +823,7 @@ async fn run_upload(
             FileSource::Path(source.clone()),
             None,
             None,
+            None,
             Some(&progress),
         );
         tokio::pin!(write);
@@ -818,6 +856,7 @@ async fn run_upload(
 /// Uploads `source` to `path` on `session` with resumable upload ID `id`.
 /// If `stop_after` is `Some(limit)`, stops sending after `limit` total bytes
 /// (used by tests to simulate an interrupted upload before resuming).
+/// `replaces`: see [`StorageWriteOffer::replaces`].
 /// `progress` hears how much of the file has been handed to the connection.
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn write_with_id(
@@ -827,6 +866,7 @@ pub(crate) async fn write_with_id(
     path: String,
     source: FileSource,
     modified: Option<i64>,
+    replaces: Option<Vec<StorageVersion>>,
     stop_after: Option<u64>,
     progress: Option<&tokio::sync::watch::Sender<u64>>,
 ) -> Result<StorageWriteDone> {
@@ -865,7 +905,8 @@ pub(crate) async fn write_with_id(
         .await
         .map_err(|e| Error::Internal(e.to_string()))??;
 
-    let offer = StorageWriteOffer { id, path, size, modified: modified.or(file_mtime), blake3: Some(digest) };
+    let modified = modified.or(file_mtime);
+    let offer = StorageWriteOffer { id, path, size, modified, blake3: Some(digest), replaces };
     if !offer.is_valid() {
         return Err(Error::Protocol("invalid storage write offer".into()));
     }
@@ -990,7 +1031,8 @@ pub(crate) async fn write_pieces(
     size: u64,
     mut pieces: tokio::sync::mpsc::Receiver<Vec<u8>>,
 ) -> Result<StorageWriteDone> {
-    let offer = StorageWriteOffer { id: new_upload_id(), path, size, modified: None, blake3: None };
+    let offer =
+        StorageWriteOffer { id: new_upload_id(), path, size, modified: None, blake3: None, replaces: None };
     if !offer.is_valid() {
         return Err(Error::Protocol("invalid storage write offer".into()));
     }

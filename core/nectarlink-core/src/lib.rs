@@ -158,9 +158,9 @@ pub use nectarlink_protocol::{
         PhotoItem, PhotoNew as Photo, PhotoThumb, PointerAt, PointerEdge, PointerMove, PointerScreen,
         PowerLevel, ScreenCorners, ScreenRect, ScreenShape, SmsAttachment, SmsMessage, SmsPart, SmsThread,
         StorageChanged, StorageDelete, StorageEntries, StorageEntry, StorageList, StorageMkdir, StorageRead,
-        StorageReadMeta, StorageRename, StorageThumb, StorageThumbData, StorageWriteAccept, StorageWriteDone,
-        StorageWriteOffer, TaskNotify, TouchAction, WatchFile, WebcamConfig, WebcamPicture, WebcamStart,
-        app_key, app_manage,
+        StorageReadMeta, StorageRename, StorageThumb, StorageThumbData, StorageVersion, StorageWriteAccept,
+        StorageWriteDone, StorageWriteOffer, TaskNotify, TouchAction, WatchFile, WebcamConfig, WebcamPicture,
+        WebcamStart, app_key, app_manage,
         calls::{
             AUDIO as CALLS_AUDIO, AUDIO_APP as CALLS_AUDIO_APP, AUDIO_RATE as CALLS_AUDIO_RATE,
             AUDIO_TEST as CALLS_AUDIO_TEST, CONTROL as CALLS_CONTROL, DIAL as CALLS_DIAL,

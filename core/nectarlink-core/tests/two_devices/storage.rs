@@ -700,3 +700,55 @@ async fn storage_streams_share_one_allow_once_and_stay_quiet_after_not_now() {
         "no new question within the quiet time"
     );
 }
+
+/// An upload that names what it may replace never takes the place of another
+/// version, also not of one that came while it was sent.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_upload_replaces_only_the_version_it_names() {
+    use nectarlink_core::{FolderStorage, STORAGE_MOUNT, STORAGE_READ, STORAGE_WRITE, StorageVersion};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ, STORAGE_WRITE]).await;
+    let root = tempfile::tempdir().unwrap();
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(root.path()));
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+
+    let here = tempfile::tempdir().unwrap();
+    let mine = here.path().join("notes.txt");
+    std::fs::write(&mine, b"the PC's notes").unwrap();
+    let there = root.path().join("notes.txt");
+    let write = async |replaces: Vec<StorageVersion>| {
+        with_timeout("write", pc.node.storage_write_over(phone_id, "notes.txt", &mine, replaces)).await
+    };
+
+    // Nothing there: also fine where a version was expected.
+    let old = StorageVersion { size: 3, modified: 1_700_000_000_000 };
+    let done = write(vec![old]).await.unwrap();
+    std::fs::remove_file(&there).unwrap();
+    write(vec![]).await.unwrap();
+    assert_eq!(std::fs::read(&there).unwrap(), b"the PC's notes");
+
+    // The phone's own: refused, whatever was expected, and still whole.
+    std::fs::write(&there, b"written on the phone").unwrap();
+    for replaces in [vec![], vec![old], vec![StorageVersion { size: done.size, modified: done.modified }]] {
+        assert!(write(replaces).await.is_err());
+        assert_eq!(std::fs::read(&there).unwrap(), b"written on the phone");
+    }
+    // The version asked for a moment ago is replaced.
+    let (meta, _) = pc.node.storage_read(phone_id, "notes.txt", 0, Some(0)).await.unwrap();
+    write(vec![old, StorageVersion { size: meta.size, modified: meta.modified }]).await.unwrap();
+    assert_eq!(std::fs::read(&there).unwrap(), b"the PC's notes");
+
+    // What it holds is compared, not its date.
+    let same = async || {
+        with_timeout("compare", pc.node.storage_same_content(phone_id, "notes.txt", &mine)).await.unwrap()
+    };
+    let (meta, _) = pc.node.storage_read(phone_id, "notes.txt", 0, Some(0)).await.unwrap();
+    assert_eq!(same().await, Some(StorageVersion { size: meta.size, modified: meta.modified }));
+    std::fs::write(&there, b"the PC's NOTES").unwrap();
+    assert_eq!(same().await, None, "as long, but not the same");
+    std::fs::write(&there, b"longer than the PC's notes").unwrap();
+    assert_eq!(same().await, None);
+}

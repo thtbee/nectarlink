@@ -18,9 +18,9 @@ use bytes::Bytes;
 use iroh::endpoint::{RecvStream, SendStream};
 pub use nectarlink_protocol::messages::{
     StorageChanged, StorageDelete, StorageEntries, StorageEntry, StorageList, StorageMkdir, StorageRead,
-    StorageReadMeta, StorageRename, StorageThumb, StorageThumbData, StorageWriteAccept, StorageWriteDone,
-    StorageWriteOffer, is_valid_storage_dir_path, is_valid_storage_id, is_valid_storage_name,
-    is_valid_storage_path,
+    StorageReadMeta, StorageRename, StorageThumb, StorageThumbData, StorageVersion, StorageWriteAccept,
+    StorageWriteDone, StorageWriteOffer, is_valid_storage_dir_path, is_valid_storage_id,
+    is_valid_storage_name, is_valid_storage_path,
     storage::{MOUNT as STORAGE_MOUNT, READ as STORAGE_READ, THUMB as STORAGE_THUMB, WRITE as STORAGE_WRITE},
 };
 use nectarlink_protocol::{
@@ -921,6 +921,31 @@ fn staging_file_path(staging: &Path, peer: &DeviceId, offer: &StorageWriteOffer)
     staging.join(peer.to_string()).join(format!("{}-{path_hash:016x}.part", staging_id(&offer.id)))
 }
 
+/// Whether an upload to `path` may go there: `replaces` names the versions it
+/// may replace (see [`StorageWriteOffer::replaces`]). Otherwise what to answer.
+fn may_replace(
+    platform: &dyn crate::Platform,
+    path: &str,
+    replaces: Option<&[StorageVersion]>,
+) -> std::result::Result<(), (ErrorCode, String)> {
+    let Some(replaces) = replaces else { return Ok(()) };
+    let may = match platform.storage_open_read(path) {
+        Ok(there) => {
+            let there = StorageVersion { size: there.size, modified: there.modified.max(0) };
+            replaces.iter().any(|v| (v.size, v.modified.max(0)) == (there.size, there.modified))
+        }
+        // Gone since: nothing is lost by putting this one there.
+        Err(StorageError::NotFound) => true,
+        // Can't tell what's there, so nothing takes its place.
+        Err(e) => return Err(e.into_code_and_msg()),
+    };
+    if may {
+        Ok(())
+    } else {
+        Err((ErrorCode::Other(storage::CHANGED.into()), "another version of the file is there".into()))
+    }
+}
+
 /// Writes what arrived but wasn't written yet, so a retry goes on after it.
 async fn keep_piece(file: &mut tokio::fs::File, piece: &[u8]) {
     let _ = file.write_all(piece).await;
@@ -968,6 +993,22 @@ pub(crate) async fn serve_write(
     }
     if active.cancel.is_cancelled() {
         return;
+    }
+
+    // Looked at before the upload, to spare it, and again right before the file
+    // takes its place.
+    if offer.replaces.is_some() {
+        let (platform, path, replaces) =
+            (shared.platform.clone(), offer.path.clone(), offer.replaces.clone());
+        let looked = tokio::task::spawn_blocking(move || may_replace(&*platform, &path, replaces.as_deref()))
+            .await
+            .unwrap_or_else(|e| Err((ErrorCode::Internal, e.to_string())));
+        if let Err((code, msg)) = looked {
+            let reply = Envelope::error(code, msg).reply_to(env.id);
+            let _ = write_frame(&mut send, &reply.to_cbor()).await;
+            let _ = send.finish();
+            return;
+        }
     }
 
     // Beside where it goes when the platform knows a place there: putting the
@@ -1131,10 +1172,13 @@ pub(crate) async fn serve_write(
     let platform = shared.platform.clone();
     let dest_path = offer.path.clone();
     let staged = part_path.clone();
-    let modified = offer.modified;
-    let res = tokio::task::spawn_blocking(move || platform.storage_write(&dest_path, &staged, modified))
-        .await
-        .unwrap_or_else(|e| Err(StorageError::Failed(e.to_string())));
+    let (modified, replaces) = (offer.modified, offer.replaces.clone());
+    let res = tokio::task::spawn_blocking(move || {
+        may_replace(&*platform, &dest_path, replaces.as_deref())?;
+        platform.storage_write(&dest_path, &staged, modified).map_err(StorageError::into_code_and_msg)
+    })
+    .await
+    .unwrap_or_else(|e| Err((ErrorCode::Internal, e.to_string())));
     let _ = tokio::fs::remove_file(&part_path).await;
 
     match res {
@@ -1147,8 +1191,7 @@ pub(crate) async fn serve_write(
             let _ = tokio::time::timeout(Duration::from_secs(2), send.stopped()).await;
             notify_parent_changed(&shared, &offer.path).await;
         }
-        Err(err) => {
-            let (code, msg) = err.into_code_and_msg();
+        Err((code, msg)) => {
             let reply = Envelope::error(code, msg);
             let _ = write_frame(&mut send, &reply.to_cbor()).await;
             let _ = send.finish();

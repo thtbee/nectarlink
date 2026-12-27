@@ -110,6 +110,33 @@ fn only_a_copy_of_the_phones_file_is_replaced_by_its_new_version() {
     assert_eq!(std::fs::read(&path).unwrap(), b"mine");
 }
 
+/// A plain file whose copy is on the phone makes way for the phone's own, but
+/// never with a save in it that isn't.
+#[cfg(windows)]
+#[test]
+fn a_file_sent_beside_the_phones_goes_only_as_it_was_sent() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("invoice.pdf");
+    std::fs::write(&path, b"mine").unwrap();
+    // It isn't made from anything the phone has.
+    let here = version_here(&std::fs::metadata(&path).unwrap());
+    assert_eq!(here.size, 4);
+    assert_eq!(shown_version(&path, here), None);
+
+    let before = file_stamp(&path).unwrap();
+    std::fs::write(&path, b"mine, saved again").unwrap();
+    assert!(!remove_sent(&path, before));
+    assert_eq!(std::fs::read(&path).unwrap(), b"mine, saved again");
+
+    let before = file_stamp(&path).unwrap();
+    let open = std::fs::File::open(&path).unwrap();
+    assert!(!remove_sent(&path, before), "a program has it open");
+    drop(open);
+    assert!(remove_sent(&path, before));
+    assert!(!path.exists());
+    assert!(!remove_sent(&path, before));
+}
+
 #[cfg(windows)]
 #[test]
 fn a_taken_name_gets_a_number_before_its_extension() {

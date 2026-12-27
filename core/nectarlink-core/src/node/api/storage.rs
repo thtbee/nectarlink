@@ -132,6 +132,44 @@ impl Node {
         self.storage_write_with_id(peer, path, source, None, None).await
     }
 
+    /// [`Node::storage_write`], but only over one of the versions in `replaces`,
+    /// or where nothing is. A phone from before 0.1.8 doesn't look and replaces
+    /// whatever is there, so ask it first ([`Node::storage_read_stream`]).
+    pub async fn storage_write_over(
+        &self,
+        peer: DeviceId,
+        path: impl Into<String>,
+        source: &std::path::Path,
+        replaces: Vec<crate::StorageVersion>,
+    ) -> Result<crate::StorageWriteDone> {
+        let session = self.connected(&peer)?;
+        crate::storage::write_with_id(
+            &self.shared,
+            &session,
+            crate::storage::new_upload_id(),
+            path.into(),
+            crate::FileSource::Path(source.to_path_buf()),
+            None,
+            Some(replaces),
+            None,
+            None,
+        )
+        .await
+    }
+
+    /// Whether the file `path` on a connected device holds the same bytes as
+    /// the local file `source`: its version there if it does. It's read across
+    /// only when both are the same size.
+    pub async fn storage_same_content(
+        &self,
+        peer: DeviceId,
+        path: impl Into<String>,
+        source: &std::path::Path,
+    ) -> Result<Option<crate::StorageVersion>> {
+        let session = self.connected(&peer)?;
+        crate::storage::same_content(&self.shared, &session, path.into(), source.to_path_buf()).await
+    }
+
     /// Uploads `size` bytes to `path` on a connected phone (`storage.write`) as
     /// they arrive on `pieces`. Closing `pieces` early stops it, with nothing
     /// changed on the phone.
@@ -164,6 +202,7 @@ impl Node {
             id,
             path.into(),
             crate::FileSource::Path(source.to_path_buf()),
+            None,
             None,
             stop_after,
             None,

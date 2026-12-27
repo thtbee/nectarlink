@@ -495,6 +495,8 @@ missing.
   不再将另一台已配对的电脑误认为你的手机
 - Files saved in a phone's folder in File Explorer always reach the phone
   在文件资源管理器中存入手机文件夹的文件，一定会传到手机
+- A file you put in a phone's folder in File Explorer never replaces one it didn't show
+  存入手机文件夹的文件，不会再覆盖手机上未显示的同名文件
 - Deleting in Files needs a second press of its own
   在文件视图中删除时，需要再按一次确认
 - The phone's folder keeps answering during big copies on Linux

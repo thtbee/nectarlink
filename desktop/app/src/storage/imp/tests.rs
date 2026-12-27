@@ -81,6 +81,61 @@ fn a_file_edited_on_the_phone_is_shown_anew() {
 }
 
 #[test]
+fn a_file_of_the_phones_nobody_saw_here_is_never_replaced() {
+    let version = |size, modified| PhoneVersion { size, modified };
+    let (seen, edited, ours) = (version(10, 1_000), version(25, 9_000), version(30, 5_000));
+    // Nothing there, whatever was: nothing to lose.
+    assert_eq!(sending(None, ours, None), Sending::Over(vec![]));
+    assert_eq!(sending(Some(seen), ours, None), Sending::Over(vec![]));
+    // Made from what's there, or sent before.
+    assert_eq!(sending(Some(seen), ours, Some(seen)), Sending::Over(vec![seen]));
+    assert_eq!(sending(Some(seen), ours, Some(ours)), Sending::Over(vec![ours]));
+    // Edited there since, or a file this PC never showed.
+    assert_eq!(sending(Some(seen), ours, Some(edited)), Sending::KeepBoth(edited));
+    assert_eq!(sending(None, ours, Some(edited)), Sending::KeepBoth(edited));
+    // As long as the one here: only what's in it can tell, not even the same date.
+    assert_eq!(sending(None, ours, Some(ours)), Sending::Compare(ours));
+    let as_long = version(30, 8_000);
+    assert_eq!(sending(None, ours, Some(as_long)), Sending::Compare(as_long));
+    assert_eq!(sending(Some(seen), ours, Some(as_long)), Sending::Compare(as_long));
+    // Too large to read back.
+    let huge = version(MOST_COMPARED + 1, 5_000);
+    assert_eq!(sending(None, huge, Some(huge)), Sending::KeepBoth(huge));
+}
+
+#[test]
+fn the_version_a_file_was_made_from_outlives_its_placeholder() {
+    let version = |modified| PhoneVersion { size: 10, modified };
+    let mut known = Known::default();
+    known.note("Docs/Notes.docx", version(1));
+    known.note("Docs/Sub/a.txt", version(2));
+    known.note("Docs 2/a.txt", version(3));
+    known.note("Docs", version(4));
+    assert_eq!(known.get("docs/notes.docx"), Some(version(1)), "letter case doesn't count here");
+    known.note("Docs/none.txt", version(-1));
+    assert_eq!(known.get("Docs/none.txt"), None, "not a version the phone has");
+    known.note("caf\u{e9}.txt", version(5));
+    assert_eq!(known.get("cafe\u{301}.txt"), None, "another file to Windows");
+
+    // Moved with its folder, whose neighbours stay.
+    known.moved("Docs", "Old/Docs");
+    assert_eq!(known.get("Docs/Notes.docx"), None);
+    assert_eq!(known.get("Old/Docs/Notes.docx"), Some(version(1)));
+    assert_eq!(known.get("Old/Docs/Sub/a.txt"), Some(version(2)));
+    assert_eq!(known.get("Docs 2/a.txt"), Some(version(3)));
+
+    // Deleted on the phone, but another one was sent there since.
+    known.note("Old/Docs/Notes.docx", version(9));
+    known.forget_version("Old/Docs/Notes.docx", version(1));
+    assert_eq!(known.get("Old/Docs/Notes.docx"), Some(version(9)));
+    known.forget_version("Old/Docs/Notes.docx", version(9));
+    assert_eq!(known.get("Old/Docs/Notes.docx"), None);
+    known.forget("old/docs");
+    assert_eq!(known.get("Old/Docs/Sub/a.txt"), None);
+    assert_eq!(known.0.len(), 2);
+}
+
+#[test]
 fn a_file_saved_again_while_its_sent_is_sent_once_more() {
     let mut uploads = Uploads::default();
     assert!(uploads.begin("a.txt"));
