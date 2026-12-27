@@ -139,6 +139,14 @@ patch when that's already released; `set-version.sh` sets it for the build.
 Run it by hand from the Actions tab (with **force** to build even if nothing
 changed).
 
+Right after a nightly or a release is out, start `update-check.yml`: a clean
+Windows machine installs the version before it, runs its real update task and
+has to end up as after a fresh install of the new one.
+
+```
+gh workflow run "Update check" -f from=v1.2.3-nightly.8 -f to=1.2.3-nightly.9
+```
+
 Version order: `1.2.3-nightly.N` comes after `1.2.2` and before `1.2.3`, and
 `nightly.10` after `nightly.9`. Android's `versionCode` is
 `major·10⁷ + minor·10⁵ + patch·10³ + build`, where `build` is N for a nightly
