@@ -27,7 +27,7 @@ pub mod qobject {
         /// "opening", "waiting", "playing", "paused", "ended", "failed", or "".
         #[qproperty(QString, phase)]
         /// Why it failed: "offline", "away", "denied", "busy", "missing",
-        /// "changed", "decoder", "hevc" or "format".
+        /// "changed", "card", "decoder", "hevc" or "format".
         #[qproperty(QString, problem)]
         /// The video plays faster than the phone's connection brings it.
         #[qproperty(bool, slow)]

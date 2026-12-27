@@ -25,7 +25,7 @@ pub(crate) mod slow;
 
 /// Why a video can't be played, or not on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-// Only Windows says which decoder is missing, and only a Mac has them all.
+// Only Windows says which decoder is missing and that the card went, and only a Mac has them all.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) enum Failure {
     /// The phone isn't connected any more.
@@ -40,6 +40,9 @@ pub(crate) enum Failure {
     Missing,
     /// It changed on the phone while it played.
     Changed,
+    /// The graphics card that decoded it was reset or went away. Opened again, it plays on that
+    /// card, another one, or the processor.
+    CardLost,
     /// This PC has no decoder for its format.
     NoDecoder,
     /// Windows has none for HEVC: an extension from its Store.
@@ -60,6 +63,7 @@ impl Failure {
             Failure::Busy => "busy",
             Failure::Missing => "missing",
             Failure::Changed => "changed",
+            Failure::CardLost => "card",
             Failure::NoDecoder => "decoder",
             Failure::NoHevc => "hevc",
             Failure::CantPlay | Failure::Closed => "format",
@@ -134,7 +138,7 @@ pub(crate) struct View {
     /// "opening", "waiting", "playing", "paused", "ended", "failed", or "".
     pub phase: &'static str,
     /// Why it failed: "offline", "away", "denied", "busy", "missing",
-    /// "changed", "decoder", "hevc" or "format".
+    /// "changed", "card", "decoder", "hevc" or "format".
     pub problem: &'static str,
     pub slow: bool,
     pub position_ms: f64,

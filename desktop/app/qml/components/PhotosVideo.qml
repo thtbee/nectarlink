@@ -169,6 +169,7 @@ FocusScope {
                     case "busy": return qsTr("%1 is busy right now. Try again in a moment.").arg(phone)
                     case "missing": return qsTr("This video isn't on the phone any more.")
                     case "changed": return qsTr("This video changed on the phone while it played.")
+                    case "card": return qsTr("The graphics card was reset while this video played.")
                     case "hevc": return qsTr("Windows needs the HEVC Video Extensions from the Microsoft Store to play this video here.")
                     case "decoder": return qsTr("This PC can't decode this video's format. Another player may.")
                     default: return qsTr("This video can't be played here. Another player may play it.")
@@ -180,7 +181,7 @@ FocusScope {
                 anchors.horizontalCenter: parent.horizontalCenter
                 Button {
                     objectName: "videoRetry"
-                    visible: ["offline", "away", "denied", "busy", "changed"].indexOf(VideoPlayer.problem) >= 0
+                    visible: ["offline", "away", "denied", "busy", "changed", "card"].indexOf(VideoPlayer.problem) >= 0
                     size: "sm"
                     text: qsTranslate("PhotosPage", "Try again")
                     onClicked: VideoPlayer.toggle()
