@@ -3,6 +3,7 @@
 package app.nectarlink.android.files
 
 import android.content.Context
+import android.net.Uri
 import app.nectarlink.core.Transfer
 import app.nectarlink.core.TransferDirection
 import app.nectarlink.core.TransferStatus
@@ -24,7 +25,10 @@ internal object UnsavedFiles {
 
     private fun dir(context: Context): File = context.noBackupFilesDir.resolve("unsaved")
 
-    fun add(context: Context, transfer: Transfer, pcName: String) {
+    /** A transfer with files left to save, its PC's name, and the folder they go to: [into], picked when it began. */
+    data class Entry(val transfer: Transfer, val pc: String, val into: ReceiveDestination.Picked?)
+
+    fun add(context: Context, transfer: Transfer, pcName: String, into: ReceiveDestination.Picked?) {
         val saved = (transfer.status as? TransferStatus.Done)?.saved ?: return
         val json = JSONObject()
             .put("id", transfer.id)
@@ -35,6 +39,8 @@ internal object UnsavedFiles {
             .put("total", transfer.total.toLong())
             .put("recording", transfer.recording)
             .put("saved", JSONArray(saved))
+            .put("tree", into?.tree?.toString().orEmpty())
+            .put("folder", into?.label.orEmpty())
         runCatching {
             dir(context).mkdirs()
             entry(context, transfer.id).writeText(json.toString())
@@ -45,22 +51,29 @@ internal object UnsavedFiles {
         entry(context, id).delete()
     }
 
-    /** Transfer [id] and its PC's name, or null when nothing of it is left to save. */
-    fun get(context: Context, id: String): Pair<Transfer, String>? = read(entry(context, id))
+    /** Transfer [id], or null when nothing of it is left to save. */
+    fun get(context: Context, id: String): Entry? = read(context, entry(context, id))
 
     /** Every transfer with files left to save. Those whose files are gone are forgotten. */
-    fun all(context: Context): List<Pair<Transfer, String>> =
-        dir(context).listFiles().orEmpty().mapNotNull(::read)
+    fun all(context: Context): List<Entry> =
+        dir(context).listFiles().orEmpty().mapNotNull { read(context, it) }
 
-    private fun read(file: File): Pair<Transfer, String>? {
+    private fun read(context: Context, file: File): Entry? {
         if (!file.isFile) return null
         val entry = runCatching {
             val json = JSONObject(file.readText())
             val left = json.getJSONArray("saved").strings().filter { File(it).exists() }
             if (left.isEmpty()) return@runCatching null
             val total = json.getLong("total").toULong()
+            // An older version didn't write the folder down.
+            val into = if (json.has("tree")) {
+                json.getString("tree").takeIf { it.isNotEmpty() }
+                    ?.let { ReceiveDestination.Picked(Uri.parse(it), json.optString("folder")) }
+            } else {
+                ReceiveDestination.current(context)
+            }
             // Never opened or shared by itself any more: it's late, and nobody asked just now.
-            Transfer(
+            val transfer = Transfer(
                 id = json.getString("id"),
                 deviceId = json.getString("device"),
                 direction = TransferDirection.INCOMING,
@@ -73,7 +86,8 @@ internal object UnsavedFiles {
                 markers = emptyList(),
                 openOnArrival = false,
                 shareOnArrival = false,
-            ) to json.getString("pc")
+            )
+            Entry(transfer, json.getString("pc"), into)
         }.getOrNull()
         if (entry == null) file.delete()
         return entry

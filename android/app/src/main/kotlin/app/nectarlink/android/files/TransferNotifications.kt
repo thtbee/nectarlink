@@ -227,8 +227,15 @@ internal object TransferNotifications {
      * (`openOnArrival`) opens by itself only with [openSharedFiles] on;
      * otherwise its notification has an Open button. Show in folder opens
      * where they are, in the file manager the user picked ([ReceivedFolder]).
+     * [into]: the picked folder they were meant for.
      */
-    fun received(context: Context, transfer: Transfer, files: List<ReceivedFiles.Published>, pcName: String) {
+    fun received(
+        context: Context,
+        transfer: Transfer,
+        files: List<ReceivedFiles.Published>,
+        pcName: String,
+        into: ReceiveDestination.Picked?,
+    ) {
         if (files.isEmpty()) return
         val first = files[0]
         val isHandoffDoc = isHandoffDocument(
@@ -273,7 +280,7 @@ internal object TransferNotifications {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val from = context.setApart(pcName).ifEmpty { context.getString(R.string.your_pc) }
-        val tellFellBack = files.any { it.fellBack } && ReceiveDestination.tellNow(context)
+        val tellFellBack = files.any { it.fellBack } && ReceiveDestination.tellNow(context, into)
         val text = if (tellFellBack) {
             context.getString(R.string.transfer_folder_unreachable)
         } else if (isApp) {

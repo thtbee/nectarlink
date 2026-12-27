@@ -8,6 +8,8 @@ import android.util.Log
 import app.nectarlink.android.R
 import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.files.OutgoingFiles
+import app.nectarlink.android.files.ReceiveDestination
+import app.nectarlink.android.files.ReceiveStarts
 import app.nectarlink.android.files.ReceivedFiles
 import app.nectarlink.android.files.TransferNotifications
 import app.nectarlink.android.files.TransferPower
@@ -80,6 +82,14 @@ internal class CoreTransfers(
 
     /** What a transfer event does after the fold: power, notifications, recordings, received files. */
     fun onTransfer(transfer: Transfer) {
+        if (transfer.direction == TransferDirection.INCOMING) {
+            // One that failed may be sent again, and goes on where it was.
+            if (transfer.status is TransferStatus.Cancelled) {
+                ReceiveStarts.forget(context, transfer.id)
+            } else {
+                ReceiveStarts.note(context, transfer.id)
+            }
+        }
         val pc = host.state.value.nameOf(transfer.deviceId).orEmpty()
         val pcOnline = host.state.value.device(transfer.deviceId)?.online == true
         TransferPower.update(context, transfer, host.state.value.device(transfer.deviceId)?.link)
@@ -97,11 +107,13 @@ internal class CoreTransfers(
             host.scope.launch(Dispatchers.IO) { timeline.refreshDataRetention() }
             return
         }
+        val into = ReceiveStarts.of(context, transfer.id)
         // Into Downloads or the picked folder, for what came into the app's cache, then tell the user.
         host.scope.launch(Dispatchers.IO) {
             if (transfer.shareOnArrival) timeline.pruneOldTempCaches()
-            UnsavedFiles.add(context, transfer, pc)
-            saveReceived(transfer, done.saved, pc, toClipboard = !fetched)
+            UnsavedFiles.add(context, transfer, pc, into)
+            ReceiveStarts.forget(context, transfer.id)
+            saveReceived(transfer, done.saved, pc, into, toClipboard = !fetched)
         }
     }
 
@@ -131,8 +143,8 @@ internal class CoreTransfers(
     private val saving = ConcurrentHashMap.newKeySet<String>()
 
     /**
-     * Copies a finished transfer's files from the cache to Downloads or the folder the
-     * user picked, unless they came straight there, and tells the user.
+     * Copies a finished transfer's files from the cache to Downloads or [into], the folder
+     * the user had picked when it began, unless they came straight there, and tells the user.
      * What can't be copied stays in the cache; with [tellFailure] a notification says so.
      * A single file goes on the clipboard too, unless it's late or was fetched from here
      * ([toClipboard]): then it isn't something the PC just sent.
@@ -141,6 +153,7 @@ internal class CoreTransfers(
         transfer: Transfer,
         items: List<String>,
         pc: String,
+        into: ReceiveDestination.Picked?,
         toClipboard: Boolean = false,
         tellFailure: Boolean = true,
     ) {
@@ -148,7 +161,7 @@ internal class CoreTransfers(
         try {
             val failed = mutableListOf<java.io.File>()
             val published = ReceivedFiles.publish(
-                context, items.map { java.io.File(it) }, forSharing = transfer.shareOnArrival, onFailed = failed::add,
+                context, items.map { java.io.File(it) }, into, forSharing = transfer.shareOnArrival, onFailed = failed::add,
             )
             ReceivedFiles.noteSavedIn(transfer.id, published)
             if (failed.isEmpty()) UnsavedFiles.remove(context, transfer.id)
@@ -178,7 +191,7 @@ internal class CoreTransfers(
                 timeline.refreshDataRetention()
             }
             if (failed.isEmpty()) {
-                TransferNotifications.received(context, transfer, published, pc)
+                TransferNotifications.received(context, transfer, published, pc, into)
             } else if (tellFailure) {
                 val noSpace = failed.any { it.length() > it.usableSpace }
                 TransferNotifications.unsaved(context, transfer, failed.size, noSpace)
@@ -191,16 +204,16 @@ internal class CoreTransfers(
     /** "Try again" on files that couldn't be copied to Downloads. */
     fun saveAgain(id: String) {
         host.scope.launch(Dispatchers.IO) {
-            val (transfer, pc) = UnsavedFiles.get(context, id) ?: return@launch
-            saveReceived(transfer, (transfer.status as TransferStatus.Done).saved, pc)
+            val (transfer, pc, into) = UnsavedFiles.get(context, id) ?: return@launch
+            saveReceived(transfer, (transfer.status as TransferStatus.Done).saved, pc, into)
         }
     }
 
     /** Tries files left from an earlier run once more, without a word when they still don't fit. */
     fun saveLeftovers() {
         host.scope.launch(Dispatchers.IO) {
-            for ((transfer, pc) in UnsavedFiles.all(context)) {
-                saveReceived(transfer, (transfer.status as TransferStatus.Done).saved, pc, tellFailure = false)
+            for ((transfer, pc, into) in UnsavedFiles.all(context)) {
+                saveReceived(transfer, (transfer.status as TransferStatus.Done).saved, pc, into, tellFailure = false)
             }
         }
     }

@@ -189,6 +189,7 @@ class SavedNamesTest {
             Triple("diag.Reports", "PREFS", "reports"),
             Triple("elevated.Elevated", "PREFS", "elevated"),
             Triple("files.ReceiveDestination", "PREFS", "receive_folder"),
+            Triple("files.ReceiveStarts", "PREFS", "receive_starts"),
             Triple("files.TransferNotifications", "PREFS", "transfers"),
             Triple("mirror.AppManage", "PREFS", "app_manage"),
             Triple("mirror.AssistListing", "PREFS", "assist_listing"),

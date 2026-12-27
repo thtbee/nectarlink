@@ -153,26 +153,28 @@ object ReceivedFiles {
         mimeOf(name) { ext -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) }
 
     /**
-     * Moves received files, and folders with everything in them, into the folder the
-     * user picked or Downloads, unless they're in place already. What the picked folder
-     * doesn't take goes to Downloads. Returns what's there now; a file that failed
-     * stays where it is, is left out and is told to [onFailed].
+     * Moves received files, and folders with everything in them, into [into], the folder
+     * picked when they began to arrive (`null`: Downloads), unless they're in place
+     * already. What the picked folder doesn't take goes to Downloads. Returns what's
+     * there now; a file that failed stays where it is, is left out and is told to [onFailed].
      */
     internal fun publish(
         context: Context,
         items: List<File>,
+        into: ReceiveDestination.Picked?,
         forSharing: Boolean = false,
+        saverFor: (ReceiveDestination.Picked) -> ReceiveDestination.Saver? = { ReceiveDestination.saver(context, it) },
         onFailed: (File) -> Unit = {},
     ): List<Published> {
-        val chosen = ReceiveDestination.chosen(context) != null
-        val saver = if (chosen && items.any { !isInPlace(it) }) ReceiveDestination.saver(context) else null
-        val published = items.flatMap { publishItem(context, it, Target(chosen, saver), forSharing, onFailed) }
-        if (chosen && published.isNotEmpty() && published.none { it.fellBack }) ReceiveDestination.worked(context)
+        val saver = into?.takeIf { items.any { !isInPlace(it) } }?.let(saverFor)
+        val target = Target(into, saver)
+        val published = items.flatMap { publishItem(context, it, target, forSharing, onFailed) }
+        if (into != null && target.took && published.none { it.fellBack }) ReceiveDestination.worked(context, into)
         return published
     }
 
-    /** Where files are copied: with [saver] into the folder that was [chosen]. */
-    private class Target(val chosen: Boolean, val saver: ReceiveDestination.Saver?)
+    /** Where files are copied: with [saver] into the folder that was [picked]. [took]: that folder got one. */
+    private class Target(val picked: ReceiveDestination.Picked?, val saver: ReceiveDestination.Saver?, var took: Boolean = false)
 
     private fun publishItem(
         context: Context,
@@ -229,6 +231,7 @@ object ReceivedFiles {
         if (!file.isFile) return null
         val mime = mimeOf(file.name)
         if (isInPlace(file)) {
+            if (target.picked != null && ReceiveDestination.holds(target.picked, file)) target.took = true
             val own = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
             return Published(scanned(context, file) ?: own, file.name, mime, place, own.takeIf { forSharing }, folder)
         }
@@ -237,6 +240,7 @@ object ReceivedFiles {
                 .onFailure { Log.w("Nectarlink", "couldn't save a received file in the picked folder: ${it.javaClass.name}") }
                 .getOrNull()
         }
+        if (picked != null) target.took = true
         val uri = picked ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             toMediaStore(context, file, file.name, folder)
         } else {
@@ -249,7 +253,7 @@ object ReceivedFiles {
         }
         file.delete()
         val savedIn = target.saver?.place?.takeIf { picked != null } ?: ReceivedFolder.defaultPlace(context)
-        Published(uri, file.name, mime, savedIn, shareUri, folder, fellBack = target.chosen && picked == null)
+        Published(uri, file.name, mime, savedIn, shareUri, folder, fellBack = target.picked != null && picked == null)
     }.onFailure {
         Log.w("Nectarlink", "couldn't save a received file to Downloads", it)
         onFailed(file)

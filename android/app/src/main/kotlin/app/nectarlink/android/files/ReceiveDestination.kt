@@ -37,12 +37,18 @@ internal object ReceiveDestination {
     internal const val TREES = "trees"
     internal const val TOLD = "told"
 
+    /** A folder the user picked, and its name for people ([label]). */
+    data class Picked(val tree: Uri, val label: String)
+
     private const val GRANT = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /** The picked folder, or `null` for Download/Nectarlink. */
     fun chosen(context: Context): Uri? = prefs(context).getString(TREE, null)?.let(Uri::parse)
+
+    /** The folder picked now, or `null` for Download/Nectarlink. */
+    fun current(context: Context): Picked? = chosen(context)?.let { Picked(it, label(context).orEmpty()) }
 
     /** The picked folder's name for people (`Documents/From PC`, `SD card/Films`), or `null` for Download/Nectarlink. */
     fun label(context: Context): String? = prefs(context).getString(LABEL, null)
@@ -159,28 +165,46 @@ internal object ReceiveDestination {
         } ?: false
     }.getOrDefault(false)
 
-    /** Copies files into the picked folder, or `null` with none picked or when it can't be reached. */
-    fun saver(context: Context): Saver? {
-        val tree = chosen(context)?.takeIf { takesFiles(context, it) } ?: return null
+    /** Whether the core put [file] in [picked] itself. */
+    fun holds(picked: Picked, file: File): Boolean =
+        pathOf(picked.tree)?.let { file.startsWith(File(sharedStorage(), it)) } ?: false
+
+    /** Copies files into [picked], or `null` when it can't be reached. */
+    fun saver(context: Context, picked: Picked): Saver? {
+        val tree = picked.tree.takeIf { takesFiles(context, it) } ?: return null
         val docs = TreeDocs(context.contentResolver, tree)
         val id = DocumentsContract.getTreeDocumentId(tree)
         val files = PickedFolderSaver(docs, TreeListing(context.contentResolver, tree), id)
-        return Saver(tree, files, ReceivedFolder.Place(label(context).orEmpty(), tree.authority.orEmpty(), id))
+        return TreeSaver(tree, files, ReceivedFolder.Place(picked.label, tree.authority.orEmpty(), id))
     }
 
-    class Saver(private val tree: Uri, private val files: PickedFolderSaver, val place: ReceivedFolder.Place) {
+    interface Saver {
+        val place: ReceivedFolder.Place
+
         /** Copies [file] into [folder] of the picked folder and returns its address. */
-        fun save(file: File, folder: String?): Uri =
+        fun save(file: File, folder: String?): Uri
+    }
+
+    private class TreeSaver(
+        private val tree: Uri,
+        private val files: PickedFolderSaver,
+        override val place: ReceivedFolder.Place,
+    ) : Saver {
+        override fun save(file: File, folder: String?): Uri =
             DocumentsContract.buildDocumentUriUsingTree(tree, files.save(file, folder))
     }
 
-    /** The picked folder took a file: the next time it doesn't is news again. */
-    fun worked(context: Context) {
-        if (prefs(context).contains(TOLD)) prefs(context).edit { remove(TOLD) }
+    /** [picked] took a file: when it's still the picked folder, the next time it doesn't is news again. */
+    fun worked(context: Context, picked: Picked) {
+        if (picked.tree == chosen(context) && prefs(context).contains(TOLD)) prefs(context).edit { remove(TOLD) }
     }
 
-    /** Whether to tell the user now that the picked folder didn't take a file: once, until it works again. */
-    fun tellNow(context: Context): Boolean {
+    /**
+     * Whether to tell the user now that [picked] didn't take a file: once, until it works
+     * again. When another folder is picked by now, that one's first time is still news.
+     */
+    fun tellNow(context: Context, picked: Picked?): Boolean {
+        if (picked?.tree != chosen(context)) return true
         if (prefs(context).getBoolean(TOLD, false)) return false
         prefs(context).edit { putBoolean(TOLD, true) }
         return true

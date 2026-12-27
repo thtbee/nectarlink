@@ -113,13 +113,98 @@ class ReceiveDestinationTest {
 
     @Test
     fun `the user is told once until the folder works again`() {
-        ReceiveDestination.choose(context, tree("1A2B-3C4D:Films"))
-        assertTrue(ReceiveDestination.tellNow(context))
-        assertFalse(ReceiveDestination.tellNow(context))
-        ReceiveDestination.worked(context)
-        assertTrue(ReceiveDestination.tellNow(context))
-        ReceiveDestination.choose(context, tree("1A2B-3C4D:Other"))
-        assertTrue("another folder", ReceiveDestination.tellNow(context))
+        val films = pick("1A2B-3C4D:Films")
+        assertTrue(ReceiveDestination.tellNow(context, films))
+        assertFalse(ReceiveDestination.tellNow(context, films))
+        ReceiveDestination.worked(context, films)
+        assertTrue(ReceiveDestination.tellNow(context, films))
+
+        val other = pick("1A2B-3C4D:Other")
+        assertTrue("a transfer from before", ReceiveDestination.tellNow(context, films))
+        assertTrue("another folder", ReceiveDestination.tellNow(context, other))
+        ReceiveDestination.worked(context, films)
+        assertFalse("only the folder picked now", ReceiveDestination.tellNow(context, other))
+    }
+
+    /** Picks the folder [id] and returns it. */
+    private fun pick(id: String): ReceiveDestination.Picked {
+        ReceiveDestination.choose(context, tree(id))
+        return checkNotNull(ReceiveDestination.current(context))
+    }
+
+    /** Takes files into [picked], but not the ones called [refused]. */
+    private inner class FakeSaver(picked: ReceiveDestination.Picked, private val refused: String? = null) : ReceiveDestination.Saver {
+        val asked = mutableListOf<String>()
+        override val place = ReceivedFolder.Place(picked.label, storage, "fake")
+
+        override fun save(file: java.io.File, folder: String?): Uri {
+            asked += file.name
+            if (file.name == refused) throw java.io.IOException("the card is full")
+            return Uri.parse("content://$storage/${file.name}")
+        }
+    }
+
+    private fun received(vararg names: String): List<java.io.File> =
+        names.map { name -> cache.apply { mkdirs() }.resolve(name).apply { writeText(name) } }
+
+    @Test
+    fun `a transfer keeps the folder that was picked when it began`() {
+        val films = pick("1A2B-3C4D:Films")
+        ReceiveStarts.note(context, "film")
+        val other = pick("1A2B-3C4D:Other")
+        // It goes on, maybe after the app ended.
+        ReceiveStarts.note(context, "film")
+        ReceiveStarts.note(context, "song")
+        ReceiveDestination.choose(context, null)
+        ReceiveStarts.note(context, "page")
+        val now = pick("1A2B-3C4D:Now")
+
+        assertEquals(films, ReceiveStarts.of(context, "film"))
+        assertEquals(other, ReceiveStarts.of(context, "song"))
+        assertNull("Download/Nectarlink", ReceiveStarts.of(context, "page"))
+        assertEquals("not seen beginning", now, ReceiveStarts.of(context, "unknown"))
+        ReceiveStarts.forget(context, "film")
+        assertEquals(now, ReceiveStarts.of(context, "film"))
+    }
+
+    @Test
+    fun `transfers nobody goes on with are forgotten`() {
+        val day = 24L * 60 * 60 * 1000
+        pick("1A2B-3C4D:Films")
+        ReceiveStarts.note(context, "old", now = 100 * day)
+        ReceiveStarts.note(context, "newer", now = 105 * day)
+        ReceiveStarts.note(context, "new", now = 109 * day)
+        val kept = context.getSharedPreferences("receive_starts", android.content.Context.MODE_PRIVATE).all.keys
+        assertEquals(setOf("newer", "new"), kept)
+    }
+
+    @Test
+    fun `files go to the folder of their transfer, not the one picked now`() {
+        val films = pick("1A2B-3C4D:Films")
+        assertTrue(ReceiveDestination.tellNow(context, films))
+        val other = pick("1A2B-3C4D:Other")
+        assertTrue(ReceiveDestination.tellNow(context, other))
+
+        val saver = FakeSaver(films)
+        val asked = mutableListOf<ReceiveDestination.Picked>()
+        val saved = ReceivedFiles.publish(context, received("a.txt"), films, saverFor = { asked += it; saver }).single()
+        assertEquals(listOf(films), asked)
+        assertEquals(films.label, saved.place.label)
+        assertFalse(saved.fellBack)
+        assertFalse("the folder picked now took nothing", ReceiveDestination.tellNow(context, other))
+
+        ReceivedFiles.publish(context, received("b.txt"), other, saverFor = { FakeSaver(it) }).single()
+        assertTrue(ReceiveDestination.tellNow(context, other))
+    }
+
+    @Test
+    fun `only what's in the picked folder counts as put there`() {
+        val work = pick("primary:Documents/Work")
+        val shared = ReceiveDestination.sharedStorage()
+        assertTrue(ReceiveDestination.holds(work, shared.resolve("Documents/Work/Trip/a.txt")))
+        assertFalse(ReceiveDestination.holds(work, shared.resolve("Documents/Work 2/a.txt")))
+        assertFalse(ReceiveDestination.holds(work, shared.resolve("Download/Nectarlink/a.txt")))
+        assertFalse(ReceiveDestination.holds(pick("1A2B-3C4D:Films"), shared.resolve("Films/a.txt")))
     }
 
     @Test
@@ -132,7 +217,7 @@ class ReceiveDestinationTest {
         val file = trip.resolve("a.txt").apply { writeText("hello") }
 
         val failed = mutableListOf<java.io.File>()
-        val saved = ReceivedFiles.publish(context, listOf(cache.resolve("Trip")), onFailed = failed::add).single()
+        val saved = ReceivedFiles.publish(context, listOf(cache.resolve("Trip")), ReceiveDestination.current(context), onFailed = failed::add).single()
         assertTrue(failed.isEmpty())
         assertTrue(saved.fellBack)
         assertEquals("Trip/Day 1", saved.folder)
