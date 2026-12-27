@@ -1167,7 +1167,7 @@ enum InApp {
     /// The Calls page.
     Call,
     /// A text's conversation.
-    Text(crate::messages::TextNotification),
+    Text(Box<crate::messages::TextNotification>),
 }
 
 /// Where `key` opens in the app, when the phone can show it there: a text in
@@ -1178,7 +1178,7 @@ fn in_app_target(device: DeviceId, key: &str) -> Option<InApp> {
     if crate::calls::is_dialer_app(&n.app) {
         return crate::calls::log_available(device).then_some(InApp::Call);
     }
-    crate::messages::shows_notification(device, &n.app).then_some(InApp::Text(n))
+    crate::messages::shows_notification(device, &n.app).then(|| InApp::Text(Box::new(n)))
 }
 
 /// Whether the phone can show `key` in the app, whether or not the phone's app
@@ -1199,7 +1199,7 @@ pub fn open_in_app(device: DeviceId, key: &str) -> bool {
     }
     match in_app_target(device, key) {
         Some(InApp::Call) => crate::calls::open_from_notification(device),
-        Some(InApp::Text(n)) => crate::messages::open_from_notification(device, n),
+        Some(InApp::Text(n)) => crate::messages::open_from_notification(device, *n),
         None => false,
     }
 }
@@ -1354,8 +1354,13 @@ fn run_action_as(
         if let Some(text) = &reply {
             core_host::host().hub.update(|s| s.reply_done(device, &key, text, result.is_ok()));
         }
-        if let Err(e) = result {
-            report(&e);
+        match result {
+            Ok(()) => {}
+            // It may be out already: not to be written again before a look.
+            Err(Error::Timeout) if reply.is_some() => {
+                crate::bridge::app::show_message(crate::messages::no_answer());
+            }
+            Err(e) => report(&e),
         }
     });
 }

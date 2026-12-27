@@ -509,7 +509,7 @@ handler!(notification_reply, NotificationReplyArgs, |ctx, a| {
     if ctx.host.is_notification_hidden(device, &a.key) {
         return Err(ActionError::new(Code::NotFound, "No notification with that key."));
     }
-    ctx.node()?.run_notification_action(device, a.key, a.action, Some(a.text)).await?;
+    ctx.node()?.run_notification_action(device, a.key, a.action, Some(a.text)).await.map_err(maybe_sent)?;
     Ok(ok())
 });
 
@@ -587,11 +587,10 @@ handler!(sms_messages, ThreadArgs, |ctx, a| {
     })).collect::<Vec<_>>(), "_untrusted": ["messages[].from", "messages[].body", "messages[].attachments[].mime"] }))
 });
 
-handler!(sms_send, SmsSendArgs, |ctx, a| {
-    check_sms(&a)?;
-    let count = a.to.len();
-    ctx.node()?.sms_send(ctx.device()?, a.to, a.body).await.map_err(|e| match e {
-        // Not to be tried again by itself: whoever it's to could get it twice.
+/// Why a text or a reply didn't go, or that it may have gone. Then it's not to be tried again
+/// by itself: whoever it's to could get it twice.
+fn maybe_sent(error: nectarlink_core::Error) -> ActionError {
+    match error {
         nectarlink_core::Error::Timeout => ActionError {
             retryable: false,
             ..ActionError::new(
@@ -600,7 +599,13 @@ handler!(sms_send, SmsSendArgs, |ctx, a| {
             )
         },
         e => e.into(),
-    })?;
+    }
+}
+
+handler!(sms_send, SmsSendArgs, |ctx, a| {
+    check_sms(&a)?;
+    let count = a.to.len();
+    ctx.node()?.sms_send(ctx.device()?, a.to, a.body).await.map_err(maybe_sent)?;
     Ok(json!({ "sent": true, "recipients": count }))
 });
 
@@ -666,7 +671,7 @@ handler!(chat_reply, ChatReplyArgs, |ctx, a| {
     if node.chat_thread(device, &a.thread).is_none_or(|t| ctx.host.is_app_hidden(&t.app)) {
         return Err(ActionError::new(Code::NotFound, "No chat thread with that id."));
     }
-    node.reply_chat_thread(device, &a.thread, a.text).await?;
+    node.reply_chat_thread(device, &a.thread, a.text).await.map_err(maybe_sent)?;
     Ok(ok())
 });
 

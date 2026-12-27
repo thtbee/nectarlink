@@ -942,7 +942,8 @@ impl Gateway {
                 // Exactly once: requests sent in parallel with the same
                 // confirmation all see the answer, and only the one that takes
                 // it from `pending` may act on it.
-                if lock(&self.pending).remove(&id).is_none() {
+                // A no is for all of them.
+                if lock(&self.pending).remove(&id).is_none() && answer != Decision::Deny {
                     return Err(ActionError::new(
                         Code::NotFound,
                         "That confirmation was already used. Ask again.",

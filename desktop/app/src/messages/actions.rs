@@ -507,7 +507,7 @@ fn send_problem(error: &Error, group: bool) -> String {
 }
 
 /// The phone got a text, and the link went or it took too long: it may have sent it.
-fn no_answer() -> String {
+pub(crate) fn no_answer() -> String {
     tr!("Messages", "The phone didn't answer. Check there if your text went out before you send it again.")
 }
 

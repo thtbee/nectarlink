@@ -536,7 +536,7 @@ impl ActionHost for DesktopHost {
     fn allowed_late(&self, client: &str) {
         crate::bridge::app::show_message(crate::i18n::tr!(
             "Agents",
-            "%1 isn't waiting any more, so nothing was done. Ask it to try again.",
+            "Allowed. It happens if %1 asks again soon.",
             client
         ));
     }

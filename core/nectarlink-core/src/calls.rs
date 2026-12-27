@@ -201,8 +201,8 @@ pub(crate) struct Shown(Mutex<HashMap<DeviceId, Vec<(u64, CallState)>>>);
 impl Shown {
     /// Notes a call the PC is told about on session `epoch`. Gives the `ended`
     /// of calls from an earlier session that must be over by now: a phone has
-    /// one call of its own, doesn't ring for long, and one from before 0.1.8
-    /// only names its latest call when it reconnects.
+    /// one call of its own, and one from before 0.1.8 only names its latest
+    /// call when it reconnects. For another that rang, see [`Self::unnamed`].
     fn note(&self, device: DeviceId, epoch: u64, call: &CallState) -> Vec<CallState> {
         let mut shown = self.0.lock().unwrap_or_else(|e| e.into_inner());
         let calls = shown.entry(device).or_default();
@@ -211,7 +211,7 @@ impl Shown {
             .extract_if(.., |(noted, c)| {
                 *noted != epoch
                     && (call.state == calls::ENDED
-                        || c.state == calls::RINGING
+                        || (c.state == calls::RINGING && c.app == call.app)
                         || (c.app.is_none() && call.app.is_none()))
             })
             .map(|(_, c)| ended(c))
@@ -219,6 +219,25 @@ impl Shown {
         if call.state != calls::ENDED {
             calls.push((epoch, call.clone()));
         }
+        if calls.is_empty() {
+            shown.remove(&device);
+        }
+        over
+    }
+
+    /// Whether a call that rang in an earlier session than `epoch` hasn't been named in it.
+    fn has_unnamed(&self, device: DeviceId, epoch: u64) -> bool {
+        let shown = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        shown.get(&device).is_some_and(|calls| calls.iter().any(|(at, c)| rang_before(*at, c, epoch)))
+    }
+
+    /// The `ended` of those: a phone names all its calls at once when it reconnects, and
+    /// doesn't ring for long.
+    fn unnamed(&self, device: DeviceId, epoch: u64) -> Vec<CallState> {
+        let mut shown = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(calls) = shown.get_mut(&device) else { return Vec::new() };
+        let over =
+            calls.extract_if(.., |(at, c)| rang_before(*at, c, epoch)).map(|(_, c)| ended(c)).collect();
         if calls.is_empty() {
             shown.remove(&device);
         }
@@ -242,6 +261,14 @@ impl Shown {
         self.0.lock().unwrap_or_else(|e| e.into_inner()).remove(device);
     }
 }
+
+/// Whether `call`, last named in session `at`, rang before session `epoch`.
+fn rang_before(at: u64, call: &CallState, epoch: u64) -> bool {
+    at < epoch && call.state == calls::RINGING
+}
+
+/// How long after a phone reconnected its calls are all named.
+const NAMES_ITS_CALLS_WITHIN: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// The end of `call`, which the phone never told.
 fn ended(call: CallState) -> CallState {
@@ -501,6 +528,15 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     shared.emit(NodeEvent::Call { device: peer, call: over });
                 }
                 shared.emit(NodeEvent::Call { device: peer, call });
+                if shared.shown_calls.has_unnamed(peer, session.epoch) {
+                    let (node, epoch) = (shared.clone(), session.epoch);
+                    shared.runtime.spawn(async move {
+                        tokio::time::sleep(NAMES_ITS_CALLS_WITHIN).await;
+                        for over in node.shown_calls.unnamed(peer, epoch) {
+                            node.emit(NodeEvent::Call { device: peer, call: over });
+                        }
+                    });
+                }
             }
             Ok(true)
         }
@@ -842,6 +878,17 @@ mod tests {
         shown.note(phone, 2, &app_call("app:4", calls::ACTIVE));
         assert!(shown.note(phone, 3, &call("5", calls::RINGING)).is_empty());
         assert_eq!(ids(shown.note(phone, 3, &call("5", calls::ENDED))), ["app:4"]);
+
+        // It rang during an app's call as the phone reconnected, which names the app's first.
+        shown.note(phone, 2, &call("20", calls::RINGING));
+        assert!(shown.note(phone, 3, &app_call("app:21", calls::ACTIVE)).is_empty());
+        assert!(shown.has_unnamed(phone, 3));
+        shown.note(phone, 3, &call("20", calls::RINGING));
+        assert!(!shown.has_unnamed(phone, 3) && shown.unnamed(phone, 3).is_empty());
+        // Not named by then: it's over, and the app's call goes on.
+        shown.note(phone, 4, &app_call("app:21", calls::ACTIVE));
+        assert_eq!(ids(shown.unnamed(phone, 4)), ["20"]);
+        assert_eq!(ids(shown.end(phone, None)), ["app:21"]);
 
         // Named again, it goes on.
         shown.note(phone, 3, &app_call("app:6", calls::ACTIVE));

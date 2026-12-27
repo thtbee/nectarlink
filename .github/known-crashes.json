@@ -11,8 +11,6 @@
   {"sig": "7e63b2f73f05", "issue": 959, "fixed_in": "0.1.7"},
   {"sig": "cc2cbd61f999", "issue": 1244, "fixed_in": "0.1.7"},
   {"sig": "8d79e30f8dba", "issue": 572, "fixed_in": "0.1.7"},
-  {"sig": "fb12b5e6490e", "issue": 1099, "fixed_in": "0.1.7"},
-  {"sig": "de87c4a8e015", "issue": 626, "fixed_in": "0.1.7"},
   {"sig": "98d54e349890", "issue": 654, "fixed_in": "0.1.6"},
   {"sig": "f73f6242e890", "issue": 597, "fixed_in": "0.1.6"},
   {"sig": "3c0fd9d8bd42", "issue": 855, "fixed_in": "0.1.6"},
