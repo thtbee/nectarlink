@@ -695,6 +695,8 @@ change things that need a step from you, and its notes say so.
   [@Iaotle](https://github.com/Iaotle) ([#1666](https://github.com/thtbee/nectarlink/pull/1666)).
 - **On Linux and macOS, NectarLink keeps running when the terminal it was started from closes**
   ([#1652](https://github.com/thtbee/nectarlink/issues/1652)).
+- **The PC lets go of the mouse button when the phone's view of its screen ends in the middle of a drag**
+  (Linux with X11).
 - **Accented letters typed in a phone's window stay in order,** Vietnamese Telex included. Thanks to
   [@henryuseai-svg](https://github.com/henryuseai-svg)
   ([#1645](https://github.com/thtbee/nectarlink/pull/1645)).

@@ -413,6 +413,8 @@ missing.
   通过 Nix 安装的 NectarLink 现在可以在登录时启动
 - On Linux and macOS, NectarLink keeps running when the terminal it was started from closes
   在 Linux 和 macOS 上，关闭启动它的终端后 NectarLink 仍会运行
+- The PC lets go of the mouse button when the phone's view of its screen ends in the middle of a drag
+  手机查看电脑屏幕时在拖动途中断开，电脑会松开鼠标按键
 - Accented letters typed in a phone's window stay in order
   修复在手机窗口中输入带声调的字母时顺序错乱的问题
 - "Ask before sharing my screen" stays on for a PC you pair again

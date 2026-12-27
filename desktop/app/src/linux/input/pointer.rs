@@ -254,6 +254,17 @@ pub fn reset_pointer_state() {
     STATE.lock().unwrap_or_else(|e| e.into_inner()).reset_remainders();
 }
 
+fn release_with_xtest(left: bool, right: bool, middle: bool) -> bool {
+    // SAFETY: `dpy` is the open display `with_xtest` holds.
+    with_xtest(|api, dpy| unsafe {
+        for (down, button) in [(left, 1), (middle, 2), (right, 3)] {
+            if down {
+                let _ = (api.fake_button)(dpy, button, 0, 0);
+            }
+        }
+    })
+}
+
 fn release_buttons_os(left: bool, right: bool, middle: bool) {
     if !left && !right && !middle {
         return;
@@ -268,6 +279,10 @@ fn release_buttons_os(left: bool, right: bool, middle: bool) {
         events.push((EV_SYN, SYN_REPORT, 0));
         let _ = pointer.write(&events);
     }
+    // Nor does a tap from the phone's view of the screen go through uinput on X11: XTest
+    // pressed it, and only XTest lets it go. The X server drops a release too for a button
+    // its XTest pointer doesn't hold.
+    let xtest_released = !has_wayland_display() && release_with_xtest(left, right, middle);
     if with_uinput(|u| {
         let mut ok = true;
         if left {
@@ -315,19 +330,7 @@ fn release_buttons_os(left: bool, right: bool, middle: bool) {
             return;
         }
     }
-    if !has_wayland_display()
-        && with_xtest(|api, dpy| unsafe {
-            if left {
-                let _ = (api.fake_button)(dpy, 1, 0, 0);
-            }
-            if middle {
-                let _ = (api.fake_button)(dpy, 2, 0, 0);
-            }
-            if right {
-                let _ = (api.fake_button)(dpy, 3, 0, 0);
-            }
-        })
-    {
+    if xtest_released {
         return;
     }
     if left && !run_quiet("xdotool", &["mouseup", "1"]) {
