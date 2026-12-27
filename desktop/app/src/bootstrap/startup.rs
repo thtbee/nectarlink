@@ -396,8 +396,11 @@ pub(crate) fn note_previous_run(diag_dir: &Path) {
             }
             None => {
                 let code = previous.unclean_code(version);
-                tracing::info!(version = %previous.version, code = code.as_str(), "the last run ended without quitting");
-                health::count(Feature::UncleanExit, code);
+                let why = code.map_or("not said", Code::as_str);
+                tracing::info!(version = %previous.version, code = why, "the last run ended without quitting");
+                if let Some(code) = code {
+                    health::count(Feature::UncleanExit, code);
+                }
             }
         })
         .ok();
