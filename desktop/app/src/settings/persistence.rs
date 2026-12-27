@@ -94,8 +94,9 @@ impl Settings {
         // Some editors start a file with a byte order mark.
         let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         let (mut settings, lost) = match serde_json::from_str::<Settings>(text) {
-            Ok(settings) => (settings, Vec::new()),
-            Err(_) => rescue(&serde_json::from_str(text)?),
+            // Serde would take a list for settings too.
+            Ok(settings) if text.trim_start().starts_with('{') => (settings, Vec::new()),
+            _ => rescue(&serde_json::from_str(text)?),
         };
         settings.move_tray_icon_default();
         Ok((settings.sanitized(), lost))

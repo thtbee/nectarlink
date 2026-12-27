@@ -122,6 +122,8 @@ impl Settings {
             "agentReadOnly" => self.agent_read_only = true,
             "hideFromScreenCapture" => self.hide_from_screen_capture = true,
             "quietWhenLocked" => self.quiet_when_locked = true,
+            // The one that lets the PC in on a phone and is on by default.
+            "usbDebugging" => self.usb_debugging = false,
             _ => {}
         }
     }
@@ -137,6 +139,7 @@ impl Settings {
             "flowFollowClipboard",
             "notificationHistoryDays",
             "timelineRetentionDays",
+            "usbDebugging",
         ] {
             settings.go_quiet(key);
         }

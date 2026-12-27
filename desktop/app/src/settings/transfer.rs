@@ -287,6 +287,9 @@ pub const BY_HAND_KEYS: &[&str] = &[
 
 /// Whether going from `before` to `after` opens what `key` guards ([`BY_HAND_KEYS`]).
 fn opens(key: &str, before: &Settings, after: &Settings) -> bool {
+    if !BY_HAND_KEYS.contains(&key) {
+        return false;
+    }
     let turned_on = |on: fn(&Settings) -> bool| !on(before) && on(after);
     match key {
         "clipboardExcludedApps" | "clipboardHistoryExcludedApps" => keeps_out_less(before, after),
@@ -642,7 +645,7 @@ pub fn import(text: &str, current: &Settings) -> Result<Imported, ImportError> {
         let (fine, off): (Vec<_>, Vec<_>) =
             candidates.iter().partition(|(key, _)| !wrong.contains(&key.as_str()));
         if off.is_empty() {
-            let (by_hand, rest): (Vec<(&String, &Value)>, Vec<(&String, &Value)>) =
+            let (by_hand, rest): (Vec<_>, Vec<_>) =
                 candidates.iter().copied().partition(|(key, _)| opens(key, current, &read));
             if by_hand.is_empty() {
                 break (read, candidates);
