@@ -342,6 +342,23 @@ class Preferences(context: Context) {
         internal const val AWAY_MODE = "away_mode"
         private const val OWN_NAME = "own_name"
 
+        /**
+         * Android's backup brings this file to a new or reset phone, but never the core's folder
+         * with the identity and the paired devices. So settings without that folder are a restored
+         * copy, and what was about the old install goes: first run done, the phone's own name, the
+         * device picked on Home, and having been quit. How the app looks and works stays. Before
+         * anything reads them.
+         */
+        fun forgetOldPhone(context: Context) {
+            if (context.noBackupFilesDir.resolve(CORE_FOLDER).exists()) return
+            val prefs = context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
+            if (OF_ONE_PHONE.none(prefs::contains)) return
+            prefs.edit { for (key in OF_ONE_PHONE) remove(key) }
+        }
+
+        /** The core's data in [Context.getNoBackupFilesDir]: this phone's identity and pairings. */
+        internal const val CORE_FOLDER = "core"
+
         /** The name the user gave this phone, or "" for Android's (#648). */
         fun ownName(context: Context): String =
             context.applicationContext
@@ -358,6 +375,11 @@ class Preferences(context: Context) {
         private const val WALKTHROUGH_COMPLETED = "walkthrough_completed"
         private const val WALKTHROUGH_STEP = "walkthrough_step"
         private const val WHATS_NEW_GUIDE_DISMISSED = "whats_new_guide_dismissed"
+
+        /** What [forgetOldPhone] doesn't take along to another phone. */
+        private val OF_ONE_PHONE = listOf(
+            WALKTHROUGH_COMPLETED, WALKTHROUGH_STEP, OWN_NAME, SELECTED_HOME_DEVICE_ID, APP_QUIT, ANDROID_STOPPED, ANDROID_STOP_AT,
+        )
 
         /**
          * The look of an app nobody chose one for: Bloom, as on the PC. The app started with

@@ -680,7 +680,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val initialUsbOnly = app.nectarlink.android.ui.Preferences.isUsbOnlyEnabled(context)
             val receivedInto = ReceivedFiles.receiveInto(context)
             val options = NodeOptions(
-                dataDir = context.noBackupFilesDir.resolve("core").absolutePath,
+                dataDir = context.noBackupFilesDir.resolve(app.nectarlink.android.ui.Preferences.CORE_FOLDER).absolutePath,
                 device = deviceInfo(context),
                 appVersion = BuildConfig.VERSION_NAME,
                 power = PowerLevel.BASIC,

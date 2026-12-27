@@ -1200,6 +1200,8 @@ change things that need a step from you, and its notes say so.
   only** on, it said On after the app had stopped, and a tap quit an app that wasn't there. A tap starts it now.
 - **A notification from your PC that's gone right away no longer stays on the phone.** It could be taken away
   before it was shown, and then stay until you swiped it.
+- **NectarLink restored on a new phone runs its first setup again.** Android's backup brought over that setup
+  was done, so it skipped pairing and permissions, kept the old phone's name, and stayed off if it was quit there.
 
 ## 0.1.7 (2026-12-14)
 

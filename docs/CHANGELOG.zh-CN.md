@@ -751,3 +751,5 @@ missing.
   NectarLink 未运行时，快捷开关现在会显示为关闭
 - A notification from your PC that's gone right away no longer stays on the phone
   电脑上很快消失的通知不再滞留在手机上
+- NectarLink restored on a new phone runs its first setup again
+  在新手机上恢复 NectarLink 后，会重新运行首次设置

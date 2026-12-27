@@ -67,6 +67,8 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         super<Application>.onCreate()
         // First, so a crash anywhere after is kept.
         app.nectarlink.android.diag.Crashes.install(this)
+        // Before anything reads a setting: Android restored them from another phone, or before a reset.
+        Preferences.forgetOldPhone(this)
         // Before anything reads whether NectarLink is quit: Android's Stop button counts as that.
         app.nectarlink.android.service.AndroidStop.noteAtStart(this)
         // Before the core starts: its network code reads the phone's DNS servers.
