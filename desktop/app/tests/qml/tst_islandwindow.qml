@@ -951,6 +951,28 @@ Item {
             tryCompare(island, "visible", true)
         }
 
+        function test_it_comes_back_after_the_compositor_closed_it_with_its_monitor() {
+            player("phone", "spotify", "Song")
+            island.recomputeMedia()
+            tryCompare(island, "visible", true)
+            island.layerShellActive = true
+            island.comeBackMs = 100
+            island.close()
+            compare(island.dismissed, true)
+            compare(island.visible, false)
+            compare(island.comeBackMs, 200, "later the next time")
+            tryCompare(island, "visible", true)
+            compare(island.dismissed, false)
+
+            AppController.quitting = true
+            island.close()
+            compare(island.dismissed, false, "quitting closes it for good")
+            AppController.quitting = false
+            island.layerShellActive = false
+            island.comeBackMs = 1000
+            island.show()
+        }
+
         function test_turned_off_or_unsupported_it_stays_as_it_was() {
             underAWindow()
             Preferences.nectarIslandStepAside = false

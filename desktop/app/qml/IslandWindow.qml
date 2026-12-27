@@ -1411,7 +1411,35 @@ Window {
     visible: inMenuBar
         ? hasActivity && (panelOpen || panelForRing)
         : Preferences.nectarIsland && (hasActivity || keptForMinutes) && !behindFullScreen
-            && (!briefHidden || keepsPlace) && (!islandHidden || keepsPlace)
+            && (!briefHidden || keepsPlace) && (!islandHidden || keepsPlace) && !dismissed
+
+    // A layer surface goes with its monitor: the compositor closes it, where it would move a
+    // window. The Island then comes back on another one, a little later and each time later
+    // still, as with no monitor left it's closed again at once.
+    property bool dismissed: false
+    property int comeBackMs: 1000
+    onClosing: {
+        if (!layerShellActive || AppController.isQuitting())
+            return
+        dismissed = true
+        comeBackTimer.interval = comeBackMs
+        comeBackMs = Math.min(comeBackMs * 2, 60 * 1000)
+        comeBackTimer.restart()
+    }
+    Timer {
+        id: comeBackTimer
+        onTriggered: islandWin.dismissed = false
+    }
+    Connections {
+        target: Qt.application
+        function onScreensChanged() {
+            islandWin.comeBackMs = 1000
+            if (islandWin.dismissed) {
+                comeBackTimer.interval = islandWin.comeBackMs
+                comeBackTimer.restart()
+            }
+        }
+    }
 
     onVisibleChanged: {
         if (!visible) {
