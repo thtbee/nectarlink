@@ -107,7 +107,9 @@ What each side holds:
   tries its next phone. The phone keeps its own count per PC too, so a
   PC that skips its limit still can't keep prompting, and a phone that lies
   about why it refused can only keep itself from being counted, never release
-  a key. The prompt names the PC as the phone knows it, not as the
+  a key. Phones can also start only three unlocks within five minutes without
+  one that works, whatever they answer, since each brings the PC's lock screen
+  up anew. The prompt names the PC as the phone knows it, not as the
   request says.
 - **Revocable:** unpairing, turning the feature off, changing the Windows
   password (which makes the ciphertext useless; the PC asks to re-enroll),

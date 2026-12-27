@@ -116,6 +116,20 @@ fn a_phone_hears_which_unlock_check_failed() {
 }
 
 #[test]
+fn phones_start_only_so_many_unlocks_in_a_row() {
+    let start = Instant::now();
+    let at = |seconds| start + Duration::from_secs(seconds);
+    let mut starts = Vec::new();
+    for seconds in [0, 30, 60] {
+        assert!(may_start(&mut starts, at(seconds)), "{seconds}");
+    }
+    assert!(!may_start(&mut starts, at(90)));
+    assert!(!may_start(&mut starts, at(299)), "being refused doesn't count, nor does it help");
+    assert!(may_start(&mut starts, at(300)), "the first is long enough ago");
+    assert!(!may_start(&mut starts, at(301)));
+}
+
+#[test]
 fn this_session_reads_with_a_logon_time() {
     let (state, logon) = session_info(this_session().unwrap());
     // Tests run signed in; CI runs them in a service session that may say neither.

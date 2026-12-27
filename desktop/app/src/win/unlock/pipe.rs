@@ -218,6 +218,9 @@ fn serve_one(pipe: HANDLE, session: u32, user: &str) {
     } else {
         (status, password)
     };
+    if status == wire::Status::Ok {
+        forget_starts();
+    }
     let mut reply = wire::answer(status, Some(&password));
     wire::wipe(&mut password);
     let mut written = 0u32;
