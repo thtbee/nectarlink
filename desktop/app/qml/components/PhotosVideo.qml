@@ -164,6 +164,7 @@ FocusScope {
                     const phone = Format.name(video.deviceName)
                     switch (VideoPlayer.problem) {
                     case "offline": return qsTr("%1 isn't connected any more.").arg(phone)
+                    case "network": return qsTranslate("Errors", "That needs Wi-Fi or a cable. Bluetooth carries notifications, texts, calls, clipboard text and quick settings.")
                     case "away": return qsTr("%1 is away from this PC. Its videos play again when it's near.").arg(phone)
                     case "denied": return qsTr("%1 doesn't share its photos and files with this PC now.").arg(phone)
                     case "busy": return qsTr("%1 is busy right now. Try again in a moment.").arg(phone)
@@ -181,7 +182,7 @@ FocusScope {
                 anchors.horizontalCenter: parent.horizontalCenter
                 Button {
                     objectName: "videoRetry"
-                    visible: ["offline", "away", "denied", "busy", "changed", "card"].indexOf(VideoPlayer.problem) >= 0
+                    visible: ["offline", "network", "away", "denied", "busy", "changed", "card"].indexOf(VideoPlayer.problem) >= 0
                     size: "sm"
                     text: qsTranslate("PhotosPage", "Try again")
                     onClicked: VideoPlayer.toggle()

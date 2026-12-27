@@ -54,7 +54,7 @@ impl Fetch for FromPhone {
                     let ask = || node.photo_read(device, &id, offset, length);
                     ask_while_busy(ask, &BUSY_WAITS).await.map_err(|e| {
                         tracing::info!(error = %e, "a part of a phone's video didn't come");
-                        Failure::from(e)
+                        Failure::of(e, || crate::bridge::app::on_bluetooth(device))
                     })
                 }
                 None => Err(Failure::Offline),

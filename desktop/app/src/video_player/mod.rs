@@ -30,6 +30,8 @@ pub(crate) mod slow;
 pub(crate) enum Failure {
     /// The phone isn't connected any more.
     Offline,
+    /// The phone is connected over Bluetooth only, which doesn't carry videos.
+    NoNetwork,
     /// The phone is away from this PC, and gives its photos only near it.
     Away,
     /// Photos or files are off for this PC on the phone.
@@ -58,6 +60,7 @@ impl Failure {
     fn word(self) -> &'static str {
         match self {
             Failure::Offline => "offline",
+            Failure::NoNetwork => "network",
             Failure::Away => "away",
             Failure::Denied => "denied",
             Failure::Busy => "busy",
@@ -79,6 +82,21 @@ impl From<Error> for Failure {
             Error::Busy => Failure::Busy,
             Error::NotFound => Failure::Missing,
             _ => Failure::Offline,
+        }
+    }
+}
+
+impl Failure {
+    /// Why a part didn't come from a phone, which may be on Bluetooth by now: a read is refused
+    /// there as by a phone that doesn't offer it, and one that was on its way when the network
+    /// went is cut short.
+    fn of(error: Error, on_bluetooth: impl FnOnce() -> bool) -> Self {
+        let unsupported = matches!(error, Error::Unsupported);
+        let failure = Failure::from(error);
+        if (unsupported || failure == Failure::Offline) && on_bluetooth() {
+            Failure::NoNetwork
+        } else {
+            failure
         }
     }
 }
@@ -137,7 +155,7 @@ pub(crate) struct View {
     pub stream: String,
     /// "opening", "waiting", "playing", "paused", "ended", "failed", or "".
     pub phase: &'static str,
-    /// Why it failed: "offline", "away", "denied", "busy", "missing",
+    /// Why it failed: "offline", "network", "away", "denied", "busy", "missing",
     /// "changed", "card", "decoder", "hevc" or "format".
     pub problem: &'static str,
     pub slow: bool,
@@ -476,7 +494,23 @@ mod tests {
             (Error::Offline, "offline"),
             (Error::Timeout, "offline"),
         ] {
-            assert_eq!(Failure::from(error).word(), word);
+            assert_eq!(Failure::of(error, || false).word(), word);
+        }
+        assert_eq!(Failure::of(Error::Unsupported, || false).word(), "denied");
+    }
+
+    #[test]
+    fn on_bluetooth_a_video_needs_a_network_unless_the_phone_said_why_not() {
+        for (error, word) in [
+            (Error::Unsupported, "network"),
+            (Error::Offline, "network"),
+            (Error::Timeout, "network"),
+            (Error::Denied, "denied"),
+            (Error::PhoneAway, "away"),
+            (Error::Busy, "busy"),
+            (Error::NotFound, "missing"),
+        ] {
+            assert_eq!(Failure::of(error, || true).word(), word);
         }
     }
 
