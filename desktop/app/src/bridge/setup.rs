@@ -203,7 +203,7 @@ impl qobject::Setup {
         let placement = PLACEMENT.lock().unwrap_or_else(|e| e.into_inner()).clone();
         self.as_mut().set_step(QString::from(&tr!("Setup", "Waiting for permission")));
         let qt = self.qt_thread();
-        std::thread::spawn(move || {
+        let spawned = std::thread::Builder::new().name("setup".into()).spawn(move || {
             let report = |event: Event| {
                 if let Event::Step(step) = event {
                     let _ = qt.queue(move |mut o| {
@@ -242,6 +242,11 @@ impl qobject::Setup {
                 }
             });
         });
+        if let Err(e) = spawned {
+            tracing::warn!(error = %e, "can't start a thread for setup");
+            self.as_mut().set_phase(QString::from("failed"));
+            self.as_mut().set_message(QString::from(&tr!("Setup", "Couldn't start setup: %1", e)));
+        }
     }
 
     pub fn choose_dir(mut self: Pin<&mut Self>, url: &QString) {

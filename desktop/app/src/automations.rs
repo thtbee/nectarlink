@@ -285,7 +285,7 @@ pub fn set_calibrating(phone: Option<DeviceId>) {
 pub fn sync_watch() {
     // Settings shows whether the desktop can tell; asked here, off the UI thread.
     #[cfg(target_os = "linux")]
-    std::thread::spawn(someone_active);
+    nectarlink_core::threads::spawn("desk-check", someone_active);
     let Some(node) = crate::core_host::node() else { return };
     let walk_away = wants_walk_away(&settings::automation_rules());
     let calibrating = *CALIBRATING.lock().unwrap_or_else(|e| e.into_inner());

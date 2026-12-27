@@ -277,6 +277,8 @@ missing.
   “在文件夹中显示”和“打开文件夹”会使用已打开该文件夹的资源管理器窗口，不再重复打开新窗口
 - A rare crash of the PC app while it draws its icons
   修复电脑端绘制图标时的偶发崩溃
+- A PC short of memory no longer stops a transfer or the phone's screen
+  电脑内存不足时，文件传输和手机画面不再因此中断
 - The PC app no longer keeps a CPU core busy on some Windows PCs
   修复在部分 Windows 电脑上持续占满一个 CPU 核心的问题
 - Home's picture of your phone has the phone's own shape

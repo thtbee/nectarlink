@@ -517,7 +517,7 @@ impl WebShare {
         if let Ok(handle) = tokio::runtime::Handle::try_current() {
             handle.spawn_blocking(move || remove_empty_staging_sub_dir(&staging_dir));
         } else {
-            std::thread::spawn(move || remove_empty_staging_sub_dir(&staging_dir));
+            crate::threads::spawn("share-cleanup", move || remove_empty_staging_sub_dir(&staging_dir));
         }
     }
 }

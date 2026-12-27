@@ -212,14 +212,11 @@ pub(super) fn hash_file_with_stop(
         // Two halves at the top, each split again until there's a part per thread.
         let depth = threads.ilog2() - 1;
         let left = left_subtree_len(size);
-        let (l, r) = std::thread::scope(|s| {
-            let l = s.spawn(|| subtree_cv(file, path, 0, left, depth, stop));
-            // This half here while the other is hashed on its thread, then the join.
-            let r = subtree_cv(file, path, left, size - left, depth, stop);
-            (l.join(), r)
-        });
-        let l = l.map_err(|_| std::io::Error::other("hashing failed"))??;
-        merge_subtrees_root(&l, &r?, Mode::Hash)
+        let (l, r) = crate::threads::both(
+            || subtree_cv(file, path, 0, left, depth, stop),
+            || subtree_cv(file, path, left, size - left, depth, stop),
+        )?;
+        merge_subtrees_root(&l, &r, Mode::Hash)
     };
     Ok((size, hash.to_hex().to_string()))
 }
@@ -246,13 +243,11 @@ fn subtree_cv(
         return Ok(hasher.finalize_non_root());
     }
     let left = left_subtree_len(len);
-    let (l, r) = std::thread::scope(|s| {
-        let l = s.spawn(|| subtree_cv(file, path, offset, left, depth - 1, stop));
-        let r = subtree_cv(file, path, offset + left, len - left, depth - 1, stop);
-        (l.join(), r)
-    });
-    let l = l.map_err(|_| std::io::Error::other("hashing failed"))??;
-    Ok(merge_subtrees_non_root(&l, &r?, Mode::Hash))
+    let (l, r) = crate::threads::both(
+        || subtree_cv(file, path, offset, left, depth - 1, stop),
+        || subtree_cv(file, path, offset + left, len - left, depth - 1, stop),
+    )?;
+    Ok(merge_subtrees_non_root(&l, &r, Mode::Hash))
 }
 
 /// Feeds `len` bytes of `file` from `offset` to `hasher`, by position.
@@ -335,18 +330,14 @@ pub(super) fn hash_queued_cancellable(
     type Hashed = std::result::Result<(u64, String), String>;
     let results: Vec<std::sync::Mutex<Option<Hashed>>> =
         specs.iter().map(|_| std::sync::Mutex::new(None)).collect();
-    std::thread::scope(|s| {
-        for _ in 0..threads.min(specs.len()) {
-            s.spawn(|| {
-                loop {
-                    if stop.is_some_and(HashStop::is_stopped) {
-                        break;
-                    }
-                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                    let Some(result) = results.get(i) else { break };
-                    *result.lock().unwrap_or_else(|e| e.into_inner()) = Some(one(i, 1));
-                }
-            });
+    crate::threads::on_several(threads.min(specs.len()), || {
+        loop {
+            if stop.is_some_and(HashStop::is_stopped) {
+                break;
+            }
+            let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let Some(result) = results.get(i) else { break };
+            *result.lock().unwrap_or_else(|e| e.into_inner()) = Some(one(i, 1));
         }
     });
     results

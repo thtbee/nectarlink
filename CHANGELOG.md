@@ -496,6 +496,9 @@ change things that need a step from you, and its notes say so.
   opened another one. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1759](https://github.com/thtbee/nectarlink/pull/1759), [#1758](https://github.com/thtbee/nectarlink/issues/1758)).
 - **A rare crash of the PC app while it draws its icons** ([#1755](https://github.com/thtbee/nectarlink/issues/1755)).
+- **A PC short of memory no longer stops a transfer or the phone's screen.** When Windows couldn't start another
+  thread, checking a large file failed, and a phone's screen or a video drawn without the graphics card stopped.
+  NectarLink now goes on with the threads it has ([#1222](https://github.com/thtbee/nectarlink/issues/1222)).
 - **The PC app no longer keeps a CPU core busy on some Windows PCs,** seen on Windows 11 26H2 with AdGuard's network
   filter on. Windows' answer about a network connection was dropped and asked for again without end, and the PC
   didn't hear devices looking for it on the network. Thanks to [@15759928829](https://github.com/15759928829) for

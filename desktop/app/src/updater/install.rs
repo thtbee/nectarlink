@@ -169,7 +169,7 @@ pub fn announce_update(previous: String, shown: bool) {
     let current = env!("CARGO_PKG_VERSION");
     tracing::info!(from = previous, to = current, "updated");
     toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
-    std::thread::spawn(clear_used_installer);
+    nectarlink_core::threads::spawn("clear-installer", clear_used_installer);
     after_start(
         shown,
         tr!("Updater", "NectarLink is updated to %1", current),
@@ -192,7 +192,7 @@ pub fn announce_update_failed(shown: bool) {
 }
 
 fn after_start(shown: bool, title: String, body: String) {
-    std::thread::spawn(move || {
+    nectarlink_core::threads::spawn("update-said", move || {
         // Once the window exists.
         std::thread::sleep(Duration::from_millis(1500));
         if shown {

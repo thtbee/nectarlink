@@ -815,11 +815,16 @@ pub fn to_bgrx(picture: &Picture, width: u32, height: u32) -> Vec<u8> {
     }
     // Bands of an even number of rows, so each starts on a chroma row.
     let band = h.div_ceil(cores).next_multiple_of(2);
-    std::thread::scope(|scope| {
-        for (i, rows) in out.chunks_mut(band * w * 4).enumerate() {
-            scope.spawn(move || convert_rows(picture, w, i * band, rows));
-        }
-    });
+    {
+        let bands = std::sync::Mutex::new(out.chunks_mut(band * w * 4).enumerate());
+        nectarlink_core::threads::on_several(cores, || {
+            loop {
+                let next = bands.lock().unwrap_or_else(|e| e.into_inner()).next();
+                let Some((i, rows)) = next else { break };
+                convert_rows(picture, w, i * band, rows);
+            }
+        });
+    }
     out
 }
 

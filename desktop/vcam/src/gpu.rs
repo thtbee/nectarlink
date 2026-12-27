@@ -911,11 +911,23 @@ impl GpuReader {
             let cores = std::thread::available_parallelism().map_or(1, |n| n.get()).min(8);
             if w * h >= 1920 * 1080 && cores > 1 {
                 let band = h.div_ceil(cores).next_multiple_of(2);
-                std::thread::scope(|scope| {
-                    for (i, rows) in self.rgb.chunks_mut(band * w * 4).enumerate() {
-                        let convert = &convert;
-                        scope.spawn(move || convert(i * band, rows));
+                let bands = std::sync::Mutex::new(self.rgb.chunks_mut(band * w * 4).enumerate());
+                let work = || {
+                    loop {
+                        let next = bands.lock().unwrap_or_else(|e| e.into_inner()).next();
+                        let Some((i, rows)) = next else { break };
+                        convert(i * band, rows);
                     }
+                };
+                std::thread::scope(|scope| {
+                    // This thread does its share, and all of it when Windows
+                    // starts no other.
+                    for _ in 1..cores {
+                        if std::thread::Builder::new().spawn_scoped(scope, &work).is_err() {
+                            break;
+                        }
+                    }
+                    work();
                 });
             } else {
                 convert(0, &mut self.rgb);
