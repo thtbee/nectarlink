@@ -680,6 +680,9 @@ struct DecoderSelection
         return dav1d ? dav1d : functions.find_decoder(name);
     }
 
+    // It may open without a card all the same, and then fails at every picture.
+    static bool decodes_in_software(const AVCodec* codec) { return std::strcmp(codec->name, "av1") != 0; }
+
     explicit DecoderSelection(const char* name, bool plays_files = false)
         : codec(find(functions, name)), playback(plays_files)
     {
@@ -717,7 +720,7 @@ struct DecoderSelection
                 failures += candidate.device + ": " + failure.what() + "; ";
             }
         }
-        if (allow_software && !software_attempted) {
+        if (allow_software && !software_attempted && decodes_in_software(codec)) {
             software_attempted = true;
             auto decoder = std::make_unique<Decoder>();
             decoder->playback = playback;
