@@ -649,6 +649,11 @@ void NativeWindow::bringToFront()
     // update, or by another instance) would stay behind. Sharing the
     // foreground thread's input state for a moment lets it come forward.
     const HWND foreground = GetForegroundWindow();
+    // Not with an app that stopped answering: this window would wait for it.
+    if (foreground && IsHungAppWindow(foreground)) {
+        flash();
+        return;
+    }
     const DWORD foregroundThread = foreground ? GetWindowThreadProcessId(foreground, nullptr) : 0;
     const DWORD thisThread = GetCurrentThreadId();
     const bool attached = foregroundThread != 0 && foregroundThread != thisThread
