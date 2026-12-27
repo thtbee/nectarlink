@@ -1348,7 +1348,7 @@
     <string name="guide_share_pc_1">لینک‌ها در مرورگر پیش‌فرض کامپیوتر باز می‌شوند؛ فایل‌ها در «دانلودها» ذخیره می‌شوند.</string>
     <string name="guide_share_opt_1">ارسال با NectarLink: فایل‌ها را روی کامپیوتر ذخیره می‌کند و لینک‌ها را همان‌جا باز می‌کند.</string>
     <string name="guide_share_privacy">فایل‌های اجرایی و اسکریپت‌ها هیچ‌وقت خودکار روی کامپیوتر باز نمی‌شوند.</string>
-    <string name="guide_share_limits">فقط نوع‌های امن سند خودکار باز می‌شوند؛ بقیه فایل‌ها در «دانلودها» ذخیره می‌شوند.</string>
+    <string name="guide_share_limits">فایل‌ها در کامپیوتر ذخیره می‌شوند و خودبه‌خود باز نمی‌شوند.</string>
     <string name="guide_storage_title">حافظه گوشی روی کامپیوتر</string>
     <string name="guide_storage_summary">حافظه مشترک این گوشی یا پوشه‌هایی را که انتخاب می‌کنید از کامپیوتر مرور کنید.</string>
     <string name="guide_storage_where">تنظیمات › فایل‌ها و عکس‌ها (و تنظیمات › دستگاه‌های شما)</string>

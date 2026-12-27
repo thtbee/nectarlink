@@ -1382,7 +1382,7 @@
 <string name="guide_share_pc_1">Liên kết mở trong trình duyệt mặc định của PC; tệp được lưu vào Downloads.</string>
 <string name="guide_share_opt_1">Gửi bằng NectarLink: Lưu tệp vào PC và mở liên kết trên đó.</string>
 <string name="guide_share_privacy">Tệp thực thi và script không bao giờ được tự động mở trên PC.</string>
-<string name="guide_share_limits">Chỉ các loại tài liệu an toàn được tự động mở; mọi tệp khác lưu vào Downloads.</string>
+<string name="guide_share_limits">Tệp được lưu trên PC của bạn và không tự mở.</string>
 <!-- 10. Storage in File Explorer -->
     <string name="guide_storage_title">Bộ nhớ điện thoại trên PC</string>
     <string name="guide_storage_summary">Duyệt bộ nhớ dùng chung của điện thoại này, hoặc các thư mục bạn chọn, từ PC.</string>

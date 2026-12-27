@@ -1368,7 +1368,7 @@
     <string name="guide_share_pc_1">تُفتح الروابط في المتصفح الافتراضي على الكمبيوتر، وتُحفظ الملفات في التنزيلات.</string>
     <string name="guide_share_opt_1">إرسال عبر NectarLink: يحفظ الملفات على الكمبيوتر ويفتح الروابط عليه.</string>
     <string name="guide_share_privacy">لا تُفتح الملفات التنفيذية والبرامج النصية تلقائيًا على الكمبيوتر أبدًا.</string>
-    <string name="guide_share_limits">تُفتح أنواع المستندات الآمنة فقط تلقائيًا، وتُحفظ جميع الملفات الأخرى في التنزيلات.</string>
+    <string name="guide_share_limits">تُحفظ الملفات على جهاز الكمبيوتر ولا تُفتح من تلقاء نفسها.</string>
     <string name="guide_storage_title">مساحة تخزين الهاتف على الكمبيوتر</string>
     <string name="guide_storage_summary">تصفّح مساحة التخزين المشتركة لهذا الهاتف، أو المجلدات التي تختارها، من الكمبيوتر.</string>
     <string name="guide_storage_where">الإعدادات › الملفات والصور (والإعدادات › أجهزتك)</string>

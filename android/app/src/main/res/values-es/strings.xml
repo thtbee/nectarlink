@@ -1447,7 +1447,7 @@
     <string name="guide_share_pc_1">Los enlaces se abren en el navegador predeterminado de tu PC; los archivos se guardan en Descargas.</string>
     <string name="guide_share_opt_1">Enviar con NectarLink: guarda los archivos en tu PC y abre los enlaces allí.</string>
     <string name="guide_share_privacy">Los ejecutables y scripts nunca se abren automáticamente en tu PC.</string>
-    <string name="guide_share_limits">Solo los tipos de documentos seguros se abren automáticamente; todos los demás archivos se guardan en Descargas.</string>
+    <string name="guide_share_limits">Los archivos se guardan en tu PC y no se abren solos.</string>
 
     <!-- 10. Storage in File Explorer -->
     <string name="guide_storage_title">Almacenamiento del teléfono en tu PC</string>

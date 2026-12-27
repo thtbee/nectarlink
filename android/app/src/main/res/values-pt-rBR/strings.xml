@@ -1438,7 +1438,7 @@
     <string name="guide_share_pc_1">Os links abrem no navegador padrão do PC; os arquivos são salvos em Downloads.</string>
     <string name="guide_share_opt_1">Enviar com o NectarLink: salva os arquivos no PC e abre os links nele.</string>
     <string name="guide_share_privacy">Executáveis e scripts nunca são abertos automaticamente no seu PC.</string>
-    <string name="guide_share_limits">Somente tipos seguros de documentos abrem automaticamente; os demais arquivos são salvos em Downloads.</string>
+    <string name="guide_share_limits">Os arquivos são salvos no seu PC e não abrem sozinhos.</string>
 
     <!-- 10. Storage in File Explorer -->
     <string name="guide_storage_title">Armazenamento do celular no PC</string>

@@ -1436,7 +1436,7 @@
     <string name="guide_share_pc_1">Bağlantılar bilgisayarınızın varsayılan tarayıcısında açılır; dosyalar İndirilenler\'e kaydedilir.</string>
     <string name="guide_share_opt_1">NectarLink ile gönder: Dosyaları bilgisayarınıza kaydeder, bağlantıları orada açar.</string>
     <string name="guide_share_privacy">Çalıştırılabilir dosyalar ve betikler bilgisayarınızda asla otomatik açılmaz.</string>
-    <string name="guide_share_limits">Yalnızca güvenli belge türleri otomatik açılır; diğer tüm dosyalar İndirilenler\'e kaydedilir.</string>
+    <string name="guide_share_limits">Dosyalar PC\'ne kaydedilir ve kendiliğinden açılmaz.</string>
 
     <!-- 10. Storage in File Explorer -->
     <string name="guide_storage_title">Bilgisayarda telefon depolama alanı</string>

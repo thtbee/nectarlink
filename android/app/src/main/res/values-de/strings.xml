@@ -1437,7 +1437,7 @@
     <string name="guide_share_pc_1">Links öffnen sich im Standardbrowser deines PCs; Dateien werden unter „Downloads“ gespeichert.</string>
     <string name="guide_share_opt_1">Mit NectarLink senden: Speichert Dateien auf deinem PC und öffnet Links dort.</string>
     <string name="guide_share_privacy">Ausführbare Dateien und Skripte werden auf deinem PC niemals automatisch geöffnet.</string>
-    <string name="guide_share_limits">Nur sichere Dokumenttypen öffnen sich automatisch; alle anderen Dateien werden unter „Downloads“ gespeichert.</string>
+    <string name="guide_share_limits">Dateien werden auf deinem PC gespeichert und nicht automatisch geöffnet.</string>
 
     <!-- 10. Storage in File Explorer -->
     <string name="guide_storage_title">Telefonspeicher auf deinem PC</string>

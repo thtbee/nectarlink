@@ -1354,7 +1354,7 @@
     <string name="guide_share_pc_1">Ссылки открываются в браузере ПК по умолчанию, файлы сохраняются в «Загрузки».</string>
     <string name="guide_share_opt_1">Отправить через NectarLink: сохраняет файлы на ПК и открывает там ссылки.</string>
     <string name="guide_share_privacy">Исполняемые файлы и скрипты никогда не открываются на ПК автоматически.</string>
-    <string name="guide_share_limits">Автоматически открываются только безопасные типы документов; остальные файлы сохраняются в «Загрузки».</string>
+    <string name="guide_share_limits">Файлы сохраняются на компьютере и сами не открываются.</string>
     <string name="guide_storage_title">Память телефона на ПК</string>
     <string name="guide_storage_summary">Просматривайте с ПК общее хранилище этого телефона или выбранные вами папки.</string>
     <string name="guide_storage_where">Настройки › Файлы и фото (и Настройки › Ваши устройства)</string>

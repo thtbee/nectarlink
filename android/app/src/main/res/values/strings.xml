@@ -1466,7 +1466,7 @@
     <string name="guide_share_pc_1">Links open in your default PC browser; files save to Downloads.</string>
     <string name="guide_share_opt_1">Send with NectarLink: Saves files on your PC and opens links there.</string>
     <string name="guide_share_privacy">Executables and scripts are never auto-opened on your PC.</string>
-    <string name="guide_share_limits">Only safe document types auto-open; all other files save to Downloads.</string>
+    <string name="guide_share_limits">Files are saved on your PC and don\'t open by themselves.</string>
 
     <!-- 10. Storage in File Explorer -->
     <string name="guide_storage_title">Phone storage on your PC</string>

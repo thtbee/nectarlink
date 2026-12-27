@@ -1432,7 +1432,7 @@
     <string name="guide_share_pc_1">링크는 PC의 기본 브라우저에서 열리고, 파일은 다운로드 폴더에 저장됩니다.</string>
     <string name="guide_share_opt_1">NectarLink로 보내기: 파일은 PC에 저장하고 링크는 PC에서 엽니다.</string>
     <string name="guide_share_privacy">실행 파일과 스크립트는 PC에서 절대 자동으로 열리지 않습니다.</string>
-    <string name="guide_share_limits">안전한 문서 형식만 자동으로 열리며, 그 외 파일은 모두 다운로드 폴더에 저장됩니다.</string>
+    <string name="guide_share_limits">파일은 PC에 저장되며 자동으로 열리지 않습니다.</string>
 
     <!-- 10. Storage in File Explorer -->
     <string name="guide_storage_title">PC에서 휴대폰 저장공간</string>

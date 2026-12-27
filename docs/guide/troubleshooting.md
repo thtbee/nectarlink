@@ -178,7 +178,7 @@ Windows N and KN editions (for example Windows 11 Pro N or Enterprise N LTSC) co
 
 ### Clicking "Start webcam" on the PC Stays on "Starting camera"
 
-- By design, a PC cannot turn on your phone's camera silently. Look at your phone and tap the **`<PC>` wants to use your camera** notification (or open NectarLink on your phone and tap **Webcam › Start webcam**).
+- A PC has to ask before it uses your phone's camera, unless **Start the camera and microphone without asking** is on for that PC. Look at your phone and tap the **`<PC>` wants to use your camera** notification (or open NectarLink on your phone and tap **Webcam › Start webcam**).
 
 ### The Phone's Camera Doesn't Start When an App Opens the Webcam
 

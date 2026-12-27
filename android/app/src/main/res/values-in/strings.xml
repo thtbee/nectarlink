@@ -1436,7 +1436,7 @@
     <string name="guide_share_pc_1">Tautan terbuka di browser bawaan PC; file disimpan ke Unduhan.</string>
     <string name="guide_share_opt_1">Kirim dengan NectarLink: Menyimpan file di PC Anda dan membuka tautan di sana.</string>
     <string name="guide_share_privacy">File yang dapat dieksekusi dan skrip tidak pernah dibuka otomatis di PC Anda.</string>
-    <string name="guide_share_limits">Hanya jenis dokumen aman yang terbuka otomatis; semua file lain disimpan ke Unduhan.</string>
+    <string name="guide_share_limits">File disimpan di PC Anda dan tidak terbuka sendiri.</string>
     <string name="guide_storage_title">Penyimpanan ponsel di PC Anda</string>
     <string name="guide_storage_summary">Telusuri penyimpanan bersama ponsel ini, atau folder yang Anda pilih, dari PC Anda.</string>
     <string name="guide_storage_where">Pengaturan › File dan foto (dan Pengaturan › Perangkat Anda)</string>

@@ -1428,7 +1428,7 @@
     <string name="guide_share_pc_1">リンクはPCの既定のブラウザで開き、ファイルは「ダウンロード」に保存されます。</string>
     <string name="guide_share_opt_1">NectarLink で送信：ファイルをPCに保存し、リンクをPCで開きます。</string>
     <string name="guide_share_privacy">実行ファイルやスクリプトがPC上で自動的に開かれることはありません。</string>
-    <string name="guide_share_limits">安全なドキュメント形式のみ自動的に開き、それ以外のファイルはすべて「ダウンロード」に保存されます。</string>
+    <string name="guide_share_limits">ファイルは PC に保存され、自動では開きません。</string>
 
     <!-- 10. Storage in File Explorer -->
     <string name="guide_storage_title">PCでスマートフォンのストレージ</string>

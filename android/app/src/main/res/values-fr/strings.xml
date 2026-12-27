@@ -1304,7 +1304,7 @@
     <string name="guide_share_pc_1">Les liens s\'ouvrent dans le navigateur par défaut du PC ; les fichiers vont dans Téléchargements.</string>
     <string name="guide_share_opt_1">Envoyer avec NectarLink : enregistre les fichiers sur votre PC et y ouvre les liens.</string>
     <string name="guide_share_privacy">Les exécutables et scripts ne sont jamais ouverts automatiquement sur votre PC.</string>
-    <string name="guide_share_limits">Seuls les types de documents sûrs s\'ouvrent automatiquement ; tous les autres fichiers sont enregistrés dans Téléchargements.</string>
+    <string name="guide_share_limits">Les fichiers sont enregistrés sur votre PC et ne s\'ouvrent pas tout seuls.</string>
     <string name="guide_storage_title">Stockage du téléphone sur votre PC</string>
     <string name="guide_storage_summary">Parcourez depuis votre PC le stockage partagé de ce téléphone, ou les dossiers que vous choisissez.</string>
     <string name="guide_storage_where">Paramètres › Fichiers et photos (et Paramètres › Vos appareils)</string>

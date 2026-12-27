@@ -19,9 +19,9 @@ for a peer, `webcam.start` is refused with `denied` (`4`), incoming `webcam`
 streams are reset with code `12`, and any active webcam stream with that peer
 is stopped immediately.
 
-A phone **never** starts streaming its camera silently: streaming starts only
-when the user starts it on the phone's Webcam screen or explicitly accepts a
-PC's request, and an ongoing `camera` foreground service notification with a
+Streaming starts when the user starts it on the phone's Webcam screen, accepts a
+PC's request, or has let that PC start the camera without asking (off by
+default). In every case an ongoing `camera` foreground service notification with a
 **Stop** button is shown the entire time.
 
 ## 2. Starting and stopping

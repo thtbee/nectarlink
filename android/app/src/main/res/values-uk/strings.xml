@@ -1452,7 +1452,7 @@
     <string name="guide_share_pc_1">Посилання відкриваються в типовому браузері ПК; файли зберігаються в «Завантаження».</string>
     <string name="guide_share_opt_1">Надіслати через NectarLink: зберігає файли на ПК і відкриває там посилання.</string>
     <string name="guide_share_privacy">Виконувані файли й скрипти ніколи не відкриваються на ПК автоматично.</string>
-    <string name="guide_share_limits">Автоматично відкриваються лише безпечні типи документів; усі інші файли зберігаються в «Завантаження».</string>
+    <string name="guide_share_limits">Файли зберігаються на комп\'ютері й самі не відкриваються.</string>
 
     <!-- 10. Storage in File Explorer -->
     <string name="guide_storage_title">Пам\'ять телефона на ПК</string>

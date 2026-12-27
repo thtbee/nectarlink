@@ -1452,7 +1452,7 @@
     <string name="guide_share_pc_1">Linki otwierają się w domyślnej przeglądarce na komputerze, a pliki zapisują się w folderze Pobieranie.</string>
     <string name="guide_share_opt_1">Wyślij przez NectarLink: zapisuje pliki na komputerze i otwiera tam linki.</string>
     <string name="guide_share_privacy">Pliki wykonywalne i skrypty nigdy nie są automatycznie otwierane na komputerze.</string>
-    <string name="guide_share_limits">Automatycznie otwierane są tylko bezpieczne typy dokumentów; wszystkie pozostałe pliki są zapisywane w folderze Pobieranie.</string>
+    <string name="guide_share_limits">Pliki są zapisywane na komputerze i nie otwierają się same.</string>
 
     <!-- 10. Storage in File Explorer -->
     <string name="guide_storage_title">Pamięć telefonu na komputerze</string>

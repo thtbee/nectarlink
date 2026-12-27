@@ -1336,7 +1336,7 @@
     <string name="guide_share_pc_1">連結在電腦的預設瀏覽器中開啟；檔案儲存到下載資料夾。</string>
     <string name="guide_share_opt_1">用 NectarLink 傳送：將檔案儲存到電腦，並在電腦上開啟連結。</string>
     <string name="guide_share_privacy">可執行檔案和腳本絕不會在電腦上自動開啟。</string>
-    <string name="guide_share_limits">僅安全文件類型會自動開啟；其他所有檔案都儲存到下載資料夾。</string>
+    <string name="guide_share_limits">檔案會儲存到你的電腦，不會自動開啟。</string>
     <string name="guide_storage_title">在電腦上使用手機儲存空間</string>
     <string name="guide_storage_summary">從電腦瀏覽此手機的共用儲存空間或你選擇的資料夾。</string>
     <string name="guide_storage_where">設定 › 檔案與照片（以及設定 › 你的裝置）</string>
