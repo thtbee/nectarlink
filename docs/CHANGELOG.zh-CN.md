@@ -527,6 +527,10 @@ missing.
   在文件视图中删除时，需要再按一次确认
 - The phone's folder keeps answering during big copies on Linux
   在 Linux 上复制大文件时，手机文件夹不再失去响应
+- On Linux, a file that didn't reach the phone is kept when NectarLink ends
+  在 Linux 上，NectarLink 退出时会保留未传到手机的文件
+- Two programs can write to one phone file on Linux
+  在 Linux 上，两个程序同时写入手机上的同一文件时不再互相覆盖
 - Elevated starts more reliably
   Elevated 启动更可靠，不再卡在启动中
 - Touches and keys from your PC keep working

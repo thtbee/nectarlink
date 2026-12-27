@@ -799,6 +799,11 @@ change things that need a step from you, and its notes say so.
   deletes at once.
 - **The phone's folder keeps answering during big copies on Linux,** and on a Mac an ejected one comes
   back.
+- **On Linux, a file that didn't reach the phone is kept when NectarLink ends,** also when you quit or sign out
+  during a slow copy, or after a crash. It's put in your folder for received files under its own name, at the
+  latest when NectarLink starts again, and a notification says so.
+- **Two programs can write to one phone file on Linux** without the last one to close undoing what the other
+  wrote.
 - **Elevated starts more reliably** and no longer stays on "Starting". Each step has a time limit.
 - **Touches and keys from your PC keep working** while the phone installs, removes or switches
   something, and a very large copy from the PC no longer interrupts Elevated.

@@ -135,8 +135,7 @@ fn handle(nodeid: u64, rel_path: &str) -> OpenFileHandle {
     OpenFileHandle {
         nodeid,
         rel_path: rel_path.to_owned(),
-        dirty: false,
-        spool: None,
+        wrote: false,
         read_cache_offset: 0,
         read_cache_data: Vec::new(),
     }
@@ -147,7 +146,112 @@ fn file_meta() -> InodeMeta {
 }
 
 fn test_state() -> FuseState {
-    FuseState::new(DeviceId([1; 32]))
+    state_with_spools_in(&std::env::temp_dir().join("nl-no-spools"))
+}
+
+fn state_with_spools_in(dir: &Path) -> FuseState {
+    FuseState::new(Link::new(DeviceId([1; 32]), "Pixel".into(), dir.to_owned()))
+}
+
+/// The names of what's in a folder, sorted.
+fn names_in(dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    names
+}
+
+/// A spool as a crash leaves it: nothing cleans up after it.
+fn left_spool(dir: &Path, contents: &[u8], mark: impl FnOnce(&mut Spool)) -> PathBuf {
+    let mut spool = Spool::create(dir).unwrap();
+    spool.write_at(0, contents).unwrap();
+    mark(&mut spool);
+    let path = spool.path.clone();
+    std::mem::forget(spool);
+    path
+}
+
+#[test]
+fn a_spool_with_something_the_phone_lacks_outlives_its_program() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut spool = Spool::create(dir.path()).unwrap();
+    let path = spool.path.clone();
+    spool.mark_unsaved("Pixel\n9", "Docs/a.txt").unwrap();
+    spool.write_at(0, b"new").unwrap();
+    spool.mark_unsaved("Pixel\n9", "Docs/b.txt").unwrap();
+    drop(spool);
+    assert_eq!(fs::read(&path).unwrap(), b"new");
+    let noted = Noted::read(&path).unwrap();
+    assert_eq!((noted.phone.as_str(), noted.rel_path.as_str()), ("Pixel 9", "Docs/b.txt"), "its last name");
+    assert_eq!(noted.name(), "b.txt");
+    assert_eq!(names_in(dir.path()).len(), 2, "itself and its mark");
+
+    let mut spool = Spool::create(dir.path()).unwrap();
+    spool.mark_unsaved("Pixel", "c.txt").unwrap();
+    spool.mark_saved();
+    drop(spool);
+    assert_eq!(names_in(dir.path()).len(), 2, "nothing stays of one the phone has");
+}
+
+#[test]
+fn what_a_crash_left_is_put_away_under_its_own_name() {
+    let dir = tempfile::tempdir().unwrap();
+    let stage = dir.path().join("fuse-stage");
+    left_spool(&stage, b"written", |s| s.mark_unsaved("Pixel", "Docs/report.odt").unwrap());
+    left_spool(&stage, b"on the phone", |s| {
+        s.mark_unsaved("Pixel", "Docs/saved.odt").unwrap();
+        s.mark_saved();
+    });
+    left_spool(&stage, b"only read", |_| {});
+    left_spool(&stage, b"", |s| s.mark_unsaved("Pixel", "empty.txt").unwrap());
+    // From a version that made no marks.
+    fs::write(stage.join("upload-1-1.tmp"), b"nobody knows").unwrap();
+
+    let left = set_aside(dir.path());
+    assert_eq!(left.len(), 1);
+    assert!(!stage.exists(), "this run's files don't mix with them");
+    assert_eq!(set_aside(dir.path()), left, "found again by a start after one that was cut short");
+
+    let received = dir.path().join("received");
+    fs::create_dir(&received).unwrap();
+    fs::write(received.join("report.odt"), b"another").unwrap();
+    let mut kept = bring_back_from(&left[0], std::slice::from_ref(&received));
+    kept.sort_by(|a, b| a.name.cmp(&b.name));
+    assert_eq!(kept.len(), 2, "{kept:?}");
+    assert_eq!((kept[0].name.as_str(), kept[0].phone.as_str()), ("Unsaved file", ""));
+    assert_eq!(fs::read(&kept[0].at).unwrap(), b"nobody knows");
+    assert_eq!((kept[1].name.as_str(), kept[1].phone.as_str()), ("report.odt", "Pixel"));
+    assert_eq!(fs::read(&kept[1].at).unwrap(), b"written");
+    assert_eq!(fs::read(received.join("report.odt")).unwrap(), b"another", "what was there stays");
+    assert!(!left[0].exists());
+}
+
+#[test]
+fn a_file_no_folder_takes_waits_for_the_next_start() {
+    let dir = tempfile::tempdir().unwrap();
+    // A file is no folder, like one on a disk that's gone.
+    let bad = dir.path().join("bad");
+    fs::write(&bad, b"").unwrap();
+    let spare = dir.path().join("spare");
+    let stage = dir.path().join("stage");
+    let unsaved = || {
+        let mut spool = Spool::create(&stage).unwrap();
+        spool.mark_unsaved("Pixel", "a.txt").unwrap();
+        spool.write_at(0, b"new").unwrap();
+        spool
+    };
+    let kept = put_away(unsaved(), &[bad.clone(), spare.clone()]).unwrap();
+    assert_eq!(kept.at, spare.join("a.txt"));
+    assert_eq!(fs::read(&kept.at).unwrap(), b"new");
+    assert!(names_in(&stage).is_empty());
+
+    assert_eq!(put_away(unsaved(), std::slice::from_ref(&bad)), None);
+    assert!(bring_back_from(&stage, &[bad]).is_empty());
+    assert_eq!(names_in(&stage).len(), 2, "still there");
+    assert_eq!(bring_back_from(&stage, std::slice::from_ref(&spare))[0].at, spare.join("a (2).txt"));
 }
 
 #[test]
@@ -239,14 +343,12 @@ fn unsaved_writes_decide_the_reported_size() {
     assert_eq!(state.unsaved_len(ino), None);
     let mut spool = Spool::create(&dir).unwrap();
     spool.write_at(0, &[0; 9]).unwrap();
-    let mut open = handle(ino, "a.bin");
-    open.spool = Some(spool);
-    open.dirty = true;
-    state.handles.insert(1, open);
+    spool.mark_unsaved("Pixel", "a.bin").unwrap();
+    state.start_edit(ino, spool);
     assert_eq!(state.unsaved_len(ino), Some(9));
-    state.handles.get_mut(&1).unwrap().dirty = false;
+    state.edits.get_mut(&ino).unwrap().spool.mark_saved();
     assert_eq!(state.unsaved_len(ino), None, "saved: the phone knows");
-    state.handles.clear();
+    state.edits.clear();
     let _ = fs::remove_dir_all(&dir);
 }
 
@@ -368,7 +470,8 @@ mod fuse_requests {
         /// A mount with the folder `DCIM` (inode 2) holding `DCIM/a.jpg`
         /// (inode 3, 5 bytes, modified at 1.5 s).
         fn new(name: &str) -> Self {
-            let mut state = test_state();
+            let spools = test_spool_dir(&format!("fuse-{name}"));
+            let mut state = state_with_spools_in(&spools);
             assert_eq!(state.intern_path("DCIM", InodeMeta { is_dir: true, size: 4096, modified_ms: 0 }), 2);
             assert_eq!(
                 state.intern_path("DCIM/a.jpg", InodeMeta { is_dir: false, size: 5, modified_ms: 1500 }),
@@ -376,13 +479,7 @@ mod fuse_requests {
             );
             let (ours, theirs) = UnixDatagram::pair().unwrap();
             theirs.set_nonblocking(true).unwrap();
-            Self {
-                state: Arc::new(Mutex::new(state)),
-                ours,
-                theirs,
-                unique: 0,
-                spools: test_spool_dir(&format!("fuse-{name}")),
-            }
+            Self { state: Arc::new(Mutex::new(state)), ours, theirs, unique: 0, spools }
         }
 
         /// Sends one request: whether the loop goes on, and the reply if one came.
@@ -426,30 +523,118 @@ mod fuse_requests {
             reply.expect("a reply")
         }
 
-        /// Opens `nodeid` as handle `fh` with a spool holding `contents`.
-        fn open_with_spool(&mut self, fh: u64, nodeid: u64, rel_path: &str, contents: &[u8], dirty: bool) {
+        /// Opens `nodeid` as handle `fh`, which wrote `contents`.
+        fn open_with_spool(&mut self, fh: u64, nodeid: u64, rel_path: &str, contents: &[u8], unsaved: bool) {
             let mut spool = Spool::create(&self.spools).unwrap();
             spool.write_at(0, contents).unwrap();
+            if unsaved {
+                spool.mark_unsaved("Pixel", rel_path).unwrap();
+            }
             let mut h = handle(nodeid, rel_path);
-            h.spool = Some(spool);
-            h.dirty = dirty;
-            lock(&self.state).handles.insert(fh, h);
+            h.wrote = true;
+            let mut state = lock(&self.state);
+            state.start_edit(nodeid, spool);
+            state.handles.insert(fh, h);
         }
 
-        fn handle_dirty(&self, fh: u64) -> Option<bool> {
-            lock(&self.state).handles.get(&fh).map(|h| h.dirty)
+        fn open(&mut self, nodeid: u64, flags: i32) -> u64 {
+            let open = FuseOpenIn { flags: flags as u32, unused: 0 };
+            self.call(FUSE_OPEN, nodeid, as_bytes(&open)).read::<FuseOpenOut>().fh
         }
 
-        fn spool_len(&self, fh: u64) -> Option<u64> {
-            lock(&self.state).handles.get(&fh).and_then(|h| h.spool.as_ref()).map(|s| s.len)
+        fn is_unsaved(&self, nodeid: u64) -> Option<bool> {
+            lock(&self.state).edits.get(&nodeid).map(|edit| edit.spool.unsaved())
+        }
+
+        fn spool_len(&self, nodeid: u64) -> Option<u64> {
+            lock(&self.state).edits.get(&nodeid).map(|edit| edit.spool.len)
         }
     }
 
     impl Drop for Kernel {
         fn drop(&mut self) {
-            lock(&self.state).handles.clear();
+            lock(&self.state).edits.clear();
             let _ = fs::remove_dir_all(&self.spools);
         }
+    }
+
+    fn write_in(fh: u64, offset: u64, size: u32) -> FuseWriteIn {
+        FuseWriteIn { fh, offset, size, write_flags: 0, lock_owner: 0, flags: 0, padding: 0 }
+    }
+
+    fn flush_in(fh: u64) -> FuseFlushIn {
+        FuseFlushIn { fh, unused: 0, padding: 0, lock_owner: 0 }
+    }
+
+    fn release_in(fh: u64) -> FuseReleaseIn {
+        FuseReleaseIn { fh, flags: 0, release_flags: 0, lock_owner: 0 }
+    }
+
+    /// With a copy each, the last to close would save over the other's changes.
+    #[test]
+    fn two_programs_write_to_one_file_together() {
+        let mut k = Kernel::new("two");
+        let (a, b) = (k.open(3, libc::O_WRONLY | libc::O_TRUNC), k.open(3, libc::O_WRONLY));
+        let reader = k.open(3, libc::O_RDONLY);
+        for (fh, offset, text) in [(a, 0, b"from a, "), (b, 8, b"from b, "), (a, 16, b"a again.")] {
+            let out: FuseWriteOut = k.call(FUSE_WRITE, 3, &with_name(&write_in(fh, offset, 8), text)).read();
+            assert_eq!(out.size, 8);
+        }
+        let all = Reply::ok(b"from a, from b, a again.");
+        assert_eq!(k.call(FUSE_READ, 3, as_bytes(&read_in(reader, 0, 100))), all);
+
+        // Closing what only read it saves nothing.
+        assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush_in(reader))), Reply::ok(&[]));
+        // The phone is away. While one that wrote is left, it's not over.
+        assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush_in(a))), Reply::err(libc::ENOTCONN));
+        assert_eq!(k.call(FUSE_RELEASE, 3, as_bytes(&release_in(a))), Reply::ok(&[]));
+        assert_eq!(k.is_unsaved(3), Some(true));
+        assert_eq!(k.call(FUSE_READ, 3, as_bytes(&read_in(b, 0, 100))), all);
+        assert_eq!(k.call(FUSE_RELEASE, 3, as_bytes(&release_in(b))), Reply::ok(&[]));
+        assert_eq!(k.is_unsaved(3), None, "the reader gets the phone's file again");
+
+        // No folder to keep it in (there's no app in a unit test): it waits.
+        let left = names_in(&k.spools);
+        let spool = k.spools.join(left.iter().find(|name| name.ends_with(".tmp")).unwrap());
+        assert_eq!(fs::read(&spool).unwrap(), b"from a, from b, a again.");
+        assert_eq!(Noted::read(&spool).unwrap().rel_path, "DCIM/a.jpg");
+    }
+
+    #[test]
+    fn a_first_write_starts_from_the_phones_copy_unless_changes_wait_here() {
+        let mut k = Kernel::new("first");
+        k.open_with_spool(5, 3, "DCIM/a.jpg", b"hello", true);
+        let other = k.open(3, libc::O_WRONLY);
+        let needs = |k: &Kernel, fh| lock(&k.state).needs_loading(fh);
+        assert!(!needs(&k, other), "unsaved changes are the newest there is");
+        lock(&k.state).edits.get_mut(&3).unwrap().spool.mark_saved();
+        assert!(needs(&k, other), "saved: the phone may have changed it since");
+        assert!(!needs(&k, 5));
+        // The phone can't be asked: nothing is written.
+        let write = with_name(&write_in(other, 0, 1), b"x");
+        assert_eq!(k.call(FUSE_WRITE, 3, &write), Reply::err(libc::ENOTCONN));
+        assert_eq!((k.spool_len(3), k.is_unsaved(3)), (Some(5), Some(false)));
+    }
+
+    #[test]
+    fn a_renamed_file_is_noted_under_its_new_name_and_a_deleted_one_not_at_all() {
+        let mut k = Kernel::new("noted");
+        k.open_with_spool(5, 3, "DCIM/a.jpg", b"hello", true);
+        let spool = lock(&k.state).edits[&3].spool.path.clone();
+        lock(&k.state).rename_path("DCIM", "Pictures");
+        assert_eq!(Noted::read(&spool).unwrap().rel_path, "Pictures/a.jpg");
+        let new = lock(&k.state).intern_path("Pictures/new.jpg", file_meta());
+        lock(&k.state).rename_path("Pictures/new.jpg", "Pictures/a.jpg");
+        assert_ne!(new, 3);
+        assert_eq!(k.is_unsaved(3), Some(false), "replaced: nobody wants it");
+        assert!(Noted::read(&spool).is_none());
+    }
+
+    #[test]
+    fn only_opening_with_truncate_empties_a_file() {
+        let truncate = FuseOpenIn { flags: (libc::O_WRONLY | libc::O_TRUNC) as u32, unused: 0 };
+        assert!(empties(&truncate));
+        assert!(!empties(&FuseOpenIn { flags: libc::O_WRONLY as u32, unused: 0 }));
     }
 
     fn with_name<T: Copy>(head: &T, name: &[u8]) -> Vec<u8> {
@@ -542,7 +727,7 @@ mod fuse_requests {
         k.open_with_spool(9, 3, "DCIM/a.jpg", b"hello", false);
         let cut: FuseAttrOut = k.call(FUSE_SETATTR, 3, as_bytes(&setattr_in(FATTR_SIZE, 3))).read();
         assert_eq!(cut.attr.size, 3);
-        assert_eq!((k.spool_len(9), k.handle_dirty(9)), (Some(3), Some(true)));
+        assert_eq!((k.spool_len(3), k.is_unsaved(3)), (Some(3), Some(true)));
         let after: FuseAttrOut = k.call(FUSE_GETATTR, 3, &[]).read();
         assert_eq!(after.attr.size, 3);
     }
@@ -569,7 +754,7 @@ mod fuse_requests {
         assert_eq!((file.fh, file.open_flags), (3, 0));
         let state = lock(&k.state);
         let h = &state.handles[&3];
-        assert_eq!((h.nodeid, h.rel_path.as_str(), h.dirty), (3, "DCIM/a.jpg", false));
+        assert_eq!((h.nodeid, h.rel_path.as_str(), h.wrote), (3, "DCIM/a.jpg", false));
         assert!(h.spool.is_none() && h.read_cache_data.is_empty());
     }
 
@@ -596,15 +781,6 @@ mod fuse_requests {
     #[test]
     fn write_flush_and_release() {
         let mut k = Kernel::new("write");
-        let write_in = |fh, offset, size| FuseWriteIn {
-            fh,
-            offset,
-            size,
-            write_flags: 0,
-            lock_owner: 0,
-            flags: 0,
-            padding: 0,
-        };
         assert_eq!(k.call(FUSE_WRITE, 3, &[0; 8]), Reply::err(libc::EINVAL));
         // Fewer bytes than it says.
         assert_eq!(k.call(FUSE_WRITE, 3, &with_name(&write_in(5, 0, 4), b"abc")), Reply::err(libc::EINVAL));
@@ -613,29 +789,29 @@ mod fuse_requests {
         k.open_with_spool(5, 3, "DCIM/a.jpg", b"hello", false);
         let out: FuseWriteOut = k.call(FUSE_WRITE, 3, &with_name(&write_in(5, 4, 3), b"abc")).read();
         assert_eq!(out.size, 3);
-        assert_eq!((k.spool_len(5), k.handle_dirty(5)), (Some(7), Some(true)));
+        assert_eq!((k.spool_len(3), k.is_unsaved(3)), (Some(7), Some(true)));
         let attr: FuseAttrOut = k.call(FUSE_GETATTR, 3, &[]).read();
         assert_eq!(attr.attr.size, 7);
 
-        let flush = |fh| FuseFlushIn { fh, unused: 0, padding: 0, lock_owner: 0 };
+        let flush = flush_in;
         let fsync = |fh| FuseFsyncIn { fh, fsync_flags: 0, padding: 0 };
         assert_eq!(k.call(FUSE_FLUSH, 3, &[0; 4]), Reply::err(libc::EINVAL));
         assert_eq!(k.call(FUSE_FSYNC, 3, &[0; 4]), Reply::err(libc::EINVAL));
         // Unsaved: the upload fails, and the writes stay unsaved.
         assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush(5))), Reply::err(libc::ENOTCONN));
-        assert_eq!(k.handle_dirty(5), Some(true));
+        assert_eq!(k.is_unsaved(3), Some(true));
         assert_eq!(k.call(FUSE_FSYNC, 3, as_bytes(&fsync(5))), Reply::err(libc::ENOTCONN));
-        assert_eq!(k.handle_dirty(5), Some(true));
+        assert_eq!(k.is_unsaved(3), Some(true));
         // Nothing unsaved, or no such handle: nothing to do.
-        k.open_with_spool(6, 3, "DCIM/a.jpg", b"x", false);
+        lock(&k.state).handles.insert(6, handle(3, "DCIM/a.jpg"));
         assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush(6))), Reply::ok(&[]));
         assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush(40))), Reply::ok(&[]));
         // A file deleted while open: its writes are dropped, not uploaded.
         k.open_with_spool(7, 88, "DCIM/gone.jpg", b"x", true);
         assert_eq!(k.call(FUSE_FLUSH, 88, as_bytes(&flush(7))), Reply::ok(&[]));
-        assert_eq!(k.handle_dirty(7), Some(false));
+        assert_eq!(k.is_unsaved(88), Some(false));
 
-        let release = |fh| FuseReleaseIn { fh, flags: 0, release_flags: 0, lock_owner: 0 };
+        let release = release_in;
         assert_eq!(k.call(FUSE_RELEASE, 3, &[0; 8]), Reply::err(libc::EINVAL));
         // Closed: it is answered even when its last upload fails, and forgotten.
         assert_eq!(k.call(FUSE_RELEASE, 3, as_bytes(&release(5))), Reply::ok(&[]));
@@ -747,8 +923,8 @@ mod fuse_requests {
     fn only_what_copies_a_whole_file_leaves_the_loop() {
         let mut k = Kernel::new("copies");
         k.open_with_spool(5, 3, "DCIM/a.jpg", b"hello", true);
-        k.open_with_spool(6, 3, "DCIM/a.jpg", b"hello", false);
-        lock(&k.state).handles.insert(7, handle(3, "DCIM/a.jpg"));
+        let other = lock(&k.state).intern_path("DCIM/b.jpg", file_meta());
+        lock(&k.state).handles.insert(7, handle(other, "DCIM/b.jpg"));
         let header = |opcode, nodeid| FuseInHeader {
             len: 0,
             opcode,
@@ -759,18 +935,22 @@ mod fuse_requests {
             pid: 0,
             padding: 0,
         };
-        let copies = |opcode, body: &[u8]| copies_a_file(&lock(&k.state), &header(opcode, 3), body);
-        let flush = |fh| FuseFlushIn { fh, unused: 0, padding: 0, lock_owner: 0 };
-        assert!(copies(FUSE_FLUSH, as_bytes(&flush(5))), "unsaved writes go to the phone");
-        assert!(!copies(FUSE_FLUSH, as_bytes(&flush(6))));
-        let write =
-            |fh| FuseWriteIn { fh, offset: 0, size: 1, write_flags: 0, lock_owner: 0, flags: 0, padding: 0 };
-        assert!(!copies(FUSE_WRITE, as_bytes(&write(5))));
-        assert!(copies(FUSE_WRITE, as_bytes(&write(7))), "the first write brings the file over");
-        assert!(!copies(FUSE_SETATTR, as_bytes(&setattr_in(0, 0))));
-        assert!(copies(FUSE_SETATTR, as_bytes(&setattr_in(FATTR_SIZE, 3))));
-        assert!(!copies(FUSE_SETATTR, as_bytes(&setattr_in(FATTR_SIZE, 0))));
-        assert!(!copies(FUSE_READ, as_bytes(&read_in(7, 0, 10))));
+        let copies = |opcode, ino, body: &[u8]| copies_a_file(&lock(&k.state), &header(opcode, ino), body);
+        assert!(copies(FUSE_FLUSH, 3, as_bytes(&flush_in(5))), "unsaved writes go to the phone");
+        assert!(!copies(FUSE_FLUSH, other, as_bytes(&flush_in(7))));
+        assert!(!copies(FUSE_WRITE, 3, as_bytes(&write_in(5, 0, 1))));
+        assert!(
+            copies(FUSE_WRITE, other, as_bytes(&write_in(7, 0, 1))),
+            "the first write brings the file over"
+        );
+        assert!(!copies(FUSE_SETATTR, other, as_bytes(&setattr_in(0, 0))));
+        // By its name, the phone's file itself changes; what's being written here doesn't go there yet.
+        assert!(copies(FUSE_SETATTR, other, as_bytes(&setattr_in(FATTR_SIZE, 3))));
+        assert!(!copies(FUSE_SETATTR, 3, as_bytes(&setattr_in(FATTR_SIZE, 3))));
+        let open = |size| FuseSetAttrIn { fh: 7, ..setattr_in(FATTR_SIZE | FATTR_FH, size) };
+        assert!(copies(FUSE_SETATTR, other, as_bytes(&open(3))));
+        assert!(!copies(FUSE_SETATTR, other, as_bytes(&open(0))), "nothing of it stays");
+        assert!(!copies(FUSE_READ, other, as_bytes(&read_in(7, 0, 10))));
     }
 
     /// Everything about one file is answered in order, on whichever thread.
@@ -792,8 +972,7 @@ mod fuse_requests {
             pid: 0,
             padding: 0,
         };
-        let flush = FuseFlushIn { fh: 5, unused: 0, padding: 0, lock_owner: 0 };
-        let release = FuseReleaseIn { fh: 5, flags: 0, release_flags: 0, lock_owner: 0 };
+        let (flush, release) = (flush_in(5), release_in(5));
         assert!(mount.dispatch(header(FUSE_FLUSH, 1), as_bytes(&flush)));
         assert!(mount.dispatch(header(FUSE_FSYNC, 2), as_bytes(&flush)));
         assert!(mount.dispatch(header(FUSE_RELEASE, 3), as_bytes(&release)));

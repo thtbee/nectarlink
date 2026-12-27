@@ -10,6 +10,8 @@ pub(super) const FUSE_ATOMIC_O_TRUNC: u32 = 1 << 3;
 pub(super) const FUSE_BIG_WRITES: u32 = 1 << 5;
 
 pub(super) const FATTR_SIZE: u32 = 1 << 3;
+/// The change was asked through an open file, whose handle is in `fh`.
+pub(super) const FATTR_FH: u32 = 1 << 6;
 
 pub(super) const FUSE_LOOKUP: u32 = 1;
 pub(super) const FUSE_FORGET: u32 = 2;
