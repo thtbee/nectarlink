@@ -4,7 +4,7 @@
 #![allow(unsafe_code)]
 
 use std::collections::HashMap;
-use std::fs::{self, OpenOptions};
+use std::fs;
 use std::io::Result;
 use std::net::Ipv4Addr;
 use std::path::Path;
@@ -283,8 +283,13 @@ fn check_ufw_config_fallback(port: u16) -> Option<Firewall> {
 }
 
 fn is_service_active(service: &str) -> bool {
+    any_service_active(&[service])
+}
+
+fn any_service_active(services: &[&str]) -> bool {
     Command::new("systemctl")
-        .args(["is-active", "--quiet", service])
+        .args(["is-active", "--quiet"])
+        .args(services)
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status()
@@ -356,27 +361,59 @@ fn active_firewall(port: u16) -> Option<(Kind, Firewall)> {
     ufw(port).map(|f| (Kind::Ufw, f)).or_else(|| firewalld(port).map(|f| (Kind::Firewalld, f)))
 }
 
+/// What nftables rules of the user's own do with `port`; `None` when they
+/// refuse something and don't name it, so nobody can tell from here.
+fn parse_nftables(ruleset: &str, port: u16) -> Option<Firewall> {
+    let refuses =
+        |line: &str| line.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| w == "drop" || w == "reject");
+    let names_port = |line: &str| {
+        let Some((before, after)) = line.split_once("dport ") else { return false };
+        // "th" is either protocol.
+        let protocol = before.split_whitespace().next_back().unwrap_or_default();
+        let ports = match after.trim_start().strip_prefix('{') {
+            Some(set) => set.split('}').next().unwrap_or_default(),
+            None => after.split_whitespace().next().unwrap_or_default(),
+        };
+        (protocol == "th" || protocol == protocol_of(port))
+            && ports.split(',').any(|spec| covers(spec.trim(), port, protocol_of(port)))
+    };
+    let rules: Vec<&str> = ruleset.lines().map(|line| line.split('#').next().unwrap_or_default()).collect();
+    if !rules.iter().any(|line| refuses(line)) {
+        return Some(Firewall { on: false, allowed: true, blocked: false });
+    }
+    // The first rule that fits decides.
+    let named = rules.iter().find(|line| names_port(line) && (refuses(line) || line.contains("accept")));
+    match named {
+        Some(rule) => Some(Firewall { on: true, allowed: !refuses(rule), blocked: refuses(rule) }),
+        None if ruleset.contains("policy drop") => {
+            Some(Firewall { on: true, allowed: false, blocked: false })
+        }
+        None => None,
+    }
+}
+
+/// Firewalls the app can't read. While one runs, nothing here says what it does.
+const OTHER_FIREWALLS: [&str; 7] =
+    ["iptables", "ip6tables", "netfilter-persistent", "ferm", "shorewall", "firehol", "firewalld"];
+
+/// An error means that it can't be told, not that there is none.
 pub fn firewall(_exe: &Path) -> Result<Firewall> {
     let port = active_node_port();
     if let Some((_, found)) = active_firewall(port) {
         return Ok(found);
     }
-
+    let unknown = || std::io::Error::other("a firewall is there that can't be read");
     // nftables on its own.
     if is_service_active("nftables") {
-        let ruleset =
-            ask("nft", &["list", "ruleset"]).or_else(|| fs::read_to_string("/etc/nftables.conf").ok());
-        if let Some(conf) = ruleset {
-            let lower = conf.to_ascii_lowercase();
-            let has_policy_drop = lower.contains("policy drop");
-            let has_port = lower.contains(&port.to_string());
-            if has_policy_drop || has_port {
-                let opened = was_opened(&opened_file(), None, port);
-                return Ok(Firewall { on: true, allowed: has_port || opened, blocked: false });
-            }
-        }
+        return ask("nft", &["list", "ruleset"])
+            .or_else(|| fs::read_to_string("/etc/nftables.conf").ok())
+            .and_then(|ruleset| parse_nftables(&ruleset, port))
+            .ok_or_else(unknown);
     }
-
+    // Without systemd, which ones run isn't known either.
+    if !has_command("systemctl") || any_service_active(&OTHER_FIREWALLS) {
+        return Err(unknown());
+    }
     Ok(Firewall { on: false, allowed: true, blocked: false })
 }
 
@@ -426,7 +463,7 @@ pub fn parse_nmcli_active_networks(active_stdout: &str, zones: &HashMap<String, 
         let Some((device, raw_name)) = dev_and_name.split_once(':') else {
             continue;
         };
-        if state != "activated" && state != "activating" {
+        if state != "activated" {
             continue;
         }
         if device == "lo"
@@ -571,38 +608,10 @@ fn session_dbus_has_owner(bus_name: &str) -> bool {
     })
 }
 
-fn has_libxtst() -> bool {
-    const CANDIDATES: &[&str] = &[
-        "/usr/lib/x86_64-linux-gnu/libXtst.so.6",
-        "/lib/x86_64-linux-gnu/libXtst.so.6",
-        "/usr/lib64/libXtst.so.6",
-        "/usr/lib/libXtst.so.6",
-        "/usr/lib/aarch64-linux-gnu/libXtst.so.6",
-    ];
-    CANDIDATES.iter().any(|p| Path::new(p).exists()) || has_command("xdotool")
-}
-
-fn has_v4l2loopback() -> bool {
-    if Path::new("/sys/module/v4l2loopback").exists() {
-        return true;
-    }
-    for bin in ["modinfo", "/sbin/modinfo", "/usr/sbin/modinfo"] {
-        if Command::new(bin)
-            .arg("v4l2loopback")
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .is_ok_and(|s| s.success())
-        {
-            return true;
-        }
-    }
-    false
-}
-
 /// Linux-specific checks for features that need something installed or
 /// allowed first: `(id, title, ok, detail, fix)`. These don't stop the phone
-/// from connecting; the Doctor lists them after the connection checks.
+/// from connecting; the Doctor lists them after the connection checks. Each asks
+/// what the feature itself asks: a program that's installed isn't one that works.
 pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>)> {
     use crate::i18n::tr;
     let mut out = Vec::new();
@@ -633,7 +642,7 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
 
     // GNOME hides tray icons unless the AppIndicator extension is on.
     let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
-    if desktop.to_ascii_uppercase().contains("GNOME") {
+    if desktop.to_ascii_uppercase().contains("GNOME") && !crate::settings::hide_tray_icon() {
         check(
             "linux-appindicator",
             session_dbus_has_owner("org.kde.StatusNotifierWatcher"),
@@ -647,17 +656,25 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
         );
     }
 
-    let uinput_writable = OpenOptions::new().write(true).open("/dev/uinput").is_ok();
-    let portal_available = session_dbus_has_owner("org.freedesktop.portal.Desktop");
-    let x11_xtst = std::env::var_os("DISPLAY").is_some_and(|v| !v.is_empty()) && has_libxtst();
     check(
         "linux-remote-input",
-        uinput_writable || portal_available || x11_xtst,
+        super::input::controls_everything(),
         tr!("Doctor", "Your phone can control this PC"),
         tr!("Doctor", "Your phone can't control this PC yet"),
         tr!(
             "Doctor",
             "The touchpad and keyboard on your phone need the desktop portal (xdg-desktop-portal) or access to /dev/uinput."
+        ),
+        None,
+    );
+    check(
+        "linux-gamepad",
+        crate::gamepad::is_supported() && super::pen::is_available(),
+        tr!("Doctor", "Your phone's gamepad and pen work here"),
+        tr!("Doctor", "Your phone's gamepad and pen don't work here yet"),
+        tr!(
+            "Doctor",
+            "They need access to /dev/uinput, which the .deb, the .rpm and the one-command install set up. Restart your PC after installing one."
         ),
         None,
     );
@@ -676,7 +693,7 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
     // do neither, so they alone don't make it ready (#1263).
     check(
         "linux-audio",
-        ["pacat", "paplay", "pw-play", "aplay"].into_iter().any(has_command),
+        super::audio_out::BACKENDS.into_iter().any(has_command),
         tr!("Doctor", "Sound is ready"),
         tr!("Doctor", "Calls and alerts can't play sound yet"),
         tr!("Doctor", "Install pipewire-pulse (or pulseaudio-utils) for call audio and Find my PC."),
@@ -699,7 +716,8 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
     if std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty()) {
         check(
             "linux-screencast",
-            portal_available && crate::pc_mirror::pipewire_capture_installed(),
+            super::input::portal_offers("org.freedesktop.portal.ScreenCast", "AvailableSourceTypes")
+                && crate::pc_mirror::pipewire_capture_installed(),
             tr!("Doctor", "Your phone can show this PC's screen"),
             tr!("Doctor", "Showing this PC's screen needs one more step"),
             tr!(
@@ -712,10 +730,13 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
 
     check(
         "linux-v4l2loopback",
-        has_v4l2loopback(),
+        super::vcam::is_registered(),
         tr!("Doctor", "Phone as webcam is ready"),
         tr!("Doctor", "Phone as webcam needs one more step"),
-        tr!("Doctor", "Install v4l2loopback-dkms, then restart, so apps can use your phone as a camera."),
+        tr!(
+            "Doctor",
+            "Install v4l2loopback-dkms, then set up the virtual camera add-on in Settings › Camera."
+        ),
         None,
     );
 
@@ -971,6 +992,25 @@ To                         Action      From
         }
         let ufw = "Status: active\n7000:8000/tcp ALLOW Anywhere\n7000:8000/udp ALLOW Anywhere\n";
         assert!(parse_ufw_status_for_port(ufw, 7718).unwrap().allowed);
+    }
+
+    #[test]
+    fn nftables_says_yes_or_no_only_when_its_rules_do() {
+        let read = |rules: &str| {
+            parse_nftables(&format!("table inet filter {{\n chain input {{\n{rules}\n }}\n}}\n"), 7718)
+        };
+        let is = |on, allowed, blocked| Some(Firewall { on, allowed, blocked });
+        assert_eq!(read("type filter hook input priority 0; policy accept;"), is(false, true, false));
+        let drops = "type filter hook input priority 0; policy drop;";
+        assert_eq!(read(drops), is(true, false, false));
+        for open in ["udp dport 7718 accept", "udp dport { 53, 7000-8000 } accept", "th dport 7718 accept"] {
+            assert_eq!(read(&format!("{drops}\n{open}")), is(true, true, false), "{open}");
+        }
+        for not in ["tcp dport 7718 accept", "udp dport 77180 accept", "# udp dport 7718 accept"] {
+            assert_eq!(read(&format!("{drops}\n{not}")), is(true, false, false), "{not}");
+        }
+        assert_eq!(read("udp dport 7718 drop\nudp dport 7718 accept"), is(true, false, true));
+        assert_eq!(read("ip saddr 192.168.0.0/16 accept\nmeta l4proto udp reject"), None, "can't tell");
     }
 
     #[test]

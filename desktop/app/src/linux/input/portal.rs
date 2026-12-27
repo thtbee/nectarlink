@@ -428,6 +428,13 @@ fn standalone_portal() -> Option<Arc<RemoteDesktopPortal>> {
 }
 
 pub(super) fn has_remote_desktop_portal() -> bool {
+    portal_offers("org.freedesktop.portal.RemoteDesktop", "AvailableDeviceTypes")
+}
+
+/// Whether the desktop's portal has `interface` with anything in `available`, the
+/// property that says what it offers. A portal can run without either: on Sway
+/// and Hyprland it usually shares the screen but takes no input.
+pub(crate) fn portal_offers(interface: &str, available: &str) -> bool {
     super::non_tokio(|| {
         let Ok(conn) = crate::platform::session_bus() else {
             return false;
@@ -440,7 +447,7 @@ pub(super) fn has_remote_desktop_portal() -> bool {
             "/org/freedesktop/portal/desktop",
             Some("org.freedesktop.DBus.Properties"),
             "Get",
-            &("org.freedesktop.portal.RemoteDesktop", "AvailableDeviceTypes"),
+            &(interface, available),
         ) else {
             return false;
         };

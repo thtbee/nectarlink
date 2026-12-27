@@ -156,7 +156,7 @@ impl Jitter {
 
 /// The players tried in order: PulseAudio's `pacat`, PipeWire's `pw-play`,
 /// then ALSA's `aplay`.
-const BACKENDS: [&str; 3] = ["pacat", "pw-play", "aplay"];
+pub(super) const BACKENDS: [&str; 3] = ["pacat", "pw-play", "aplay"];
 
 /// A player that ends sooner than this after it started didn't work here
 /// (`pacat` with no PulseAudio server to talk to, say): the next one is

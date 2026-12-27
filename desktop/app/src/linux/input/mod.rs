@@ -304,6 +304,28 @@ pub fn is_available() -> bool {
     false
 }
 
+/// Whether the phone moves the pointer in every window here. [`is_available`]
+/// also counts what reaches a part of a Wayland session: X11 input stays in the
+/// windows of X11 programs, and `wtype` only types.
+pub(crate) fn controls_everything() -> bool {
+    if uinput_writable() {
+        return true;
+    }
+    if has_wayland_display() {
+        return has_remote_desktop_portal() || ydotool_runs();
+    }
+    has_x11_display() && (x11_test_api().is_some() || has_executable_in_path("xdotool"))
+}
+
+/// Whether `ydotool` is there with its daemon, without which it does nothing.
+fn ydotool_runs() -> bool {
+    let socket = std::env::var_os("YDOTOOL_SOCKET").map(std::path::PathBuf::from).or_else(|| {
+        let own = std::path::PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?).join(".ydotool_socket");
+        own.exists().then_some(own)
+    });
+    has_executable_in_path("ydotool") && socket.unwrap_or_else(|| "/tmp/.ydotool_socket".into()).exists()
+}
+
 fn has_executable_in_path(binary: &str) -> bool {
     std::env::var_os("PATH")
         .is_some_and(|paths| std::env::split_paths(&paths).any(|dir| dir.join(binary).is_file()))

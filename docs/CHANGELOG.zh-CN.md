@@ -551,6 +551,8 @@ missing.
   在 Linux 上，直接安装 .deb 或 .rpm 也能使用手机的手柄和触控笔
 - Connection Doctor says when a Mac isn't on a network
   Mac 未连接网络时，连接诊断会明确提示
+- Connection Doctor on Linux no longer says something works because a program for it is installed
+  在 Linux 上，连接诊断会检查功能是否真正可用，而不只是是否已安装
 - Copying to a full phone on Linux no longer fills your PC
   在 Linux 上，向已满的手机复制文件不再占满电脑空间
 - A phone that stops halfway through a file no longer hangs its folder

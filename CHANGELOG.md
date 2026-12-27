@@ -829,6 +829,9 @@ change things that need a step from you, and its notes say so.
   to `/dev/uinput` they need, also for the touchpad and keyboard. Before, only the one-command install did.
 - **Connection Doctor says when a Mac isn't on a network.** It said that it was connected, also without Wi-Fi or a
   cable, and the pairing screen said nothing.
+- **Connection Doctor on Linux no longer says something works because a program for it is installed.** Control from
+  the phone, showing the screen and the webcam are checked the way the features check, the gamepad and pen have a
+  row, and a firewall it can't read is no longer called off.
 - **Copying to a full phone on Linux no longer fills your PC.** Each file that didn't fit was put in your folder
   for received files as well, with a notification of its own.
 - **A phone that stops halfway through a file no longer hangs its folder** on Linux and Mac. After 30 seconds the
