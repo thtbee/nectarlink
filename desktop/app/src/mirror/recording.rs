@@ -6,9 +6,14 @@
 //! A file holds one size and codec. When the phone is turned, the window is
 //! resized or its stream starts over, the file so far is saved and the
 //! recording goes on in another one from the next keyframe.
+//!
+//! What was recorded is never deleted. A file is called unfinished until it's
+//! complete, so one that a crash, a power cut or an unplugged drive cut off
+//! says so by its name. A drive that fills up ends the recording while there's
+//! still room to finish the file.
 
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         Mutex,
         mpsc::{Receiver, SyncSender, TrySendError, sync_channel},
@@ -17,10 +22,48 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use crate::platform::mp4::{MirrorRecorder, VideoCodec};
+use crate::platform::mp4::{MirrorRecorder, VideoCodec, sound_path};
 
 /// Packets waiting to be written, at most: some ten seconds of picture and sound.
 const QUEUE: usize = 1024;
+
+/// What a recording leaves free on its drive: the file's end has to fit still.
+const ROOM: u64 = 256 * 1024 * 1024;
+/// How often the drive's free space is looked at.
+const LOOK_EVERY: Duration = Duration::from_secs(2);
+
+/// In a recording's name until its file is complete.
+const UNFINISHED: &str = " (unfinished)";
+
+/// `Mirror 1.mp4` while it's being written: `Mirror 1 (unfinished).mp4`.
+pub(super) fn unfinished_name(name: &str) -> String {
+    match name.rsplit_once('.') {
+        Some((stem, ext)) => format!("{stem}{UNFINISHED}.{ext}"),
+        None => format!("{name}{UNFINISHED}"),
+    }
+}
+
+/// Gives a complete file its own name. It keeps the one it has when that
+/// doesn't work: it's the same file.
+fn name_finished(path: PathBuf) -> PathBuf {
+    let (Some(dir), Some(name)) = (path.parent(), path.file_name().and_then(|n| n.to_str())) else {
+        return path;
+    };
+    if !name.contains(UNFINISHED) {
+        return path;
+    }
+    let to = crate::photos::free_path(dir, &name.replacen(UNFINISHED, "", 1));
+    // Something may just be looking at the new file, such as an antivirus.
+    for wait in [0, 100, 400, 1_000] {
+        std::thread::sleep(Duration::from_millis(wait));
+        match std::fs::rename(&path, &to) {
+            Ok(()) => return to,
+            Err(e) => tracing::debug!(error = %e, "a finished recording can't be renamed yet"),
+        }
+    }
+    tracing::warn!("a finished recording keeps its unfinished name");
+    path
+}
 
 /// What one file holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,6 +110,7 @@ pub(super) trait Part {
     fn sound(&mut self, time_us: u64, pcm: &[u8]) -> Result<(), String>;
     /// Whether there's a picture in it.
     fn started(&self) -> bool;
+    fn path(&self) -> &Path;
     fn finish(self: Box<Self>) -> Result<PathBuf, String>;
 }
 
@@ -83,6 +127,10 @@ impl Part for MirrorRecorder {
         self.is_writing()
     }
 
+    fn path(&self) -> &Path {
+        MirrorRecorder::path(self)
+    }
+
     fn finish(self: Box<Self>) -> Result<PathBuf, String> {
         MirrorRecorder::finish(*self)
     }
@@ -95,12 +143,27 @@ pub(super) struct Saved {
     pub(super) secs: u64,
 }
 
-/// What a recording came to: its files, in order, and what went wrong with
-/// the ones that couldn't be saved.
+/// Why a recording ended by itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Stopped {
+    /// Its drive has no more room.
+    DriveFull,
+    /// Its file can't be written: the drive was unplugged, for one.
+    CantWrite,
+}
+
+/// What a recording came to.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(super) struct Outcome {
+    /// Its files, in order.
     pub(super) files: Vec<Saved>,
-    pub(super) error: Option<String>,
+    /// Files that couldn't be finished, with what was recorded still in them.
+    pub(super) unfinished: Vec<PathBuf>,
+    /// Sound that couldn't go in its file, in one of its own.
+    pub(super) sound: Vec<PathBuf>,
+    /// A file couldn't be saved.
+    pub(super) failed: bool,
+    pub(super) stopped: Option<Stopped>,
 }
 
 /// The stream's end of a recording. Dropping it ends the recording.
@@ -125,16 +188,22 @@ pub(super) fn wait_for_writers(most: Duration) -> usize {
 }
 
 impl Recording {
-    /// Starts a recording. `open` makes each file, and `done` hears what came
-    /// of it, on the writer's thread. None when there's no thread to be had.
+    /// Starts a recording. `free` says how much room its drive has, `open`
+    /// makes each file, `stopped` hears at once when it ends by itself, and
+    /// `done` what came of it, all on the writer's thread. None when there's
+    /// no thread to be had.
     pub(super) fn start<P: Part + 'static>(
         format: Format,
         audio: Option<AudioFormat>,
+        free: impl FnMut() -> Option<u64> + Send + 'static,
         open: impl FnMut(Format, Option<AudioFormat>, &[u8]) -> P + Send + 'static,
+        stopped: impl FnOnce(Stopped) + Send + 'static,
         done: impl FnOnce(Outcome) + Send + 'static,
     ) -> Option<Recording> {
         let (queue, packets) = sync_channel(QUEUE);
-        let writer = nectarlink_core::threads::spawn("mirror-recorder", move || done(write(&packets, open)))?;
+        let writer = nectarlink_core::threads::spawn("mirror-recorder", move || {
+            done(write(&packets, free, open, stopped));
+        })?;
         let mut writers = WRITERS.lock().unwrap_or_else(|e| e.into_inner());
         writers.retain(|w| !w.is_finished());
         writers.push(writer);
@@ -210,16 +279,14 @@ struct Open<P> {
     format: Format,
     audio: Option<AudioFormat>,
     since: Instant,
-    failed: bool,
+    sound_failed: bool,
 }
 
 impl<P: Part> Open<P> {
-    /// Logs a packet that couldn't be written, once a file.
-    fn check(&mut self, written: Result<(), String>) {
-        if let Err(e) = written
-            && !std::mem::replace(&mut self.failed, true)
-        {
-            tracing::warn!(error = %e, "couldn't write a packet of the recording");
+    /// Logs sound that couldn't be written, once a file: the picture goes on without it.
+    fn sound_failed(&mut self, error: &str) {
+        if !std::mem::replace(&mut self.sound_failed, true) {
+            tracing::warn!(%error, "couldn't write a recording's sound");
         }
     }
 
@@ -229,25 +296,46 @@ impl<P: Part> Open<P> {
             return;
         }
         let secs = self.since.elapsed().as_secs().max(1);
-        match Box::new(self.part).finish() {
-            Ok(path) => outcome.files.push(Saved { path, secs }),
+        let path = self.part.path().to_owned();
+        let saved = Box::new(self.part).finish();
+        let sound = sound_path(&path);
+        if sound.exists() {
+            outcome.sound.push(name_finished(sound));
+        }
+        match saved {
+            Ok(path) => outcome.files.push(Saved { path: name_finished(path), secs }),
             Err(e) => {
                 tracing::warn!(error = %e, "couldn't save a recording");
-                outcome.error.get_or_insert(e);
+                outcome.failed = true;
+                if std::fs::metadata(&path).is_ok_and(|m| m.len() > 0) {
+                    outcome.unfinished.push(path);
+                }
             }
         }
     }
 }
 
-/// Writes until the recording ends.
+/// Writes until the recording ends, or can't go on.
 fn write<P: Part>(
     packets: &Receiver<Write>,
+    mut free: impl FnMut() -> Option<u64>,
     mut open: impl FnMut(Format, Option<AudioFormat>, &[u8]) -> P,
+    stopped: impl FnOnce(Stopped),
 ) -> Outcome {
     let mut outcome = Outcome::default();
     let mut current: Option<Open<P>> = None;
+    let mut full = || free().is_some_and(|bytes| bytes < ROOM);
+    let mut looked: Option<Instant> = None;
     for packet in packets {
-        match packet {
+        // Also before the first file: there's no use in starting one.
+        if looked.is_none_or(|at| at.elapsed() >= LOOK_EVERY) {
+            looked = Some(Instant::now());
+            if full() {
+                outcome.stopped = Some(Stopped::DriveFull);
+                break;
+            }
+        }
+        let written = match packet {
             Write::Keyframe { format, audio, params, time_us, data } => {
                 if let Some(done) = current.take_if(|c| c.format != format) {
                     done.save(&mut outcome);
@@ -257,24 +345,35 @@ fn write<P: Part>(
                     format,
                     audio,
                     since: Instant::now(),
-                    failed: false,
+                    sound_failed: false,
                 });
-                let written = file.part.picture(true, time_us, &data);
-                file.check(written);
+                file.part.picture(true, time_us, &data)
             }
             Write::Frame { time_us, data } => {
-                if let Some(file) = current.as_mut() {
-                    let written = file.part.picture(false, time_us, &data);
-                    file.check(written);
-                }
+                current.as_mut().map_or(Ok(()), |file| file.part.picture(false, time_us, &data))
             }
             Write::Audio { format, time_us, data } => {
-                if let Some(file) = current.as_mut().filter(|c| c.audio == Some(format)) {
-                    let written = file.part.sound(time_us, &data);
-                    file.check(written);
+                match current.as_mut().filter(|c| c.audio == Some(format)) {
+                    Some(file) => match file.part.sound(time_us, &data) {
+                        Err(e) if !full() => {
+                            file.sound_failed(&e);
+                            Ok(())
+                        }
+                        written => written,
+                    },
+                    None => Ok(()),
                 }
             }
+        };
+        if let Err(e) = written {
+            tracing::warn!(error = %e, "a recording can't go on");
+            outcome.stopped = Some(if full() { Stopped::DriveFull } else { Stopped::CantWrite });
+            break;
         }
+    }
+    if let Some(why) = outcome.stopped {
+        // Before the file is finished, which can take a while.
+        stopped(why);
     }
     if let Some(last) = current {
         last.save(&mut outcome);
@@ -294,6 +393,9 @@ mod tests {
         log: mpsc::Sender<String>,
         slow: Duration,
         pictures: u32,
+        /// The picture that can't be written any more, from 1.
+        fails_at: u32,
+        path: PathBuf,
     }
 
     impl Part for Fake {
@@ -301,7 +403,7 @@ mod tests {
             self.pictures += 1;
             let kind = if keyframe { "key" } else { "frame" };
             let _ = self.log.send(format!("{} {kind} {time_us}", self.name));
-            Ok(())
+            if self.pictures == self.fails_at { Err("gone".into()) } else { Ok(()) }
         }
 
         fn sound(&mut self, time_us: u64, _: &[u8]) -> Result<(), String> {
@@ -313,9 +415,13 @@ mod tests {
             self.pictures > 0
         }
 
+        fn path(&self) -> &Path {
+            &self.path
+        }
+
         fn finish(self: Box<Self>) -> Result<PathBuf, String> {
             std::thread::sleep(self.slow);
-            Ok(self.name.into())
+            if self.fails_at > 0 { Err("still gone".into()) } else { Ok(self.path) }
         }
     }
 
@@ -325,17 +431,91 @@ mod tests {
         let recording = Recording::start(
             Format::new(1080, 2400, VideoCodec::default()),
             Some((48_000, 2)),
-            move |format, _, _| Fake {
-                name: format!("{}x{}#{}", format.width, format.height, format.stream),
-                log: log.clone(),
-                slow,
-                pictures: 0,
+            || None,
+            move |format, _, _| {
+                let name = format!("{}x{}#{}", format.width, format.height, format.stream);
+                let path = PathBuf::from(&name);
+                Fake { name, log: log.clone(), slow, pictures: 0, fails_at: 0, path }
             },
+            |why| panic!("stopped by itself: {why:?}"),
             move |o| {
                 let _ = tell.send(o);
             },
         );
         (recording.expect("a thread"), logged, outcome)
+    }
+
+    /// What a recording of five pictures comes to in a file at `path`, on a
+    /// drive with `free` room, whose picture `fails_at` can't be written; and
+    /// how many pictures it got.
+    fn five_pictures(path: &Path, free: Option<u64>, fails_at: u32) -> (Outcome, usize, Option<Stopped>) {
+        let (queue, packets) = sync_channel(QUEUE);
+        let mut r = Recording {
+            queue,
+            format: Format::new(1080, 2400, VideoCodec::default()),
+            audio: None,
+            needs_keyframe: true,
+            started_epoch_ms: 0,
+        };
+        for i in 0..5 {
+            assert!(r.picture(i == 0, b"", i, b"p"));
+        }
+        drop(r);
+        let (log, logged) = mpsc::channel();
+        let mut told = None;
+        let outcome = write(
+            &packets,
+            || free,
+            |_, _, _| Fake {
+                name: "file".into(),
+                log: log.clone(),
+                slow: Duration::ZERO,
+                pictures: 0,
+                fails_at,
+                path: path.to_owned(),
+            },
+            |why| told = Some(why),
+        );
+        drop(log);
+        (outcome, logged.iter().count(), told)
+    }
+
+    #[test]
+    fn a_file_that_cant_be_written_ends_the_recording_and_stays() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("Mirror (unfinished).mp4");
+        std::fs::write(&path, b"what there is").unwrap();
+        let (outcome, pictures, told) = five_pictures(&path, Some(ROOM * 2), 3);
+        assert_eq!(pictures, 3, "none after the one that failed");
+        assert_eq!(told, Some(Stopped::CantWrite));
+        assert_eq!(outcome.stopped, told);
+        assert!(outcome.failed && outcome.files.is_empty());
+        assert_eq!(outcome.unfinished, [path.clone()]);
+        assert_eq!(std::fs::read(&path).unwrap(), b"what there is");
+    }
+
+    #[test]
+    fn a_full_drive_ends_the_recording() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("Mirror (unfinished).mp4");
+        let (outcome, pictures, told) = five_pictures(&path, Some(ROOM - 1), 0);
+        assert_eq!((pictures, told), (0, Some(Stopped::DriveFull)));
+        assert_eq!(outcome, Outcome { stopped: told, ..Outcome::default() });
+    }
+
+    #[test]
+    fn a_file_gets_its_own_name_once_it_is_complete() {
+        assert_eq!(unfinished_name("Mirror 1.02.03.mp4"), "Mirror 1.02.03 (unfinished).mp4");
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("Mirror 1.mp4"), b"another").unwrap();
+        let path = dir.path().join(unfinished_name("Mirror 1.mp4"));
+        std::fs::write(&path, b"new").unwrap();
+        let (outcome, pictures, told) = five_pictures(&path, Some(ROOM), 0);
+        assert_eq!((pictures, told), (5, None));
+        // Never over another file.
+        assert_eq!(outcome.files[0].path, dir.path().join("Mirror 1 (2).mp4"));
+        assert_eq!(std::fs::read(&outcome.files[0].path).unwrap(), b"new");
+        assert!(!path.exists());
     }
 
     fn names(outcome: &Outcome) -> Vec<String> {

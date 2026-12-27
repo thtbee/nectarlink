@@ -85,6 +85,12 @@ pub fn can_record(_codec: VideoCodec) -> bool {
     true
 }
 
+/// Where a recording's sound would be if it couldn't go in the file. Media
+/// Foundation writes both together, so there's never one here.
+pub fn sound_path(mp4_path: &Path) -> PathBuf {
+    mp4_path.with_extension("wav")
+}
+
 /// Formats `<prefix> YYYY-MM-DD HH.MM.SS.<ext>` using the PC's local clock.
 pub fn local_timestamp_filename(prefix: &str, ext: &str) -> String {
     // SAFETY: GetLocalTime always succeeds and writes a SYSTEMTIME struct.
@@ -171,6 +177,11 @@ impl MirrorRecorder {
             self.codec = codec;
             self.sps_pps.clear();
         }
+    }
+
+    /// The file it writes.
+    pub fn path(&self) -> &Path {
+        &self.path
     }
 
     /// Whether the first keyframe opened the file: from then on the size and
