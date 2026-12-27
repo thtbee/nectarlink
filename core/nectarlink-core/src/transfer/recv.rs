@@ -700,7 +700,7 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
             let _ = send.reset(VarInt::from_u32(files::PAUSED));
             TransferState::Paused
         }
-        Ok(()) => match store(save_to.clone(), &offer, &part, &dir).await {
+        Ok(()) => match store(&shared, save_to.clone(), &offer, &part, &dir).await {
             Ok(saved) => {
                 if let Some((speed, session)) = &speed {
                     speed.log(session, false, reporter.transfer.total);

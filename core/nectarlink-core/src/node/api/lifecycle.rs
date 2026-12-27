@@ -295,6 +295,9 @@ impl Node {
                 config.downloads_dir.clone().unwrap_or_else(|| config.data_dir.join("received")),
             ),
             copied_on_from: config.copied_on_from.clone(),
+            picked_dirs: Mutex::new(
+                config.downloads_dir.iter().filter(|_| config.downloads_dir_picked).cloned().collect(),
+            ),
             incoming_targets: Mutex::new(HashMap::new()),
             pending_photo_fetches: Mutex::new(HashMap::new()),
             photo_reads: Default::default(),
@@ -522,6 +525,18 @@ impl Node {
     /// Where received files go from now on. Transfers already under way keep
     /// the folder they started with.
     pub fn set_downloads_dir(&self, dir: std::path::PathBuf) {
+        lock(&self.shared.picked_dirs).remove(&dir);
+        self.change_downloads_dir(dir);
+    }
+
+    /// [`Node::set_downloads_dir`] with a folder the user picked, which is never made
+    /// when it's gone ([`NodeConfig::downloads_dir_picked`]).
+    pub fn set_picked_downloads_dir(&self, dir: std::path::PathBuf) {
+        lock(&self.shared.picked_dirs).insert(dir.clone());
+        self.change_downloads_dir(dir);
+    }
+
+    fn change_downloads_dir(&self, dir: std::path::PathBuf) {
         let prev = {
             let mut guard = self.shared.downloads_dir.write().unwrap_or_else(|e| e.into_inner());
             if *guard == dir {

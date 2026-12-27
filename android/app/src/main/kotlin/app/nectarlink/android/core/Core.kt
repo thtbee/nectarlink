@@ -666,6 +666,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 usbOnly = initialUsbOnly,
                 downloadsDir = receivedInto.absolutePath,
                 copiedOnFrom = ReceivedFiles.cached(context).absolutePath,
+                downloadsDirPicked = ReceivedFiles.isPicked(context, receivedInto),
                 usbPort = 53319u.toUShort(),
             )
             val started = try {
@@ -3902,8 +3903,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         scope.launch(Dispatchers.IO) {
             startJob?.join()
             receiveFolderMutex.withLock {
-                val into = ReceivedFiles.receiveInto(context).absolutePath
-                runCatching { node?.setDownloadsDir(into) }
+                val into = ReceivedFiles.receiveInto(context)
+                runCatching { node?.setDownloadsDir(into.absolutePath, picked = ReceivedFiles.isPicked(context, into)) }
                     .onFailure { Log.i(TAG, "can't change the folder for received files: ${it.javaClass.name}") }
             }
         }

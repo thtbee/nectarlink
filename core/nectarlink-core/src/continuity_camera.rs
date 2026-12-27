@@ -385,10 +385,12 @@ async fn take_result(
 
     let downloads_dir = shared.downloads_dir();
     let name = safe_name.clone();
-    let (saved, data) =
-        tokio::task::spawn_blocking(move || (save_capture(&downloads_dir, &name, &data), data))
-            .await
-            .map_err(|_| (ErrorCode::Internal, "can't save continuity camera capture"))?;
+    let saves = shared.clone();
+    let (saved, data) = tokio::task::spawn_blocking(move || {
+        (save_capture(&saves.folder_to_save_in(downloads_dir), &name, &data), data)
+    })
+    .await
+    .map_err(|_| (ErrorCode::Internal, "can't save continuity camera capture"))?;
     let saved_path = match saved {
         Ok(dest) => Some(dest),
         Err(e) => {

@@ -345,6 +345,12 @@ pub(crate) async fn start_save(
         return Err(Error::Protocol("phone sent more bytes than length".into()));
     }
 
+    let save_dir = {
+        let shared = shared.clone();
+        tokio::task::spawn_blocking(move || shared.folder_to_save_in(save_dir))
+            .await
+            .map_err(std::io::Error::other)?
+    };
     tokio::fs::create_dir_all(&save_dir).await.inspect_err(|_| {
         let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
     })?;
@@ -609,8 +615,9 @@ async fn run_save(
                 emit_save(&shared, transfer);
                 return;
             }
+            let saves = shared.clone();
             let saved = tokio::task::spawn_blocking(move || {
-                crate::transfer::save_received(&save_dir, &name, &partial)
+                crate::transfer::save_received(&saves.folder_to_save_in(save_dir), &name, &partial)
             })
             .await
             .map_err(|e| e.to_string())

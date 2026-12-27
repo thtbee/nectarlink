@@ -537,6 +537,9 @@ pub(crate) struct Shared {
     downloads_dir: std::sync::RwLock<std::path::PathBuf>,
     /// [`NodeConfig::copied_on_from`].
     pub(crate) copied_on_from: Option<std::path::PathBuf>,
+    /// The folders of this run that the user picked for received files, never made
+    /// when they're gone ([`Shared::folder_to_save_in`]).
+    picked_dirs: Mutex<std::collections::HashSet<std::path::PathBuf>>,
     /// Remembered save and staging folders for in-flight or paused incoming
     /// transfers (keyed by `(peer, offer_id)`), plus per-transfer destination overrides.
     pub(crate) incoming_targets: Mutex<HashMap<(DeviceId, String), IncomingTarget>>,

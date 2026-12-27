@@ -250,6 +250,7 @@ async fn on_disk_for_sure(file: std::fs::File) -> std::io::Result<()> {
 
 /// Moves complete files where the user finds them; returns their paths.
 pub(super) async fn store(
+    shared: &Arc<Shared>,
     target: PathBuf,
     offer: &FilesOffer,
     part: &impl Fn(usize) -> PathBuf,
@@ -258,7 +259,10 @@ pub(super) async fn store(
     let entries = offer.files.clone();
     let parts: Vec<PathBuf> = (0..entries.len()).map(part).collect();
     let dir = dir.to_owned();
+    let shared = shared.clone();
     tokio::task::spawn_blocking(move || {
+        // The folder the user picked may have gone while the files came.
+        let target = shared.folder_to_save_in(target);
         let saved = save_files(&target, &entries, parts)?;
         remove_incoming_staging(&dir);
         Ok(saved)

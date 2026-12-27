@@ -6,6 +6,10 @@ use crate::transfer::{Direction, Transfer, TransferState};
 use nectarlink_protocol::messages::{DeviceInfo, DeviceKind};
 
 async fn node(dir: &tempfile::TempDir) -> Node {
+    node_with(dir, |_| {}).await
+}
+
+async fn node_with(dir: &tempfile::TempDir, change: impl FnOnce(&mut NodeConfig)) -> Node {
     let mut config = NodeConfig::new(
         dir.path().to_path_buf(),
         DeviceInfo {
@@ -22,6 +26,7 @@ async fn node(dir: &tempfile::TempDir) -> Node {
     );
     config.lan_discovery = false;
     config.localsend_port = 0;
+    change(&mut config);
     Node::start(config, Arc::new(NoopPlatform)).await.unwrap()
 }
 
@@ -174,6 +179,53 @@ async fn incoming_staging_keeps_original_folder_across_downloads_dir_change_and_
     node.shared.remove_incoming_staging_for(SENDER, "offer-mid").await;
     assert!(!staging1.dir.exists());
 
+    node.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_picked_folder_thats_gone_isnt_made_again() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let (work, films, cache) =
+        (dir.path().join("Work"), dir.path().join("Films"), dir.path().join("cache").join("received"));
+    std::fs::create_dir(&work).unwrap();
+    let node = node_with(&dir, |config| {
+        config.downloads_dir = Some(work.clone());
+        config.downloads_dir_picked = true;
+        config.copied_on_from = Some(cache.clone());
+    })
+    .await;
+    let save_to = async |id: &str| {
+        let (save_to, staging) = node.shared.prepare_incoming_staging_async(SENDER, id).await.unwrap();
+        assert!(staging.on_destination);
+        save_to
+    };
+    assert_eq!(save_to("one").await, work);
+
+    // The user deletes it: a new transfer and the one under way both go where the app copies from.
+    std::fs::remove_dir_all(&work).unwrap();
+    assert_eq!(save_to("two").await, cache);
+    assert_eq!(save_to("one").await, cache);
+    assert!(!work.exists());
+    // There again, it's used again.
+    std::fs::create_dir(&work).unwrap();
+    assert_eq!(save_to("three").await, work);
+
+    // Also one picked later, and one that isn't the current one any more.
+    std::fs::create_dir(&films).unwrap();
+    node.set_picked_downloads_dir(films.clone());
+    std::fs::remove_dir_all(&work).unwrap();
+    std::fs::remove_dir_all(&films).unwrap();
+    assert_eq!(save_to("four").await, cache);
+    assert_eq!(node.shared.folder_to_save_in(work.clone()), cache);
+    // A file in its place isn't the folder.
+    std::fs::write(&films, b"x").unwrap();
+    assert_eq!(save_to("five").await, cache);
+    std::fs::remove_file(&films).unwrap();
+
+    // The app's own folder is made as ever.
+    node.set_downloads_dir(films.clone());
+    assert_eq!(save_to("six").await, films);
+    assert!(films.is_dir() && !work.exists());
     node.shutdown().await;
 }
 

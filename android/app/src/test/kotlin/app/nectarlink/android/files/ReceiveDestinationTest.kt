@@ -61,13 +61,18 @@ class ReceiveDestinationTest {
         val dir = ReceiveDestination.sharedStorage().resolve("Documents/Work").apply { mkdirs() }
         ReceiveDestination.choose(context, tree("primary:Documents/Work"))
         assertEquals(dir, ReceivedFiles.receiveInto(context))
+        assertTrue(ReceivedFiles.isPicked(context, dir))
         assertEquals("Documents/Work", ReceiveDestination.label(context))
         assertEquals("nothing left of the check", emptyList<String>(), dir.list().orEmpty().toList())
 
         // Removed since: it isn't made again, and the file is copied on from the cache.
         dir.deleteRecursively()
         assertEquals(cache, ReceivedFiles.receiveInto(context))
+        assertFalse(ReceivedFiles.isPicked(context, cache))
         assertFalse(dir.exists())
+
+        ReceiveDestination.choose(context, null)
+        assertFalse(ReceivedFiles.isPicked(context, ReceivedFiles.receiveInto(context)))
     }
 
     @Test

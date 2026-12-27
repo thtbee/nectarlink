@@ -8,6 +8,16 @@ impl Shared {
         self.downloads_dir.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
+    /// `dir`, or the folder the app copies received files on from when `dir` is one the
+    /// user picked that's gone: nobody makes that again. Looks at the disk.
+    pub(crate) fn folder_to_save_in(&self, dir: std::path::PathBuf) -> std::path::PathBuf {
+        let picked = lock(&self.picked_dirs).contains(&dir);
+        match &self.copied_on_from {
+            Some(copied_on_from) if picked && !dir.is_dir() => copied_on_from.clone(),
+            _ => dir,
+        }
+    }
+
     /// Where partly received files wait until complete (fallback when the
     /// destination folder can't host a `.nectarlink-incoming` folder).
     pub fn incoming_dir(&self) -> std::path::PathBuf {
@@ -239,7 +249,9 @@ impl Shared {
                 let fallback = fallback_root.clone();
                 let peer_s = peer_str.clone();
                 let offer = offer_id.to_owned();
+                let shared = self.clone();
                 tokio::task::spawn_blocking(move || -> std::io::Result<_> {
+                    let preferred = shared.folder_to_save_in(preferred);
                     let legacy = fallback.join(&peer_s).join(&offer);
                     if transfer::is_real_staging_chain(&fallback, &[&peer_s, &offer]) {
                         Ok((preferred, transfer::IncomingStaging { dir: legacy, on_destination: false }))

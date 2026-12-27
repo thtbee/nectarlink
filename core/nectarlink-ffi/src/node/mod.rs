@@ -33,6 +33,10 @@ pub struct NodeOptions {
     /// Where the app copies received files on from, once they're complete:
     /// `downloads_dir` when the user doesn't find them there.
     pub copied_on_from: String,
+    /// `downloads_dir` is a folder the user picked: when it's gone it isn't made
+    /// again, and files go to `copied_on_from`.
+    #[uniffi(default = false)]
+    pub downloads_dir_picked: bool,
     /// Loopback TCP port (`127.0.0.1:<port>`) for the USB tunnel on Android.
     #[uniffi(default = Some(53319))]
     pub usb_port: Option<u16>,
@@ -223,6 +227,7 @@ impl NectarlinkNode {
         config.usb_only = options.usb_only;
         config.downloads_dir = Some(PathBuf::from(options.downloads_dir));
         config.copied_on_from = Some(PathBuf::from(options.copied_on_from));
+        config.downloads_dir_picked = options.downloads_dir_picked;
         config.usb_port = options.usb_port;
         config.pair_other_devices_only = true;
         config.key_protector = Some(Arc::new(KeyProtectorAdapter(key_protector)));
@@ -348,10 +353,12 @@ impl NectarlinkNode {
         self.node.set_local_network(available);
     }
 
-    /// Where received files go from now on, as [`NodeOptions::downloads_dir`].
-    /// Transfers already under way keep the folder they started with.
-    pub fn set_downloads_dir(&self, dir: String) {
-        self.node.set_downloads_dir(PathBuf::from(dir));
+    /// Where received files go from now on, as [`NodeOptions::downloads_dir`] and
+    /// [`NodeOptions::downloads_dir_picked`]. Transfers already under way keep the
+    /// folder they started with.
+    pub fn set_downloads_dir(&self, dir: String, picked: bool) {
+        let dir = PathBuf::from(dir);
+        if picked { self.node.set_picked_downloads_dir(dir) } else { self.node.set_downloads_dir(dir) }
     }
 
     /// The IPv4 addresses mDNS should run on: the phone's hotspot or

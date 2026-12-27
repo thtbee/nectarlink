@@ -48,6 +48,9 @@ object ReceivedFiles {
             intoDownloads(context)
         }
 
+    /** Whether [into], from [receiveInto], is the folder the user picked itself: the core never makes that again when it's gone. */
+    fun isPicked(context: Context, into: File): Boolean = into != cached(context) && into != downloads
+
     private fun intoDownloads(context: Context): File =
         downloads.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && takesFiles(it) }
             ?: cached(context)

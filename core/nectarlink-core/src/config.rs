@@ -42,6 +42,9 @@ pub struct NodeConfig {
     /// Where received files go once complete. `None`: a `received` folder
     /// in `data_dir`.
     pub downloads_dir: Option<PathBuf>,
+    /// `downloads_dir` is a folder the user picked. The app never makes one that's
+    /// gone, as the user removed it: files go to `copied_on_from` then, if there is one.
+    pub downloads_dir_picked: bool,
     /// The app copies files received into this folder on to another before it
     /// deletes them, so receiving there needs room for that copy too.
     pub copied_on_from: Option<PathBuf>,
@@ -195,6 +198,7 @@ impl NodeConfig {
             port: 0,
             key_protector: None,
             downloads_dir: None,
+            downloads_dir_picked: false,
             copied_on_from: None,
             capabilities: vec![nectarlink_protocol::capabilities::CAMERA_CONTINUITY.into()],
             localsend_port,
