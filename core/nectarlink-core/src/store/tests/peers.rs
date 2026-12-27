@@ -18,6 +18,12 @@ fn what_a_device_says_again_isnt_written_again() {
     };
     assert_eq!(writes(&says, PowerLevel::Basic), 2);
     assert_eq!(writes(&says, PowerLevel::Basic), 0);
+    let wake = PcWakeInfo { macs: vec!["aa:bb:cc:dd:ee:ff".into()], broadcasts: vec![] };
+    for changes in [1, 0] {
+        let before = store.with(|c| Ok(c.total_changes())).unwrap();
+        store.update_wake_info(&phone, Some(&wake)).unwrap();
+        assert_eq!(store.with(|c| Ok(c.total_changes())).unwrap() - before, changes);
+    }
     // Left out isn't changed.
     assert_eq!(writes(&DeviceInfo { accent: None, ..says.clone() }, PowerLevel::Basic), 0);
     assert_eq!(writes(&DeviceInfo { name: "Pixel 9".into(), ..says.clone() }, PowerLevel::Elevated), 2);

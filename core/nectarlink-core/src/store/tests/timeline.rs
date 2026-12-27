@@ -27,6 +27,7 @@ fn a_chat_note_is_changed_and_deleted_only_in_its_own_chat() {
     assert!(!store.edit_chat_note(&b, "chat:x", false, "changed").unwrap(), "B wrote it, not this device");
     assert!(!store.delete_chat_note(&a, "chat:x").unwrap(), "the link stays");
     assert!(store.edit_chat_note(&b, "chat:x", true, "changed").unwrap());
+    assert!(!store.edit_chat_note(&b, "chat:x", true, "changed").unwrap(), "it says that already");
     assert!(store.delete_chat_note(&b, "chat:x").unwrap());
     assert_eq!(store.query_timeline(&TimelineQuery::default(), &[]).unwrap().entries.len(), 1);
 }

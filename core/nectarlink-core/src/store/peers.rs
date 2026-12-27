@@ -281,7 +281,7 @@ impl Store {
         let encoded = info.map(PcWakeInfo::to_storage_string).unwrap_or_default();
         self.with(|c| {
             c.execute(
-                "UPDATE peers SET wake_info = ?2 WHERE id = ?1",
+                "UPDATE peers SET wake_info = ?2 WHERE id = ?1 AND wake_info IS NOT ?2",
                 params![id.as_bytes().as_slice(), encoded],
             )?;
             self.refresh_cached_peer(c, id);

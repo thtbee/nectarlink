@@ -141,8 +141,9 @@ impl Store {
         })
     }
 
-    /// Changes the text of a chat note with `device`. Only a note in that
-    /// chat, written by `incoming` (true: the device; false: this one).
+    /// Changes the text of a chat note with `device`, and returns whether that
+    /// changed anything. Only a note in that chat, written by `incoming` (true:
+    /// the device; false: this one).
     pub fn edit_chat_note(
         &self,
         device: &DeviceId,
@@ -153,7 +154,8 @@ impl Store {
         self.with(|c| {
             c.execute(
                 "UPDATE timeline SET detail = ?4
-                 WHERE kind = 'message' AND device_id = ?1 AND ref_id = ?2 AND incoming = ?3",
+                 WHERE kind = 'message' AND device_id = ?1 AND ref_id = ?2 AND incoming = ?3
+                   AND detail != ?4",
                 params![device.as_bytes().as_slice(), ref_id, i64::from(incoming), text],
             )
             .map(|n| n > 0)
