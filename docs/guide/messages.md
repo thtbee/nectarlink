@@ -122,6 +122,8 @@ The backup needs the same phone permissions as showing your texts and calls on t
 
 **Delete** removes the backup from this PC for good, after you confirm, and turns **Back up texts and calls** off for that phone so the next backup doesn't copy it all again. The phone keeps its own texts and calls.
 
+Only this PC can open the backup, and on Windows and a Mac only under your account. After a reset, or on a new PC, it can't be read any more, also not from a copy of its file. For one that lasts, use **Save as file** now and then and keep that file elsewhere.
+
 A backup stays on the PC when you unpair its phone. **Settings › Messages › Texts and calls backup** still lists it, under the phone's name, with **Save as file** and **Delete**.
 
 ### Backing Up Contacts
