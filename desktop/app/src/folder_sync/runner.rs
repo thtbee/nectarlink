@@ -203,10 +203,13 @@ async fn copy(
                 return Ok(None);
             }
             let there = match phone_listed {
-                Some((size, _)) => {
+                Some((size, ms)) => {
                     let remote = join_phone_path(&rule.phone_folder, &phone_path);
                     match version_there(node, peer, remote).await? {
-                        Some(there) if there.size == size => Some(there),
+                        // The listing can be some seconds old, and an edit can keep the size.
+                        Some(there) if there.size == size && (there.modified - ms.max(0)).abs() <= 2_000 => {
+                            Some(there)
+                        }
                         _ => return Ok(None),
                     }
                 }

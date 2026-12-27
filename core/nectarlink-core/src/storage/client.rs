@@ -841,6 +841,13 @@ async fn run_upload(
                     Err(Error::Offline | Error::Timeout | Error::Network(_)) => {
                         TransferState::Failed(TransferFailure::Unreachable)
                     }
+                    // Paused after the last byte, it may be this very file that's there.
+                    Err(e) if e.is_another_version() && *progress.borrow() >= transfer.total => {
+                        match same_content(shared, &session, path.clone(), source.clone()).await {
+                            Ok(Some(_)) => TransferState::Done { saved: Vec::new() },
+                            _ => TransferState::Failed(TransferFailure::Other(e.to_string())),
+                        }
+                    }
                     Err(e) => TransferState::Failed(TransferFailure::Other(e.to_string())),
                 },
                 Ok(()) = progressed.changed() => {
