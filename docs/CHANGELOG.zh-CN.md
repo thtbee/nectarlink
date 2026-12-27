@@ -443,6 +443,8 @@ missing.
   文件夹同步不会再覆盖或删除未能核对的文件
 - Folder sync deletes nothing after it was cut short
   文件夹同步中途中断后，不会再误删另一端的文件
+- A file you change while it waits to be sent goes as it is now
+  等待发送期间修改过的文件，会按最新内容发送
 - LocalSend requests no longer pile up
   LocalSend 传输请求的通知不会再越积越多
 - Folder sync no longer fills your PC's drive

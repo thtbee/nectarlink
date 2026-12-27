@@ -451,6 +451,51 @@ fn a_finished_queue_item_isnt_moved_back_to_sending_or_waiting() {
 }
 
 #[test]
+fn a_send_whose_files_changed_goes_on_as_they_are_now() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::in_memory().unwrap();
+    let peer = DeviceId([0x57; 32]);
+    store.upsert_peer(&peer, &info("Pixel 9"), 100).unwrap();
+    let path = dir.path().join("report.docx");
+    std::fs::write(&path, b"first").unwrap();
+    let queued = QueuedFileSpec {
+        path: path.clone(),
+        uri: None,
+        name: "report.docx".into(),
+        folder: None,
+        size: 5,
+        mtime_ms: file_mtime_ms(&std::fs::metadata(&path).unwrap()),
+        staged: false,
+        blake3: Some("0".repeat(64)),
+    };
+    let platform = crate::NoopPlatform;
+    assert_eq!(queued.if_changed(&platform), Ok(None));
+    std::fs::write(&path, b"saved once more").unwrap();
+    let now = queued.if_changed(&platform).unwrap().unwrap();
+    assert_eq!((now.size, &now.blake3), (15, &None));
+    assert!(QueuedFileSpec { staged: true, ..queued.clone() }.if_changed(&platform).is_err());
+    std::fs::remove_file(&path).unwrap();
+    assert!(queued.if_changed(&platform).unwrap_err().starts_with("File was deleted"));
+
+    let payload =
+        |file: &QueuedFileSpec| QueuePayload::Files { files: vec![file.clone()], share_on_arrival: false };
+    store.enqueue_send_item("q", &peer, &payload(&queued), None, 1_000).unwrap();
+    assert!(store.note_changed_files("q", &payload(&now), None).unwrap());
+    let (item, noted, _, _) = store.get_queue_item("q").unwrap().unwrap();
+    assert_eq!((item.bytes_total, item.started, noted), (15, false, payload(&now)));
+
+    // Begun already: from now on it has another ID, and nothing of it is over there.
+    assert!(store.mark_files_sending("q", 1).unwrap());
+    store.update_queue_progress("q", 7, 0).unwrap();
+    assert!(store.note_changed_files("q", &payload(&now), Some("fresh")).unwrap());
+    assert!(store.get_queue_item("q").unwrap().is_none());
+    let (item, ..) = store.get_queue_item("fresh").unwrap().unwrap();
+    assert_eq!((item.bytes_done, item.started), (0, false));
+    let two = QueuePayload::Files { files: vec![now.clone(), now], share_on_arrival: false };
+    assert!(!store.note_changed_files("fresh", &two, None).unwrap(), "one was taken out since");
+}
+
+#[test]
 fn files_and_messages_wait_in_lanes_of_their_own() {
     for kind in [
         QueueKind::Files,

@@ -221,6 +221,14 @@ pub(crate) fn queue_reason(reason: &str) -> String {
         }
         "Cannot read source files" => tr!("Transfers", "Couldn't read the files"),
         "Failed to send" => tr!("Transfers", "Couldn't send"),
+        "Has to be shared again" => {
+            tr!("Transfers", "NectarLink was closed before this was sent. Send it again.")
+        }
+        "Not enough storage space here to send it later" => {
+            tr!("Transfers", "There's no space on this PC to keep a copy for later. Send it again.")
+        }
+        "Transfer failed after 5 attempts" => tr!("Transfers", "The transfer didn't go through."),
+        "a file got shorter while sending" => tr!("Transfers", "Couldn't read the files"),
         // A queued link that went out but got no answer: it may not have opened.
         "Sent, but the device didn't answer" => tr!("Errors", "The device didn't answer in time."),
         "Expired (camera requests expire after 2 minutes)" => {
@@ -228,6 +236,10 @@ pub(crate) fn queue_reason(reason: &str) -> String {
         }
         "Expired (waited more than 24 hours)" => tr!("Transfers", "Expired (waited more than 24 hours)"),
         "Expired (waited more than 7 days)" => tr!("Transfers", "Expired (waited more than 7 days)"),
+        _ if reason.starts_with("can't read a file: ") => tr!("Transfers", "Couldn't read the files"),
+        _ if reason.starts_with("can't read the send queue: ") => {
+            tr!("Transfers", "The transfer didn't go through.")
+        }
         _ => reason.to_owned(),
     }
 }
@@ -830,5 +842,14 @@ mod tests {
     #[test]
     fn a_link_sent_without_an_answer_reads_as_no_answer() {
         assert_eq!(queue_reason("Sent, but the device didn't answer"), "The device didn't answer in time.");
+        for raw in [
+            "Has to be shared again",
+            "Not enough storage space here to send it later",
+            "Transfer failed after 5 attempts",
+            "a file got shorter while sending",
+            "can't read a file: permission denied",
+        ] {
+            assert_ne!(queue_reason(raw), raw);
+        }
     }
 }

@@ -751,7 +751,7 @@ pub(crate) async fn deliver_queued_files(
     item: &crate::QueueItem,
     payload: &crate::QueuePayload,
 ) {
-    let (specs, recording, markers, open_on_arrival) = match payload {
+    let (mut specs, recording, markers, open_on_arrival) = match payload {
         crate::QueuePayload::Files { files, .. } | crate::QueuePayload::Folder { files, .. } => {
             (files.clone(), false, Vec::new(), false)
         }
@@ -774,8 +774,8 @@ pub(crate) async fn deliver_queued_files(
             blake3: None,
         })
         .collect();
-    let file_sizes: Vec<u64> = specs.iter().map(|s| s.size).collect();
-    let transfer = Transfer {
+    let mut file_sizes: Vec<u64> = specs.iter().map(|s| s.size).collect();
+    let mut transfer = Transfer {
         id: item.id.clone(),
         device: peer,
         direction: Direction::Outgoing,
@@ -936,23 +936,24 @@ pub(crate) async fn deliver_queued_files(
     let specs_to_verify = specs.clone();
     let open_to_verify = open.clone();
     let platform_for_verify = shared.platform.clone();
-    let verify_err = tokio::task::spawn_blocking(move || {
+    let verified = tokio::task::spawn_blocking(move || {
+        let mut changed = Vec::new();
         for (i, spec) in specs_to_verify.iter().enumerate() {
             if let Some(Some(file)) = open_to_verify.get(i) {
                 match file.metadata() {
                     Ok(meta) if meta.len() == spec.size => continue,
-                    Ok(_) => return Some(format!("File was modified before sending: {}", spec.name)),
-                    Err(_) => return Some(format!("Cannot read source file: {}", spec.name)),
+                    Ok(_) => return Err(format!("File was modified before sending: {}", spec.name)),
+                    Err(_) => return Err(format!("Cannot read source file: {}", spec.name)),
                 }
             }
-            if let Err(reason) = spec.verify_integrity_with(platform_for_verify.as_ref()) {
-                return Some(reason);
+            if let Some(now) = spec.if_changed(platform_for_verify.as_ref())? {
+                changed.push((i, now));
             }
         }
-        None
+        Ok(changed)
     })
     .await
-    .unwrap_or_else(|e| Some(e.to_string()));
+    .unwrap_or_else(|e| Err(e.to_string()));
     if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
         let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "cancel_file", || {
             shared.store.remove_queue_item(&item.id)
@@ -969,19 +970,66 @@ pub(crate) async fn deliver_queued_files(
     // One of its files was cancelled since it was read from the queue, and may be what's
     // missing now: the lane's worker reads it again and sends the others.
     let one_less = || matches!(shared.store.get_queue_item(&item.id), Ok(Some((now, ..))) if now.files.len() != specs.len());
-    if verify_err.is_some() && one_less() {
+    if verified.is_err() && one_less() {
         shared.unregister_transfer(&item.id);
         return;
     }
-    if let Some(reason) = verify_err {
-        let _ = shared.store.mark_queue_failed(&item.id, &reason);
-        shared.emit(NodeEvent::QueueChanged);
-        let mut t = transfer;
-        t.state = TransferState::Failed(failure_of(reason));
-        shared.emit(NodeEvent::Transfer(t));
-        shared.unregister_transfer(&item.id);
-        return;
+    // Part of it may be over there already, under this ID: what changed since needs another.
+    let begins_again = item.started;
+    let verified = verified.and_then(|changed| match changed.first() {
+        // Copies and files another app opened are kept by the ID too.
+        Some((_, file))
+            if begins_again
+                && (shared.open_sources.has(&item.id) || specs.iter().any(|spec| spec.staged)) =>
+        {
+            Err(format!("File was modified before sending: {}", file.name))
+        }
+        _ => Ok(changed),
+    });
+    let changed = match verified {
+        Ok(changed) => changed,
+        Err(reason) => {
+            let _ = shared.store.mark_queue_failed(&item.id, &reason);
+            shared.emit(NodeEvent::QueueChanged);
+            let mut t = transfer;
+            t.state = TransferState::Failed(failure_of(reason));
+            shared.emit(NodeEvent::Transfer(t));
+            shared.unregister_transfer(&item.id);
+            return;
+        }
+    };
+    // The user asked for these files, so they go as they are now.
+    let mut as_now = None;
+    if !changed.is_empty() {
+        let now = as_now.insert(payload.clone());
+        for (i, file) in changed {
+            if let (Some(spec), Some(noted)) = (specs.get_mut(i), now.files_mut().get_mut(i)) {
+                noted.clone_from(&file);
+                *spec = file;
+            }
+        }
+        let fresh_id = begins_again.then(|| {
+            let prefix = if is_from_app(&item.id) { FROM_APP } else { "" };
+            format!("{prefix}{}", new_id())
+        });
+        let noted = shared.store.note_changed_files(&item.id, now, fresh_id.as_deref());
+        if fresh_id.is_some() || !matches!(noted, Ok(true)) {
+            if matches!(noted, Ok(true)) {
+                // The other device lets go of the part it has.
+                shared.notify_transfer_cancelled(peer, item.id.clone());
+                shared.emit(NodeEvent::QueueChanged);
+                let mut t = transfer;
+                t.state = TransferState::Cancelled;
+                shared.emit(NodeEvent::Transfer(t));
+            }
+            // The lane's worker reads it again.
+            shared.unregister_transfer(&item.id);
+            return;
+        }
+        file_sizes = specs.iter().map(|s| s.size).collect();
+        transfer.total = file_sizes.iter().copied().fold(0, u64::saturating_add);
     }
+    let payload = as_now.as_ref().unwrap_or(payload);
 
     let toggle = if recording { RECORDINGS_TOGGLE } else { TOGGLE };
     if !shared.toggle_on(&peer, toggle) {

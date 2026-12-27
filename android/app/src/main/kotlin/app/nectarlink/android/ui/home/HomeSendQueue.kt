@@ -317,6 +317,10 @@ internal fun queueReason(reason: String): String = when {
     reason == "Cannot read source files" -> stringResource(R.string.queue_label_read_files)
     reason == "Has to be shared again" -> stringResource(R.string.transfer_share_again)
     reason == "Not enough storage space here to send it later" -> stringResource(R.string.transfer_no_space_to_wait)
+    reason == "Transfer failed after 5 attempts" -> stringResource(R.string.transfer_failed)
+    reason.startsWith("can't read the send queue: ") -> stringResource(R.string.transfer_failed)
+    reason == "a file got shorter while sending" -> stringResource(R.string.queue_label_read_files)
+    reason.startsWith("can't read a file: ") -> stringResource(R.string.queue_label_read_files)
     reason == "Failed to send" -> stringResource(R.string.queue_label_send)
     // A queued link that went out but got no answer: it may not have opened.
     reason == "Sent, but the device didn't answer" -> stringResource(R.string.error_timed_out)

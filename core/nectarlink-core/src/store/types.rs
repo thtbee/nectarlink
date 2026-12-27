@@ -247,26 +247,35 @@ impl QueuedFileSpec {
         Ok(())
     }
 
+    /// This file as it is now, if it changed since it was queued. `None` when it's the
+    /// same, or a copy NectarLink made, which nobody else changes. An error when it's gone.
+    pub(crate) fn if_changed(
+        &self,
+        platform: &dyn crate::Platform,
+    ) -> std::result::Result<Option<Self>, String> {
+        if self.staged {
+            return self.verify_integrity().map(|()| None);
+        }
+        let gone = || format!("File was deleted before sending: {}", self.name);
+        let meta = match self.uri.as_deref() {
+            Some(uri) => platform
+                .open_uri(uri)
+                .map_err(|_| gone())?
+                .metadata()
+                .map_err(|_| format!("Cannot read source file: {}", self.name))?,
+            None => std::fs::metadata(&self.path).ok().filter(std::fs::Metadata::is_file).ok_or_else(gone)?,
+        };
+        let (size, mtime_ms) = (meta.len(), file_mtime_ms(&meta));
+        if (size, mtime_ms) == (self.size, self.mtime_ms) {
+            return Ok(None);
+        }
+        Ok(Some(Self { size, mtime_ms, blake3: None, ..self.clone() }))
+    }
+
     /// Whether [`blake3`](Self::blake3) can stand in for reading the file again, once
     /// its size and time were checked. One whose time isn't known could be another.
     pub(crate) fn has_lasting_digest(&self) -> bool {
         self.blake3.is_some() && (self.staged || self.mtime_ms > 0)
-    }
-
-    /// Like [`verify_integrity`](Self::verify_integrity), also supporting
-    /// by-reference platform URIs (`self.uri`) opened through `platform`.
-    pub fn verify_integrity_with(&self, platform: &dyn crate::Platform) -> std::result::Result<(), String> {
-        if let Some(uri) = self.uri.as_deref() {
-            let file = platform
-                .open_uri(uri)
-                .map_err(|_| format!("File was deleted before sending: {}", self.name))?;
-            let meta = file.metadata().map_err(|_| format!("Cannot read source file: {}", self.name))?;
-            if meta.len() != self.size || file_mtime_ms(&meta) != self.mtime_ms {
-                return Err(format!("File was modified before sending: {}", self.name));
-            }
-            return Ok(());
-        }
-        self.verify_integrity()
     }
 }
 
@@ -380,7 +389,7 @@ impl QueuePayload {
         }
     }
 
-    fn files_mut(&mut self) -> &mut [QueuedFileSpec] {
+    pub(crate) fn files_mut(&mut self) -> &mut [QueuedFileSpec] {
         match self {
             QueuePayload::Files { files, .. } | QueuePayload::Folder { files, .. } => files,
             QueuePayload::HandoffDocument { file, .. } | QueuePayload::Recording { file, .. } => {
