@@ -8,7 +8,7 @@ import { type Env, handle, sweep } from "../src/index";
 import { hex, sha256, solve } from "../src/pow";
 import healthSource from "../../../core/nectarlink-core/src/diag/health.rs?raw";
 import { type Count, type Devices, compareVersions, crashesByRelease, failed, gotWorse, makerRates, shiftDay, trend, versionRates } from "../src/glance";
-import { CODES, FEATURES, featureCounts, installHash, makerOf, pairingPeople, parsePing, senderNetwork, sweepUsage } from "../src/usage";
+import { CODES, FEATURES, featureCounts, installHash, makerOf, pairingPeople, parsePing, senderNetwork, sweepUsage, widerNetwork } from "../src/usage";
 
 const NOW = 1_795_000_000;
 const BITS = Number(env.POW_BITS);
@@ -198,6 +198,15 @@ describe("the daily count", () => {
     expect(senderNetwork("2001:db8:1::")).toBe("2001:db8:1:0::/64");
     expect(senderNetwork("::1")).toBe("0:0:0:0::/64");
     expect(senderNetwork("64:ff9b::198.51.100.7")).toBe("64:ff9b:0:0::/64");
+  });
+
+  it("knows the wider network around an address", () => {
+    expect(widerNetwork("198.51.100.7")).toBe("198.51.100.0/24");
+    expect(widerNetwork("::ffff:198.51.100.7")).toBe("198.51.100.0/24");
+    for (const ip of ["2001:db8:0:7::1", "2001:0DB8:0000:0008:1:2:3:4", "2001:db8::"]) {
+      expect(widerNetwork(ip), ip).toBe("2001:db8:0::/48");
+    }
+    expect(widerNetwork("")).toBe("");
   });
 
   it("checks the proof and the schema", async () => {

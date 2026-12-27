@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { GitHubError, type GitHub, appJwt, pkcs8 } from "../src/github";
 import { type Env, countStars, handle, sweep } from "../src/index";
 import { hex, leadingZeros, sha256, solve, verify } from "../src/pow";
-import { crashDetails, issueBody, merge, parse, repeatCrashBody, replyBody, title, titleText } from "../src/report";
+import { crashDetails, crashVersion, issueBody, merge, parse, repeatCrashBody, replyBody, title, titleText } from "../src/report";
 
 const NOW = 1_795_000_000;
 const BITS = Number(env.POW_BITS);
@@ -86,7 +86,7 @@ async function get(github: GitHub, rid: string): Promise<Response> {
 }
 
 beforeEach(async () => {
-  for (const t of ["reports", "sigs", "queue", "filing", "salts", "senders", "days", "replies"]) {
+  for (const t of ["reports", "sigs", "queue", "filing", "salts", "senders", "day_networks", "day_details", "days", "replies"]) {
     await env.DB.prepare(`DELETE FROM ${t}`).run();
   }
 });
@@ -392,6 +392,81 @@ describe("reports", () => {
     expect((await post(github, report(), { ip: "2001:db8:0:8::1" })).status).toBe(200);
   });
 
+  it("limits a wider IPv6 network too, and has the app try again later", async () => {
+    const github = new FakeGitHub();
+    for (let i = 0; i < 15; i++) {
+      expect((await post(github, report(), { ip: `2001:db8:1:${i}::1` })).status).toBe(200);
+    }
+    const kept = report();
+    expect((await post(github, kept, { ip: "2001:db8:1:ff::1" })).status).toBe(503);
+    // It used up nothing of the sender's own, and may come again at once.
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM senders").first<{ n: number }>())?.n).toBe(15);
+    expect(await env.DB.prepare("SELECT 1 FROM filing WHERE rid = ?1").bind(kept.rid).first()).toBeNull();
+    expect((await post(github, report(), { ip: "2001:db8:2:1::1" })).status).toBe(200);
+    expect((await post(github, kept, { ip: "2001:db8:1:ff::1", now: NOW + 86_400 })).status).toBe(200);
+  });
+
+  it("gives an IPv4 network more, as thousands can share it", async () => {
+    const github = new FakeGitHub();
+    for (let i = 0; i < 40; i++) {
+      expect((await post(github, report(), { ip: `198.51.100.${i}` })).status).toBe(200);
+    }
+    expect((await post(github, report(), { ip: "198.51.100.200" })).status).toBe(503);
+    expect((await post(github, report(), { ip: "198.51.101.1" })).status).toBe(200);
+  });
+
+  it.each([
+    { kind: "IPv6", ip: (i: number) => `2001:db8:1:${i}::1`, places: 10, other: "2001:db8:2::1" },
+    { kind: "IPv4", ip: (i: number) => `198.51.100.${i}`, places: 25, other: "203.0.113.9" },
+  ])("lets one $kind network have $places places in the queue a day", async ({ ip, places, other }) => {
+    const github = new FakeGitHub();
+    github.down = true;
+    for (let i = 0; i < places; i++) expect((await post(github, report(), { ip: ip(i) })).status).toBe(202);
+    expect((await post(github, report(), { ip: ip(places) })).status).toBe(503);
+    expect((await post(github, report(), { ip: other })).status).toBe(202);
+    const queued = await env.DB.prepare("SELECT COUNT(*) AS n FROM queue").first<{ n: number }>();
+    expect(queued?.n).toBe(places + 1);
+  });
+
+  it("keeps only hashes of networks, never in the queue, and forgets them the next day", async () => {
+    const github = new FakeGitHub();
+    github.down = true;
+    await post(github, report(), { ip: "2001:db8:1:7::1" });
+    const rows = (await env.DB.prepare("SELECT * FROM day_networks").all<{ hash: string }>()).results;
+    expect(rows).toEqual([{ day: new Date(NOW * 1000).toISOString().slice(0, 10), hash: expect.stringMatching(/^[0-9a-f]{64}$/), reports: 1, waiting: 1 }]);
+    const queue = JSON.stringify((await env.DB.prepare("SELECT * FROM queue").all()).results);
+    expect(queue).not.toContain(rows[0].hash);
+    expect(queue).not.toContain("2001:db8");
+    await sweep(env, github, NOW + 86_400);
+    for (const t of ["day_networks", "day_details", "senders", "salts"]) {
+      expect(await env.DB.prepare(`SELECT 1 FROM ${t}`).first(), t).toBeNull();
+    }
+  });
+
+  it("files and queues nothing while it's paused, and has the app keep its report", async () => {
+    const github = new FakeGitHub();
+    const paused = { ...env, PAUSED: "1" };
+    const before = report();
+    await post(github, before);
+    github.down = true;
+    const waiting = report();
+    await post(github, waiting);
+    github.down = false;
+
+    const value = report();
+    expect((await post(github, value, { to: paused })).status).toBe(503);
+    await sweep(paused, github, NOW + 900);
+    expect(github.issues).toHaveLength(1);
+    expect((await env.DB.prepare("SELECT rid FROM queue").all()).results).toEqual([{ rid: waiting.rid }]);
+    // It costs the sender nothing, and what was filed before is still found.
+    expect((await env.DB.prepare("SELECT count FROM senders").first<{ count: number }>())?.count).toBe(2);
+    expect(await (await post(github, before, { to: paused })).json()).toMatchObject({ issue: 100 });
+
+    await sweep(env, github, NOW + 1800);
+    expect((await post(github, value, { to: { ...env, PAUSED: "0" } })).status).toBe(200);
+    expect(github.issues).toHaveLength(3);
+  });
+
   it("keeps part of the day's issues for senders with no report yet today", async () => {
     const github = new FakeGitHub();
     const ten = { ...env, DAILY_ISSUES: "10" };
@@ -550,10 +625,11 @@ describe("crashes", () => {
     expect(github.comments.size).toBe(2);
     expect([...github.comments.values()][0].body).toContain("**3** times");
 
-    // 4. A different stack under the same signature posts one more detail comment.
+    // 4. A different stack under the same signature, from someone else, posts one more detail comment.
     await post(
       github,
       report({ kind: "crash", sig, summary: "", versions: ["0.1.7-nightly.7"], body: stackBBody }),
+      { ip: "203.0.113.4" },
     );
     expect(github.comments.size).toBe(3);
     expect([...github.comments.values()][2].body).toContain("frames: ntdll.dll+0x99990, nectarlink-desktop.exe+0x54321");
@@ -585,6 +661,66 @@ describe("crashes", () => {
     const sig2Comments = [...github.comments.values()].filter((c) => c.issue === 101);
     expect(sig2Comments).toHaveLength(1);
     expect(sig2Comments[0].body).toContain("**2** times");
+  });
+
+  describe("details on an open crash issue", () => {
+    const sig = "44cab6bcc121";
+    const crash = (version: string, frame: number) =>
+      report({
+        kind: "crash",
+        sig,
+        summary: "",
+        body: `- ${sig} native at ntdll.dll+0x1: exception c0000005 (version ${version}, 2026-12-08 18:50 UTC)\n  - frames: ntdll.dll+0x${frame}`,
+      });
+    const details = (github: FakeGitHub) =>
+      [...github.comments.values()].filter((c) => c.body.startsWith("Another report")).length;
+
+    it("are taken once a day from a network, and for each version by itself", async () => {
+      const github = new FakeGitHub();
+      const from = async (net: number, version: string, frame: number) => {
+        expect((await post(github, crash(version, frame), { ip: `10.0.${net}.1` })).status).toBe(200);
+        return details(github);
+      };
+      // The issue itself has the first of 0.1.7.
+      expect(await from(1, "0.1.7", 1)).toBe(0);
+      expect(await from(1, "0.1.7", 2)).toBe(1);
+      expect(await from(1, "0.1.7", 3)).toBe(1);
+      expect(await from(2, "0.1.7", 33)).toBe(2);
+      expect(await from(3, "0.1.7", 4)).toBe(2);
+      // 0.1.7 has had its three; a new release still gets its own.
+      expect(await from(4, "0.1.8", 5)).toBe(3);
+      // All of them count.
+      expect([...github.comments.values()][0].body).toContain("**6** times");
+    });
+
+    it("are five a day at most, and go on the next day", async () => {
+      const github = new FakeGitHub();
+      for (let i = 0; i < 8; i++) await post(github, crash(`0.1.${i}`, i), { ip: `10.0.${i}.1` });
+      expect(details(github)).toBe(5);
+      await post(github, crash("0.1.9", 9), { ip: "10.0.9.1", now: NOW + 86_400 });
+      expect(details(github)).toBe(6);
+    });
+
+    it("don't use up a place when the comment fails", async () => {
+      const github = new FakeGitHub();
+      await post(github, crash("0.1.7", 1), { ip: "10.0.1.1" });
+      const comment = github.createComment.bind(github);
+      github.createComment = async (issue, body) => {
+        if (body.startsWith("Another report")) throw new GitHubError(503);
+        return comment(issue, body);
+      };
+      expect((await post(github, crash("0.1.7", 2), { ip: "10.0.2.1" })).status).toBe(202);
+      expect(await env.DB.prepare("SELECT 1 FROM day_details").first()).toBeNull();
+      github.createComment = comment;
+      await sweep(env, github, NOW + 900);
+      expect(details(github)).toBe(1);
+    });
+
+    it("count for the version that crashed", () => {
+      expect(crashVersion(crash("0.1.8-nightly.4", 1).body as string, sig)).toBe("0.1.8-nightly.4");
+      expect(crashVersion(crash("__proto__", 1).body as string, sig)).toBe("other");
+      expect(crashVersion("nothing here", sig)).toBe("other");
+    });
   });
 
   it("extracts crash details only for the matching signature", () => {
@@ -775,7 +911,7 @@ async function sendReply(
   github: GitHub,
   rid: string,
   value: unknown,
-  opts: { proof?: string | null; now?: number } = {},
+  opts: { proof?: string | null; now?: number; to?: Env } = {},
 ): Promise<Response> {
   const text = JSON.stringify(value);
   const now = opts.now ?? NOW;
@@ -785,7 +921,7 @@ async function sendReply(
   if (proof !== null) headers["x-proof"] = proof;
   return handle(
     new Request(`https://r.example/v1/report/${rid}/reply`, { method: "POST", headers, body: text }),
-    env,
+    opts.to ?? env,
     github,
     now,
   );
@@ -830,6 +966,16 @@ describe("replies from the app", () => {
     expect((await sendReply(github, rid, { key: KEY, text: "   " })).status).toBe(400);
     expect((await sendReply(github, rid, { key: KEY, text: "x".repeat(2001) })).status).toBe(400);
     expect(github.comments.size).toBe(0);
+  });
+
+  it("posts none while the service is paused", async () => {
+    const github = new FakeGitHub();
+    const value = report({ reply_hash: hex(await sha256(KEY)) });
+    await post(github, value);
+    const answer = { key: KEY, text: "Yes." };
+    expect((await sendReply(github, value.rid as string, answer, { to: { ...env, PAUSED: "1" } })).status).toBe(503);
+    expect(github.comments.size).toBe(0);
+    expect((await sendReply(github, value.rid as string, answer)).status).toBe(200);
   });
 
   it("takes ten replies a day on one report", async () => {

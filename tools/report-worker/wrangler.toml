@@ -13,6 +13,7 @@ GITHUB_INSTALLATION = "183952957"
 POW_BITS = "20"
 DAILY_ISSUES = "50"
 SENDER_DAILY = "5"
+# PAUSED isn't here, so a deploy doesn't change it: README.md, "Pausing it".
 # GITHUB_APP_KEY is a secret: `npx wrangler secret put GITHUB_APP_KEY`.
 
 [[d1_databases]]
