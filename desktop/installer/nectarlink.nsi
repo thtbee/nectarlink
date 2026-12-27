@@ -96,8 +96,10 @@ VIAddVersionKey "ProductVersion" "${DISPLAY_VERSION}"
 
 ; 1: show NectarLink's own setup window. 0: install now (/S).
 Var Interactive
-; Where each step is written, for the setup window (/PROGRESS=<file>).
+; Where each step is written, for the setup window (/PROGRESS=<file>): the
+; path, and the open file.
 Var ProgressFile
+Var Progress
 Var AppDir
 ; Where an earlier copy was installed, if there is one.
 Var PreviousDir
@@ -118,11 +120,32 @@ Var HeardAsk
 Var Busy
 
 !macro Progress line
+  ${If} $Progress != ""
+    FileSeek $Progress 0 END
+    FileWrite $Progress "${line}$\r$\n"
+  ${EndIf}
+!macroend
+
+; Opens /PROGRESS's file, which the setup window made: never a new one, and
+; only one that starts with the window's own line (setup.rs, PROGRESS_MARK).
+; It stays open, so it's the same file to the end.
+!define PROGRESS_MARK "nectarlink progress"
+!macro OpenProgress
+  StrCpy $Progress ""
   ${If} $ProgressFile != ""
-    FileOpen $9 $ProgressFile a
-    FileSeek $9 0 END
-    FileWrite $9 "${line}$\r$\n"
-    FileClose $9
+    StrCpy $3 $ProgressFile
+    ; To read and write, shared with everyone, OPEN_EXISTING, and
+    ; SECURITY_SQOS_PRESENT (anonymous).
+    System::Call 'kernel32::CreateFileW(w r3, i 0xC0000000, i 7, p 0, i 3, i 0x00100000, p 0) p .r9'
+    ${If} $9 != -1
+      FileRead $9 $4 64
+      ${If} $4 == "${PROGRESS_MARK}$\n"
+      ${OrIf} $4 == "${PROGRESS_MARK}$\r$\n"
+        StrCpy $Progress $9
+      ${Else}
+        System::Call 'kernel32::CloseHandle(p r9)'
+      ${EndIf}
+    ${EndIf}
   ${EndIf}
 !macroend
 
@@ -250,6 +273,7 @@ Function .onInit
   ${If} ${Errors}
     StrCpy $ProgressFile ""
   ${EndIf}
+  !insertmacro OpenProgress
 
   ${If} ${Silent}
     StrCpy $Interactive 0
@@ -304,6 +328,7 @@ Function un.onInit
   ${If} ${Errors}
     StrCpy $ProgressFile ""
   ${EndIf}
+  !insertmacro OpenProgress
   ; _?= sets $INSTDIR as it's given.
   !insertmacro FullInstallPath "${UNINSTALL_FOLDER_ERROR}"
   StrCpy $AdminOnly 0
@@ -346,12 +371,6 @@ FunctionEnd
 ; under other names, so they're left alone.
 !macro QuitRunningApp KIND
   !insertmacro SignalCopies "${KIND}"
-  ; Only where nobody else can have replaced it: this runs with
-  ; administrator rights.
-  ${If} $AdminOnly == 1
-  ${AndIf} ${FileExists} "$INSTDIR\${EXE}"
-    ExecWait '"$INSTDIR\${EXE}" --quit'
-  ${EndIf}
   !insertmacro WaitForApp
 !macroend
 

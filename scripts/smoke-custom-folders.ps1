@@ -57,11 +57,13 @@ function Describe-Activity {
 
 function Invoke-Setup($program, $options = '', $refusal = '') {
     $log = Join-Path $Work "$([guid]::NewGuid()).progress"
+    # Setup only adds to a file that starts like this, as its window makes it.
+    Set-Content $log 'nectarlink progress'
     $process = Start-Process $program -ArgumentList "/S /PROGRESS=$log $options".TrimEnd() -Wait -PassThru
     # uninstall.exe hands off to a temporary copy. Its progress is authoritative.
     $deadline = (Get-Date).AddSeconds(60)
     do {
-        $lines = @(Get-Content $log -ErrorAction SilentlyContinue)
+        $lines = @(Get-Content $log -ErrorAction SilentlyContinue | Where-Object { $_ -ne 'nectarlink progress' })
         if ($lines -match '^(done$|error )') { break }
         Start-Sleep -Milliseconds 200
     } while ((Get-Date) -lt $deadline)

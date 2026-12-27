@@ -2,7 +2,8 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! One NectarLink per user session and data folder. A second launch (from
 //! the Start menu, a shortcut or Explorer's "Send to") leaves its request
-//! (`crate::launch`), wakes the running one with [`wake`] and exits.
+//! (`crate::launch`), wakes the running one with [`wake`] and exits. Asking it
+//! to quit leaves nothing in the data folder ([`ask_to_quit`]).
 
 #![allow(unsafe_code)]
 
@@ -30,6 +31,7 @@ use windows::{
 pub struct PrimaryInstance {
     mutex: HANDLE,
     activate: HANDLE,
+    quit: HANDLE,
 }
 
 // SAFETY: kernel handles are usable from any thread.
@@ -44,40 +46,52 @@ pub enum Instance {
     Secondary,
 }
 
+/// The names of the lock and of the events that wake its holder and have it quit.
+struct Names {
+    mutex: HSTRING,
+    activate: HSTRING,
+    quit: HSTRING,
+}
+
 /// Object names are per session ("Local\") and per data folder, so dev
 /// builds with their own `--data-dir` can run side by side.
-fn names(data_dir: &Path) -> (HSTRING, HSTRING) {
+fn names(data_dir: &Path) -> Names {
     let mut hasher = DefaultHasher::new();
     data_dir.to_string_lossy().to_lowercase().hash(&mut hasher);
     let tag = format!("{:016x}", hasher.finish());
-    (
-        HSTRING::from(format!(r"Local\Nectarlink.Desktop.{tag}")),
-        HSTRING::from(format!(r"Local\Nectarlink.Desktop.Activate.{tag}")),
-    )
+    Names {
+        mutex: HSTRING::from(format!(r"Local\Nectarlink.Desktop.{tag}")),
+        activate: HSTRING::from(format!(r"Local\Nectarlink.Desktop.Activate.{tag}")),
+        quit: HSTRING::from(format!(r"Local\Nectarlink.Desktop.Quit.{tag}")),
+    }
 }
 
 pub fn acquire(data_dir: &Path) -> windows::core::Result<Instance> {
-    let (mutex_name, event_name) = names(data_dir);
+    let names = names(data_dir);
     // SAFETY: plain kernel object calls with valid names; handles are closed
     // in Drop (or below for the secondary instance).
     unsafe {
-        let mutex = CreateMutexW(None, true, &mutex_name)?;
+        let mutex = CreateMutexW(None, true, &names.mutex)?;
         if GetLastError() == ERROR_ALREADY_EXISTS {
             let _ = CloseHandle(mutex);
             return Ok(Instance::Secondary);
         }
         // Auto-reset: each SetEvent wakes the waiter once.
-        let activate = CreateEventW(None, false, false, &event_name).inspect_err(|_| {
+        let activate = CreateEventW(None, false, false, &names.activate).inspect_err(|_| {
             let _ = CloseHandle(mutex);
         })?;
-        Ok(Instance::Primary(PrimaryInstance { mutex, activate }))
+        let quit = CreateEventW(None, false, false, &names.quit).inspect_err(|_| {
+            let _ = CloseHandle(activate);
+            let _ = CloseHandle(mutex);
+        })?;
+        Ok(Instance::Primary(PrimaryInstance { mutex, activate, quit }))
     }
 }
 
 /// Whether a copy holds `data_dir` now, or `None` when Windows can't say. For
 /// when [`acquire`] fails: looking makes no new object.
 pub fn is_held(data_dir: &Path) -> Option<bool> {
-    let (mutex_name, _) = names(data_dir);
+    let mutex_name = names(data_dir).mutex;
     // SAFETY: a plain kernel object call; the handle is closed right away.
     match unsafe { OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, false, &mutex_name) } {
         Ok(mutex) => {
@@ -92,7 +106,7 @@ pub fn is_held(data_dir: &Path) -> Option<bool> {
 
 /// Wakes the running instance (after leaving it a request).
 pub fn wake(data_dir: &Path) {
-    let (_, event_name) = names(data_dir);
+    let event_name = names(data_dir).activate;
     // SAFETY: plain kernel object calls; the handle is closed right away.
     unsafe {
         // We were just launched by the user, so we may take the foreground;
@@ -103,6 +117,19 @@ pub fn wake(data_dir: &Path) {
             let _ = SetEvent(event);
             let _ = CloseHandle(event);
         }
+    }
+}
+
+/// Asks the copy that holds `data_dir` to quit, without a request file. False
+/// when there's none, or one from before 0.1.8, which only reads requests.
+pub fn ask_to_quit(data_dir: &Path) -> bool {
+    let event_name = names(data_dir).quit;
+    // SAFETY: plain kernel object calls; the handle is closed right away.
+    unsafe {
+        let Ok(event) = OpenEventW(EVENT_MODIFY_STATE, false, &event_name) else { return false };
+        let asked = SetEvent(event).is_ok();
+        let _ = CloseHandle(event);
+        asked
     }
 }
 
@@ -124,12 +151,27 @@ impl PrimaryInstance {
             tracing::warn!(error = %e, "can't watch for other launches");
         }
     }
+
+    /// Calls `on_quit` (on a background thread) once another launch asks this
+    /// instance to quit ([`ask_to_quit`]).
+    pub fn watch_quit(&'static self, on_quit: impl FnOnce() + Send + 'static) {
+        let spawned = std::thread::Builder::new().name("asked-to-quit".into()).spawn(move || {
+            // SAFETY: the event handle lives as long as `self` ('static).
+            if unsafe { WaitForSingleObject(self.quit, INFINITE) } == WAIT_OBJECT_0 {
+                on_quit();
+            }
+        });
+        if let Err(e) = spawned {
+            tracing::warn!(error = %e, "can't be asked to quit");
+        }
+    }
 }
 
 impl Drop for PrimaryInstance {
     fn drop(&mut self) {
-        // SAFETY: we own both handles.
+        // SAFETY: we own the handles.
         unsafe {
+            let _ = CloseHandle(self.quit);
             let _ = CloseHandle(self.activate);
             let _ = CloseHandle(self.mutex);
         }
@@ -143,7 +185,7 @@ mod tests {
     #[test]
     fn a_failed_activation_event_leaves_the_folder_free() {
         let dir = tempfile::tempdir().unwrap();
-        let (_, event_name) = names(dir.path());
+        let event_name = names(dir.path()).activate;
         // SAFETY: a different object type reserves the event name until closed.
         let blocker = unsafe { CreateMutexW(None, false, &event_name) }.unwrap();
         let failed = acquire(dir.path());
@@ -169,6 +211,23 @@ mod tests {
         assert_eq!(unsafe { WaitForSingleObject(primary.activate, 0) }, WAIT_OBJECT_0);
         drop(primary);
         assert!(matches!(acquire(dir.path()).unwrap(), Instance::Primary(_)), "free again after exit");
+    }
+
+    #[test]
+    fn asking_to_quit_reaches_the_copy_and_leaves_no_trace() {
+        let dir = tempfile::tempdir().unwrap();
+        let missing = dir.path().join("never-made");
+        assert!(!ask_to_quit(&missing), "nothing runs");
+        let Instance::Primary(primary) = acquire(&missing).unwrap() else { panic!("first is primary") };
+        assert!(ask_to_quit(&missing));
+        // SAFETY: the handles are owned by `primary`, alive for these calls.
+        unsafe {
+            assert_eq!(WaitForSingleObject(primary.quit, 0), WAIT_OBJECT_0);
+            assert_ne!(WaitForSingleObject(primary.activate, 0), WAIT_OBJECT_0);
+        }
+        assert!(!missing.exists());
+        drop(primary);
+        assert!(!ask_to_quit(&missing));
     }
 
     #[test]

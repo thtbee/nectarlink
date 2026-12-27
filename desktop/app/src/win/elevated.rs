@@ -5,23 +5,32 @@
 
 #![allow(unsafe_code)]
 
-use std::{path::Path, time::Duration};
+use std::{os::windows::ffi::OsStrExt, path::Path, time::Duration};
 
 use windows::{
     Win32::{
         Foundation::{CloseHandle, ERROR_CANCELLED, HANDLE, WAIT_OBJECT_0},
-        Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation},
+        Security::{
+            DuplicateTokenEx, GetTokenInformation, SecurityImpersonation, TOKEN_ADJUST_DEFAULT,
+            TOKEN_ADJUST_SESSIONID, TOKEN_ASSIGN_PRIMARY, TOKEN_DUPLICATE, TOKEN_ELEVATION,
+            TOKEN_ELEVATION_TYPE, TOKEN_INFORMATION_CLASS, TOKEN_QUERY, TokenElevation, TokenElevationType,
+            TokenElevationTypeFull, TokenPrimary,
+        },
         System::Com::{COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoInitializeEx, CoUninitialize},
-        System::Threading::{GetCurrentProcess, GetExitCodeProcess, OpenProcessToken, WaitForSingleObject},
+        System::Threading::{
+            CreateProcessWithTokenW, GetCurrentProcess, GetExitCodeProcess, LOGON_WITH_PROFILE, OpenProcess,
+            OpenProcessToken, PROCESS_CREATION_FLAGS, PROCESS_INFORMATION, PROCESS_QUERY_LIMITED_INFORMATION,
+            STARTUPINFOW, WaitForSingleObject,
+        },
         UI::{
             Shell::{
                 SEE_MASK_FLAG_NO_UI, SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW,
                 ShellExecuteExW,
             },
-            WindowsAndMessaging::SW_HIDE,
+            WindowsAndMessaging::{GetShellWindow, GetWindowThreadProcessId, SW_HIDE},
         },
     },
-    core::{HSTRING, PCWSTR, w},
+    core::{HSTRING, PCWSTR, PWSTR, w},
 };
 
 pub enum Error {
@@ -79,29 +88,110 @@ fn start_directly(program: &Path, params: &str) -> Result<Process, Error> {
         .map_err(|e| Error::Other(e.to_string()))
 }
 
-/// Whether this process already has administrator rights.
-pub fn is_elevated() -> bool {
+/// What this process's token says for `class`, whose answer is a `T`.
+fn token_says<T: Default>(class: TOKEN_INFORMATION_CLASS) -> Option<T> {
     let mut token = HANDLE::default();
     // SAFETY: the current process's pseudo handle; the token is closed below.
-    if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) }.is_err() {
-        return false;
-    }
-    let mut elevation = TOKEN_ELEVATION::default();
+    unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) }.ok()?;
+    let mut answer = T::default();
     let mut len = 0u32;
-    // SAFETY: `elevation` is the size passed, and the token is valid.
-    let ok = unsafe {
+    // SAFETY: `answer` is the size passed, and the token is valid.
+    let asked = unsafe {
         GetTokenInformation(
             token,
-            TokenElevation,
-            Some(std::ptr::from_mut(&mut elevation).cast()),
-            std::mem::size_of::<TOKEN_ELEVATION>() as u32,
+            class,
+            Some(std::ptr::from_mut(&mut answer).cast()),
+            std::mem::size_of::<T>() as u32,
             &mut len,
         )
-    }
-    .is_ok();
+    };
     // SAFETY: opened above, closed once.
     let _ = unsafe { CloseHandle(token) };
-    ok && elevation.TokenIsElevated != 0
+    asked.is_ok().then_some(answer)
+}
+
+/// Whether this process already has administrator rights.
+pub fn is_elevated() -> bool {
+    token_says::<TOKEN_ELEVATION>(TokenElevation).is_some_and(|elevation| elevation.TokenIsElevated != 0)
+}
+
+/// Whether this process has rights the account's other programs don't, after
+/// the administrator prompt. Not where that's turned off, nor for SYSTEM: all
+/// of theirs have the same.
+pub fn has_more_rights_than_the_user() -> bool {
+    token_says::<TOKEN_ELEVATION_TYPE>(TokenElevationType) == Some(TokenElevationTypeFull)
+}
+
+/// Runs `program` with the rights Explorer has in this session, the signed-in
+/// user's own, and waits up to `limit` for it to end. For what an elevated
+/// program has to do in that user's folders and registry.
+pub fn run_as_the_user(program: &Path, params: &str, limit: Duration) -> Result<(), String> {
+    struct Closed(HANDLE);
+    impl Drop for Closed {
+        fn drop(&mut self) {
+            // SAFETY: a handle this owns, closed once.
+            let _ = unsafe { CloseHandle(self.0) };
+        }
+    }
+    let failed = |what: &str| {
+        let what = what.to_owned();
+        move |e: windows::core::Error| format!("{what}: {}", e.message())
+    };
+    let mut pid = 0u32;
+    // SAFETY: plain calls; a missing shell gives no window and no process.
+    unsafe { GetWindowThreadProcessId(GetShellWindow(), Some(&mut pid)) };
+    if pid == 0 {
+        return Err("Explorer isn't running".into());
+    }
+    // SAFETY: each handle is owned and closed by the value it goes into.
+    let token = unsafe {
+        let shell = Closed(
+            OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+                .map_err(failed("Explorer's process"))?,
+        );
+        let mut its = HANDLE::default();
+        OpenProcessToken(shell.0, TOKEN_DUPLICATE | TOKEN_QUERY, &mut its)
+            .map_err(failed("Explorer's token"))?;
+        let its = Closed(its);
+        let access = TOKEN_QUERY
+            | TOKEN_DUPLICATE
+            | TOKEN_ASSIGN_PRIMARY
+            | TOKEN_ADJUST_DEFAULT
+            | TOKEN_ADJUST_SESSIONID;
+        let mut copy = HANDLE::default();
+        DuplicateTokenEx(its.0, access, None, SecurityImpersonation, TokenPrimary, &mut copy)
+            .map_err(failed("a copy of Explorer's token"))?;
+        Closed(copy)
+    };
+    let application = HSTRING::from(program.as_os_str());
+    // Windows may write into this one.
+    let mut line: Vec<u16> = std::iter::once(u16::from(b'"'))
+        .chain(program.as_os_str().encode_wide())
+        .chain(format!("\" {params}\0").encode_utf16())
+        .collect();
+    let startup = STARTUPINFOW { cb: std::mem::size_of::<STARTUPINFOW>() as u32, ..Default::default() };
+    let mut started = PROCESS_INFORMATION::default();
+    // SAFETY: the token, the strings and both structures outlive the call.
+    unsafe {
+        CreateProcessWithTokenW(
+            token.0,
+            LOGON_WITH_PROFILE,
+            &application,
+            Some(PWSTR(line.as_mut_ptr())),
+            PROCESS_CREATION_FLAGS(0),
+            None,
+            PCWSTR::null(),
+            &startup,
+            &mut started,
+        )
+    }
+    .map_err(failed("starting it"))?;
+    drop(Closed(started.hThread));
+    match Process(started.hProcess).wait(limit) {
+        Some(0) => Ok(()),
+        Some(code) => Err(format!("it ended with code {code}")),
+        None => Err("it takes too long".into()),
+    }
 }
 
 /// Starts `program` with administrator rights (the UAC prompt).

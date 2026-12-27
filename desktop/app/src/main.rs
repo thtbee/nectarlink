@@ -465,6 +465,22 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     let data_dir = options.data_dir.clone().unwrap_or_else(default_data_dir);
+    // Neither needs the data folder.
+    #[cfg(windows)]
+    {
+        if options.remove_user_entries {
+            remove_user_entries();
+            return ExitCode::SUCCESS;
+        }
+        if options.uninstall {
+            uninstall();
+        }
+        if (options.quit || options.uninstall)
+            && (single_instance::ask_to_quit(&data_dir) || platform::elevated::is_elevated())
+        {
+            return ExitCode::SUCCESS;
+        }
+    }
     if let Err(e) = std::fs::create_dir_all(&data_dir) {
         eprintln!("nectarlink: can't create {}: {e}", data_dir.display());
         return ExitCode::FAILURE;
@@ -492,6 +508,7 @@ fn main() -> ExitCode {
     }
     tracing::info!(version = env!("CARGO_PKG_VERSION"), minimized = options.minimized, "starting");
 
+    #[cfg(not(windows))]
     if options.uninstall {
         uninstall();
     }
@@ -884,6 +901,8 @@ fn main() -> ExitCode {
     }
 
     if let Some(instance) = instance {
+        #[cfg(windows)]
+        instance.watch_quit(bridge::app::request_quit);
         let data_dir = data_dir.clone();
         instance.watch(move || {
             // Left for the start that takes this copy's place.

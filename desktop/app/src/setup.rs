@@ -310,6 +310,33 @@ fn user_data_dir() -> Option<PathBuf> {
     dirs::data_local_dir().map(|d| d.join("Nectarlink"))
 }
 
+/// The progress file's first line. Setup only adds to a file that starts with
+/// it, and never makes one (`nectarlink.nsi`, `OpenProgress`).
+const PROGRESS_MARK: &str = "nectarlink progress";
+
+/// A new progress file, for setup to add to.
+fn start_progress(path: &Path) -> std::io::Result<()> {
+    use std::io::Write;
+    let _ = std::fs::remove_file(path);
+    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(path)?;
+    writeln!(file, "{PROGRESS_MARK}")
+}
+
+/// Asks this account's running copy to quit when it's from before 0.1.8, which
+/// setup can't (`win::setup_asks`). This window has the user's own rights.
+#[cfg(windows)]
+fn ask_older_copy_to_quit() {
+    use crate::platform::single_instance;
+    let data_dir = crate::bootstrap::default_data_dir();
+    if single_instance::ask_to_quit(&data_dir) || single_instance::is_held(&data_dir) != Some(true) {
+        return;
+    }
+    match crate::launch::queue(&data_dir, &crate::launch::Request::Quit) {
+        Ok(_) => single_instance::wake(&data_dir),
+        Err(e) => tracing::warn!(error = %e, "can't ask the running copy to quit"),
+    }
+}
+
 /// Runs `program` elevated with `params` and follows `progress` until it
 /// reports done or an error. With `wait_for_exit`, the process ending also
 /// ends the run (its exit code decides when the file says nothing).
@@ -322,7 +349,9 @@ fn run_tracked(
     wait_for_exit: bool,
     mut on_event: impl FnMut(Event),
 ) -> Outcome {
-    let _ = std::fs::remove_file(progress);
+    if let Err(e) = start_progress(progress) {
+        return Outcome::Failed(tr!("Setup", "Couldn't start setup: %1", e));
+    }
     // The installer starts in this program's folder, which a folder dialog may
     // have changed to the one picked: setup can't make a new one while
     // something runs in it.
@@ -348,7 +377,13 @@ fn run_tracked(
                     let _ = std::fs::remove_file(progress);
                     return Outcome::Failed(reason);
                 }
-                step @ Event::Step(_) => on_event(step),
+                step @ Event::Step(_) => {
+                    #[cfg(windows)]
+                    if step == Event::Step(Step::Closing) {
+                        ask_older_copy_to_quit();
+                    }
+                    on_event(step);
+                }
             }
         }
         if wait_for_exit && let Some(code) = process.exit_code() {
@@ -599,6 +634,21 @@ mod tests {
         assert_eq!(kind(Some("0.1.0"), "0.1.1"), Kind::Update);
         assert_eq!(kind(Some("0.1.0"), "0.1.0"), Kind::Reinstall);
         assert_eq!(kind(Some("0.2.0"), "0.1.0"), Kind::Older);
+    }
+
+    #[test]
+    fn a_new_progress_file_has_no_events_yet() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("p.progress");
+        std::fs::write(&file, "done\n").unwrap();
+        start_progress(&file).unwrap();
+        let mut read = 0;
+        assert_eq!(new_events(&file, &mut read), vec![]);
+        let mut text = std::fs::read_to_string(&file).unwrap();
+        assert_eq!(text, format!("{PROGRESS_MARK}\n"));
+        text.push_str("step closing\r\n");
+        std::fs::write(&file, text).unwrap();
+        assert_eq!(new_events(&file, &mut read), vec![Event::Step(Step::Closing)]);
     }
 
     #[test]

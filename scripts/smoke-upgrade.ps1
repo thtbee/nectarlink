@@ -107,6 +107,8 @@ $identityHash = (Get-FileHash $identity -Algorithm SHA256).Hash
 
 Write-Host "Updating to $newVersion while a file is in use"
 $heldLog = Join-Path $work 'held.progress'
+# Setup only adds to a file that starts like this, as its window makes it.
+Set-Content $heldLog 'nectarlink progress'
 $oldAppVersion = (Get-Item $exe).VersionInfo.ProductVersion
 $oldAppHash = (Get-FileHash $exe).Hash
 # Every file but the log setup writes to, with its hash.
@@ -203,6 +205,16 @@ if (Test-Path $staged) {
 }
 RunOnce $newVersion
 
+# Any other file is left alone, and none is made.
+$other = Join-Path $work 'other.txt'
+Set-Content $other 'mine' -NoNewline
+$missing = Join-Path $work 'missing.progress'
+foreach ($file in $other, $missing) {
+    $update = Start-Process $Setup -ArgumentList "/S /PROGRESS=$file" -Wait -PassThru
+    Check 'setup finished without a progress file' ($update.ExitCode -eq 0)
+}
+Check 'a file setup was pointed at is as it was' ((Get-Content $other -Raw) -eq 'mine' -and -not (Test-Path $missing))
+
 # Setup asks a running copy to make way, as it does those of other accounts: it
 # quits by itself, well before setup would end it.
 $app = Start-Process $exe -ArgumentList '--minimized', '--data-dir', $data -PassThru
@@ -231,6 +243,7 @@ if ($FolderMatrix) {
     Check 'user entries exist' ((Get-ItemProperty $run).Nectarlink -and (Test-Path $sendTo))
     Remove-ItemProperty $reg -Name InstallDir
 }
+Set-Content $progressFile 'nectarlink progress'
 $removing = [Diagnostics.Stopwatch]::StartNew()
 Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList "/S /PROGRESS=$progressFile" -Wait
 $deadline = (Get-Date).AddSeconds(60)

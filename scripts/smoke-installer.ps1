@@ -216,6 +216,8 @@ Check "the unlock event log source points to the chosen folder" (
     $customEventLog.EventMessageFile -eq (Join-Path $custom 'nectarlink_credprov.dll') -and
     $customEventLog.TypesSupported -eq 7)
 $updateLog = Join-Path ([IO.Path]::GetTempPath()) 'custom-update.progress'
+# Setup only adds to a file that starts like this, as its window makes it.
+Set-Content $updateLog 'nectarlink progress'
 $run = Start-Process $Setup -ArgumentList "/S /PROGRESS=$updateLog" -Wait -PassThru
 Check "setup exited with $($run.ExitCode)" ($run.ExitCode -eq 0)
 if (Select-String -Path $updateLog -Pattern '^error ' -Quiet) {
@@ -228,6 +230,7 @@ if (Select-String -Path $updateLog -Pattern '^error ' -Quiet) {
 }
 Check "an update goes to the chosen folder" ((Test-Path $customExe) -and -not (Test-Path $dir) -and
     -not (Select-String -Path $updateLog -Pattern '^error ' -Quiet))
+Check "setup told how it went" (Select-String -Path $updateLog -Pattern '^done' -Quiet)
 Check "an update keeps the update task" ($null -ne (UpdateTask))
 Start-Process (Join-Path $custom 'uninstall.exe') -ArgumentList '/S' -Wait
 $deadline = (Get-Date).AddSeconds(60)

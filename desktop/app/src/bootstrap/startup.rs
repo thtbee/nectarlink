@@ -327,8 +327,13 @@ pub(crate) fn start_toasts() {
     platform::toast::start(icon, notifications::on_toast);
 }
 
+/// `--remove-user-entries`: [`remove_user_entries`] for the uninstaller.
+pub(crate) const REMOVE_USER_ENTRIES_ARG: &str = "--remove-user-entries";
+
 /// Removes what the app set up in Windows: the "Send to" entries and the
-/// notification sender registration.
+/// notification sender registration. The uninstaller runs this with
+/// administrator rights, and then the user's own things are left to a program
+/// with the user's own rights.
 pub(crate) fn uninstall() {
     tracing::info!("uninstalling");
     #[cfg(windows)]
@@ -336,6 +341,16 @@ pub(crate) fn uninstall() {
         tracing::warn!(error = %e, "can't remove Phone unlock");
     }
     let _ = platform::vcam::unregister_hklm();
+    #[cfg(windows)]
+    if platform::elevated::has_more_rights_than_the_user() {
+        let run = |exe: PathBuf| {
+            platform::elevated::run_as_the_user(&exe, REMOVE_USER_ENTRIES_ARG, Duration::from_secs(30))
+        };
+        if let Err(e) = std::env::current_exe().map_err(|e| e.to_string()).and_then(run) {
+            tracing::warn!(error = e, "can't remove this account's entries");
+        }
+        return;
+    }
     remove_user_entries();
 }
 

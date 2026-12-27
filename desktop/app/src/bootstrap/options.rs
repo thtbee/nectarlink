@@ -31,6 +31,10 @@ pub(crate) struct Options {
     /// Quit the running app and undo what it set up in Windows (the
     /// uninstaller). Data is kept.
     pub(crate) uninstall: bool,
+    /// The uninstaller's step with the user's own rights
+    /// ([`REMOVE_USER_ENTRIES_ARG`]).
+    #[cfg(windows)]
+    pub(crate) remove_user_entries: bool,
     /// Elevated helper: register `nectarlink_vcam.dll` in `HKLM` and exit.
     pub(crate) register_vcam: bool,
     /// Elevated helper: unregister `nectarlink_vcam.dll` from `HKLM` and exit.
@@ -153,6 +157,11 @@ pub(crate) fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(ite
             Some("--uninstall") => {
                 in_share = false;
                 options.uninstall = true;
+            }
+            #[cfg(windows)]
+            Some(REMOVE_USER_ENTRIES_ARG) => {
+                in_share = false;
+                options.remove_user_entries = true;
             }
             Some("--ui-check") => {
                 in_share = false;
