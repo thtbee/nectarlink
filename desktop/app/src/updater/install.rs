@@ -210,26 +210,29 @@ pub fn announce_update_failed(shown: bool) {
     if !attempt::should_tell(&core_host::host().data_dir) {
         return;
     }
+    after_start(shown, tr!("Updater", "The update didn't install"), stopped_text(why_stopped(&update_log())));
+}
+
+/// What `update.log` says, empty without one.
+pub(super) fn update_log() -> String {
     let log = std::env::current_exe().ok().and_then(|exe| exe.parent().map(|dir| dir.join("update.log")));
-    let log = log.and_then(|path| std::fs::read(path).ok());
-    let log = log.map(|bytes| String::from_utf8_lossy(&bytes).into_owned());
-    after_start(
-        shown,
-        tr!("Updater", "The update didn't install"),
-        match log.as_deref().and_then(why_stopped) {
-            Some(Stopped::NoSpace) => tr!(
-                "Updater",
-                "There isn't enough free space on your drive. Free some up, then try again from Settings."
-            ),
-            Some(Stopped::InUse) => tr!(
-                "Updater",
-                "Another program was using NectarLink's files. Restart your PC, then try again from Settings."
-            ),
-            None => {
-                tr!("Updater", "NectarLink is still on the version you had. Try again from Settings.")
-            }
-        },
-    );
+    let log = log.and_then(|path| std::fs::read(path).ok()).unwrap_or_default();
+    String::from_utf8_lossy(&log).into_owned()
+}
+
+/// Why an update didn't install, for the user.
+pub(super) fn stopped_text(why: Option<Stopped>) -> String {
+    match why {
+        Some(Stopped::NoSpace) => tr!(
+            "Updater",
+            "There isn't enough free space on your drive. Free some up, then try again from Settings."
+        ),
+        Some(Stopped::InUse) => tr!(
+            "Updater",
+            "Another program was using NectarLink's files. Restart your PC, then try again from Settings."
+        ),
+        None => tr!("Updater", "NectarLink is still on the version you had. Try again from Settings."),
+    }
 }
 
 fn after_start(shown: bool, title: String, body: String) {

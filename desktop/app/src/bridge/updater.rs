@@ -171,7 +171,14 @@ fn show_install(progress: f64, status: String) {
     });
 }
 
-/// The install stopped without starting the installer.
+/// The installer that was started stopped, and this copy goes on. `why`: for the user.
+#[cfg(windows)]
+pub(crate) fn installer_stopped(why: String) {
+    install_failed();
+    emit_toast(why);
+}
+
+/// The install stopped, or didn't start the installer.
 fn install_failed() {
     *installing() = None;
     BUSY.store(false, Ordering::Release);

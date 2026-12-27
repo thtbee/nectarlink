@@ -8,6 +8,23 @@ use super::*;
 #[cfg(windows)]
 const INSTALLER_CLOSES_WITHIN: Duration = Duration::from_secs(3 * 60);
 
+/// Waits for the installer to close this copy, which ends this wait too. It returns when
+/// setup says in `update.log` that it stopped, or when none closed this copy in time, as
+/// when there was nothing to install. `before`: the log before setup started.
+#[cfg(windows)]
+fn installer_stopped(before: &str) -> Option<Stopped> {
+    let deadline = Instant::now() + INSTALLER_CLOSES_WITHIN;
+    while Instant::now() < deadline {
+        std::thread::sleep(Duration::from_secs(2));
+        let log = update_log();
+        let new = log.strip_prefix(before).unwrap_or(&log);
+        if new.lines().any(|line| line.starts_with("setup stopped: ")) {
+            return why_stopped(new);
+        }
+    }
+    None
+}
+
 /// The installer with Windows' administrator prompt (no update task). The
 /// prompt is for this program ([`run_elevated`]), not the download: a file
 /// in a folder this account can change could be swapped between being
@@ -26,6 +43,7 @@ pub(super) fn install_with_prompt(_update: &Update, _staged: &Path) -> Result<()
         tr!("Updater", "The update couldn't be started. Try again.")
     };
     let exe = std::env::current_exe().map_err(|e| failed(e.to_string()))?;
+    let log_before = update_log();
     let relauncher = spawn_relauncher(&exe, env!("CARGO_PKG_VERSION"), true, RELAUNCHER_READY)
         .inspect_err(|e| tracing::warn!(error = e, "the installer has to open the new version"))
         .ok();
@@ -37,10 +55,11 @@ pub(super) fn install_with_prompt(_update: &Update, _staged: &Path) -> Result<()
     let code = started.as_ref().ok().map(|process| process.wait(ELEVATED_WAIT));
     if let Some(relauncher) = relauncher {
         if matches!(code, Some(Some(0) | None)) {
-            // No installer closed this copy by then: there was nothing to install.
             std::thread::spawn(move || {
-                std::thread::sleep(INSTALLER_CLOSES_WITHIN);
+                let why = installer_stopped(&log_before);
                 relauncher.cancel();
+                tracing::warn!(?why, "the installer stopped before it closed this copy");
+                crate::bridge::updater::installer_stopped(stopped_text(why));
             });
         } else {
             relauncher.cancel();

@@ -151,6 +151,7 @@ Var Busy
 
 !define INSTALL_FOLDER_ERROR "Setup couldn't make that folder safe for NectarLink. Choose another folder."
 !define FILES_ERROR "Some of NectarLink's files are in use. Restart your PC and try again."
+!define RUNNING_ERROR "Setup is already running. Wait until it's done."
 !define UNPACK_ERROR "Setup couldn't unpack NectarLink's files. Check the drive and try again."
 ; What setup needs beside the files themselves, in MB: the last bits of a
 ; drive are never all to be had.
@@ -779,6 +780,17 @@ Function KeepWayBack
   Pop $0
 FunctionEnd
 
+; Has Windows write the registry to the disk now: after a power cut the note
+; and the task that KeepWayBack made could be missing, with files swapped.
+Function FlushRegistry
+  ; KEY_READ | KEY_WOW64_64KEY.
+  System::Call 'advapi32::RegOpenKeyExW(p 0x80000002, w "Software\${APP}", i 0, i 0x20119, *p .r1) i .r0'
+  ${If} $0 == 0
+    System::Call 'advapi32::RegFlushKey(p r1)'
+    System::Call 'advapi32::RegCloseKey(p r1)'
+  ${EndIf}
+FunctionEnd
+
 ; Every file is in its place, old or new.
 Function DropWayBack
   nsExec::Exec '"$SYSDIR\schtasks.exe" /Delete /TN "${FINISH_TASK}" /F'
@@ -1057,6 +1069,20 @@ Section "Install"
       !insertmacro CheckCustomFolder "-Existing" "${INSTALL_FOLDER_ERROR}"
       StrCpy $DirChecked 1
     ${EndIf}
+    ; One setup at a time: a second one would empty "new" while the first fills
+    ; it. Held until setup ends, and then gone. Said to its own window only: the
+    ; first one still writes update.log and opens the app.
+    ${If} ${FileExists} "$INSTDIR\*.*"
+      ; GENERIC_WRITE, shared with nobody, CREATE_ALWAYS, FILE_FLAG_DELETE_ON_CLOSE.
+      System::Call 'kernel32::CreateFileW(w "$INSTDIR\setup.busy", i 0x40000000, i 0, p 0, i 2, i 0x04000000, p 0) p .r1 ?e'
+      Pop $0
+      ${If} $1 == -1
+      ${AndIf} $0 == 32 ; ERROR_SHARING_VIOLATION
+        !insertmacro Progress "error ${RUNNING_ERROR}"
+        SetErrorLevel 2
+        Quit
+      ${EndIf}
+    ${EndIf}
     !insertmacro Progress "step closing"
     !insertmacro QuitRunningApp "Update"
     !insertmacro Progress "step files"
@@ -1064,19 +1090,20 @@ Section "Install"
     ; first, so this one starts from a whole version, and has it to go back to.
     ReadRegDWORD $R0 HKLM "Software\${APP}" "Updating"
     ${If} $R0 == 1
-    ${AndIf} ${FileExists} "$INSTDIR\new\*.*"
       ; Held, so the task that finishes it leaves this to setup.
       FileOpen $Busy "$INSTDIR\update.busy" w
-      Call FindSuffix
-      Call SwapIn
-      ${If} $R6 != 0
-        Call SwapBack
-        !insertmacro StopSetup "${FILES_ERROR}" "some files were in use"
+      ${If} ${FileExists} "$INSTDIR\new\*.*"
+        Call FindSuffix
+        Call SwapIn
+        ${If} $R6 != 0
+          Call SwapBack
+          !insertmacro StopSetup "${FILES_ERROR}" "some files were in use"
+        ${EndIf}
+        ${DoWhile} $R8 > 0
+          Pop $0
+          IntOp $R8 $R8 - 1
+        ${Loop}
       ${EndIf}
-      ${DoWhile} $R8 > 0
-        Pop $0
-        IntOp $R8 $R8 - 1
-      ${Loop}
       ; That one is whole. Its task may not go on while "new" is filled again:
       ; it would put files in place that are only half there.
       Call DropWayBack
@@ -1109,12 +1136,16 @@ Section "Install"
   ; Out of the folder with the new files, so it can be removed.
   SetOutPath "$INSTDIR"
   ${If} $R6 == 1
+  ${OrIfNot} ${FileExists} "$INSTDIR\new\${EXE}"
     RMDir /r "$INSTDIR\new"
     !insertmacro StopSetup "${UNPACK_ERROR}" "couldn't unpack the files"
   ${EndIf}
+  ; Unpacking takes a while: somebody may have opened the app again meanwhile.
+  !insertmacro QuitRunningApp "Update"
   Call FlushDrive
   Call FindSuffix
   Call KeepWayBack
+  Call FlushRegistry
   Call SwapIn
   ${If} $R6 != 0
     Call SwapBack

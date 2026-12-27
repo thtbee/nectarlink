@@ -93,7 +93,7 @@ fn the_relauncher_really_runs_its_script() {
 #[test]
 fn the_relauncher_counts_only_once_its_script_runs() {
     let limit = Duration::from_secs(60);
-    let runs = "[Console]::Out.WriteLine('ready'); Start-Sleep -Seconds 30";
+    let runs = "'ready'\nStart-Sleep -Seconds 30";
     says_ready(&mut hidden_powershell(runs), limit).unwrap().cancel();
     assert!(says_ready(&mut hidden_powershell("exit 1"), limit).is_err(), "it ended without a word");
     let started = Instant::now();
@@ -103,7 +103,7 @@ fn the_relauncher_counts_only_once_its_script_runs() {
     assert!(started.elapsed() < Duration::from_secs(30), "it isn't waited for");
     // The script itself says it first of all.
     let script = relauncher_script("app.exe", "0.2.0", "");
-    let (ready, waits) = (script.find("WriteLine('ready')").unwrap(), script.find("while (").unwrap());
+    let (ready, waits) = (script.find("'ready'").unwrap(), script.find("while (").unwrap());
     assert!(ready < waits);
 }
 

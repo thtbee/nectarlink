@@ -69,6 +69,8 @@ pub(super) fn install_with_task(_shown: bool) -> Result<(), String> {
 /// other than `version`, the one running now, is installed and no installer
 /// runs any more, then opens the app again. Not a particular new version: the task
 /// installs the latest, which can be newer than the one this copy knew about.
+/// Or until a minute has gone by after "installing" without an installer: one that
+/// stopped at once can't always write why.
 ///
 /// An error unless the script says within `limit` that it runs: where a policy
 /// or security software keeps PowerShell from it, quitting would leave the app
@@ -209,10 +211,9 @@ pub(super) fn relauncher_script(exe: &str, version: &str, arguments: &str) -> St
         "$key = 'HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Nectarlink'\n\
          $log = Join-Path (Split-Path -Parent '{exe}') 'update.log'\n\
          $since = Get-Date\n\
-         [Console]::Out.WriteLine('ready')\n\
-         [Console]::Out.Flush()\n\
+         'ready'\n\
          $deadline = $since.AddMinutes(15)\n\
-         $seen = $false; $gone = 0\n\
+         $seen = $false; $gone = 0; $none = 0\n\
          Start-Sleep -Seconds 3\n\
          while ((Get-Date) -lt $deadline) {{\n\
            $installed = (Get-ItemProperty -Path $key -Name DisplayVersion -ErrorAction SilentlyContinue).DisplayVersion\n\
@@ -227,6 +228,7 @@ pub(super) fn relauncher_script(exe: &str, version: &str, arguments: &str) -> St
              if ($installed -and $installed -ne '{version}') {{ break }}\n\
              if ($last -and $last -notmatch 'installing') {{ break }}\n\
              if ($seen) {{ $gone++; if ($gone -ge 3) {{ break }} }}\n\
+             elseif ($last) {{ $none++; if ($none -ge 30) {{ break }} }}\n\
            }}\n\
            Start-Sleep -Seconds 2\n\
          }}\n\
