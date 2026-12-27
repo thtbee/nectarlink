@@ -493,6 +493,12 @@ change things that need a step from you, and its notes say so.
 - **One wrong value no longer resets every setting on the PC.** Only that setting is reset, and sharing and
   history go off, not on, when their switch can't be read. If the whole file is damaged, NectarLink goes back
   to its last copy. The file it couldn't read stays beside it, and a pop-up tells you.
+- **Phone sound you turn off stays off, also while it's just starting.** Turning a mirror's sound off and on quickly
+  could start it anyway.
+- **A mirror recording ends and tells you when the drive is almost full.** It went on showing as recording for as
+  long as you left it, and the file could end up broken. Now it stops at once and is saved, and the mirror goes on.
+  Until a recording is complete its name says **(unfinished)**, so one cut off by a crash or an unplugged drive is
+  easy to tell.
 - **On Linux and Mac, a mirror recording is no longer lost when the drive has little room.** Finishing it took as
   much free space again as the recording itself, and without it the video was deleted. It's now written straight
   into its file, which plays even if NectarLink or the PC stops in the middle. On a Mac without ffmpeg, the sound

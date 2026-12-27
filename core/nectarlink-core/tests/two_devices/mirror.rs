@@ -433,6 +433,35 @@ async fn the_phone_sound_plays_on_the_pc_without_its_screen() {
     assert!(screen.got.lock().unwrap().iter().any(|g| g == "sound ended"));
 }
 
+/// The phone's sound goes to a PC once: a second stream ends the first. And
+/// turning mirroring off for the PC ends the stream in the core itself,
+/// whatever the phone's app does with it.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_phone_sends_its_sound_once_and_not_after_it_was_turned_off() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_LISTEN]).await;
+    let mut phone = device_with(
+        "Pixel",
+        DeviceKind::Phone,
+        &[
+            nectarlink_core::MIRROR_CAPTURE,
+            nectarlink_core::MIRROR_AUDIO_PLAYBACK,
+            nectarlink_core::MIRROR_SOUND,
+        ],
+    )
+    .await;
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+
+    let first = with_timeout("open sound", phone.node.mirror_open_audio(pc_id)).await.unwrap();
+    let second = with_timeout("open sound again", phone.node.mirror_open_audio(pc_id)).await.unwrap();
+    assert!(first.is_closed(), "the older one ends");
+    assert!(!second.is_closed());
+
+    phone.node.set_device_toggle(pc_id, "mirroring", false).unwrap();
+    assert!(second.is_closed());
+    assert!(matches!(phone.node.mirror_open_audio(pc_id).await, Err(Error::Denied)));
+}
+
 /// A PC whose app restarts dials again before the phone sees its old
 /// session go (#1613): the new session replaces the old one, with no offline
 /// between. What the phone was sending the old app ends then, as it would

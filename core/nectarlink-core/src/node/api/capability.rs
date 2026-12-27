@@ -222,6 +222,11 @@ impl Node {
             self.shared.end_one_time_view(&peer);
         }
         if (toggle == crate::mirror::TOGGLE || screen_toggle) && !enabled && !only_looks {
+            // On a PC this switch is about the phone's screen here, not about
+            // what the PC sends.
+            if self.shared.is_phone() {
+                self.shared.end_mirror_sends(&peer);
+            }
             let mut sessions_to_stop = self.shared.stop_showing_all(&peer);
             for s in self.shared.take_outgoing_mirror_sessions(&peer) {
                 if !sessions_to_stop.contains(&s) {

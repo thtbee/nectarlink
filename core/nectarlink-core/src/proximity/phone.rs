@@ -505,6 +505,7 @@ async fn evaluate(shared: &Arc<Shared>, pc: DeviceId) {
 async fn stop_trusted(shared: &Arc<Shared>, session: &Session) {
     let pc = session.peer;
     let mirrors = shared.take_outgoing_mirror_sessions(&pc);
+    shared.end_mirror_sends(&pc);
     tracing::info!(pc = %pc.short(), mirrors = mirrors.len(), "ending trusted sessions: the phone moved away");
     for mirroring in &mirrors {
         let _ = crate::mirror::notice(session, *mirroring, NOTICE_PHONE_AWAY).await;

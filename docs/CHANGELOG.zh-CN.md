@@ -277,6 +277,10 @@ missing.
   数据库损坏时也能正常启动，并尽可能保留已配对的设备
 - One wrong value no longer resets every setting on the PC
   电脑端的设置文件中有一项出错时，不再重置全部设置
+- Phone sound you turn off stays off, also while it's just starting
+  手机声音刚开始传到电脑时将其关闭，现在会保持关闭
+- A mirror recording ends and tells you when the drive is almost full
+  磁盘快满时，镜像录像会立即停止、保存并提示你
 - On Linux and Mac, a mirror recording is no longer lost when the drive has little room
   Linux 和 Mac：磁盘空间不足时，不再丢失镜像录像
 - Chinese one-time codes work without a space after the label

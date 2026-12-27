@@ -406,10 +406,11 @@ pub(crate) struct Shared {
     /// each with the generation token of its newest start so an older stream
     /// closing cannot clear a replacement share.
     pub(crate) outgoing_mirror_sessions: Mutex<HashMap<(DeviceId, u32), u64>>,
-    /// How many screen and sound streams are open to each peer now
-    /// (`crate::mirror::open`). Unlike a mirroring that was asked for, one of these
-    /// always ends, so only they keep a link from resting (`session/rest.rs`).
-    pub(crate) mirror_sends: Mutex<HashMap<DeviceId, usize>>,
+    /// The screen and sound streams that are open to each peer now
+    /// (`crate::mirror::open`), so this side can end them itself. Unlike a
+    /// mirroring that was asked for, one of these always ends, so only they
+    /// keep a link from resting (`session/rest.rs`).
+    pub(crate) mirror_sends: Mutex<HashMap<DeviceId, Vec<crate::mirror::OpenSend>>>,
     /// Peers granted one-time reverse-mirror consent for the current session.
     pub(crate) pc_mirror_sessions: Mutex<std::collections::HashSet<DeviceId>>,
     /// PCs allowed to use this PC's mouse and keyboard while they view its

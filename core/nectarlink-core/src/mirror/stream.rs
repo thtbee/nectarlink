@@ -79,6 +79,15 @@ impl MirrorStream {
         self.close();
     }
 
+    /// Ends it like [`close_because`](Self::close_because), without the stream itself.
+    fn stopper(&self) -> StreamStop {
+        StreamStop {
+            closed: self.closed.clone(),
+            stop: self.stop.clone(),
+            ended_here: self.ended_here.clone(),
+        }
+    }
+
     pub fn is_closed(&self) -> bool {
         self.closed.load(Ordering::Acquire) || self.queue.is_closed()
     }
@@ -178,14 +187,16 @@ impl Pacer {
 /// Opens a video stream to a PC that asked for the screen, or (`audio`) a
 /// sound stream to one that asked for the sound too.
 pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -> Result<MirrorStream> {
-    let allowed = if is_local_desktop(shared) {
-        pc_mirror_allowed(shared, &session.peer)
-            || pc_camera_allowed(shared, &session.peer)
-            || crate::media::watch_open(shared, &session.peer)
-    } else {
-        shared.toggle_on(&session.peer, TOGGLE)
+    let allowed = || {
+        if is_local_desktop(shared) {
+            pc_mirror_allowed(shared, &session.peer)
+                || pc_camera_allowed(shared, &session.peer)
+                || crate::media::watch_open(shared, &session.peer)
+        } else {
+            shared.toggle_on(&session.peer, TOGGLE)
+        }
     };
-    if !allowed {
+    if !allowed() {
         return Err(Error::Denied);
     }
     let (mut send, recv) = session.open_bi().await?;
@@ -214,23 +225,66 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -
     };
     let token = (!audio && is_local_desktop(shared))
         .then(|| shared.record_outgoing_mirror_session(session.peer, mirror::SCREEN));
-    let outgoing = OpenStream::new(shared, session.peer, token);
+    let outgoing = OpenStream::new(shared, session.peer, token, audio);
+    let id = outgoing.id;
     let log = StreamLog { peer: session.peer, kind: if audio { "sound" } else { "screen" } };
-    Ok(MirrorStream::spawn_stream_inner(send, recv, audio, paced, on_end, Some(log), Some(outgoing)))
+    let stream =
+        MirrorStream::spawn_stream_inner(send, recv, audio, paced, on_end, Some(log), Some(outgoing));
+    shared.mirror_send_opened(&session.peer, id, stream.stopper());
+    // Turned off while it opened, too late for whoever ended the others.
+    if !allowed() {
+        stream.close();
+        return Err(Error::Denied);
+    }
+    Ok(stream)
 }
 
-/// A screen or sound stream open to `peer`, counted until it ends, however it does.
+/// Ends a [`MirrorStream`] from this side, whoever holds it.
+#[derive(Debug, Clone)]
+pub(crate) struct StreamStop {
+    closed: Arc<AtomicBool>,
+    stop: Arc<tokio::sync::Notify>,
+    ended_here: Arc<Mutex<Option<MirrorEndReason>>>,
+}
+
+impl StreamStop {
+    fn close_because(&self, why: MirrorEndReason) {
+        self.ended_here.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert(why);
+        self.closed.store(true, Ordering::Release);
+        self.stop.notify_one();
+    }
+}
+
+/// A stream in [`Shared::mirror_sends`].
+#[derive(Debug)]
+pub(crate) struct OpenSend {
+    id: u64,
+    audio: bool,
+    /// None for the moment it takes to start.
+    stop: Option<StreamStop>,
+}
+
+/// A screen or sound stream open to `peer`, listed until it ends, however it does.
 struct OpenStream {
     shared: Arc<Shared>,
     peer: DeviceId,
+    id: u64,
     /// Of a PC's screen: the start it belongs to, which ends with it.
     token: Option<u64>,
 }
 
 impl OpenStream {
-    fn new(shared: &Arc<Shared>, peer: DeviceId, token: Option<u64>) -> Self {
-        *shared.mirror_sends.lock().unwrap_or_else(|e| e.into_inner()).entry(peer).or_default() += 1;
-        Self { shared: shared.clone(), peer, token }
+    fn new(shared: &Arc<Shared>, peer: DeviceId, token: Option<u64>, audio: bool) -> Self {
+        static IDS: AtomicU64 = AtomicU64::new(1);
+        let id = IDS.fetch_add(1, Ordering::Relaxed);
+        shared
+            .mirror_sends
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .entry(peer)
+            .or_default()
+            .push(OpenSend { id, audio, stop: None });
+        Self { shared: shared.clone(), peer, id, token }
     }
 }
 
@@ -239,8 +293,8 @@ impl Drop for OpenStream {
         {
             let mut sends = self.shared.mirror_sends.lock().unwrap_or_else(|e| e.into_inner());
             if let Some(open) = sends.get_mut(&self.peer) {
-                *open -= 1;
-                if *open == 0 {
+                open.retain(|stream| stream.id != self.id);
+                if open.is_empty() {
                     sends.remove(&self.peer);
                 }
             }
@@ -404,6 +458,32 @@ impl MirrorStream {
 const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 
 impl Shared {
+    /// The stream `id` to `peer` runs, and `stop` ends it. The sound goes to a
+    /// device once: an older sound stream to it ends.
+    fn mirror_send_opened(&self, peer: &DeviceId, id: u64, stop: StreamStop) {
+        let mut sends = self.mirror_sends.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(open) = sends.get_mut(peer) else { return };
+        // It may have ended already.
+        let Some(at) = open.iter().position(|stream| stream.id == id) else { return };
+        open[at].stop = Some(stop);
+        if open[at].audio {
+            for older in open.iter().filter(|stream| stream.audio && stream.id < id) {
+                if let Some(stop) = &older.stop {
+                    stop.close_because(MirrorEndReason::Replaced);
+                }
+            }
+        }
+    }
+
+    /// Ends every screen, app window and sound stream open from here to
+    /// `peer`, without waiting for the app that feeds them.
+    pub(crate) fn end_mirror_sends(&self, peer: &DeviceId) {
+        let sends = self.mirror_sends.lock().unwrap_or_else(|e| e.into_inner());
+        for stop in sends.get(peer).into_iter().flatten().filter_map(|stream| stream.stop.as_ref()) {
+            stop.close_because(MirrorEndReason::Stopped);
+        }
+    }
+
     /// A new stop signal for the PC's reader of `peer`'s video or sound
     /// stream (`op`) of a mirroring.
     pub(super) fn new_mirror_stop(
