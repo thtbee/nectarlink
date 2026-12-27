@@ -33,6 +33,7 @@ pub mod deck;
 pub mod devices;
 #[allow(unsafe_code)]
 pub mod diagnostics;
+mod entry_files;
 #[allow(unsafe_code)]
 pub mod folder_sync;
 #[allow(unsafe_code)]

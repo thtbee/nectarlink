@@ -1211,6 +1211,9 @@ change things that need a step from you, and its notes say so.
   was done, so it skipped pairing and permissions, kept the old phone's name, and stayed off if it was quit there.
 - **A drive that fills up while files are saved says so on both devices,** also when a storage quota is what ran out.
   Before, the sending device only said it couldn't send.
+- **The PC app stays quick after you send or receive thousands of files at once.** Its window looked for each of
+  them on the disk again whenever you opened the chat or copied something, and could stop answering, longest with
+  received files in a network folder. It now looks in the background.
 
 ## 0.1.7 (2026-12-14)
 

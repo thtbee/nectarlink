@@ -382,7 +382,8 @@ pub(super) fn refresh_shelf_items() {
 impl cxx_qt::Initialize for qobject::ClipboardOverlays {
     fn initialize(mut self: Pin<&mut Self>) {
         self.as_mut().refresh_clipboard_history_policy();
-        self.as_mut().set_timeline_preview(QString::from(&super::timeline::preview_json()));
+        self.as_mut().set_timeline_preview(QString::from("[]"));
+        self.as_mut().refresh_timeline_preview();
         let qt = self.qt_thread();
         *OVERLAYS.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner()) = Some(qt.clone());
         // Timed incognito whose time came while the app was closed ends once
@@ -421,12 +422,7 @@ impl cxx_qt::Initialize for qobject::ClipboardOverlays {
                 | Changes::DEVICES
                 | Changes::STATUS
                 | Changes::CAPABILITIES,
-            |mut object| {
-                let preview_q = QString::from(&super::timeline::preview_json());
-                if *object.timeline_preview() != preview_q {
-                    object.as_mut().set_timeline_preview(preview_q);
-                }
-            },
+            Self::refresh_timeline_preview,
         );
         // The Shelf's items are the ShelfItems model's, which listens for
         // what they show.
@@ -441,7 +437,30 @@ impl Drop for ClipboardOverlaysRust {
     }
 }
 
+/// Reads Home's Timeline card, and `again` once files that took long to look for
+/// have been.
+fn read_timeline_preview(qt: CxxQtThread<qobject::ClipboardOverlays>, again: bool) {
+    static READS: crate::worker::Latest = crate::worker::Latest::new("timeline-preview");
+    let late = qt.clone();
+    READS.ask(
+        move || super::timeline::preview_json(again, move || read_timeline_preview(late, true)),
+        move |json| {
+            let _ = qt.queue(move |object| {
+                let json = QString::from(&json);
+                if *object.timeline_preview() != json {
+                    object.set_timeline_preview(json);
+                }
+            });
+        },
+    );
+}
+
 impl qobject::ClipboardOverlays {
+    /// Reads Home's Timeline card again, away from the GUI thread.
+    fn refresh_timeline_preview(self: Pin<&mut Self>) {
+        read_timeline_preview(self.qt_thread(), false);
+    }
+
     pub fn open_now_playing(self: Pin<&mut Self>) {
         self.open_media_flyout(false);
     }

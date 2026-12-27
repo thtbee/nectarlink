@@ -242,8 +242,9 @@ Item {
 
         // ---- No notes yet ----
         EmptyState {
+            objectName: "chatEmpty"
             anchors.fill: noteList
-            visible: ChatModel.count === 0
+            visible: ChatModel.count === 0 && !ChatModel.loading
             iconPath: Icons.messages
             title: qsTr("No notes yet")
             body: qsTr("What you write here shows on %1, and the other way round.").arg(page.name)

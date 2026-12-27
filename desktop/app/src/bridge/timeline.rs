@@ -7,21 +7,28 @@
 //! retained entries at once.
 
 use crate::i18n::tr;
-use std::{path::Path, pin::Pin};
+use std::{path::Path, pin::Pin, time::Duration};
 
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QByteArray, QHash, QHashPair_i32_QByteArray, QList, QModelIndex, QString, QVariant};
 use nectarlink_core::{DeviceId, Error, LinkState, NoteState, TimelineEntry, TimelineKind, TimelineQuery};
 use serde_json::json;
 
-use super::{Edit, diff};
+use super::{
+    Edit, diff,
+    entry_files::{self, Files},
+};
 use crate::{
     bridge::app::{describe, show_message},
     core_host,
     state::Changes,
+    worker::Latest,
 };
 
 const PAGE_SIZE: u32 = 100;
+
+/// Looks for the files of the Timeline's rows.
+static LOOKS: Latest = Latest::new("timeline-files");
 
 #[cxx_qt::bridge]
 pub mod qobject {
@@ -139,6 +146,7 @@ pub mod qobject {
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Row {
     entry: TimelineEntry,
+    files: Files,
     prev_timestamp: i64,
     device_name: String,
     title: String,
@@ -256,9 +264,14 @@ struct Loaded {
     has_more: bool,
 }
 
-/// Reads the newest `query.limit` entries that fit `query`, and looks at the
-/// files they name.
-fn load(node: &nectarlink_core::Node, query: &TimelineQuery) -> Loaded {
+/// Reads the newest `query.limit` entries that fit `query`. The files they name
+/// are waited for up to `wait`; `late` runs when they take longer.
+fn load(
+    node: &nectarlink_core::Node,
+    query: &TimelineQuery,
+    wait: Duration,
+    late: impl FnOnce() + Send + 'static,
+) -> Loaded {
     let mut all_entries = Vec::new();
     let mut has_more = false;
     let mut offset = 0u32;
@@ -281,6 +294,7 @@ fn load(node: &nectarlink_core::Node, query: &TimelineQuery) -> Loaded {
             && node
                 .timeline_page(&TimelineQuery { limit: 1, ..TimelineQuery::default() })
                 .is_ok_and(|p| !p.entries.is_empty()));
+    entry_files::look(&LOOKS, &all_entries, wait, late);
     Loaded { rows: build_rows(&all_entries, None), has_any, has_more }
 }
 
@@ -314,13 +328,15 @@ impl qobject::TimelineModel {
 
     /// Reads the newest `limit` entries for the filters set now, away from the
     /// GUI thread, and shows them. The first time nothing is shown yet: that
-    /// one is waited for, or the page would say it's empty first.
+    /// one is waited for, or the page would say it's empty first. Its files
+    /// aren't: they fill in.
     fn refresh_with_limit(self: Pin<&mut Self>, limit: u32) {
-        static READS: crate::worker::Latest = crate::worker::Latest::new("timeline-read");
+        static READS: Latest = Latest::new("timeline-read");
         let Some(node) = core_host::node() else { return };
         let query = self.current_query(0, limit);
+        let late = self.fill_in_files();
         if !self.has_any {
-            let loaded = load(&node, &query);
+            let loaded = load(&node, &query, Duration::ZERO, late);
             self.show(loaded);
             return;
         }
@@ -328,17 +344,47 @@ impl qobject::TimelineModel {
         let asked = query.clone();
         let grown = self.grown;
         READS.ask(
-            move || load(&node, &asked),
+            move || load(&node, &asked, entry_files::WAIT, late),
             move |loaded| {
                 let _ = qt.queue(move |model| {
                     // Another filter was picked, or older entries loaded, meanwhile:
                     // this answers neither.
                     if model.current_query(0, limit) == query && model.grown == grown {
                         model.show(loaded);
+                    } else {
+                        // Its look may have come before the one for the rows there are.
+                        model.look_for_files(&[]);
+                        model.renew_files();
                     }
                 });
             },
         );
+    }
+
+    /// What has the rows take what a look at their files found.
+    fn fill_in_files(&self) -> impl FnOnce() + Send + use<> {
+        let qt = self.qt_thread();
+        move || {
+            let _ = qt.queue(Self::renew_files);
+        }
+    }
+
+    /// Looks for the files of all rows, and of `more` about to be, in the background.
+    fn look_for_files(&self, more: &[TimelineEntry]) {
+        let entries = self.rows.iter().map(|r| &r.entry).chain(more);
+        entry_files::look(&LOOKS, entries, Duration::ZERO, self.fill_in_files());
+    }
+
+    /// Shows what was found of the rows' files since they were made.
+    fn renew_files(mut self: Pin<&mut Self>) {
+        let root = QModelIndex::default();
+        for row in 0..self.rows.len() {
+            if !self.as_mut().rust_mut().rows[row].renew_files() {
+                continue;
+            }
+            let index = self.index(row as i32, 0, &root);
+            self.as_mut().data_changed(&index, &index, &QList::default());
+        }
     }
 
     fn show(mut self: Pin<&mut Self>, loaded: Loaded) {
@@ -375,7 +421,9 @@ impl qobject::TimelineModel {
             }
         }
         let count = self.rows.len() as i32;
-        self.set_count(count);
+        self.as_mut().set_count(count);
+        // A look may have ended while these were on their way here.
+        self.renew_files();
     }
 
     pub fn load_more(mut self: Pin<&mut Self>) {
@@ -391,6 +439,7 @@ impl qobject::TimelineModel {
         if page.entries.is_empty() {
             return;
         }
+        self.look_for_files(&page.entries);
         let last_ts = self.rows.last().map(|r| r.entry.timestamp);
         let appended = build_rows(&page.entries, last_ts);
         let start = self.rows.len() as i32;
@@ -652,14 +701,14 @@ pub(super) struct Attachment {
     pub media_url: String,
 }
 
-pub(super) fn attachment(entry: &TimelineEntry) -> Attachment {
+pub(super) fn attachment(entry: &TimelineEntry, files: &Files) -> Attachment {
     let (title, _, thumb_url, primary_path, item_count, can_open, can_show_in_folder, _, _) =
-        describe_entry(entry, &entry.device_name);
+        describe_entry(entry, &entry.device_name, files);
     // One file that's on this PC: several open as a set, as before.
     let media = if can_open && item_count == 1 { media_kind(&primary_path) } else { "" };
     let media_url = match media {
         "" => String::new(),
-        "image" => crate::icons::picture_url(Path::new(&primary_path)),
+        "image" => thumb_url.clone(),
         _ => crate::icons::file_url(Path::new(&primary_path)),
     };
     // Named like a picture, but not one: opened like any other file.
@@ -695,16 +744,30 @@ fn resolve_target_device(requested: &QString, fallback: Option<DeviceId>) -> Opt
     })
 }
 
+/// All of an entry's files that are there, to send them.
 fn existing_paths(target: &str) -> Vec<std::path::PathBuf> {
-    target
-        .lines()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(std::path::PathBuf::from)
-        .filter(|p| p.exists())
-        .collect()
+    entry_files::paths(target).map(std::path::PathBuf::from).filter(|p| p.exists()).collect()
 }
 
+impl Row {
+    /// Takes what was found of its files since; whether that changed anything.
+    fn renew_files(&mut self) -> bool {
+        if !self.files.renew() {
+            return false;
+        }
+        let (_, _, thumb_url, primary_path, _, can_open, can_show, can_copy, can_send) =
+            describe_entry(&self.entry, &self.device_name, &self.files);
+        self.thumb_url = thumb_url;
+        self.primary_path = primary_path;
+        self.can_open = can_open;
+        self.can_show_in_folder = can_show;
+        self.can_copy = can_copy;
+        self.can_send_again = can_send;
+        true
+    }
+}
+
+/// `entries` as rows, with what's known of their files.
 fn build_rows(entries: &[TimelineEntry], initial_prev_ts: Option<i64>) -> Vec<Row> {
     let device_names: std::collections::HashMap<DeviceId, String> = core_host::host().hub.read(|s| {
         s.devices.iter().map(|d| (d.id, s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone()))).collect()
@@ -718,10 +781,12 @@ fn build_rows(entries: &[TimelineEntry], initial_prev_ts: Option<i64>) -> Vec<Ro
             .cloned()
             .filter(|n| !n.is_empty())
             .unwrap_or_else(|| entry.device_name.clone());
+        let files = Files::of(entry);
         let (title, subtitle, thumb_url, primary_path, item_count, can_open, can_show, can_copy, can_send) =
-            describe_entry(entry, &device_name);
+            describe_entry(entry, &device_name, &files);
         rows.push(Row {
             entry: entry.clone(),
+            files,
             prev_timestamp: prev_ts,
             device_name,
             title,
@@ -756,6 +821,7 @@ fn note_kept(device: &str, online: bool) -> String {
 fn describe_entry(
     entry: &TimelineEntry,
     device_name: &str,
+    files: &Files,
 ) -> (String, String, String, String, u32, bool, bool, bool, bool) {
     let dev = if device_name.is_empty() { tr!("Timeline", "device") } else { device_name.to_owned() };
     // Whole phrases, so a language can put the name where it goes.
@@ -778,17 +844,14 @@ fn describe_entry(
 
     match entry.kind {
         TimelineKind::File | TimelineKind::Photo | TimelineKind::Recording => {
-            let paths = existing_paths(&entry.target);
-            let item_count =
-                entry.target.lines().map(str::trim).filter(|s| !s.is_empty()).count().max(1) as u32;
-            let primary_path = paths
-                .first()
-                .map(|p| p.to_string_lossy().into_owned())
-                .or_else(|| {
-                    entry.target.lines().next().map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned)
-                })
-                .unwrap_or_default();
-            let exists = !paths.is_empty();
+            let item_count = entry_files::paths(&entry.target).count().max(1) as u32;
+            let first = entry_files::paths(&entry.target).next().unwrap_or_default();
+            // Not looked for yet: taken to be there. Opening one that isn't says so.
+            let (exists, there, thumb) = match &files.found {
+                Some(found) => (found.path.is_some(), found.path.as_deref(), found.picture.clone()),
+                None => (!first.is_empty(), None, String::new()),
+            };
+            let primary_path = there.unwrap_or(first).to_owned();
             let title = if entry.title.is_empty() {
                 match entry.kind {
                     TimelineKind::Photo => tr!("Timeline", "Photo"),
@@ -805,19 +868,7 @@ fn describe_entry(
             if !entry.detail.is_empty() {
                 parts.push(file_detail(&entry.detail));
             }
-            let is_image_ext = exists
-                && Path::new(&primary_path).extension().and_then(|e| e.to_str()).is_some_and(|e| {
-                    matches!(e.to_ascii_lowercase().as_str(), "jpg" | "jpeg" | "png" | "webp" | "gif" | "bmp")
-                });
-            let thumb = if is_image_ext {
-                crate::icons::picture_url(Path::new(&primary_path))
-            } else {
-                String::new()
-            };
-            let is_image_photo = !thumb.is_empty()
-                && Path::new(&primary_path).extension().and_then(|e| e.to_str()).is_some_and(|e| {
-                    matches!(e.to_ascii_lowercase().as_str(), "jpg" | "jpeg" | "png" | "webp" | "bmp")
-                });
+            let is_image_photo = !thumb.is_empty() && can_copy_image(&primary_path);
             (
                 title,
                 parts.join(" · "),
@@ -928,7 +979,11 @@ fn format_duration(secs: u32) -> String {
 }
 
 /// Compact JSON summary of the latest 8 timeline items for the Home page card.
-pub fn preview_json() -> String {
+/// Not on the GUI thread: their files are waited for a moment, and `late` runs
+/// when they take longer. To read it `again` then, only files nobody has looked
+/// for yet are.
+pub fn preview_json(again: bool, late: impl FnOnce() + Send + 'static) -> String {
+    static LOOKS: Latest = Latest::new("timeline-preview-files");
     let Some(node) = core_host::node() else {
         return "[]".into();
     };
@@ -936,6 +991,8 @@ pub fn preview_json() -> String {
     let Ok(page) = node.timeline_page(&TimelineQuery { limit: 8, ..TimelineQuery::default() }) else {
         return "[]".into();
     };
+    let look_for = page.entries.iter().filter(|e| !again || Files::of(e).unknown());
+    entry_files::look(&LOOKS, look_for, entry_files::WAIT, late);
     let rows = build_rows(&page.entries, None);
     let items: Vec<serde_json::Value> = rows.into_iter().map(preview_item_json).collect();
     serde_json::Value::Array(items).to_string()
@@ -1025,6 +1082,15 @@ fn file_detail(detail: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// [`super::describe_entry`] once its files were looked for.
+    fn describe_entry(
+        entry: &TimelineEntry,
+        device_name: &str,
+    ) -> (String, String, String, String, u32, bool, bool, bool, bool) {
+        entry_files::look_now([entry]);
+        super::describe_entry(entry, device_name, &Files::of(entry))
+    }
 
     #[test]
     fn hidden_changes_need_only_one_refresh_on_return() {
@@ -1176,7 +1242,7 @@ mod tests {
             let (_, _, thumb, _, _, can_open, _, _, _) = describe_entry(&entry, "Pixel");
             assert_eq!(thumb, "", "{}", path.display());
             assert!(can_open);
-            let shown = attachment(&entry);
+            let shown = attachment(&entry, &Files::of(&entry));
             assert_eq!((shown.media, shown.media_url.as_str()), ("", ""));
         }
 
@@ -1189,11 +1255,67 @@ mod tests {
         assert!(!can_copy_pdf);
     }
 
+    #[test]
+    fn a_file_is_only_called_gone_once_it_was_looked_for() {
+        let dir = tempfile::tempdir().unwrap();
+        let (gone, there) = (dir.path().join("gone.png"), dir.path().join("there.png"));
+        std::fs::write(&there, b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x08\0\0\0\x08").unwrap();
+        let both = format!("{}\n{}", gone.display(), there.display());
+        let entries = [
+            sample_entry(TimelineKind::File, both),
+            sample_entry(TimelineKind::File, gone.to_string_lossy().into_owned()),
+        ];
+        let mut rows = [0, 1].map(|i| {
+            let e = &entries[i];
+            let files = Files::of(e);
+            let (
+                title,
+                subtitle,
+                thumb_url,
+                primary_path,
+                item_count,
+                can_open,
+                can_show,
+                can_copy,
+                can_send,
+            ) = super::describe_entry(e, "Pixel", &files);
+            Row {
+                entry: e.clone(),
+                files,
+                prev_timestamp: 0,
+                device_name: "Pixel".into(),
+                title,
+                subtitle,
+                full_text: String::new(),
+                thumb_url,
+                primary_path,
+                item_count,
+                can_open,
+                can_show_in_folder: can_show,
+                can_copy,
+                can_send_again: can_send,
+            }
+        });
+        for row in &rows {
+            assert!(row.can_open && row.can_show_in_folder && row.can_send_again);
+            assert!(row.thumb_url.is_empty() && !row.can_copy);
+            assert_eq!(row.primary_path, gone.to_string_lossy());
+        }
+        entry_files::look_now(&entries);
+        assert!(rows.iter_mut().all(Row::renew_files));
+        assert_eq!(rows[0].primary_path, there.to_string_lossy());
+        assert!(rows[0].can_open && rows[0].can_copy && !rows[0].thumb_url.is_empty());
+        assert_eq!(rows[0].item_count, 2);
+        assert!(!rows[1].can_open && !rows[1].can_show_in_folder && !rows[1].can_send_again);
+        assert!(!rows.iter_mut().any(Row::renew_files), "nothing new");
+    }
+
     // What Home's Timeline card reads from ClipboardOverlays.timelinePreview:
     // field names, types and kind names stay put.
     #[test]
     fn preview_rows_keep_the_shape_qml_reads() {
         let row = Row {
+            files: Files::default(),
             entry: TimelineEntry { id: 42, ..sample_entry(TimelineKind::File, String::new()) },
             prev_timestamp: 0,
             device_name: "Pixel 9".into(),
@@ -1236,6 +1358,6 @@ mod tests {
 
     #[test]
     fn preview_is_an_empty_list_without_a_node() {
-        assert_eq!(preview_json(), "[]");
+        assert_eq!(preview_json(false, || {}), "[]");
     }
 }

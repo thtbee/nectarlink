@@ -761,3 +761,5 @@ missing.
   在新手机上恢复 NectarLink 后，会重新运行首次设置
 - A drive that fills up while files are saved says so on both devices
   保存文件时磁盘已满，两台设备都会说明原因
+- The PC app stays quick after you send or receive thousands of files at once
+  一次收发数千个文件后，电脑应用依然流畅

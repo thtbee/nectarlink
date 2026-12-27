@@ -13,6 +13,7 @@ ListModel {
     property bool hasWaitingNotes: false
     property bool hasMore: false
     property bool sending: false
+    property bool loading: false
     property int revision: 0
 
     // Backing rows so `remove(noteId)` doesn't rely on ListModel.remove(index).
@@ -42,6 +43,7 @@ ListModel {
         hasWaitingNotes = false
         hasMore = false
         sending = false
+        loading = false
         asked = []
     }
 

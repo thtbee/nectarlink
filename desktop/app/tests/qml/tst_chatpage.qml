@@ -97,6 +97,15 @@ Item {
             return row ? findChild(row, "bubble") : null
         }
 
+        function test_a_chat_isnt_called_empty_before_it_was_read() {
+            const empty = findChild(page, "chatEmpty")
+            verify(empty.visible)
+            ChatModel.loading = true
+            verify(!empty.visible)
+            ChatModel.loading = false
+            verify(empty.visible)
+        }
+
         function test_right_click_menu_deletes_only_the_chosen_note() {
             root.addNote("1", "n1", "First note", false, 1700000000, 0)
             root.addNote("2", "n2", "Second note", true, 1700000060, 1700000000)

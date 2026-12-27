@@ -23,6 +23,7 @@ use serde_json::json;
 
 use super::{
     Edit, diff,
+    entry_files::{self, Files},
     timeline::{self, Attachment},
 };
 use crate::{
@@ -31,6 +32,7 @@ use crate::{
     i18n::tr,
     state::{AppState, Changes},
     transfers,
+    worker::Latest,
 };
 
 /// Items read at first, and how many more each `loadMore` adds.
@@ -84,6 +86,8 @@ pub mod qobject {
         #[qproperty(bool, has_more)]
         /// A note is on its way.
         #[qproperty(bool, sending)]
+        /// The chat was just opened and isn't read yet.
+        #[qproperty(bool, loading)]
         /// Goes up whenever any chat changes, for what shows a chat's latest note.
         #[qproperty(i32, revision)]
         type ChatModel = super::ChatModelRust;
@@ -200,6 +204,7 @@ struct Row {
     /// For a send still in the queue, what the timeline will have once it's sent, with
     /// its place in the queue, negative, as the ID.
     entry: TimelineEntry,
+    files: Files,
     /// A note's ID ("" for an attachment).
     note_id: String,
     attachment: Option<Attachment>,
@@ -225,6 +230,15 @@ struct Queued {
 }
 
 impl Row {
+    /// Takes what was found of an attachment's files since; whether that changed anything.
+    fn renew_files(&mut self) -> bool {
+        let renewed = self.files.renew();
+        if renewed {
+            self.attachment = Some(timeline::attachment(&self.entry, &self.files));
+        }
+        renewed
+    }
+
     /// Stays the same while the row is shown, also as its files go from the queue to the
     /// timeline: both know the send by its transfer's ID.
     fn key(&self) -> String {
@@ -253,10 +267,13 @@ pub struct ChatModelRust {
     has_waiting_notes: bool,
     has_more: bool,
     sending: bool,
+    loading: bool,
     revision: i32,
     rows: Vec<Row>,
     /// How many of the latest notes are read.
     limit: u32,
+    /// How many were for the rows there are.
+    shown_limit: u32,
 }
 
 impl Default for ChatModelRust {
@@ -271,9 +288,11 @@ impl Default for ChatModelRust {
             has_waiting_notes: false,
             has_more: false,
             sending: false,
+            loading: false,
             revision: 0,
             rows: Vec::new(),
             limit: PAGE_SIZE,
+            shown_limit: PAGE_SIZE,
         }
     }
 }
@@ -350,21 +369,24 @@ fn summary(row: &Row) -> serde_json::Value {
 
 /// The chat as rows, oldest first, from timeline entries newest first: its
 /// notes, and the files, photos and recordings, each on the side of the
-/// device that sent it (`incoming` is the other device's).
+/// device that sent it (`incoming` is the other device's). Attachments show
+/// what's known of their files.
 fn build_rows(newest_first: &[TimelineEntry]) -> Vec<Row> {
     let mut prev = 0;
     newest_first
         .iter()
         .rev()
         .filter_map(|e| {
+            let files = Files::of(e);
             let (note_id, attachment) = match e.kind {
                 TimelineKind::Message => (e.ref_id.as_deref().and_then(chat::note_id)?.to_owned(), None),
                 TimelineKind::File | TimelineKind::Photo | TimelineKind::Recording => {
-                    (String::new(), Some(timeline::attachment(e)))
+                    (String::new(), Some(timeline::attachment(e, &files)))
                 }
                 _ => return None,
             };
-            let row = Row { entry: e.clone(), note_id, attachment, queued: None, prev_timestamp: prev };
+            let row =
+                Row { entry: e.clone(), files, note_id, attachment, queued: None, prev_timestamp: prev };
             prev = e.timestamp;
             Some(row)
         })
@@ -450,8 +472,9 @@ fn with_queued(mut rows: Vec<Row>, sends: Vec<(TimelineEntry, Queued)>) -> Vec<R
         .filter_map(|r| r.entry.ref_id.clone())
         .collect();
     rows.extend(sends.into_iter().filter(|(_, queued)| !sent.contains(&queued.id)).map(|(entry, queued)| {
-        let attachment = Some(timeline::attachment(&entry));
-        Row { entry, note_id: String::new(), attachment, queued: Some(queued), prev_timestamp: 0 }
+        let files = Files::of(&entry);
+        let attachment = Some(timeline::attachment(&entry, &files));
+        Row { entry, files, note_id: String::new(), attachment, queued: Some(queued), prev_timestamp: 0 }
     }));
     // The timeline's own order, and what's queued in the same second after it: that's
     // where it will be, with the newest ID, once it's sent.
@@ -494,7 +517,7 @@ impl cxx_qt::Initialize for qobject::ChatModel {
     }
 }
 
-/// A chat as read from the database, with a look at the files it names.
+/// A chat as read from the database, with what's known of the files it names.
 #[derive(Default)]
 struct Loaded {
     rows: Vec<Row>,
@@ -503,11 +526,21 @@ struct Loaded {
 }
 
 impl Loaded {
-    fn read(node: &nectarlink_core::Node, peer: DeviceId, limit: u32) -> Loaded {
+    /// Reads the chat, not on the GUI thread. Its files are waited for a moment, so
+    /// that nothing in it changes size once it shows; `late` runs when they take longer.
+    fn read(
+        node: &nectarlink_core::Node,
+        peer: DeviceId,
+        limit: u32,
+        late: impl FnOnce() + Send + 'static,
+    ) -> Loaded {
+        static LOOKS: Latest = Latest::new("chat-files");
         // The queue first: a send goes on the timeline before it leaves the queue, so one
         // that's through meanwhile is in one of the two, and never in neither.
         let sends = core_host::host().hub.read(|s| queued_files(s, peer));
         let (entries, has_more) = read_chat(node, peer, limit);
+        let named = entries.iter().chain(sends.iter().map(|(entry, _)| entry));
+        entry_files::look(&LOOKS, named, entry_files::WAIT, late);
         Loaded {
             rows: with_queued(build_rows(&entries), sends),
             has_notes: node.has_chat_notes(peer).unwrap_or(false),
@@ -524,24 +557,36 @@ impl qobject::ChatModel {
     fn device_switched(mut self: Pin<&mut Self>) {
         self.as_mut().rust_mut().limit = PAGE_SIZE;
         chat::set_shown(self.peer());
-        self.reload();
+        // The other chat goes at once; until this one is read, it isn't called empty.
+        let opens = self.peer().is_some() && core_host::node().is_some();
+        self.as_mut().set_loading(opens);
+        self.as_mut().show(Loaded::default(), PAGE_SIZE);
+        self.refresh();
     }
 
-    /// Something changed: reads the chat again away from the GUI thread. What
-    /// the user asks for themselves ([`Self::reload`]) is shown at once.
+    /// Something changed: reads the chat again away from the GUI thread.
     fn refresh(mut self: Pin<&mut Self>) {
-        static READS: crate::worker::Latest = crate::worker::Latest::new("chat-read");
+        static READS: Latest = Latest::new("chat-read");
         self.as_mut().refresh_device();
-        let (Some(peer), Some(node)) = (self.peer(), core_host::node()) else { return self.reload() };
+        let (Some(peer), Some(node)) = (self.peer(), core_host::node()) else {
+            let limit = self.limit;
+            self.as_mut().set_loading(false);
+            return self.show(Loaded::default(), limit);
+        };
         let limit = self.limit;
         let qt = self.qt_thread();
+        let filled = self.qt_thread();
+        let late = move || {
+            let _ = filled.queue(Self::renew_files);
+        };
         READS.ask(
-            move || Loaded::read(&node, peer, limit),
+            move || Loaded::read(&node, peer, limit, late),
             move |loaded| {
-                let _ = qt.queue(move |model| {
+                let _ = qt.queue(move |mut model| {
                     // Another chat was opened, or more of it, meanwhile.
                     if model.peer() == Some(peer) && model.limit == limit {
-                        model.show(loaded);
+                        model.as_mut().show(loaded, limit);
+                        model.set_loading(false);
                     }
                 });
             },
@@ -579,13 +624,23 @@ impl qobject::ChatModel {
         }
     }
 
-    fn reload(mut self: Pin<&mut Self>) {
-        self.as_mut().refresh_device();
-        let loaded = match (self.peer(), core_host::node()) {
-            (Some(peer), Some(node)) => Loaded::read(&node, peer, self.limit),
-            _ => Loaded::default(),
-        };
-        self.show(loaded);
+    /// Shows what was found of the attachments' files since their rows were made.
+    fn renew_files(mut self: Pin<&mut Self>) {
+        let root = QModelIndex::default();
+        for row in 0..self.rows.len() {
+            // A row can name thousands of files: copied only when it changes.
+            if !self.rows[row].files.clone().renew() {
+                continue;
+            }
+            let mut now = self.rows[row].clone();
+            now.renew_files();
+            let roles = super::changed_roles(ROLES, USER_ROLE, |r| {
+                (role_value(&self.rows[row], r), role_value(&now, r))
+            });
+            self.as_mut().rust_mut().rows[row] = now;
+            let index = self.index(row as i32, 0, &root);
+            self.as_mut().data_changed(&index, &index, &roles);
+        }
     }
 
     /// The device's name and what it can do now, which take no database.
@@ -612,8 +667,10 @@ impl qobject::ChatModel {
         self.set_supported(supported);
     }
 
-    fn show(mut self: Pin<&mut Self>, loaded: Loaded) {
+    /// Shows a chat read up to `limit` items.
+    fn show(mut self: Pin<&mut Self>, loaded: Loaded, limit: u32) {
         let Loaded { rows: new, has_notes, has_more } = loaded;
+        self.as_mut().rust_mut().shown_limit = limit;
         self.as_mut().set_has_notes(has_notes);
         self.as_mut().set_has_waiting_notes(new.iter().any(|r| r.entry.note_state() == NoteState::Waiting));
         self.as_mut().set_has_more(has_more);
@@ -649,7 +706,9 @@ impl qobject::ChatModel {
             }
         }
         let count = self.rows.len() as i32;
-        self.set_count(count);
+        self.as_mut().set_count(count);
+        // A look may have ended while these were on their way here.
+        self.renew_files();
     }
 
     pub fn send(mut self: Pin<&mut Self>, text: &QString) {
@@ -704,17 +763,18 @@ impl qobject::ChatModel {
             return false;
         }
         self.as_mut().rust_mut().limit = PAGE_SIZE;
-        self.reload();
+        self.refresh();
         true
     }
 
     pub fn load_more(mut self: Pin<&mut Self>) {
-        if !self.has_more {
+        // One page at a time: the reader may ask again while it's read.
+        if !self.has_more || self.limit != self.shown_limit {
             return;
         }
         let limit = self.limit.saturating_add(PAGE_SIZE);
         self.as_mut().rust_mut().limit = limit;
-        self.reload();
+        self.refresh();
     }
 
     pub fn open_attachment(&self, entry_id: &QString) {
@@ -962,7 +1022,13 @@ mod tests {
             10,
         );
         assert!(!has_more);
-        let rows = build_rows(&entries);
+        let mut rows = build_rows(&entries);
+        assert!(rows[3].attachment.as_ref().unwrap().can_open, "not called gone before it was looked for");
+        entry_files::look_now(&entries);
+        for row in &mut rows {
+            row.renew_files();
+        }
+        assert_eq!(rows, build_rows(&entries));
         let order: Vec<_> = rows.iter().map(|r| (r.entry.id, r.kind())).collect();
         assert_eq!(order, [(1, "note"), (2, "recording"), (3, "photo"), (4, "file"), (5, "note")]);
         let sides: Vec<_> = rows.iter().map(|r| r.entry.incoming).collect();
@@ -1117,8 +1183,11 @@ mod tests {
             path.to_string_lossy().into_owned()
         };
         let file = |name: &str| save(name, b"\xff\xd8\xff\xc0\0\x11\x08\0\x08\0\x08");
-        let media =
-            |target: &str| timeline::attachment(&sent(1, TimelineKind::File, 100, true, target)).media;
+        let media = |target: &str| {
+            let entry = sent(1, TimelineKind::File, 100, true, target);
+            entry_files::look_now([&entry]);
+            timeline::attachment(&entry, &Files::of(&entry)).media
+        };
         assert_eq!(media(&file("IMG_1.JPG")), "image");
         assert_eq!(media(&file("clip.webp")), "image");
         assert_eq!(media(&file("trip.mp4")), "video");
