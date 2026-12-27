@@ -1404,7 +1404,7 @@
     <string name="guide_files_pc_1">PC의 NectarLink 창이나 Shelf로 파일을 끌어다 놓으세요.</string>
     <string name="guide_files_opt_1">파일 보내기 / 폴더 보내기: 선택한 파일 또는 폴더와 그 안의 모든 항목을 보냅니다.</string>
     <string name="guide_files_opt_2">일시중지 / 재개: 같은 항목을 두 번 보내지 않고 멈춘 곳부터 이어집니다.</string>
-    <string name="guide_files_privacy">파일은 암호화되어 PC로 전송되며 도착하면 하나씩 확인합니다. 받은 파일은 Download/Nectarlink 또는 선택한 폴더에 있습니다.</string>
+    <string name="guide_files_privacy">파일은 암호화되어 PC로 전송되며 도착하면 하나씩 확인합니다. 받은 파일의 위치는 설정의 ‘받은 파일 저장 위치’에서 볼 수 있습니다.</string>
     <string name="guide_files_limits">한 번에 최대 5,000개 파일까지 보낼 수 있습니다.</string>
 
     <!-- 8. Send queue -->

@@ -748,7 +748,7 @@
     <string name="storage_add_folder">添加文件夹</string>
     <string name="storage_remove_folder">移除</string>
     <string name="storage_pc_toggle">浏览此手机的存储</string>
-    <string name="storage_pc_toggle_hint">默认关闭。允许本机列出、打开、上传、重命名和删除你共享的文件。</string>
+    <string name="storage_pc_toggle_hint">默认关闭。允许这台电脑列出、打开、上传、重命名和删除你共享的文件。</string>
     <string name="storage_request_title">%1$s 想要浏览此手机的存储</string>
     <string name="storage_request_text">允许 %1$s 浏览你的共享存储（或你选择的文件夹）吗？</string>
     <string name="action_not_now">暂不</string>
@@ -1312,7 +1312,7 @@
     <string name="guide_files_pc_1">将文件拖到电脑上的 NectarLink 窗口或它的 Shelf。</string>
     <string name="guide_files_opt_1">发送文件 / 发送文件夹：发送你选择的文件，或某个文件夹及其中的全部内容。</string>
     <string name="guide_files_opt_2">暂停 / 继续：从停止的位置继续，不会重复发送。</string>
-    <string name="guide_files_privacy">文件会加密发送到电脑，每个文件送达时都会检查。收到的文件位于 Download/Nectarlink 或你选择的文件夹。</string>
+    <string name="guide_files_privacy">文件会加密发送到电脑，每个文件送达时都会检查。设置中的“收到的文件保存到”会显示收到的文件在哪里。</string>
     <string name="guide_files_limits">每批最多 5,000 个文件。</string>
     <string name="guide_queue_title">等待发送</string>
     <string name="guide_queue_summary">电脑离线时，文件、链接、剪贴内容和录音会等待，并在它重新连接后发送。</string>

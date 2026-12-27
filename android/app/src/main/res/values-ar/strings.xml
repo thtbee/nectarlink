@@ -1344,7 +1344,7 @@
     <string name="guide_files_pc_1">اسحب الملفات إلى نافذة NectarLink أو إلى Shelf على الكمبيوتر.</string>
     <string name="guide_files_opt_1">إرسال الملفات / إرسال مجلد: يرسل الملفات التي تختارها، أو مجلدًا بكل ما فيه.</string>
     <string name="guide_files_opt_2">إيقاف مؤقت / استئناف: يتابع من حيث توقف، دون إرسال أي شيء مرتين.</string>
-    <string name="guide_files_privacy">تنتقل الملفات إلى الكمبيوتر مشفّرة، ويُفحص كل منها عند وصوله. تجد الملفات المستلمة في Download/Nectarlink أو في المجلد الذي اخترته.</string>
+    <string name="guide_files_privacy">تنتقل الملفات إلى الكمبيوتر مشفّرة، ويُفحص كل منها عند وصوله. يوضّح «حفظ الملفات المستلمة في» في الإعدادات مكان الملفات المستلمة.</string>
     <string name="guide_files_limits">حتى 5,000 ملف في الدفعة الواحدة.</string>
     <string name="guide_queue_title">في انتظار الإرسال</string>
     <string name="guide_queue_summary">تنتظر الملفات والروابط وعناصر الحافظة والتسجيلات عندما يكون الكمبيوتر غير متصل، وتُرسل عند إعادة اتصاله.</string>

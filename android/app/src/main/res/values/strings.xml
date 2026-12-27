@@ -1439,7 +1439,7 @@
     <string name="guide_files_pc_1">Drag files onto the NectarLink window or its Shelf on your PC.</string>
     <string name="guide_files_opt_1">Send files / Send a folder: Sends the files you pick, or a folder with everything in it.</string>
     <string name="guide_files_opt_2">Pause / Resume: Goes on where it stopped, without sending anything twice.</string>
-    <string name="guide_files_privacy">Files go to your PC encrypted, and each one is checked when it arrives. Received files are in Download/Nectarlink, or the folder you picked.</string>
+    <string name="guide_files_privacy">Files go to your PC encrypted, and each one is checked when it arrives. “Save received files in” in Settings says where received files are.</string>
     <string name="guide_files_limits">Up to 5,000 files per batch.</string>
 
     <!-- 8. Send queue -->

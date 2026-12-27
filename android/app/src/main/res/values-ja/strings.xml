@@ -1400,7 +1400,7 @@
     <string name="guide_files_pc_1">PCの NectarLink のウィンドウまたは Shelf にファイルをドラッグします。</string>
     <string name="guide_files_opt_1">ファイルを送信 / フォルダーを送信：選んだファイル、またはフォルダーとその中身すべてを送信します。</string>
     <string name="guide_files_opt_2">一時停止 / 再開：同じものを二重に送ることなく、止まったところから続けます。</string>
-    <string name="guide_files_privacy">ファイルは暗号化されてPCに送られ、届いたときに一つずつ確認されます。受信したファイルは Download/Nectarlink か、選んだフォルダーにあります。</string>
+    <string name="guide_files_privacy">ファイルは暗号化されてPCに送られ、届いたときに一つずつ確認されます。受信したファイルの場所は、設定の「受信したファイルの保存先」で確認できます。</string>
     <string name="guide_files_limits">1回あたり最大5,000ファイル。</string>
 
     <!-- 8. Send queue -->

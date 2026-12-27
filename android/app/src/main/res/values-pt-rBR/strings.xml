@@ -1410,7 +1410,7 @@
     <string name="guide_files_pc_1">Arraste arquivos para a janela do NectarLink ou para o Shelf dele no PC.</string>
     <string name="guide_files_opt_1">Enviar arquivos / Enviar uma pasta: Envia os arquivos que você escolher ou uma pasta com tudo o que há nela.</string>
     <string name="guide_files_opt_2">Pausar / Retomar: Continua de onde parou, sem enviar nada duas vezes.</string>
-    <string name="guide_files_privacy">Os arquivos vão criptografados para o PC, e cada um é verificado ao chegar. Os arquivos recebidos ficam em Download/Nectarlink ou na pasta escolhida.</string>
+    <string name="guide_files_privacy">Os arquivos vão criptografados para o PC, e cada um é verificado ao chegar. Em Configurações, “Salvar arquivos recebidos em” mostra onde ficam os arquivos recebidos.</string>
     <string name="guide_files_limits">Até 5.000 arquivos por envio.</string>
 
     <!-- 8. Send queue -->

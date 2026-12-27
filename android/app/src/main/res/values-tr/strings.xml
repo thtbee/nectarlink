@@ -1408,7 +1408,7 @@
     <string name="guide_files_pc_1">Dosyaları bilgisayardaki NectarLink penceresine veya Shelf\'ine sürükleyin.</string>
     <string name="guide_files_opt_1">Dosya gönder / Klasör gönder: Seçtiğiniz dosyaları veya bir klasörü içindeki her şeyle birlikte gönderir.</string>
     <string name="guide_files_opt_2">Duraklat / Sürdür: Hiçbir şeyi iki kez göndermeden kaldığı yerden devam eder.</string>
-    <string name="guide_files_privacy">Dosyalar bilgisayara şifreli gider ve her biri ulaştığında denetlenir. Alınan dosyalar Download/Nectarlink içinde veya seçtiğiniz klasördedir.</string>
+    <string name="guide_files_privacy">Dosyalar bilgisayara şifreli gider ve her biri ulaştığında denetlenir. Alınan dosyaların yerini Ayarlar\'daki “Alınan dosyaları şuraya kaydet” gösterir.</string>
     <string name="guide_files_limits">Tek seferde en fazla 5.000 dosya.</string>
 
     <!-- 8. Send queue -->

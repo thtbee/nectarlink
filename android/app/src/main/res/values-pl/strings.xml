@@ -1424,7 +1424,7 @@
     <string name="guide_files_pc_1">Przeciągnij pliki na okno NectarLink lub jego Shelf na komputerze.</string>
     <string name="guide_files_opt_1">Wyślij pliki / Wyślij folder: Wysyła wybrane pliki albo folder z całą zawartością.</string>
     <string name="guide_files_opt_2">Wstrzymaj / Wznów: Kontynuuje od miejsca zatrzymania, bez wysyłania czegokolwiek dwa razy.</string>
-    <string name="guide_files_privacy">Pliki trafiają na komputer zaszyfrowane, a każdy jest sprawdzany po dotarciu. Odebrane pliki są w Download/Nectarlink albo w wybranym folderze.</string>
+    <string name="guide_files_privacy">Pliki trafiają na komputer zaszyfrowane, a każdy jest sprawdzany po dotarciu. Gdzie są odebrane pliki, pokazuje „Zapisuj odebrane pliki w” w Ustawieniach.</string>
     <string name="guide_files_limits">Do 5000 plików w jednej partii.</string>
 
     <!-- 8. Send queue -->

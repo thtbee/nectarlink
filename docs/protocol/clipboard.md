@@ -14,7 +14,7 @@ Files on the clipboard are not part of this version.
 
 | ID | Offered by | Meaning |
 |---|---|---|
-| `clip.write` | phone | Accepts `clip.set` |
+| `clip.write` | both | Accepts `clip.set` |
 | `clip.share` | phone | Sends its clipboard when the user asks |
 | `clip.read.auto` | phone | Sends clipboard changes on its own (Elevated) |
 | `clip.image` | both | Accepts images (§3) |

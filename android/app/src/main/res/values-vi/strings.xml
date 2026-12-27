@@ -1356,7 +1356,7 @@
     <string name="guide_files_pc_1">Kéo tệp vào cửa sổ NectarLink hoặc Shelf của nó trên PC.</string>
     <string name="guide_files_opt_1">Gửi tệp / Gửi một thư mục: Gửi các tệp bạn chọn, hoặc một thư mục cùng mọi thứ bên trong.</string>
     <string name="guide_files_opt_2">Tạm dừng / Tiếp tục: Tiếp tục từ chỗ đã dừng, không gửi lại thứ gì.</string>
-    <string name="guide_files_privacy">Tệp được mã hóa khi gửi đến PC và từng tệp được kiểm tra khi đến nơi. Tệp đã nhận nằm trong Download/Nectarlink hoặc thư mục bạn đã chọn.</string>
+    <string name="guide_files_privacy">Tệp được mã hóa khi gửi đến PC và từng tệp được kiểm tra khi đến nơi. Mục “Lưu tệp đã nhận vào” trong Cài đặt cho biết tệp đã nhận nằm ở đâu.</string>
 <string name="guide_files_limits">Tối đa 5,000 tệp mỗi đợt.</string>
 <!-- 8. Send queue -->
     <string name="guide_queue_title">Đang chờ gửi</string>

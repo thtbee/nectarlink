@@ -1280,7 +1280,7 @@
     <string name="guide_files_pc_1">Glissez des fichiers sur la fenêtre de NectarLink ou sur son Shelf sur votre PC.</string>
     <string name="guide_files_opt_1">Envoyer des fichiers / Envoyer un dossier : envoie les fichiers choisis, ou un dossier avec tout son contenu.</string>
     <string name="guide_files_opt_2">Pause / Reprendre : reprend là où le transfert s\'est arrêté, sans rien envoyer deux fois.</string>
-    <string name="guide_files_privacy">Les fichiers sont envoyés chiffrés à votre PC, et chacun est vérifié à l\'arrivée. Les fichiers reçus sont dans Download/Nectarlink ou dans le dossier choisi.</string>
+    <string name="guide_files_privacy">Les fichiers sont envoyés chiffrés à votre PC, et chacun est vérifié à l\'arrivée. Dans les paramètres, « Enregistrer les fichiers reçus dans » indique où sont les fichiers reçus.</string>
     <string name="guide_files_limits">Jusqu\'à 5 000 fichiers par lot.</string>
     <string name="guide_queue_title">En attente d\'envoi</string>
     <string name="guide_queue_summary">Fichiers, liens, extraits et enregistrements attendent tant que votre PC est hors ligne et partent quand il se reconnecte.</string>

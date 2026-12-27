@@ -1324,7 +1324,7 @@
     <string name="guide_files_pc_1">روی کامپیوتر، فایل‌ها را روی پنجره NectarLink یا Shelf آن بکشید.</string>
     <string name="guide_files_opt_1">ارسال فایل / ارسال پوشه: فایل‌هایی را که انتخاب می‌کنید یا یک پوشه را با همه محتوایش می‌فرستد.</string>
     <string name="guide_files_opt_2">مکث / ادامه: از همان‌جا که مانده ادامه می‌دهد و چیزی را دوباره نمی‌فرستد.</string>
-    <string name="guide_files_privacy">فایل‌ها رمزنگاری‌شده به کامپیوترتان می‌روند و هرکدام موقع رسیدن بررسی می‌شود. فایل‌های دریافتی در Download/Nectarlink یا پوشه‌ای که انتخاب کرده‌اید هستند.</string>
+    <string name="guide_files_privacy">فایل‌ها رمزنگاری‌شده به کامپیوترتان می‌روند و هرکدام موقع رسیدن بررسی می‌شود. «ذخیرهٔ فایل‌های دریافتی در» در تنظیمات می‌گوید فایل‌های دریافتی کجا هستند.</string>
     <string name="guide_files_limits">در هر دسته تا ۵٬۰۰۰ فایل.</string>
     <string name="guide_queue_title">صف ارسال</string>
     <string name="guide_queue_summary">فایل‌ها، لینک‌ها، کپی‌ها و ضبط‌ها وقتی کامپیوترتان آفلاین است منتظر می‌مانند و وقتی وصل شد می‌روند.</string>

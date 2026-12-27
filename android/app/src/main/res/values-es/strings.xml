@@ -1419,7 +1419,7 @@
     <string name="guide_files_pc_1">Arrastra archivos a la ventana de NectarLink o a Shelf en tu PC.</string>
     <string name="guide_files_opt_1">Enviar archivos / Enviar una carpeta: Envía los archivos que elijas, o una carpeta con todo su contenido.</string>
     <string name="guide_files_opt_2">Pausar / Reanudar: Sigue donde se detuvo, sin enviar nada dos veces.</string>
-    <string name="guide_files_privacy">Los archivos van cifrados a tu PC y cada uno se comprueba al llegar. Los archivos recibidos están en Download/Nectarlink o en la carpeta que elegiste.</string>
+    <string name="guide_files_privacy">Los archivos van cifrados a tu PC y cada uno se comprueba al llegar. En Ajustes, «Guardar archivos recibidos en» indica dónde están los archivos recibidos.</string>
     <string name="guide_files_limits">Hasta 5000 archivos por lote.</string>
 
     <!-- 8. Send queue -->

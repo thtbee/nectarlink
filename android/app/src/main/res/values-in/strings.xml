@@ -1413,7 +1413,7 @@
     <string name="guide_files_pc_1">Seret file ke jendela NectarLink atau Shelf-nya di PC Anda.</string>
     <string name="guide_files_opt_1">Kirim file / Kirim folder: Mengirim file yang Anda pilih, atau folder beserta seluruh isinya.</string>
     <string name="guide_files_opt_2">Jeda / Lanjutkan: Berlanjut dari tempat berhenti, tanpa mengirim apa pun dua kali.</string>
-    <string name="guide_files_privacy">File dikirim ke PC Anda secara terenkripsi, dan masing-masing diperiksa saat tiba. File yang diterima ada di Download/Nectarlink atau di folder yang Anda pilih.</string>
+    <string name="guide_files_privacy">File dikirim ke PC Anda secara terenkripsi, dan masing-masing diperiksa saat tiba. “Simpan berkas yang diterima di” di Setelan menunjukkan letak file yang diterima.</string>
     <string name="guide_files_limits">Hingga 5.000 file per kelompok.</string>
     <string name="guide_queue_title">Menunggu dikirim</string>
     <string name="guide_queue_summary">File, tautan, klip, dan rekaman menunggu selama PC Anda offline dan terkirim saat PC terhubung kembali.</string>

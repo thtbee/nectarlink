@@ -1312,7 +1312,7 @@
     <string name="guide_files_pc_1">將檔案拖到電腦上的 NectarLink 視窗或它的 Shelf。</string>
     <string name="guide_files_opt_1">傳送檔案 / 傳送資料夾：傳送你選擇的檔案，或某個資料夾及其中的全部內容。</string>
     <string name="guide_files_opt_2">暫停 / 繼續：從停止的位置繼續，不會重複傳送。</string>
-    <string name="guide_files_privacy">檔案會加密傳送到電腦，每個檔案送達時都會檢查。收到的檔案位於 Download/Nectarlink 或你選擇的資料夾。</string>
+    <string name="guide_files_privacy">檔案會加密傳送到電腦，每個檔案送達時都會檢查。設定中的「收到的檔案儲存到」會顯示收到的檔案在哪裡。</string>
     <string name="guide_files_limits">每批最多 5,000 個檔案。</string>
     <string name="guide_queue_title">等待傳送</string>
     <string name="guide_queue_summary">電腦離線時，檔案、連結、剪貼內容和錄音會等待，並在它重新連線後傳送。</string>
