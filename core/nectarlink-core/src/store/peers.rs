@@ -194,28 +194,42 @@ impl Store {
                 .query_row([id.as_bytes().as_slice()], row_to_peer)
                 .optional()?;
             let mut info = info.clone();
-            if let Some(was) = paired_as.map(|p| p.info)
-                && !same_role(&was, &info)
+            let was = paired_as.map(|p| p.info);
+            if let Some(was) = &was
+                && !same_role(was, &info)
             {
                 tracing::warn!(peer = %id.short(), "a paired device says it's another kind of device now; ignored");
-                (info.kind, info.os, info.os_ver) = (was.kind, was.os, was.os_ver);
+                (info.kind, info.os, info.os_ver) = (was.kind, was.os.clone(), was.os_ver.clone());
             }
-            tx.execute(
-                "UPDATE peers SET name = ?2, kind = ?3, os = ?4, os_ver = ?5, model = ?6,
-                    accent = COALESCE(?7, accent),
-                    screen = CASE WHEN ?8 = '' THEN screen ELSE ?8 END
-                 WHERE id = ?1",
-                params![
-                    id.as_bytes().as_slice(),
-                    info.name,
-                    kind_to_str(info.kind),
-                    info.os,
-                    info.os_ver,
-                    info.model,
-                    info.accent.map(i64::from),
-                    screen,
-                ],
-            )?;
+            // It says all of this on every reconnect: what's there already isn't written again.
+            let known = was.is_some_and(|was| {
+                let shape = if screen.is_empty() { was.screen.clone() } else { decode_screen(&screen) };
+                let stays = DeviceInfo {
+                    accent: info.accent.or(was.accent),
+                    screen: shape,
+                    install_id: was.install_id.clone(),
+                    ..info.clone()
+                };
+                stays == was
+            });
+            if !known {
+                tx.execute(
+                    "UPDATE peers SET name = ?2, kind = ?3, os = ?4, os_ver = ?5, model = ?6,
+                        accent = COALESCE(?7, accent),
+                        screen = CASE WHEN ?8 = '' THEN screen ELSE ?8 END
+                     WHERE id = ?1",
+                    params![
+                        id.as_bytes().as_slice(),
+                        info.name,
+                        kind_to_str(info.kind),
+                        info.os,
+                        info.os_ver,
+                        info.model,
+                        info.accent.map(i64::from),
+                        screen,
+                    ],
+                )?;
+            }
             // Only rows with another name: a device says its name on every
             // reconnect, and rewriting the whole timeline each time was wasted.
             tx.execute(
@@ -251,8 +265,10 @@ impl Store {
     ) -> Result<()> {
         let caps = caps.map(|c| c.iter().map(String::as_str).collect::<Vec<_>>().join(","));
         self.with(|c| {
+            // The same as before isn't written again: a device says it on every reconnect.
             c.execute(
-                "UPDATE peers SET caps = coalesce(?2, caps), power = coalesce(?3, power) WHERE id = ?1",
+                "UPDATE peers SET caps = coalesce(?2, caps), power = coalesce(?3, power) WHERE id = ?1
+                 AND (caps IS NOT coalesce(?2, caps) OR power IS NOT coalesce(?3, power))",
                 params![id.as_bytes().as_slice(), caps, power.map(power_to_str)],
             )?;
             self.refresh_cached_peer(c, id);

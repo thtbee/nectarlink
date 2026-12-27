@@ -3,6 +3,30 @@
 use super::*;
 
 #[test]
+fn what_a_device_says_again_isnt_written_again() {
+    let store = Store::in_memory().unwrap();
+    let phone = DeviceId([0x31; 32]);
+    let says = DeviceInfo { model: Some("Pixel 9".into()), accent: Some(0xff00_66cc), ..info("Pixel") };
+    let caps: BTreeSet<String> = ["pointer".to_owned()].into();
+    store.upsert_peer(&phone, &info("Pixel"), 100).unwrap();
+    let writes = |says: &DeviceInfo, power| {
+        let count = || store.with(|c| Ok(c.total_changes())).unwrap();
+        let before = count();
+        store.update_info(&phone, says).unwrap();
+        store.update_capabilities(&phone, Some(&caps), Some(power)).unwrap();
+        count() - before
+    };
+    assert_eq!(writes(&says, PowerLevel::Basic), 2);
+    assert_eq!(writes(&says, PowerLevel::Basic), 0);
+    // Left out isn't changed.
+    assert_eq!(writes(&DeviceInfo { accent: None, ..says.clone() }, PowerLevel::Basic), 0);
+    assert_eq!(writes(&DeviceInfo { name: "Pixel 9".into(), ..says.clone() }, PowerLevel::Elevated), 2);
+    let stored = store.get_peer(&phone).unwrap().unwrap();
+    assert_eq!((stored.info.name.as_str(), stored.info.accent), ("Pixel 9", says.accent));
+    assert_eq!(stored.power, PowerLevel::Elevated);
+}
+
+#[test]
 fn cached_peers_follow_every_write() {
     let store = Store::in_memory().unwrap();
     let (phone, pc) = (DeviceId([0x31; 32]), DeviceId([0x32; 32]));

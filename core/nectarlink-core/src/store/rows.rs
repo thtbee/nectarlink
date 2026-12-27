@@ -276,7 +276,7 @@ pub(super) fn encode_screen(screen: Option<&ScreenShape>) -> String {
         .unwrap_or_default()
 }
 
-fn decode_screen(s: &str) -> Option<ScreenShape> {
+pub(super) fn decode_screen(s: &str) -> Option<ScreenShape> {
     if s.is_empty() {
         return None;
     }
