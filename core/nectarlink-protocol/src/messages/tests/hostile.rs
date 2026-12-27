@@ -200,6 +200,8 @@ mod tests {
                     PhoneApps,
                     AppManage,
                     AppsQuery,
+                    AppIconsGet,
+                    AppIconsList,
                     MirrorInput
                 ),
                 _ => try_decode!(

@@ -409,6 +409,7 @@ fn app(pkg: &str, label: &str, icon: usize) -> PhoneApp {
         pkg: pkg.into(),
         label: label.into(),
         icon: (icon > 0).then(|| vec![7; icon]),
+        icon_rev: None,
         user_id: None,
         profile_kind: None,
         off: false,

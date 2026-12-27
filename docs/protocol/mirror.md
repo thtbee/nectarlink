@@ -28,6 +28,7 @@ windows of their own (§6).
 | `mirror.resize.dpi` | phone | With `mirror.virtual_display`: takes `dpi` on `mirror.resize`, so a PC sizes app windows in real pixels at its own display scaling (§2) |
 | `mirror.apps.manage` | phone | Looks after its apps for a PC: App info, Force stop, Clear storage, Turn off and on (Elevated, the main user only; §6.1) |
 | `mirror.apps.all` | phone | With `mirror.apps.manage`: lists every app of its main user when asked (`all`), and removes (keeping the data or not) and restores them (§6.1) |
+| `mirror.apps.icons` | phone | Sends sharper app icons a batch at a time (`mirror.apps.icons`), and marks each app in `mirror.apps` with its icon's `icon_rev` (§6) |
 | `mirror.touch.multi` | phone | Holds several of the PC's fingers down at once (`pointer` on `touch`, §4): Elevated through the shell helper, not the system service or Assist |
 | `mirror.screen.pickup` | phone | Lights its own screen, turned off while mirroring, when it's touched (or a volume key is pressed), and says so with `mirror.notice` `screen_lit_here`: Elevated through the shell helper, where it can read the phone's touchscreen |
 | `mirror.app_profiles` | phone and PC | Distinguishes owned secondary Android profile apps (`user_id`, `profile_kind`, and `app_user`) |
@@ -63,8 +64,11 @@ t = "mirror.resize"             b = { session: uint, width: uint, height: uint, 
 t = "mirror.open_notification"  b = { session: uint, key: text }
 t = "mirror.notice"             b = { ? session: uint, code: text }
 t = "mirror.apps"      id = n   b = { ? off: bool, ? all: bool }
-t = "mirror.apps"      re = n   b = { apps: [{ pkg: text, label: text, ? icon: bytes, ? user_id: uint, ? profile_kind: text,
-                                                ? off: bool, ? system: bool, ? removed: bool, ? no_launcher: bool }] }
+t = "mirror.apps"      re = n   b = { apps: [{ pkg: text, label: text, ? icon: bytes, ? icon_rev: text, ? user_id: uint,
+                                                ? profile_kind: text, ? off: bool, ? system: bool, ? removed: bool,
+                                                ? no_launcher: bool }] }
+t = "mirror.apps.icons"      id = n b = { apps: [{ pkg: text, ? user_id: uint }] }
+t = "mirror.apps.icons.list" re = n b = { icons: [{ pkg: text, ? user_id: uint, ? rev: text, ? png: bytes }] }
 t = "mirror.apps.manage" id = n b = { pkg: text, action: text }
 t = "mirror.displays"  id = n   b = { ? want_previews: bool }
 t = "mirror.displays"  re = n   b = { displays: [{ id: uint, width: uint, height: uint,
@@ -528,6 +532,21 @@ window of its own, beside whatever the phone's screen shows:
   fits in one frame: past 1 MiB less 16 KiB, the phone leaves out icons, from
   the end of the list, then apps. Errors: `DENIED`, `UNSUPPORTED` (neither
   `mirror.virtual_display` nor `mirror.apps.manage`).
+- The icons in `mirror.apps` are small, to keep the whole list in one frame.
+  A phone offering `mirror.apps.icons` also gives each app an `icon_rev` (1 to
+  32 lowercase hex digits) that changes when its icon does, and a PC asks it
+  for the sharper icons it doesn't have yet:
+- `mirror.apps.icons` (PC → phone, only to a phone offering it) names 1 to 16
+  apps by `pkg` and, for a secondary profile, `user_id`. The answer,
+  `mirror.apps.icons.list`, has one entry for each app asked for (once for one
+  named twice, a `user_id` of 0 as none): `png`, at most 96 × 96 pixels and
+  48 KiB, so a full batch fits in one frame, and its `rev`. An entry without
+  them is an app the phone has no icon to send for: it isn't installed, say,
+  or it's a secondary profile's and both sides don't offer
+  `mirror.app_profiles`. A PC ignores entries it didn't ask for, and an icon
+  or a `rev` outside these limits. Errors: `DENIED` (`mirroring` is off for
+  the PC), `UNSUPPORTED` (no `mirror.apps.icons`), `BAD_MESSAGE` (no apps,
+  more than 16, or one that isn't a package).
 - `mirror.start` with `app` (a package name), optional `app_user` (for a
   listed secondary profile when both sides offer `mirror.app_profiles`), and a `session` other than 0
   runs that app on a display of its own and streams it like the screen,

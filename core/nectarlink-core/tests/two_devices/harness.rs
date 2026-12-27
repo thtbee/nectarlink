@@ -505,6 +505,7 @@ impl Platform for RecordingPlatform {
             label: label.into(),
             // Sent anyway: the core leaves them out of this list.
             icon: Some(vec![1; 100]),
+            icon_rev: None,
             user_id: None,
             profile_kind: None,
             off: false,
@@ -535,6 +536,7 @@ impl Platform for RecordingPlatform {
                 pkg: pkg.into(),
                 label: label.into(),
                 icon: Some(vec![1; icon]),
+                icon_rev: None,
                 user_id,
                 profile_kind: kind.map(str::to_owned),
                 off: false,

@@ -117,6 +117,15 @@ pub mod mirror {
     pub const MAX_APPS: usize = 500;
     /// An app's icon (PNG), at most.
     pub const MAX_ICON_BYTES: usize = 8 * 1024;
+    /// Offered by phones that send sharper app icons a batch at a time
+    /// (`mirror.apps.icons`), and mark each app with its icon's `icon_rev`.
+    pub const APP_ICONS: &str = "mirror.apps.icons";
+    /// The longest side of a `mirror.apps.icons.list` icon, in pixels.
+    pub const HD_ICON_PX: u32 = 96;
+    /// A `mirror.apps.icons.list` icon (PNG), at most.
+    pub const MAX_HD_ICON_BYTES: usize = 48 * 1024;
+    /// Apps per `mirror.apps.icons` request, so their icons fit in one frame.
+    pub const MAX_ICON_BATCH: usize = 16;
     /// Offered by phones that take the PC's mouse over the edge of its screen,
     /// with a pointer of their own (`pointer.*`, docs/protocol/mirror.md).
     pub const POINTER: &str = "mirror.pointer";
@@ -294,6 +303,21 @@ pub fn parse_app_key(key: &str) -> Option<(&str, Option<u32>)> {
 /// Whether `key` is a valid phone app key (`"pkg"` or `"pkg.<user_id>"`).
 pub fn is_app_key(key: &str) -> bool {
     parse_app_key(key).is_some()
+}
+
+/// Whether `rev` can be an icon's revision: 1 to 32 lowercase hex digits, so
+/// it is also safe in a cache file's name.
+pub fn is_icon_rev(rev: &str) -> bool {
+    (1..=32).contains(&rev.len()) && rev.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// Whether `png` is an icon `mirror.apps.icons.list` may carry: a PNG within
+/// [`mirror::MAX_HD_ICON_BYTES`], at most [`mirror::HD_ICON_PX`] a side by its
+/// header.
+pub fn is_valid_hd_icon(png: &[u8]) -> bool {
+    let side = 1..=mirror::HD_ICON_PX;
+    png.len() <= mirror::MAX_HD_ICON_BYTES
+        && png_dimensions(png).is_some_and(|(width, height)| side.contains(&width) && side.contains(&height))
 }
 
 /// Body of `mirror.start`: show me your screen.
@@ -699,6 +723,11 @@ pub struct PhoneApp {
     /// A small icon (PNG), at most [`mirror::MAX_ICON_BYTES`].
     #[serde(default, skip_serializing_if = "Option::is_none", with = "serde_bytes")]
     pub icon: Option<Vec<u8>>,
+    /// The revision of this app's sharper icon ([`is_icon_rev`]), from a
+    /// phone offering [`mirror::APP_ICONS`]: it changes when the icon does,
+    /// so a PC asks for one (`mirror.apps.icons`) only when it lacks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon_rev: Option<String>,
     /// Android user profile owning this app (`None` for the main user `0`;
     /// `Some(u)` with `1..=mirror::MAX_APP_USER` for cloned/twin/work profiles).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -739,8 +768,74 @@ impl std::fmt::Debug for PhoneApp {
             .field("removed", &self.removed)
             .field("no_launcher", &self.no_launcher)
             .field("icon", &self.icon.as_ref().map(Vec::len))
+            .field("icon_rev", &self.icon_rev)
             .finish_non_exhaustive()
     }
+}
+
+/// One app whose icon `mirror.apps.icons` asks for.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct AppIconKey {
+    /// Package name.
+    pub pkg: String,
+    /// As [`PhoneApp::user_id`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_id: Option<u32>,
+}
+
+impl AppIconKey {
+    /// A real package name, of the main user or a profile id there can be.
+    pub fn is_valid(&self) -> bool {
+        is_package_name(&self.pkg) && self.user_id.is_none_or(|u| u <= mirror::MAX_APP_USER)
+    }
+}
+
+/// Body of `mirror.apps.icons`: send these apps' sharper icons.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AppIconsGet {
+    pub apps: Vec<AppIconKey>,
+}
+
+impl AppIconsGet {
+    /// 1 to [`mirror::MAX_ICON_BATCH`] apps, each one valid.
+    pub fn is_valid(&self) -> bool {
+        (1..=mirror::MAX_ICON_BATCH).contains(&self.apps.len()) && self.apps.iter().all(AppIconKey::is_valid)
+    }
+}
+
+/// One app's icon in `mirror.apps.icons.list`.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PhoneAppIcon {
+    pub pkg: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_id: Option<u32>,
+    /// The icon's revision ([`is_icon_rev`]), as [`PhoneApp::icon_rev`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rev: Option<String>,
+    /// The icon ([`is_valid_hd_icon`]), or `None` when the phone has none to
+    /// send.
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "serde_bytes")]
+    pub png: Option<Vec<u8>>,
+}
+
+/// Never prints icon bytes (protocol v0 §11).
+impl std::fmt::Debug for PhoneAppIcon {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PhoneAppIcon")
+            .field("pkg", &self.pkg)
+            .field("user_id", &self.user_id)
+            .field("rev", &self.rev)
+            .field("png", &self.png.as_ref().map(Vec::len))
+            .finish()
+    }
+}
+
+/// Answer to `mirror.apps.icons` (`mirror.apps.icons.list`): one entry per
+/// app asked for.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AppIconsList {
+    #[serde(default)]
+    pub icons: Vec<PhoneAppIcon>,
 }
 
 /// Body of `mirror.apps.uninstall`: the app to remove from the phone.

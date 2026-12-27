@@ -243,6 +243,10 @@ pub const MIRROR_APP_PROFILES: &str = "mirror.app_profiles";
 /// preinstalled one. Sent by phone/android. Needed by mirroring.app_list_all: phone.
 pub const MIRROR_APPS_ALL: &str = "mirror.apps.all";
 
+/// Sends sharper app icons, a batch at a time (`mirror.apps.icons`), and marks each app in
+/// `mirror.apps` with its icon's `icon_rev`. Sent by nobody yet.
+pub const MIRROR_APPS_ICONS: &str = "mirror.apps.icons";
+
 /// Looks after its apps for a PC: `mirror.apps.manage`, and turned-off apps in `mirror.apps` when a
 /// PC asks for them. Sent by phone/android. Needed by mirroring.app_manage: phone.
 pub const MIRROR_APPS_MANAGE: &str = "mirror.apps.manage";
@@ -663,6 +667,7 @@ pub const ALL: &[&str] = &[
     MIC_STREAM,
     MIRROR_APP_PROFILES,
     MIRROR_APPS_ALL,
+    MIRROR_APPS_ICONS,
     MIRROR_APPS_MANAGE,
     MIRROR_APPS_UNINSTALL,
     MIRROR_APPS_UNINSTALL_ASK,

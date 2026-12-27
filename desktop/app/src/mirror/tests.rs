@@ -358,6 +358,7 @@ fn a_phones_full_list_keeps_its_marks_and_borrows_the_usual_icons() {
         pkg: pkg.into(),
         label: label.into(),
         icon: None,
+        icon_rev: None,
         user_id: None,
         profile_kind: None,
         off: false,

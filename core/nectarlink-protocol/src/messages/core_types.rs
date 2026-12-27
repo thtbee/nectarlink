@@ -140,6 +140,10 @@ pub mod types {
     pub const MIRROR_RESIZE: &str = "mirror.resize";
     pub const MIRROR_INPUT: &str = "mirror.input";
     pub const MIRROR_APPS: &str = "mirror.apps";
+    /// PC → phone: sharper icons for some of its apps (`AppIconsGet`).
+    pub const MIRROR_APP_ICONS: &str = "mirror.apps.icons";
+    /// Answer to [`MIRROR_APP_ICONS`] (`AppIconsList`).
+    pub const MIRROR_APP_ICONS_LIST: &str = "mirror.apps.icons.list";
     /// PC → phone: uninstall this app (`AppUninstall`); answered `ok` once it's gone.
     pub const MIRROR_APP_UNINSTALL: &str = "mirror.apps.uninstall";
     /// PC → phone: do one thing to one of its apps (`AppManage`, #762);
