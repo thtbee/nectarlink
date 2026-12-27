@@ -819,7 +819,7 @@
     <string name="remote_key_paste">Tempel</string>
     <string name="remote_key_undo">Urungkan</string>
     <string name="remote_input_requested_title">PC Anda mencoba mengendalikan ponsel ini</string>
-    <string name="remote_input_requested_text">Aktifkan “NectarLink: kendali dari PC Anda” di Aksesibilitas untuk memakai mouse dan papan ketik PC Anda di ponsel ini.</string>
+    <string name="remote_input_requested_text">Aktifkan “NectarLink: kontrol dari PC Anda” di Aksesibilitas untuk memakai mouse dan papan ketik PC Anda di ponsel ini.</string>
 
     <!-- Screen mirror -->
     <string name="pc_mirror_connecting">Menghubungkan ke %1$s…</string>

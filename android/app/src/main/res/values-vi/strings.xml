@@ -118,7 +118,7 @@
 <string name="input_service_label">NectarLink: điều khiển từ PC của bạn</string>
     <string name="input_service_description">Cho phép chuột và bàn phím của PC nhấn, vuốt và nhập trên điện thoại này khi bạn chia sẻ màn hình với một PC đã ghép nối hoặc nhập trên điện thoại từ PC. Để nhập, ứng dụng đọc trường văn bản bạn đang nhập và tìm nút Gửi. Ứng dụng không thu thập hay chia sẻ nội dung trên màn hình.</string>
 <string name="control_title">Dùng chuột và bàn phím của PC</string>
-<string name="control_off">Chạm, vuốt và gõ từ PC của bạn khi nó hiển thị màn hình này. Bật NectarLink trong Trợ năng.</string>
+<string name="control_off">Chạm, vuốt và gõ từ PC của bạn khi nó hiển thị màn hình này. Bật NectarLink trong Hỗ trợ tiếp cận.</string>
 <string name="control_harmony_blocked">Không dùng được trên HarmonyOS. HarmonyOS không cho ứng dụng Android điều khiển màn hình.</string>
 <string name="elevated_harmony_unavailable">Cần Gỡ lỗi không dây của Android, nhưng HarmonyOS không cung cấp cho ứng dụng Android.</string>
 <string name="dnd_access_title">Không làm phiền và chế độ im lặng</string>
@@ -501,8 +501,8 @@
 <string name="settings_hide_from_recents_hint">NectarLink không hiện trong màn hình ứng dụng gần đây, nên dọn danh sách sẽ không vô tình đóng nó.</string>
 <string name="settings_assist_on_demand">Chỉ bật Assist khi PC đang dùng điện thoại</string>
 <string name="settings_assist_on_demand_hint">Với Elevated, Assist bật khi PC đang hiển thị hoặc gõ trên điện thoại này và tắt ngay sau đó. Dành cho các ứng dụng không mở khi có dịch vụ trợ năng đang bật.</string>
-<string name="settings_assist_always_listed">Luôn hiện Assist trong Trợ năng của Android</string>
-<string name="settings_assist_always_listed_hint">Khi Assist tắt, NectarLink ẩn nó khỏi Android để ứng dụng ngân hàng không thấy. Bật mục này nếu NectarLink không có trong cài đặt Trợ năng của Android. Khi đó ứng dụng ngân hàng cũng sẽ thấy nó.</string>
+<string name="settings_assist_always_listed">Luôn hiện Assist trong Hỗ trợ tiếp cận của Android</string>
+<string name="settings_assist_always_listed_hint">Khi Assist tắt, NectarLink ẩn nó khỏi Android để ứng dụng ngân hàng không thấy. Bật mục này nếu NectarLink không có trong cài đặt Hỗ trợ tiếp cận của Android. Khi đó ứng dụng ngân hàng cũng sẽ thấy nó.</string>
 <string name="settings_hide_phone_keyboard">Ẩn bàn phím điện thoại khi gõ từ PC</string>
 <string name="settings_hide_phone_keyboard_hint">Ẩn bàn phím trên màn hình khi PC đang gõ trên điện thoại này và hiện lại ngay khi bạn dừng. Cần Assist.</string>
 <string name="settings_touchpad_sensitivity">Tốc độ Touchpad</string>
@@ -1051,7 +1051,7 @@
 <string name="mirror_allow_pc_control">Cho phép PC điều khiển chuột</string>
 <string name="action_open_controls">Điều khiển</string>
 <string name="remote_input_requested_title">PC của bạn đã cố điều khiển điện thoại này</string>
-<string name="remote_input_requested_text">Bật “NectarLink: control from your PC” trong Trợ năng để dùng chuột và bàn phím của PC trên điện thoại này.</string>
+<string name="remote_input_requested_text">Bật “NectarLink: điều khiển từ PC của bạn” trong Hỗ trợ tiếp cận để dùng chuột và bàn phím của PC trên điện thoại này.</string>
     <string name="permissions_setup_title">Quyền và thiết lập (còn %1$d)</string>
 <string name="permissions_setup_subtitle">Thông báo, cuộc gọi, tin nhắn, ảnh và truy cập nền</string>
     <string name="permissions_setup_optional_title">Quyền tùy chọn</string>
@@ -1516,8 +1516,8 @@
 <string name="guide_assist_title">Assist</string>
     <string name="guide_assist_summary">Cho phép chuột và bàn phím của PC nhấn, vuốt và nhập trên điện thoại này.</string>
     <string name="guide_assist_where">Cài đặt › Mức truy cập và quyền › Assist</string>
-    <string name="guide_assist_needs">Assist, được bật trong cài đặt Trợ năng của Android</string>
-    <string name="guide_assist_need_1">NectarLink được bật trong cài đặt Trợ năng của Android.</string>
+    <string name="guide_assist_needs">Assist, được bật trong cài đặt Hỗ trợ tiếp cận của Android</string>
+    <string name="guide_assist_need_1">NectarLink được bật trong cài đặt Hỗ trợ tiếp cận của Android.</string>
     <string name="guide_assist_phone_1">Mở Cài đặt › Mức truy cập và quyền và chạm Cho phép dưới mục Assist.</string>
 <string name="guide_assist_pc_1">Bấm, kéo, cuộn và gõ bên trong cửa sổ phản chiếu điện thoại trên PC.</string>
     <string name="guide_assist_opt_1">Ngừng gõ: Kết thúc việc nhập từ PC, trên biểu ngữ ở Trang chủ.</string>
