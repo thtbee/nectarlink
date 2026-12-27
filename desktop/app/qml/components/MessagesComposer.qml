@@ -34,14 +34,19 @@ Rectangle {
     function send() {
         if (!canSend)
             return
+        // The box holds the text of the conversation shown, or of the new message: only there
+        // does it go. If another one opened that isn't shown yet, it stays in the box.
+        const thread = page.composing ? "" : Messages.thread
+        if (page.draftKey !== page.deviceId + "|" + thread)
+            return
         if (page.composing) {
             const recipients = page.allComposeNumbers()
-            if (recipients.length === 0)
+            if (recipients.length === 0
+                    || !Messages.sendTo(page.deviceId, recipients.join(", "), page.composeName(), input.text))
                 return
-            Messages.sendTo(recipients.join(", "), input.text)
+        } else if (!Messages.send(page.deviceId, thread, input.text)) {
+            return
         }
-        else
-            Messages.send(input.text)
         // Your own message is where you look next, wherever you had scrolled to.
         messageList.positionViewAtBeginning()
         input.text = ""

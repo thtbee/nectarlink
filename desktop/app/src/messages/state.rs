@@ -88,7 +88,8 @@ pub(super) struct State {
     pub(super) photos: HashMap<String, PathBuf>,
     /// App icons saved, by Android package name.
     pub(super) app_icons: HashMap<String, PathBuf>,
-    /// A number pre-filled in the new-message box (from Calls / Contacts).
+    /// A number to start a new message with (from Calls, Contacts or a link), until the page
+    /// takes it.
     pub(super) compose_to: Option<String>,
     pub(super) compose_name: Option<String>,
     /// Text a clicked link starts the message with (#1057), until the page
@@ -109,6 +110,18 @@ pub(super) struct State {
     pub(super) sims_loaded: bool,
     /// The SIM picked here, by conversation ("" for a new one).
     pub(super) chosen_sims: HashMap<String, String>,
+    /// Counts where the user went here (a conversation opened, a message started, either
+    /// closed), so what was asked for before doesn't take them elsewhere.
+    pub(super) visit: u64,
+    /// The people whose conversation is offered to the page once it's listed.
+    pub(super) wanted: Option<Vec<String>>,
+    /// That conversation, listed: the page opens it or, with something being written, doesn't.
+    pub(super) arrived: Option<Arrived>,
+    /// A text notification being opened.
+    pub(super) notification: Option<OpenFor>,
+    /// A clicked link's text, until the phone's conversations are listed and it's known
+    /// whether it goes in one already there or in a new message.
+    pub(super) link_body: Option<String>,
     /// Bumped when the phone changes, so late answers are dropped.
     pub(super) generation: u64,
     /// Chat replies that didn't go out, kept (marked "Not sent") when the

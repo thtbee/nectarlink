@@ -28,9 +28,7 @@ Item {
     Accessible.selected: selected
     Accessible.onPressAction: open()
     function open() {
-        page.composing = false
-        page.composeRecipients = []
-        Messages.openThread(thread.id)
+        page.openConversation(thread.id)
     }
     // A click: Ctrl (Cmd) toggles it, Shift selects up to it, and while
     // selecting any click does; otherwise it opens.

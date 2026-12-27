@@ -39,9 +39,16 @@ pub mod qobject {
         #[qproperty(bool, more)]
         #[qproperty(bool, loading_older, cxx_name = "loadingOlder")]
         #[qproperty(bool, sending)]
-        /// A number pre-filled in the new-message box ("" for none).
+        /// Someone to start a new message with ("" for none), until the page
+        /// takes them (`takeCompose`).
         #[qproperty(QString, compose_to, cxx_name = "composeTo")]
-        #[qproperty(QString, compose_name, cxx_name = "composeName")]
+        /// A conversation waited for that can be opened now (0 for none): the
+        /// page answers with `openArrived`, or `dropArrived` while something
+        /// is being written.
+        #[qproperty(i32, arrived)]
+        /// Texts to someone new that weren't sent, newest first (JSON:
+        /// `[{ "id", "to", "name", "body", "attachment", "state" }]`).
+        #[qproperty(QString, kept)]
         /// Text a clicked link starts the message with ("" for none), until
         /// the page takes it (`takeComposeBody`).
         #[qproperty(QString, compose_body, cxx_name = "composeBody")]
@@ -109,13 +116,41 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "loadOlder"]
         fn load_older(self: &Messages);
-        /// Sends a text or inline chat reply in the open conversation.
+        /// Sends a text or inline chat reply in the conversation the page
+        /// shows. False when it isn't on its way: the text stays in the box.
         #[qinvokable]
-        fn send(self: &Messages, body: &QString);
-        /// Sends a text (and optional staged MMS attachment) to a number, starting a conversation.
+        fn send(self: &Messages, device: &QString, thread: &QString, body: &QString) -> bool;
+        /// Sends a text (and optional staged MMS attachment) to a number,
+        /// starting a conversation. False as for `send`.
         #[qinvokable]
         #[cxx_name = "sendTo"]
-        fn send_to(self: &Messages, to: &QString, body: &QString);
+        fn send_to(self: &Messages, device: &QString, to: &QString, name: &QString, body: &QString) -> bool;
+        /// Who to start a new message with on this phone, once (JSON:
+        /// `{ "to", "name" }`), or "".
+        #[qinvokable]
+        #[cxx_name = "takeCompose"]
+        fn take_compose(self: Pin<&mut Messages>, device: &QString) -> QString;
+        /// Opens the conversation offered in `arrived`.
+        #[qinvokable]
+        #[cxx_name = "openArrived"]
+        fn open_arrived(self: &Messages, device: &QString, id: i32);
+        /// Leaves it closed, for good.
+        #[qinvokable]
+        #[cxx_name = "dropArrived"]
+        fn drop_arrived(self: &Messages, id: i32);
+        /// Sets a new message aside as a draft to who it's for.
+        #[qinvokable]
+        #[cxx_name = "keepDraft"]
+        fn keep_draft(self: &Messages, device: &QString, to: &QString, name: &QString, body: &QString);
+        /// Takes one of `kept` back, with its picture (JSON: `{ "to", "name",
+        /// "body" }`), or "" while a conversation is open.
+        #[qinvokable]
+        #[cxx_name = "takeKept"]
+        fn take_kept(self: &Messages, device: &QString, id: i32) -> QString;
+        /// Drops one of `kept`.
+        #[qinvokable]
+        #[cxx_name = "dropKept"]
+        fn drop_kept(self: &Messages, id: i32);
         /// Reads the conversations (and the open one) again.
         #[qinvokable]
         fn refresh(self: &Messages);
@@ -232,7 +267,8 @@ pub struct MessagesRust {
     loading_older: bool,
     sending: bool,
     compose_to: QString,
-    compose_name: QString,
+    arrived: i32,
+    kept: QString,
     compose_body: QString,
     app_filter: QString,
     phone_can_delete: bool,
@@ -261,6 +297,7 @@ impl cxx_qt::Initialize for qobject::Messages {
         self.as_mut().set_threads(QString::from("[]"));
         self.as_mut().set_messages(QString::from("[]"));
         self.as_mut().set_available_apps(QString::from("[]"));
+        self.as_mut().set_kept(QString::from("[]"));
         self.as_mut().set_sims(QString::from("[]"));
         self.as_mut().set_archived_threads(QString::from("[]"));
         super::subscribe(self.qt_thread(), Changes::MESSAGES, Self::update_view);
@@ -298,7 +335,6 @@ impl qobject::Messages {
         self.as_mut().set_loading_older(view.loading_older);
         self.as_mut().set_sending(view.sending);
         self.as_mut().set_compose_to(QString::from(view.compose_to.as_deref().unwrap_or_default()));
-        self.as_mut().set_compose_name(QString::from(view.compose_name.as_deref().unwrap_or_default()));
         self.as_mut().set_compose_body(QString::from(&view.compose_body));
         self.as_mut().set_app_filter(QString::from(&view.app_filter));
         self.as_mut().set_phone_can_delete(view.phone_can_delete);
@@ -323,6 +359,11 @@ impl qobject::Messages {
         self.as_mut().set_sim(QString::from(&view.sim));
         self.as_mut().set_focus_message(QString::from(&view.focus_message));
         self.as_mut().set_can_group(view.can_group);
+        if differs(|v| &v.kept) {
+            self.as_mut().set_kept(QString::from(&view.kept.to_string()));
+        }
+        // Last: the page decides with everything above up to date.
+        self.as_mut().set_arrived(view.arrived);
         self.as_mut().rust_mut().last = Some(view);
     }
 
@@ -358,8 +399,50 @@ impl qobject::Messages {
         messages::load_older();
     }
 
-    pub fn send(&self, body: &QString) {
-        messages::send(String::from(body));
+    pub fn send(&self, device: &QString, thread: &QString, body: &QString) -> bool {
+        super::parse_device(device)
+            .is_some_and(|device| messages::send(device, String::from(thread), String::from(body)))
+    }
+
+    pub fn take_compose(mut self: Pin<&mut Self>, device: &QString) -> QString {
+        let Some((to, name)) = super::parse_device(device).and_then(messages::take_compose) else {
+            return QString::default();
+        };
+        // At once, so the same number asked for again is a change.
+        if let Some(last) = self.as_mut().rust_mut().last.as_mut() {
+            last.compose_to = None;
+        }
+        self.as_mut().set_compose_to(QString::default());
+        QString::from(&serde_json::json!({ "to": to, "name": name }).to_string())
+    }
+
+    pub fn open_arrived(&self, device: &QString, id: i32) {
+        if let Some(device) = super::parse_device(device) {
+            messages::open_arrived(device, id);
+        }
+    }
+
+    pub fn drop_arrived(&self, id: i32) {
+        messages::drop_arrived(id);
+    }
+
+    pub fn keep_draft(&self, device: &QString, to: &QString, name: &QString, body: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            messages::keep_draft(device, String::from(to), String::from(name), String::from(body));
+        }
+    }
+
+    pub fn take_kept(&self, device: &QString, id: i32) -> QString {
+        let Some((to, name, body)) =
+            super::parse_device(device).and_then(|device| messages::take_kept(device, id))
+        else {
+            return QString::default();
+        };
+        QString::from(&serde_json::json!({ "to": to, "name": name, "body": body }).to_string())
+    }
+
+    pub fn drop_kept(&self, id: i32) {
+        messages::drop_kept(id);
     }
 
     pub fn refresh(&self) {
@@ -388,13 +471,16 @@ impl qobject::Messages {
         }
     }
 
-    pub fn send_to(&self, to: &QString, body: &QString) {
-        let (to, body) = (String::from(to), String::from(body));
-        let to: Vec<String> =
-            to.split([',', ';']).map(str::trim).filter(|t| !t.is_empty()).map(Into::into).collect();
-        if !to.is_empty() {
-            messages::send_to(to, body);
-        }
+    pub fn send_to(&self, device: &QString, to: &QString, name: &QString, body: &QString) -> bool {
+        let to: Vec<String> = String::from(to)
+            .split([',', ';'])
+            .map(str::trim)
+            .filter(|t| !t.is_empty())
+            .map(Into::into)
+            .collect();
+        !to.is_empty()
+            && super::parse_device(device)
+                .is_some_and(|device| messages::send_to(device, to, String::from(name), String::from(body)))
     }
 
     pub fn filter_by_app(&self, app: &QString) {

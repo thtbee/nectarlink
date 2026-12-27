@@ -67,7 +67,7 @@ Item {
                         if (modelData.source === "phone")
                             phonePicker.show()
                         else
-                            imageFileDialog.open()
+                            imageFileDialog.pick()
                     }
                     width: attachCol.width
                     height: 34

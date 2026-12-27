@@ -1245,6 +1245,11 @@ change things that need a step from you, and its notes say so.
 - **The PC app stays quick after you send or receive thousands of files at once.** Its window looked for each of
   them on the disk again whenever you opened the chat or copied something, and could stop answering, longest with
   received files in a network folder. It now looks in the background.
+- **A text goes only to who you picked for it.** While your first text to someone was still going out, starting one
+  to someone else could end with the second text in the first person's conversation, or bring the first person back
+  as who it's to. Nothing that comes late changes that any more, and a text that didn't go out, or that you left
+  for another, waits above the conversations with its own recipient. Two people whose numbers end alike are no
+  longer taken for one.
 
 ## 0.1.7 (2026-12-14)
 

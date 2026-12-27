@@ -92,6 +92,8 @@ Click a picture in a conversation to see it whole. **Copy image** puts it on the
 
 To text several people, add each one in **To:**: pick them from the suggestions, or type a number and press **Enter** or a comma. Remove one with the button on its chip, or with **Backspace**. Two or more people get one group text (MMS), up to 20, so everyone sees the replies. Replies in a group conversation go to the whole group the same way. Group texts need NectarLink 0.1.7 or later on the phone; with an older one, **To:** takes one person and group conversations can't be answered from the PC.
 
+A text to someone new that couldn't be sent comes back to the box, with who it's to. If you're writing something else by then, it waits above the conversations as **Not sent**. A new text you leave for another conversation, or for someone else, waits there too, as a **Draft**. Click one to go on with it, or **Delete** it. They stay until you quit NectarLink.
+
 ### Texting from a Link (Linux)
 
 On Linux, NectarLink can be the app that opens text links. Click an `sms:` link on a web page or in another app and **Messages** opens with a new text to that number, or with your conversation with it if you have one. Text the link carries (`sms:+15105550101?body=See%20you`) is in the box; nothing goes out until you send it, and something you'd already typed there stays as it is. A link to several numbers starts a group text. `smsto:` links work the same way.

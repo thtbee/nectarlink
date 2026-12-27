@@ -48,7 +48,161 @@ Item {
                 { name: "Alice", numbers: [{ number: "+15550100", label: "Mobile" }] },
                 { name: "Bob", numbers: [{ number: "+15550101", label: "Work" }] }
             ])
+            Messages.arrived = 0
+            Messages.sends = true
+            Messages.sent = []
             page.closeChat()
+            root.find(page, "composeBodyInput").text = ""
+            Messages.kept = "[]"
+            page.seenKept = 0
+            Messages.asked = []
+        }
+
+        function kept(id, to, name, body, state) {
+            return JSON.stringify([{ id: id, to: to, name: name, body: body, attachment: false, state: state }])
+        }
+
+        // Alice's text fails, or goes out, while Bob's is being written.
+        function test_a_late_answer_leaves_what_is_being_written_alone() {
+            Messages.device = "phone"
+            const bodyField = root.find(page, "composeBodyInput")
+            page.startNew()
+            page.addRecipient("+15550100", "Alice")
+            bodyField.text = "For Alice"
+            waitForRendering(page, 500)
+            mouseClick(root.find(page, "composeSendButton"))
+            compare(Messages.sent.join("|"), "phone|+15550100|For Alice")
+
+            page.startNew()
+            page.addRecipient("+15550101", "Bob")
+            bodyField.text = "For Bob"
+
+            // It failed: listed as not sent, and nothing moves.
+            Messages.kept = kept(1, "+15550100", "Alice", "For Alice", "failed")
+            verify(page.composing)
+            compare(page.composeRecipients.length, 1)
+            compare(page.composeRecipients[0].number, "+15550101")
+            compare(bodyField.text, "For Bob")
+            tryVerify(() => root.find(page, "keptText_1") !== null)
+
+            // It went out, and its conversation is listed: not opened over Bob's.
+            Messages.arrived = 7
+            compare(Messages.lastAsk("dropArrived"), 7)
+            compare(Messages.lastAsk("openArrived"), undefined)
+
+            waitForRendering(page, 500)
+            mouseClick(root.find(page, "composeSendButton"))
+            compare(Messages.sent.join("|"), "phone|+15550101|For Bob")
+
+            // Its text is still Alice's, and a click goes on with it.
+            page.resumeKept(1)
+            compare(page.composeRecipients.length, 1)
+            compare(page.composeRecipients[0].number, "+15550100")
+            compare(page.composeRecipients[0].name, "Alice")
+            compare(bodyField.text, "For Alice")
+        }
+
+        // Someone picked, nothing typed yet: that counts too.
+        function test_a_late_conversation_does_not_replace_who_was_picked() {
+            page.startNew()
+            page.addRecipient("+15550101", "Bob")
+            Messages.arrived = 3
+            compare(Messages.lastAsk("dropArrived"), 3)
+            compare(Messages.lastAsk("openArrived"), undefined)
+
+            // Started for Alice from Calls, then changed to Bob.
+            page.closeChat()
+            Messages.composeTo = "+15550100"
+            compare(page.composeRecipients[0].number, "+15550100")
+            page.removeRecipient(0)
+            Messages.arrived = 4
+            compare(Messages.lastAsk("dropArrived"), 4)
+            compare(Messages.lastAsk("openArrived"), undefined)
+        }
+
+        function test_a_conversation_waited_for_opens_when_nothing_is_written() {
+            Messages.arrived = 5
+            compare(Messages.lastAsk("openArrived"), 5)
+            // Started for Alice from Calls: her own conversation takes the new message's place.
+            Messages.composeTo = "+15550100"
+            Messages.arrived = 6
+            compare(Messages.lastAsk("openArrived"), 6)
+            // Not once there's text for her.
+            root.find(page, "composeBodyInput").text = "Hi"
+            Messages.arrived = 8
+            compare(Messages.lastAsk("dropArrived"), 8)
+        }
+
+        function test_a_failed_text_comes_back_to_a_free_box_once() {
+            Messages.device = "phone"
+            const bodyField = root.find(page, "composeBodyInput")
+            Messages.kept = kept(1, "+15550100", "Alice", "For Alice", "failed")
+            verify(page.composing)
+            compare(page.composeRecipients[0].number, "+15550100")
+            compare(bodyField.text, "For Alice")
+            compare(Messages.kept, "[]")
+            // Left unsent, it's a draft to her: a new message starts empty.
+            page.startNew()
+            compare(bodyField.text, "")
+            compare(page.composeRecipients.length, 0)
+            compare(Messages.lastAsk("keepDraft"), "+15550100: For Alice")
+        }
+
+        // Going to another page and back doesn't put the first person back.
+        function test_who_a_message_started_with_is_not_put_back() {
+            const bodyField = root.find(page, "composeBodyInput")
+            Messages.composeTo = "+15550100"
+            page.removeRecipient(0)
+            page.addRecipient("+15550101", "Bob")
+            bodyField.text = "For Bob"
+            page.active = false
+            page.active = true
+            compare(page.composeRecipients.length, 1)
+            compare(page.composeRecipients[0].number, "+15550101")
+            compare(bodyField.text, "For Bob")
+        }
+
+        // A message for Alice asked for from Calls while Bob's is being written.
+        function test_a_message_for_someone_else_sets_the_text_aside() {
+            const bodyField = root.find(page, "composeBodyInput")
+            page.startNew()
+            page.addRecipient("+15550101", "Bob")
+            bodyField.text = "For Bob"
+            Messages.composeTo = "+15550100"
+            compare(page.composeRecipients[0].number, "+15550100")
+            compare(bodyField.text, "")
+            compare(Messages.lastAsk("keepDraft"), "+15550101: For Bob")
+
+            // The same when a conversation is opened.
+            bodyField.text = "For Alice"
+            Messages.thread = "t9"
+            compare(Messages.lastAsk("keepDraft"), "+15550100: For Alice")
+            compare(bodyField.text, "")
+            verify(!page.composing)
+        }
+
+        function test_a_text_that_is_not_taken_stays_in_the_box() {
+            const bodyField = root.find(page, "composeBodyInput")
+            page.startNew()
+            page.addRecipient("+15550101", "Bob")
+            bodyField.text = "For Bob"
+            Messages.sends = false
+            waitForRendering(page, 500)
+            mouseClick(root.find(page, "composeSendButton"))
+            compare(bodyField.text, "For Bob")
+            compare(page.composeRecipients.length, 1)
+            compare(Messages.sent.length, 0)
+        }
+
+        function test_a_links_text_is_not_for_someone_else() {
+            const bodyField = root.find(page, "composeBodyInput")
+            Messages.device = "phone"
+            Messages.composeTo = "+15550100"
+            page.removeRecipient(0)
+            page.addRecipient("+15550101", "Bob")
+            Messages.composeBody = "See you at 6"
+            compare(bodyField.text, "")
+            compare(Messages.composeBody, "")
         }
 
         function test_add_multiple_recipients_via_plus_comma_and_suggestions_then_send() {

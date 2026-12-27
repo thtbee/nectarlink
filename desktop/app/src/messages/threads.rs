@@ -278,22 +278,19 @@ fn save_chat_assets(
 pub fn open_thread(thread: String) {
     let is_chat = thread.starts_with("chat:");
     let (device, seen) = state(|s| {
+        // The notification it's opened for still has its message to show.
+        let shown = s.notification.take().filter(|n| n.thread.as_ref() == Some(&thread));
+        s.moved();
+        s.notification = shown;
         s.compose_to = None;
         s.compose_name = None;
         s.compose_body = None;
         if s.thread.as_deref() != Some(&thread) {
-            let left = s.thread.replace(thread.clone());
-            let messages = std::mem::take(&mut s.messages);
-            if let Some(left) = left.filter(|t| !t.starts_with("chat:")) {
-                remember_recent(s, left, messages);
-            }
+            s.leave_thread();
+            s.thread = Some(thread.clone());
             if let Some(at) = s.recent.iter().position(|(t, _)| *t == thread) {
                 s.messages = s.recent.remove(at).1;
             }
-            s.chat_messages.clear();
-            s.more = false;
-            s.staged_attachment = None;
-            s.focus_message = None;
         }
         let date = s.threads.iter().find(|t| t.id == thread).map(|t| t.date);
         (s.device, date.and_then(|date| note_seen(s, &thread, date)))
@@ -334,11 +331,7 @@ pub fn start_chat(device: DeviceId, number: String, name: String) {
         return;
     }
     let name = name.trim().to_owned();
-    let wanted = digits(&number);
-    LINK_BODY.lock().unwrap_or_else(|e| e.into_inner()).take();
-    let existing = state(|s| select_chat(s, device, number, name, &wanted));
-    *PENDING_OPEN.lock().unwrap_or_else(|e| e.into_inner()) =
-        (existing.is_none() && !wanted.is_empty()).then(|| vec![wanted]);
+    let existing = state(|s| select_chat(s, device, number, name));
     if let Some(thread) = existing {
         open_thread(thread);
     } else {
@@ -347,28 +340,17 @@ pub fn start_chat(device: DeviceId, number: String, name: String) {
     load_threads();
 }
 
-pub(super) fn select_chat(
-    s: &mut State,
-    device: DeviceId,
-    number: String,
-    name: String,
-    wanted: &str,
-) -> Option<String> {
+/// The conversation with `number` on `device`, or a new message to it, whose conversation is
+/// offered once it's listed.
+pub(super) fn select_chat(s: &mut State, device: DeviceId, number: String, name: String) -> Option<String> {
     s.compose_body = None;
     s.select_phone(device);
-    let found = if wanted.is_empty() {
-        None
-    } else {
-        s.threads
-            .iter()
-            .find(|t| t.addresses.len() == 1 && digits(&t.addresses[0]) == wanted)
-            .map(|t| t.id.clone())
-    };
+    s.moved();
+    let found = conversation_with(&s.threads, std::slice::from_ref(&number));
     if found.is_none() {
-        s.thread = None;
-        s.messages.clear();
-        s.chat_messages.clear();
-        s.more = false;
+        // A picture for whoever was open isn't for this number.
+        s.leave_thread();
+        s.wanted = Some(vec![number.clone()]);
         s.compose_to = Some(number.clone());
         s.compose_name = (!name.is_empty() && name != number).then_some(name);
     } else {
@@ -377,16 +359,6 @@ pub(super) fn select_chat(
     }
     found
 }
-
-/// A clicked link's text, until the phone's conversations are listed and
-/// it's known whether it goes in one already there or in a new message.
-pub(super) struct LinkBody {
-    pub(super) device: DeviceId,
-    pub(super) generation: u64,
-    pub(super) body: String,
-}
-
-pub(super) static LINK_BODY: Mutex<Option<LinkBody>> = Mutex::new(None);
 
 /// The phone a clicked text link starts on (#1057), by its place in the
 /// device list: the one shown (`shown`) when Messages can text from it and
@@ -419,65 +391,84 @@ pub(super) fn pick_link_phone(shown: Option<usize>, phones: &[(bool, bool)]) -> 
 /// with exactly those numbers when there is one, else a new message to them,
 /// with the link's text in the box. Nothing is sent: the user sends it.
 pub fn start_from_link(device: DeviceId, to: Vec<String>, body: Option<String>) {
-    let wanted = digit_set(&to);
-    if wanted.is_empty() {
+    if to.is_empty() {
         return;
     }
     open_device(device);
-    LINK_BODY.lock().unwrap_or_else(|e| e.into_inner()).take();
-    NOTIFICATION.lock().unwrap_or_else(|e| e.into_inner()).take();
     // Under the one lock, so a list that comes in meanwhile is either seen
     // here or finds what's left for it.
     let (existing, body) = state(|s| {
         s.compose_body = None;
-        let existing = s.threads.iter().find(|t| digit_set(&t.addresses) == wanted).map(|t| t.id.clone());
+        s.moved();
+        let existing = conversation_with(&s.threads, &to);
         if existing.is_none() {
-            s.thread = None;
-            s.focus_message = None;
-            s.messages.clear();
-            s.chat_messages.clear();
-            s.more = false;
-            s.staged_attachment = None;
+            s.leave_thread();
             s.compose_to = Some(to.join(","));
             s.compose_name = None;
-            // Opened once it's listed, if it's there.
-            PENDING_OPEN.lock().unwrap_or_else(|e| e.into_inner()).replace(wanted);
+            // Offered once it's listed, if it's there.
+            s.wanted = Some(to);
         }
         // The text goes in the box now when it's known where; else once the list is in.
         let body = body.filter(|body| {
             let now = existing.is_some() || !s.threads.is_empty();
             if !now {
-                *LINK_BODY.lock().unwrap_or_else(|e| e.into_inner()) =
-                    Some(LinkBody { device, generation: s.generation, body: body.clone() });
+                s.link_body = Some(body.clone());
             }
             now
         });
         (existing, body)
     });
-    if let Some(thread) = existing {
-        PENDING_OPEN.lock().unwrap_or_else(|e| e.into_inner()).take();
-        open_thread(thread);
+    if let Some(thread) = &existing {
+        open_thread(thread.clone());
     }
     if body.is_some() {
-        state(|s| s.compose_body = body);
+        state(|s| {
+            // Not if another conversation was opened in between.
+            if s.device == Some(device) && s.thread == existing {
+                s.compose_body = body;
+            }
+        });
     }
     changed();
 }
 
-/// Puts a clicked link's waiting text in the box once the conversations are
-/// listed (or can't be): by then the one it's for is open, or the new message.
+/// Puts a clicked link's waiting text in the new message once the conversations are listed (or
+/// can't be) and the one it's for isn't among them. If it is, the text goes with it
+/// ([`open_arrived`]).
 fn release_link_body() {
-    let Some(link) = LINK_BODY.lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
-    let released = state(|s| {
-        let same = s.device == Some(link.device) && s.generation == link.generation;
-        if same {
-            s.compose_body = Some(link.body);
-        }
-        same
-    });
-    if released {
+    if state(State::release_link_body) {
         changed();
     }
+}
+
+impl State {
+    pub(super) fn release_link_body(&mut self) -> bool {
+        if self.arrived.is_some() || self.link_body.is_none() {
+            return false;
+        }
+        self.compose_body = self.link_body.take();
+        true
+    }
+
+    /// Hands over who a new message starts with, once: applied again later, it would put them
+    /// back in place of whoever was picked since.
+    pub(super) fn take_compose(&mut self, device: DeviceId) -> Option<(String, String)> {
+        if self.device != Some(device) || self.thread.is_some() {
+            return None;
+        }
+        let to = self.compose_to.take()?;
+        Some((to, self.compose_name.take().unwrap_or_default()))
+    }
+}
+
+/// Who the page starts a new message with on `device`, and their name: from Calls, Contacts
+/// or a link. Once only.
+pub fn take_compose(device: DeviceId) -> Option<(String, String)> {
+    let taken = state(|s| s.take_compose(device));
+    if taken.is_some() {
+        changed();
+    }
+    taken
 }
 
 /// Hands the page the text a clicked link starts the message with, once.
@@ -594,13 +585,12 @@ pub(super) fn load_messages(before: Option<i64>) {
                             s.messages.sort_by_key(|m| std::cmp::Reverse(m.date));
                         }
                         s.more = full || had_older && s.more;
-                        let mut asked = NOTIFICATION.lock().unwrap_or_else(|e| e.into_inner());
                         if let Some(n) =
-                            asked.as_ref().filter(|n| n.thread.as_deref() == Some(thread.as_str()))
+                            s.notification.as_ref().filter(|n| n.thread.as_deref() == Some(thread.as_str()))
                         {
                             s.focus_message = message_for_notification(&s.messages, &n.text, n.when);
                             if s.focus_message.is_some() {
-                                asked.take();
+                                s.notification = None;
                             }
                         }
                     } else {

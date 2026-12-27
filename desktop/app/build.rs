@@ -240,6 +240,7 @@ const QML: &[&str] = &[
     "qml/components/IslandExpandedView.qml",
     "qml/components/MessagesAttachMenu.qml",
     "qml/components/MessagesBubble.qml",
+    "qml/components/MessagesKeptRow.qml",
     "qml/components/MessagesChatHeader.qml",
     "qml/components/MessagesComposer.qml",
     "qml/components/MessagesContactSuggestions.qml",

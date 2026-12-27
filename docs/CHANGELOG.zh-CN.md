@@ -789,3 +789,5 @@ missing.
   保存文件时磁盘已满，两台设备都会说明原因
 - The PC app stays quick after you send or receive thousands of files at once
   一次收发数千个文件后，电脑应用依然流畅
+- A text goes only to who you picked for it
+  短信只会发给你为它选择的收件人

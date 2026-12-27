@@ -241,8 +241,14 @@ Item {
             qsTr("Images (*.png *.jpg *.jpeg *.webp *.gif *.bmp)"),
             qsTr("Audio (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)")
         ]
+        // The conversation it was opened in: a picture picked for one never goes to another.
+        property string pickedFor: ""
+        function pick() {
+            pickedFor = page.draftKey
+            open()
+        }
         onAccepted: {
-            if (selectedFile.toString().length > 0) {
+            if (selectedFile.toString().length > 0 && pickedFor === page.draftKey) {
                 Messages.attachFile(selectedFile.toString())
                 composer.focusText()
             }
@@ -256,7 +262,7 @@ Item {
         if (phonePicker.canPick)
             attachMenuOpen = true
         else
-            imageFileDialog.open()
+            imageFileDialog.pick()
     }
 
     PhonePickerSheet {
@@ -281,6 +287,7 @@ Item {
 
     // Back to the list: nothing open.
     function closeChat() {
+        setAside()
         Messages.closeThread()
         composing = false
         composeRecipients = []
@@ -342,6 +349,9 @@ Item {
     // Another phone, or another conversation for what is about messages: the
     // menu and the question about deleting no longer apply.
     function dropPending(phoneChanged) {
+        // A picture being picked was for the conversation before.
+        phonePicker.close()
+        attachMenuOpen = false
         if (menu.opened && (phoneChanged || menuKind !== "thread"))
             menu.close()
         if (deleteSheet.opened && (phoneChanged || pendingDelete.kind === "messages"))
@@ -474,33 +484,118 @@ Item {
 
     visible: active
 
+    // Starts the new message asked for from Calls, Contacts or a link, once: put in again
+    // later, its number would take the place of whoever was picked since.
     function applyComposeTarget() {
-        if (Messages.composeTo.length > 0) {
-            composing = true
-            composeRecipients = []
-            chatHeader.toField.text = ""
-            const parts = Messages.composeTo.split(/[,;]/).map(s => s.trim()).filter(s => s.length > 0)
-            if (parts.length === 1)
-                addRecipient(parts[0], Messages.composeName)
-            else {
-                for (let i = 0; i < parts.length; i++)
-                    addRecipient(parts[i], "")
-            }
-            // A first message that didn't go out comes back to the box.
-            const unsentKey = deviceId + "|to:" + Messages.composeTo
-            const unsent = Messages.draft(unsentKey)
-            if (unsent.length > 0) {
-                Messages.saveDraft(unsentKey, "")
-                if (composer.input.text.length === 0)
-                    composer.input.text = unsent
-            }
+        const asked = Messages.composeTo.length > 0 ? Messages.takeCompose(deviceId) : ""
+        if (asked.length > 0) {
+            const compose = JSON.parse(asked)
+            // What was being written to others is theirs.
+            setAside()
+            composeTo(compose.to, compose.name)
+            startedWith = recipientKey()
             Qt.callLater(() => composer.focusText())
         } else if (Messages.thread.length > 0) {
+            setAside()
             composing = false
             composeRecipients = []
         }
         takeComposeBody()
     }
+    // A new message to these numbers, with what's in its box.
+    function composeTo(to, name) {
+        switchDraft("")
+        composing = true
+        composeRecipients = []
+        chatHeader.toField.text = ""
+        const parts = to.split(/[,;]/).map(s => s.trim()).filter(s => s.length > 0)
+        for (let i = 0; i < parts.length; i++)
+            addRecipient(parts[i], parts.length === 1 ? name : "")
+    }
+
+    // ---- Nothing that comes late changes who a text goes to ----
+    // Who the new message is to, as one string.
+    function recipientKey() {
+        return composeRecipients.map(r => r.number).concat([chatHeader.toField.text.trim()]).join(",")
+    }
+    // `recipientKey` as the new message started: from Calls, Contacts or a link it has someone
+    // already, and until that's changed their own conversation may still open in its place.
+    property string startedWith: ""
+    // Something is being written: what's in the box or on its way there, or who was picked.
+    readonly property bool writing: phonePicker.opened || attachMenuOpen
+        || ((composing || Messages.thread.length > 0)
+            && (composer.input.text.length > 0 || Messages.hasAttachment))
+        || (composing && recipientKey() !== startedWith)
+    // A conversation waited for is listed now: the one just texted for the first time, or a
+    // clicked notification's or link's. It opens only if nothing is being written.
+    function settleArrived() {
+        const offered = Messages.arrived
+        if (!active || offered === 0)
+            return
+        if (writing)
+            Messages.dropArrived(offered)
+        else
+            Messages.openArrived(deviceId, offered)
+    }
+    // Keeps a new message that has a text and people as a draft to them, before the box is used
+    // for anyone else.
+    function setAside() {
+        if (!composing || draftKey.length === 0 || draftKey.indexOf("|") !== draftKey.length - 1)
+            return
+        const to = allComposeNumbers()
+        if (to.length === 0 || (composer.input.text.trim().length === 0 && !Messages.hasAttachment))
+            return
+        // The phone it was written on, which may no longer be the one shown.
+        Messages.keepDraft(draftKey.slice(0, -1), to.join(", "), composeName(), composer.input.text)
+        composer.input.text = ""
+        Messages.saveDraft(draftKey, "")
+    }
+    // The name of the one person a new message is to, if it's known.
+    function composeName() {
+        return composeRecipients.length === 1 && chatHeader.toField.text.trim().length === 0
+            ? composeRecipients[0].name : ""
+    }
+    // Texts to someone new that didn't go out or were left, listed above the conversations.
+    readonly property var keptTexts: { try { return JSON.parse(Messages.kept) } catch (e) { return [] } }
+    // The newest that was looked at: one that just failed comes back to the box by itself, once.
+    property int seenKept: 0
+    function settleKept() {
+        if (!active || Messages.device !== deviceId)
+            return
+        const fresh = keptTexts.filter(k => k.id > seenKept)
+        if (fresh.length === 0)
+            return
+        seenKept = fresh.reduce((most, k) => Math.max(most, k.id), seenKept)
+        const failed = fresh.find(k => k.state === "failed")
+        // Only while nothing else was started: else it waits in the list, as not sent.
+        if (failed && !composing && Messages.thread.length === 0 && composer.input.text.length === 0
+                && !Messages.hasAttachment)
+            takeKept(failed.id)
+    }
+    // Goes on with a kept text: who it's to, its words and its picture, together.
+    function resumeKept(id) {
+        setAside()
+        Messages.closeThread()
+        switchDraft("")
+        // Text typed with nobody picked yet isn't this person's either.
+        if (composer.input.text.trim().length > 0)
+            Messages.keepDraft(deviceId, "", "", composer.input.text)
+        composer.input.text = ""
+        takeKept(id)
+    }
+    // Puts it in the free box; it stays listed if a conversation opened meanwhile.
+    function takeKept(id) {
+        const taken = Messages.takeKept(deviceId, id)
+        if (taken.length === 0)
+            return
+        const text = JSON.parse(taken)
+        composeTo(text.to, text.name)
+        startedWith = ""
+        composer.input.text = text.body
+        composer.input.cursorPosition = composer.input.length
+        Qt.callLater(() => composer.focusText())
+    }
+    onKeptTextsChanged: settleKept()
 
     // Text a clicked link starts the message with (#1057), into the box of
     // the conversation it's for once that shows. What's typed there stays.
@@ -510,6 +605,9 @@ Item {
                 || (Messages.thread.length === 0 && !composing))
             return
         const body = Messages.takeComposeBody()
+        // The link's people were changed meanwhile: its text isn't for these.
+        if (composing && recipientKey() !== startedWith)
+            return
         if (composer.input.text.trim().length === 0) {
             composer.input.text = body
             composer.input.cursorPosition = composer.input.length
@@ -529,7 +627,10 @@ Item {
         target: Messages
         function onComposeToChanged() { page.applyComposeTarget() }
         function onComposeBodyChanged() { page.takeComposeBody() }
+        function onArrivedChanged() { page.settleArrived() }
         function onThreadChanged() {
+            if (Messages.thread.length > 0)
+                page.setAside()
             page.switchDraft()
             page.dropPending(false)
             msgSel.clear()
@@ -557,6 +658,8 @@ Item {
             Messages.open(deviceId)
             PhoneCall.ensureContacts(deviceId)
             applyComposeTarget()
+            settleArrived()
+            settleKept()
         }
     }
     // Leaving the page closes the open conversation, but not an unsent new one.
@@ -579,14 +682,15 @@ Item {
         threadModel.sync(shownThreads)
         archivedModel.sync(shownArchivedThreads)
         messageModel.sync(messageRows)
-        load()
         switchDraft()
+        load()
         takeComposeBody()
         Messages.setOnScreen(onScreen)
     }
     // What's typed stays for when you come back, even from another page.
     Component.onDestruction: {
         Messages.setOnScreen(false)
+        setAside()
         if (draftKey.length > 0)
             Messages.saveDraft(draftKey, composer.input.text)
         Messages.closeThread()
@@ -644,20 +748,32 @@ Item {
         }
     }
     function startNew() {
+        setAside()
         Messages.closeThread()
+        switchDraft("")
+        startedWith = ""
         composing = true
         composeRecipients = []
         chatHeader.toField.text = ""
         chatHeader.toField.forceActiveFocus()
     }
-    onDeviceIdChanged: { dropPending(true); composing = false; composeRecipients = []; threadSel.clear(); msgSel.clear(); switchDraft(); load() }
+    // A conversation the user picked in the list.
+    function openConversation(id) {
+        setAside()
+        composing = false
+        composeRecipients = []
+        Messages.openThread(id)
+        switchDraft(id)
+    }
+    onDeviceIdChanged: { setAside(); dropPending(true); composing = false; composeRecipients = []; threadSel.clear(); msgSel.clear(); switchDraft(); load() }
 
     // What was typed in each conversation, so text written for one is never
     // sent to another and comes back when you return to it. Kept by the app,
     // not this page, so changing pages doesn't lose it.
     property string draftKey: ""
-    function switchDraft() {
-        const key = deviceId + "|" + Messages.thread
+    // `thread`: the one opened just now, if the page's list doesn't say so yet.
+    function switchDraft(thread) {
+        const key = deviceId + "|" + (thread === undefined ? Messages.thread : thread)
         if (key === draftKey)
             return
         if (draftKey.length > 0)
@@ -869,10 +985,32 @@ Item {
             }
         }
 
+        // Texts to someone new that wait here: not sent, or left unfinished.
+        Column {
+            id: keptList
+            anchors.top: searchBox.bottom
+            anchors.topMargin: page.keptTexts.length > 0 ? 8 : 0
+            anchors.left: parent.left
+            anchors.right: parent.right
+            visible: page.keptTexts.length > 0
+            height: visible ? implicitHeight : 0
+            Repeater {
+                // The newest: more than a few would push the conversations off.
+                model: page.keptTexts.slice(0, 3)
+                delegate: MessagesKeptRow {
+                    required property var modelData
+                    width: keptList.width
+                    kept: modelData
+                    onResume: page.resumeKept(kept.id)
+                    onDrop: Messages.dropKept(kept.id)
+                }
+            }
+        }
+
         // Calm app filter chips when MessagingStyle chat conversations are present.
         Flickable {
             id: appFilterBar
-            anchors.top: searchBox.bottom
+            anchors.top: keptList.bottom
             anchors.topMargin: visible ? 8 : 0
             anchors.left: parent.left
             anchors.right: parent.right
