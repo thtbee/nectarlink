@@ -883,3 +883,5 @@ missing.
   AI 代理会按每个 Deck 磁贴分别询问，替换手机文件前也会询问
 - The local API says when it isn't running
   本地 API 未运行时会如实显示；每次启动都会更换令牌，工具需重新读取
+- An AI agent's request to delete or copy photos shows them
+  AI 代理请求删除或复制照片时，会显示具体是哪些照片

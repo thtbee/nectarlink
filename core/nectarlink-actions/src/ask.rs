@@ -38,6 +38,12 @@ impl Shown {
     }
 }
 
+/// The IDs of the photos action `id` is about, if it's about photos.
+pub(crate) fn photo_ids(id: &str, args: &Value) -> Option<Vec<String>> {
+    let ids = args.get("ids").filter(|_| matches!(id, "photos.save" | "photos.delete"))?;
+    Some(ids.as_array()?.iter().filter_map(Value::as_str).map(str::to_owned).collect())
+}
+
 /// How long looking up names on the phone may hold up the window.
 const NAMES_WAIT: Duration = Duration::from_secs(2);
 
@@ -159,6 +165,9 @@ pub(crate) fn lines(
         }
         "photos.save" | "photos.delete" => {
             shown.target.push(line("photos", texts(args, "ids").len().to_string()));
+            if id == "photos.delete" {
+                shown.target.push(line("does", "trash"));
+            }
         }
         "storage.upload" => {
             shown.target.push(line("to", spelled_out(text(args, "path"))));

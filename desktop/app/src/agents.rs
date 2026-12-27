@@ -9,7 +9,7 @@
 //! agent access on in Settings.
 
 use std::{
-    collections::VecDeque,
+    collections::{HashMap, VecDeque},
     path::{Path, PathBuf},
     sync::{Arc, Mutex, OnceLock},
     time::Duration,
@@ -105,7 +105,12 @@ struct Server {
 struct Pending {
     request: ConfirmRequest,
     answer: oneshot::Sender<Decision>,
+    /// The pictures of the photos it's about, by ID, once they're here.
+    previews: Option<HashMap<String, PathBuf>>,
 }
+
+/// How long the phone gets for the pictures of an agent's request.
+const PREVIEWS_WAIT: Duration = Duration::from_secs(10);
 
 static AGENTS: OnceLock<Option<Agents>> = OnceLock::new();
 
@@ -546,8 +551,12 @@ impl ActionHost for DesktopHost {
         let id = request.id.clone();
         let title = request.title.clone();
         let client = request.client.clone();
-        lock(&self.pending).push(Pending { request, answer: tx });
+        let photos = request.photos.clone();
+        lock(&self.pending).push(Pending { request, answer: tx, previews: None });
         core_host::host().hub.changed(Changes::AGENTS);
+        if let Some((device, ids)) = photos {
+            core_host::spawn(show_previews(self.pending.clone(), id.clone(), device, ids));
+        }
         crate::platform::toast::show(confirm_toast(&id, &client, &title));
         let pending = self.pending.clone();
         Box::pin(async move {
@@ -763,9 +772,43 @@ fn confirm_toast(id: &str, client: &str, title: &str) -> crate::platform::toast:
 
 // ---- For Settings and the confirmation window ----
 
-/// The confirmation on screen, if any.
-pub fn current_confirmation() -> Option<ConfirmRequest> {
-    running().and_then(|a| lock(&a.pending).first().map(|p| p.request.clone()))
+/// Gives the request `id` the pictures of the photos it's about: those on this PC, and the
+/// others from the phone. One that doesn't come stays out, and the window says so.
+async fn show_previews(pending: Arc<Mutex<Vec<Pending>>>, id: String, device: DeviceId, ids: Vec<String>) {
+    let on_disk = |ids: &[String]| -> HashMap<String, PathBuf> {
+        let path = |id: &String| (id.clone(), crate::photos::thumb_path(device, id));
+        ids.iter().map(path).filter(|(_, path)| path.is_file()).collect()
+    };
+    let here = on_disk(&ids);
+    let missing: Vec<String> = ids.iter().filter(|id| !here.contains_key(*id)).cloned().collect();
+    if let Some(node) = core_host::node().filter(|_| !missing.is_empty()) {
+        let fetch = async {
+            for batch in missing.chunks(nectarlink_core::PHOTO_MAX_THUMB_BATCH) {
+                let thumbs = match node.photo_thumbs(device, batch.to_vec()).await {
+                    Ok(thumbs) => thumbs,
+                    Err(e) => {
+                        tracing::debug!(error = %e, "can't fetch the pictures for an agent's request");
+                        return;
+                    }
+                };
+                for thumb in thumbs.iter().filter(|t| batch.contains(&t.id)) {
+                    crate::photos::write_thumb(device, &thumb.id, &thumb.data);
+                }
+            }
+        };
+        let _ = tokio::time::timeout(PREVIEWS_WAIT, fetch).await;
+    }
+    let found = on_disk(&ids);
+    if let Some(p) = lock(&pending).iter_mut().find(|p| p.request.id == id) {
+        p.previews = Some(found);
+    }
+    core_host::host().hub.changed(Changes::AGENTS);
+}
+
+/// The confirmation on screen, if any, and the pictures of the photos it's about, by ID, once
+/// they're here.
+pub fn current_confirmation() -> Option<(ConfirmRequest, Option<HashMap<String, PathBuf>>)> {
+    running().and_then(|a| lock(&a.pending).first().map(|p| (p.request.clone(), p.previews.clone())))
 }
 
 /// The user's answer to confirmation `id`.

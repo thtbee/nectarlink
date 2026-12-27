@@ -36,6 +36,8 @@ pub struct ConfirmRequest {
     /// It sends files that aren't in a folder agents may send from
     /// ([`crate::folders`]), which is why it's asked about.
     pub outside: bool,
+    /// The photos and videos it's about: the phone and their IDs, for the window to show them.
+    pub photos: Option<(DeviceId, Vec<String>)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

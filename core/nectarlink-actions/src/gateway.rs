@@ -876,6 +876,7 @@ impl Gateway {
                         details: shown.details,
                         can_remember: rule == ConfirmRule::FirstUse || offer.is_some(),
                         outside,
+                        photos: call.device.zip(ask::photo_ids(def.id, call.args)),
                     };
                     let (tx, rx) = watch::channel(None);
                     let answer = self.host.confirm(request, CONFIRM_EXPIRES_S);

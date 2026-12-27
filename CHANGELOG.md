@@ -1362,6 +1362,8 @@ change things that need a step from you, and its notes say so.
   now also says that tools can text and call through it. A tool gets a new token each time the API starts, so it has
   to read `api-token.json` each time; a phone's name has to fit one phone only; and a Deck tile that restarts the PC
   isn't pressed through it.
+- **An AI agent's request to delete or copy photos shows them.** The window said only how many there were. It also
+  says they go to the phone's trash.
 
 ## 0.1.7 (2026-12-14)
 

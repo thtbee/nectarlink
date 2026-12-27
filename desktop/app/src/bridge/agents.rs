@@ -277,7 +277,7 @@ impl qobject::Agents {
     /// The confirmation at once, and the page's lists soon while it shows.
     fn refresh(mut self: Pin<&mut Self>) {
         let confirmation = crate::agents::current_confirmation()
-            .map(|r| confirmation_json(&r).to_string())
+            .map(|(request, previews)| confirmation_json(&request, previews.as_ref()).to_string())
             .unwrap_or_default();
         self.as_mut().set_confirmation(QString::from(&confirmation));
         if view().shown {
@@ -396,7 +396,16 @@ impl qobject::Agents {
 }
 
 /// The confirmation as `AgentConfirmSheet.qml` reads it.
-fn confirmation_json(r: &nectarlink_actions::ConfirmRequest) -> Value {
+fn confirmation_json(
+    r: &nectarlink_actions::ConfirmRequest,
+    previews: Option<&std::collections::HashMap<String, std::path::PathBuf>>,
+) -> Value {
+    // A picture's address for each photo, or "" for one without.
+    let photos: Vec<String> = r.photos.as_ref().zip(previews).map_or_else(Vec::new, |((_, ids), found)| {
+        ids.iter()
+            .map(|id| found.get(id).map(|path| crate::icons::file_url(path)).unwrap_or_default())
+            .collect()
+    });
     let lines = |lines: &[(String, String)]| -> Vec<Value> {
         lines.iter().map(|(label, value)| json!({ "label": label, "value": value })).collect()
     };
@@ -404,6 +413,7 @@ fn confirmation_json(r: &nectarlink_actions::ConfirmRequest) -> Value {
         "id": r.id, "client": r.client, "action": r.action, "title": r.title, "device": r.device,
         "target": lines(&r.target), "details": lines(&r.details),
         "canRemember": r.can_remember, "outside": r.outside,
+        "photos": photos, "loading": r.photos.is_some() && previews.is_none(),
     })
 }
 
@@ -626,12 +636,39 @@ mod tests {
             details: Vec::new(),
             can_remember: true,
             outside: true,
+            photos: None,
         };
-        let json = confirmation_json(&request);
+        let json = confirmation_json(&request, None);
+        assert_eq!((&json["photos"], &json["loading"]), (&json!([]), &json!(false)));
         assert_eq!((&json["outside"], &json["canRemember"]), (&json!(true), &json!(true)));
         // What stands for a whole folder is translated by its exact words.
         let words = include_str!("../../qml/components/AgentWords.qml");
         assert!(words.contains(&format!("\"{}\"", nectarlink_actions::folders::WHOLE_FOLDER)));
+    }
+
+    #[test]
+    fn the_window_shows_the_photos_it_asks_about() {
+        let request = nectarlink_actions::ConfirmRequest {
+            id: "cf_1".into(),
+            client: "Helper".into(),
+            action: "photos.delete".into(),
+            title: "Delete photos".into(),
+            device: None,
+            target: vec![("photos".into(), "2".into())],
+            details: Vec::new(),
+            can_remember: false,
+            outside: false,
+            photos: Some((nectarlink_core::DeviceId([1; 32]), vec!["a".into(), "b".into()])),
+        };
+        assert_eq!(confirmation_json(&request, None)["loading"], json!(true));
+        let found = [("b".to_owned(), std::env::temp_dir().join("b.jpg"))].into();
+        let json = confirmation_json(&request, Some(&found));
+        assert_eq!(
+            (&json["loading"], &json["photos"][0]),
+            (&json!(false), &json!("")),
+            "one without is shown so"
+        );
+        assert!(json["photos"][1].as_str().unwrap().ends_with("b.jpg"));
     }
 
     #[test]

@@ -283,7 +283,8 @@ async fn photos_storage_and_quick_settings_through_the_gateway() {
             .map(|s| Grant::new(s, Access::Write))
             .collect();
     let (_client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
-    let gw = Gateway::new(Arc::new(Host::new(save.path().to_path_buf())), store);
+    let host = Arc::new(Host::new(save.path().to_path_buf()));
+    let gw = Gateway::new(host.clone(), store);
     gw.set_switches(Switches { enabled: true, read_only: false });
     gw.set_node(Some(Arc::new(pc.clone())));
     let caller = Caller { token, channel: "cli".into() };
@@ -303,6 +304,8 @@ async fn photos_storage_and_quick_settings_through_the_gateway() {
     assert_eq!(thumbs["_images"][0]["data"], "/9j/wAALCAABAAEBAREA/9k=");
     let gone = call("photos.delete", json!({ "ids": ["p1"] })).await.unwrap();
     assert_eq!(gone["moved_to_trash"], 1);
+    let asked = host.asked.lock().unwrap().last().cloned().unwrap();
+    assert_eq!(asked.photos, Some((phone.device_id(), vec!["p1".to_owned()])), "the window can show it");
     assert_eq!(*platform.deleted.lock().unwrap(), ["p1"]);
 
     // Phone storage.

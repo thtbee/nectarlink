@@ -93,6 +93,7 @@ QtObject {
             case "sleep": return qsTr("Puts it to sleep")
             case "hibernate": return qsTr("Hibernates it")
             case "shutdown": return qsTr("Shuts it down")
+            case "trash": return qsTr("Moves them to the phone's trash")
             }
         }
         return value

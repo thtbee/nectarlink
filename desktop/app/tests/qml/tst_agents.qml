@@ -75,6 +75,27 @@ Item {
             verify(target.mapToItem(null, 0, 0).y < details.mapToItem(null, 0, 0).y)
         }
 
+        function test_photos_are_shown_before_they_can_be_deleted() {
+            const request = {
+                id: "cf_1", client: "Helper", action: "photos.delete", title: "Delete photos", device: "Pixel 9",
+                target: [{ label: "photos", value: "2" }, { label: "does", value: "trash" }], details: [],
+                canRemember: false, photos: [], loading: true
+            }
+            Agents.confirmation = JSON.stringify(request)
+            tryVerify(() => sheet.opened)
+            const allow = findChild(root.Window.contentItem, "agentAllow")
+            const photos = findChild(root.Window.contentItem, "agentPhotos")
+            const unseen = findChild(root.Window.contentItem, "agentPhotosUnseen")
+            tryVerify(() => sheet.armed, 3000)
+            verify(!allow.enabled, "nothing to see yet")
+            request.loading = false
+            request.photos = ["", ""]
+            Agents.confirmation = JSON.stringify(request)
+            tryVerify(() => allow.enabled, 3000)
+            verify(photos.visible)
+            verify(unseen.visible && unseen.text.indexOf("2") >= 0)
+        }
+
         function test_a_short_request_has_nothing_to_scroll() {
             ask([{ label: "to", value: "+15550100" }], [{ label: "message", value: "On my way" }])
             tryVerify(() => sheet.opened)
