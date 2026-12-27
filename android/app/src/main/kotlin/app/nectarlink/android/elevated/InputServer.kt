@@ -346,13 +346,12 @@ object InputServer {
     // Rotate from the PC (#473): held while mirrored, then put back.
     private const val AUTO_ROTATE_PREFIX = "settings put system accelerometer_rotation "
     private const val ROTATION_PREFIX = "settings put system user_rotation "
-    private const val UNINSTALL_PREFIX = "pm uninstall "
 
     /**
      * Whether the app may run [cmd] through the helper: one of [allowedCommands],
      * a screen brightness, a ring, notification or alarm volume ([volumeCommand]), the screen's
-     * rotation, NectarLink's own notification access off and on ([listenerReconnectCommand]), or
-     * uninstalling another app (a PC asked, D349), never NectarLink itself.
+     * rotation, or NectarLink's own notification access off and on ([listenerReconnectCommand]).
+     * Apps are uninstalled through [manageAnswer] only, which names the user.
      */
     internal fun isAllowedCommand(cmd: String): Boolean {
         if (cmd in allowedCommands) return true
@@ -367,11 +366,6 @@ object InputServer {
         }
         if (cmd.startsWith(ROTATION_PREFIX)) {
             return cmd.removePrefix(ROTATION_PREFIX) in setOf("0", "1", "2", "3")
-        }
-        // The Play build uninstalls through Android's own dialog on the phone, never the shell.
-        if (cmd.startsWith(UNINSTALL_PREFIX) && !app.nectarlink.android.BuildConfig.PLAY) {
-            val pkg = cmd.removePrefix(UNINSTALL_PREFIX)
-            return app.nectarlink.services.client.NectarlinkServiceContract.isAllowedUninstallPackage(pkg)
         }
         return false
     }

@@ -2935,7 +2935,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             (if (if (BuildConfig.PLAY) {
                     app.nectarlink.android.ui.Disclosures.appsShared(context)
                 } else {
-                    Elevated.hasCapability(NectarlinkServiceContract.CAP_UNINSTALL_PACKAGES)
+                    // Only through the helper, which removes the main user's app and no copy of it.
+                    // The system service's own call doesn't say whose app it removes.
+                    Elevated.supportsAppManage
                 }
             ) {
                 // The Play build also says the phone asks first, so a PC says to look there.

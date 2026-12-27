@@ -104,16 +104,12 @@ class InputServerCommandsTest {
     }
 
     @Test
-    fun aPcMayUninstallOtherAppsButNeverNectarLink() {
-        // The Google Play build never uninstalls through the shell: Android's own dialog asks.
-        assertEquals(!BuildConfig.PLAY, InputServer.isAllowedCommand("pm uninstall com.example.app"))
-        assertEquals(!BuildConfig.PLAY, InputServer.isAllowedCommand("pm uninstall org.Some_App.v2"))
-        assertFalse(InputServer.isAllowedCommand("pm uninstall app.nectarlink"))
-        assertFalse(InputServer.isAllowedCommand("pm uninstall app.nectarlink.dev"))
-        assertFalse(InputServer.isAllowedCommand("pm uninstall sn.nectarlink.services"))
-        assertFalse(InputServer.isAllowedCommand("pm uninstall com.example.app; reboot"))
+    fun uninstallingIsNeverOneOfThePlainCommands() {
+        // Without a user, `pm uninstall` takes an app's clone and work copy too: only
+        // manageAnswer removes apps, for the main user.
+        assertFalse(InputServer.isAllowedCommand("pm uninstall com.example.app"))
         assertFalse(InputServer.isAllowedCommand("pm uninstall --user 0 com.example.app"))
-        assertFalse(InputServer.isAllowedCommand("pm uninstall com"))
+        assertFalse(InputServer.isAllowedCommand("pm uninstall app.nectarlink"))
         assertFalse(InputServer.isAllowedCommand("pm uninstall "))
     }
 

@@ -84,7 +84,6 @@ class NectarlinkServiceClient(context: Context, requireSystemApp: Boolean = true
     fun setHotspotEnabled(enabled: Boolean): Boolean = false
     fun setScreenBrightness(brightness: Int): Boolean = false
     fun setMusicVolume(index: Int): Boolean = false
-    fun uninstallPackage(pkg: String): Boolean = false
     fun launchActivityFromBackground(pkg: String, activityClass: String): Boolean = false
     fun openInputServerChannel(): ParcelFileDescriptor? = null
 

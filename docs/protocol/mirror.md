@@ -627,7 +627,9 @@ Android shipped.
 
 A PC offers **Uninstall** (`mirror.apps.uninstall`) only for apps that
 didn't come with the phone: for a preinstalled app Android would only take
-its updates away. Those get `remove` instead.
+its updates away. Those get `remove` instead. The phone removes the app for its
+main user only: a clone or a work copy stays, with its data. It refuses a
+preinstalled app.
 
 On Android, the Elevated helper runs each request on a connection of its own
 as one fixed command for user 0, never as a general shell command, and checks

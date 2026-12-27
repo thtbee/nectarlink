@@ -737,3 +737,5 @@ missing.
   命令面板中的“配对新手机”现在会直接显示配对码
 - A Mac no longer offers what it can't do yet
   Mac 上不再显示暂不支持的选项
+- Uninstalling a phone app through an AI agent, the API or the command line leaves its clone and work copy alone
+  通过 AI 智能体、API 或命令行卸载应用时，不再连带删除其分身和工作副本

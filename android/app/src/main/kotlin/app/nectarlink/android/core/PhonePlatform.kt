@@ -234,24 +234,19 @@ internal class PhonePlatform(
         contacts().list(query, offset.toInt(), limit.toInt())
 
     /**
-     * A PC asked to uninstall [pkg] (D349): through Elevated, never NectarLink
-     * itself. True once Android no longer has it (checked for 8 s, since the
-     * helper runs the command on its own).
+     * A PC asked to uninstall [pkg] (D349): through the Elevated helper, never NectarLink
+     * itself, and for the main user only, so a clone or work copy of the app stays with its
+     * data. Not one that came with the phone: that's Remove on the PC. True once Android said it's done.
      */
     override fun appUninstallRequested(pcId: String, pkg: String): Boolean {
         if (!AppManage.canUninstall(context, pkg)) return false
         if (BuildConfig.PLAY) return uninstallWithDialog(pcId, pkg)
-        if (!AppManage.isOn(context, pcId)) return false
-        if (!Elevated.hasCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_UNINSTALL_PACKAGES)) {
-            return false
-        }
-        if (!Elevated.runCommand("pm uninstall $pkg")) return false
-        repeat(32) {
-            val installed = runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
-            if (!installed) return true
-            Thread.sleep(250)
-        }
-        return false
+        if (!AppManage.isOn(context, pcId) || !Elevated.supportsAppManage) return false
+        // Null too for an app NectarLink can't see (one without an icon): the helper's answer counts then.
+        val info = runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.getOrNull()
+        if (info != null && info.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0) return false
+        val remove = app.nectarlink.services.client.NectarlinkServiceContract.APP_REMOVE
+        return AppManage.run(context, pcId, pkg, remove) == app.nectarlink.core.AppManageResult.DONE
     }
 
     /**

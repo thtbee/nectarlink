@@ -31,7 +31,6 @@ object NectarlinkServiceContract {
     private val PACKAGE_NAME_REGEX = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
 
     private const val BRIGHTNESS_PREFIX = "settings put system screen_brightness "
-    private const val UNINSTALL_PREFIX = "pm uninstall "
     private const val AM_START_PREFIX = "am start -n "
     private val FIXED_SHELL_COMMANDS: Set<String> = setOf(
         "cmd statusbar expand-notifications",
@@ -251,7 +250,6 @@ object NectarlinkServiceContract {
     fun isAllowedShellCommand(
         cmd: String,
         allowedClientPackages: Set<String>,
-        extraForbiddenUninstallPackage: String? = null,
     ): Boolean {
         if (cmd in FIXED_SHELL_COMMANDS) return true
         for (pkg in allowedClientPackages) {
@@ -263,10 +261,6 @@ object NectarlinkServiceContract {
         if (cmd.startsWith(BRIGHTNESS_PREFIX)) {
             val v = cmd.removePrefix(BRIGHTNESS_PREFIX).toIntOrNull()
             return v != null && isAllowedBrightness(v)
-        }
-        if (cmd.startsWith(UNINSTALL_PREFIX)) {
-            val pkg = cmd.removePrefix(UNINSTALL_PREFIX)
-            return isAllowedUninstallPackage(pkg, extraForbiddenUninstallPackage)
         }
         return false
     }

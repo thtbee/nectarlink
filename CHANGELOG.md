@@ -1183,6 +1183,9 @@ change things that need a step from you, and its notes say so.
 - **Pair a new phone in the command palette shows the code.** It only opened Home.
 - **A Mac no longer offers what it can't do yet:** **See this PC's screen** in setup, and **Wake from your
   phone** in Settings and the guide.
+- **Uninstalling a phone app through an AI agent, the API or the command line leaves its clone and work copy
+  alone.** They were removed too, with their data. It now needs Elevated's own helper: a phone that only has
+  the add-on for custom ROMs no longer offers it.
 
 ## 0.1.7 (2026-12-14)
 
