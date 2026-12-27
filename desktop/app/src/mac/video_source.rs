@@ -383,6 +383,17 @@ mod tests {
     }
 
     #[test]
+    fn opened_after_its_end_it_plays_from_the_start() {
+        let said = run("portrait-h264.mp4", "past");
+        assert!(lines(&said, "picture").len() > 5, "{said}");
+        let playing: Vec<_> = lines(&said, "news").into_iter().filter(|news| news[0] == 2).collect();
+        assert!(playing.first().is_some_and(|news| news[4] < 900_000), "{said}");
+        // What it opened with isn't told as a place in the video.
+        let all = lines(&said, "news");
+        assert!(all.iter().filter(|news| news[0] != 0).all(|news| news[4] <= 1_100_000), "{said}");
+    }
+
+    #[test]
     fn a_file_thats_no_video_fails_with_a_reason() {
         let file = std::env::temp_dir().join(format!("nl-mac-no-video-{}", std::process::id()));
         std::fs::write(&file, [7u8; 5000]).unwrap();

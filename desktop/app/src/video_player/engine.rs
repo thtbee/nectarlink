@@ -233,6 +233,13 @@ fn decode<S: Source>(shared: &Shared<S::Picture>, open: impl FnOnce() -> Result<
     {
         let mut state = shared.lock();
         state.facts = Some(facts);
+        // Tried again after it got shorter on the phone: a place it no longer has is its end,
+        // and like one that ended it starts over.
+        if facts.duration_us > 0 && state.seek.is_some_and(|to| to >= facts.duration_us) {
+            state.seek = None;
+            state.from = 0;
+            state.jumps += 1;
+        }
         state.pictures_end = facts.size.is_none();
         state.sound_end = facts.sound.is_none();
         state.news += 1;
@@ -930,6 +937,16 @@ mod tests {
         test.engine().set_playing(true);
         assert!(test.wait_for(Phase::Playing).position_us < 500_000);
         test.close();
+    }
+
+    #[test]
+    fn a_video_thats_shorter_than_the_place_it_opens_at_starts_over() {
+        for from_us in [5_000_000, 2_000_000] {
+            let mut test = play(50, None, from_us);
+            assert_eq!(test.pictures.recv_timeout(Duration::from_secs(20)).unwrap().1, 0, "{from_us}");
+            assert!(test.wait_for(Phase::Playing).position_us < 1_900_000, "{from_us}");
+            test.close();
+        }
     }
 
     #[test]

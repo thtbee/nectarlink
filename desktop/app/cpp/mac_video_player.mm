@@ -178,6 +178,10 @@ int quarterTurns(CGAffineTransform t)
         [self wake];
         return;
     }
+    // Tried again after it got shorter on the phone: from its start, not from a place it no longer has.
+    const int64_t length = int64_t(seconds(_asset.duration) * 1e6);
+    if (length > 0 && _jump >= length)
+        _jump = -1;
     _hasSound = sound.count > 0;
     _item = [AVPlayerItem playerItemWithAsset:_asset];
     _item.preferredForwardBufferDuration = kAheadSeconds;
