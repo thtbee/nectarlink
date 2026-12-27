@@ -649,10 +649,26 @@ fn is_in_digit_chain(chars: &[char], start: usize, end: usize) -> bool {
     before || after
 }
 
+// Chinese labels can be immediately followed by digits. Keep the usual
+// alphanumeric boundary for identifiers and unrelated Chinese nouns.
+fn after_chinese_label(prefix: &[char]) -> bool {
+    let label = match prefix.last() {
+        Some('为' | '為' | '是') => &prefix[..prefix.len() - 1],
+        _ => prefix,
+    };
+    PHRASE_KEYWORDS.iter().any(|phrase| {
+        matches!(phrase.chars().last(), Some('码' | '碼'))
+            && label.iter().rev().copied().take(phrase.chars().count()).eq(phrase.chars().rev())
+    })
+}
+
 fn is_valid_before(chars: &[char], start: usize) -> bool {
     let Some(prev) = start.checked_sub(1).map(|idx| chars[idx]) else {
         return true;
     };
+    if matches!(prev, '码' | '碼' | '为' | '為' | '是') && after_chinese_label(&chars[..start]) {
+        return true;
+    }
     if prev.is_alphanumeric() || is_currency_symbol(prev) || matches!(prev, '.' | ',' | '+') {
         return false;
     }
@@ -971,6 +987,30 @@ fn preceding_clause_words(lower_chars: &[char], pos: usize, max_words: usize) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn chinese_label_can_touch_digits() {
+        for text in [
+            "【示例】您的验证码为628195，请在五分钟内使用。",
+            "验证码628195。",
+            "本次校验码是628195，注意保密。",
+            "驗證碼為628195。",
+            "验证码为 628195，请在五分钟内使用。",
+            "验证码：628195。",
+        ] {
+            assert_eq!(one_time_code(text).as_deref(), Some("628195"), "{text}");
+        }
+        for text in [
+            "验证码发送中，订单号为628195。",
+            "验证码发送中，编号ABC628195。",
+            "验证码为628195USD。",
+            "验证码为13800000000。",
+            "验证码为628195元。",
+            "没有数字的验证码。",
+        ] {
+            assert_eq!(one_time_code(text), None, "{text}");
+        }
+    }
 
     #[test]
     fn grouped_codes_are_bare_codes_with_a_dash_or_a_space() {
