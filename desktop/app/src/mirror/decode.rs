@@ -352,6 +352,18 @@ pub(crate) fn cant_decode(codec: &str) -> String {
     }
 }
 
+/// This PC can't show `window`'s video: says so, and the device stops sending
+/// it (and its sound) for nothing.
+fn give_up(window: Window, codec: &str) {
+    let reason = cant_decode(codec);
+    // The stream's end, which follows, has no reason of its own.
+    state(|s| s.end_reasons.insert(window, reason.clone()));
+    set_phase(window, Phase::Ended(Some(reason)));
+    if let Some(node) = core_host::node() {
+        core_host::spawn(async move { node.mirror_stop(window.device, window.session).await });
+    }
+}
+
 /// The decoder thread: decodes everything (later pictures depend on
 /// earlier ones), shows the newest picture of each batch.
 pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waiting: &AtomicUsize) {
@@ -364,7 +376,7 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
         Ok(decoder) => decoder,
         Err(e) => {
             tracing::error!(error = %e, %codec, "no decoder for codec");
-            set_phase(window, Phase::Ended(Some(cant_decode(codec))));
+            give_up(window, codec);
             return;
         }
     };
@@ -401,7 +413,7 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
                         }
                         Err(e) => {
                             tracing::error!(error = %e, codec = %config.codec, "no decoder for codec");
-                            set_phase(window, Phase::Ended(Some(cant_decode(&config.codec))));
+                            give_up(window, &config.codec);
                             return;
                         }
                     }

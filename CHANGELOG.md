@@ -493,6 +493,10 @@ change things that need a step from you, and its notes say so.
 - **One wrong value no longer resets every setting on the PC.** Only that setting is reset, and sharing and
   history go off, not on, when their switch can't be read. If the whole file is damaged, NectarLink goes back
   to its last copy. The file it couldn't read stays beside it, and a pop-up tells you.
+- **A phone stops sharing its screen when the PC can't show its video.** The window said so, but the phone went on
+  sending its picture and sound until you closed it.
+- **A second phone no longer takes over the webcam or microphone.** When one phone is your PC's webcam or microphone
+  and another one starts too, the first stays, and a notification on the PC offers **Switch**.
 - **Phone sound you turn off stays off, also while it's just starting.** Turning a mirror's sound off and on quickly
   could start it anyway.
 - **A mirror recording ends and tells you when the drive is almost full.** It went on showing as recording for as

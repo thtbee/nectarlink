@@ -277,6 +277,10 @@ missing.
   数据库损坏时也能正常启动，并尽可能保留已配对的设备
 - One wrong value no longer resets every setting on the PC
   电脑端的设置文件中有一项出错时，不再重置全部设置
+- A phone stops sharing its screen when the PC can't show its video
+  电脑无法解码手机画面时，手机会停止共享屏幕
+- A second phone no longer takes over the webcam or microphone
+  第二部手机不再直接顶替正在使用的摄像头或麦克风，电脑会先询问你
 - Phone sound you turn off stays off, also while it's just starting
   手机声音刚开始传到电脑时将其关闭，现在会保持关闭
 - A mirror recording ends and tells you when the drive is almost full
