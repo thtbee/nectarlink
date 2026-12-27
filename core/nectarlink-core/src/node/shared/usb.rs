@@ -118,6 +118,13 @@ impl Shared {
         }
     }
 
+    /// Whether the tunnel at the local `port` is a cable's that adb opened, with adb on.
+    pub(crate) fn is_adb_tunnel(&self, port: u16) -> bool {
+        self.platform.adb_may_be_connected()
+            && !self.is_bt_port(port)
+            && lock(&self.usb_adb_ports).contains(&port)
+    }
+
     /// Whether pairing over `conn` may go without pairing mode: it comes through a USB
     /// cable's tunnel that adb opened ([`Shared::usb_adb_ports`]), and adb is on. Any app
     /// on a phone can reach the tunnel's port: a tunnel adb didn't open still carries

@@ -70,6 +70,9 @@ const DIAL_FOR: Duration = Duration::from_secs(18);
 const DIAL_PAUSE: Duration = Duration::from_secs(1);
 /// How lately a device must have been heard on the network to count as on it.
 const HEARD_LATELY: Duration = Duration::from_secs(60);
+/// How long a connection that came up through a tunnel adb didn't open may take to get a
+/// path over the network too, which shows the other end isn't on this device.
+const NETWORK_PATH_WAIT: Duration = Duration::from_secs(2);
 /// How long the initiator waits for the host to store the pairing and close.
 const FINISH_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long a host that failed waits for the initiator to read its error.
@@ -962,16 +965,55 @@ fn with_confirmed(mut device: DeviceInfo, confirmed: PairConfirmed) -> Paired {
 
 /// Whether the other end of `conn` is on this device itself, where only other
 /// devices may pair ([`crate::NodeConfig::pair_other_devices_only`]). A PC on
-/// the USB cable comes in over loopback too, through a tunnel adb opened.
+/// the USB cable comes in over loopback too, through a tunnel adb opened. A tunnel
+/// adb didn't vouch for (a PC on 0.1.6 can't show it did) proves nothing either way:
+/// then the other end has to be reached over the network as well.
 fn is_this_device(shared: &Shared, conn: &Connection) -> bool {
     if !shared.pairing.other_devices_only || shared.may_pair_over_usb(conn) {
         return false;
     }
-    let own = shared.own_networks();
+    let peer = crate::device_id(&conn.remote_id());
+    let paths: Vec<(IpAddr, bool)> = conn
+        .paths()
+        .iter()
+        .filter_map(|p| match p.remote_addr() {
+            iroh::TransportAddr::Ip(addr) => Some((addr.ip(), shared.is_usb_addr_for(&peer, addr))),
+            _ => None,
+        })
+        .collect();
+    leads_here(&paths, &shared.own_networks())
+}
+
+/// Whether a connection's `paths`, each with whether it's the peer's tunnel, lead to this
+/// device itself.
+fn leads_here(paths: &[(IpAddr, bool)], own: &[netdev::ipnet::IpNet]) -> bool {
+    let over_network = paths.iter().any(|(ip, _)| !is_own_ip(*ip, own));
+    paths.iter().any(|(ip, tunnel)| is_own_ip(*ip, own) && !(*tunnel && over_network))
+}
+
+/// Whether `conn` has a path through its peer's tunnel.
+fn uses_tunnel(shared: &Shared, conn: &Connection) -> bool {
+    let peer = crate::device_id(&conn.remote_id());
     conn.paths().iter().any(|p| match p.remote_addr() {
-        iroh::TransportAddr::Ip(addr) => is_own_ip(addr.ip(), &own),
+        iroh::TransportAddr::Ip(addr) => shared.is_usb_addr_for(&peer, addr),
         _ => false,
     })
+}
+
+/// [`is_this_device`] for a new connection: one through a tunnel gets a moment for its path
+/// over the network ([`NETWORK_PATH_WAIT`]).
+async fn stays_on_this_device(shared: &Shared, conn: &Connection) -> bool {
+    let started = tokio::time::Instant::now();
+    while is_this_device(shared, conn) {
+        if !uses_tunnel(shared, conn)
+            || started.elapsed() >= NETWORK_PATH_WAIT
+            || conn.close_reason().is_some()
+        {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    false
 }
 
 /// Whether `ip` is this device's: loopback, or one of its networks' addresses.
@@ -987,7 +1029,11 @@ async fn dial(shared: &Arc<Shared>, peer: &DeviceId) -> Result<Connection> {
     let started = tokio::time::Instant::now();
     loop {
         let mut addr = EndpointAddr::new(crate::public_key(peer)?);
-        let usb_target = shared.usb_peer_or_pending_addr(peer);
+        // Only other devices may pair here: over a tunnel adb didn't vouch for that can't be
+        // told, so it's the network then.
+        let usb_target = shared
+            .usb_peer_or_pending_addr(peer)
+            .filter(|(addr, _)| !shared.pairing.other_devices_only || shared.is_adb_tunnel(addr.port()));
         if let Some((usb_addr, _)) = usb_target {
             addr = addr.with_ip_addr(usb_addr);
         }
@@ -1010,8 +1056,15 @@ async fn dial(shared: &Arc<Shared>, peer: &DeviceId) -> Result<Connection> {
                     conn.close(VarInt::from_u32(CLOSE_FAILED), b"usb unverified");
                     return Err(Error::Denied);
                 }
-                if is_this_device(shared, &conn) {
+                if stays_on_this_device(shared, &conn).await {
+                    let tunnel = uses_tunnel(shared, &conn);
                     conn.close(VarInt::from_u32(CLOSE_FAILED), b"same device");
+                    if tunnel {
+                        // Most likely a PC, which the network doesn't reach. No codes were compared.
+                        tracing::info!(peer = %peer.short(), "only reached through a tunnel adb didn't open");
+                        *lock(&shared.pairing.unreached) = Some(PairingUnreached::NoAnswer);
+                        return Err(fail(shared, Error::Timeout));
+                    }
                     return Err(fail(shared, Error::Denied));
                 }
                 return Ok(conn);
@@ -1351,6 +1404,22 @@ mod tests {
         for ip in ["192.168.1.21", "10.0.2.2", "2001:db8::6"] {
             assert!(!is_own_ip(ip.parse().unwrap(), &own), "{ip}");
         }
+    }
+
+    #[test]
+    fn a_tunnel_counts_as_this_device_unless_the_network_reaches_the_peer_too() {
+        let own: Vec<netdev::ipnet::IpNet> = vec!["192.168.1.20/24".parse().unwrap()];
+        let here = |paths: &[(&str, bool)]| {
+            let paths: Vec<(IpAddr, bool)> =
+                paths.iter().map(|(ip, tunnel)| (ip.parse().unwrap(), *tunnel)).collect();
+            leads_here(&paths, &own)
+        };
+        assert!(!here(&[]), "over a relay alone");
+        assert!(!here(&[("192.168.1.30", false)]));
+        assert!(here(&[("127.0.0.1", true)]), "any app here can open a tunnel");
+        assert!(here(&[("127.0.0.1", true), ("192.168.1.20", false)]), "its own address isn't the network");
+        assert!(!here(&[("127.0.0.1", true), ("192.168.1.30", false)]));
+        assert!(here(&[("127.0.0.1", false), ("192.168.1.30", false)]), "loopback that's no tunnel");
     }
 
     fn hosting(state: &PairingState) -> u64 {
