@@ -1817,6 +1817,7 @@
     <string name="desk_tasks_cleared">Tamamlanan görevler temizlendi</string>
     <string name="desk_tasks_empty">Listenizde henüz bir şey yok</string>
     <string name="desk_tasks_private">Görevleriniz bu telefonda kalır. Hiçbir zaman bir bilgisayara gönderilmez veya yedeklenmez.</string>
+    <string name="desk_tasks_not_saved">Son değişiklikleriniz kaydedilmedi. Telefon dolu olabilir: biraz yer açın, yoksa Android NectarLink uygulamasını kapattığında kaybolurlar.</string>
     <string name="desk_task_hint">Görev ekle</string>
     <string name="desk_task_deleted">Görev silindi</string>
     <string name="desk_task_mark_done">Tamamlandı olarak işaretle</string>

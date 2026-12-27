@@ -1690,6 +1690,7 @@
     <string name="desk_tasks_cleared">کارهای انجام‌شده پاک شدند</string>
     <string name="desk_tasks_empty">هنوز چیزی در فهرستتان نیست</string>
     <string name="desk_tasks_private">کارهایتان روی همین گوشی می‌ماند. هیچ‌وقت به کامپیوتری فرستاده نمی‌شود و پشتیبان هم گرفته نمی‌شود.</string>
+    <string name="desk_tasks_not_saved">آخرین تغییراتتان ذخیره نشده است. شاید حافظهٔ گوشی پر باشد: کمی جا باز کنید، وگرنه وقتی Android برنامهٔ NectarLink را ببندد از بین می‌روند.</string>
     <string name="desk_task_hint">کار جدید</string>
     <string name="desk_task_deleted">کار حذف شد</string>
     <string name="desk_task_mark_done">علامت زدن به‌عنوان انجام‌شده</string>

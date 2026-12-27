@@ -1830,6 +1830,7 @@
     <string name="desk_tasks_cleared">Tareas hechas borradas</string>
     <string name="desk_tasks_empty">Aún no hay nada en tu lista</string>
     <string name="desk_tasks_private">Tus tareas se quedan en este teléfono. Nunca se envían a un PC ni se incluyen en copias de seguridad.</string>
+    <string name="desk_tasks_not_saved">Tus últimos cambios no se han guardado. Puede que el teléfono esté lleno: libera espacio o se perderán cuando Android cierre NectarLink.</string>
     <string name="desk_task_hint">Añadir una tarea</string>
     <string name="desk_task_deleted">Tarea eliminada</string>
     <string name="desk_task_mark_done">Marcar como hecha</string>

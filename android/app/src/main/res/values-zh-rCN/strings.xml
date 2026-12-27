@@ -1677,6 +1677,7 @@
     <string name="desk_tasks_cleared">已清除完成的待办</string>
     <string name="desk_tasks_empty">清单中还没有内容</string>
     <string name="desk_tasks_private">你的待办仅保存在此手机上，绝不会发送到电脑，也不会备份。</string>
+    <string name="desk_tasks_not_saved">最近的更改尚未保存。手机存储空间可能已满：请腾出一些空间，否则 Android 关闭 NectarLink 后这些更改会丢失。</string>
     <string name="desk_task_hint">添加待办</string>
     <string name="desk_task_deleted">已删除待办</string>
     <string name="desk_task_mark_done">标记为已完成</string>

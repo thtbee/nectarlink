@@ -2207,6 +2207,7 @@
     <string name="desk_tasks_cleared">تم مسح المهام المنجزة</string>
     <string name="desk_tasks_empty">لا شيء في قائمتك بعد</string>
     <string name="desk_tasks_private">تبقى مهامك على هذا الهاتف. لا تُرسَل أبدًا إلى أي كمبيوتر ولا تُنسخ احتياطيًا.</string>
+    <string name="desk_tasks_not_saved">لم تُحفَظ آخر تغييراتك. قد تكون ذاكرة الهاتف ممتلئة: وفّر بعض المساحة، وإلا فستضيع عندما يغلق Android تطبيق NectarLink.</string>
     <string name="desk_task_hint">إضافة مهمة</string>
     <string name="desk_task_deleted">تم حذف المهمة</string>
     <string name="desk_task_mark_done">وضع علامة \"منجزة\"</string>

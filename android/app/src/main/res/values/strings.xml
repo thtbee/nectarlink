@@ -1853,6 +1853,7 @@
     <string name="desk_tasks_cleared">Done tasks cleared</string>
     <string name="desk_tasks_empty">Nothing on your list yet</string>
     <string name="desk_tasks_private">Your tasks stay on this phone. They\'re never sent to a PC or backed up.</string>
+    <string name="desk_tasks_not_saved">Your latest changes aren\'t saved. The phone may be full: make some space, or they\'re gone once Android closes NectarLink.</string>
     <string name="desk_task_hint">Add a task</string>
     <string name="desk_task_deleted">Task deleted</string>
     <string name="desk_task_mark_done">Mark as done</string>

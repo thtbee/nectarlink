@@ -1743,6 +1743,7 @@
     <string name="desk_tasks_cleared">Đã xóa các việc đã xong</string>
     <string name="desk_tasks_empty">Chưa có gì trong danh sách của bạn</string>
     <string name="desk_tasks_private">Các việc của bạn chỉ ở trên điện thoại này. Chúng không bao giờ được gửi đến PC hay sao lưu.</string>
+    <string name="desk_tasks_not_saved">Các thay đổi mới nhất chưa được lưu. Điện thoại có thể đã đầy: hãy giải phóng bớt dung lượng, nếu không chúng sẽ mất khi Android đóng NectarLink.</string>
     <string name="desk_task_hint">Thêm việc</string>
     <string name="desk_task_deleted">Đã xóa việc</string>
     <string name="desk_task_mark_done">Đánh dấu đã xong</string>

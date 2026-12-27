@@ -1073,6 +1073,7 @@
     <string name="desk_tasks_cleared">Tugas selesai dibersihkan</string>
     <string name="desk_tasks_empty">Belum ada apa pun di daftar Anda</string>
     <string name="desk_tasks_private">Tugas Anda tetap di ponsel ini, tidak pernah dikirim ke PC atau dicadangkan.</string>
+    <string name="desk_tasks_not_saved">Perubahan terakhir Anda belum tersimpan. Ponsel mungkin penuh: kosongkan sedikit ruang, atau perubahan itu hilang saat Android menutup NectarLink.</string>
     <string name="desk_task_hint">Tambah tugas</string>
     <string name="desk_task_deleted">Tugas dihapus</string>
     <string name="desk_task_mark_done">Tandai selesai</string>

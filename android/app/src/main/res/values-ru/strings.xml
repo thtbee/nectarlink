@@ -1700,6 +1700,7 @@
     <string name="desk_tasks_cleared">Выполненные задачи убраны</string>
     <string name="desk_tasks_empty">В списке пока ничего нет</string>
     <string name="desk_tasks_private">Ваши задачи остаются на этом телефоне. Они никогда не отправляются на ПК и не попадают в резервные копии.</string>
+    <string name="desk_tasks_not_saved">Последние изменения не сохранены. Возможно, на телефоне нет места: освободите его, иначе они пропадут, когда Android закроет NectarLink.</string>
     <string name="desk_task_hint">Добавить задачу</string>
     <string name="desk_task_deleted">Задача удалена</string>
     <string name="desk_task_mark_done">Отметить как выполненную</string>

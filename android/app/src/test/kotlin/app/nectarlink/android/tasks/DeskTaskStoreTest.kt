@@ -100,6 +100,35 @@ class DeskTaskStoreTest {
     }
 
     @Test
+    fun aDamagedFileIsSetAsideUntilTheListIsCleared() {
+        val aside = File(folder.root, "desk_tasks.json.damaged")
+        file.writeText("""{"version":1,"tasks":[{"id":"a","text":"cut o""")
+        val store = store()
+        store.add("new")
+        assertTrue(aside.readText().endsWith("cut o"))
+        assertEquals(listOf("new"), store().texts())
+        store.clear()
+        assertFalse(aside.exists())
+    }
+
+    @Test
+    fun aListThatCouldNotBeSavedSaysSoAndIsSavedLater() {
+        // No folder to write in, as when the phone won't take another file.
+        val gone = File(folder.root, "gone")
+        gone.writeText("a file where the folder should be")
+        val store = DeskTaskStore(File(gone, "desk_tasks.json"), writer = { it.run() })
+        assertTrue(store.saved.value)
+        store.add("medicine")
+        assertFalse(store.saved.value)
+        assertEquals(listOf("medicine"), store.texts())
+
+        assertTrue(gone.delete() && gone.mkdir())
+        store.saveAgain()
+        assertTrue(store.saved.value)
+        assertEquals(listOf("medicine"), DeskTaskStore(File(gone, "desk_tasks.json"), writer = { it.run() }).texts())
+    }
+
+    @Test
     fun theAppsListIsWhereAndroidNeverBacksItUp() {
         val app = RuntimeEnvironment.getApplication()
         assertEquals(app.noBackupFilesDir, DeskTaskStore.file(app).parentFile)

@@ -1807,6 +1807,7 @@
     <string name="desk_tasks_cleared">完了したタスクを消去しました</string>
     <string name="desk_tasks_empty">リストにはまだ何もありません</string>
     <string name="desk_tasks_private">タスクはこのスマートフォンにのみ保存されます。PC に送信されたりバックアップされたりすることはありません。</string>
+    <string name="desk_tasks_not_saved">最新の変更が保存されていません。スマートフォンの空き容量が不足している可能性があります。空きを作らないと、Android が NectarLink を閉じたときに失われます。</string>
     <string name="desk_task_hint">タスクを追加</string>
     <string name="desk_task_deleted">タスクを削除しました</string>
     <string name="desk_task_mark_done">完了にする</string>

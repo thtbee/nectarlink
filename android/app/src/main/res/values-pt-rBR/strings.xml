@@ -1821,6 +1821,7 @@
     <string name="desk_tasks_cleared">Tarefas concluídas removidas</string>
     <string name="desk_tasks_empty">Ainda não há nada na sua lista</string>
     <string name="desk_tasks_private">Suas tarefas ficam neste celular. Elas nunca são enviadas a um PC nem incluídas em backups.</string>
+    <string name="desk_tasks_not_saved">Suas últimas alterações não foram salvas. O celular pode estar cheio: libere espaço ou elas se perderão quando o Android fechar o NectarLink.</string>
     <string name="desk_task_hint">Adicionar uma tarefa</string>
     <string name="desk_task_deleted">Tarefa excluída</string>
     <string name="desk_task_mark_done">Marcar como concluída</string>

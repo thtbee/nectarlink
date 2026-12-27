@@ -1818,6 +1818,7 @@
     <string name="desk_tasks_cleared">Erledigte Aufgaben entfernt</string>
     <string name="desk_tasks_empty">Noch nichts auf deiner Liste</string>
     <string name="desk_tasks_private">Deine Aufgaben bleiben auf diesem Telefon. Sie werden nie an einen PC gesendet oder gesichert.</string>
+    <string name="desk_tasks_not_saved">Deine letzten Änderungen sind nicht gespeichert. Vielleicht ist das Telefon voll: Schaffe etwas Platz, sonst sind sie weg, sobald Android NectarLink schließt.</string>
     <string name="desk_task_hint">Aufgabe hinzufügen</string>
     <string name="desk_task_deleted">Aufgabe gelöscht</string>
     <string name="desk_task_mark_done">Als erledigt markieren</string>

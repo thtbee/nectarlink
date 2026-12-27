@@ -1634,6 +1634,7 @@
     <string name="desk_tasks_cleared">Tâches terminées effacées</string>
     <string name="desk_tasks_empty">Rien sur votre liste pour l\'instant</string>
     <string name="desk_tasks_private">Vos tâches restent sur ce téléphone. Elles ne sont jamais envoyées à un PC ni sauvegardées.</string>
+    <string name="desk_tasks_not_saved">Vos dernières modifications ne sont pas enregistrées. Le téléphone est peut-être plein : libérez de l\'espace, sinon elles seront perdues quand Android fermera NectarLink.</string>
     <string name="desk_task_hint">Ajouter une tâche</string>
     <string name="desk_task_deleted">Tâche supprimée</string>
     <string name="desk_task_mark_done">Marquer comme terminée</string>
