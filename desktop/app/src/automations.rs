@@ -381,20 +381,38 @@ fn execute_rule(rule: &AutomationRule, phone: &DeviceId) {
         ACTION_LOCK_PC => platform::shell::lock(),
         ACTION_RUN_COMMAND => platform::shell::run_command(&rule.action_arg),
         ACTION_DECK_TILE => deck::execute_tile(&rule.action_arg),
-        ACTION_ADB_COMMAND => crate::adb_commands::run_saved(phone, &rule.action_arg),
+        // Said once the command runs: the phone may not be there for adb.
+        ACTION_ADB_COMMAND => {
+            let (action, trigger) = (rule.action_kind.clone(), rule.trigger.clone());
+            crate::adb_commands::run_saved(
+                phone,
+                &rule.action_arg,
+                Box::new(move || say_it_ran(&action, &trigger)),
+            )
+        }
         other => Err(format!("unknown automation action_kind: {other}")),
     };
     if let Err(e) = res {
         tracing::warn!(rule = %rule.name, trigger = %rule.trigger, error = %e, "automation action failed");
-    } else {
-        // What ran and why, in the words Settings uses; only a confirmation, so brief.
-        crate::pc_notifications::forward_briefly(
-            "NectarLink",
-            &action_label(&rule.action_kind),
-            &trigger_label(&rule.trigger),
-            Duration::from_secs(10),
-        );
+    } else if done_at_once(&rule.action_kind) {
+        say_it_ran(&rule.action_kind, &rule.trigger);
     }
+}
+
+/// Whether an action that gave no error is done: an adb command only starts to look for its
+/// phone then, and says so itself.
+fn done_at_once(action: &str) -> bool {
+    action != ACTION_ADB_COMMAND
+}
+
+/// Tells the phones what ran and why, in the words Settings uses; only a confirmation, so brief.
+fn say_it_ran(action: &str, trigger: &str) {
+    crate::pc_notifications::forward_briefly(
+        "NectarLink",
+        &action_label(action),
+        &trigger_label(trigger),
+        Duration::from_secs(10),
+    );
 }
 
 /// How long "Pause PC media" pauses for a rule run by `trigger`: for the
@@ -667,6 +685,12 @@ mod tests {
         let old: AutomationRule = serde_json::from_str(old).unwrap();
         assert_eq!(old.device, None);
         assert!(!serde_json::to_string(&old).unwrap().contains("device"));
+    }
+
+    #[test]
+    fn an_adb_command_is_said_to_run_only_once_it_does() {
+        assert!(!done_at_once(ACTION_ADB_COMMAND));
+        assert!([ACTION_LOCK_PC, ACTION_RUN_COMMAND, ACTION_DECK_TILE].into_iter().all(done_at_once));
     }
 
     #[test]

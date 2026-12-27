@@ -203,7 +203,7 @@ fn keep_saved(saved: Vec<SavedAdbCommand>) {
 /// Runs `line` on `phone`, from the page. What's wrong with it, if anything.
 pub fn run(phone: DeviceId, line: &str) -> Result<(), String> {
     let line = line.trim_start();
-    start(phone, line, By::Page)?;
+    start(phone, line, By::Page, None)?;
     let mut history = lock(&HISTORY);
     history.retain(|old| old != line);
     history.push(line.to_owned());
@@ -212,15 +212,20 @@ pub fn run(phone: DeviceId, line: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Runs the saved command `id` on `phone`, for a rule. The error is for the log: it says
-/// nothing of the command.
-pub fn run_saved(phone: &DeviceId, id: &str) -> Result<(), String> {
+/// What is told when a command really starts, once the phone was found and proved itself.
+type OnStart = Box<dyn FnOnce() + Send>;
+
+/// Runs the saved command `id` on `phone`, for a rule, and calls `on_start` if it gets to run:
+/// finding the phone comes first, and can fail. The error is for the log: it says nothing of
+/// the command.
+pub fn run_saved(phone: &DeviceId, id: &str, on_start: OnStart) -> Result<(), String> {
     if !enabled() {
         return Err("adb commands are off".into());
     }
     let saved = settings::adb_saved_commands().into_iter().find(|command| command.id == id);
     let saved = saved.ok_or("the saved adb command is gone")?;
-    start(*phone, &saved.command, By::Rule).map_err(|_| "the saved adb command can't run now".into())
+    start(*phone, &saved.command, By::Rule, Some(on_start))
+        .map_err(|_| "the saved adb command can't run now".into())
 }
 
 /// The commands typed since the app started, the oldest first.
@@ -228,7 +233,7 @@ pub fn history() -> Vec<String> {
     lock(&HISTORY).clone()
 }
 
-fn start(phone: DeviceId, line: &str, by: By) -> Result<(), String> {
+fn start(phone: DeviceId, line: &str, by: By, on_start: Option<OnStart>) -> Result<(), String> {
     let command = adb_command::parse(line, cfg!(windows)).map_err(|refusal| refusal_text(&refusal))?;
     let run = Arc::new(Run { control: Control::default(), by, started: AtomicBool::new(false) });
     let output = {
@@ -247,7 +252,7 @@ fn start(phone: DeviceId, line: &str, by: By) -> Result<(), String> {
     let working = run.clone();
     // It lives as long as the command: on Linux adb ends with it.
     let thread = nectarlink_core::threads::spawn("adb-command", move || {
-        let last = work(phone, &command, &working, &output);
+        let last = work(phone, &command, &working, &output, on_start);
         lock(&output).end();
         ended(phone, &working, last);
     });
@@ -275,7 +280,13 @@ fn ended(phone: DeviceId, run: &Arc<Run>, last: Last) {
 }
 
 /// Finds the phone, has it prove itself, and runs `command` on it to its end.
-fn work(phone: DeviceId, command: &AdbCommand, run: &Arc<Run>, output: &Arc<Mutex<Output>>) -> Last {
+fn work(
+    phone: DeviceId,
+    command: &AdbCommand,
+    run: &Arc<Run>,
+    output: &Arc<Mutex<Output>>,
+    on_start: Option<OnStart>,
+) -> Last {
     let (adb, proved) = match ready(phone, command, &run.control) {
         Ok(ready) => ready,
         Err(last) => return last,
@@ -286,6 +297,9 @@ fn work(phone: DeviceId, command: &AdbCommand, run: &Arc<Run>, output: &Arc<Mute
     tracing::info!(peer = %phone.short(), by = ?run.by, wireless = proved.wireless, "running an adb command");
     run.started.store(true, Ordering::Release);
     changed();
+    if let Some(started) = on_start {
+        started();
+    }
     let args = adb_command::full_args(proved.server, proved.transport, command);
     let into = output.clone();
     // The page reads it on its own time, so a flood of output asks nothing of the window.
