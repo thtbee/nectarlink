@@ -112,4 +112,30 @@ class PhoneQuietGiveBackTest {
         PhoneQuiet.end(context)
         assertEquals(5, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
     }
+
+    @Test
+    @Config(sdk = [32])
+    fun `headphones turned up meanwhile get their volume back too`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val audio = context.getSystemService(AudioManager::class.java)!!
+        play(audio, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, 5, 0)
+        PhoneQuiet.start(context)
+
+        play(audio, AudioDeviceInfo.TYPE_WIRED_HEADPHONES)
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, 7, 0)
+        PhoneQuiet.again(context)
+        assertEquals(0, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+        // Turned up once more: what they had before stays noted.
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, 1, 0)
+        PhoneQuiet.again(context)
+        assertEquals(0, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+        PhoneQuiet.end(context)
+        assertEquals(7, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+
+        play(audio, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0)
+        PhoneQuiet.end(context)
+        assertEquals(5, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+    }
 }

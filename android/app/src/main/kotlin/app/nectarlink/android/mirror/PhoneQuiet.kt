@@ -82,6 +82,16 @@ object PhoneQuiet {
     }
 
     /**
+     * Quiet again after the media volume was turned up. Headphones plugged in since [start]
+     * have a volume of their own, so that one is noted first, to give back too.
+     */
+    fun again(context: Context) {
+        start(context)
+        val audio = context.getSystemService(AudioManager::class.java) ?: return
+        runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0) }
+    }
+
+    /**
      * Gives the media volume back, unless the user turned it up meanwhile
      * (then theirs stays). Nothing to do if [start] didn't turn it down.
      */

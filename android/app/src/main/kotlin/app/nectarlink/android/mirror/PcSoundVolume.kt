@@ -132,8 +132,7 @@ object PcSoundVolume {
             override fun onReceive(context: Context, intent: Intent) {
                 if (intent.getIntExtra(EXTRA_VOLUME_STREAM_TYPE, -1) != AudioManager.STREAM_MUSIC) return
                 if (intent.getIntExtra(EXTRA_VALUE, 0) <= 0 || !PhoneQuiet.quiet(context)) return
-                val audio = context.getSystemService(AudioManager::class.java) ?: return
-                runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0) }
+                PhoneQuiet.again(context)
                 provider?.let { set(it.currentVolume + 1) }
                 session?.let { takeKeysBack(it) }
             }
