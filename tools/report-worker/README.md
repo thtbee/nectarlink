@@ -20,9 +20,15 @@ Once a UTC day each app sends its version and channel, platform, OS
 version, phone model (or nothing on a PC), and how many times each feature
 worked or failed the day before: `{ v, app, channel, platform, os,
 hardware, features, id }`, at most 8 KB, with a 16-bit proof of work. The
-service adds it to totals per day and throws the report away; at most 50 a
-day count from one address (for IPv6, one /64 network). Totals are kept 400
-days.
+service adds it to totals per day and throws the report away. Totals are kept
+400 days.
+
+At most 50 a day count from one address (for IPv6, one /64 network). The first
+20 count under their own version and phone maker, the rest as version "other"
+and for no maker, so how a version or a maker did is never from one address
+alone. A device adds at most 1,000 to one outcome a day, and at most
+20 to what happens once each time the app runs (`crash`, `unclean_exit`,
+`background_kill`, `foreground`, `watchdog`); a higher number counts as that.
 
 Only the feature and result names in `src/usage.ts` are counted, the ones in
 `core/nectarlink-core/src/diag/health.rs`. A new name goes in both, and the

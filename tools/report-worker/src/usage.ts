@@ -36,6 +36,18 @@ export const PING_BITS = 16;
 const MAX_PING = 8 * 1024;
 /** Daily reports from one address: households and offices share one, and so do many of a mobile network's customers. */
 const PER_SENDER = 50;
+/**
+ * How many of those count under their own version and maker. Fewer than MIN_DEVICES, so a
+ * row about either is always about more than one address. The rest are in the day's totals
+ * as version "other".
+ */
+const PER_SENDER_NAMED = 20;
+const OTHER = "other";
+/** The most a device adds to one outcome a day; more counts as this. */
+const MOST = 1_000;
+/** The same for what happens at most once each time the app runs. */
+const MOST_ENDINGS = 20;
+const ENDINGS = ["crash", "unclean_exit", "background_kill", "foreground", "watchdog"];
 const KEEP_DAYS = 400;
 
 const PLATFORMS = ["windows", "linux", "macos", "android"];
@@ -113,8 +125,8 @@ export function parsePing(value: unknown): Ping | string {
     if (list.length > 16) return "features";
     const known: Record<string, number> = {};
     for (const [code, n] of list) {
-      if (!NAME.test(code) || typeof n !== "number" || !Number.isInteger(n) || n < 0 || n > 100_000) return "features";
-      if (CODES.includes(code)) known[code] = n;
+      if (!NAME.test(code) || typeof n !== "number" || !Number.isInteger(n) || n < 0) return "features";
+      if (CODES.includes(code)) known[code] = Math.min(n, ENDINGS.includes(feature) ? MOST_ENDINGS : MOST);
     }
     if (FEATURES.includes(feature)) features[feature] = known;
   }
@@ -199,19 +211,21 @@ export async function receivePing(request: Request, env: Env, now: number): Prom
   const day = new Date(now * 1000).toISOString().slice(0, 10);
   const network = senderNetwork(request.headers.get("cf-connecting-ip") ?? "");
   const sender = await networkHash(await daySalt(env, day), network);
-  const seen = await env.DB.prepare("SELECT count FROM day_senders WHERE day = ?1 AND hash = ?2")
-    .bind(day, sender)
+  const sent = await env.DB.prepare(
+    `INSERT INTO day_senders (day, hash, count) VALUES (?1, ?2, 1)
+     ON CONFLICT (day, hash) DO UPDATE SET count = count + 1 WHERE count < ?3 RETURNING count`,
+  )
+    .bind(day, sender, PER_SENDER)
     .first<{ count: number }>();
-  if ((seen?.count ?? 0) >= PER_SENDER) return new Response(null, { status: 204 });
+  if (!sent) return new Response(null, { status: 204 });
+  const named = sent.count <= PER_SENDER_NAMED;
+  const app = named ? ping.app : OTHER;
 
   const statements = [
     env.DB.prepare(
-      "INSERT INTO day_senders (day, hash, count) VALUES (?1, ?2, 1) ON CONFLICT (day, hash) DO UPDATE SET count = count + 1",
-    ).bind(day, sender),
-    env.DB.prepare(
       `INSERT INTO usage (day, platform, app, channel, os, hardware, count) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1)
        ON CONFLICT (day, platform, app, channel, os, hardware) DO UPDATE SET count = count + 1`,
-    ).bind(day, ping.platform, ping.app, ping.channel, ping.os, ping.hardware),
+    ).bind(day, ping.platform, app, ping.channel, ping.os, ping.hardware),
   ];
   // Only to count distinct installs: its own table, nothing from the
   // sender or the rest of the report beside it.
@@ -245,11 +259,11 @@ export async function receivePing(request: Request, env: Env, now: number): Prom
            )
          )`,
       )
-      .bind(day, ping.platform, ping.app, JSON.stringify(counts))
+      .bind(day, ping.platform, app, JSON.stringify(counts))
       .run()
       .catch((e) => console.error("feature counts failed", e instanceof Error ? e.message : "unknown"));
   }
-  if (ping.platform === "android") {
+  if (ping.platform === "android" && named) {
     // Also with no counts at all: the maker's devices are what its rates are per.
     await env.DB
       .prepare(
@@ -274,7 +288,7 @@ export async function receivePing(request: Request, env: Env, now: number): Prom
 /** The maker a phone's report counts for: one of MAKERS or "other", never its model. */
 export function makerOf(hardware: string): string {
   const first = hardware.trim().split(" ")[0].toLowerCase();
-  return MAKERS.includes(first) ? first : "other";
+  return MAKERS.includes(first) ? first : OTHER;
 }
 
 /**
@@ -423,7 +437,8 @@ export async function statsPage(env: Env, now: number): Promise<Response> {
     )
     .bind(shiftDay(latest, -6), latest)
     .all<VersionDay>()).results;
-  const rates = versionRates(devices, versionDays, month, shiftDay(latest, -6), latest);
+  const named = devices.filter((d) => d.app !== OTHER);
+  const rates = versionRates(named, versionDays, month, shiftDay(latest, -6), latest);
   const one = (n: number) => n.toFixed(1);
   const versionRows: Row[] = rates.map((r) => ({
     platform: r.platform,
