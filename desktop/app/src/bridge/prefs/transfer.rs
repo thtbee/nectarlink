@@ -73,6 +73,9 @@ fn read_import(text: Result<String, String>, current: &Settings) -> Result<trans
         ImportError::NotJson | ImportError::NotSettings => {
             tr!("Prefs", "This isn't a NectarLink settings file.")
         }
+        ImportError::FromPhone => {
+            tr!("Prefs", "These are a phone's settings. Export a file from a PC instead.")
+        }
         ImportError::Newer => {
             tr!("Prefs", "These settings are from a newer NectarLink. Update NectarLink to import them.")
         }

@@ -12,7 +12,10 @@
 //! state rather than a choice. Every key the settings file has is in one of
 //! the two lists (a test checks), so a new setting needs a decision.
 //!
-//! Importing checks the file as a whole (JSON, `format`, a `settings`
+//! The phone app's file has the same form, and `"device": "phone"`; its keys
+//! are its own, so neither app takes the other's.
+//!
+//! Importing checks the file as a whole (JSON, `format`, `app`, a `settings`
 //! object) and then each key: unknown and excluded keys are skipped, and so
 //! is a value of the wrong type, one the settings wouldn't keep as given, or
 //! one the app would change or ignore ([`CHECKED_KEYS`]). Keys the settings
@@ -431,8 +434,11 @@ pub fn export(settings: &Settings, version: &str) -> String {
 pub enum ImportError {
     /// Not JSON.
     NotJson,
-    /// JSON, but not a settings file: no `format`, or no `settings` object.
+    /// JSON, but not a settings file: no `format`, not NectarLink's, or no
+    /// `settings` object.
     NotSettings,
+    /// The phone app's settings.
+    FromPhone,
     /// From a newer NectarLink, whose format this build doesn't know.
     Newer,
 }
@@ -526,8 +532,11 @@ pub fn import(text: &str, current: &Settings) -> Result<Imported, ImportError> {
     let file: Value = serde_json::from_str(text).map_err(|_| ImportError::NotJson)?;
     let file = file.as_object().ok_or(ImportError::NotSettings)?;
     let format = file.get("format").and_then(Value::as_u64).ok_or(ImportError::NotSettings)?;
-    if format == 0 {
+    if format == 0 || file.get("app").and_then(Value::as_str) != Some("NectarLink") {
         return Err(ImportError::NotSettings);
+    }
+    if file.get("device").and_then(Value::as_str) == Some("phone") {
+        return Err(ImportError::FromPhone);
     }
     if format > FORMAT {
         return Err(ImportError::Newer);
