@@ -1253,6 +1253,8 @@ change things that need a step from you, and its notes say so.
 - **A phone call that ends no longer ends your WhatsApp call on the PC.** When a normal call rang during a call in an
   app and was declined or missed, the app's call lost its card and its **End** button on the PC, its sound went back
   to the phone, and paused music started again. Now only the call that ended goes. Update the phone too.
+- **A "When phone rings" rule runs once per call.** It ran again when the phone learned the number or its ringer was
+  silenced, so a rule could switch something on and straight off again.
 
 ## 0.1.7 (2026-12-14)
 

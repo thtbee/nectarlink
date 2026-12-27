@@ -793,3 +793,5 @@ missing.
   短信只会发给你为它选择的收件人
 - A phone call that ends no longer ends your WhatsApp call on the PC
   普通来电结束后，电脑上的 WhatsApp 通话不再被一起结束
+- A "When phone rings" rule runs once per call
+  “手机响铃时”规则每次来电只运行一次

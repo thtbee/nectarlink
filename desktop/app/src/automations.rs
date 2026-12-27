@@ -6,10 +6,10 @@
 use std::{
     collections::HashMap,
     sync::{Mutex, OnceLock},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
-use nectarlink_core::{DeviceId, NodeEvent};
+use nectarlink_core::{CallState, DeviceId, NodeEvent};
 use serde::{Deserialize, Serialize};
 
 use crate::{deck, link_change::LinkChange, media_interruptions::RulePause, platform, settings};
@@ -491,16 +491,107 @@ pub fn on_link_change(device: &DeviceId, change: LinkChange) {
     }
 }
 
+/// A phone never rings longer than this for one call.
+const RINGS_AT_MOST: Duration = Duration::from_secs(90);
+
+/// The calls the phones reported and didn't end yet, so "When phone rings" runs once for each:
+/// a phone says a call rings again when it learns the number, when its ringer is silenced and
+/// when it reconnects.
+struct Rung(Vec<RungCall>);
+
+struct RungCall {
+    phone: DeviceId,
+    call: CallState,
+    since: Instant,
+}
+
+impl Rung {
+    const fn new() -> Self {
+        Self(Vec::new())
+    }
+
+    /// `phone` says `call` rings: whether that's news.
+    fn rings(&mut self, phone: &DeviceId, call: &CallState, now: Instant) -> bool {
+        let known = self.0.iter_mut().filter(|r| r.phone == *phone).find(|r| {
+            r.call.id == call.id
+                || r.call.state == "ringing" && now < r.since + RINGS_AT_MOST && same_ring(&r.call, call)
+        });
+        match known {
+            Some(known) => {
+                // An answered call that's said to ring again (never by a phone today) is no news.
+                known.call = CallState { photo: None, state: known.call.state.clone(), ..call.clone() };
+                false
+            }
+            None => {
+                self.0.push(RungCall {
+                    phone: *phone,
+                    call: CallState { photo: None, ..call.clone() },
+                    since: now,
+                });
+                true
+            }
+        }
+    }
+
+    /// `call` was answered: another one that rings now is a new one, also from the same number.
+    fn answered(&mut self, phone: &DeviceId, call: &CallState) {
+        for known in self.0.iter_mut().filter(|r| r.phone == *phone && r.call.app == call.app) {
+            known.call.state.clone_from(&call.state);
+        }
+    }
+
+    fn ended(&mut self, phone: &DeviceId, id: &str) {
+        self.0.retain(|r| r.phone != *phone || r.call.id != id);
+    }
+
+    fn forget(&mut self, phone: &DeviceId) {
+        self.0.retain(|r| r.phone != *phone);
+    }
+}
+
+/// Whether two calls a phone reports as ringing under two IDs are one: its app restarted while
+/// it rang, say. A phone has one call of its own ringing at a time.
+fn same_ring(a: &CallState, b: &CallState) -> bool {
+    a.app.is_none() && b.app.is_none() && a.number.is_some() && a.number == b.number
+}
+
+#[cfg(not(test))]
+static RUNG: Mutex<Rung> = Mutex::new(Rung::new());
+
+fn rung<T>(f: impl FnOnce(&mut Rung) -> T) -> T {
+    // Tests run side by side: each has its own.
+    #[cfg(test)]
+    {
+        RUNG.with(|r| f(&mut r.borrow_mut()))
+    }
+    #[cfg(not(test))]
+    {
+        f(&mut RUNG.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+}
+
 /// Hooks into the main `NodeEvent` loop to fire triggers on call and battery
 /// transitions (links come through [`on_link_change`]).
 pub fn on_event(event: &NodeEvent) {
     match event {
         NodeEvent::Call { device, call } => match call.state.as_str() {
-            "ringing" => fire_trigger(TRIGGER_CALL_RINGING, device),
-            "ended" => fire_trigger(TRIGGER_CALL_ENDED, device),
+            // Not forgotten when the phone disconnects: it may come back while it still rings.
+            "ringing" => {
+                if rung(|r| r.rings(device, call, Instant::now())) {
+                    fire_trigger(TRIGGER_CALL_RINGING, device);
+                }
+            }
+            "active" => rung(|r| r.answered(device, call)),
+            "ended" => {
+                rung(|r| r.ended(device, &call.id));
+                fire_trigger(TRIGGER_CALL_ENDED, device);
+            }
             _ => {}
         },
-        NodeEvent::DeviceRemoved(device) => waiting(|w| w.forget(device)),
+        NodeEvent::DeviceRemoved(device) => {
+            waiting(|w| w.forget(device));
+            rung(|r| r.forget(device));
+        }
         NodeEvent::PhoneWalked { device, away } => on_phone_walked(device, *away),
         NodeEvent::Battery { device, battery } => {
             let prev = battery_history()
@@ -526,6 +617,7 @@ pub fn on_event(event: &NodeEvent) {
 #[cfg(test)]
 thread_local! {
     static WAITING: std::cell::RefCell<Waiting> = const { std::cell::RefCell::new(Waiting::new()) };
+    static RUNG: std::cell::RefCell<Rung> = const { std::cell::RefCell::new(Rung::new()) };
     static PCS: std::cell::RefCell<Vec<DeviceId>> = const { std::cell::RefCell::new(Vec::new()) };
     static FIRED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
 }
@@ -622,6 +714,83 @@ mod tests {
         on_event(&NodeEvent::PhoneWalked { device, away: true });
         on_event(&NodeEvent::PhoneWalked { device, away: false });
         assert_eq!(FIRED.with(|f| f.borrow().clone()), [TRIGGER_PHONE_MOVED_AWAY, TRIGGER_PHONE_CAME_BACK]);
+    }
+
+    fn call(id: &str, state: &str, number: Option<&str>) -> CallState {
+        CallState {
+            id: id.into(),
+            state: state.into(),
+            incoming: true,
+            number: number.map(Into::into),
+            name: None,
+            photo: None,
+            missed: false,
+            since: None,
+            controls: None,
+            app: None,
+            quiet: None,
+            silenced: false,
+        }
+    }
+
+    /// How many times "When phone rings" runs for these reports.
+    fn rings(calls: &[CallState]) -> usize {
+        rung(|r| *r = Rung::new());
+        FIRED.with(|f| f.borrow_mut().clear());
+        for call in calls {
+            on_event(&NodeEvent::Call { device: PHONE, call: call.clone() });
+        }
+        FIRED.with(|f| f.borrow().iter().filter(|t| *t == TRIGGER_CALL_RINGING).count())
+    }
+
+    #[test]
+    fn a_ringing_call_runs_its_rules_once() {
+        let sam = Some("+12125550100");
+        let ada = Some("+13125550100");
+        // Without its number, with it, and with the ringer silenced.
+        let silenced = CallState { silenced: true, ..call("1", "ringing", sam) };
+        let first = [call("1", "ringing", None), call("1", "ringing", sam), silenced];
+        assert_eq!(rings(&first), 1);
+
+        // The next call is another one, also with an ID used before.
+        let ended = call("1", "ended", sam);
+        assert_eq!(rings(&[first[1].clone(), ended.clone(), call("2", "ringing", sam)]), 2);
+        assert_eq!(rings(&[first[1].clone(), ended, call("1", "ringing", sam)]), 2);
+
+        // A second call while the first goes on, and an app's beside a phone call.
+        let app = CallState { app: Some("Chat".into()), ..call("app:1", "ringing", None) };
+        let answered = call("1", "active", sam);
+        assert_eq!(rings(&[first[1].clone(), answered.clone(), call("2", "ringing", ada)]), 2);
+        assert_eq!(rings(&[first[1].clone(), answered, call("2", "ringing", sam)]), 2);
+        let both = [first[1].clone(), app.clone(), first[1].clone(), app];
+        assert_eq!(rings(&both), 2);
+
+        // A phone whose app restarted while it rang gives the call another ID.
+        assert_eq!(rings(&[first[1].clone(), call("9", "ringing", sam)]), 1);
+        assert_eq!(rings(&[first[1].clone(), call("9", "ringing", ada)]), 2);
+    }
+
+    #[test]
+    fn a_reconnect_while_it_rings_is_the_same_call_and_another_phone_isnt() {
+        let ringing = call("1", "ringing", Some("+12125550100"));
+        assert_eq!(rings(std::slice::from_ref(&ringing)), 1);
+        on_link_change(&PHONE, LinkChange::Disconnected);
+        on_event(&NodeEvent::Call { device: PHONE, call: ringing.clone() });
+        let count = || FIRED.with(|f| f.borrow().iter().filter(|t| *t == TRIGGER_CALL_RINGING).count());
+        assert_eq!(count(), 1);
+        on_event(&NodeEvent::Call { device: OTHER, call: ringing.clone() });
+        assert_eq!(count(), 2);
+        // An end that never came doesn't hold back that number's next call.
+        let mut rung = Rung::new();
+        let now = Instant::now();
+        assert!(rung.rings(&PHONE, &ringing, now));
+        let next = CallState { id: "2".into(), ..ringing };
+        assert!(!rung.rings(&PHONE, &next, now + Duration::from_secs(5)));
+        let mut rung = Rung::new();
+        assert!(rung.rings(&PHONE, &call("1", "ringing", next.number.as_deref()), now));
+        assert!(rung.rings(&PHONE, &next, now + Duration::from_secs(120)));
+        rung.forget(&PHONE);
+        assert!(rung.rings(&PHONE, &next, now + Duration::from_secs(121)));
     }
 
     #[test]
