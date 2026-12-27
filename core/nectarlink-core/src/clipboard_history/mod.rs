@@ -11,7 +11,10 @@ use std::{
     collections::HashSet,
     fs,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
@@ -97,6 +100,17 @@ pub struct ClipboardHistoryStore {
     data_dir: PathBuf,
     protector: DataKey,
     state: Mutex<StoredState>,
+    /// How often clips were cleared. Changed only with `state` locked.
+    clears: AtomicU64,
+}
+
+/// When a clip began its way to or from a device ([`ClipboardHistoryStore::began`]).
+/// Recorded once it arrived, it's listed by that time, and one that was on its way while
+/// clips were cleared isn't recorded at all.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Began {
+    at: i64,
+    clears: u64,
 }
 
 impl std::fmt::Debug for ClipboardHistoryStore {
@@ -124,7 +138,12 @@ impl ClipboardHistoryStore {
             enabled: false,
             ..StoredState::default()
         });
-        let store = Self { data_dir: data_dir.to_path_buf(), protector, state: Mutex::new(state) };
+        let store = Self {
+            data_dir: data_dir.to_path_buf(),
+            protector,
+            state: Mutex::new(state),
+            clears: AtomicU64::new(0),
+        };
         let pruned = {
             let mut s = store.state.lock().unwrap_or_else(|e| e.into_inner());
             let backfilled = store.backfill_image_hashes_locked(&mut s);
@@ -345,6 +364,16 @@ impl ClipboardHistoryStore {
         self.replace_locked(s, next, removed)
     }
 
+    /// A clip begins its way to or from a device now.
+    pub(crate) fn began(&self) -> Began {
+        Began { at: now_unix(), clears: self.clears.load(Ordering::Acquire) }
+    }
+
+    /// Whether clips were cleared since `began`. Only with the state locked.
+    fn cleared_since(&self, began: Began) -> bool {
+        self.clears.load(Ordering::Acquire) != began.clears
+    }
+
     /// Records a text clip that went between devices. Returns `false` if
     /// history is disabled, the text is empty, or the text is/contains an OTP.
     pub fn record_text(&self, text: &str, device_name: &str, incoming: bool) -> bool {
@@ -358,7 +387,7 @@ impl ClipboardHistoryStore {
         device_name: &str,
         incoming: bool,
     ) -> Option<(String, Vec<String>)> {
-        self.record_text_from(text, device_name, incoming, None)
+        self.record_text_from(text, device_name, incoming, None, self.began())
     }
 
     /// Records a text clip received from `device` and returns
@@ -369,24 +398,25 @@ impl ClipboardHistoryStore {
         device_name: &str,
         device: DeviceId,
     ) -> Option<(String, Vec<String>)> {
-        self.record_text_from(text, device_name, true, Some(device))
+        self.record_text_from(text, device_name, true, Some(device), self.began())
     }
 
-    fn record_text_from(
+    pub(crate) fn record_text_from(
         &self,
         text: &str,
         device_name: &str,
         incoming: bool,
         device: Option<DeviceId>,
+        began: Began,
     ) -> Option<(String, Vec<String>)> {
         if text.trim().is_empty() || otp::is_otp_clip(text) {
             return None;
         }
         let mut s = self.lock_state();
-        if !s.enabled || s.incognito {
+        if !s.enabled || s.incognito || self.cleared_since(began) {
             return None;
         }
-        let now = now_unix();
+        let now = began.at;
         if let Some(pos) = s
             .items
             .iter()
@@ -401,7 +431,7 @@ impl ClipboardHistoryStore {
                 s.items[pos].entry.device_id = device;
             }
             s.items[pos].entry.incoming = incoming;
-            if move_to_top && !pinned {
+            if move_to_top && !pinned && s.items[pos].entry.timestamp <= now {
                 let seq = alloc_seq(&mut s.next_seq);
                 s.items[pos].entry.timestamp = now;
                 s.items[pos].seq = seq;
@@ -556,10 +586,12 @@ impl ClipboardHistoryStore {
             .items
             .extract_if(.., |i| !i.entry.pinned && cutoff.is_none_or(|cutoff| i.entry.timestamp >= cutoff))
             .collect();
-        if removed.is_empty() {
-            return Ok(Vec::new());
+        if !removed.is_empty() {
+            self.save_locked(&next)?;
+            *s = next;
         }
-        self.replace_locked(&mut s, next, removed)
+        self.clears.fetch_add(1, Ordering::Release);
+        Ok(self.remove_images(removed))
     }
 
     fn replace_locked(
@@ -600,6 +632,7 @@ impl ClipboardHistoryStore {
             }
             self.protector.replace_unreadable();
             *s = StoredState::default();
+            self.clears.fetch_add(1, Ordering::Release);
             let _ = fs::remove_dir_all(self.data_dir.join(IMAGES_DIR));
             return Ok(());
         }
@@ -617,6 +650,7 @@ impl ClipboardHistoryStore {
             self.save_locked(&empty)?;
         }
         *s = empty;
+        self.clears.fetch_add(1, Ordering::Release);
         let _ = fs::remove_dir_all(self.data_dir.join(IMAGES_DIR));
         Ok(())
     }

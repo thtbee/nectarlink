@@ -485,6 +485,10 @@ change things that need a step from you, and its notes say so.
   ([#1787](https://github.com/thtbee/nectarlink/issues/1787), [#1788](https://github.com/thtbee/nectarlink/pull/1788)).
 - **One PC that hangs no longer holds up your other PCs.** While it took nothing, notifications, calls and texts
   could stop for all of them. The phone now closes that connection after a while, and it comes back by itself.
+- **What you copied last stays on your other devices' clipboard.** On a slow connection a large picture could
+  arrive after the text you copied next, and replace it. The picture now ends, or goes only in clipboard history.
+- **Clearing clipboard history also covers clips on their way.** A picture still being sent came back into history
+  and the Timeline once it arrived.
 - **A copied picture is sent to each device once.** One picture could go round between a PC, a Mac and a phone,
   again and again, when another app put it back on the clipboard as a copy of its own. NectarLink now knows a
   picture by what it shows, also as a bitmap, a JPEG or smaller. Thanks to

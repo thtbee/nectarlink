@@ -17,7 +17,7 @@ use std::{
 
 use data_encoding::BASE64;
 use nectarlink_core::{
-    CLIP_MAX_IMAGE_BYTES, ClipKind, ClipSuggestion, ClipboardItemKind, DeviceId, Error, FeatureState,
+    CLIP_MAX_IMAGE_BYTES, ClipKind, ClipSuggestion, ClipboardItemKind, Copied, DeviceId, Error, FeatureState,
     LinkState, Node, NodeEvent,
 };
 
@@ -399,9 +399,10 @@ fn on_copy(clip: Clip, no_history: bool) {
         else {
             return;
         };
+        let copied = node.copied(true, true);
         core_host::spawn(async move {
             for device in devices {
-                if let Err(e) = node.send_clipboard_private(device, text.clone()).await {
+                if let Err(e) = node.send_copied_private(device, text.clone(), copied).await {
                     tracing::debug!(device = %device.short(), error = %e, "private clip not sent");
                 }
             }
@@ -410,12 +411,14 @@ fn on_copy(clip: Clip, no_history: bool) {
     }
     // Timed incognito that's over doesn't keep this copy out (#1611).
     crate::bridge::clipboard_overlays::end_incognito_if_due(&node);
-    let skip_history = node.clipboard_history_policy().0;
+    // Here, on the watcher's thread: a large image is ready to go only after a text that was
+    // copied later.
+    let copied = node.copied(node.clipboard_history_policy().0, no_history);
     core_host::spawn(async move {
         let Some(content) = Content::from_clip(clip).await else { return };
         for (device, content) in one_each(devices, content) {
             // Automatic: nothing to tell the user if a phone can't take it.
-            if let Err(e) = content.send(&node, device, skip_history, no_history, true).await {
+            if let Err(e) = content.send_copied(&node, device, copied).await {
                 tracing::debug!(device = %device.short(), error = %e, "clipboard not sent");
             }
         }
@@ -458,14 +461,22 @@ impl Content {
         }
     }
 
-    /// Sends it to `device`: `automatic` when it was only copied, not sent by the user.
+    /// Sends it to `device` because it was copied.
+    async fn send_copied(self, node: &Node, device: DeviceId, copied: Copied) -> Result<(), Error> {
+        match self {
+            Content::Text { text, html, rtf } => node.send_copied_text(device, text, html, rtf, copied).await,
+            Content::Png(png) if png.len() as u64 > CLIP_MAX_IMAGE_BYTES => Err(Error::TooLarge),
+            Content::Png(png) => node.send_copied_image(device, "image/png".to_owned(), png, copied).await,
+        }
+    }
+
+    /// Sends it to `device` because the user asked for it.
     async fn send(
         self,
         node: &Node,
         device: DeviceId,
         skip_history: bool,
         no_history: bool,
-        automatic: bool,
     ) -> Result<(), Error> {
         match self {
             Content::Text { text, html, rtf } => {
@@ -474,11 +485,7 @@ impl Content {
             Content::Png(png) if png.len() as u64 > CLIP_MAX_IMAGE_BYTES => Err(Error::TooLarge),
             Content::Png(png) => {
                 let mime = "image/png".to_owned();
-                if automatic {
-                    node.send_copied_image(device, mime, png, skip_history, no_history).await
-                } else {
-                    node.send_clipboard_image_with_options(device, mime, png, skip_history, no_history).await
-                }
+                node.send_clipboard_image_with_options(device, mime, png, skip_history, no_history).await
             }
         }
     }
@@ -539,7 +546,7 @@ pub fn send_now(device: DeviceId) {
         let Some(content) = Content::from_clip(clip).await else {
             return show_message(tr!("Clipboard", "That image can't be read."));
         };
-        match content.send(&node, device, skip_history, no_history, false).await {
+        match content.send(&node, device, skip_history, no_history).await {
             Ok(()) => {
                 if !crate::bridge::app::show_offline_queued_toast(device, None) {
                     show_message(tr!("Clipboard", "Sent to %1.", name));

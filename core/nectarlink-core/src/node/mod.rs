@@ -462,6 +462,9 @@ pub(crate) struct Shared {
     pub(crate) last_clip_suggestion: Mutex<Option<(DeviceId, crate::ClipSuggestion)>>,
     /// The pictures copied to and from other devices lately, so none goes round.
     pub(crate) exchanged_pictures: Arc<crate::clipboard::Exchanged>,
+    /// Which clip is the newest, on the way to each device and here.
+    pub(crate) outgoing_clips: crate::clipboard::Outgoing,
+    pub(crate) incoming_clips: crate::clipboard::Incoming,
     pub(crate) private_clip_lifetime: std::time::Duration,
     /// LocalSend v2.1 discovery, server, and outgoing transfers.
     pub(crate) localsend: crate::localsend::LocalSendState,

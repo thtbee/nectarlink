@@ -255,7 +255,7 @@ fn only_the_last_pictures_are_remembered_and_only_for_a_while() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_picture_waits_for_the_one_that_is_arriving() {
     let exchanged = Arc::new(Exchanged::default());
-    exchanged.received(PHONE, Arc::new(COPIED.to_vec())).await;
+    exchanged.received(PHONE, Arc::new(COPIED.to_vec()), ()).await;
     // At once, while the received one may still be looked at.
     assert!(exchanged.sending(PC, Arc::new(AS_JPEG.to_vec()), true).await.is_none());
     exchanged.clear();

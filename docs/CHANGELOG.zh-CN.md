@@ -271,6 +271,10 @@ missing.
   中文短信和通知中，数字紧跟“验证码”或“验证码为”时也能识别
 - One PC that hangs no longer holds up your other PCs
   一台电脑卡住时，不再影响手机向其他电脑发送通知
+- What you copied last stays on your other devices' clipboard
+  其他设备的剪贴板始终保留你最后复制的内容
+- Clearing clipboard history also covers clips on their way
+  清除剪贴板历史记录时，也包括正在传输的内容
 - A copied picture is sent to each device once
   复制的图片只会向每台设备发送一次，不再在设备间来回循环
 - A picture copied on a Mac goes to your other devices

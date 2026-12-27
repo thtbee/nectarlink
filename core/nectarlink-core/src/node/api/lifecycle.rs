@@ -260,6 +260,8 @@ impl Node {
             clipboard_history,
             last_clip_suggestion: Mutex::new(None),
             exchanged_pictures: Default::default(),
+            outgoing_clips: Default::default(),
+            incoming_clips: Default::default(),
             private_clip_lifetime: config.private_clip_lifetime,
             localsend,
             usb_listener_port: std::sync::atomic::AtomicU16::new(0),

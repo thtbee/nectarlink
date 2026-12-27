@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 use super::*;
+use crate::clipboard::{Copied, ImageSent, OutgoingImage, Turn};
 
 /// How an image is sent.
 #[derive(Debug, Clone, Copy)]
@@ -9,18 +10,47 @@ struct ImageSend {
     /// other device has already, or one that came from a device, isn't sent.
     automatic: bool,
     queue_if_offline: bool,
-    skip_local_history: bool,
-    no_history: bool,
 }
 
 impl ImageSend {
     /// The user sends it.
-    const ASKED: ImageSend =
-        ImageSend { automatic: false, queue_if_offline: true, skip_local_history: false, no_history: false };
+    const ASKED: ImageSend = ImageSend { automatic: false, queue_if_offline: true };
 }
 
 impl Node {
     // ---- Clipboard (docs/protocol/clipboard.md) ----
+
+    /// Something was copied here. Call it at once, and pass it on with each send of the clip:
+    /// that way a clip that's sent later, or slower, never replaces one copied after it.
+    /// `skip_local_history` and `no_history` as in [`Self::send_clipboard_rich_with_options`].
+    pub fn copied(&self, skip_local_history: bool, no_history: bool) -> Copied {
+        self.shared.outgoing_clips.copied(
+            self.shared.clipboard_history.began(),
+            skip_local_history,
+            no_history,
+        )
+    }
+
+    /// Sends text because it was copied, as [`Self::send_clipboard_rich_with_options`]. Not
+    /// when something copied later already goes to `peer`, which is no error.
+    pub async fn send_copied_text(
+        &self,
+        peer: DeviceId,
+        text: String,
+        html: Option<String>,
+        rtf: Option<String>,
+        copied: Copied,
+    ) -> Result<()> {
+        if self.shared.outgoing_clips.is_replaced(copied.turn(peer)) {
+            // It's still something that was copied here.
+            let skip = copied.skip_local_history || copied.no_history || self.clipboard_history_policy().0;
+            if !skip && self.shared.toggle_on(&peer, crate::clipboard::TOGGLE) {
+                crate::clipboard::record_text(&self.shared, peer, text, false, copied.began).await;
+            }
+            return Ok(());
+        }
+        self.send_text(peer, text, html, rtf, copied).await
+    }
 
     /// Puts text on a paired device's clipboard. Fails with
     /// [`Error::Denied`] when the user turned the clipboard off for that
@@ -68,6 +98,18 @@ impl Node {
         skip_local_history: bool,
         no_history: bool,
     ) -> Result<()> {
+        self.send_text(peer, text, html, rtf, self.copied(skip_local_history, no_history)).await
+    }
+
+    async fn send_text(
+        &self,
+        peer: DeviceId,
+        text: String,
+        html: Option<String>,
+        rtf: Option<String>,
+        copied: Copied,
+    ) -> Result<()> {
+        let Copied { began, skip_local_history, no_history, .. } = copied;
         let skip_history = skip_local_history || no_history || self.clipboard_history_policy().0;
         if text.is_empty() {
             return Ok(());
@@ -82,6 +124,7 @@ impl Node {
         if !self.shared.toggle_on(&peer, crate::clipboard::TOGGLE) {
             return Err(Error::Denied);
         }
+        let (clips, turn) = (&self.shared.outgoing_clips, copied.turn(peer));
         self.shared.exchanged_pictures.has_text(peer);
         let mut used = text.len();
         let html = html.filter(|s| !s.trim().is_empty()).and_then(|s| {
@@ -100,9 +143,12 @@ impl Node {
             }
             let env =
                 Envelope::new(types::CLIP_SET, &ClipSet { text, html, rtf, sensitive: false, no_history })?;
+            clips.goes(turn);
             session.request(env, REQUEST_TIMEOUT).await?.expect(types::OK)?;
+            clips.arrived(turn);
             return Ok(());
         }
+        clips.goes(turn);
         let has_queue = self.shared.store.has_active_messages_for_peer(&peer).unwrap_or(false);
         if !has_queue && self.shared.session(&peer).is_some() {
             let env = Envelope::new(
@@ -117,12 +163,15 @@ impl Node {
             )?;
             match self.request(peer, env).await.and_then(|r| r.expect(types::OK).map_err(Into::into)) {
                 Ok(()) => {
+                    clips.arrived(turn);
                     if !skip_history {
-                        crate::clipboard::record_text(&self.shared, peer, text, false).await;
+                        crate::clipboard::record_text(&self.shared, peer, text, false, began).await;
                     }
                     return Ok(());
                 }
                 Err(e) if !crate::actions::is_transient_send_error(&e) => return Err(e),
+                // It would only wait to replace what was copied after it.
+                Err(e) if clips.is_replaced(turn) => return Err(e),
                 Err(_) => {}
             }
         }
@@ -152,6 +201,19 @@ impl Node {
     /// chose to allow. Never recorded on either side and never queued:
     /// [`Error::Offline`] when the device isn't connected.
     pub async fn send_clipboard_private(&self, peer: DeviceId, text: String) -> Result<()> {
+        self.send_private(peer, text, self.copied(true, true)).await
+    }
+
+    /// [`Self::send_clipboard_private`] because it was copied: not when something copied
+    /// later already goes to `peer`, which is no error.
+    pub async fn send_copied_private(&self, peer: DeviceId, text: String, copied: Copied) -> Result<()> {
+        if self.shared.outgoing_clips.is_replaced(copied.turn(peer)) {
+            return Ok(());
+        }
+        self.send_private(peer, text, copied).await
+    }
+
+    async fn send_private(&self, peer: DeviceId, text: String, copied: Copied) -> Result<()> {
         if text.is_empty() {
             return Ok(());
         }
@@ -165,12 +227,15 @@ impl Node {
             return Err(Error::Denied);
         }
         self.connected(&peer)?;
+        let (clips, turn) = (&self.shared.outgoing_clips, copied.turn(peer));
+        clips.goes(turn);
         self.shared.exchanged_pictures.has_text(peer);
         let env = Envelope::new(
             types::CLIP_SET,
             &ClipSet { text, html: None, rtf: None, sensitive: true, no_history: false },
         )?;
         self.request(peer, env).await?.expect(types::OK)?;
+        clips.arrived(turn);
         Ok(())
     }
 
@@ -191,8 +256,7 @@ impl Node {
         bytes: Vec<u8>,
         skip_history: bool,
     ) -> Result<()> {
-        let how = ImageSend { skip_local_history: skip_history, ..ImageSend::ASKED };
-        self.send_clipboard_image_inner(peer, mime, bytes, how).await
+        self.send_clipboard_image_with_options(peer, mime, bytes, skip_history, false).await
     }
 
     /// Sends an image with explicit local and cross-device history control (#1279).
@@ -204,24 +268,24 @@ impl Node {
         skip_local_history: bool,
         no_history: bool,
     ) -> Result<()> {
-        let how = ImageSend { skip_local_history, no_history, ..ImageSend::ASKED };
-        self.send_clipboard_image_inner(peer, mime, bytes, how).await
+        let copied = self.copied(skip_local_history, no_history);
+        self.send_clipboard_image_inner(peer, mime, bytes, ImageSend::ASKED, copied).await
     }
 
     /// Sends an image because it was copied, without the user asking for it: as
     /// [`Self::send_clipboard_image_with_options`], but a picture that came from
     /// another device or already went to `peer` lately, in whatever format,
-    /// isn't sent, which is no error (#1765).
+    /// isn't sent, which is no error (#1765). Nor is one that something copied
+    /// later replaced, also when that's copied while this one is on its way.
     pub async fn send_copied_image(
         &self,
         peer: DeviceId,
         mime: String,
         bytes: Vec<u8>,
-        skip_local_history: bool,
-        no_history: bool,
+        copied: Copied,
     ) -> Result<()> {
-        let how = ImageSend { automatic: true, skip_local_history, no_history, ..ImageSend::ASKED };
-        self.send_clipboard_image_inner(peer, mime, bytes, how).await
+        let how = ImageSend { automatic: true, ..ImageSend::ASKED };
+        self.send_clipboard_image_inner(peer, mime, bytes, how, copied).await
     }
 
     /// Sends an image as [`Self::send_copied_image`] does, but only over a live session.
@@ -231,8 +295,8 @@ impl Node {
         mime: String,
         bytes: Vec<u8>,
     ) -> Result<()> {
-        let how = ImageSend { automatic: true, queue_if_offline: false, ..ImageSend::ASKED };
-        self.send_clipboard_image_inner(peer, mime, bytes, how).await
+        let how = ImageSend { automatic: true, queue_if_offline: false };
+        self.send_clipboard_image_inner(peer, mime, bytes, how, self.copied(false, false)).await
     }
 
     async fn send_clipboard_image_inner(
@@ -241,9 +305,12 @@ impl Node {
         mime: String,
         bytes: Vec<u8>,
         how: ImageSend,
+        copied: Copied,
     ) -> Result<()> {
-        let ImageSend { automatic, queue_if_offline, skip_local_history, no_history } = how;
+        let ImageSend { automatic, queue_if_offline } = how;
+        let Copied { began, skip_local_history, no_history, .. } = copied;
         let skip_history = skip_local_history || no_history || self.clipboard_history_policy().0;
+        let (clips, turn) = (&self.shared.outgoing_clips, copied.turn(peer));
         let Some(peer_rec) = self.shared.store.get_peer(&peer)? else {
             return Err(Error::NotPaired);
         };
@@ -271,34 +338,60 @@ impl Node {
             tracing::debug!(to = %peer.short(), "a copied picture that device has already isn't sent again");
             return Ok(());
         };
-        if let Some(session) = live {
-            crate::clipboard::send_image(&self.shared, &session, &mime, &bytes, skip_history, no_history)
-                .await?;
+        clips.goes(turn);
+        let image = OutgoingImage {
+            mime: &mime,
+            bytes: &bytes,
+            skip_history,
+            no_history,
+            began,
+            replaceable: automatic.then_some(turn),
+        };
+        let sent = if let Some(session) = live {
+            let sent = crate::clipboard::send_image(&self.shared, &session, image).await?;
+            if sent == ImageSent::Arrived {
+                clips.arrived(turn);
+            }
+            sent
         } else {
-            self.send_or_queue_image(peer, mime, &bytes, skip_history).await?;
+            self.send_or_queue_image(peer, image, turn).await?
+        };
+        // The device doesn't have one that was replaced, so that one may go again.
+        if sent == ImageSent::Arrived {
+            sending.done();
         }
-        sending.done();
         Ok(())
     }
 
-    /// Sends an image now, or puts it in the send queue when that can't be done.
+    /// Sends an image now, or puts it in the send queue when that can't be done, which counts
+    /// as arrived. Not when a newer clip went or waits to go there.
     async fn send_or_queue_image(
         &self,
         peer: DeviceId,
-        mime: String,
-        bytes: &[u8],
-        skip_history: bool,
-    ) -> Result<()> {
+        image: OutgoingImage<'_>,
+        turn: Turn,
+    ) -> Result<ImageSent> {
         let has_queue = self.shared.store.has_active_messages_for_peer(&peer).unwrap_or(false);
         // Over Bluetooth it waits in the queue for a network path (#1220).
         if !has_queue && let Some(session) = self.shared.session(&peer).filter(|s| !s.on_bluetooth()) {
-            match crate::clipboard::send_image(&self.shared, &session, &mime, bytes, skip_history, false)
-                .await
-            {
-                Ok(()) => return Ok(()),
+            match crate::clipboard::send_image(&self.shared, &session, image).await {
+                Ok(ImageSent::Arrived) => {
+                    self.shared.outgoing_clips.arrived(turn);
+                    return Ok(ImageSent::Arrived);
+                }
+                Ok(ImageSent::Replaced) => return Ok(ImageSent::Replaced),
                 Err(e) if !crate::actions::is_transient_send_error(&e) => return Err(e),
+                Err(e) if self.shared.outgoing_clips.is_replaced(turn) => return Err(e),
                 Err(_) => {}
             }
+        }
+        if self.shared.outgoing_clips.is_replaced(turn) {
+            // Copied while this one was looked at. In the queue this one would take its place.
+            if !image.skip_history {
+                let (mime, bytes) = (image.mime.to_owned(), Arc::new(image.bytes.to_vec()));
+                crate::clipboard::record_image(&self.shared, peer, mime, bytes, false, image.began).await;
+            }
+            return Ok(ImageSent::Replaced);
         }
         let now_ms = crate::now_unix_ms();
         let policy = crate::OfflineClipboardExpiry::from_atomic(
@@ -309,23 +402,23 @@ impl Node {
         };
         let id = transfer::new_id();
         let payload = crate::QueuePayload::ClipboardImage {
-            mime,
+            mime: image.mime.to_owned(),
             width: 0,
             height: 0,
-            skip_history,
+            skip_history: image.skip_history,
             no_history: false,
         };
         self.shared.store.enqueue_send_item_with_expiry(
             &id,
             &peer,
             &payload,
-            Some(bytes),
+            Some(image.bytes),
             now_ms,
             Some(expires_at),
         )?;
         self.shared.emit(NodeEvent::QueueChanged);
         self.shared.queue_notify.notify_waiters();
-        Ok(())
+        Ok(ImageSent::Arrived)
     }
 
     /// Whether the local clipboard history is enabled.

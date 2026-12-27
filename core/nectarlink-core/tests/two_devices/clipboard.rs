@@ -339,9 +339,12 @@ fn pictures(device: &TestDevice) -> Vec<(String, Vec<u8>)> {
 async fn copied(from: &TestDevice, file: &[u8], to: [&TestDevice; 2]) {
     for device in to {
         let (id, file) = (device.node.device_id(), file.to_vec());
-        with_timeout("copied image", from.node.send_copied_image(id, "image/png".into(), file, false, false))
-            .await
-            .expect("sent, or left out");
+        with_timeout(
+            "copied image",
+            from.node.send_copied_image(id, "image/png".into(), file, from.node.copied(false, false)),
+        )
+        .await
+        .expect("sent, or left out");
     }
 }
 
@@ -442,7 +445,12 @@ async fn a_copied_picture_waits_for_a_device_only_once() {
     let copy = |file: &[u8]| {
         with_timeout(
             "queued",
-            pc.node.send_copied_image(phone_id, "image/png".into(), file.to_vec(), false, false),
+            pc.node.send_copied_image(
+                phone_id,
+                "image/png".into(),
+                file.to_vec(),
+                pc.node.copied(false, false),
+            ),
         )
     };
     copy(COPIED).await.expect("queued");
@@ -451,4 +459,145 @@ async fn a_copied_picture_waits_for_a_device_only_once() {
     // By its ID: a newer clip can also take the older one's place in the queue.
     copy(JPEG_AS_PNG).await.expect("left out");
     assert_eq!(waiting(), first, "the same one still waits");
+}
+
+/// A picture on its way from `from` to `to`, by itself (`automatic`) or because the user sent it.
+fn send_picture(
+    from: &TestDevice,
+    to: &TestDevice,
+    bytes: Vec<u8>,
+    automatic: bool,
+) -> tokio::task::JoinHandle<nectarlink_core::Result<()>> {
+    let (node, to, copied) = (from.node.clone(), to.node.device_id(), from.node.copied(false, false));
+    tokio::spawn(async move {
+        if automatic {
+            node.send_copied_image(to, "image/png".into(), bytes, copied).await
+        } else {
+            node.send_clipboard_image(to, "image/png".into(), bytes).await
+        }
+    })
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_text_copied_later_ends_the_picture_that_is_still_on_its_way() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut slow = pc_with_small_window("Slow", 64 * 1024).await;
+    pair_qr(&mut pc, &mut slow).await;
+    let slow_id = slow.node.device_id();
+
+    let mut hold = slow.node.hold_at("clip.image_begins");
+    let picture = send_picture(&pc, &slow, data(9 * 1024 * 1024, 3), true);
+    with_timeout("the picture to begin", hold.reached()).await;
+    with_timeout("text", pc.node.send_clipboard(slow_id, "copied later".into())).await.expect("sent");
+    // It ends here, before the other side takes more of it.
+    with_timeout("the picture to end", picture).await.unwrap().expect("no error to show");
+    hold.release();
+    // The next one waits for the first to be over there.
+    with_timeout("another picture", send_picture(&pc, &slow, data(5_000, 4), true)).await.unwrap().unwrap();
+
+    assert_eq!(pictures(&slow), [("image/png".to_owned(), data(5_000, 4))], "the first never landed");
+    assert_eq!(*slow.platform.clipboard.lock().unwrap(), ["copied later"]);
+    assert_eq!(pc.node.clipboard_history(None).len(), 3, "it was copied here, so it's in the history here");
+    assert_eq!(slow.node.clipboard_history(None).len(), 2);
+}
+
+/// The PC converts a copied picture first, and sends to one device after the other.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_clip_that_gets_to_go_late_doesnt_replace_one_copied_after_it() {
+    let (pc, mac, phone) = three_devices().await;
+    let (mac_id, phone_id) = (mac.node.device_id(), phone.node.device_id());
+    let picture = pc.node.copied(false, false);
+    let first = pc.node.copied(false, false);
+    let second = pc.node.copied(false, false);
+    let png = || (String::from("image/png"), COPIED.to_vec());
+
+    with_timeout("second", pc.node.send_copied_text(phone_id, "second".into(), None, None, second))
+        .await
+        .expect("sent");
+    with_timeout("first", pc.node.send_copied_text(phone_id, "first".into(), None, None, first))
+        .await
+        .expect("no error to show");
+    let (mime, bytes) = png();
+    with_timeout("picture", pc.node.send_copied_image(phone_id, mime, bytes, picture))
+        .await
+        .expect("no error");
+    assert_eq!(*phone.platform.clipboard.lock().unwrap(), ["second"]);
+    assert!(pictures(&phone).is_empty());
+    assert_eq!(pc.node.clipboard_history(None).len(), 3, "all three were copied here");
+
+    // The Mac has nothing newer yet.
+    let (mime, bytes) = png();
+    with_timeout("to the Mac", pc.node.send_copied_image(mac_id, mime, bytes, picture)).await.expect("sent");
+    assert_eq!(pictures(&mac).len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_picture_that_is_complete_after_a_newer_clip_stays_off_the_clipboard() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    // One the user sent goes to its end.
+    let mut hold = phone.node.hold_at("clip.image_read");
+    let picture = send_picture(&pc, &phone, COPIED.to_vec(), false);
+    with_timeout("the picture to be read", hold.reached()).await;
+    with_timeout("text", pc.node.send_clipboard(phone_id, "copied later".into())).await.expect("sent");
+    hold.release();
+    with_timeout("the picture", picture).await.unwrap().expect("it arrived");
+    assert!(pictures(&phone).is_empty(), "the text is newer");
+    assert_eq!(*phone.platform.clipboard.lock().unwrap(), ["copied later"]);
+    assert_eq!(phone.node.clipboard_history(None).len(), 2, "the history has both");
+
+    // A picture over a picture.
+    let mut hold = phone.node.hold_at("clip.image_read");
+    let older = send_picture(&pc, &phone, AS_JPEG.to_vec(), false);
+    with_timeout("the older picture to be read", hold.reached()).await;
+    let newer = send_picture(&pc, &phone, A_MINUTE_LATER.to_vec(), true);
+    hold.release();
+    with_timeout("the older picture", older).await.unwrap().expect("sent");
+    with_timeout("the newer picture", newer).await.unwrap().expect("sent");
+    assert_eq!(pictures(&phone).last().map(|(_, bytes)| bytes.as_slice()), Some(A_MINUTE_LATER));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_device_whose_picture_stalls_doesnt_hold_up_another() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut mac = device("Mac", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    pair_qr(&mut mac, &mut phone).await;
+
+    let mut hold = phone.node.hold_at("clip.image_begins");
+    let stalled = send_picture(&pc, &phone, COPIED.to_vec(), true);
+    with_timeout("the picture to begin", hold.reached()).await;
+    with_timeout("the other's picture", send_picture(&mac, &phone, A_MINUTE_LATER.to_vec(), true))
+        .await
+        .unwrap()
+        .expect("sent");
+    assert_eq!(pictures(&phone).len(), 1);
+    // It began before, so it doesn't land on top.
+    hold.release();
+    with_timeout("the stalled picture", stalled).await.unwrap().expect("sent");
+    assert_eq!(pictures(&phone), [("image/png".to_owned(), A_MINUTE_LATER.to_vec())]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_picture_on_its_way_while_history_is_cleared_isnt_kept() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+
+    let mut hold = phone.node.hold_at("clip.image_read");
+    let picture = send_picture(&pc, &phone, COPIED.to_vec(), true);
+    with_timeout("the picture to be read", hold.reached()).await;
+    pc.node.clear_all_local_data().unwrap();
+    phone.node.clear_recent_clipboard_history().unwrap();
+    hold.release();
+    with_timeout("the picture", picture).await.unwrap().expect("sent");
+    assert_eq!(pictures(&phone).len(), 1, "it still goes on the clipboard");
+    assert!(pc.node.clipboard_history(None).is_empty() && phone.node.clipboard_history(None).is_empty());
+    // What's copied after that is kept again.
+    with_timeout("text", pc.node.send_clipboard(phone.node.device_id(), "after".into())).await.expect("sent");
+    assert_eq!((pc.node.clipboard_history(None).len(), phone.node.clipboard_history(None).len()), (1, 1));
 }

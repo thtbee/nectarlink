@@ -82,6 +82,12 @@ PNG arrived; Android as a content URI from the app's own provider.
   the active clipboard as usual (without sensitive auto-clearing), but do not
   record it in clipboard history or `Timeline`. These clips go only to a
   connected device offering `clip.no_history` and never wait in the send queue.
+- **The newest clip stays.** An image can take a minute, while a text copied after it
+  arrives at once. A sender resets the stream of an image it sent by itself as soon as
+  something newer goes to that device (from 0.1.8). A receiver numbers clips as they begin
+  to arrive, and an image that's complete only after a newer clip was written stays off its
+  clipboard; it goes in the history as usual, and the answer is `ok`. It reads one image at
+  a time from each device, and puts one at a time on the clipboard.
 - **No echoes.** A device does not send text it just received with
   `clip.set`, and does not send a received image by itself, to any device, also
   not when another app has put it on the clipboard again. Such a copy often has

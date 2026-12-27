@@ -307,6 +307,7 @@ async fn deliver_queued_rpc(
     blob: Option<Vec<u8>>,
 ) {
     let peer = item.peer;
+    let (turn, began) = (shared.outgoing_clips.turn(peer), shared.clipboard_history.began());
     // Gone or no longer waiting (cleared, say): it must not go out now.
     if !matches!(shared.store.mark_queue_sending(&item.id), Ok(true)) {
         return;
@@ -316,6 +317,13 @@ async fn deliver_queued_rpc(
     let (outcome, do_not_retry): (Result<()>, bool) = match payload {
         crate::QueuePayload::Clipboard { no_history: true, .. }
         | crate::QueuePayload::ClipboardImage { no_history: true, .. } => (Err(Error::Denied), false),
+        // Something newer went there meanwhile without waiting (a password, say): this one
+        // would replace it.
+        crate::QueuePayload::Clipboard { .. } | crate::QueuePayload::ClipboardImage { .. }
+            if shared.outgoing_clips.passed(&peer, item.created_at) =>
+        {
+            (Ok(()), false)
+        }
         crate::QueuePayload::Clipboard { text, html, rtf, skip_history, no_history } => {
             let res = if !shared.toggle_on(&peer, crate::clipboard::TOGGLE) {
                 Err(Error::Denied)
@@ -335,7 +343,8 @@ async fn deliver_queued_rpc(
                             Ok(()) => {
                                 // Cleared while it was on its way: don't bring it back.
                                 if !*skip_history && !*no_history && shared.store.has_queue_item(&item.id) {
-                                    crate::clipboard::record_text(shared, peer, text.clone(), false).await;
+                                    crate::clipboard::record_text(shared, peer, text.clone(), false, began)
+                                        .await;
                                 }
                                 Ok(())
                             }
@@ -351,8 +360,16 @@ async fn deliver_queued_rpc(
         crate::QueuePayload::ClipboardImage { mime, skip_history, no_history, .. } => (
             match blob {
                 Some(bytes) if !bytes.is_empty() => {
-                    crate::clipboard::send_image(shared, session, mime, &bytes, *skip_history, *no_history)
-                        .await
+                    let image = crate::clipboard::OutgoingImage {
+                        mime,
+                        bytes: &bytes,
+                        skip_history: *skip_history,
+                        no_history: *no_history,
+                        began,
+                        // A newer clip takes its place while it waits, too.
+                        replaceable: Some(turn),
+                    };
+                    crate::clipboard::send_image(shared, session, image).await.map(|_| ())
                 }
                 _ => Err(Error::Internal("Queued clipboard image payload is missing".into())),
             },
