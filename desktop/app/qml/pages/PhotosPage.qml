@@ -160,9 +160,14 @@ Item {
         if (viewedItem)
             Photos.openItem(viewedItem.id)
     }
-    // Another page is in front: it waits. The window closed to the tray: it's
-    // over, and nothing more is read.
-    onPhotosActiveChanged: if (!photosActive && videoStarted) VideoPlayer.pause()
+    // Another page is in front: it waits, and full screen ends. The window
+    // closed to the tray: it's over, and nothing more is read.
+    onPhotosActiveChanged: {
+        if (!photosActive && videoStarted) {
+            videoFullscreen = false
+            VideoPlayer.pause()
+        }
+    }
     readonly property bool windowShown: Window.window !== null && Window.window.visible
     onWindowShownChanged: if (!windowShown && videoStarted) VideoPlayer.close()
     Component.onDestruction: if (videoStarted) VideoPlayer.close()
