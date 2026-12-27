@@ -349,6 +349,33 @@ class AppUpdaterFlowTest {
     }
 
     @Test
+    fun `an automatic update Android refuses is left to the user, who hears of it`() = run {
+        mayNotify()
+        updater.updateIfDue()
+        assertEquals(1, system.installed.size)
+        updater.installFailed()
+        assertTrue(updater.state.value is AppUpdater.State.Failed)
+        assertEquals(1, notifications().size)
+
+        repeat(3) {
+            system.clock += 25L * 3600 * 1000
+            updater.updateIfDue()
+        }
+        assertEquals(1, system.installed.size)
+        assertEquals(1, notifications().size)
+
+        // A tap still installs it, and a newer one installs by itself again.
+        tapUpdate((updater.state.value as AppUpdater.State.Available).update)
+        handedOver(2)
+        updater.installFailed()
+        while (updater.installRuns) delay(1)
+        feed = "signed:" + feedText(version = "99.0.1")
+        system.clock += 25L * 3600 * 1000
+        updater.updateIfDue()
+        assertEquals(3, system.installed.size)
+    }
+
+    @Test
     fun `a check that failed is due again in an hour, one that worked in a day`() = run {
         updater.setAutoInstall(false)
         feed = null

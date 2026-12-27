@@ -1186,6 +1186,9 @@ change things that need a step from you, and its notes say so.
 - **Uninstalling a phone app through an AI agent, the API or the command line leaves its clone and work copy
   alone.** They were removed too, with their data. It now needs Elevated's own helper: a phone that only has
   the add-on for custom ROMs no longer offers it.
+- **An automatic update your phone refuses tells you, and isn't tried again every hour.** With no space for it,
+  say, the phone app copied the whole update again at each check and said nothing. Now a notification says the
+  update is there, and you start it.
 
 ## 0.1.7 (2026-12-14)
 
