@@ -53,6 +53,9 @@ internal class AppAbsence(
  *   the watchdog checks that before restarting and stops trying if the app was force-stopped.
  *   The shell helper itself goes on for an hour ([AppAbsence]): some phones force-stop apps by
  *   themselves, and an app opened again soon finds its helper.
+ * - The Stop button in Android's list of active apps leaves `stopped=false`, so the watchdog also
+ *   asks how the app last ended ([stopButtonExit]). If that can't be read, it brings the app back,
+ *   and the app looks for itself (`AndroidStop`).
  * - Swiping the app away from Recents on phones where that kills the process is not Quit and
  *   does not set `stopped=true`, so the watchdog brings it back.
  * - Restarts back off (5 s, 30 s, 2 min, then every 10 min) up to [MAX_ATTEMPTS], resetting only
@@ -122,6 +125,38 @@ internal object AppWatchdog {
 
     /** Checks User 0's package flags (specifically `stopped=true` after Force stop). */
     fun dumpsysPackageCommand(pkg: String): List<String> = listOf("dumpsys", "package", pkg)
+
+    /** How [pkg]'s processes ended, the newest first. */
+    fun dumpsysExitInfoCommand(pkg: String): List<String> = listOf("dumpsys", "activity", "exit-info", pkg)
+
+    /**
+     * The Stop button's exit (Android 13 and later) in `dumpsys activity exit-info <pkg>`, if
+     * that's how User 0's [pkg] process last ended: its line with the time and process ID, which
+     * no other exit has. Null when it ended another way, or the text isn't as expected.
+     */
+    fun stopButtonExit(exitInfo: String, pkg: String): String? {
+        var user0 = false
+        var exit: String? = null
+        for (raw in exitInfo.lineSequence()) {
+            val line = raw.trim()
+            when {
+                line.startsWith(EXITS_OF_UID) ->
+                    user0 = line.removePrefix(EXITS_OF_UID).toIntOrNull()?.let { it < UIDS_PER_USER } == true
+                !user0 -> {}
+                line.startsWith("timestamp=") -> exit = line
+                line.startsWith("process=$pkg ") ->
+                    return exit.takeIf { USER_REQUESTED in line && STOP_APP in line }
+            }
+        }
+        return null
+    }
+
+    private const val EXITS_OF_UID = "Historical Process Exit for uid="
+    private const val UIDS_PER_USER = 100_000
+    /** `ApplicationExitInfo.REASON_USER_REQUESTED`. */
+    private const val USER_REQUESTED = " reason=10 "
+    /** `ApplicationExitInfo.SUBREASON_STOP_APP`, which only Android itself can read by name. */
+    private const val STOP_APP = " subreason=23 "
 
     /** Checks whether `ConnectionService` is currently active inside [pkg]. */
     fun dumpsysServiceCommand(pkg: String): List<String> = listOf("dumpsys", "activity", "services", "$pkg/$SERVICE_CLASS")

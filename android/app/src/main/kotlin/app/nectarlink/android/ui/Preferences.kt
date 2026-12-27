@@ -302,6 +302,10 @@ class Preferences(context: Context) {
         internal const val THEME = "theme"
         /** Set by Quit, cleared when NectarLink starts again. */
         private const val APP_QUIT = "app_quit"
+        /** With [APP_QUIT]: Android's own Stop button quit it, not Quit in the app. */
+        private const val ANDROID_STOPPED = "android_stopped"
+        /** When Android's Stop button was last used, so each use counts once. */
+        private const val ANDROID_STOP_AT = "android_stop_at"
         internal const val MODE = "mode"
         internal const val SEED = "seed"
         internal const val DYNAMIC = "dynamic_color"
@@ -514,9 +518,34 @@ class Preferences(context: Context) {
                 .getBoolean(APP_QUIT, false)
 
         fun setAppQuit(context: Context, quit: Boolean) {
-            context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
-                .edit { putBoolean(APP_QUIT, quit) }
+            context.getSharedPreferences("appearance", Context.MODE_PRIVATE).edit {
+                putBoolean(APP_QUIT, quit)
+                remove(ANDROID_STOPPED)
+            }
         }
+
+        /**
+         * Android's Stop button ended NectarLink at [at] (`ApplicationExitInfo`'s time): it's quit
+         * from now on. Only once for each use, and Quit in the app stays that.
+         */
+        fun noteAndroidStop(context: Context, at: Long) {
+            val prefs = context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
+            if (prefs.getLong(ANDROID_STOP_AT, 0) == at) return
+            val quit = prefs.getBoolean(APP_QUIT, false)
+            prefs.edit {
+                putLong(ANDROID_STOP_AT, at)
+                if (!quit) {
+                    putBoolean(APP_QUIT, true)
+                    putBoolean(ANDROID_STOPPED, true)
+                }
+            }
+        }
+
+        /** Whether it's quit because of Android's Stop button: a tap on a widget or tile starts it again. */
+        fun isStoppedByAndroid(context: Context): Boolean =
+            context.getSharedPreferences("appearance", Context.MODE_PRIVATE).let {
+                it.getBoolean(APP_QUIT, false) && it.getBoolean(ANDROID_STOPPED, false)
+            }
 
         /**
          * Calls [changed] on the main thread whenever Quit is chosen or undone, until the

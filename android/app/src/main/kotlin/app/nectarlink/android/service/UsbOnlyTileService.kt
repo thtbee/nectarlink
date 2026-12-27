@@ -31,7 +31,9 @@ class UsbOnlyTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        (application as NectarlinkApplication).core.setUsbOnly(!Preferences.isUsbOnlyEnabled(this))
+        val app = application as NectarlinkApplication
+        app.resumeAfterAndroidStop()
+        app.core.setUsbOnly(!Preferences.isUsbOnlyEnabled(this))
     }
 
     private fun render(usbOnly: Boolean) {

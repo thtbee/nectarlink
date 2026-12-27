@@ -67,6 +67,8 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         super<Application>.onCreate()
         // First, so a crash anywhere after is kept.
         app.nectarlink.android.diag.Crashes.install(this)
+        // Before anything reads whether NectarLink is quit: Android's Stop button counts as that.
+        app.nectarlink.android.service.AndroidStop.noteAtStart(this)
         // Before the core starts: its network code reads the phone's DNS servers.
         app.nectarlink.android.core.AndroidContext.install(this)
         // Before anything reads a setting: an import of another phone's, if the app stopped during it.
@@ -190,6 +192,17 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
             NotificationListenerService.requestRebind(ComponentName(this, NotificationListener::class.java))
         }
         core.start()
+    }
+
+    /**
+     * The user tapped a tile or widget: after Android's Stop button that starts NectarLink again.
+     * After Quit in the app it doesn't. Whether it did. Android allows a foreground service here.
+     */
+    fun resumeAfterAndroidStop(): Boolean {
+        if (!Preferences.isStoppedByAndroid(this)) return false
+        resumeAfterQuit()
+        ConnectionService.start(this, fromForeground = false, allowForegroundFallback = true)
+        return true
     }
 
     private fun isInForeground(): Boolean =

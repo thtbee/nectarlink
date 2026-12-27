@@ -70,7 +70,9 @@ import app.nectarlink.android.ui.theme.NectarlinkTheme
 class WidgetMenuActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val core = (application as NectarlinkApplication).core
+        val app = application as NectarlinkApplication
+        app.resumeAfterAndroidStop()
+        val core = app.core
         core.start()
         val action = intent?.action
         val widgetId = intent?.getIntExtra(EXTRA_WIDGET_ID, -1) ?: -1

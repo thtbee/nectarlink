@@ -729,3 +729,5 @@ missing.
   配对失败时会显示正确的原因
 - Another program can no longer cut NectarLink off from the desktop on Linux
   在 Linux 上，其他程序不再能让 NectarLink 与桌面断开连接
+- Stop in Android's list of active apps keeps NectarLink off
+  在 Android 的活动应用列表中停止 NectarLink 后，它会保持关闭

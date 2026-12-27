@@ -204,7 +204,7 @@ change things that need a step from you, and its notes say so.
   NectarLink in the background (such as OnePlus and ColorOS), the Elevated helper now watches for
   NectarLink closing unexpectedly and starts its connection service again, waiting longer between
   tries (5 seconds, 30 seconds, 2 minutes, then every 10 minutes, up to 10 tries). It stays off
-  when you quit NectarLink, force-stop it in Android Settings, turn off **Run in the background**,
+  when you quit NectarLink, stop it in Android's list of active apps or its Settings, turn off **Run in the background**,
   or use **USB only**. Turn it on or off in **Settings › Power and permissions › Elevated › Bring
   NectarLink back if the phone closes it** (on by default once Elevated is set up). Thanks to
   [@yibanm](https://github.com/yibanm) for the idea
@@ -1174,6 +1174,9 @@ change things that need a step from you, and its notes say so.
   dbus-broker, one unusual D-Bus message was enough, and media keys, portals, Bluetooth and sleep notices could stop
   until a restart. This was a bug in the zbus library
   ([RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724)), which is updated.
+- **Stop in Android's list of active apps keeps NectarLink off.** Android, or Elevated, started it again a
+  few seconds later. Now it stays off until you open it, share something to it, or tap one of its tiles or
+  widgets.
 
 ## 0.1.7 (2026-12-14)
 

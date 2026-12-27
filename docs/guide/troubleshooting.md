@@ -65,7 +65,7 @@ If your phone closes NectarLink in the background three times in a week although
 
 If your phone still closes NectarLink in the background after the battery settings above (common on ColorOS, OxygenOS, and HyperOS), `Elevated` can bring it back for you. While `Elevated` is set up and running (through Wireless debugging, Shizuku, or root) and **Run in the background** is on, its shell helper watches for NectarLink's connection service closing unexpectedly and starts it again, waiting longer each time (5 seconds, 30 seconds, 2 minutes, then every 10 minutes) and stopping after 10 tries in a row so it never drains your battery.
 
-You can turn this off in **NectarLink › Settings › Power and permissions › Elevated › Bring NectarLink back if the phone closes it** (on by default once `Elevated` is set up). Quitting NectarLink, turning off **Run in the background**, or using **Force stop** in Android Settings leaves NectarLink closed. Without `Elevated`, NectarLink relies on Android's battery settings above.
+You can turn this off in **NectarLink › Settings › Power and permissions › Elevated › Bring NectarLink back if the phone closes it** (on by default once `Elevated` is set up). Quitting NectarLink, turning off **Run in the background**, or using **Force stop** in Android Settings leaves NectarLink closed. So does **Stop** in Android's list of active apps (Android 13 and later), with or without `Elevated`: NectarLink then stays off until you open it, share something to it, or tap one of its tiles or widgets. Restarting the phone or plugging it into a PC doesn't start it. Without `Elevated`, NectarLink relies on Android's battery settings above.
 
 ## 3. Android Sideloading: Play Protect Blocks and Android 13+ "Restricted Settings"
 

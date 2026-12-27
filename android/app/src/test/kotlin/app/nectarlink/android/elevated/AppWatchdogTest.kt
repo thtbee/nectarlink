@@ -487,6 +487,52 @@ class AppWatchdogTest {
         assertFalse(AppWatchdog.broadcastSucceeded(1, "Error: failed"))
     }
 
+    /** What `dumpsys activity exit-info` prints on Android 13 to 17, for [exits] newest first: process to reason. */
+    private fun exitInfo(vararg exits: Pair<String, String>, uid: Int = 10312) = buildString {
+        appendLine("ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)")
+        appendLine("Last Timestamp of Persistence Into Persistent Storage: 2026-12-28 09:00:00.000")
+        appendLine("  package: app.nectarlink")
+        appendLine("    Historical Process Exit for uid=$uid")
+        exits.forEachIndexed { i, (process, reason) ->
+            appendLine("        ApplicationExitInfo #$i:")
+            appendLine("          timestamp=2026-12-28 10:00:0${9 - i}.123 pid=${900 - i} realUid=$uid packageUid=$uid definingUid=$uid user=0")
+            appendLine("          process=$process $reason status=0")
+            appendLine("          importance=125 pss=0.00 rss=180MB description=null state=empty trace=null")
+        }
+    }
+
+    private val stopButton = "reason=10 (USER REQUESTED) subreason=23 (STOP APP)"
+    private val swipedAway = "reason=10 (USER REQUESTED) subreason=22 (REMOVE TASK)"
+    private val killed = "reason=2 (SIGNALED) subreason=0 (UNKNOWN)"
+
+    @Test
+    fun theStopButtonIsFoundOnlyAsTheAppsLastExit() {
+        val app = "app.nectarlink"
+        val exit = AppWatchdog.stopButtonExit(exitInfo(app to stopButton, app to killed), app)
+        assertEquals(
+            "timestamp=2026-12-28 10:00:09.123 pid=900 realUid=10312 packageUid=10312 definingUid=10312 user=0",
+            exit,
+        )
+        // Another process of the app ended after it.
+        assertTrue(AppWatchdog.stopButtonExit(exitInfo("$app:other" to killed, app to stopButton), app) != null)
+
+        assertNull(AppWatchdog.stopButtonExit(exitInfo(app to killed, app to stopButton), app))
+        assertNull(AppWatchdog.stopButtonExit(exitInfo(app to swipedAway), app))
+        assertNull(AppWatchdog.stopButtonExit(exitInfo("$app.dev" to stopButton), app))
+        // Another user's or a work profile's copy.
+        assertNull(AppWatchdog.stopButtonExit(exitInfo(app to stopButton, uid = 1010312), app))
+    }
+
+    @Test
+    fun anUnclearExitIsNotTheStopButton() {
+        val app = "app.nectarlink"
+        assertNull(AppWatchdog.stopButtonExit("", app))
+        assertNull(AppWatchdog.stopButtonExit(exitInfo(), app))
+        assertNull(AppWatchdog.stopButtonExit("Can't find service: activity", app))
+        assertNull(AppWatchdog.stopButtonExit("process=$app $stopButton status=0", app))
+        assertEquals(listOf("dumpsys", "activity", "exit-info", app), AppWatchdog.dumpsysExitInfoCommand(app))
+    }
+
     @Test
     fun aHelperWithoutItsAppEndsAfterAnHour() {
         val hour = AppAbsence.LIMIT_MS

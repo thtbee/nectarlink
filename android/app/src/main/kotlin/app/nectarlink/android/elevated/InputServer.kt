@@ -145,6 +145,8 @@ object InputServer {
     private val watchdogTracker = AppWatchdog.Tracker()
     private var watchdogThread: Thread? = null
     private var watchdogGeneration = 0L
+    /** The last use of Android's Stop button the watchdog heeded: an older exit never counts twice. */
+    @Volatile private var heededStop: String? = null
     @Volatile private var displayTurnedOff = false
     /** How the phone's screen went dark, while it is ([ScreenDark]); it comes back on the same way. */
     @Volatile private var darkWay: ScreenDark.Way? = null
@@ -1512,13 +1514,22 @@ object InputServer {
             } else {
                 false
             }
+            // Also while a process runs: Android starts one again for the notification listener. With
+            // its service up too, the user has opened it since.
+            val stopExit = if (apkExists && !serviceRunning) {
+                runForResult(AppWatchdog.dumpsysExitInfoCommand(PKG), maxChars = WATCHDOG_DUMP_CHARS)
+                    ?.let { AppWatchdog.stopButtonExit(it.second, PKG) }
+                    ?.takeIf { it != heededStop }
+            } else {
+                null
+            }
             val (decision, nextDelay) = synchronized(watchdogLock) {
                 if (watchdogGeneration != gen) return
                 val decided = watchdogTracker.decide(
                     armed = watchdogArmed,
                     appConnected = controlOut != null,
                     apkExists = apkExists,
-                    forceStopped = forceStopped,
+                    forceStopped = forceStopped || stopExit != null,
                     processRunning = processRunning,
                     serviceRunning = serviceRunning,
                 )
@@ -1528,6 +1539,10 @@ object InputServer {
             when (decision) {
                 AppWatchdog.Decision.STOP -> {
                     if (forceStopped) System.err.println("watchdog: $PKG was force-stopped; leaving it off")
+                    if (stopExit != null) {
+                        heededStop = stopExit
+                        System.err.println("watchdog: $PKG was stopped in Android's active apps; leaving it off")
+                    }
                     return
                 }
                 AppWatchdog.Decision.WAIT_ALIVE -> {

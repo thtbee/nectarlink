@@ -122,7 +122,7 @@ class PcWidgetProvider : BloomWidget() {
         override fun onReceive(context: Context, intent: Intent) {
             val action = intent.action ?: return
             val app = context.applicationContext as? NectarlinkApplication ?: return
-            if (Preferences.isAppQuit(app)) {
+            if (!app.resumeAfterAndroidStop() && Preferences.isAppQuit(app)) {
                 Toast.makeText(app, R.string.widget_app_off, Toast.LENGTH_LONG).show()
                 return
             }
