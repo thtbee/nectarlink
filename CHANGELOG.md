@@ -722,6 +722,9 @@ change things that need a step from you, and its notes say so.
   until it restarted ([#1675](https://github.com/thtbee/nectarlink/issues/1675)).
 - **Folder sync never overwrites or deletes a file it couldn't check,** and keeps both versions when
   both sides changed.
+- **Folder sync deletes nothing after it was cut short.** With **Also remove deleted files** on, files it was
+  bringing back to an emptied folder could be deleted on the other side if the phone went away halfway or one
+  couldn't be copied.
 - **Synced folders that would mix are refused or paused,** and each row says what needs you.
 - **A reinstalled phone keeps its synced folders and photo backup.** Photo backup no longer skips new
   photos, and copies edited ones again.

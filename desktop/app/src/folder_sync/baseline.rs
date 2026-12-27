@@ -213,9 +213,34 @@ fn baselines_path() -> PathBuf {
 
 /// Kept across restarts, so a file removed while the app was closed is still
 /// recognised as removed rather than as one that was never synced.
-pub(super) fn save_baselines(map: &std::sync::MutexGuard<'_, RuleBaselineMap>) {
+/// Whether they're on the disk.
+pub(super) fn save_baselines(map: &std::sync::MutexGuard<'_, RuleBaselineMap>) -> bool {
     // Keep the map locked from snapshot through rename so saves cannot overtake one another.
-    if let Err(error) = state_file::write_json(&baselines_path(), &**map) {
-        tracing::warn!(%error, "can't save what folder sync last synced");
+    match state_file::write_json(&baselines_path(), &**map) {
+        Ok(()) => true,
+        Err(error) => {
+            tracing::warn!(%error, "can't save what folder sync last synced");
+            false
+        }
     }
+}
+
+/// Puts `records` in place of what `rule` last synced, on the disk too, before
+/// its pass copies anything. `false`: the pass may not go on. The rule was
+/// changed meanwhile, or the disk still has the old records, and then they're
+/// kept here as well, so the next pass tries this again.
+pub(super) fn save_before_copying(rule: &FolderSyncRule, records: Baseline) -> bool {
+    let mut map = baselines().lock().unwrap_or_else(|e| e.into_inner());
+    if !still_syncing(rule, &settings::folder_sync_rules()) {
+        return false;
+    }
+    let old = map.insert(rule.id.clone(), records);
+    if save_baselines(&map) {
+        return true;
+    }
+    match old {
+        Some(old) => map.insert(rule.id.clone(), old),
+        None => map.remove(&rule.id),
+    };
+    false
 }

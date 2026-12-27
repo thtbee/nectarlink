@@ -385,15 +385,22 @@ pub(super) struct Pass<'a> {
 /// stay on both sides and are never deleted. A file in a folder that couldn't
 /// be read on either side is left alone, with its record (see [`Listing::hides`]).
 ///
+/// Files that are missing on one side and come back from the other lose their
+/// record first (see [`forget_missing`]). `save_first` puts that on the disk and
+/// says whether it's there: if it isn't, nothing is copied or removed.
+///
 /// Returns what it did, what to record, and what the rule's row should say
 /// (`None`: what it says already).
-pub(super) async fn sync_rule_pass<FGoOn, FProgress>(
+pub(super) async fn sync_rule_pass<FSave, FSaved, FGoOn, FProgress>(
     pass: &Pass<'_>,
     last_synced: Baseline,
+    save_first: FSave,
     go_on: FGoOn,
     mut on_progress: FProgress,
 ) -> (SyncReport, Option<Baseline>, Option<RuleNotes>)
 where
+    FSave: FnOnce(Baseline) -> FSaved,
+    FSaved: Future<Output = bool>,
     FGoOn: Fn(Step) -> GoOn,
     FProgress: FnMut(usize, usize, bool),
 {
@@ -473,6 +480,8 @@ where
         updated_baseline.insert(key, Synced { unverified: record.unverified || shared_name, ..record });
     }
     let mut updated_baseline = filter_ignored_baseline(&updated_baseline, &ignored, &matcher);
+    // Before the copies that failed lately are left out: theirs can wait for hours.
+    let forgot = forget_missing(&mut updated_baseline, rule, &actions, &removals, &phone, &pc);
     let mut notes = RuleNotes {
         unreadable: phone.unreadable.len() + pc.unreadable.len(),
         too_many: removals.too_many,
@@ -506,6 +515,14 @@ where
     // A quiet notification with a bar while files go across (#491), from
     // the first file that has: a pass whose copies all fail shows nothing.
     let total = actions.len();
+    if forgot && !save_first(updated_baseline.clone()).await {
+        // With the old records still on the disk, a copy that lands makes the
+        // files still missing look deleted after the next start.
+        if go_on(Step::Copy) != GoOn::Stop {
+            report.failed = total;
+        }
+        return (report, None, Some(notes));
+    }
     let mut toast_shown = false;
     let mut unsure = Vec::new();
     let mut phone_now = PhoneNow::new(node, peer, &rule.phone_folder);
@@ -748,6 +765,14 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
         let (rule_report, updated_baseline, notes) = sync_rule_pass(
             &pass,
             last_synced,
+            |records| {
+                let rule = rule.clone();
+                async move {
+                    tokio::task::spawn_blocking(move || save_before_copying(&rule, records))
+                        .await
+                        .unwrap_or(false)
+                }
+            },
             |step| {
                 if !rule_goes_on(&rule, &settings::folder_sync_rules(), step) {
                     GoOn::Stop

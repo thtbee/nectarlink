@@ -1554,6 +1554,9 @@ impl nectarlink_core::Platform for TestStoragePlatform {
         &self,
         path: &str,
     ) -> Result<nectarlink_core::StorageReadFile, nectarlink_core::StorageError> {
+        if self.locked.lock().unwrap().contains(path) {
+            return Err(nectarlink_core::StorageError::Failed("busy".into()));
+        }
         self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?.open_read(path)
     }
     fn storage_write(
@@ -1562,6 +1565,9 @@ impl nectarlink_core::Platform for TestStoragePlatform {
         staged: &Path,
         modified: Option<i64>,
     ) -> Result<nectarlink_core::StorageWriteDone, nectarlink_core::StorageError> {
+        if self.locked.lock().unwrap().contains(path) {
+            return Err(nectarlink_core::StorageError::Failed("busy".into()));
+        }
         self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?.write(path, staged, modified)
     }
     fn storage_mkdir(&self, path: &str) -> Result<(), nectarlink_core::StorageError> {
@@ -1622,7 +1628,7 @@ struct Two {
     pc_sync: tempfile::TempDir,
     /// The phone's shared storage.
     phone_root: tempfile::TempDir,
-    /// Folders the phone can't list right now.
+    /// Folders the phone can't list right now, and files it can't read or write.
     locked: std::sync::Arc<Mutex<HashSet<String>>>,
     _state: [tempfile::TempDir; 2],
 }
@@ -1740,6 +1746,7 @@ async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_igno
     let (report, baseline, _) = sync_rule_pass(
         &pass(pc, &rule, "Rime", pc_sync.path()),
         Baseline::new(),
+        |_| async { true },
         |_| GoOn::Yes,
         |_, _, _| {},
     )
@@ -1773,8 +1780,14 @@ async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_igno
     std::fs::remove_file(pc_sync.path().join("will_ignore_untouched.tmp")).unwrap();
     std::fs::write(phone_rime.join("will_ignore_edited.tmp"), b"edited on phone after ignore").unwrap();
 
-    let (report2, baseline2, _) =
-        sync_rule_pass(&pass(pc, &rule, "Rime", pc_sync.path()), baseline, |_| GoOn::Yes, |_, _, _| {}).await;
+    let (report2, baseline2, _) = sync_rule_pass(
+        &pass(pc, &rule, "Rime", pc_sync.path()),
+        baseline,
+        |_| async { true },
+        |_| GoOn::Yes,
+        |_, _, _| {},
+    )
+    .await;
     let baseline2 = baseline2.expect("pass 2 completes");
     assert_eq!(report2.copied, 0);
     assert_eq!(report2.removed, 0);
@@ -1795,9 +1808,14 @@ async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_igno
 
     // Pass 3: turning `include_dotfiles` on syncs remaining dotfiles both ways.
     rule.include_dotfiles = true;
-    let (report3, _, _) =
-        sync_rule_pass(&pass(pc, &rule, "Rime", pc_sync.path()), baseline2, |_| GoOn::Yes, |_, _, _| {})
-            .await;
+    let (report3, _, _) = sync_rule_pass(
+        &pass(pc, &rule, "Rime", pc_sync.path()),
+        baseline2,
+        |_| async { true },
+        |_| GoOn::Yes,
+        |_, _, _| {},
+    )
+    .await;
     assert_eq!(report3.failed, 0);
     assert_eq!(std::fs::read(phone_rime.join(".secret")).unwrap(), b"pc secret");
     assert_eq!(std::fs::read(pc_sync.path().join(".phone_hidden")).unwrap(), b"phone dot");

@@ -441,6 +441,8 @@ missing.
   Elevated 会清理 0.1.7 遗留的后台进程
 - Folder sync never overwrites or deletes a file it couldn't check
   文件夹同步不会再覆盖或删除未能核对的文件
+- Folder sync deletes nothing after it was cut short
+  文件夹同步中途中断后，不会再误删另一端的文件
 - Synced folders that would mix are refused or paused
   会导致文件混在一起的同步文件夹将被拒绝或暂停
 - A reinstalled phone keeps its synced folders and photo backup
