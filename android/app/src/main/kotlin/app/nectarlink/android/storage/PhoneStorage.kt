@@ -661,7 +661,20 @@ class PhoneStorage(
         val isDir: Boolean get() = mime == DocumentsContract.Document.MIME_TYPE_DIR
     }
 
-    private fun listSafChildren(treeUri: Uri, parentDocId: String): List<SafDocMeta> {
+    private fun listSafChildren(treeUri: Uri, parentDocId: String): List<SafDocMeta> =
+        listAllSafChildren(treeUri, parentDocId).filterNot { it.name.startsWith(".nectarlink") }
+
+    /** [listSafChildren], once what the app's end left of earlier saves there is cleared up. */
+    private fun listTidiedSafChildren(treeUri: Uri, parentDocId: String): List<SafDocMeta> {
+        val all = listAllSafChildren(treeUri, parentDocId)
+        if (all.any { !it.isDir && it.name.startsWith(".nectarlink-") }) {
+            val swap = PickedFolderSwap(TreeDocs(context.contentResolver, treeUri))
+            if (swap.tidy(all.filterNot { it.isDir }.map { it.docId to it.name })) return listSafChildren(treeUri, parentDocId)
+        }
+        return all.filterNot { it.name.startsWith(".nectarlink") }
+    }
+
+    private fun listAllSafChildren(treeUri: Uri, parentDocId: String): List<SafDocMeta> {
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
         val projection = arrayOf(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -678,7 +691,7 @@ class PhoneStorage(
                 val mime = c.getString(2) ?: "application/octet-stream"
                 val size = if (c.isNull(3)) 0L else c.getLong(3)
                 val modified = if (c.isNull(4)) 0L else c.getLong(4)
-                if (isValidName(name) && !name.startsWith(".nectarlink")) {
+                if (isValidName(name)) {
                     result.add(SafDocMeta(id, name, mime, size, modified))
                 }
             }
@@ -690,8 +703,10 @@ class PhoneStorage(
      * The child called `name`. Shared storage ignores case and how accents are
      * encoded, so `Rock` finds `rock` rather than making `Rock (1)` beside it.
      */
-    private fun findChildSafDoc(treeUri: Uri, parentDocId: String, name: String): SafDocMeta? {
-        val children = listSafChildren(treeUri, parentDocId)
+    private fun findChildSafDoc(treeUri: Uri, parentDocId: String, name: String): SafDocMeta? =
+        findSafDoc(listSafChildren(treeUri, parentDocId), name)
+
+    private fun findSafDoc(children: List<SafDocMeta>, name: String): SafDocMeta? {
         return children.firstOrNull { it.name == name }
             ?: nameKey(name).let { key -> children.firstOrNull { nameKey(it.name) == key } }
     }
@@ -724,7 +739,7 @@ class PhoneStorage(
         }
         val (folder, sub) = splitSafPath(folders, path)
         val docId = resolveSafDocId(folder.uri, sub)
-        return listSafChildren(folder.uri, docId).map {
+        return listTidiedSafChildren(folder.uri, docId).map {
             StorageEntry(
                 name = it.name,
                 size = if (it.isDir) 0uL else it.size.coerceAtLeast(0L).toULong(),
@@ -782,7 +797,7 @@ class PhoneStorage(
         if (sub.isEmpty()) throw StorageFailure.Invalid("cannot overwrite root folder")
         val parentDocId = ensureSafDir(folder.uri, sub.dropLast(1))
         val fileName = sub.last()
-        val existing = findChildSafDoc(folder.uri, parentDocId, fileName)
+        val existing = findSafDoc(listTidiedSafChildren(folder.uri, parentDocId), fileName)
         if (existing != null && existing.isDir) throw StorageFailure.Invalid("destination is a directory")
         val size = staged.length()
         val saved = try {
