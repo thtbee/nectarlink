@@ -275,6 +275,8 @@ missing.
   其他设备的剪贴板始终保留你最后复制的内容
 - Clearing clipboard history also covers clips on their way
   清除剪贴板历史记录时，也包括正在传输的内容
+- The code a phone shows to pair another device always works
+  手机上用来配对其他设备的二维码现在始终有效
 - A copied picture is sent to each device once
   复制的图片只会向每台设备发送一次，不再在设备间来回循环
 - A picture copied on a Mac goes to your other devices

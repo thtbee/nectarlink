@@ -228,6 +228,8 @@ data class CoreState(
     val pairing: PairingState = PairingState.Idle,
     /** Shown beside whatever the pairing screen is doing, which goes on. */
     val pairingAsk: PairingAsk? = null,
+    /** The link in the code this phone shows for another device to scan, while it accepts pairing. */
+    val pairingCode: String? = null,
     /** ID of the device making this phone ring, or null. */
     val ringingPeer: String? = null,
     val ringingDevices: Set<String> = emptySet(),

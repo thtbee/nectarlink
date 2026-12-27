@@ -490,6 +490,8 @@ change things that need a step from you, and its notes say so.
   arrive after the text you copied next, and replace it. The picture now ends, or goes only in clipboard history.
 - **Clearing clipboard history also covers clips on their way.** A picture still being sent came back into history
   and the Timeline once it arrived.
+- **The code a phone shows to pair another device always works.** After five minutes, or when you came back to the
+  app, it went on showing the one from before, and scanning it said the codes didn't match.
 - **A copied picture is sent to each device once.** One picture could go round between a PC, a Mac and a phone,
   again and again, when another app put it back on the clipboard as a copy of its own. NectarLink now knows a
   picture by what it shows, also as a bitmap, a JPEG or smaller. Thanks to

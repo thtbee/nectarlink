@@ -11,6 +11,8 @@ import app.nectarlink.core.PairingUnreached
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -39,6 +41,9 @@ internal class CorePairing(
 
     /** The last try, to start it again without scanning; null once it's over. */
     @Volatile private var lastTry: (() -> Unit)? = null
+
+    /** Held while a code is made or ended, so [CoreState.pairingCode] is always the core's. */
+    private val codeLock = Mutex()
 
     // Android drops multicast (local discovery) unless a lock is held. The
     // connection service holds one while paired; this one covers pairing.
@@ -106,19 +111,33 @@ internal class CorePairing(
     fun unreached(): PairingUnreached? = runCatching { node?.pairingUnreached() }.getOrNull()
 
     /**
-     * A pairing link for another phone or tablet to scan (this device hosts the pairing,
-     * as a PC does); null if the core can't make one now.
+     * The pairing link another phone or tablet scans (this device hosts the pairing, as a
+     * PC does), made now if there's none; null if the core can't. Each new one, which ends
+     * the one before, is in [CoreState.pairingCode].
      */
     suspend fun pairingLink(): String? {
         host.awaitStart()
         val node = node ?: return null
         return try {
             // In turn with a reset, which would end the code it gives.
-            withContext(discoveryPace) { node.pairingStartQr() }
+            withContext(discoveryPace) {
+                codeLock.withLock { host.state.value.pairingCode ?: makeCode(node) }
+            }
         } catch (e: NectarlinkException) {
             host.message(host.describe(e))
             null
         }
+    }
+
+    private suspend fun makeCode(node: NectarlinkNode): String {
+        val link = node.pairingStartQr()
+        host.updateState { it.copy(pairingCode = link) }
+        return link
+    }
+
+    private suspend fun endCode(node: NectarlinkNode) = codeLock.withLock {
+        host.updateState { it.copy(pairingCode = null) }
+        runCatching { node.pairingCancel() }
     }
 
     /** Pairs with a nearby PC that shows its pairing screen. */
@@ -192,11 +211,16 @@ internal class CorePairing(
         host.awaitStart()
         val node = node ?: return
         if (open) {
-            runCatching { node.pairingStartQr() }.onFailure { Log.w(TAG, "can't accept pairing", it) }
+            codeLock.withLock {
+                runCatching { makeCode(node) }.onFailure { e ->
+                    Log.w(TAG, "can't accept pairing", e)
+                    host.updateState { it.copy(pairingCode = null) }
+                }
+            }
         } else if (host.state.value.pairing !is PairingState.Comparing && host.state.value.pairing !is PairingState.Confirmed) {
             // Left mid-comparison, the screen comes back to it; otherwise stop accepting.
             host.updateState { it.copy(pairingAsk = null) }
-            runCatching { node.pairingCancel() }
+            endCode(node)
         }
     }
 
@@ -209,7 +233,7 @@ internal class CorePairing(
         host.updateState { it.copy(pairing = PairingState.Idle, pairingAsk = null) }
         // In turn with the screen's opening and closing: one closing after this has the last word.
         host.scope.launch(discoveryPace) {
-            runCatching { node?.pairingCancel() }
+            node?.let { endCode(it) }
             if (screenOpen) acceptPairing(true)
         }
     }
