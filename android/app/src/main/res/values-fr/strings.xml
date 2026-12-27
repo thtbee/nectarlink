@@ -224,7 +224,7 @@
     <string name="transfer_preparing">Préparation · %1$s sur %2$s</string>
     <string name="transfer_paused_progress">En pause · %1$s / %2$s</string>
     <string name="transfer_received_from">De %1$s · dans %2$s</string>
-    <string name="transfer_folder_unreachable">Enregistré dans Download/Nectarlink. Le dossier choisi est inutilisable pour le moment.</string>
+    <string name="transfer_folder_unreachable">Enregistré dans %1$s. Le dossier choisi est inutilisable pour le moment.</string>
     <string name="transfer_unsaved">Arrivé, mais impossible de l’enregistrer dans Téléchargements.</string>
     <string name="transfer_unsaved_some">%1$d fichiers sur %2$d sont arrivés, mais n’ont pas pu être enregistrés dans Téléchargements.</string>
     <string name="transfer_unsaved_no_space">Le téléphone est trop plein. Libérez de la place, puis réessayez.</string>
@@ -1969,8 +1969,9 @@
     <string name="settings_open_shared_files_hint">Une photo ou un document transmis par le PC s\'ouvre dès son arrivée. Désactivé, touchez sa notification pour l\'ouvrir.</string>
     <string name="settings_save_folder">Enregistrer les fichiers reçus dans</string>
     <string name="settings_save_folder_hint">Le dossier des fichiers et dossiers venant de vos PC et autres appareils.</string>
-    <string name="settings_save_folder_unreachable">Ce dossier est inutilisable pour le moment. Les fichiers reçus vont dans Download/Nectarlink.</string>
-    <string name="settings_save_folder_default">Revenir à Download/Nectarlink</string>
+    <string name="settings_save_folder_unreachable">Ce dossier est inutilisable pour le moment. Les fichiers reçus vont dans %1$s.</string>
+    <string name="settings_save_folder_own">Le dossier propre à NectarLink. Android le supprime, avec les fichiers qu\'il contient, quand vous désinstallez NectarLink. Choisissez un autre dossier pour les garder.</string>
+    <string name="settings_save_folder_default">Revenir à %1$s</string>
     <string name="settings_received_folder">Afficher les fichiers reçus dans</string>
     <string name="settings_received_folder_downloads">Téléchargements Android</string>
     <string name="settings_received_folder_hint">L\'appli qu\'ouvre Afficher dans le dossier, depuis la notification d\'un fichier reçu ou la Timeline.</string>

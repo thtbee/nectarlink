@@ -229,7 +229,7 @@
 <string name="transfer_preparing">Đang chuẩn bị · %1$s / %2$s</string>
 <string name="transfer_paused_progress">Đã tạm dừng · %1$s / %2$s</string>
 <string name="transfer_received_from">Từ %1$s · trong %2$s</string>
-    <string name="transfer_folder_unreachable">Đã lưu vào Download/Nectarlink. Hiện không dùng được thư mục bạn đã chọn.</string>
+    <string name="transfer_folder_unreachable">Đã lưu vào %1$s. Hiện không dùng được thư mục bạn đã chọn.</string>
     <string name="transfer_unsaved">Đã nhận nhưng không lưu được vào Tệp đã tải xuống.</string>
     <string name="transfer_unsaved_some">Đã nhận %1$d trên %2$d tệp nhưng không lưu được vào Tệp đã tải xuống.</string>
     <string name="transfer_unsaved_no_space">Điện thoại đã quá đầy. Hãy giải phóng bớt dung lượng rồi thử lại.</string>
@@ -2089,8 +2089,9 @@
     <string name="settings_open_shared_files_hint">Ảnh hoặc tài liệu PC chuyển sang sẽ mở ngay khi đến. Khi tắt, chạm vào thông báo để mở.</string>
     <string name="settings_save_folder">Lưu tệp đã nhận vào</string>
     <string name="settings_save_folder_hint">Thư mục cho tệp và thư mục từ các PC và thiết bị khác của bạn.</string>
-    <string name="settings_save_folder_unreachable">Hiện không dùng được thư mục này. Tệp đã nhận được lưu vào Download/Nectarlink.</string>
-    <string name="settings_save_folder_default">Quay lại Download/Nectarlink</string>
+    <string name="settings_save_folder_unreachable">Hiện không dùng được thư mục này. Tệp đã nhận được lưu vào %1$s.</string>
+    <string name="settings_save_folder_own">Thư mục riêng của NectarLink. Android xóa thư mục này cùng các tệp bên trong khi bạn gỡ cài đặt NectarLink. Hãy chọn thư mục khác để giữ lại các tệp.</string>
+    <string name="settings_save_folder_default">Quay lại %1$s</string>
     <string name="settings_received_folder">Hiển thị tệp đã nhận trong</string>
     <string name="settings_received_folder_downloads">Tải xuống của Android</string>
     <string name="settings_received_folder_hint">Ứng dụng mà Hiển thị trong thư mục mở ra, từ thông báo của tệp đã nhận hoặc từ Timeline.</string>

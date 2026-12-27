@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.nectarlink.android.R
 import app.nectarlink.android.files.PickReceiveFolder
 import app.nectarlink.android.files.ReceiveDestination
+import app.nectarlink.android.files.ReceivedFiles
 import app.nectarlink.android.files.ReceivedFolder
 import app.nectarlink.android.files.pick
 import kotlinx.coroutines.Dispatchers
@@ -86,18 +87,26 @@ internal fun SettingsCardScope.SaveFolderRows(onPick: (Uri?) -> Unit) {
         onPick(tree)
         picked = ReceiveDestination.chosen(context)
     }
+    // Looked at again with the rest: the storage permission changes it.
+    val (usual, ownFolder) = remember(resumed) {
+        ReceivedFolder.defaultPlace(context).label to ReceivedFiles.keepsInOwnFolder(context)
+    }
     val picker = rememberLauncherForActivityResult(PickReceiveFolder()) { tree -> if (tree != null) set(tree) }
     NavRow(
         key = SettingRow.SAVE_FOLDER.key,
         title = stringResource(R.string.settings_save_folder),
-        hint = stringResource(if (reachable) R.string.settings_save_folder_hint else R.string.settings_save_folder_unreachable),
-        value = label ?: ReceivedFolder.DEFAULT_FOLDER,
+        hint = when {
+            !reachable -> stringResource(R.string.settings_save_folder_unreachable, usual)
+            picked == null && ownFolder -> stringResource(R.string.settings_save_folder_own)
+            else -> stringResource(R.string.settings_save_folder_hint)
+        },
+        value = label ?: usual,
         onClick = { picker.pick(context, picked) },
     )
     if (picked != null) {
         ActionRow(
             key = "files.saveTo.default",
-            title = stringResource(R.string.settings_save_folder_default),
+            title = stringResource(R.string.settings_save_folder_default, usual),
             button = stringResource(R.string.home_reset),
             onClick = { set(null) },
         )

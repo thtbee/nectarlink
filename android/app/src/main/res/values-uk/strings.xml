@@ -234,7 +234,7 @@
     <string name="transfer_preparing">Підготовка · %1$s з %2$s</string>
     <string name="transfer_paused_progress">Призупинено · %1$s / %2$s</string>
     <string name="transfer_received_from">Від %1$s · у %2$s</string>
-    <string name="transfer_folder_unreachable">Збережено в Download/Nectarlink. Вибрана папка зараз недоступна.</string>
+    <string name="transfer_folder_unreachable">Збережено в %1$s. Вибрана папка зараз недоступна.</string>
     <string name="transfer_unsaved">Файл отримано, але зберегти його в «Завантаження» не вдалося.</string>
     <string name="transfer_unsaved_some">Отримано файлів: %1$d із %2$d, але зберегти їх у «Завантаження» не вдалося.</string>
     <string name="transfer_unsaved_no_space">На телефоні замало місця. Звільніть місце та спробуйте ще раз.</string>
@@ -2187,8 +2187,9 @@
     <string name="settings_open_shared_files_hint">Фото чи документ, передані з ПК, відкриваються, щойно надійдуть. Коли вимкнено, торкніться сповіщення, щоб відкрити.</string>
     <string name="settings_save_folder">Зберігати отримані файли в</string>
     <string name="settings_save_folder_hint">Папка для файлів і папок із ваших ПК та інших пристроїв.</string>
-    <string name="settings_save_folder_unreachable">Ця папка зараз недоступна. Отримані файли зберігаються в Download/Nectarlink.</string>
-    <string name="settings_save_folder_default">Повернутися до Download/Nectarlink</string>
+    <string name="settings_save_folder_unreachable">Ця папка зараз недоступна. Отримані файли зберігаються в %1$s.</string>
+    <string name="settings_save_folder_own">Власна папка NectarLink. Коли ви видаляєте NectarLink, Android видаляє її разом із файлами. Щоб зберегти їх, виберіть іншу папку.</string>
+    <string name="settings_save_folder_default">Повернутися до %1$s</string>
     <string name="settings_received_folder">Показувати отримані файли в</string>
     <string name="settings_received_folder_downloads">Завантаження Android</string>
     <string name="settings_received_folder_hint">Застосунок, який відкриває «Показати в папці» в сповіщенні про отриманий файл або в Timeline.</string>

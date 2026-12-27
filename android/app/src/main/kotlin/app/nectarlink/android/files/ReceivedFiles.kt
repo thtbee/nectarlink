@@ -2,8 +2,10 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.files
 
+import android.Manifest
 import android.content.ContentValues
 import android.content.Context
+import android.content.pm.PackageManager
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
@@ -12,6 +14,7 @@ import android.provider.MediaStore
 import android.util.Log
 import android.webkit.MimeTypeMap
 import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.FileDescriptor
@@ -54,6 +57,16 @@ object ReceivedFiles {
     private fun intoDownloads(context: Context): File =
         downloads.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && takesFiles(it) }
             ?: cached(context)
+
+    /**
+     * Whether files go to the app's own Downloads folder, which Android deletes with the
+     * app: on Android 8 and 9 without the storage permission. Nobody is asked for it just
+     * for this, as with it a PC that may browse this phone sees all of its files. A
+     * picked folder ([ReceiveDestination]) needs no permission.
+     */
+    internal fun keepsInOwnFolder(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
 
     /** Where received files wait to be copied to Downloads. */
     fun cached(context: Context): File = context.cacheDir.resolve("received")
@@ -225,7 +238,7 @@ object ReceivedFiles {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             toMediaStore(context, file, cleanName, folder)
         } else {
-            toAppDownloads(context, file, cleanName, folder)
+            toOlderDownloads(context, file, cleanName, folder).first
         }
     }.getOrNull()
 
@@ -254,10 +267,11 @@ object ReceivedFiles {
             }
             ?.getOrNull()
         if (picked != null) target.took = true
+        var savedIn = saver?.place?.takeIf { picked != null } ?: ReceivedFolder.defaultPlace(context)
         val uri = picked ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             toMediaStore(context, file, file.name, folder)
         } else {
-            toAppDownloads(context, file, file.name, folder)
+            toOlderDownloads(context, file, file.name, folder).also { savedIn = it.second }.first
         }
         val shareUri = when {
             !forSharing -> null
@@ -265,7 +279,6 @@ object ReceivedFiles {
             else -> cacheForSharing(context, file)
         }
         file.delete()
-        val savedIn = saver?.place?.takeIf { picked != null } ?: ReceivedFolder.defaultPlace(context)
         Published(uri, file.name, mime, savedIn, shareUri, folder, fellBack = target.picked != null && picked == null)
     }.onFailure {
         Log.w("Nectarlink", "couldn't save a received file to Downloads", it)
@@ -321,9 +334,21 @@ object ReceivedFiles {
         return uri
     }
 
-    /** Android 8–9: the app's own Downloads folder, shared through a FileProvider. */
-    private fun toAppDownloads(context: Context, file: File, displayName: String, folder: String?): Uri {
-        val base = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "Nectarlink")
+    /**
+     * Android 8–9: Download/Nectarlink with the storage permission, or else the app's own
+     * Downloads folder. Shared through a FileProvider. Returns the place it went to as well.
+     */
+    private fun toOlderDownloads(context: Context, file: File, displayName: String, folder: String?): Pair<Uri, ReceivedFolder.Place> {
+        if (!keepsInOwnFolder(context)) {
+            runCatching { toFolder(context, downloads, file, displayName, folder) }
+                .onFailure { Log.w("Nectarlink", "couldn't save a received file in Downloads: ${it.javaClass.name}") }
+                .onSuccess { return it to ReceivedFolder.placeAt(ReceivedFolder.DEFAULT_FOLDER) }
+        }
+        val own = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "Nectarlink")
+        return toFolder(context, own, file, displayName, folder) to ReceivedFolder.ownPlace(context)
+    }
+
+    private fun toFolder(context: Context, base: File, file: File, displayName: String, folder: String?): Uri {
         val dir = (if (folder == null) base else File(base, folder)).apply { mkdirs() }
         val target = File(dir, numberedName(File(displayName).name) { File(dir, it).exists() })
         try {
@@ -333,6 +358,8 @@ object ReceivedFiles {
             target.delete()
             throw e
         }
+        // So galleries and players list what's in Downloads.
+        if (isInDownloads(target)) MediaScannerConnection.scanFile(context, arrayOf(target.path), null, null)
         return FileProvider.getUriForFile(context, "${context.packageName}.files", target)
     }
 

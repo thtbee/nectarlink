@@ -228,7 +228,7 @@
     <string name="transfer_preparing">Подготовка · %1$s из %2$s</string>
     <string name="transfer_paused_progress">На паузе · %1$s / %2$s</string>
     <string name="transfer_received_from">С %1$s · в %2$s</string>
-    <string name="transfer_folder_unreachable">Сохранено в Download/Nectarlink. Выбранная папка сейчас недоступна.</string>
+    <string name="transfer_folder_unreachable">Сохранено в %1$s. Выбранная папка сейчас недоступна.</string>
     <string name="transfer_unsaved">Файл получен, но сохранить его в «Загрузки» не удалось.</string>
     <string name="transfer_unsaved_some">Получено файлов: %1$d из %2$d, но сохранить их в «Загрузки» не удалось.</string>
     <string name="transfer_unsaved_no_space">На телефоне слишком мало места. Освободите место и попробуйте ещё раз.</string>
@@ -2045,8 +2045,9 @@
     <string name="settings_open_shared_files_hint">Фото или документ, переданные с ПК, открываются сразу после получения. Если выключено, нажмите на уведомление, чтобы открыть.</string>
     <string name="settings_save_folder">Сохранять полученные файлы в</string>
     <string name="settings_save_folder_hint">Папка для файлов и папок с ваших ПК и других устройств.</string>
-    <string name="settings_save_folder_unreachable">Эта папка сейчас недоступна. Полученные файлы сохраняются в Download/Nectarlink.</string>
-    <string name="settings_save_folder_default">Вернуться к Download/Nectarlink</string>
+    <string name="settings_save_folder_unreachable">Эта папка сейчас недоступна. Полученные файлы сохраняются в %1$s.</string>
+    <string name="settings_save_folder_own">Собственная папка NectarLink. При удалении NectarLink Android удаляет её вместе с файлами. Чтобы сохранить их, выберите другую папку.</string>
+    <string name="settings_save_folder_default">Вернуться к %1$s</string>
     <string name="settings_received_folder">Показывать полученные файлы в</string>
     <string name="settings_received_folder_downloads">Загрузки Android</string>
     <string name="settings_received_folder_hint">Приложение, которое открывает «Показать в папке» в уведомлении о полученном файле или в Timeline.</string>

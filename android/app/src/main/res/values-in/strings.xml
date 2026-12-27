@@ -461,8 +461,9 @@
     <string name="settings_open_shared_files_hint">Foto atau dokumen yang dikirim PC terbuka begitu tiba. Jika nonaktif, ketuk notifikasinya untuk membukanya.</string>
     <string name="settings_save_folder">Simpan berkas yang diterima di</string>
     <string name="settings_save_folder_hint">Folder untuk berkas dan folder dari PC dan perangkat Anda yang lain.</string>
-    <string name="settings_save_folder_unreachable">Folder ini tidak bisa dipakai saat ini. Berkas yang diterima masuk ke Download/Nectarlink.</string>
-    <string name="settings_save_folder_default">Kembali ke Download/Nectarlink</string>
+    <string name="settings_save_folder_unreachable">Folder ini tidak bisa dipakai saat ini. Berkas yang diterima masuk ke %1$s.</string>
+    <string name="settings_save_folder_own">Folder milik NectarLink sendiri. Android menghapusnya beserta isinya saat Anda mencopot NectarLink. Pilih folder lain untuk menyimpannya.</string>
+    <string name="settings_save_folder_default">Kembali ke %1$s</string>
     <string name="settings_received_folder">Tampilkan berkas yang diterima di</string>
     <string name="settings_received_folder_downloads">Unduhan Android</string>
     <string name="settings_received_folder_hint">Aplikasi yang dibuka oleh Tampilkan di folder, dari notifikasi berkas yang diterima atau dari Timeline.</string>
@@ -1692,7 +1693,7 @@
     <string name="transfer_preparing">Menyiapkan · %1$s dari %2$s</string>
     <string name="transfer_paused_progress">Dijeda · %1$s / %2$s</string>
     <string name="transfer_received_from">Dari %1$s · di %2$s</string>
-    <string name="transfer_folder_unreachable">Disimpan di Download/Nectarlink. Folder yang Anda pilih tidak bisa dipakai saat ini.</string>
+    <string name="transfer_folder_unreachable">Disimpan di %1$s. Folder yang Anda pilih tidak bisa dipakai saat ini.</string>
     <string name="transfer_unsaved">Sudah tiba, tetapi tidak bisa disimpan ke Download.</string>
     <string name="transfer_unsaved_some">%1$d dari %2$d file sudah tiba, tetapi tidak bisa disimpan ke Download.</string>
     <string name="transfer_unsaved_no_space">Ponsel terlalu penuh. Kosongkan sedikit ruang, lalu coba lagi.</string>

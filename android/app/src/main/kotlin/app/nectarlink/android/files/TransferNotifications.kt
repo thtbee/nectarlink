@@ -282,7 +282,7 @@ internal object TransferNotifications {
         val from = context.setApart(pcName).ifEmpty { context.getString(R.string.your_pc) }
         val tellFellBack = files.any { it.fellBack } && ReceiveDestination.tellNow(context, into)
         val text = if (tellFellBack) {
-            context.getString(R.string.transfer_folder_unreachable)
+            context.getString(R.string.transfer_folder_unreachable, context.setApart(place.label))
         } else if (isApp) {
             context.getString(R.string.transfer_app_received_from, from)
         } else if (isHandoffDoc) {

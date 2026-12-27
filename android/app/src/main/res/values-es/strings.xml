@@ -235,7 +235,7 @@
     <string name="transfer_preparing">Preparando · %1$s de %2$s</string>
     <string name="transfer_paused_progress">En pausa · %1$s / %2$s</string>
     <string name="transfer_received_from">De %1$s · en %2$s</string>
-    <string name="transfer_folder_unreachable">Guardado en Download/Nectarlink. La carpeta que elegiste no se puede usar ahora.</string>
+    <string name="transfer_folder_unreachable">Guardado en %1$s. La carpeta que elegiste no se puede usar ahora.</string>
     <string name="transfer_unsaved">Llegó, pero no se pudo guardar en Descargas.</string>
     <string name="transfer_unsaved_some">Llegaron %1$d de %2$d archivos, pero no se pudieron guardar en Descargas.</string>
     <string name="transfer_unsaved_no_space">El teléfono está demasiado lleno. Libera espacio e inténtalo de nuevo.</string>
@@ -2179,8 +2179,9 @@
     <string name="settings_open_shared_files_hint">Una foto o un documento que el PC te pasa se abre en cuanto llega. Si está desactivado, toca su notificación para abrirlo.</string>
     <string name="settings_save_folder">Guardar archivos recibidos en</string>
     <string name="settings_save_folder_hint">La carpeta para los archivos y carpetas de tus PC y otros dispositivos.</string>
-    <string name="settings_save_folder_unreachable">Esta carpeta no se puede usar ahora. Los archivos recibidos van a Download/Nectarlink.</string>
-    <string name="settings_save_folder_default">Volver a Download/Nectarlink</string>
+    <string name="settings_save_folder_unreachable">Esta carpeta no se puede usar ahora. Los archivos recibidos van a %1$s.</string>
+    <string name="settings_save_folder_own">La carpeta propia de NectarLink. Android la borra, con los archivos que contiene, cuando desinstalas NectarLink. Elige otra carpeta para conservarlos.</string>
+    <string name="settings_save_folder_default">Volver a %1$s</string>
     <string name="settings_received_folder">Mostrar archivos recibidos en</string>
     <string name="settings_received_folder_downloads">Descargas de Android</string>
     <string name="settings_received_folder_hint">La aplicación que abre Mostrar en la carpeta, desde la notificación de un archivo recibido o desde Timeline.</string>

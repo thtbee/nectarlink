@@ -250,7 +250,8 @@
     <string name="transfer_paused_progress">Paused · %1$s / %2$s</string>
     <!-- %2$s: the folder the files were saved in, as Download/Nectarlink. -->
     <string name="transfer_received_from">From %1$s · in %2$s</string>
-    <string name="transfer_folder_unreachable">Saved in Download/Nectarlink. The folder you picked can\'t be used now.</string>
+    <!-- %1$s: the folder, as Download/Nectarlink. -->
+    <string name="transfer_folder_unreachable">Saved in %1$s. The folder you picked can\'t be used now.</string>
     <string name="transfer_unsaved">Arrived, but couldn\'t be saved to Downloads.</string>
     <!-- %1$d files of %2$d couldn\'t be copied from the app to Downloads. -->
     <string name="transfer_unsaved_some">%1$d of %2$d files arrived, but couldn\'t be saved to Downloads.</string>
@@ -2202,8 +2203,10 @@
     <string name="settings_open_shared_files_hint">A photo or document the PC hands off opens as soon as it arrives. When off, tap its notification to open it.</string>
     <string name="settings_save_folder">Save received files in</string>
     <string name="settings_save_folder_hint">The folder for files and folders from your PCs and other devices.</string>
-    <string name="settings_save_folder_unreachable">This folder can\'t be used now. Received files go to Download/Nectarlink.</string>
-    <string name="settings_save_folder_default">Go back to Download/Nectarlink</string>
+    <!-- %1$s: the folder, as Download/Nectarlink. The same for settings_save_folder_default. -->
+    <string name="settings_save_folder_unreachable">This folder can\'t be used now. Received files go to %1$s.</string>
+    <string name="settings_save_folder_own">NectarLink\'s own folder. Android deletes it, with the files in it, when you uninstall NectarLink. Pick another folder to keep them.</string>
+    <string name="settings_save_folder_default">Go back to %1$s</string>
     <string name="settings_received_folder">Show received files in</string>
     <string name="settings_received_folder_downloads">Android\'s Downloads</string>
     <string name="settings_received_folder_hint">The app that Show in folder opens, from a received file\'s notification or the Timeline.</string>

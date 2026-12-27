@@ -2,6 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.files
 
+import android.Manifest
 import android.app.Application
 import android.net.Uri
 import androidx.core.content.FileProvider
@@ -15,6 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 
@@ -209,7 +211,8 @@ class ReceiveDestinationTest {
 
     @Test
     @Config(sdk = [28])
-    fun `once the picked folder fails, the rest goes to Download Nectarlink too`() {
+    fun `once the picked folder fails, the rest goes to the usual place too`() {
+        val usual = ReceivedFolder.ownPlace(context).label
         val films = pick("1A2B-3C4D:Films")
         val saver = FakeSaver(films, refused = "b.txt")
         val failed = mutableListOf<java.io.File>()
@@ -219,14 +222,34 @@ class ReceiveDestinationTest {
         assertTrue(failed.isEmpty())
         assertEquals("not tried again", listOf("a.txt", "b.txt"), saver.asked)
         assertEquals(listOf(false, true, true), saved.map { it.fellBack })
-        assertEquals(listOf(films.label, "Download/Nectarlink", "Download/Nectarlink"), saved.map { it.place.label })
+        assertEquals(listOf(films.label, usual, usual), saved.map { it.place.label })
 
         // Home, the notification's text and its Show in folder all go by this one.
-        assertEquals("Download/Nectarlink", ReceivedFiles.placeOf(saved)?.label)
+        assertEquals(usual, ReceivedFiles.placeOf(saved)?.label)
         ReceivedFiles.noteSavedIn("mixed", saved)
-        assertEquals("Download/Nectarlink", ReceivedFiles.savedIn.value["mixed"])
+        assertEquals(usual, ReceivedFiles.savedIn.value["mixed"])
         assertEquals("all on the card", films.label, ReceivedFiles.placeOf(saved.take(1))?.label)
         assertNull(ReceivedFiles.placeOf(emptyList()))
+    }
+
+    @Test
+    @Config(sdk = [28])
+    fun `Android 8 and 9 say which Downloads folder it is, and use the real one when they may`() {
+        val own = "Android/data/${context.packageName}/files/Download/Nectarlink"
+        val before = ReceivedFiles.publish(context, received("a.txt"), null).single()
+        assertEquals(own, before.place.label)
+        assertEquals("primary:$own", ReceivedFolder.defaultPlace(context).inside(null))
+        assertTrue(ReceivedFiles.keepsInOwnFolder(context))
+
+        shadowOf(context).grantPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        assertFalse(ReceivedFiles.keepsInOwnFolder(context))
+        val after = ReceivedFiles.publish(context, received("b.txt"), null).single()
+        assertEquals("Download/Nectarlink", after.place.label)
+        assertEquals("b.txt", ReceiveDestination.sharedStorage().resolve("Download/Nectarlink").list()?.single())
+        // What's in the app's own folder stays there and still opens.
+        for (saved in listOf(before, after)) {
+            assertEquals(saved.name, context.contentResolver.openInputStream(saved.uri)?.use { it.readBytes().decodeToString() })
+        }
     }
 
     @Test
@@ -241,7 +264,7 @@ class ReceiveDestinationTest {
 
     @Test
     @Config(sdk = [28])
-    fun `files go to Download Nectarlink when the picked folder can't be reached`() {
+    fun `files go to the usual place when the picked folder can't be reached`() {
         // No app answers for the card here, as when it's out.
         ReceiveDestination.choose(context, tree("1A2B-3C4D:Films"))
         assertFalse(ReceiveDestination.reachable(context))
@@ -253,7 +276,7 @@ class ReceiveDestinationTest {
         assertTrue(failed.isEmpty())
         assertTrue(saved.fellBack)
         assertEquals("Trip/Day 1", saved.folder)
-        assertEquals("Download/Nectarlink", saved.place.label)
+        assertEquals(ReceivedFolder.ownPlace(context).label, saved.place.label)
         assertEquals("hello", context.contentResolver.openInputStream(saved.uri)?.use { it.readBytes().decodeToString() })
         assertFalse(file.exists())
     }

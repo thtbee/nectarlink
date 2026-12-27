@@ -8,17 +8,6 @@ import org.junit.Test
 
 class ReceivedFolderTest {
     @Test
-    fun `the folder is Download Nectarlink, or the app's own on Android 8 and 9`() {
-        assertEquals("primary:Download/Nectarlink", ReceivedFolder.documentId(29, "app.nectarlink.android", null))
-        assertEquals("primary:Download/Nectarlink/Trip", ReceivedFolder.documentId(34, "app.nectarlink.android", "Trip"))
-        assertEquals(
-            "primary:Android/data/app.nectarlink.android/files/Download/Nectarlink/Trip/Day 1",
-            ReceivedFolder.documentId(28, "app.nectarlink.android", "/Trip/Day 1/"),
-        )
-        assertEquals("primary:Download/Nectarlink", ReceivedFolder.documentId(34, "app.nectarlink.android", "/"))
-    }
-
-    @Test
     fun `files that came in one folder show that folder, anything else Nectarlink itself`() {
         assertEquals("Trip", ReceivedFolder.commonFolder(listOf("Trip", "Trip/Day 1", "Trip/Day 2")))
         assertNull("loose files", ReceivedFolder.commonFolder(listOf(null, null)))

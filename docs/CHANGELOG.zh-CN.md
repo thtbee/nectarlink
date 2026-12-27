@@ -457,6 +457,8 @@ missing.
   没有回收站可用时，文件会保留在电脑上
 - Taking out an SD card during a sync no longer leaves an "SD card" folder
   同步时取出 SD 卡，不会再在手机存储中留下“SD card”文件夹
+- Android 8 and 9 say where received files really are
+  Android 8 和 9 会如实显示接收文件的保存位置
 - Clearing the received-file history keeps files that still wait to be saved
   清除接收记录时，会保留尚未保存的文件
 - Dragging a photo out gives the full photo

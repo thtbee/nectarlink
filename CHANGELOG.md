@@ -738,6 +738,9 @@ change things that need a step from you, and its notes say so.
 - **Files stay on the PC when there's no Recycle Bin for them.**
 - **Taking out an SD card during a sync no longer leaves an "SD card" folder** with the rest of the files in the
   phone's own storage.
+- **Android 8 and 9 say where received files really are:** in NectarLink's own folder, which goes when you
+  uninstall the app. **Save received files in** picks another. With the storage permission, new files go to
+  `Download/Nectarlink`.
 - **Clearing the received-file history keeps files that still wait to be saved.** On a phone that was too full
   for them, **Clear** and **Clear everything** deleted them, and **Try again** did nothing.
 - **Dragging a photo out gives the full photo** without freezing the window.

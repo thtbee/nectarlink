@@ -232,7 +232,7 @@
     <string name="transfer_preparing">Wird vorbereitet · %1$s von %2$s</string>
     <string name="transfer_paused_progress">Pausiert · %1$s / %2$s</string>
     <string name="transfer_received_from">Von %1$s · in %2$s</string>
-    <string name="transfer_folder_unreachable">In Download/Nectarlink gespeichert. Der ausgewählte Ordner ist gerade nicht nutzbar.</string>
+    <string name="transfer_folder_unreachable">In %1$s gespeichert. Der ausgewählte Ordner ist gerade nicht nutzbar.</string>
     <string name="transfer_unsaved">Angekommen, konnte aber nicht in Downloads gespeichert werden.</string>
     <string name="transfer_unsaved_some">%1$d von %2$d Dateien sind angekommen, konnten aber nicht in Downloads gespeichert werden.</string>
     <string name="transfer_unsaved_no_space">Das Telefon ist zu voll. Schaffe etwas Platz und versuche es noch einmal.</string>
@@ -2166,8 +2166,9 @@
     <string name="settings_open_shared_files_hint">Ein Foto oder Dokument, das der PC übergibt, öffnet sich sofort nach dem Empfang. Wenn aus, tippe zum Öffnen auf die Benachrichtigung.</string>
     <string name="settings_save_folder">Empfangene Dateien speichern in</string>
     <string name="settings_save_folder_hint">Der Ordner für Dateien und Ordner von deinen PCs und anderen Geräten.</string>
-    <string name="settings_save_folder_unreachable">Dieser Ordner ist gerade nicht nutzbar. Empfangene Dateien landen in Download/Nectarlink.</string>
-    <string name="settings_save_folder_default">Zurück zu Download/Nectarlink</string>
+    <string name="settings_save_folder_unreachable">Dieser Ordner ist gerade nicht nutzbar. Empfangene Dateien landen in %1$s.</string>
+    <string name="settings_save_folder_own">NectarLinks eigener Ordner. Android löscht ihn samt den Dateien darin, wenn du NectarLink deinstallierst. Wähle einen anderen Ordner, um sie zu behalten.</string>
+    <string name="settings_save_folder_default">Zurück zu %1$s</string>
     <string name="settings_received_folder">Empfangene Dateien anzeigen in</string>
     <string name="settings_received_folder_downloads">Android-Downloads</string>
     <string name="settings_received_folder_hint">Die App, die „Im Ordner anzeigen“ öffnet, in der Benachrichtigung einer empfangenen Datei oder in Timeline.</string>

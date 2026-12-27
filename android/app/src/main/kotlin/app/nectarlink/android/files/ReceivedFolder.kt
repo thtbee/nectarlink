@@ -36,6 +36,9 @@ internal object ReceivedFolder {
     /** Where received files go when the user hasn't picked a folder. */
     internal const val DEFAULT_FOLDER = "Download/Nectarlink"
 
+    /** What `file_paths.xml` calls the app's own Downloads folder. */
+    private const val OWN_FILES = "received"
+
     /** A folder received files were saved in: its name for people, and its document. */
     internal data class Place(val label: String, val authority: String, val documentId: String) {
         /** The document of [folder] in it. Only Android's own storage has IDs to make one from. */
@@ -46,9 +49,15 @@ internal object ReceivedFolder {
         }
     }
 
-    /** Download/Nectarlink. */
+    /** Where received files go when the user hasn't picked a folder: Download/Nectarlink, or [ownPlace]. */
     internal fun defaultPlace(context: Context): Place =
-        Place(DEFAULT_FOLDER, STORAGE_AUTHORITY, documentId(Build.VERSION.SDK_INT, context.packageName, null))
+        if (ReceivedFiles.keepsInOwnFolder(context)) ownPlace(context) else placeAt(DEFAULT_FOLDER)
+
+    /**
+     * The app's own Downloads folder on Android 8 and 9. Android deletes it with the
+     * app, so it goes by its whole path and never by the name of the real one.
+     */
+    internal fun ownPlace(context: Context): Place = placeAt("Android/data/${context.packageName}/files/$DEFAULT_FOLDER")
 
     /** The folder at [path] on the phone's own storage. */
     internal fun placeAt(path: String): Place {
@@ -66,6 +75,9 @@ internal object ReceivedFolder {
             return@runCatching parent?.let { placeAt(it.relativeTo(ReceiveDestination.sharedStorage()).invariantSeparatorsPath) }
         }
         val uri = Uri.parse(target)
+        if (uri.authority == "${context.packageName}.files" && uri.pathSegments.firstOrNull() == OWN_FILES) {
+            return@runCatching ownPlace(context)
+        }
         if (uri.pathSegments.firstOrNull() == "tree") {
             return@runCatching Place("", uri.authority.orEmpty(), DocumentsContract.getTreeDocumentId(uri))
         }
@@ -90,21 +102,6 @@ internal object ReceivedFolder {
 
     /** An app that shows folders, and the type it takes them as. */
     internal data class App(val component: ComponentName, val type: String, val info: ResolveInfo)
-
-    /**
-     * The external storage document of Download/Nectarlink, or [folder] in it.
-     * Android 8 and 9 keep received files in the app's own Downloads folder
-     * ([ReceivedFiles]).
-     */
-    internal fun documentId(sdk: Int, packageName: String, folder: String?): String {
-        val base = if (sdk >= Build.VERSION_CODES.Q) {
-            DEFAULT_FOLDER
-        } else {
-            "Android/data/$packageName/files/$DEFAULT_FOLDER"
-        }
-        val inside = folder?.trim('/')?.takeIf { it.isNotEmpty() }
-        return "primary:" + if (inside == null) base else "$base/$inside"
-    }
 
     /**
      * The folder to show for files saved in these folders of Download/Nectarlink

@@ -232,7 +232,7 @@
     <string name="transfer_preparing">Hazırlanıyor · %1$s / %2$s</string>
     <string name="transfer_paused_progress">Duraklatıldı · %1$s / %2$s</string>
     <string name="transfer_received_from">Kaynak: %1$s · %2$s klasöründe</string>
-    <string name="transfer_folder_unreachable">Download/Nectarlink klasörüne kaydedildi. Seçtiğiniz klasör şu anda kullanılamıyor.</string>
+    <string name="transfer_folder_unreachable">%1$s klasörüne kaydedildi. Seçtiğiniz klasör şu anda kullanılamıyor.</string>
     <string name="transfer_unsaved">Ulaştı, ancak İndirilenler\'e kaydedilemedi.</string>
     <string name="transfer_unsaved_some">%2$d dosyadan %1$d tanesi ulaştı, ancak İndirilenler\'e kaydedilemedi.</string>
     <string name="transfer_unsaved_no_space">Telefon çok dolu. Biraz yer açıp tekrar deneyin.</string>
@@ -2165,8 +2165,9 @@
     <string name="settings_open_shared_files_hint">Bilgisayarın aktardığı fotoğraf veya belge gelir gelmez açılır. Kapalıyken açmak için bildirimine dokunun.</string>
     <string name="settings_save_folder">Alınan dosyaları şuraya kaydet</string>
     <string name="settings_save_folder_hint">Bilgisayarlarınızdan ve diğer cihazlarınızdan gelen dosya ve klasörlerin klasörü.</string>
-    <string name="settings_save_folder_unreachable">Bu klasör şu anda kullanılamıyor. Alınan dosyalar Download/Nectarlink klasörüne gider.</string>
-    <string name="settings_save_folder_default">Download/Nectarlink klasörüne dön</string>
+    <string name="settings_save_folder_unreachable">Bu klasör şu anda kullanılamıyor. Alınan dosyalar %1$s klasörüne gider.</string>
+    <string name="settings_save_folder_own">NectarLink\'in kendi klasörü. NectarLink\'i kaldırdığınızda Android bu klasörü içindeki dosyalarla birlikte siler. Dosyaları saklamak için başka bir klasör seçin.</string>
+    <string name="settings_save_folder_default">%1$s klasörüne dön</string>
     <string name="settings_received_folder">Alınan dosyaları şurada göster</string>
     <string name="settings_received_folder_downloads">Android İndirilenler</string>
     <string name="settings_received_folder_hint">Alınan bir dosyanın bildiriminde veya Timeline\'da Klasörde göster dediğinizde açılan uygulama.</string>

@@ -231,7 +231,7 @@
     <string name="transfer_preparing">準備中 · %1$s / %2$s</string>
     <string name="transfer_paused_progress">一時停止中 · %1$s / %2$s</string>
     <string name="transfer_received_from">%1$s から · %2$s 内</string>
-    <string name="transfer_folder_unreachable">Download/Nectarlink に保存しました。選んだフォルダーは現在使えません。</string>
+    <string name="transfer_folder_unreachable">%1$s に保存しました。選んだフォルダーは現在使えません。</string>
     <string name="transfer_unsaved">届きましたが、ダウンロードに保存できませんでした。</string>
     <string name="transfer_unsaved_some">%2$d 個中 %1$d 個のファイルは届きましたが、ダウンロードに保存できませんでした。</string>
     <string name="transfer_unsaved_no_space">スマートフォンの空き容量が足りません。空きを作ってから、もう一度お試しください。</string>
@@ -2153,8 +2153,9 @@
     <string name="settings_open_shared_files_hint">PCから引き継いだ写真やドキュメントを、届いたらすぐに開きます。オフのときは通知をタップして開きます。</string>
     <string name="settings_save_folder">受信したファイルの保存先</string>
     <string name="settings_save_folder_hint">PCやほかのデバイスから届いたファイルとフォルダーを保存するフォルダーです。</string>
-    <string name="settings_save_folder_unreachable">このフォルダーは現在使えません。受信したファイルは Download/Nectarlink に保存されます。</string>
-    <string name="settings_save_folder_default">Download/Nectarlink に戻す</string>
+    <string name="settings_save_folder_unreachable">このフォルダーは現在使えません。受信したファイルは %1$s に保存されます。</string>
+    <string name="settings_save_folder_own">NectarLink専用のフォルダーです。NectarLinkをアンインストールすると、中のファイルごとAndroidが削除します。残すには別のフォルダーを選んでください。</string>
+    <string name="settings_save_folder_default">%1$s に戻す</string>
     <string name="settings_received_folder">受信したファイルを表示するアプリ</string>
     <string name="settings_received_folder_downloads">Android のダウンロード</string>
     <string name="settings_received_folder_hint">受信したファイルの通知や Timeline で「フォルダーで表示」を押したときに開くアプリです。</string>

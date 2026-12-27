@@ -232,7 +232,7 @@
     <string name="transfer_preparing">Preparando · %1$s de %2$s</string>
     <string name="transfer_paused_progress">Pausado · %1$s / %2$s</string>
     <string name="transfer_received_from">De %1$s · em %2$s</string>
-    <string name="transfer_folder_unreachable">Salvo em Download/Nectarlink. A pasta escolhida não pode ser usada agora.</string>
+    <string name="transfer_folder_unreachable">Salvo em %1$s. A pasta escolhida não pode ser usada agora.</string>
     <string name="transfer_unsaved">Chegou, mas não foi possível salvar em Downloads.</string>
     <string name="transfer_unsaved_some">%1$d de %2$d arquivos chegaram, mas não foi possível salvar em Downloads.</string>
     <string name="transfer_unsaved_no_space">O celular está cheio demais. Libere espaço e tente de novo.</string>
@@ -2169,8 +2169,9 @@
     <string name="settings_open_shared_files_hint">Uma foto ou documento que o PC passa para cá abre assim que chega. Desativado, toque na notificação para abrir.</string>
     <string name="settings_save_folder">Salvar arquivos recebidos em</string>
     <string name="settings_save_folder_hint">A pasta para arquivos e pastas dos seus PCs e outros dispositivos.</string>
-    <string name="settings_save_folder_unreachable">Esta pasta não pode ser usada agora. Os arquivos recebidos vão para Download/Nectarlink.</string>
-    <string name="settings_save_folder_default">Voltar para Download/Nectarlink</string>
+    <string name="settings_save_folder_unreachable">Esta pasta não pode ser usada agora. Os arquivos recebidos vão para %1$s.</string>
+    <string name="settings_save_folder_own">A pasta própria do NectarLink. O Android a apaga, com os arquivos dentro dela, quando você desinstala o NectarLink. Escolha outra pasta para mantê-los.</string>
+    <string name="settings_save_folder_default">Voltar para %1$s</string>
     <string name="settings_received_folder">Mostrar arquivos recebidos em</string>
     <string name="settings_received_folder_downloads">Downloads do Android</string>
     <string name="settings_received_folder_hint">O app que Mostrar na pasta abre, na notificação de um arquivo recebido ou no Timeline.</string>
