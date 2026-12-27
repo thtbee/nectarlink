@@ -348,6 +348,12 @@ impl NectarlinkNode {
         self.node.set_local_network(available);
     }
 
+    /// Where received files go from now on, as [`NodeOptions::downloads_dir`].
+    /// Transfers already under way keep the folder they started with.
+    pub fn set_downloads_dir(&self, dir: String) {
+        self.node.set_downloads_dir(PathBuf::from(dir));
+    }
+
     /// The IPv4 addresses mDNS should run on: the phone's hotspot or
     /// tethering links and its Wi-Fi or Ethernet while it shares mobile data,
     /// or none for the interface the system picks. Anything that isn't an
