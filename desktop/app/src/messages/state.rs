@@ -43,6 +43,13 @@ impl Status {
     }
 }
 
+/// Whether a phone said no: its texts or calls aren't allowed there, or they're
+/// off for it here. Asking again helps only once that changes, which
+/// [`NodeEvent::Capabilities`] says.
+pub(crate) fn refused(error: &Error) -> bool {
+    matches!(error, Error::Denied | Error::Unsupported)
+}
+
 /// An image staged in the composer to be sent as an MMS attachment.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(super) struct StagedAttachment {

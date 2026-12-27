@@ -21,7 +21,7 @@
 
 use std::{collections::HashMap, path::PathBuf, sync::Mutex};
 
-use nectarlink_core::{DeviceId, LinkState, NodeEvent, state_file};
+use nectarlink_core::{CapabilityMatrix, DeviceId, Error, FeatureState, LinkState, NodeEvent, state_file};
 use serde::{Deserialize, Serialize};
 
 use crate::core_host;
@@ -108,6 +108,20 @@ impl Parts {
     fn and(self, other: Self) -> Self {
         Self { texts: self.texts || other.texts, calls: self.calls || other.calls }
     }
+
+    fn only(self, other: Self) -> Self {
+        Self { texts: self.texts && other.texts, calls: self.calls && other.calls }
+    }
+
+    fn without(self, other: Self) -> Self {
+        Self { texts: self.texts && !other.texts, calls: self.calls && !other.calls }
+    }
+
+    /// What a phone gives this PC now.
+    fn allowed(matrix: &CapabilityMatrix) -> Self {
+        let works = |feature| matrix.state(feature) == Some(FeatureState::Available);
+        Self { texts: works("messages.sms"), calls: works("calls.log") }
+    }
 }
 
 #[derive(Debug, Default)]
@@ -129,10 +143,40 @@ struct Badges {
     shown: (u32, u32, u32, String),
     /// Devices with a text that counts, as last counted.
     pending: std::collections::HashSet<DeviceId>,
-    /// What couldn't be read from a phone last time: read with the next thing.
+    /// What couldn't be read from a phone last time, though it may give it: read with the
+    /// next thing.
     owed: HashMap<DeviceId, Parts>,
+    /// What a phone doesn't let this PC read: read once it does.
+    refused: HashMap<DeviceId, Parts>,
     /// Devices about to be read again after a notification went.
     rechecking: std::collections::HashSet<DeviceId>,
+}
+
+impl Badges {
+    /// Notes how reading `parts` from a phone went, by what went wrong with each.
+    fn note_read(&mut self, device: DeviceId, parts: Parts, texts: Option<&Error>, calls: Option<&Error>) {
+        let failed = Parts { texts: texts.is_some(), calls: calls.is_some() };
+        let no = Parts {
+            texts: texts.is_some_and(crate::messages::refused),
+            calls: calls.is_some_and(crate::messages::refused),
+        };
+        let owed = self.owed.remove(&device).unwrap_or_default().and(failed.without(no));
+        if owed != Parts::default() {
+            self.owed.insert(device, owed);
+        }
+        let refused = self.refused.remove(&device).unwrap_or_default().without(parts).and(no);
+        if refused != Parts::default() {
+            self.refused.insert(device, refused);
+        }
+    }
+
+    /// What the phone refused before and gives now, to be read.
+    fn now_allowed(&mut self, matrix: &CapabilityMatrix) -> Parts {
+        let Some(refused) = self.refused.get_mut(&matrix.device) else { return Parts::default() };
+        let now = refused.only(Parts::allowed(matrix));
+        *refused = refused.without(now);
+        now
+    }
 }
 
 static BADGES: Mutex<Option<Badges>> = Mutex::new(None);
@@ -359,23 +403,18 @@ fn read(device: DeviceId, parts: Parts, known: bool) {
         return;
     }
     core_host::spawn(async move {
-        let threads = if parts.texts { node.sms_threads(device, THREADS).await.ok() } else { None };
-        let missed = if parts.calls {
-            node.call_log(device, None, CALLS).await.ok().map(|entries| {
-                entries.into_iter().filter(|e| e.direction == "missed").map(|e| e.date).collect::<Vec<_>>()
-            })
-        } else {
-            None
-        };
-        let owed = Parts { texts: parts.texts && threads.is_none(), calls: parts.calls && missed.is_none() };
+        let threads = if parts.texts { Some(node.sms_threads(device, THREADS).await) } else { None };
+        let log = if parts.calls { Some(node.call_log(device, None, CALLS).await) } else { None };
+        let (threads, no_texts) = split(threads);
+        let (log, no_calls) = split(log);
+        let missed = log.map(|entries| {
+            entries.into_iter().filter(|e| e.direction == "missed").map(|e| e.date).collect::<Vec<_>>()
+        });
         // The first time, what's there is old.
         let chats: HashMap<String, i64> =
             node.chat_threads(device).into_iter().map(|t| (t.thread_id, t.updated_ms)).collect();
         state(|b| {
-            if owed != Parts::default() {
-                let before = b.owed.entry(device).or_default();
-                *before = before.and(owed);
-            }
+            b.note_read(device, parts, no_texts.as_ref(), no_calls.as_ref());
             let r = b.remembered.entry(device).or_default();
             if let Some(threads) = &threads
                 && r.texts.is_none()
@@ -413,6 +452,15 @@ fn read(device: DeviceId, parts: Parts, known: bool) {
         });
         publish();
     });
+}
+
+/// What a read gave, and what went wrong with it.
+fn split<T>(read: Option<Result<T, Error>>) -> (Option<T>, Option<Error>) {
+    match read {
+        Some(Ok(got)) => (Some(got), None),
+        Some(Err(e)) => (None, Some(e)),
+        None => (None, None),
+    }
 }
 
 /// The phone's conversations, with the received texts that could be new in
@@ -533,6 +581,13 @@ pub fn on_event(event: &NodeEvent) {
         {
             refresh(*device);
         }
+        // Its texts or calls were allowed, there or here.
+        NodeEvent::Capabilities(matrix) => {
+            let parts = state(|b| b.now_allowed(matrix));
+            if parts != Parts::default() {
+                read(matrix.device, parts, false);
+            }
+        }
         NodeEvent::DeviceRemoved(device) => {
             state(|b| {
                 if b.remembered.remove(device).is_some() {
@@ -540,6 +595,7 @@ pub fn on_event(event: &NodeEvent) {
                 }
                 b.waiting.remove(device);
                 b.owed.remove(device);
+                b.refused.remove(device);
                 if b.device == Some(*device) {
                     b.device = None;
                 }
@@ -968,6 +1024,36 @@ mod tests {
         // What couldn't be read before comes along.
         assert_eq!(Parts::CALLS.and(Parts::OWED), Parts::CALLS);
         assert_eq!(Parts::CALLS.and(Parts::TEXTS), Parts::ALL);
+    }
+
+    /// What a phone doesn't allow isn't asked for at each chat's notification, and is read
+    /// once it's allowed.
+    #[test]
+    fn what_a_phone_refuses_is_read_once_its_allowed() {
+        let device = DeviceId([7; 32]);
+        let matrix = |works: &[&'static str]| CapabilityMatrix {
+            device,
+            features: works.iter().map(|id| (*id, FeatureState::Available)).collect(),
+        };
+        let (texts, calls) = ("messages.sms", "calls.log");
+        let mut b = Badges::default();
+        b.note_read(device, Parts::ALL, Some(&Error::Unsupported), Some(&Error::Denied));
+        assert_eq!(b.owed.get(&device), None);
+        assert_eq!(b.now_allowed(&matrix(&[])), Parts::default());
+        assert_eq!(b.now_allowed(&matrix(&[texts])), Parts::TEXTS);
+        assert_eq!(b.now_allowed(&matrix(&[texts])), Parts::default(), "once");
+        b.note_read(device, Parts::TEXTS, None, None);
+        assert_eq!(b.now_allowed(&matrix(&[texts, calls])), Parts::CALLS);
+
+        // One that didn't answer, or is busy, is asked with the next thing.
+        b.note_read(device, Parts::ALL, Some(&Error::Timeout), Some(&Error::Busy));
+        assert_eq!(b.owed.remove(&device), Some(Parts::ALL));
+        assert_eq!(b.now_allowed(&matrix(&[texts, calls])), Parts::default());
+        // Read after all: nothing is left to wait for.
+        b.note_read(device, Parts::ALL, None, Some(&Error::Unsupported));
+        b.note_read(device, Parts::ALL, None, None);
+        assert_eq!(b.now_allowed(&matrix(&[texts, calls])), Parts::default());
+        assert!(b.owed.is_empty());
     }
 
     #[test]
