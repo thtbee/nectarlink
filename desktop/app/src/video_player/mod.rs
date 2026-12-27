@@ -34,6 +34,8 @@ pub(crate) enum Failure {
     Away,
     /// Photos or files are off for this PC on the phone.
     Denied,
+    /// The phone still has too many reads open for this PC, also after a few more tries.
+    Busy,
     /// The video is gone from the phone.
     Missing,
     /// It changed on the phone while it played.
@@ -55,6 +57,7 @@ impl Failure {
             Failure::Offline => "offline",
             Failure::Away => "away",
             Failure::Denied => "denied",
+            Failure::Busy => "busy",
             Failure::Missing => "missing",
             Failure::Changed => "changed",
             Failure::NoDecoder => "decoder",
@@ -69,6 +72,7 @@ impl From<Error> for Failure {
         match e {
             Error::PhoneAway => Failure::Away,
             Error::Denied | Error::NotPaired | Error::Unsupported => Failure::Denied,
+            Error::Busy => Failure::Busy,
             Error::NotFound => Failure::Missing,
             _ => Failure::Offline,
         }
@@ -129,8 +133,8 @@ pub(crate) struct View {
     pub stream: String,
     /// "opening", "waiting", "playing", "paused", "ended", "failed", or "".
     pub phase: &'static str,
-    /// Why it failed: "offline", "away", "denied", "missing", "changed",
-    /// "decoder", "hevc" or "format".
+    /// Why it failed: "offline", "away", "denied", "busy", "missing",
+    /// "changed", "decoder", "hevc" or "format".
     pub problem: &'static str,
     pub slow: bool,
     pub position_ms: f64,
@@ -463,6 +467,7 @@ mod tests {
         for (error, word) in [
             (Error::PhoneAway, "away"),
             (Error::Denied, "denied"),
+            (Error::Busy, "busy"),
             (Error::NotFound, "missing"),
             (Error::Offline, "offline"),
             (Error::Timeout, "offline"),

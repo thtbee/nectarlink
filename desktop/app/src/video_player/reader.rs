@@ -12,7 +12,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use nectarlink_core::{DeviceId, PhotoPart};
+use nectarlink_core::{DeviceId, Error, PhotoPart};
 use nectarlink_desktop_logic::{
     read_ahead::{BLOCK, ReadAhead},
     video_file::ReadAt,
@@ -50,16 +50,38 @@ impl Fetch for FromPhone {
         let (device, id) = (self.device, self.id.clone());
         let task = crate::core_host::host().runtime.spawn(async move {
             let part = match crate::core_host::node() {
-                Some(node) => node.photo_read(device, &id, offset, length).await.map_err(|e| {
-                    tracing::info!(error = %e, "a part of a phone's video didn't come");
-                    Failure::from(e)
-                }),
+                Some(node) => {
+                    let ask = || node.photo_read(device, &id, offset, length);
+                    ask_while_busy(ask, &BUSY_WAITS).await.map_err(|e| {
+                        tracing::info!(error = %e, "a part of a phone's video didn't come");
+                        Failure::from(e)
+                    })
+                }
                 None => Err(Failure::Offline),
             };
             done(part);
         });
         Box::new(StopOnDrop(task.abort_handle()))
     }
+}
+
+/// How long to leave a phone alone that's busy, before each time it's asked again. It is when
+/// many jumps came one after the other and it doesn't know yet which reads were given up.
+const BUSY_WAITS: [Duration; 4] =
+    [Duration::from_millis(250), Duration::from_millis(500), Duration::from_secs(1), Duration::from_secs(2)];
+
+/// Asks, and asks again after each of `waits` for as long as the phone says it's busy.
+async fn ask_while_busy<T, F>(mut ask: impl FnMut() -> F, waits: &[Duration]) -> Result<T, Error>
+where
+    F: Future<Output = Result<T, Error>>,
+{
+    for wait in waits {
+        match ask().await {
+            Err(Error::Busy) => tokio::time::sleep(*wait).await,
+            answer => return answer,
+        }
+    }
+    ask().await
 }
 
 struct State {
@@ -441,6 +463,28 @@ pub(crate) mod tests {
         let mut reads = phone.reads.lock().unwrap().clone();
         reads.sort_unstable();
         assert_eq!(reads, [0, 1, 2, 3]);
+    }
+
+    #[test]
+    fn a_busy_phone_is_asked_again_but_not_for_good() {
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap();
+        // How many times it was asked, and what came of it, when it's busy this many times.
+        let ask = |busy: usize, then: fn() -> Result<u8, Error>| {
+            let mut asked = 0;
+            let answer = runtime.block_on(ask_while_busy(
+                || {
+                    asked += 1;
+                    std::future::ready(if asked <= busy { Err(Error::Busy) } else { then() })
+                },
+                &[Duration::from_millis(1); 4],
+            ));
+            (asked, answer)
+        };
+        assert!(matches!(ask(0, || Ok(7)), (1, Ok(7))));
+        assert!(matches!(ask(4, || Ok(7)), (5, Ok(7))));
+        assert!(matches!(ask(5, || Ok(7)), (5, Err(Error::Busy))));
+        // Any other answer is one.
+        assert!(matches!(ask(1, || Err(Error::Denied)), (2, Err(Error::Denied))));
     }
 
     #[test]

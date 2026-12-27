@@ -166,6 +166,7 @@ FocusScope {
                     case "offline": return qsTr("%1 isn't connected any more.").arg(phone)
                     case "away": return qsTr("%1 is away from this PC. Its videos play again when it's near.").arg(phone)
                     case "denied": return qsTr("%1 doesn't share its photos and files with this PC now.").arg(phone)
+                    case "busy": return qsTr("%1 is busy right now. Try again in a moment.").arg(phone)
                     case "missing": return qsTr("This video isn't on the phone any more.")
                     case "changed": return qsTr("This video changed on the phone while it played.")
                     case "hevc": return qsTr("Windows needs the HEVC Video Extensions from the Microsoft Store to play this video here.")
@@ -179,7 +180,7 @@ FocusScope {
                 anchors.horizontalCenter: parent.horizontalCenter
                 Button {
                     objectName: "videoRetry"
-                    visible: ["offline", "away", "denied", "changed"].indexOf(VideoPlayer.problem) >= 0
+                    visible: ["offline", "away", "denied", "busy", "changed"].indexOf(VideoPlayer.problem) >= 0
                     size: "sm"
                     text: qsTranslate("PhotosPage", "Try again")
                     onClicked: VideoPlayer.toggle()
