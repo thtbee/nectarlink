@@ -986,7 +986,7 @@ pub(crate) async fn deliver_queued_files(
         }
         _ => Ok(changed),
     });
-    let changed = match verified {
+    let edited = match verified {
         Ok(changed) => changed,
         Err(reason) => {
             let _ = shared.store.mark_queue_failed(&item.id, &reason);
@@ -1000,9 +1000,9 @@ pub(crate) async fn deliver_queued_files(
     };
     // The user asked for these files, so they go as they are now.
     let mut as_now = None;
-    if !changed.is_empty() {
+    if !edited.is_empty() {
         let now = as_now.insert(payload.clone());
-        for (i, file) in changed {
+        for (i, file) in edited {
             if let (Some(spec), Some(noted)) = (specs.get_mut(i), now.files_mut().get_mut(i)) {
                 noted.clone_from(&file);
                 *spec = file;
