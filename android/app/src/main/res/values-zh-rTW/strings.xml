@@ -259,7 +259,7 @@
     <string name="clip_image_unsupported">請更新 %1$s 上的 NectarLink 以傳送圖片。</string>
     <string name="clip_nothing_shared">沒有可傳送的文字。</string>
     <string name="clipboard_history_title">剪貼簿歷史紀錄</string>
-    <string name="clipboard_history_subtitle">與電腦分享的最近 50 筆剪貼內容及你釘選的內容，加密儲存在本手機上。</string>
+    <string name="clipboard_history_subtitle">最多 50 筆，保留 7 天。已釘選的會一直保留。在本手機上加密。</string>
     <string name="clipboard_history_empty">暫無內容。與電腦分享的剪貼內容會顯示在這裡。</string>
     <string name="clipboard_history_search">搜尋剪貼簿歷史紀錄</string>
     <string name="clipboard_history_no_match">沒有與「%1$s」符合的內容。</string>
@@ -810,7 +810,7 @@
     <string name="data_notifications_title">通知歷史紀錄</string>
     <string name="data_notifications_subtitle">即時同步到已配對的電腦 · 不儲存在此手機上（每台電腦會保留已清除的通知一天，也可設為最多 30 天）</string>
     <string name="data_clipboard_title">剪貼簿歷史紀錄</string>
-    <string name="data_clipboard_subtitle">在裝置上加密（不含密碼和一次性驗證碼）· 保留 7 天，最多 50 筆 / 128 MB</string>
+    <string name="data_clipboard_subtitle">最多 50 筆，保留 7 天。已釘選的會一直保留。在本手機上加密。不儲存密碼和一次性驗證碼。</string>
     <plurals name="data_clipboard_count">
         <item quantity="one">已儲存 %1$d 筆剪貼簿內容</item>
         <item quantity="other">已儲存 %1$d 筆剪貼簿內容</item>
@@ -1330,11 +1330,11 @@
     <string name="guide_share_where">Android 共用面板 › 用 NectarLink 傳送</string>
     <string name="guide_share_needs">已配對電腦</string>
     <string name="guide_share_ext_1">1. 在手機上的任何瀏覽器、相簿或文件應用程式中輕觸分享。</string>
-    <string name="guide_share_ext_2">2. 選擇 NectarLink（用 NectarLink 傳送或電腦上開啟）。</string>
+    <string name="guide_share_ext_2">2. 選擇「用 NectarLink 傳送」。</string>
     <string name="guide_share_need_1">至少一台已配對電腦。</string>
     <string name="guide_share_phone_1">從 Android 分享中分享任何連結或檔案，並選擇目標電腦。</string>
     <string name="guide_share_pc_1">連結在電腦的預設瀏覽器中開啟；檔案儲存到下載資料夾。</string>
-    <string name="guide_share_opt_1">傳送到電腦 / 電腦上開啟：送達後儲存檔案，或開啟連結和安全文件。</string>
+    <string name="guide_share_opt_1">用 NectarLink 傳送：將檔案儲存到電腦，並在電腦上開啟連結。</string>
     <string name="guide_share_privacy">可執行檔案和腳本絕不會在電腦上自動開啟。</string>
     <string name="guide_share_limits">僅安全文件類型會自動開啟；其他所有檔案都儲存到下載資料夾。</string>
     <string name="guide_storage_title">在電腦上使用手機儲存空間</string>
@@ -1420,7 +1420,7 @@
     <string name="guide_webcam_phone_1">在首頁的「控制」下輕觸「攝影機」，選擇解析度和鏡頭，然後輕觸「啟動攝影機」。</string>
     <string name="guide_webcam_pc_1">在視訊通話中選擇 NectarLink Webcam 作為攝影機，或在電腦上的 NectarLink 中查看。</string>
     <string name="guide_webcam_opt_1">切換攝影機 / 手電筒 / 縮放 / 解析度（720p、1080p、4K）：在網路攝影機執行時變更這些選項。</string>
-    <string name="guide_webcam_privacy">絕不會在背景悄悄啟動；串流期間會顯示常駐通知。</string>
+    <string name="guide_webcam_privacy">相機串流期間會顯示通知。</string>
     <string name="guide_webcam_limits">1080p 和 4K 的 60 fps 需要手機支援錄製，並需要高速 Wi-Fi 或 USB。</string>
     <string name="guide_continuity_title">拍照和掃描文件</string>
     <string name="guide_continuity_summary">用此手機拍照或掃描文件，直接傳送到電腦。</string>
@@ -1741,6 +1741,7 @@
     <string name="banking_turn_back_on">重新開啟</string>
     <string name="banking_assist_offer_title">在電腦需要使用前保持 Assist 關閉？</string>
     <string name="banking_assist_offer_text">開啟「僅在電腦使用手機時開啟 Assist」後，NectarLink 的無障礙服務只會在電腦控制這台手機時開啟。部分銀行應用程式需要關閉無障礙服務才能開啟。</string>
+    <string name="banking_assist_offer_keep_off">保持關閉</string>
     <string name="action_done">完成</string>
     <string name="device_name_in_profile">%1$s（%2$s）</string>
     <string name="profile_work">工作</string>

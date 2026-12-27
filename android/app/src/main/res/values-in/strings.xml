@@ -532,7 +532,7 @@
     <string name="guide_webcam_phone_1">Di Beranda, ketuk Webcam di bawah Kontrol, pilih resolusi dan lensa, lalu ketuk Mulai webcam.</string>
     <string name="guide_webcam_pc_1">Pilih NectarLink Webcam sebagai kamera di panggilan video Anda, atau tonton di NectarLink pada PC Anda.</string>
     <string name="guide_webcam_opt_1">Balik kamera / Senter / Perbesar / Resolusi (720p, 1080p, 4K): Ubah semua ini selama webcam berjalan.</string>
-    <string name="guide_webcam_privacy">Tidak pernah mulai diam-diam; menampilkan notifikasi berkelanjutan selama menyiarkan.</string>
+    <string name="guide_webcam_privacy">Notifikasi ditampilkan selama kamera menyiarkan.</string>
     <string name="guide_webcam_limits">60 fps pada 1080p dan 4K memerlukan ponsel yang dapat merekamnya, serta Wi-Fi cepat atau USB.</string>
     <string name="guide_continuity_title">Ambil foto dan Pindai dokumen</string>
     <string name="guide_continuity_summary">Ambil foto atau pindai dokumen dengan ponsel ini, langsung ke PC Anda.</string>
@@ -1100,7 +1100,7 @@
     <string name="data_notifications_title">Riwayat notifikasi</string>
     <string name="data_notifications_subtitle">Dicerminkan langsung ke PC yang dipasangkan · tidak disimpan di ponsel ini (setiap PC menyimpan notifikasi yang ditutup selama sehari, atau hingga 30 hari jika Anda memilihnya)</string>
     <string name="data_clipboard_title">Riwayat papan klip</string>
-    <string name="data_clipboard_subtitle">Dienkripsi di perangkat (kata sandi dan OTP dikecualikan) · disimpan 7 hari, hingga 50 klip / 128 MB</string>
+    <string name="data_clipboard_subtitle">Hingga 50 klip, disimpan selama 7 hari. Yang disematkan tetap ada. Dienkripsi di ponsel ini. Kata sandi dan kode sekali pakai tidak disimpan.</string>
     <plurals name="data_clipboard_count">
         <item quantity="other">%1$d klip tersimpan</item>
     </plurals>
@@ -1430,11 +1430,11 @@
     <string name="guide_share_where">Lembar Bagikan Android › Kirim dengan NectarLink</string>
     <string name="guide_share_needs">PC yang dipasangkan</string>
     <string name="guide_share_ext_1">1. Ketuk Bagikan di browser, galeri, atau aplikasi dokumen mana pun di ponsel Anda.</string>
-    <string name="guide_share_ext_2">2. Pilih NectarLink (Kirim dengan NectarLink atau Buka di PC).</string>
+    <string name="guide_share_ext_2">2. Pilih Kirim dengan NectarLink.</string>
     <string name="guide_share_need_1">Setidaknya satu PC yang dipasangkan.</string>
     <string name="guide_share_phone_1">Bagikan tautan atau file apa pun dari Bagikan Android dan pilih PC tujuan.</string>
     <string name="guide_share_pc_1">Tautan terbuka di browser bawaan PC; file disimpan ke Unduhan.</string>
-    <string name="guide_share_opt_1">Kirim ke PC / Buka di PC: Menyimpan file atau membuka tautan dan dokumen aman saat tiba.</string>
+    <string name="guide_share_opt_1">Kirim dengan NectarLink: Menyimpan file di PC Anda dan membuka tautan di sana.</string>
     <string name="guide_share_privacy">File yang dapat dieksekusi dan skrip tidak pernah dibuka otomatis di PC Anda.</string>
     <string name="guide_share_limits">Hanya jenis dokumen aman yang terbuka otomatis; semua file lain disimpan ke Unduhan.</string>
     <string name="guide_storage_title">Penyimpanan ponsel di PC Anda</string>
@@ -1725,7 +1725,7 @@
     <string name="clip_image_unsupported">Perbarui NectarLink di %1$s untuk mengirim gambar ke sana.</string>
     <string name="clip_nothing_shared">Tidak ada teks untuk dikirim.</string>
     <string name="clipboard_history_title">Riwayat papan klip</string>
-    <string name="clipboard_history_subtitle">50 klip terakhir dengan PC Anda, ditambah yang Anda sematkan, disimpan terenkripsi di ponsel ini.</string>
+    <string name="clipboard_history_subtitle">Hingga 50 klip, disimpan selama 7 hari. Yang disematkan tetap ada. Dienkripsi di ponsel ini.</string>
     <string name="clipboard_history_empty">Belum ada. Klip yang dibagikan dengan PC Anda muncul di sini.</string>
     <string name="clipboard_history_search">Cari riwayat papan klip</string>
     <string name="clipboard_history_no_match">Tidak ada yang cocok dengan “%1$s”.</string>
@@ -2027,6 +2027,7 @@
     <string name="banking_turn_back_on">Nyalakan kembali</string>
     <string name="banking_assist_offer_title">Biarkan Assist mati sampai PC membutuhkannya?</string>
     <string name="banking_assist_offer_text">Dengan Assist hanya saat PC memakai ponsel, layanan aksesibilitas NectarLink hanya aktif saat PC Anda mengontrol ponsel ini. Beberapa aplikasi perbankan membutuhkannya mati agar bisa dibuka.</string>
+    <string name="banking_assist_offer_keep_off">Biarkan mati</string>
 
     <!-- Chat -->
     <string name="chat_you">Anda</string>

@@ -265,7 +265,7 @@
     <string name="clip_image_unsupported">Aktualisiere NectarLink auf %1$s, um Bilder dorthin zu senden.</string>
     <string name="clip_nothing_shared">Es gibt keinen Text zum Senden.</string>
     <string name="clipboard_history_title">Zwischenablageverlauf</string>
-    <string name="clipboard_history_subtitle">Deine letzten 50 Einträge mit deinen PCs und alles, was du anheftest, verschlüsselt auf diesem Telefon gespeichert.</string>
+    <string name="clipboard_history_subtitle">Bis zu 50 Einträge, 7 Tage lang gespeichert. Angeheftete bleiben. Auf diesem Telefon verschlüsselt.</string>
     <string name="clipboard_history_empty">Noch nichts vorhanden. Mit deinen PCs geteilte Einträge erscheinen hier.</string>
     <string name="clipboard_history_search">Zwischenablageverlauf durchsuchen</string>
     <string name="clipboard_history_no_match">Keine Treffer für „%1$s“.</string>
@@ -837,7 +837,7 @@
     <string name="data_notifications_title">Benachrichtigungsverlauf</string>
     <string name="data_notifications_subtitle">Live auf gekoppelte PCs gespiegelt · nicht auf diesem Telefon gespeichert (jeder PC behält verworfene Benachrichtigungen einen Tag lang, auf Wunsch bis zu 30 Tage)</string>
     <string name="data_clipboard_title">Zwischenablageverlauf</string>
-    <string name="data_clipboard_subtitle">Auf dem Gerät verschlüsselt (ohne Passwörter und Einmalcodes) · für 7 Tage gespeichert, bis zu 50 Einträge / 128 MB</string>
+    <string name="data_clipboard_subtitle">Bis zu 50 Einträge, 7 Tage lang gespeichert. Angeheftete bleiben. Auf diesem Telefon verschlüsselt. Passwörter und Einmalcodes werden nicht gespeichert.</string>
     <plurals name="data_clipboard_count">
         <item quantity="one">%1$d Eintrag gespeichert</item>
         <item quantity="other">%1$d Einträge gespeichert</item>
@@ -1431,11 +1431,11 @@
     <string name="guide_share_where">Android-Teilen-Menü › Mit NectarLink senden</string>
     <string name="guide_share_needs">Gekoppelter PC</string>
     <string name="guide_share_ext_1">1. Tippe in einem beliebigen Browser, einer Galerie oder einer Dokumenten-App auf deinem Telefon auf „Teilen“.</string>
-    <string name="guide_share_ext_2">2. Wähle NectarLink („Mit NectarLink senden“ oder „Auf PC öffnen“).</string>
+    <string name="guide_share_ext_2">2. Wähle „Mit NectarLink senden“.</string>
     <string name="guide_share_need_1">Mindestens ein gekoppelter PC.</string>
     <string name="guide_share_phone_1">Teile einen beliebigen Link oder eine Datei über das Android-Teilen-Menü und wähle deinen Ziel-PC.</string>
     <string name="guide_share_pc_1">Links öffnen sich im Standardbrowser deines PCs; Dateien werden unter „Downloads“ gespeichert.</string>
-    <string name="guide_share_opt_1">An PC senden / Auf PC öffnen: Speichert Dateien oder öffnet Links und sichere Dokumente direkt beim Empfang.</string>
+    <string name="guide_share_opt_1">Mit NectarLink senden: Speichert Dateien auf deinem PC und öffnet Links dort.</string>
     <string name="guide_share_privacy">Ausführbare Dateien und Skripte werden auf deinem PC niemals automatisch geöffnet.</string>
     <string name="guide_share_limits">Nur sichere Dokumenttypen öffnen sich automatisch; alle anderen Dateien werden unter „Downloads“ gespeichert.</string>
 
@@ -1537,7 +1537,7 @@
     <string name="guide_webcam_phone_1">Tippe auf der Startseite unter „Steuerung“ auf „Webcam“, wähle Auflösung und Objektiv und tippe auf „Webcam starten“.</string>
     <string name="guide_webcam_pc_1">Wähle in deinem Videoanruf NectarLink Webcam als Kamera aus oder sieh sie dir in NectarLink auf deinem PC an.</string>
     <string name="guide_webcam_opt_1">Kamera wechseln / Taschenlampe / Zoom / Auflösung (720p, 1080p, 4K): Ändere sie, während die Webcam läuft.</string>
-    <string name="guide_webcam_privacy">Startet niemals heimlich im Hintergrund; zeigt während des Streamings eine laufende Benachrichtigung an.</string>
+    <string name="guide_webcam_privacy">Solange die Kamera überträgt, wird eine Benachrichtigung angezeigt.</string>
     <string name="guide_webcam_limits">60 fps in 1080p und 4K brauchen ein Telefon, das so aufnehmen kann, und schnelles WLAN oder USB.</string>
 
     <!-- 18. Continuity camera -->
@@ -1884,6 +1884,7 @@
     <string name="banking_turn_back_on">Wieder einschalten</string>
     <string name="banking_assist_offer_title">Assist ausgeschaltet lassen, bis ein PC es braucht?</string>
     <string name="banking_assist_offer_text">Mit „Assist nur, während ein PC das Telefon nutzt“ ist die Bedienungshilfe von NectarLink nur aktiv, während dein PC dieses Telefon steuert. Manche Banking-Apps brauchen das zum Öffnen.</string>
+    <string name="banking_assist_offer_keep_off">Ausgeschaltet lassen</string>
     <string name="action_done">Fertig</string>
     <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
     <string name="device_name_in_profile">%1$s (%2$s)</string>

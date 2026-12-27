@@ -264,7 +264,7 @@
     <string name="clip_image_unsupported">حدّث NectarLink على %1$s لإرسال الصور إليه.</string>
     <string name="clip_nothing_shared">لا يوجد نص لإرساله.</string>
     <string name="clipboard_history_title">سجل الحافظة</string>
-    <string name="clipboard_history_subtitle">آخر 50 عنصرًا تبادلتها مع أجهزة الكمبيوتر، إضافة إلى ما تثبّته، محفوظة بشكل مشفّر على هذا الهاتف.</string>
+    <string name="clipboard_history_subtitle">حتى 50 عنصرًا، تُحفظ لمدة 7 أيام. تبقى العناصر المثبّتة. مشفّرة على هذا الهاتف.</string>
     <string name="clipboard_history_empty">لا شيء بعد. تظهر هنا العناصر التي تمت مشاركتها مع أجهزة الكمبيوتر.</string>
     <string name="clipboard_history_search">البحث في سجل الحافظة</string>
     <string name="clipboard_history_no_match">لا شيء يطابق \"%1$s\".</string>
@@ -833,7 +833,7 @@
     <string name="data_notifications_title">سجل الإشعارات</string>
     <string name="data_notifications_subtitle">تُعرض مباشرة على أجهزة الكمبيوتر المقترنة · لا تُخزَّن على هذا الهاتف (يحتفظ كل كمبيوتر بالإشعارات التي تم تجاهلها لمدة يوم، أو حتى 30 يومًا إذا اخترت ذلك)</string>
     <string name="data_clipboard_title">سجل الحافظة</string>
-    <string name="data_clipboard_subtitle">مشفّر على الجهاز (باستثناء كلمات المرور ورموز التحقق لمرة واحدة) · يُحتفظ به لمدة 7 أيام، بحد أقصى 50 عنصرًا / 128 ميغابايت</string>
+    <string name="data_clipboard_subtitle">حتى 50 عنصرًا، تُحفظ لمدة 7 أيام. تبقى العناصر المثبّتة. مشفّرة على هذا الهاتف. لا تُحفظ كلمات المرور ورموز التحقق لمرة واحدة.</string>
     <plurals name="data_clipboard_count">
         <item quantity="zero">عناصر الحافظة المخزّنة: %1$d</item>
         <item quantity="one">عنصر واحد مخزّن</item>
@@ -1362,11 +1362,11 @@
     <string name="guide_share_where">قائمة المشاركة في Android › إرسال عبر NectarLink</string>
     <string name="guide_share_needs">جهاز كمبيوتر مقترن</string>
     <string name="guide_share_ext_1">1. انقر على مشاركة في أي متصفح أو معرض صور أو تطبيق مستندات على هاتفك.</string>
-    <string name="guide_share_ext_2">2. اختر NectarLink (إرسال عبر NectarLink أو فتح على الكمبيوتر).</string>
+    <string name="guide_share_ext_2">2. اختر «إرسال عبر NectarLink».</string>
     <string name="guide_share_need_1">جهاز كمبيوتر مقترن واحد على الأقل.</string>
     <string name="guide_share_phone_1">شارك أي رابط أو ملف من قائمة المشاركة في Android واختر الكمبيوتر الهدف.</string>
     <string name="guide_share_pc_1">تُفتح الروابط في المتصفح الافتراضي على الكمبيوتر، وتُحفظ الملفات في التنزيلات.</string>
-    <string name="guide_share_opt_1">إرسال إلى الكمبيوتر / فتح على الكمبيوتر: يحفظ الملفات، أو يفتح الروابط والمستندات الآمنة فور وصولها.</string>
+    <string name="guide_share_opt_1">إرسال عبر NectarLink: يحفظ الملفات على الكمبيوتر ويفتح الروابط عليه.</string>
     <string name="guide_share_privacy">لا تُفتح الملفات التنفيذية والبرامج النصية تلقائيًا على الكمبيوتر أبدًا.</string>
     <string name="guide_share_limits">تُفتح أنواع المستندات الآمنة فقط تلقائيًا، وتُحفظ جميع الملفات الأخرى في التنزيلات.</string>
     <string name="guide_storage_title">مساحة تخزين الهاتف على الكمبيوتر</string>
@@ -1452,7 +1452,7 @@
     <string name="guide_webcam_phone_1">في الرئيسية، انقر على \"كاميرا ويب\" ضمن \"التحكم\"، واختر الدقة والعدسة، ثم انقر على \"بدء كاميرا الويب\".</string>
     <string name="guide_webcam_pc_1">اختر NectarLink Webcam ككاميرا في مكالمة الفيديو، أو شاهدها في NectarLink على الكمبيوتر.</string>
     <string name="guide_webcam_opt_1">تبديل الكاميرا / المصباح / تكبير / الدقة (720p و1080p و4K): غيّرها أثناء عمل كاميرا الويب.</string>
-    <string name="guide_webcam_privacy">لا تبدأ أبدًا دون علمك؛ وتعرض إشعارًا مستمرًا أثناء البث.</string>
+    <string name="guide_webcam_privacy">يظهر إشعار أثناء بث الكاميرا.</string>
     <string name="guide_webcam_limits">تحتاج 60 إطارًا في الثانية بدقة 1080p و4K إلى هاتف يمكنه تسجيلهما، وإلى Wi-Fi سريع أو USB.</string>
     <string name="guide_continuity_title">التقاط صورة ومسح مستند</string>
     <string name="guide_continuity_summary">التقط صورة أو امسح مستندًا ضوئيًا بهذا الهاتف، مباشرة إلى الكمبيوتر.</string>
@@ -1693,6 +1693,7 @@
     <string name="banking_turn_back_on">إعادة التفعيل</string>
     <string name="banking_assist_offer_title">هل تريد إبقاء Assist متوقفًا إلى أن يحتاجه الكمبيوتر؟</string>
     <string name="banking_assist_offer_text">عند اختيار تشغيل Assist فقط أثناء استخدام الكمبيوتر للهاتف، لا يعمل مساعد إمكانية الوصول في NectarLink إلا أثناء تحكم الكمبيوتر في هذا الهاتف. تحتاج بعض التطبيقات المصرفية إلى إيقافه لتفتح.</string>
+    <string name="banking_assist_offer_keep_off">إبقاؤه متوقفًا</string>
     <string name="action_done">تم</string>
     <string name="device_name_in_profile">%1$s (%2$s)</string>
     <string name="profile_work">العمل</string>

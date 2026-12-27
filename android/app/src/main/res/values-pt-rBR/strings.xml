@@ -265,7 +265,7 @@
     <string name="clip_image_unsupported">Atualize o NectarLink em %1$s para enviar imagens.</string>
     <string name="clip_nothing_shared">Não há texto para enviar.</string>
     <string name="clipboard_history_title">Histórico da área de transferência</string>
-    <string name="clipboard_history_subtitle">Os últimos 50 itens trocados com seus PCs, mais os que você fixar, guardados com criptografia neste celular.</string>
+    <string name="clipboard_history_subtitle">Até 50 itens, guardados por 7 dias. Os fixados ficam. Criptografados neste celular.</string>
     <string name="clipboard_history_empty">Nada por aqui ainda. O que for compartilhado com seus PCs aparece aqui.</string>
     <string name="clipboard_history_search">Buscar no histórico da área de transferência</string>
     <string name="clipboard_history_no_match">Nada encontrado para “%1$s”.</string>
@@ -838,7 +838,7 @@
     <string name="data_notifications_title">Histórico de notificações</string>
     <string name="data_notifications_subtitle">Espelhadas em tempo real nos PCs pareados · não ficam salvas neste celular (cada PC mantém as notificações dispensadas por um dia, ou até 30 dias se você escolher)</string>
     <string name="data_clipboard_title">Histórico da área de transferência</string>
-    <string name="data_clipboard_subtitle">Criptografado neste celular (senhas e códigos de uso único não são salvos) · mantido por 7 dias, até 50 itens copiados / 128 MB</string>
+    <string name="data_clipboard_subtitle">Até 50 itens, guardados por 7 dias. Os fixados ficam. Criptografados neste celular. Senhas e códigos de uso único não são salvos.</string>
     <plurals name="data_clipboard_count">
         <item quantity="one">%1$d item salvo</item>
         <item quantity="other">%1$d itens salvos</item>
@@ -1432,11 +1432,11 @@
     <string name="guide_share_where">Menu de compartilhamento do Android › Enviar com o NectarLink</string>
     <string name="guide_share_needs">PC pareado</string>
     <string name="guide_share_ext_1">1. Toque em Compartilhar em qualquer navegador, galeria ou app de documentos no celular.</string>
-    <string name="guide_share_ext_2">2. Selecione NectarLink (Enviar com o NectarLink ou Abrir no PC).</string>
+    <string name="guide_share_ext_2">2. Escolha Enviar com o NectarLink.</string>
     <string name="guide_share_need_1">Pelo menos um PC pareado.</string>
     <string name="guide_share_phone_1">Compartilhe qualquer link ou arquivo pelo menu Compartilhar do Android e escolha o PC de destino.</string>
     <string name="guide_share_pc_1">Os links abrem no navegador padrão do PC; os arquivos são salvos em Downloads.</string>
-    <string name="guide_share_opt_1">Enviar para PC / Abrir no PC: salva arquivos ou abre links e documentos seguros assim que chegam.</string>
+    <string name="guide_share_opt_1">Enviar com o NectarLink: salva os arquivos no PC e abre os links nele.</string>
     <string name="guide_share_privacy">Executáveis e scripts nunca são abertos automaticamente no seu PC.</string>
     <string name="guide_share_limits">Somente tipos seguros de documentos abrem automaticamente; os demais arquivos são salvos em Downloads.</string>
 
@@ -1538,7 +1538,7 @@
     <string name="guide_webcam_phone_1">Na tela Início, toque em Webcam em Controle, escolha a resolução e a câmera e toque em Iniciar webcam.</string>
     <string name="guide_webcam_pc_1">Escolha NectarLink Webcam como câmera na sua videochamada, ou veja a imagem no NectarLink do PC.</string>
     <string name="guide_webcam_opt_1">Trocar câmera / Lanterna / Zoom / Resolução (720p, 1080p, 4K): Mude essas opções enquanto a webcam funciona.</string>
-    <string name="guide_webcam_privacy">A câmera nunca é ativada sem avisar: uma notificação persistente aparece durante a transmissão.</string>
+    <string name="guide_webcam_privacy">Uma notificação aparece enquanto a câmera transmite.</string>
     <string name="guide_webcam_limits">60 fps em 1080p e 4K precisam de um celular que grave assim e de Wi-Fi rápido ou USB.</string>
 
     <!-- 18. Continuity camera -->
@@ -1887,6 +1887,7 @@
     <string name="banking_turn_back_on">Ativar de novo</string>
     <string name="banking_assist_offer_title">Deixar o Assist desligado até um PC precisar dele?</string>
     <string name="banking_assist_offer_text">Com “Assist só enquanto um PC usa o celular”, o serviço de acessibilidade do NectarLink fica ligado apenas enquanto o PC controla este celular. Alguns apps bancários precisam dele desligado para abrir.</string>
+    <string name="banking_assist_offer_keep_off">Deixar desligado</string>
     <string name="action_done">Concluído</string>
     <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
     <string name="device_name_in_profile">%1$s (%2$s)</string>

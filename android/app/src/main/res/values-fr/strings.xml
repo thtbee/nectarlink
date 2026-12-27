@@ -257,7 +257,7 @@
     <string name="clip_image_unsupported">Mettez à jour NectarLink sur %1$s pour lui envoyer des images.</string>
     <string name="clip_nothing_shared">Il n\'y a aucun texte à envoyer.</string>
     <string name="clipboard_history_title">Historique du presse-papiers</string>
-    <string name="clipboard_history_subtitle">Vos 50 derniers éléments échangés avec vos PC, plus ceux épinglés, conservés chiffrés sur ce téléphone.</string>
+    <string name="clipboard_history_subtitle">Jusqu\'à 50 éléments, conservés 7 jours. Les éléments épinglés restent. Chiffrés sur ce téléphone.</string>
     <string name="clipboard_history_empty">Rien pour le moment. Les éléments partagés avec vos PC apparaîtront ici.</string>
     <string name="clipboard_history_search">Rechercher dans le presse-papiers</string>
     <string name="clipboard_history_no_match">Aucun résultat pour « %1$s ».</string>
@@ -784,7 +784,7 @@
     <string name="data_notifications_title">Historique des notifications</string>
     <string name="data_notifications_subtitle">Recopié en direct vers les PC associés · non stocké sur ce téléphone (chaque PC garde les notifications effacées un jour, ou jusqu\'à 30 jours si vous le choisissez)</string>
     <string name="data_clipboard_title">Historique du presse-papiers</string>
-    <string name="data_clipboard_subtitle">Chiffré sur l\'appareil (mots de passe et codes à usage unique exclus) · conservé 7 jours, jusqu\'à 50 éléments / 128 Mo</string>
+    <string name="data_clipboard_subtitle">Jusqu\'à 50 éléments, conservés 7 jours. Les éléments épinglés restent. Chiffrés sur ce téléphone. Les mots de passe et les codes à usage unique sont exclus.</string>
     <string name="data_timeline_title">Timeline</string>
     <string name="data_timeline_subtitle">Fichiers, extraits, liens, photos, enregistrements et sessions · jusqu\'à 5 000 éléments</string>
     <string name="data_messages_title">Cache des messages</string>
@@ -1298,11 +1298,11 @@
     <string name="guide_share_where">Menu Partager Android › Envoyer avec NectarLink</string>
     <string name="guide_share_needs">PC associé</string>
     <string name="guide_share_ext_1">1. Touchez Partager dans n\'importe quel navigateur, galerie ou appli de documents sur votre téléphone.</string>
-    <string name="guide_share_ext_2">2. Sélectionnez NectarLink (Envoyer avec NectarLink ou Ouvrir sur le PC).</string>
+    <string name="guide_share_ext_2">2. Choisissez Envoyer avec NectarLink.</string>
     <string name="guide_share_need_1">Au moins un PC associé.</string>
     <string name="guide_share_phone_1">Partagez un lien ou un fichier depuis le partage Android et choisissez le PC destinataire.</string>
     <string name="guide_share_pc_1">Les liens s\'ouvrent dans le navigateur par défaut du PC ; les fichiers vont dans Téléchargements.</string>
-    <string name="guide_share_opt_1">Envoyer au PC / Ouvrir sur le PC : enregistre les fichiers ou ouvre les liens et documents sûrs à l\'arrivée.</string>
+    <string name="guide_share_opt_1">Envoyer avec NectarLink : enregistre les fichiers sur votre PC et y ouvre les liens.</string>
     <string name="guide_share_privacy">Les exécutables et scripts ne sont jamais ouverts automatiquement sur votre PC.</string>
     <string name="guide_share_limits">Seuls les types de documents sûrs s\'ouvrent automatiquement ; tous les autres fichiers sont enregistrés dans Téléchargements.</string>
     <string name="guide_storage_title">Stockage du téléphone sur votre PC</string>
@@ -1388,7 +1388,7 @@
     <string name="guide_webcam_phone_1">Sur l\'Accueil, touchez Webcam sous Contrôle, choisissez la définition et l\'objectif, puis touchez Démarrer la webcam.</string>
     <string name="guide_webcam_pc_1">Choisissez NectarLink Webcam comme caméra dans votre appel vidéo, ou regardez-la dans NectarLink sur votre PC.</string>
     <string name="guide_webcam_opt_1">Changer de caméra / Lampe torche / Zoom / Définition (720p, 1080p, 4K) : modifiez-les pendant que la webcam fonctionne.</string>
-    <string name="guide_webcam_privacy">Ne démarre jamais discrètement ; affiche une notification persistante pendant la diffusion.</string>
+    <string name="guide_webcam_privacy">Une notification s\'affiche tant que la caméra diffuse.</string>
     <string name="guide_webcam_limits">60 ips en 1080p et 4K nécessitent un téléphone capable de les enregistrer, et un Wi-Fi rapide ou l\'USB.</string>
     <string name="guide_continuity_title">Prendre une photo et Numériser un document</string>
     <string name="guide_continuity_summary">Prenez une photo ou numérisez un document avec ce téléphone, directement vers votre PC.</string>
@@ -1693,6 +1693,7 @@
     <string name="banking_turn_back_on">Réactiver</string>
     <string name="banking_assist_offer_title">Garder Assist désactivé tant qu\'un PC n\'en a pas besoin ?</string>
     <string name="banking_assist_offer_text">Avec Assist uniquement quand un PC utilise le téléphone, l\'assistant d\'accessibilité de NectarLink n\'est actif que pendant que votre PC contrôle ce téléphone. Certaines applis bancaires exigent qu\'il soit désactivé pour s\'ouvrir.</string>
+    <string name="banking_assist_offer_keep_off">Garder désactivé</string>
     <string name="action_done">Terminé</string>
     <string name="device_name_in_profile">%1$s (%2$s)</string>
     <string name="profile_work">Professionnel</string>

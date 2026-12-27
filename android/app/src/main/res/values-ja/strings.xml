@@ -264,7 +264,7 @@
     <string name="clip_image_unsupported">画像を送信するには、%1$s で NectarLink を更新してください。</string>
     <string name="clip_nothing_shared">送信するテキストはありません。</string>
     <string name="clipboard_history_title">クリップボード履歴</string>
-    <string name="clipboard_history_subtitle">PCとの直近50件のクリップと、ピン留めしたクリップ。このスマートフォン上で暗号化して保存されています。</string>
+    <string name="clipboard_history_subtitle">最大50件のクリップを7日間保存します。ピン留めしたものは残ります。このスマートフォン上で暗号化されます。</string>
     <string name="clipboard_history_empty">まだありません。PCと共有したクリップがここに表示されます。</string>
     <string name="clipboard_history_search">クリップボード履歴を検索</string>
     <string name="clipboard_history_no_match">「%1$s」に一致するものはありません。</string>
@@ -831,7 +831,7 @@
     <string name="data_notifications_title">通知履歴</string>
     <string name="data_notifications_subtitle">ペアリング済みのPCにライブミラーリング · この端末には保存されません（各PCは消去した通知を1日間、設定すれば最大30日間保持します）</string>
     <string name="data_clipboard_title">クリップボード履歴</string>
-    <string name="data_clipboard_subtitle">デバイス上で暗号化（パスワードとOTPを除く） · 7日間保存、最大50クリップ / 128 MB</string>
+    <string name="data_clipboard_subtitle">最大50件のクリップを7日間保存します。ピン留めしたものは残ります。このスマートフォン上で暗号化されます。パスワードとワンタイムコードは保存されません。</string>
     <plurals name="data_clipboard_count">
         <item quantity="other">%1$d 件のクリップを保存済み</item>
     </plurals>
@@ -1422,11 +1422,11 @@
     <string name="guide_share_where">Android 共有シート › NectarLink で送信</string>
     <string name="guide_share_needs">ペアリング済みのPC</string>
     <string name="guide_share_ext_1">1. スマートフォンの任意のブラウザ、ギャラリー、またはドキュメントアプリで「共有」をタップします。</string>
-    <string name="guide_share_ext_2">2. NectarLink（NectarLink で送信またはPCで開く）を選択します。</string>
+    <string name="guide_share_ext_2">2. 「NectarLink で送信」を選択します。</string>
     <string name="guide_share_need_1">ペアリング済みのPCが1台以上。</string>
     <string name="guide_share_phone_1">Androidの「共有」から任意のリンクやファイルを共有し、対象のPCを選択してください。</string>
     <string name="guide_share_pc_1">リンクはPCの既定のブラウザで開き、ファイルは「ダウンロード」に保存されます。</string>
-    <string name="guide_share_opt_1">PCに送信 / PCで開く：ファイルの保存や、リンク・安全なドキュメントの開封を、受信時に行います。</string>
+    <string name="guide_share_opt_1">NectarLink で送信：ファイルをPCに保存し、リンクをPCで開きます。</string>
     <string name="guide_share_privacy">実行ファイルやスクリプトがPC上で自動的に開かれることはありません。</string>
     <string name="guide_share_limits">安全なドキュメント形式のみ自動的に開き、それ以外のファイルはすべて「ダウンロード」に保存されます。</string>
 
@@ -1528,7 +1528,7 @@
     <string name="guide_webcam_phone_1">ホーム画面で「操作」の「ウェブカメラ」をタップし、解像度とレンズを選択して、「ウェブカメラを起動」をタップします。</string>
     <string name="guide_webcam_pc_1">ビデオ通話のカメラに NectarLink Webcam を選ぶか、PCの NectarLink で映像を見られます。</string>
     <string name="guide_webcam_opt_1">カメラを切り替え / ライト / ズーム / 解像度（720p、1080p、4K）：ウェブカメラの動作中に変更できます。</string>
-    <string name="guide_webcam_privacy">ユーザーに知らせずひそかに起動することはなく、ストリーミング中は通知が表示され続けます。</string>
+    <string name="guide_webcam_privacy">カメラの配信中は通知が表示されます。</string>
     <string name="guide_webcam_limits">1080p と 4K の 60 fps には、その設定で録画できるスマートフォンと、高速な Wi-Fi または USB が必要です。</string>
 
     <!-- 18. Continuity camera -->
@@ -1872,6 +1872,7 @@
     <string name="banking_turn_back_on">再度オンにする</string>
     <string name="banking_assist_offer_title">PCが必要とするまで Assist をオフのままにしますか？</string>
     <string name="banking_assist_offer_text">「PCでスマートフォンを操作中のみ Assist を有効にする」をオンにすると、PCがこのスマートフォンを操作している間だけ NectarLink のユーザー補助サービスが有効になります。一部の銀行アプリでは、起動するためにオフにする必要があります。</string>
+    <string name="banking_assist_offer_keep_off">オフのままにする</string>
     <string name="action_done">完了</string>
     <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
     <string name="device_name_in_profile">%1$s (%2$s)</string>

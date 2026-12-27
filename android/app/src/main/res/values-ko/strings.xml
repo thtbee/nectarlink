@@ -268,7 +268,7 @@
     <string name="clip_image_unsupported">이미지를 보내려면 %1$s의 NectarLink를 업데이트하세요.</string>
     <string name="clip_nothing_shared">보낼 텍스트가 없습니다.</string>
     <string name="clipboard_history_title">클립보드 기록</string>
-    <string name="clipboard_history_subtitle">PC와 주고받은 최근 클립 50개와 고정한 클립으로, 이 휴대폰에 암호화되어 보관됩니다.</string>
+    <string name="clipboard_history_subtitle">클립을 최대 50개, 7일간 보관합니다. 고정한 클립은 유지됩니다. 이 휴대폰에서 암호화됩니다.</string>
     <string name="clipboard_history_empty">아직 없습니다. PC와 공유한 클립이 여기에 표시됩니다.</string>
     <string name="clipboard_history_search">클립보드 기록 검색</string>
     <string name="clipboard_history_no_match">“%1$s”에 대한 결과가 없습니다.</string>
@@ -835,7 +835,7 @@
     <string name="data_notifications_title">알림 기록</string>
     <string name="data_notifications_subtitle">페어링된 PC에 실시간으로 미러링 · 이 휴대폰에는 저장되지 않음(각 PC는 닫은 알림을 하루 동안, 원하면 최대 30일까지 보관)</string>
     <string name="data_clipboard_title">클립보드 기록</string>
-    <string name="data_clipboard_subtitle">기기에서 암호화됨(비밀번호 및 OTP 제외) · 7일간 보관, 최대 50개 클립/128 MB</string>
+    <string name="data_clipboard_subtitle">클립을 최대 50개, 7일간 보관합니다. 고정한 클립은 유지됩니다. 이 휴대폰에서 암호화됩니다. 비밀번호와 일회용 코드는 저장되지 않습니다.</string>
     <plurals name="data_clipboard_count">
         <item quantity="other">클립 %1$d개 저장됨</item>
     </plurals>
@@ -1426,11 +1426,11 @@
     <string name="guide_share_where">Android 공유 시트 › NectarLink로 보내기</string>
     <string name="guide_share_needs">페어링된 PC</string>
     <string name="guide_share_ext_1">1. 휴대폰의 브라우저, 갤러리, 문서 앱 등에서 공유를 탭하세요.</string>
-    <string name="guide_share_ext_2">2. NectarLink(NectarLink로 보내기 또는 PC에서 열기)를 선택하세요.</string>
+    <string name="guide_share_ext_2">2. NectarLink로 보내기를 선택하세요.</string>
     <string name="guide_share_need_1">페어링된 PC가 1대 이상 있어야 합니다.</string>
     <string name="guide_share_phone_1">Android 공유에서 링크나 파일을 공유하고 받을 PC를 선택하세요.</string>
     <string name="guide_share_pc_1">링크는 PC의 기본 브라우저에서 열리고, 파일은 다운로드 폴더에 저장됩니다.</string>
-    <string name="guide_share_opt_1">PC로 보내기 / PC에서 열기: 도착 시 파일을 저장하거나 링크와 안전한 문서를 엽니다.</string>
+    <string name="guide_share_opt_1">NectarLink로 보내기: 파일은 PC에 저장하고 링크는 PC에서 엽니다.</string>
     <string name="guide_share_privacy">실행 파일과 스크립트는 PC에서 절대 자동으로 열리지 않습니다.</string>
     <string name="guide_share_limits">안전한 문서 형식만 자동으로 열리며, 그 외 파일은 모두 다운로드 폴더에 저장됩니다.</string>
 
@@ -1532,7 +1532,7 @@
     <string name="guide_webcam_phone_1">홈의 제어에서 웹캠을 탭하고 해상도와 렌즈를 선택한 다음 웹캠 시작을 탭하세요.</string>
     <string name="guide_webcam_pc_1">화상 통화에서 NectarLink Webcam을 카메라로 선택하거나 PC의 NectarLink에서 보세요.</string>
     <string name="guide_webcam_opt_1">카메라 전환 / 손전등 / 확대/축소 / 해상도(720p, 1080p, 4K): 웹캠이 실행되는 동안 변경할 수 있습니다.</string>
-    <string name="guide_webcam_privacy">알리지 않고 시작되는 일은 없으며, 스트리밍 중에는 알림이 계속 표시됩니다.</string>
+    <string name="guide_webcam_privacy">카메라가 스트리밍되는 동안 알림이 표시됩니다.</string>
     <string name="guide_webcam_limits">1080p 및 4K에서 60fps를 사용하려면 이를 녹화할 수 있는 휴대폰과 빠른 Wi-Fi 또는 USB가 필요합니다.</string>
 
     <!-- 18. Continuity camera -->
@@ -1876,6 +1876,7 @@
     <string name="banking_turn_back_on">다시 켜기</string>
     <string name="banking_assist_offer_title">PC에 필요할 때까지 Assist를 꺼 둘까요?</string>
     <string name="banking_assist_offer_text">PC가 휴대폰을 사용할 때만 Assist를 켜면 PC가 이 휴대폰을 제어하는 동안에만 NectarLink 접근성 도우미가 켜집니다. 일부 뱅킹 앱은 이 기능이 꺼져 있어야 열립니다.</string>
+    <string name="banking_assist_offer_keep_off">꺼진 상태로 두기</string>
     <string name="action_done">완료</string>
     <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
     <string name="device_name_in_profile">%1$s(%2$s)</string>

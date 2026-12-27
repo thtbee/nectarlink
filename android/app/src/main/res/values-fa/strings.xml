@@ -269,7 +269,7 @@
     <string name="clip_image_unsupported">برای ارسال تصویر، NectarLink را روی %1$s به‌روز کنید.</string>
     <string name="clip_nothing_shared">متنی برای ارسال نیست.</string>
     <string name="clipboard_history_title">تاریخچه کلیپ‌بورد</string>
-    <string name="clipboard_history_subtitle">۵۰ مورد آخری که بین گوشی و کامپیوترهایتان کپی شده، به‌علاوه هرچه سنجاق کنید، رمزنگاری‌شده روی این گوشی می‌ماند.</string>
+    <string name="clipboard_history_subtitle">تا ۵۰ مورد، به مدت ۷ روز. سنجاق‌شده‌ها می‌مانند. رمزنگاری‌شده روی این گوشی.</string>
     <string name="clipboard_history_empty">هنوز چیزی نیست. چیزهایی که بین گوشی و کامپیوترهایتان کپی می‌شود اینجا می‌آید.</string>
     <string name="clipboard_history_search">جستجو در تاریخچه کلیپ‌بورد</string>
     <string name="clipboard_history_no_match">چیزی با «%1$s» پیدا نشد.</string>
@@ -821,7 +821,7 @@
     <string name="data_notifications_title">تاریخچه اعلان‌ها</string>
     <string name="data_notifications_subtitle">هم‌زمان به کامپیوترهای جفت‌شده می‌رود · روی این گوشی ذخیره نمی‌شود (هر کامپیوتر اعلان‌های بسته‌شده را یک روز، یا اگر بخواهید تا ۳۰ روز نگه می‌دارد)</string>
     <string name="data_clipboard_title">تاریخچه کلیپ‌بورد</string>
-    <string name="data_clipboard_subtitle">رمزنگاری‌شده روی دستگاه (بدون رمزها و کدهای یک‌بارمصرف) · نگهداری ۷ روز، تا ۵۰ مورد / ۱۲۸ مگابایت</string>
+    <string name="data_clipboard_subtitle">تا ۵۰ مورد، به مدت ۷ روز. سنجاق‌شده‌ها می‌مانند. رمزنگاری‌شده روی این گوشی. رمزها و کدهای یک‌بارمصرف ذخیره نمی‌شوند.</string>
     <plurals name="data_clipboard_count">
         <item quantity="one">%1$d مورد کپی‌شده ذخیره است</item>
         <item quantity="other">%1$d مورد کپی‌شده ذخیره است</item>
@@ -1342,11 +1342,11 @@
     <string name="guide_share_where">منوی اشتراک‌گذاری اندروید › ارسال با NectarLink</string>
     <string name="guide_share_needs">کامپیوتر جفت‌شده</string>
     <string name="guide_share_ext_1">۱. در مرورگر، گالری یا هر برنامه سند روی گوشی، «اشتراک‌گذاری» را بزنید.</string>
-    <string name="guide_share_ext_2">‏۲. NectarLink را انتخاب کنید («ارسال با NectarLink» یا «باز کردن روی کامپیوتر»).</string>
+    <string name="guide_share_ext_2">‏۲. «ارسال با NectarLink» را انتخاب کنید.</string>
     <string name="guide_share_need_1">دست‌کم یک کامپیوتر جفت‌شده.</string>
     <string name="guide_share_phone_1">هر لینک یا فایلی را از منوی اشتراک‌گذاری اندروید بفرستید و کامپیوتر مقصد را انتخاب کنید.</string>
     <string name="guide_share_pc_1">لینک‌ها در مرورگر پیش‌فرض کامپیوتر باز می‌شوند؛ فایل‌ها در «دانلودها» ذخیره می‌شوند.</string>
-    <string name="guide_share_opt_1">ارسال به کامپیوتر / باز کردن روی کامپیوتر: فایل‌ها را ذخیره می‌کند، یا لینک‌ها و اسناد امن را همین که برسند باز می‌کند.</string>
+    <string name="guide_share_opt_1">ارسال با NectarLink: فایل‌ها را روی کامپیوتر ذخیره می‌کند و لینک‌ها را همان‌جا باز می‌کند.</string>
     <string name="guide_share_privacy">فایل‌های اجرایی و اسکریپت‌ها هیچ‌وقت خودکار روی کامپیوتر باز نمی‌شوند.</string>
     <string name="guide_share_limits">فقط نوع‌های امن سند خودکار باز می‌شوند؛ بقیه فایل‌ها در «دانلودها» ذخیره می‌شوند.</string>
     <string name="guide_storage_title">حافظه گوشی روی کامپیوتر</string>
@@ -1432,7 +1432,7 @@
     <string name="guide_webcam_phone_1">در خانه، زیر «کنترل» روی «وب‌کم» بزنید، وضوح و لنز را انتخاب کنید و «شروع وب‌کم» را بزنید.</string>
     <string name="guide_webcam_pc_1">در تماس تصویری، NectarLink Webcam را به‌عنوان دوربین انتخاب کنید یا آن را در NectarLink کامپیوتر ببینید.</string>
     <string name="guide_webcam_opt_1">عوض کردن دوربین / چراغ‌قوه / بزرگ‌نمایی / وضوح (720p، 1080p، 4K): این‌ها را وسط کار وب‌کم هم می‌توانید عوض کنید.</string>
-    <string name="guide_webcam_privacy">هیچ‌وقت بی‌خبر شروع نمی‌شود؛ تا وقتی پخش می‌کند یک اعلان ثابت نشان می‌دهد.</string>
+    <string name="guide_webcam_privacy">تا وقتی دوربین پخش می‌کند، یک اعلان نشان داده می‌شود.</string>
     <string name="guide_webcam_limits">۶۰ فریم با 1080p و 4K به گوشی‌ای نیاز دارد که بتواند با آن ضبط کند، و وای‌فای سریع یا USB.</string>
     <string name="guide_continuity_title">گرفتن عکس و اسکن سند</string>
     <string name="guide_continuity_summary">با این گوشی عکس بگیرید یا سند اسکن کنید، مستقیم به کامپیوتر.</string>
@@ -1753,6 +1753,7 @@
     <string name="banking_turn_back_on">دوباره روشن کردن</string>
     <string name="banking_assist_offer_title">‏Assist تا وقتی کامپیوتری لازمش ندارد خاموش بماند؟</string>
     <string name="banking_assist_offer_text">با «Assist فقط وقتی کامپیوتر از گوشی استفاده می‌کند»، سرویس دسترس‌پذیری NectarLink فقط وقتی کامپیوترتان این گوشی را کنترل می‌کند روشن است. بعضی برنامه‌های بانکی برای باز شدن می‌خواهند خاموش باشد.</string>
+    <string name="banking_assist_offer_keep_off">خاموش بماند</string>
     <string name="action_done">تمام</string>
     <string name="device_name_in_profile">%1$s (%2$s)</string>
     <string name="profile_work">کاری</string>

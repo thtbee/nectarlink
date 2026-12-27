@@ -262,7 +262,7 @@
 <string name="clip_image_unsupported">Cập nhật NectarLink trên %1$s để gửi hình ảnh.</string>
 <string name="clip_nothing_shared">Không có văn bản nào để gửi.</string>
 <string name="clipboard_history_title">Lịch sử bảng nhớ tạm</string>
-<string name="clipboard_history_subtitle">50 mục sao chép gần nhất với các PC của bạn, cùng các mục bạn ghim, được giữ ở dạng mã hóa trên điện thoại này.</string>
+<string name="clipboard_history_subtitle">Tối đa 50 mục, giữ trong 7 ngày. Các mục đã ghim được giữ lại. Mã hóa trên điện thoại này.</string>
 <string name="clipboard_history_empty">Chưa có gì. Các mục sao chép với PC của bạn sẽ xuất hiện ở đây.</string>
 <string name="clipboard_history_search">Tìm trong lịch sử bảng nhớ tạm</string>
 <string name="clipboard_history_no_match">Không có gì khớp với “%1$s”.</string>
@@ -825,7 +825,7 @@
 <string name="data_notifications_title">Lịch sử thông báo</string>
 <string name="data_notifications_subtitle">Đồng bộ trực tiếp tới các PC đã ghép nối · không lưu trên điện thoại này (mỗi PC lưu thông báo đã vuốt bỏ trong một ngày, hoặc tối đa 30 ngày nếu bạn chọn)</string>
 <string name="data_clipboard_title">Lịch sử bảng nhớ tạm</string>
-<string name="data_clipboard_subtitle">Mã hóa trên thiết bị (mật khẩu và OTP bị loại trừ) · lưu trong 7 ngày, tối đa 50 clip / 128 MB</string>
+<string name="data_clipboard_subtitle">Tối đa 50 mục, giữ trong 7 ngày. Các mục đã ghim được giữ lại. Mã hóa trên điện thoại này. Mật khẩu và mã dùng một lần không được lưu.</string>
 <plurals name="data_clipboard_count">
         <item quantity="one">%1$d clip đã lưu</item>
         <item quantity="other">%1$d clip đã lưu</item>
@@ -1376,11 +1376,11 @@
 <string name="guide_share_where">Bảng Chia sẻ Android › Gửi bằng NectarLink</string>
 <string name="guide_share_needs">PC đã ghép nối</string>
 <string name="guide_share_ext_1">1. Chạm Chia sẻ trong bất kỳ trình duyệt, thư viện ảnh hoặc ứng dụng tài liệu nào trên điện thoại.</string>
-<string name="guide_share_ext_2">2. Chọn NectarLink (Gửi bằng NectarLink hoặc Mở trên PC).</string>
+<string name="guide_share_ext_2">2. Chọn Gửi bằng NectarLink.</string>
 <string name="guide_share_need_1">Ít nhất một PC đã ghép nối.</string>
 <string name="guide_share_phone_1">Chia sẻ bất kỳ liên kết hoặc tệp nào từ Chia sẻ Android và chọn PC đích.</string>
 <string name="guide_share_pc_1">Liên kết mở trong trình duyệt mặc định của PC; tệp được lưu vào Downloads.</string>
-<string name="guide_share_opt_1">Gửi tới PC / Mở trên PC: Lưu tệp hoặc mở liên kết và tài liệu an toàn khi đến nơi.</string>
+<string name="guide_share_opt_1">Gửi bằng NectarLink: Lưu tệp vào PC và mở liên kết trên đó.</string>
 <string name="guide_share_privacy">Tệp thực thi và script không bao giờ được tự động mở trên PC.</string>
 <string name="guide_share_limits">Chỉ các loại tài liệu an toàn được tự động mở; mọi tệp khác lưu vào Downloads.</string>
 <!-- 10. Storage in File Explorer -->
@@ -1475,7 +1475,7 @@
     <string name="guide_webcam_phone_1">Trên Trang chủ, chạm Webcam trong Điều khiển, chọn độ phân giải và ống kính, rồi chạm Bật webcam.</string>
     <string name="guide_webcam_pc_1">Chọn NectarLink Webcam làm camera trong cuộc gọi video, hoặc xem trong NectarLink trên PC.</string>
     <string name="guide_webcam_opt_1">Đổi máy ảnh / Đèn pin / Thu phóng / Độ phân giải (720p, 1080p, 4K): Thay đổi các mục này khi webcam đang chạy.</string>
-<string name="guide_webcam_privacy">Không bao giờ tự khởi động ngầm; hiển thị thông báo liên tục khi đang truyền.</string>
+<string name="guide_webcam_privacy">Có thông báo hiển thị trong khi camera đang truyền.</string>
     <string name="guide_webcam_limits">60 fps ở 1080p và 4K cần điện thoại quay được mức đó và Wi-Fi nhanh hoặc USB.</string>
 <!-- 18. Continuity camera -->
     <string name="guide_continuity_title">Chụp ảnh và Quét tài liệu</string>
@@ -1807,6 +1807,7 @@
 <string name="banking_turn_back_on">Bật lại</string>
 <string name="banking_assist_offer_title">Giữ Assist tắt cho đến khi PC cần dùng?</string>
 <string name="banking_assist_offer_text">Với tùy chọn “Chỉ bật Assist khi PC đang dùng điện thoại”, dịch vụ trợ năng của NectarLink chỉ bật khi PC đang điều khiển điện thoại này. Một số ứng dụng ngân hàng cần tắt dịch vụ này mới mở được.</string>
+<string name="banking_assist_offer_keep_off">Giữ tắt</string>
 <string name="action_done">Xong</string>
 <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
 <string name="device_name_in_profile">%1$s (%2$s)</string>

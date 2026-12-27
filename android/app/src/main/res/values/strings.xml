@@ -285,7 +285,7 @@
     <string name="clip_image_unsupported">Update NectarLink on %1$s to send it images.</string>
     <string name="clip_nothing_shared">There\'s no text to send.</string>
     <string name="clipboard_history_title">Clipboard history</string>
-    <string name="clipboard_history_subtitle">Your last 50 clips with your PCs, plus any you pin, kept encrypted on this phone.</string>
+    <string name="clipboard_history_subtitle">Up to 50 clips, kept for 7 days. Pinned ones stay. Encrypted on this phone.</string>
     <string name="clipboard_history_empty">Nothing yet. Clips shared with your PCs appear here.</string>
     <string name="clipboard_history_search">Search clipboard history</string>
     <string name="clipboard_history_no_match">Nothing matches “%1$s”.</string>
@@ -862,7 +862,7 @@
     <string name="data_notifications_title">Notification history</string>
     <string name="data_notifications_subtitle">Mirrored live to paired PCs · not stored on this phone (each PC keeps dismissed notifications for a day, or up to 30 days if you choose)</string>
     <string name="data_clipboard_title">Clipboard history</string>
-    <string name="data_clipboard_subtitle">Encrypted on device (passwords and OTPs excluded) · kept for 7 days, up to 50 clips / 128 MB</string>
+    <string name="data_clipboard_subtitle">Up to 50 clips, kept for 7 days. Pinned ones stay. Encrypted on this phone. Passwords and one-time codes are left out.</string>
     <plurals name="data_clipboard_count">
         <item quantity="one">%1$d clip stored</item>
         <item quantity="other">%1$d clips stored</item>
@@ -1460,11 +1460,11 @@
     <string name="guide_share_where">Android Share sheet › Send with NectarLink</string>
     <string name="guide_share_needs">Paired PC</string>
     <string name="guide_share_ext_1">1. Tap Share in any browser, gallery, or document app on your phone.</string>
-    <string name="guide_share_ext_2">2. Select NectarLink (Send with NectarLink or Open on PC).</string>
+    <string name="guide_share_ext_2">2. Choose Send with NectarLink.</string>
     <string name="guide_share_need_1">At least one paired PC.</string>
     <string name="guide_share_phone_1">Share any link or file from Android Share and pick your target PC.</string>
     <string name="guide_share_pc_1">Links open in your default PC browser; files save to Downloads.</string>
-    <string name="guide_share_opt_1">Send to PC / Open on PC: Saves files or opens links and safe documents on arrival.</string>
+    <string name="guide_share_opt_1">Send with NectarLink: Saves files on your PC and opens links there.</string>
     <string name="guide_share_privacy">Executables and scripts are never auto-opened on your PC.</string>
     <string name="guide_share_limits">Only safe document types auto-open; all other files save to Downloads.</string>
 
@@ -1566,7 +1566,7 @@
     <string name="guide_webcam_phone_1">On Home, tap Webcam under Control, pick a resolution and lens, and tap Start webcam.</string>
     <string name="guide_webcam_pc_1">Pick NectarLink Webcam as the camera in your video call, or watch it in NectarLink on your PC.</string>
     <string name="guide_webcam_opt_1">Flip camera / Flashlight / Zoom / Resolution (720p, 1080p, 4K): Change these while the webcam runs.</string>
-    <string name="guide_webcam_privacy">Never starts silently; shows an ongoing notification while streaming.</string>
+    <string name="guide_webcam_privacy">A notification shows while the camera streams.</string>
     <string name="guide_webcam_limits">60 fps at 1080p and 4K need a phone that can record them, and fast Wi-Fi or USB.</string>
 
     <!-- 18. Continuity camera -->
@@ -1920,6 +1920,7 @@
     <string name="banking_turn_back_on">Turn back on</string>
     <string name="banking_assist_offer_title">Keep Assist off until a PC needs it?</string>
     <string name="banking_assist_offer_text">With Assist only while a PC uses the phone, NectarLink\'s accessibility helper is only on while your PC controls this phone. Some banking apps need it off to open.</string>
+    <string name="banking_assist_offer_keep_off">Keep it off</string>
     <string name="action_done">Done</string>
     <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
     <string name="device_name_in_profile">%1$s (%2$s)</string>

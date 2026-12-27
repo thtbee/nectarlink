@@ -261,7 +261,7 @@
     <string name="clip_image_unsupported">Обновите NectarLink на %1$s, чтобы отправлять туда изображения.</string>
     <string name="clip_nothing_shared">Нет текста для отправки.</string>
     <string name="clipboard_history_title">История буфера обмена</string>
-    <string name="clipboard_history_subtitle">Последние 50 фрагментов, которыми вы обменивались с ПК, и закреплённые хранятся на этом телефоне в зашифрованном виде.</string>
+    <string name="clipboard_history_subtitle">До 50 фрагментов, хранятся 7 дней. Закреплённые остаются. Зашифрованы на этом телефоне.</string>
     <string name="clipboard_history_empty">Пока пусто. Здесь появятся фрагменты, которыми вы обменивались с ПК.</string>
     <string name="clipboard_history_search">Поиск в истории буфера обмена</string>
     <string name="clipboard_history_no_match">Ничего не найдено по запросу «%1$s».</string>
@@ -823,7 +823,7 @@
     <string name="data_notifications_title">История уведомлений</string>
     <string name="data_notifications_subtitle">Передаются на связанные ПК в реальном времени · не хранятся на этом телефоне (каждый ПК хранит скрытые уведомления один день или, если вы выберете, до 30 дней)</string>
     <string name="data_clipboard_title">История буфера обмена</string>
-    <string name="data_clipboard_subtitle">Зашифрована на устройстве (без паролей и одноразовых кодов) · хранится 7 дней, до 50 фрагментов / 128 МБ</string>
+    <string name="data_clipboard_subtitle">До 50 фрагментов, хранятся 7 дней. Закреплённые остаются. Зашифрованы на этом телефоне. Пароли и одноразовые коды не сохраняются.</string>
     <plurals name="data_clipboard_count">
         <item quantity="one">Сохранён %1$d фрагмент</item>
         <item quantity="few">Сохранено %1$d фрагмента</item>
@@ -1348,11 +1348,11 @@
     <string name="guide_share_where">Меню «Поделиться» Android › Отправить через NectarLink</string>
     <string name="guide_share_needs">Связанный ПК</string>
     <string name="guide_share_ext_1">1. Нажмите «Поделиться» в браузере, галерее или приложении документов на телефоне.</string>
-    <string name="guide_share_ext_2">2. Выберите NectarLink («Отправить через NectarLink» или «Открыть на ПК»).</string>
+    <string name="guide_share_ext_2">2. Выберите «Отправить через NectarLink».</string>
     <string name="guide_share_need_1">Хотя бы один связанный ПК.</string>
     <string name="guide_share_phone_1">Поделитесь любой ссылкой или файлом через «Поделиться» Android и выберите нужный ПК.</string>
     <string name="guide_share_pc_1">Ссылки открываются в браузере ПК по умолчанию, файлы сохраняются в «Загрузки».</string>
-    <string name="guide_share_opt_1">Отправить на ПК / Открыть на ПК: сохраняет файлы или открывает ссылки и безопасные документы при получении.</string>
+    <string name="guide_share_opt_1">Отправить через NectarLink: сохраняет файлы на ПК и открывает там ссылки.</string>
     <string name="guide_share_privacy">Исполняемые файлы и скрипты никогда не открываются на ПК автоматически.</string>
     <string name="guide_share_limits">Автоматически открываются только безопасные типы документов; остальные файлы сохраняются в «Загрузки».</string>
     <string name="guide_storage_title">Память телефона на ПК</string>
@@ -1438,7 +1438,7 @@
     <string name="guide_webcam_phone_1">На главной нажмите «Веб-камера» в разделе «Управление», выберите разрешение и камеру и нажмите «Запустить веб-камеру».</string>
     <string name="guide_webcam_pc_1">Выберите NectarLink Webcam как камеру в видеозвонке или смотрите изображение в NectarLink на ПК.</string>
     <string name="guide_webcam_opt_1">Сменить камеру / Фонарик / Масштаб / Разрешение (720p, 1080p, 4K): Меняйте их во время работы веб-камеры.</string>
-    <string name="guide_webcam_privacy">Никогда не включается незаметно; во время трансляции показывается постоянное уведомление.</string>
+    <string name="guide_webcam_privacy">Пока камера ведёт трансляцию, показывается уведомление.</string>
     <string name="guide_webcam_limits">Для 60 кадр/с в 1080p и 4K нужны телефон, который может так снимать, и быстрый Wi-Fi или USB.</string>
     <string name="guide_continuity_title">Сделать фото и Сканировать документ</string>
     <string name="guide_continuity_summary">Снимайте фото или сканируйте документ этим телефоном сразу на ПК.</string>
@@ -1765,6 +1765,7 @@
     <string name="banking_turn_back_on">Включить снова</string>
     <string name="banking_assist_offer_title">Держать Assist выключенным, пока он не нужен ПК?</string>
     <string name="banking_assist_offer_text">С настройкой «Assist только пока ПК использует телефон» служба специальных возможностей NectarLink работает только пока ваш ПК управляет этим телефоном. Некоторым банковским приложениям нужно, чтобы она была выключена при запуске.</string>
+    <string name="banking_assist_offer_keep_off">Не включать</string>
     <string name="action_done">Готово</string>
     <string name="device_name_in_profile">%1$s (%2$s)</string>
     <string name="profile_work">Рабочий</string>
