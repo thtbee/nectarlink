@@ -17,7 +17,7 @@ NectarLink aims to be completely transparent about what works out of the box, wh
 | **Control PC: games with anti-cheat** | Moving the PC's mouse from the phone stops working inside some games, in fullscreen, borderless and windowed mode alike. | NectarLink moves the mouse through Windows' injected input, and anti-cheat software in some games ignores or blocks input other programs inject. | None for now: control works again on the desktop and in other apps. |
 | **Webcam: 4K sensor support and 8-bit SDR color** | 4K (`2160p`) webcam streaming requires a physical phone camera sensor and hardware encoder that support 3840x2160 at 30 fps. Video is streamed in 8-bit SDR (`NV12` / `RGB32`), not 10-bit HDR. | Emulators and some front-facing phone cameras max out at 1080p. Windows Media Foundation virtual cameras in video conferencing apps expect standard 8-bit SDR formats (`NV12` / `RGB32`), so 10-bit HDR is omitted to avoid tone-mapping mismatches. | Use **1080p** or **720p** if your phone's selected camera lens does not support 4K capture. |
 | **Wake-on-LAN & BLE Proximity Wake: Hardware dependencies** | Waking a powered-off PC over Wi-Fi rarely works, and [Wake when PC is nearby](wake-when-nearby.md) requires a Bluetooth LE radio that supports advertising on the PC and Bluetooth LE on the phone. | Most PC motherboards cut power to Wi-Fi cards during shutdown (`S5`), supporting Wake-on-LAN only over wired Ethernet or from low-power standby (`S0ix`/`S3`). Android emulators lack a Bluetooth LE controller. | Connect your desktop PC via Ethernet and enable **Wake on LAN** in Windows Device Manager and BIOS/UEFI for reliable Wake-on-LAN. |
-| **Linux: free space on the phone storage mount** | `df` and file managers show the mount as 64 GB with 32 GB free, whatever the phone has. | The phone doesn't report its storage size to the PC yet, and a mount has to report something. | Check free space on the phone. Copying still fails normally if the phone runs out of room. |
+| **Linux: free space on the phone storage mount** | `df` and file managers show the mount as 64 GB with 32 GB free, whatever the phone has. | The phone doesn't report its storage size to the PC yet, and a mount has to report something. | Check free space on the phone. If the phone runs out of room, copying says so for the files that didn't fit. |
 
 ## On Linux
 
@@ -27,7 +27,16 @@ The Linux app is new in 0.1.5 and does what the Windows app does, with these dif
 - **The laser pointer on GNOME with Wayland**: The dot shows on Wayland desktops with layer-shell, such as KDE Plasma, Sway, Hyprland and Niri. GNOME doesn't have it, and plain Wayland doesn't let an app put a window at a given spot on the screen, so there the dot couldn't follow the phone and doesn't show. It needs X11: start NectarLink with `QT_QPA_PLATFORM=xcb nectarlink-desktop` (this runs it through XWayland) and the dot works. The rest of Presentation mode works on Wayland as is.
 - **Another PC's mouse on Wayland**: It stays on the main screen, because Wayland places the pointer only on a screen that's being shared. With X11 it reaches every monitor.
 - **Your device key isn't encrypted on disk unless you turn it on.** With GNOME Keyring, KWallet or KeePassXC running, **Settings › Storage and privacy › This PC's key** encrypts it; the keyring then has to be unlocked at each start. Otherwise `identity.key`, clipboard history, notification history and the send queue are protected only by file permissions, so use full-disk encryption if someone could read your disk. See [Privacy and Security](privacy-and-security.md#1-device-identity-keys).
-- **Some features need a package or a permission first**, such as `v4l2loopback` for the phone as webcam and FUSE for phone storage. The one-command install sets these up, and the **Connection Doctor** says what's missing.
+- **Some features need a package or a permission first**, such as `v4l2loopback` for the phone as webcam, FUSE for phone storage, and access to `/dev/uinput` for the phone's gamepad and pen. The one-command install sets these up, the `.deb` and `.rpm` the last one, and the **Connection Doctor** says what's missing.
+- **The phone's folder holds one version of a file while programs here write to it.** Two programs on this PC share it, but a change made on the phone meanwhile is replaced when they save.
+
+## On macOS
+
+The Mac app is a preview. Besides what's marked in the table above:
+
+- **It doesn't update itself**, and the phone as webcam waits for a signed app. See [Getting Started](getting-started.md#on-macos-preview).
+- **Connection Doctor doesn't check the Mac's firewall or VPNs.** If a phone can't connect, look in **System Settings › Network** and, for the permission to find devices, in **Privacy & Security › Local Network**.
+- **The phone's folder stays in Finder without answering after a crash**, until NectarLink starts again.
 
 ## Detailed Notes on Key Platform Boundaries
 
