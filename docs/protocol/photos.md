@@ -171,13 +171,15 @@ resets the stream.
 Every read goes through the same checks as `photos.get`: the photos and files
 switches for the PC, and whether the phone is near it
 ([proximity](proximity.md)). The phone serves 4 reads for one PC at once. Up to
-12 more wait their turn, and any beyond that is answered `BUSY`. A PC that no
-longer needs a read stops its stream, and the phone stops reading.
+12 more wait their turn, and any beyond that is answered `BUSY`: the PC asks
+again a moment later, a few times. A PC that no longer needs a read stops its
+stream, and the phone stops reading. As the phone may ask its user first, for up
+to 60 seconds, a PC waits 80 seconds for the answer before it gives up.
 
 Errors: `NOT_FOUND` when the phone has no such photo or video, `BAD_MESSAGE`
 for an ID that breaks the rules above, `UNSUPPORTED` when the phone doesn't
 offer `photos.stream`, `DENIED` when photos or files are off for the PC,
-`PHONE_AWAY`.
+`PHONE_AWAY`, `BUSY`.
 
 ## 3. Privacy
 

@@ -61,7 +61,8 @@ impl Node {
     /// `offset` (`photos.read`), at most
     /// [`PHOTO_MAX_READ`](crate::PHOTO_MAX_READ) at once. Dropping the future
     /// stops the phone reading. [`Error::Unsupported`] from a phone from
-    /// before 0.1.8, which sends whole files only.
+    /// before 0.1.8, which sends whole files only. [`Error::Busy`] while the
+    /// phone has too many reads for this PC open.
     pub async fn photo_read(
         &self,
         peer: DeviceId,

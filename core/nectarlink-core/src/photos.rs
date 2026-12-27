@@ -14,7 +14,7 @@ use std::{
 use bytes::Bytes;
 use iroh::endpoint::{RecvStream, SendStream, VarInt};
 use nectarlink_protocol::{
-    DeviceId, Envelope, ErrorCode,
+    DeviceId, Envelope, ErrorCode, ProtocolError,
     messages::{
         PhotoAlbum, PhotoAlbumsGet, PhotoAlbumsList, PhotoDelete, PhotoGet, PhotoItem, PhotoItems,
         PhotoListGet, PhotoNew, PhotoRead, PhotoReadMeta, PhotoSending, PhotoThumb, PhotoThumbsGet,
@@ -22,7 +22,7 @@ use nectarlink_protocol::{
     },
     read_frame, write_frame,
 };
-use tokio::io::{AsyncReadExt, AsyncSeekExt};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncSeekExt};
 
 use crate::{
     Error, Result,
@@ -189,6 +189,10 @@ impl std::fmt::Debug for PhotoPart {
 
 /// How long either side of a `photos/read` waits for the other to go on.
 const READ_TIMEOUT: Duration = Duration::from_secs(20);
+/// How long a PC waits for a phone's answer to `photos/read`. The phone may ask its user
+/// first when it can't tell that it's near, and then still has to open the file.
+const READ_ANSWER_TIMEOUT: Duration =
+    Duration::from_millis(crate::proximity::tuning::ALLOW_ONCE_TIMEOUT_MS).saturating_add(READ_TIMEOUT);
 
 /// Reads up to `length` bytes of the photo or video `id`, from `offset`.
 pub(crate) async fn read(
@@ -211,14 +215,7 @@ pub(crate) async fn read(
     write_frame(&mut send, &Envelope::new(types::STREAM, &header)?.to_cbor()).await?;
     write_frame(&mut send, &Envelope::new(types::PHOTOS_READ, &read)?.with_id(1).to_cbor()).await?;
     let _ = send.finish();
-    // The phone may ask its user first when it can't tell that it's near, so
-    // the answer isn't timed: the caller gives up by dropping this.
-    let reply = match read_frame(&mut recv).await {
-        Ok(Some(bytes)) => Envelope::from_cbor(&bytes)?,
-        Ok(None) => return Err(Error::Offline),
-        Err(e) => return Err(e.into()),
-    };
-    let meta: PhotoReadMeta = reply.expect_body(types::PHOTOS_READ_META)?;
+    let meta = read_answer(&mut recv).await?;
     if meta.length > read.length || meta.length > meta.size.saturating_sub(offset) {
         return Err(Error::Protocol("photos.read sent too much".into()));
     }
@@ -233,6 +230,19 @@ pub(crate) async fn read(
         }
     }
     Ok(PhotoPart { size: meta.size, modified: meta.modified, data: data.into() })
+}
+
+/// The phone's answer to a `photos/read`, before the bytes.
+async fn read_answer(recv: &mut (impl AsyncRead + Unpin)) -> Result<PhotoReadMeta> {
+    let answer = tokio::time::timeout(READ_ANSWER_TIMEOUT, read_frame(recv));
+    let reply = match answer.await.map_err(|_| Error::Timeout)?? {
+        Some(bytes) => Envelope::from_cbor(&bytes)?,
+        None => return Err(Error::Offline),
+    };
+    match reply.expect_body(types::PHOTOS_READ_META) {
+        Err(ProtocolError::Remote { code: ErrorCode::Busy, .. }) => Err(Error::Busy),
+        meta => Ok(meta?),
+    }
 }
 
 /// Asks a phone for a photo to show, not to keep: one in a format not in
@@ -744,6 +754,38 @@ async fn send_range(mut file: tokio::fs::File, length: u64, send: &mut SendStrea
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The phone may be asking its user, so the wait outlasts that question. A phone that
+    /// never answers doesn't keep the PC waiting for good.
+    #[tokio::test(start_paused = true)]
+    async fn the_answer_to_a_read_is_waited_for_longer_than_the_phones_question() {
+        let question = Duration::from_millis(crate::proximity::tuning::ALLOW_ONCE_TIMEOUT_MS);
+        let meta = PhotoReadMeta { size: 10, modified: 1, length: 5 };
+        let late = Envelope::new(types::PHOTOS_READ_META, &meta).unwrap().to_cbor();
+        let (mut pc, mut phone) = tokio::io::duplex(4096);
+        let answering = tokio::spawn(async move {
+            tokio::time::sleep(question + Duration::from_secs(5)).await;
+            write_frame(&mut phone, &late).await.unwrap();
+        });
+        let got = read_answer(&mut pc).await.unwrap();
+        assert_eq!((got.size, got.modified, got.length), (10, 1, 5));
+        answering.await.unwrap();
+
+        let (mut pc, _silent) = tokio::io::duplex(4096);
+        let never = tokio::time::timeout(question * 2, read_answer(&mut pc)).await;
+        assert!(matches!(never, Ok(Err(Error::Timeout))), "{never:?}");
+    }
+
+    #[tokio::test]
+    async fn a_busy_phone_isnt_taken_for_one_that_refuses() {
+        for (code, busy) in [(ErrorCode::Busy, true), (ErrorCode::Denied, false)] {
+            let (mut pc, mut phone) = tokio::io::duplex(4096);
+            write_frame(&mut phone, &Envelope::error(code, "no").to_cbor()).await.unwrap();
+            let answer = read_answer(&mut pc).await;
+            assert!(matches!(answer, Err(Error::Busy)) == busy, "{answer:?}");
+            assert!(matches!(answer, Err(Error::Denied)) != busy, "{answer:?}");
+        }
+    }
 
     #[test]
     fn sanitizing_cleans_albums_items_and_thumbs() {

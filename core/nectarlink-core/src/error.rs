@@ -80,6 +80,11 @@ pub enum Error {
     /// this PC now, so it doesn't take its mouse either.
     #[error("the phone asks before it shares its screen")]
     AsksFirst,
+    /// The phone reads as many parts of its photos and videos for this PC as it
+    /// does at once ([`Node::photo_read`](crate::Node::photo_read)): asking again in a
+    /// moment works.
+    #[error("the phone is busy")]
+    Busy,
     /// The PC won't start an unlock this phone asked for, or this phone
     /// didn't ask: the reason says which check failed (#981).
     #[error("can't unlock the PC: {0}")]
