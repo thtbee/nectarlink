@@ -11,7 +11,8 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, SystemTime};
 
-pub const DEFAULT_PORT: u16 = 7718;
+use nectarlink_core::DEFAULT_PORT;
+
 pub const MDNS_PORT: u16 = 5353;
 const LOCALSEND_PORT: u16 = 53317;
 
@@ -40,13 +41,30 @@ fn is_vpn(name: &str) -> bool {
     ["tun", "tap", "wg", "tailscale", "nordlynx", "ppp", "zt"].iter().any(|p| name.starts_with(p))
 }
 
+/// The ports phones reach this PC at, as the core remembers them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct NodePorts {
+    main: u16,
+    /// Another one for IPv6, once it was started with "Connect over mobile data" on.
+    ipv6: Option<u16>,
+}
+
+impl NodePorts {
+    /// Reads "<main> [<ipv6>]". Without it the app hasn't run yet.
+    fn parse(text: &str) -> Self {
+        let mut ports = text.split_whitespace().map(|port| port.parse::<u16>().ok().filter(|p| *p > 0));
+        let main = ports.next().flatten().unwrap_or(DEFAULT_PORT);
+        Self { main, ipv6: ports.next().flatten().filter(|ipv6| *ipv6 != main) }
+    }
+
+    fn in_use() -> Self {
+        let port_file = crate::core_host::host().data_dir.join("port");
+        Self::parse(&fs::read_to_string(port_file).unwrap_or_default())
+    }
+}
+
 pub fn active_node_port() -> u16 {
-    let port_file = crate::core_host::host().data_dir.join("port");
-    fs::read_to_string(port_file)
-        .ok()
-        .and_then(|s| s.trim().parse::<u16>().ok())
-        .filter(|&p| p > 0)
-        .unwrap_or(DEFAULT_PORT)
+    NodePorts::in_use().main
 }
 
 /// Where the ports this app (or install.sh) opened are noted, one a line: the
@@ -55,9 +73,24 @@ fn opened_file() -> std::path::PathBuf {
     crate::core_host::host().data_dir.join("firewall_verified")
 }
 
+/// The note for `ports`, which were opened now. Ones the note had before may be
+/// open still: they get a line of their own, for the uninstaller to close.
+fn opened_note(before: &str, ports: &[u16]) -> String {
+    let mut text: String = ports.iter().map(|port| format!("{port}\n")).collect();
+    let mut noted: Vec<u16> = Vec::new();
+    for port in before.split(|c: char| !c.is_ascii_digit()).filter_map(|port| port.parse().ok()) {
+        if !ports.contains(&port) && !noted.contains(&port) {
+            noted.push(port);
+            text.push_str(&format!("earlier {port}\n"));
+        }
+    }
+    text
+}
+
 fn record_opened(ports: &[u16]) {
-    let text: String = ports.iter().map(|port| format!("{port}\n")).collect();
-    let _ = fs::write(opened_file(), text);
+    let file = opened_file();
+    let before = fs::read_to_string(&file).unwrap_or_default();
+    let _ = fs::write(file, opened_note(&before, ports));
 }
 
 /// Whether `port` was opened, by the note in `opened`, and the firewall's
@@ -644,24 +677,21 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
 const PRIVATE_NETWORKS: [&str; 3] = ["192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12"];
 const LINK_LOCAL: &str = "fe80::/10";
 
-/// The ports to open: the usual one, the one in use if that's another, and
-/// LocalSend's while it's on.
-fn ports_to_open(node_port: u16, localsend: bool) -> Vec<u16> {
-    let mut ports = vec![DEFAULT_PORT];
-    if node_port != DEFAULT_PORT && node_port != MDNS_PORT && node_port > 0 {
-        ports.push(node_port);
-    }
+/// The ports to open: the one in use, and LocalSend's while it's on.
+fn ports_to_open(node: NodePorts, localsend: bool) -> Vec<u16> {
+    let mut ports = vec![node.main];
     if localsend {
         ports.push(LOCALSEND_PORT);
     }
     ports
 }
 
-/// Each rule to add: a network, a port and its protocol.
-fn rules_to_add(ports: &[u16]) -> Vec<(&'static str, u16, &'static str)> {
+/// Each rule to add: a network, a port and its protocol. `ipv6` is a port only
+/// used over IPv6.
+fn rules_to_add(ports: &[u16], ipv6: Option<u16>) -> Vec<(&'static str, u16, &'static str)> {
     let mut rules = Vec::new();
     for network in PRIVATE_NETWORKS.into_iter().chain([LINK_LOCAL]) {
-        for &port in ports {
+        for port in ports.iter().copied().chain(ipv6.filter(|_| network == LINK_LOCAL)) {
             rules.push((network, port, "tcp"));
             rules.push((network, port, "udp"));
         }
@@ -673,8 +703,8 @@ fn rules_to_add(ports: &[u16]) -> Vec<(&'static str, u16, &'static str)> {
 /// Put before the rules that are there, since the first that fits decides and
 /// that may be one that denies. The IPv6 ones fail where ufw has IPv6 turned
 /// off, and then nothing comes in that way anyway.
-pub fn build_ufw_fix_script(ports: &[u16]) -> String {
-    rules_to_add(ports)
+pub fn build_ufw_fix_script(ports: &[u16], ipv6: Option<u16>) -> String {
+    rules_to_add(ports, ipv6)
         .into_iter()
         .map(|(network, port, protocol)| {
             let may_fail = if network == LINK_LOCAL { " || true" } else { "" };
@@ -685,8 +715,8 @@ pub fn build_ufw_fix_script(ports: &[u16]) -> String {
 
 /// Added for good and to the running firewall, instead of reloading it, which
 /// would drop what other programs (Docker, say) added while it runs.
-pub fn build_firewalld_fix_script(ports: &[u16]) -> String {
-    rules_to_add(ports)
+pub fn build_firewalld_fix_script(ports: &[u16], ipv6: Option<u16>) -> String {
+    rules_to_add(ports, ipv6)
         .into_iter()
         .map(|(network, port, protocol)| {
             let family = if network == LINK_LOCAL { "ipv6" } else { "ipv4" };
@@ -699,15 +729,16 @@ pub fn build_firewalld_fix_script(ports: &[u16]) -> String {
 }
 
 pub fn fix_firewall(_exe: &Path) -> Result<bool> {
-    let port = active_node_port();
-    let ports = ports_to_open(port, localsend_on());
-    let script = match active_firewall(port) {
-        Some((Kind::Ufw, _)) => build_ufw_fix_script(&ports),
-        Some((Kind::Firewalld, _)) => build_firewalld_fix_script(&ports),
+    let node = NodePorts::in_use();
+    let mut ports = ports_to_open(node, localsend_on());
+    let script = match active_firewall(node.main) {
+        Some((Kind::Ufw, _)) => build_ufw_fix_script(&ports, node.ipv6),
+        Some((Kind::Firewalld, _)) => build_firewalld_fix_script(&ports, node.ipv6),
         None => return Ok(false),
     };
     match super::elevated::run_script(&script, &[]) {
         Ok(0) => {
+            ports.extend(node.ipv6);
             record_opened(&ports);
             Ok(true)
         }
@@ -848,11 +879,13 @@ To                         Action      From
 
     #[test]
     fn builds_scoped_ufw_and_firewalld_scripts_with_dynamic_port() {
-        let ports = ports_to_open(45678, true);
-        assert_eq!(ports, [7718, 45678, 53317]);
-        assert_eq!(ports_to_open(DEFAULT_PORT, false), [7718]);
+        let node = NodePorts::parse("45678 45679");
+        let ports = ports_to_open(node, true);
+        assert_eq!(ports, [45678, 53317], "only what's used");
 
-        let ufw = build_ufw_fix_script(&ports);
+        let ufw = build_ufw_fix_script(&ports, node.ipv6);
+        assert!(ufw.contains("from fe80::/10 to any port 45679 proto udp"));
+        assert!(!ufw.contains("from 10.0.0.0/8 to any port 45679"));
         for port in ports {
             assert!(
                 ufw.contains(&format!("ufw prepend allow from 10.0.0.0/8 to any port {port} proto tcp\n"))
@@ -862,12 +895,35 @@ To                         Action      From
         // Only the IPv6 rules may fail.
         assert!(ufw.lines().all(|l| l.contains("fe80::/10") == l.ends_with("|| true")), "{ufw}");
 
-        let firewalld = build_firewalld_fix_script(&[7718, 45678]);
+        let firewalld = build_firewalld_fix_script(&[7718, 45678], None);
         let rule = "--add-rich-rule='rule family=\"ipv4\" source address=\"192.168.0.0/16\" port port=\"7718\" protocol=\"tcp\" accept'";
         assert!(firewalld.contains(&format!("firewall-cmd --permanent {rule}\nfirewall-cmd {rule}\n")));
         assert!(firewalld.contains("port=\"45678\""));
         assert!(firewalld.contains("family=\"ipv6\" source address=\"fe80::/10\""));
         assert!(!firewalld.contains("--reload"));
+    }
+
+    #[test]
+    fn reads_the_ports_the_core_remembers() {
+        let ports = |main, ipv6| NodePorts { main, ipv6 };
+        assert_eq!(NodePorts::parse("51234"), ports(51234, None));
+        // Two with "Connect over mobile data" on.
+        assert_eq!(NodePorts::parse("51234 51235\n"), ports(51234, Some(51235)));
+        assert_eq!(NodePorts::parse("7718 7718"), ports(7718, None));
+        assert_eq!(NodePorts::parse(""), ports(DEFAULT_PORT, None));
+        assert_eq!(NodePorts::parse("0 x"), ports(DEFAULT_PORT, None));
+    }
+
+    #[test]
+    fn ports_opened_before_stay_noted_for_the_uninstaller() {
+        let dir = tempfile::tempdir().unwrap();
+        let note = dir.path().join("note");
+        fs::write(&note, opened_note("7718\n53317\n", &[51234])).unwrap();
+        assert_eq!(fs::read_to_string(&note).unwrap(), "51234\nearlier 7718\nearlier 53317\n");
+        assert!(was_opened(&note, None, 51234));
+        assert!(!was_opened(&note, None, 7718), "nobody looked whether it still is");
+        let again = opened_note(&fs::read_to_string(&note).unwrap(), &[7718]);
+        assert_eq!(again, "7718\nearlier 51234\nearlier 53317\n");
     }
 
     #[test]

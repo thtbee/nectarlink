@@ -74,6 +74,11 @@ fail() {
 # Runs a command, showing it first, with its output indented beneath.
 run() {
     printf '      %s$ %s%s\n' "$DIM" "$*" "$RESET"
+    run_quietly "$@"
+}
+
+# `run` without showing the command.
+run_quietly() {
     run_status=0
     # The status goes down the pipe on a line of its own, after the output.
     { "$@" </dev/null 2>&1 || run_status=$?; printf '\n__exit__ %s\n' "$run_status"; } | {
@@ -101,6 +106,16 @@ put_file() {
 # `run` with administrator rights.
 admin() {
     if [ -n "$SUDO" ]; then run "$SUDO" "$@"; else run "$@"; fi
+}
+
+# Runs the commands in $1, one a line, with administrator rights and stops at
+# the first that fails. As text, never from a file: another program of this user
+# could change that before it runs.
+admin_commands() {
+    printf '%s\n' "$1" | while IFS= read -r line; do
+        printf '      %s$ %s%s\n' "$DIM" "$line" "$RESET"
+    done
+    if [ -n "$SUDO" ]; then run_quietly "$SUDO" sh -ec "$1"; else run_quietly sh -ec "$1"; fi
 }
 
 usage() {
@@ -494,10 +509,56 @@ setup_input() {
     good "Ready: your phone can type and move the pointer here"
 }
 
+# The numbers in the text $1, one a line and each once.
+numbers() {
+    printf '%s\n' "$1" | tr -cs '0-9' '\n' | grep -v '^0*$' | sort -un
+}
+
+# Where the app of the user this is for keeps its data.
+app_data() {
+    printf '%s' "${XDG_DATA_HOME:-$TARGET_HOME/.local/share}/Nectarlink"
+}
+
+# The text of file $1, also when only root can read it.
+read_file() {
+    cat "$1" 2>/dev/null </dev/null || { [ -n "$SUDO" ] && "$SUDO" cat "$1" 2>/dev/null </dev/null; } || true
+}
+
+# Sets OPEN_PORTS, and IPV6_PORTS for the ones only used over IPv6: what the app
+# and `nectarlink daemon` really use. Each keeps the port it had ("<port>
+# [<its IPv6 port>]" in its data folder), and one that never ran starts with
+# DATA_PORT.
+find_ports() {
+    data="$(app_data)"
+    OPEN_PORTS="$LOCALSEND_PORT"
+    IPV6_PORTS=""
+    app_ports="$(read_file "$data/port")"
+    for saved in "${app_ports:-$DATA_PORT}" "$(read_file "$data/node/port")" "$(read_file /var/lib/nectarlink/port)"; do
+        main="${saved%% *}"
+        OPEN_PORTS="$OPEN_PORTS $main"
+        [ "$main" = "$saved" ] || IPV6_PORTS="$IPV6_PORTS ${saved#* }"
+    done
+    # A port set by hand in the daemon's settings.
+    for settings in "${XDG_CONFIG_HOME:-$TARGET_HOME/.config}/nectarlink/node.toml" /etc/nectarlink/node.toml; do
+        OPEN_PORTS="$OPEN_PORTS $(read_file "$settings" | sed -n 's/^[[:space:]]*port[[:space:]]*=[[:space:]]*\([0-9][0-9]*\).*/\1/p')"
+    done
+    # Only numbers from here on: these become commands root runs.
+    OPEN_PORTS="$(numbers "$OPEN_PORTS")"
+    IPV6_PORTS="$(numbers "$IPV6_PORTS")"
+}
+
+# The ports to open to the network $1.
+ports_for() {
+    case "$1" in
+        fe80::*) numbers "$OPEN_PORTS $IPV6_PORTS" ;;
+        *) numbers "$OPEN_PORTS" ;;
+    esac
+}
+
 # Prints the commands that open (or with $1 = delete, close) the ports.
 ufw_rules() {
     for net in $PRIVATE_NETS fe80::/10; do
-        for port in $DATA_PORT $LOCALSEND_PORT; do
+        for port in $(ports_for "$net"); do
             echo "ufw $1 allow from $net to any port $port proto tcp"
             echo "ufw $1 allow from $net to any port $port proto udp"
         done
@@ -506,20 +567,15 @@ ufw_rules() {
 }
 
 firewalld_rules() {
-    for net in $PRIVATE_NETS; do
-        for port in $DATA_PORT $LOCALSEND_PORT; do
+    for net in $PRIVATE_NETS fe80::/10; do
+        case "$net" in fe80::*) family=ipv6 ;; *) family=ipv4 ;; esac
+        for port in $(ports_for "$net"); do
             for proto in tcp udp; do
-                echo "firewall-cmd --permanent --$1-rich-rule='rule family=\"ipv4\" source address=\"$net\" port port=\"$port\" protocol=\"$proto\" accept'"
+                echo "firewall-cmd --permanent --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$port\" protocol=\"$proto\" accept'"
             done
         done
-        echo "firewall-cmd --permanent --$1-rich-rule='rule family=\"ipv4\" source address=\"$net\" port port=\"$MDNS_PORT\" protocol=\"udp\" accept'"
+        echo "firewall-cmd --permanent --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$MDNS_PORT\" protocol=\"udp\" accept'"
     done
-    for port in $DATA_PORT $LOCALSEND_PORT; do
-        for proto in tcp udp; do
-            echo "firewall-cmd --permanent --$1-rich-rule='rule family=\"ipv6\" source address=\"fe80::/10\" port port=\"$port\" protocol=\"$proto\" accept'"
-        done
-    done
-    echo "firewall-cmd --permanent --$1-rich-rule='rule family=\"ipv6\" source address=\"fe80::/10\" port port=\"$MDNS_PORT\" protocol=\"udp\" accept'"
 }
 
 firewall_kind() {
@@ -530,23 +586,31 @@ firewall_kind() {
     fi
 }
 
-# Tells the app the firewall was opened (it can't read the rules itself).
+# Tells the app which ports were opened (it can't read the rules itself). Ones
+# noted before stay, on lines of their own, for the uninstaller to close.
 remember_firewall() {
     [ -n "$TARGET_HOME" ] || return 0
-    dir="${XDG_DATA_HOME:-$TARGET_HOME/.local/share}/Nectarlink"
+    dir="$(app_data)"
+    opened="$(numbers "$OPEN_PORTS $IPV6_PORTS")"
+    noted="$opened"
+    for port in $(numbers "$(read_file "$dir/firewall_verified")"); do
+        printf '%s\n' "$opened" | grep -qx "$port" || noted="$noted
+earlier $port"
+    done
     if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
         # The user's shell expands these, so a quote in the folder name stays a quote.
         # shellcheck disable=SC2016
-        NL_DIR="$dir" NL_PORT="$DATA_PORT" NL_LOCALSEND="$LOCALSEND_PORT" su -s /bin/sh "$TARGET_USER" \
-            -c 'mkdir -p "$NL_DIR" && printf "%s\n" "$NL_PORT" "$NL_LOCALSEND" > "$NL_DIR/firewall_verified"' 2>/dev/null || true
-    elif [ "$(id -u)" -ne 0 ]; then
-        if mkdir -p "$dir"; then printf '%s\n' "$DATA_PORT" "$LOCALSEND_PORT" > "$dir/firewall_verified" || true; fi
+        NL_DIR="$dir" NL_NOTED="$noted" su -s /bin/sh "$TARGET_USER" \
+            -c 'mkdir -p "$NL_DIR" && printf "%s\n" "$NL_NOTED" > "$NL_DIR/firewall_verified"' 2>/dev/null || true
+    elif mkdir -p "$dir"; then
+        printf '%s\n' "$noted" > "$dir/firewall_verified" || true
     fi
 }
 
 setup_firewall() {
     step "Firewall"
     if [ "$EXTRAS" -eq 0 ]; then say "Skipped."; return 0; fi
+    find_ports
     case "$(firewall_kind)" in
         ufw)
             say "Opening NectarLink's ports to your local network only"
@@ -562,9 +626,7 @@ setup_firewall() {
             say "Opening NectarLink's ports to your local network only"
             # For good, and in the running firewall: reloading it would drop what
             # other programs (Docker, say) added since it started.
-            firewalld_rules add > "$WORK/firewalld.sh"
-            firewalld_rules add | sed 's/ --permanent//' >> "$WORK/firewalld.sh"
-            admin sh -e "$WORK/firewalld.sh" || { note "Some rules didn't apply; NectarLink's Settings can fix this later."; return 0; }
+            admin_commands "$(firewalld_rules add; firewalld_rules add | sed 's/ --permanent//')" || { note "Some rules didn't apply; NectarLink's Settings can fix this later."; return 0; }
             remember_firewall
             good "Ready: phones on your network can reach this PC"
             ;;
@@ -687,6 +749,10 @@ uninstall() {
     # This script or the app opened the firewall.
     firewall_opened=0
     [ -e "$user_share/Nectarlink/firewall_verified" ] && firewall_opened=1
+    # Every port they noted. The note of a version up to 0.1.7 can miss the
+    # installer's own two.
+    IPV6_PORTS=""
+    OPEN_PORTS="$(numbers "$DATA_PORT $LOCALSEND_PORT $(read_file "$user_share/Nectarlink/firewall_verified")")"
     # Administrator rights only for what's outside the home folder: a copy
     # installed there comes off without them. Asked once, up front, as when
     # installing.
@@ -760,9 +826,8 @@ uninstall() {
                 good "NectarLink's ports are closed again"
                 ;;
             firewalld)
-                firewalld_rules remove | sed 's/$/ || true/' > "$WORK/firewalld.sh"
-                firewalld_rules remove | sed -e 's/ --permanent//' -e 's/$/ || true/' >> "$WORK/firewalld.sh"
-                admin sh "$WORK/firewalld.sh" || true
+                admin_commands "$(firewalld_rules remove | sed 's/$/ || true/'
+                    firewalld_rules remove | sed -e 's/ --permanent//' -e 's/$/ || true/')" || true
                 good "NectarLink's ports are closed again"
                 ;;
             *) say "No firewall is on." ;;

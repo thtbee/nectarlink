@@ -78,6 +78,7 @@ fi
 for adapter in "$(dirname "${BIN_PATH}")"/libnectarlink-video-ffmpeg*.so; do
     [[ ! -f "${adapter}" ]] || install -m 0755 "${adapter}" "${PKG_ROOT}/usr/lib/nectarlink/"
 done
+install -m 0755 "${SCRIPT_DIR}/open-firewall.sh" "${PKG_ROOT}/usr/lib/nectarlink/open-firewall.sh"
 cat > "${PKG_ROOT}/usr/bin/nectarlink-desktop" <<'EOF'
 #!/usr/bin/env sh
 if [ -d /usr/lib/nectarlink/lib ]; then
@@ -177,6 +178,10 @@ EOF
 cat > "${PKG_ROOT}/DEBIAN/postinst" <<'EOF'
 #!/bin/sh
 set -e
+# An update: $2 is the version before.
+if [ "$1" = configure ] && [ -n "$2" ]; then
+    sh /usr/lib/nectarlink/open-firewall.sh || true
+fi
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database -q /usr/share/applications || true
 fi

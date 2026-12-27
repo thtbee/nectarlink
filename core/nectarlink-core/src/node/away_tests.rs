@@ -718,3 +718,39 @@ async fn a_start_without_mobile_data_keeps_the_ipv6_port_and_none_saved_asks_for
     let saved = Ports::load(dir.path()).unwrap();
     assert_eq!(saved.v6_socket(), ("[::]:4123".parse().unwrap(), true));
 }
+
+#[tokio::test]
+async fn the_first_start_takes_its_first_port_and_another_when_thats_taken() {
+    let start = |dir: &tempfile::TempDir, first_port| {
+        let info = DeviceInfo {
+            name: "Test".into(),
+            kind: DeviceKind::Desktop,
+            os: "linux".into(),
+            os_ver: String::new(),
+            model: None,
+            accent: None,
+            screen: None,
+            install_id: None,
+        };
+        let mut config = NodeConfig::new(dir.path().to_path_buf(), info, "0.0.0-test");
+        config.lan_discovery = false;
+        config.localsend_port = 0;
+        config.first_port = Some(first_port);
+        Node::start(config, Arc::new(NoopPlatform))
+    };
+    let port = |node: &Node| node.shared.endpoint.bound_sockets()[0].port();
+    let (a, b) = (tempfile::TempDir::new().unwrap(), tempfile::TempDir::new().unwrap());
+    let free = std::net::UdpSocket::bind(("127.0.0.1", 0)).unwrap().local_addr().unwrap().port();
+
+    let first = start(&a, free).await.unwrap();
+    assert_eq!(port(&first), free);
+    let second = start(&b, free).await.unwrap();
+    let others = port(&second);
+    assert_ne!(others, free, "taken");
+    first.shutdown().await;
+    second.shutdown().await;
+    // It keeps the one it had, which the firewall may be open for.
+    let again = start(&b, free).await.unwrap();
+    assert_eq!(port(&again), others);
+    again.shutdown().await;
+}

@@ -45,7 +45,7 @@ The daemon reads `~/.config/nectarlink/node.toml`, or the file named by `--confi
 ```toml
 name = "Attic NAS"        # the name other devices show (default: the computer's name)
 data_dir = "~/.local/share/Nectarlink/node"  # its identity and paired devices
-port = 41641              # a fixed UDP port for a firewall rule (default 0: any)
+port = 41641              # a fixed UDP port for a firewall rule (default 0: 7718, or any free one if it's taken)
 lan = true                # find devices on this network
 away = false              # reach devices away from home through relays
 

@@ -10,7 +10,8 @@
 # Where the node keeps its identity and paired devices.
 # data_dir = "~/.local/share/Nectarlink/node"
 
-# A fixed UDP port, for a firewall rule (0: any).
+# A fixed UDP port, for a firewall rule. 0: 7718, or any free one if that was
+# taken at the first start; it keeps the port it has.
 # port = 41641
 
 # Find devices on this network (mDNS).

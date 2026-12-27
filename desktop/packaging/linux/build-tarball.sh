@@ -55,6 +55,7 @@ for adapter in "$(dirname "${BIN_PATH}")"/libnectarlink-video-ffmpeg*.so; do
     [[ ! -f "${adapter}" ]] || install -m 0755 "${adapter}" "${BUNDLE_DIR}/"
 done
 printf '%s\n' "${VERSION}" > "${BUNDLE_DIR}/VERSION"
+install -m 0755 "${SCRIPT_DIR}/open-firewall.sh" "${BUNDLE_DIR}/open-firewall.sh"
 # Beside the program, where the app looks first and install.sh copies them
 # from: one copy of each.
 for qm in "${STAGE_DIR}"/translations/nectarlink_*.qm; do
@@ -186,6 +187,10 @@ if command -v update-desktop-database >/dev/null 2>&1; then
 fi
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
     gtk-update-icon-cache -q -t -f "${ICON_ROOT}" || true
+fi
+# For everyone, it's root that installs: an update puts the firewall right too.
+if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
+    sh "${SELF_DIR}/open-firewall.sh" || true
 fi
 echo "Installed NectarLink to ${PREFIX} (${BIN_LINK})"
 EOF

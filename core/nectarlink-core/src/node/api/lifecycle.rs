@@ -97,57 +97,51 @@ impl Node {
         // routers and VPNs). Reuse the last one; take any free port if it's
         // gone, and remember that instead.
         let saved = if config.port == 0 { Ports::load(&config.data_dir) } else { None };
-        let wanted =
-            if config.port != 0 { Some(Ports { v4: config.port, v6: Some(config.port) }) } else { saved };
+        let first = if config.port == 0 && saved.is_none() {
+            config.first_port.map(|port| Ports { v4: port, v6: Some(port) })
+        } else {
+            None
+        };
+        let wanted = if config.port != 0 {
+            Some(Ports { v4: config.port, v6: Some(config.port) })
+        } else {
+            saved.or(first)
+        };
         #[cfg(feature = "test-support")]
         let pin_first_path =
             config.pin_first_path.then(|| Arc::new(std::sync::atomic::AtomicBool::new(true)));
         let path_choice = crate::path_choice::PathChoice::new(config.usb_only);
-        // Right after a restart the previous process may still be letting go
-        // of the ports, so try them for a moment before taking others.
-        let mut bound = bind_endpoint(
-            &config,
-            secret.clone(),
-            wanted,
-            relay_map.clone(),
-            proxy,
-            &path_choice,
-            #[cfg(feature = "test-support")]
-            pin_first_path.clone(),
-        )
-        .await;
-        for _ in 0..PORT_RETRIES {
-            if bound.is_ok() || wanted.is_none() {
-                break;
-            }
-            tokio::time::sleep(PORT_RETRY_DELAY).await;
-            bound = bind_endpoint(
+        let bind = |ports| {
+            bind_endpoint(
                 &config,
                 secret.clone(),
-                wanted,
+                ports,
                 relay_map.clone(),
                 proxy,
                 &path_choice,
                 #[cfg(feature = "test-support")]
                 pin_first_path.clone(),
             )
-            .await;
+        };
+        // Right after a restart the previous process may still be letting go
+        // of the ports, so try them for a moment before taking others.
+        let mut bound = bind(wanted).await;
+        for _ in 0..PORT_RETRIES {
+            if bound.is_ok() || wanted.is_none() || first.is_some() {
+                break;
+            }
+            tokio::time::sleep(PORT_RETRY_DELAY).await;
+            bound = bind(wanted).await;
+        }
+        if let (Err(_), Some(first)) = (&bound, first) {
+            // Without IPv6 here, the port can still be had for the rest.
+            bound = bind(Some(Ports { v6: None, ..first })).await;
         }
         let endpoint = match bound {
             Ok(endpoint) => endpoint,
             Err(e) if config.port == 0 && wanted.is_some() => {
-                tracing::info!(error = %e, "saved ports unavailable; using others");
-                bind_endpoint(
-                    &config,
-                    secret.clone(),
-                    None,
-                    relay_map.clone(),
-                    proxy,
-                    &path_choice,
-                    #[cfg(feature = "test-support")]
-                    pin_first_path.clone(),
-                )
-                .await?
+                tracing::info!(error = %e, "wanted ports unavailable; using others");
+                bind(None).await?
             }
             Err(e) => return Err(e),
         };

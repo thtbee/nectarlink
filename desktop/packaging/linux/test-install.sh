@@ -172,6 +172,59 @@ ROOT_ROUND_TRIP='
 check deb docker.io/library/ubuntu:24.04 "${ROOT_ROUND_TRIP}"
 check rpm registry.fedoraproject.org/fedora:40 "${ROOT_ROUND_TRIP}"
 check tarball docker.io/library/archlinux:latest "${ROOT_ROUND_TRIP}"
+# The firewall: open for the ports the app really has, and closed again after.
+cat > "${DIST}/ufw" <<'STANDIN'
+#!/bin/sh
+# Keeps its rules in a file, as "<port>/<protocol> ALLOW <network>".
+rules=/tmp/ufw-rules
+touch "$rules"
+case "$1" in
+    status) echo "Status: active"; cat "$rules" ;;
+    allow) echo "$7/$9 ALLOW $3" >> "$rules" ;;
+    delete) grep -vxF "$8/${10} ALLOW $4" "$rules" > "$rules.new"; mv "$rules.new" "$rules" ;;
+esac
+STANDIN
+chmod 755 "${DIST}/ufw"
+# shellcheck disable=SC2016
+check firewall docker.io/library/ubuntu:24.04 '
+    cp /dist/ufw /usr/sbin/ufw
+    share=/root/.local/share/Nectarlink
+    mkdir -p "$share"
+    echo "51234 51235" > "$share/port"
+    echo "22/tcp ALLOW Anywhere" > /tmp/ufw-rules
+    sh /dist/install.sh
+    cat /tmp/ufw-rules
+    grep -qxF "51234/udp ALLOW 192.168.0.0/16" /tmp/ufw-rules
+    grep -qxF "51235/udp ALLOW fe80::/10" /tmp/ufw-rules
+    if grep -E "^(7718/|51235/.* 1)" /tmp/ufw-rules; then
+        echo "install.sh opened a port nothing uses" >&2
+        exit 1
+    fi
+    # What Connection Doctor opened at another time.
+    ufw allow from 10.0.0.0/8 to any port 40000 proto udp
+    echo "earlier 40000" >> "$share/firewall_verified"
+    sh /dist/install.sh --uninstall
+    test "$(cat /tmp/ufw-rules)" = "22/tcp ALLOW Anywhere"'
+# An update opens the port in use where the firewall was opened for another one,
+# and leaves one alone that was closed again.
+# shellcheck disable=SC2016
+check firewall-update docker.io/library/ubuntu:24.04 '
+    apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends /dist/*.deb >/dev/null
+    cp /dist/ufw /usr/sbin/ufw
+    useradd -m user
+    share=/home/user/.local/share/Nectarlink
+    su user -c "mkdir -p $share && printf \"7718\n53317\n\" > $share/firewall_verified && echo 51234 > $share/port"
+    echo "7718/udp ALLOW 10.0.0.0/8" > /tmp/ufw-rules
+    export SUDO_UID="$(id -u user)"
+    dpkg -i /dist/*.deb
+    grep -qxF "51234/udp ALLOW 10.0.0.0/8" /tmp/ufw-rules
+    grep -qx 51234 "$share/firewall_verified"
+    grep -qx "earlier 53317" "$share/firewall_verified"
+    : > /tmp/ufw-rules
+    su user -c "echo 51236 > $share/port"
+    dpkg -i /dist/*.deb
+    test ! -s /tmp/ufw-rules'
 # The container's shell expands these.
 # shellcheck disable=SC2016
 check home-folder docker.io/library/ubuntu:24.04 '

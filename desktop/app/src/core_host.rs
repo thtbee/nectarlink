@@ -870,6 +870,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         #[cfg(target_os = "linux")]
         {
             config.network_interface = Some(settings.network_interface.clone());
+            config.first_port = Some(nectarlink_core::DEFAULT_PORT);
         }
         // This PC's own players, for phones (crate::win::media_sessions).
         config.capabilities = compute_capabilities(None);

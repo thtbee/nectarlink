@@ -140,6 +140,7 @@ cp -a "${TREE}/usr" "%{buildroot}/"
 ${CLI_FILES}
 
 %post
+if [ "\$1" -ge 2 ]; then sh /usr/lib/nectarlink/open-firewall.sh || :; fi
 update-desktop-database -q /usr/share/applications >/dev/null 2>&1 || :
 gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor >/dev/null 2>&1 || :
 

@@ -100,7 +100,7 @@ pub use clipboard::{Copied, same_picture};
 pub use clipboard_history::{
     ClipboardHistoryEntry, ClipboardItemKind, MAX_CLIPBOARD_AGE_SECS, MAX_CLIPBOARD_HISTORY,
 };
-pub use config::{Congestion, NodeConfig, NoopPlatform, Platform, TransportTuning};
+pub use config::{Congestion, DEFAULT_PORT, NodeConfig, NoopPlatform, Platform, TransportTuning};
 pub use data_key::{DataKey, KEY_STORE_FILES, reseal_file};
 pub use deck::{
     COMMANDS_TOGGLE as DECK_COMMANDS_TOGGLE, DECK_ACTIONS, DeckAction, DeckConfig, DeckLayout, DeckPage,

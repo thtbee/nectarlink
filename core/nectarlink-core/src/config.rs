@@ -6,6 +6,10 @@ use nectarlink_protocol::messages::{DeviceInfo, PowerLevel};
 use crate::media::{MediaAction, MediaError};
 use crate::{identity::KeyProtector, notifications::NotificationError};
 
+/// The port the Linux apps take at their first start, if it's free: the one
+/// `install.sh` opens in the firewall.
+pub const DEFAULT_PORT: u16 = 7718;
+
 /// Configuration for starting a [`Node`](crate::Node).
 #[derive(Clone)]
 pub struct NodeConfig {
@@ -36,6 +40,10 @@ pub struct NodeConfig {
     /// Fixed UDP port to listen on (0 = any). A fixed port makes firewall
     /// rules simpler on the desktop.
     pub port: u16,
+    /// Tried when any port will do and none was used before, so that a firewall
+    /// rule made before the first start is for the right one ([`DEFAULT_PORT`]).
+    /// The port in use is remembered: one that already has another keeps it.
+    pub first_port: Option<u16>,
     /// How the device key is protected at rest. `None` uses the platform
     /// default (DPAPI on Windows).
     pub key_protector: Option<std::sync::Arc<dyn KeyProtector>>,
@@ -196,6 +204,7 @@ impl NodeConfig {
             network_interface: None,
             lan_discovery: true,
             port: 0,
+            first_port: None,
             key_protector: None,
             downloads_dir: None,
             downloads_dir_picked: false,
