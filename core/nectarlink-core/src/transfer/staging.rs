@@ -80,9 +80,26 @@ impl PartWriter {
     }
 }
 
+/// Whether a write failed for lack of room: the drive is full, or what this
+/// user may keep on it is used up.
+pub(crate) fn is_full(e: &std::io::Error) -> bool {
+    matches!(e.kind(), std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded)
+}
+
+/// What the sender is told when complete files can't be saved, and what the
+/// transfer ends as here.
+pub(super) fn save_failure(e: &std::io::Error) -> (ErrorCode, &'static str, TransferFailure) {
+    if is_full(e) {
+        (ErrorCode::Busy, crate::error::NO_SPACE, TransferFailure::NoSpace)
+    } else {
+        let failure = TransferFailure::Other(format!("can't save: {}", e.kind()));
+        (ErrorCode::Internal, "can't save files", failure)
+    }
+}
+
 /// What a failed write means for the transfer; it stops the stream.
 fn write_failed(e: &std::io::Error, recv: &mut RecvStream) -> TransferState {
-    let no_space = e.kind() == std::io::ErrorKind::StorageFull;
+    let no_space = is_full(e);
     let code = if no_space { ErrorCode::Busy } else { ErrorCode::Internal };
     let _ = recv.stop(VarInt::from_u32(code.close_code()));
     TransferState::Failed(if no_space {

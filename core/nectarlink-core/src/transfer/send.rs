@@ -1496,12 +1496,7 @@ async fn copy_open_sources(
         Ok(Err(_)) if stop.is_cancelled() => Kept::Open,
         Ok(Err(e)) => {
             tracing::warn!(kind = %e.kind(), "can't copy a shared file that has to wait; it stays open");
-            Kept::Lost(match e.kind() {
-                std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded => {
-                    TransferFailure::NoSpaceToWait
-                }
-                _ => TransferFailure::ShareAgain,
-            })
+            Kept::Lost(if is_full(&e) { TransferFailure::NoSpaceToWait } else { TransferFailure::ShareAgain })
         }
         Err(_) => Kept::Open,
     }

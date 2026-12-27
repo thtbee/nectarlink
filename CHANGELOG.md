@@ -1207,6 +1207,8 @@ change things that need a step from you, and its notes say so.
   before it was shown, and then stay until you swiped it.
 - **NectarLink restored on a new phone runs its first setup again.** Android's backup brought over that setup
   was done, so it skipped pairing and permissions, kept the old phone's name, and stayed off if it was quit there.
+- **A drive that fills up while files are saved says so on both devices,** also when a storage quota is what ran out.
+  Before, the sending device only said it couldn't send.
 
 ## 0.1.7 (2026-12-14)
 

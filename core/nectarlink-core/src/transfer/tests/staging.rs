@@ -894,3 +894,14 @@ fn half_received_files_stay_out_of_galleries_and_nothing_is_left_of_that() {
     remove_incoming_staging(&second.dir);
     assert!(!root.exists());
 }
+
+#[test]
+fn a_full_drive_is_told_from_other_failures_to_save() {
+    for kind in [std::io::ErrorKind::StorageFull, std::io::ErrorKind::QuotaExceeded] {
+        let (code, _, failure) = save_failure(&kind.into());
+        assert_eq!((code, failure), (ErrorCode::Busy, TransferFailure::NoSpace), "{kind:?}");
+    }
+    let (code, _, failure) = save_failure(&std::io::ErrorKind::PermissionDenied.into());
+    assert_eq!(code, ErrorCode::Internal);
+    assert!(matches!(failure, TransferFailure::Other(_)), "{failure:?}");
+}

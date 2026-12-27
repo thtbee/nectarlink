@@ -757,3 +757,5 @@ missing.
   电脑上很快消失的通知不再滞留在手机上
 - NectarLink restored on a new phone runs its first setup again
   在新手机上恢复 NectarLink 后，会重新运行首次设置
+- A drive that fills up while files are saved says so on both devices
+  保存文件时磁盘已满，两台设备都会说明原因

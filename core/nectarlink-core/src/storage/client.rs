@@ -488,7 +488,7 @@ async fn run_save(
             if written == total {
                 drop(first.take());
                 writer.flush_and_close().await.map_err(|e| {
-                    TransferState::Failed(if e.kind() == std::io::ErrorKind::StorageFull {
+                    TransferState::Failed(if crate::transfer::is_full(&e) {
                         TransferFailure::NoSpace
                     } else {
                         TransferFailure::Other(format!("can't flush: {}", e.kind()))
@@ -570,7 +570,7 @@ async fn run_save(
                         };
                         if let Err(e) = writer.write_all(&chunk).await {
                             let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
-                            let failure = if e.kind() == std::io::ErrorKind::StorageFull {
+                            let failure = if crate::transfer::is_full(&e) {
                                 TransferFailure::NoSpace
                             } else {
                                 TransferFailure::Other(format!("can't write: {}", e.kind()))

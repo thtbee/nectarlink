@@ -754,8 +754,9 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
                     refuse(&mut send, ErrorCode::Internal, "destination folder is unavailable").await;
                     TransferState::Failed(TransferFailure::Other("destination folder is unavailable".into()))
                 } else {
-                    refuse(&mut send, ErrorCode::Internal, "can't save files").await;
-                    TransferState::Failed(TransferFailure::Other(format!("can't save: {}", e.kind())))
+                    let (code, said, failure) = save_failure(&e);
+                    refuse(&mut send, code, said).await;
+                    TransferState::Failed(failure)
                 }
             }
         },
