@@ -367,6 +367,8 @@ struct Player<'a, W> {
     jumps: u64,
     /// Nothing was shown yet since it was opened or jumped.
     fresh: bool,
+    /// A picture was shown since it was opened.
+    any_shown: bool,
     /// Enough is waiting to play.
     ready: bool,
     /// It ran dry: more than the first bit is needed this time.
@@ -398,6 +400,7 @@ impl<'a, W> Player<'a, W> {
             clock: Clock { at: 0, since: None },
             jumps: u64::MAX,
             fresh: true,
+            any_shown: false,
             ready: false,
             dry: false,
             slow: Slow::default(),
@@ -461,9 +464,11 @@ impl<'a, W> Player<'a, W> {
             self.speaker = None;
             self.no_speaker = false;
         }
+        // What came plays to its end first, but sound alone isn't the start of a video.
+        let never_shown = !self.any_shown && !state.pictures_end;
         if let Some(failure) = state.failure
             && state.pictures.is_empty()
-            && state.sound.is_empty()
+            && (state.sound.is_empty() || never_shown)
         {
             self.clock.stop(now);
             self.speaker = None;
@@ -476,7 +481,7 @@ impl<'a, W> Player<'a, W> {
         if self.fresh
             && let Some((at, picture)) = state.pictures.pop_front()
         {
-            self.fresh = false;
+            (self.fresh, self.any_shown) = (false, true);
             self.shown = at;
             turn.picture = Some(picture);
         }
@@ -926,6 +931,42 @@ mod tests {
         let failed = test.wait_for(Phase::Failed(Failure::Offline));
         assert!(failed.position_us > 500_000, "{failed:?}");
         test.close();
+    }
+
+    #[test]
+    fn a_video_whose_first_picture_fails_ends_at_once_without_its_sound() {
+        let mut test = play(250, Some(0), 0);
+        let failed = test.wait_for(Phase::Failed(Failure::Offline));
+        assert_eq!(failed.position_us, 0);
+        test.close();
+        assert_eq!(test.sound.try_iter().count(), 0);
+    }
+
+    #[test]
+    fn sound_that_came_plays_out_in_an_audio_file_and_after_a_picture() {
+        let outside = Outside {
+            speaker: Box::new(|_, _| None),
+            sound_delay: Duration::from_millis(60),
+            has_enough: Box::new(|| true),
+            keep_awake: Box::new(|_| {}),
+            report: Box::new(|_| {}),
+        };
+        let now = Instant::now();
+        // Only sound: its end isn't heard before what came is.
+        let mut state = State { failure: Some(Failure::Offline), sound_end: false, ..decoded() };
+        state.facts = state.facts.map(|facts| Facts { size: None, ..facts });
+        state.pictures.clear();
+        let turn = Player::new(&outside, ()).turn(&mut state, now);
+        assert_eq!((turn.phase, turn.sound.is_empty()), (Phase::Playing, false));
+        // One picture came: it shows, and its sound plays.
+        let mut state =
+            State { failure: Some(Failure::Offline), pictures_end: false, sound_end: false, ..decoded() };
+        state.pictures.truncate(1);
+        let mut player = Player::new(&outside, ());
+        let turn = player.turn(&mut state, now);
+        assert_eq!((turn.phase, turn.picture), (Phase::Playing, Some(0)));
+        let turn = player.turn(&mut state, now + Duration::from_millis(100));
+        assert_eq!((turn.phase, turn.sound.is_empty()), (Phase::Playing, false));
     }
 
     #[test]
