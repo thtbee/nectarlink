@@ -852,6 +852,29 @@ fn an_encoder_finishes_its_work_before_it_is_shut_down() {
     assert_eq!(log.released_on, Some(std::thread::current().id()));
 }
 
+/// The same when its outputs fail: the frames after the one that failed are
+/// still worked on (#1449).
+#[cfg(windows)]
+#[test]
+fn an_encoder_whose_outputs_fail_finishes_its_work_too() {
+    use crate::platform::fake_encoder_mft::FakeConfig;
+    let (mut encoder, log) = fake_encoder(FakeConfig {
+        output_delay: Duration::from_millis(45),
+        fail_outputs: true,
+        ..FakeConfig::default()
+    });
+    let nv12 = vec![128u8; 320 * 240 * 3 / 2];
+    let stop = AtomicBool::new(false);
+    let failed = (0..40).any(|tick| encoder.encode(&nv12, tick * 333_333, 333_333, &stop).is_err());
+    assert!(failed, "the first output fails");
+    assert!(encoder.pump.counts().inputs >= 2, "with another frame in hand");
+    drop(encoder);
+    let log = log.lock().unwrap();
+    assert!(log.violations.is_empty(), "{:?}", log.violations);
+    let at = |name: &str| log.calls.iter().position(|c| c == name).unwrap_or(usize::MAX);
+    assert!(at("drain_complete") < at("shutdown"), "{:?}", log.calls);
+}
+
 /// An error the encoder reports as an event stops it, at that step.
 #[cfg(windows)]
 #[test]

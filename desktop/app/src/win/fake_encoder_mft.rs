@@ -109,6 +109,8 @@ pub struct FakeConfig {
     pub output_delay: Duration,
     /// Sends an `MEError` event after this many frames.
     pub error_after: Option<u32>,
+    /// Every `ProcessOutput` fails, as after its GPU device was lost.
+    pub fail_outputs: bool,
     /// The stream change loses the first keyframe: frames after it are
     /// P-frames until a keyframe is asked for.
     pub drop_idr_on_change: bool,
@@ -139,6 +141,7 @@ impl Default for FakeConfig {
             empty_for: Duration::ZERO,
             output_delay: Duration::ZERO,
             error_after: None,
+            fail_outputs: false,
             drop_idr_on_change: false,
             stream_change_at: 0,
             keyframe_after: 0,
@@ -706,6 +709,9 @@ impl IMFTransform_Impl for FakeEncoder_Impl {
             return Err(E_UNEXPECTED.into());
         }
         state.have_output_credits -= 1;
+        if self.config.fail_outputs {
+            return Err(E_FAIL.into());
+        }
         // SAFETY: the caller passes one writable output buffer and status.
         let buffer = unsafe { &mut *buffers };
         if self.config.stream_change && !state.changed && state.frame >= self.config.stream_change_at {
