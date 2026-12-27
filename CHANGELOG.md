@@ -1353,6 +1353,8 @@ change things that need a step from you, and its notes say so.
   contacts.
 - **Unpairing a phone no longer brings back badges from another one.** The PC forgot what you had read on every phone.
   Pictures from conversations and photos of callers now also go from the PC's disk after 90 days, as the guide said.
+- **A rule runs at most once in 5 seconds for a phone.** The app says when one was held back. Rules that lock the PC
+  always run.
 
 ## 0.1.7 (2026-12-14)
 

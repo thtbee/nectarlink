@@ -877,3 +877,5 @@ missing.
   联系人、通话和短信现在会全部列出
 - Unpairing a phone no longer brings back badges from another one
   取消配对一部手机后，其他手机的已读状态不再丢失
+- A rule runs at most once in 5 seconds for a phone
+  同一规则对同一部手机 5 秒内最多运行一次

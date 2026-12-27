@@ -453,6 +453,58 @@ fn action_label(action: &str) -> String {
     crate::i18n::translate("SettingsPage", text)
 }
 
+/// The least time between two runs of one rule for one phone.
+const RUN_AGAIN_AFTER: Duration = Duration::from_secs(5);
+/// The least time between two words about a rule held back.
+const TELL_AGAIN_AFTER: Duration = Duration::from_secs(60);
+
+/// When the rules last ran, so that nothing a phone reports makes one run over and over: each
+/// run can start a program.
+#[derive(Default)]
+struct LastRuns {
+    ran: HashMap<(String, DeviceId), Instant>,
+    told: Option<Instant>,
+}
+
+impl LastRuns {
+    /// Whether rule `id` may run for `phone` now; then it counts as run.
+    fn may_run(&mut self, id: &str, phone: &DeviceId, now: Instant) -> bool {
+        let key = (id.to_owned(), *phone);
+        if self.ran.get(&key).is_some_and(|at| now.duration_since(*at) < RUN_AGAIN_AFTER) {
+            return false;
+        }
+        self.ran.insert(key, now);
+        true
+    }
+
+    /// Whether to tell the user now that one was held back.
+    fn tells(&mut self, now: Instant) -> bool {
+        let tells = self.told.is_none_or(|at| now.duration_since(at) >= TELL_AGAIN_AFTER);
+        if tells {
+            self.told = Some(now);
+        }
+        tells
+    }
+}
+
+static LAST_RUNS: Mutex<Option<LastRuns>> = Mutex::new(None);
+
+fn last_runs<T>(f: impl FnOnce(&mut LastRuns) -> T) -> T {
+    f(LAST_RUNS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default())
+}
+
+/// `rule` was due again too soon and didn't run: the log says so each time, the app now and then.
+fn held_back(rule: &AutomationRule) {
+    tracing::info!(rule = %rule.name, trigger = %rule.trigger, "a rule was due again too soon; held back");
+    if last_runs(|l| l.tells(Instant::now())) {
+        crate::bridge::app::show_message(crate::i18n::tr!(
+            "Automations",
+            "The rule \"%1\" ran a moment ago, so it didn't run again.",
+            rule.name
+        ));
+    }
+}
+
 /// Evaluates all enabled rules in `settings::automation_rules()` for `trigger`
 /// on `phone` and runs their configured actions.
 fn fire_trigger(trigger: &str, phone: &DeviceId) {
@@ -464,9 +516,12 @@ fn fire_trigger(trigger: &str, phone: &DeviceId) {
     let rules = settings::automation_rules();
     for rule in matching_rules(&rules, trigger, phone) {
         if rule.action_kind == ACTION_LOCK_PC {
+            // Never held back: a PC that's locked stays locked, and one that isn't may be alone.
             lock_when_free(rule, phone);
-        } else {
+        } else if last_runs(|l| l.may_run(&rule.id, phone, Instant::now())) {
             execute_rule(rule, phone);
+        } else {
+            held_back(rule);
         }
     }
 }
@@ -765,6 +820,20 @@ mod tests {
             on_event(&NodeEvent::Call { device: PHONE, call: call.clone() });
         }
         FIRED.with(|f| f.borrow().iter().filter(|t| *t == TRIGGER_CALL_RINGING).count())
+    }
+
+    #[test]
+    fn a_rule_runs_at_most_once_in_a_few_seconds_for_a_phone() {
+        let mut runs = LastRuns::default();
+        let now = Instant::now();
+        assert!(runs.may_run("a", &PHONE, now));
+        assert!(!runs.may_run("a", &PHONE, now + Duration::from_secs(4)));
+        assert!(runs.may_run("b", &PHONE, now), "another rule");
+        assert!(runs.may_run("a", &OTHER, now), "another phone");
+        // Held back again and again, it still gets its turn: counted from the last run.
+        assert!(runs.may_run("a", &PHONE, now + Duration::from_secs(5)));
+        assert!(runs.tells(now) && !runs.tells(now + Duration::from_secs(59)));
+        assert!(runs.tells(now + Duration::from_secs(60)));
     }
 
     #[test]
