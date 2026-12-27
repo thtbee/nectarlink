@@ -74,9 +74,10 @@ function Check-Links([IO.DirectoryInfo]$folder) {
 
 $target = [IO.DirectoryInfo]::new($env:NECTARLINK_INSTDIR)
 if (!$target.Parent -or $target.FullName -notmatch '^[A-Za-z]:\\') { throw 'Expected a local folder' }
-$parents = [Collections.Generic.Stack[IO.DirectoryInfo]]::new()
-for ($dir = $target.Parent; $dir; $dir = $dir.Parent) { $parents.Push($dir) }
-foreach ($dir in $parents) {
+# Not $parents: names here don't tell upper from lower case, and -Parents is one.
+$above = [Collections.Generic.Stack[IO.DirectoryInfo]]::new()
+for ($dir = $target.Parent; $dir; $dir = $dir.Parent) { $above.Push($dir) }
+foreach ($dir in $above) {
     try { Check-Entry $dir $false }
     catch [IO.DirectoryNotFoundException], [IO.FileNotFoundException] {
         if ($Existing) { throw }
