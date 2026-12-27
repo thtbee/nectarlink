@@ -914,6 +914,13 @@ pub fn on_toast(event: ToastEvent) {
         }
         ToastEvent::Dismissed { device, .. } if device == crate::send_to::TOAST_GROUP => return,
         // A phone views this PC: Stop sharing, or open the app.
+        ToastEvent::Action { device, key, action } if device == crate::second_phone::TOAST_GROUP => {
+            return crate::second_phone::on_toast(key, Some(action.as_str()));
+        }
+        ToastEvent::Opened { device, key } if device == crate::second_phone::TOAST_GROUP => {
+            return crate::second_phone::on_toast(key, None);
+        }
+        ToastEvent::Dismissed { device, .. } if device == crate::second_phone::TOAST_GROUP => return,
         ToastEvent::Action { device, action, .. } if device == crate::sharing_sign::TOAST_GROUP => {
             return crate::sharing_sign::on_toast(Some(action.as_str()));
         }

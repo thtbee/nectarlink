@@ -22,6 +22,7 @@ use crate::{
     bridge::app::{describe, show_message},
     core_host,
     platform::audio_out::Player,
+    second_phone,
     state::Changes,
 };
 
@@ -281,13 +282,23 @@ pub fn stop() {
     }
 }
 
+/// Whether another phone than `device` is the microphone now, or was asked to
+/// be. It stays that until the user picks another one here.
+fn another_phone_is_on(phase: Phase, device: &DeviceId) -> bool {
+    matches!(phase, Phase::Asking(d) | Phase::Live(d) if d != *device)
+}
+
 pub fn on_event(event: &NodeEvent) {
     let before = phase();
-    let now = after(before, event);
-    set_phase(now);
-    if let (Some(phone), Some(node)) = (replaced(before, now), core_host::node()) {
-        core_host::spawn(async move { node.mic_stop(phone).await });
+    // It started at the same moment as the other one, or before it was picked.
+    if let NodeEvent::Mic { device, on: true } = event
+        && another_phone_is_on(before, device)
+        && let Some(node) = core_host::node()
+    {
+        let device = *device;
+        core_host::spawn(async move { node.mic_stop(device).await });
     }
+    set_phase(after(before, event));
 }
 
 /// The phone whose microphone another one's took the place of: it has to stop,
@@ -305,7 +316,7 @@ fn replaced(before: Phase, now: Phase) -> Option<DeviceId> {
 fn after(phase: Phase, event: &NodeEvent) -> Phase {
     let ours = |device: &DeviceId| matches!(phase, Phase::Asking(d) | Phase::Live(d) if d == *device);
     match event {
-        NodeEvent::Mic { device, on: true } => Phase::Live(*device),
+        NodeEvent::Mic { device, on: true } if !another_phone_is_on(phase, device) => Phase::Live(*device),
         // Stopped on the phone, or declined there before any sound came.
         NodeEvent::Mic { device, on: false } if ours(device) => Phase::Off,
         NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } }
@@ -319,7 +330,13 @@ fn after(phase: Phase, event: &NodeEvent) -> Phase {
 }
 
 /// Where a phone's microphone goes: [`Platform::mic_sink`](nectarlink_core::Platform::mic_sink).
+/// Nowhere while another phone is the microphone: the user is asked then.
 pub fn sink(peer: &DeviceId) -> Option<Arc<dyn MicSink>> {
+    if another_phone_is_on(phase(), peer) {
+        tracing::info!(phone = %peer.short(), "another phone is the microphone; asking before it changes");
+        second_phone::offer(second_phone::Use::Microphone, *peer);
+        return None;
+    }
     let sink = Arc::new(Sink {
         #[cfg(target_os = "linux")]
         peer: *peer,
@@ -464,8 +481,11 @@ mod tests {
         // Another phone stopping changes nothing here.
         assert_eq!(after(Phase::Asking(phone), &mic(other, false)), Phase::Asking(phone));
         assert_eq!(after(Phase::Live(phone), &NodeEvent::DeviceRemoved(phone)), Phase::Off);
-        // Another phone's microphone starts: the first one has to stop.
-        assert_eq!(replaced(Phase::Live(phone), Phase::Live(other)), Some(phone));
+        // Another phone's microphone starts by itself: the first one stays.
+        assert_eq!(after(Phase::Live(phone), &mic(other, true)), Phase::Live(phone));
+        assert_eq!(after(Phase::Asking(phone), &mic(other, true)), Phase::Asking(phone));
+        assert_eq!(after(Phase::Asking(phone), &mic(phone, true)), Phase::Live(phone));
+        // The user picks the other one: the first one has to stop.
         assert_eq!(replaced(Phase::Live(phone), Phase::Live(phone)), None);
         assert_eq!(replaced(Phase::Live(phone), Phase::Off), None);
         // Asking another phone from its Home does the same (#1658).

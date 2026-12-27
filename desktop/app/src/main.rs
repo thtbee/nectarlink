@@ -138,6 +138,7 @@ mod ring_sound;
 mod same_copy;
 pub(crate) use nectarlink_desktop_logic::search;
 pub(crate) use nectarlink_desktop_logic::section_status;
+mod second_phone;
 mod send_to;
 mod session_end;
 mod settings;

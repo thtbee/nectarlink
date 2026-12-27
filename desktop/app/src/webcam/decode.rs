@@ -109,6 +109,11 @@ impl Video {
 
 impl WebcamSink for Sink {
     fn config(&self, config: WebcamConfig) {
+        // Another phone took its place, or started at the same moment.
+        if state(|s| another_phone_is_on(s, self.device)) {
+            spawn_remote_stop(Some(RemoteStop::Camera(self.device)));
+            return;
+        }
         follow_stream(config.width, config.height);
         UHD.store(config.max_height >= 2160, Ordering::Relaxed);
         let starting = state(|s| {
@@ -122,7 +127,7 @@ impl WebcamSink for Sink {
         }
         let (screen, local_stop) = state(|s| {
             s.preferred_phone = Some(self.device);
-            let yielded = yield_to_camera(s, self.device);
+            let yielded = yield_to_camera(s);
             s.phase = Phase::Streaming {
                 source: Source::Camera,
                 device: Some(self.device),

@@ -27,7 +27,9 @@ A phone **never** turns its microphone on silently: it streams only after
 its user taps Start on the PC's request, or turns it on for a PC on the
 phone itself (as with the [webcam](webcam.md) §2), and shows an ongoing
 notification with a **Stop** button the whole time. A PC takes a stream
-it didn't ask for the same way, while `mic` is on for that phone. Android only lets the microphone
+it didn't ask for the same way, while `mic` is on for that phone and no other
+phone is its microphone or was asked to be: then it resets the stream with
+code `13` and asks its own user whether to switch. Android only lets the microphone
 start from the foreground, which the tap provides.
 
 ## 2. Starting and stopping

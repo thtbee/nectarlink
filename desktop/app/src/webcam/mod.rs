@@ -44,6 +44,7 @@ use crate::{
         h264::{Decoder, to_bgrx},
         vcam::{self, VirtualCameraHandle},
     },
+    second_phone,
     settings::Settings,
     state::Changes,
     webcam_sources::{self, StopSignal, WindowEntry},

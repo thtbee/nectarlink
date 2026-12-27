@@ -397,20 +397,31 @@ pub(super) fn stop_source() {
     core_host::host().hub.changed(Changes::WEBCAM);
 }
 
-/// `device`'s camera stream started: another phone's camera, a local source's
-/// worker or the webcam's own share of the phone's screen ends, so only one
-/// feeds the camera.
-pub(super) fn yield_to_camera(
-    s: &mut State,
-    device: DeviceId,
-) -> (Option<RemoteStop>, Option<Arc<StopSignal>>) {
+/// Whether another phone than `device` is the webcam now, or was asked to be.
+/// It stays that until the user picks another one here.
+pub(super) fn another_phone_is_on(s: &State, device: DeviceId) -> bool {
+    matches!(
+        s.phase,
+        Phase::Asking { device: Some(d), .. } | Phase::Streaming { device: Some(d), .. } if d != device
+    )
+}
+
+/// Goes from the phone that's the webcam now to `device`'s camera: the user said so.
+pub fn switch_to(device: DeviceId) {
+    #[cfg(windows)]
+    auto_start::by_hand();
+    let (remote, local) = state(take_active);
+    if let Some(sig) = local {
+        sig.stop();
+    }
+    start_phone_camera(Some(device), remote);
+}
+
+/// `device`'s camera stream started: a local source's worker or the webcam's
+/// own share of the phone's screen ends, so only one feeds the camera.
+/// Another phone's never comes to this ([`another_phone_is_on`]).
+pub(super) fn yield_to_camera(s: &mut State) -> (Option<RemoteStop>, Option<Arc<StopSignal>>) {
     let other = match s.phase {
-        Phase::Asking { source: Source::Camera, device: Some(d) }
-        | Phase::Streaming { source: Source::Camera, device: Some(d), .. }
-            if d != device =>
-        {
-            Some(RemoteStop::Camera(d))
-        }
         Phase::Asking { source: Source::PhoneScreen, device: Some(d) }
         | Phase::Streaming { source: Source::PhoneScreen, device: Some(d), .. }
             if s.owns_mirror =>
@@ -449,9 +460,13 @@ pub(super) fn end_undecodable(
 pub fn on_event(event: &NodeEvent) {
     match event {
         NodeEvent::Webcam { device, on: true } => {
-            let (screen, local_stop) = state(|s| {
+            let yielded = state(|s| {
+                // Its sink stops it.
+                if another_phone_is_on(s, *device) {
+                    return None;
+                }
                 s.preferred_phone = Some(*device);
-                let yielded = yield_to_camera(s, *device);
+                let yielded = yield_to_camera(s);
                 if !matches!(
                     s.phase,
                     Phase::Streaming { source: Source::Camera, device: Some(d), .. } if d == *device
@@ -465,8 +480,9 @@ pub fn on_event(event: &NodeEvent) {
                     };
                 }
                 sync_mirror_tap(s);
-                yielded
+                Some(yielded)
             });
+            let Some((screen, local_stop)) = yielded else { return };
             if let Some(sig) = local_stop {
                 sig.stop();
             }
@@ -685,7 +701,13 @@ pub fn mirror_sink(device: &DeviceId) -> Option<Arc<dyn MirrorSink>> {
     wants.then(|| Arc::new(PhoneScreenSink::new(*device)) as Arc<dyn MirrorSink>)
 }
 
-/// Returns a [`WebcamSink`] for an incoming `"webcam"` stream from `device`.
+/// Returns a [`WebcamSink`] for an incoming `"webcam"` stream from `device`,
+/// unless another phone is the webcam: the user is asked then.
 pub fn sink(device: &DeviceId) -> Option<Arc<dyn WebcamSink>> {
+    if state(|s| another_phone_is_on(s, *device)) {
+        tracing::info!(phone = %device.short(), "another phone is the webcam; asking before it changes");
+        second_phone::offer(second_phone::Use::Webcam, *device);
+        return None;
+    }
     Some(Arc::new(Sink::new(*device)))
 }

@@ -247,7 +247,7 @@ Per paired device:
 | :--- | :--- | :--- |
 | **Virtual camera add-on** | **Set up** / **Remove** | Registers or unregisters `nectarlink_vcam.dll` with Windows (Media Foundation on Windows 11, DirectShow on Windows 10; requires a one-time Administrator prompt) so **NectarLink Webcam** appears in Zoom, Teams, Meet, and OBS. On a Mac it installs or removes the camera extension, which you then allow once in System Settings (**Open System Settings**); that needs NectarLink signed with an Apple Developer ID. |
 | **Source** | **Camera** | What streams to NectarLink Webcam. **Phone screen** needs **Screen mirroring** for that phone. **Video file** is available on Windows, and **PC window** on Windows and Linux with X11. |
-| **Phone** *(shown for Camera or Phone screen when more than one phone is paired)* | First paired phone | Picks which paired phone provides the webcam video feed. |
+| **Phone** *(shown for Camera or Phone screen when more than one phone is paired)* | First paired phone | Picks which paired phone provides the webcam video feed. When another phone starts its camera for this PC meanwhile, the one in use stays, and a notification offers **Switch**. |
 | **Video file** *(Video file source)* | No file selected | Choose a local video to play on a loop. |
 | **Window** *(PC window source)* | No window selected | Choose an open window to stream. **Refresh** updates the list. |
 | **Camera** *(Camera source)* | `Back` (default), `Front` | Selects the phone's rear or front camera lens. |

@@ -49,7 +49,9 @@ bounds).
 
 The user may also start the webcam directly from the phone's Webcam screen
 without a prior `webcam.start` from the PC; in that case the phone opens the
-`webcam/video` stream directly to the selected PC.
+`webcam/video` stream directly to the selected PC. While another phone is that
+PC's webcam, or was asked to be, the PC resets the new stream with code `12` and
+asks its own user whether to switch.
 
 On Windows the PC can also send `webcam.start` by itself, when its user turned
 that on and an app opens the virtual camera (and `webcam.stop` when the last one
