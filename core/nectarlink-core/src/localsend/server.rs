@@ -161,7 +161,12 @@ async fn handle_prepare_upload(
     }
     shared.localsend.sweep_idle_sessions(shared);
     // Prompts from one address, and in all, are limited: they'd otherwise
-    // stack up and each hold a connection for a minute.
+    // stack up and each hold a connection for a minute. So is how often one
+    // address asks after its requests came to nothing.
+    if !shared.localsend.turned_down.may_ask(remote_addr.ip(), Instant::now()) {
+        let _ = write_http_response(stream, 429, "Too Many Requests", None, &[]).await;
+        return;
+    }
     let Some(_waiting) = shared.localsend.approval_sources.try_take(
         remote_addr.ip(),
         MAX_PENDING_APPROVALS_PER_SOURCE,
@@ -289,7 +294,10 @@ async fn handle_prepare_upload(
 
     shared.localsend.pending_approvals.lock().unwrap_or_else(|e| e.into_inner()).remove(&transfer_id);
 
-    if !accepted {
+    if accepted {
+        shared.localsend.turned_down.forget(remote_addr.ip());
+    } else {
+        shared.localsend.turned_down.note(remote_addr.ip(), Instant::now());
         shared.unregister_transfer(&transfer_id);
         let mut cancelled = transfer;
         cancelled.state = TransferState::Cancelled;

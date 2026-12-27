@@ -585,9 +585,27 @@ fn request_note(device: &str, folder: &str) -> String {
     }
 }
 
+/// LocalSend requests a notification asks about, by the transfer's ID.
+static ASKING: std::sync::Mutex<std::collections::BTreeSet<String>> =
+    std::sync::Mutex::new(std::collections::BTreeSet::new());
+
+/// Notes whether `id` waits for an answer now. `true` if it did and doesn't any
+/// more: its notification has nothing left to ask.
+fn answered(id: &str, waits: bool) -> bool {
+    let mut asking = ASKING.lock().unwrap_or_else(|e| e.into_inner());
+    if waits {
+        asking.insert(id.to_owned());
+        return false;
+    }
+    asking.remove(id)
+}
+
 /// A Windows notification when files from a phone or LocalSend peer are requested or saved.
 pub fn on_event(event: &NodeEvent) {
     let NodeEvent::Transfer(t) = event else { return };
+    if answered(&t.id, t.state == TransferState::Requested) {
+        toast::remove(TOAST_GROUP, &format!("req:{}", t.id));
+    }
     // Photos the user asked to open or copy say nothing about being saved.
     if t.direction != Direction::Incoming || crate::photos::handles(&t.id) || crate::photo_backup::claims(t) {
         return;
@@ -683,6 +701,14 @@ pub fn on_event(event: &NodeEvent) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_request_that_ended_takes_its_notification_away_once() {
+        assert!(!answered("ls_never-asked", false));
+        assert!(!answered("ls_asks", true));
+        assert!(answered("ls_asks", false), "accepted, declined or given up");
+        assert!(!answered("ls_asks", false), "its progress has nothing to take away");
+    }
 
     #[test]
     fn only_a_picker_that_never_opened_is_told() {
