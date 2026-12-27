@@ -160,7 +160,7 @@ A folder you eject in Finder comes back the next time the phone connects, or at 
 
 ### Browsing PC Files from Your Phone ("Your PC in your pocket")
 
-1. On your PC, open **Settings › Files** and turn on **Your PC in your pocket**, then turn on **See this PC's folders** (`pc_folders`) on your phone's card there. Each device has its own switch.
+1. On your PC, open **Settings › Files** and turn on **Your PC in your pocket**, then turn on **See this PC's folders** (`pc_folders`) on your phone's card there. Each device has its own switch. **Open this PC's folders** in setup turns on both.
 2. If you want to browse PC files while away from home over mobile data (**Connect over mobile data**), also turn on **Remote PC file access** (`remote_files`) on that phone's card in **Settings › Files**.
 3. On your phone, tap **Browse PC files** under **Send** on Home to browse your PC's shared folders (`Downloads`, `Documents`, `Desktop` and `Pictures`) and download files to your phone. The folders are read only: to put a file on the PC, send it.
 

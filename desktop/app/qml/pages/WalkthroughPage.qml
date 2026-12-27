@@ -47,7 +47,7 @@ FocusScope {
         messages: true,
         calls: true,
         media: true,
-        storage: false,
+        pc_folders: false,
         remote_input: false,
         pc_mirror: false
     })
@@ -113,7 +113,7 @@ FocusScope {
             messages: true,
             calls: true,
             media: true,
-            storage: false,
+            pc_folders: false,
             remote_input: false,
             pc_mirror: false
         }

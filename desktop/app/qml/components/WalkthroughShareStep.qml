@@ -112,12 +112,20 @@ GridLayout {
         rows: [
             { key: "pc_mirror", label: qsTranslate("WalkthroughPage", "See this PC's screen") },
             { key: "remote_input", label: qsTranslate("WalkthroughPage", "Control this PC") },
-            { key: "storage", label: qsTranslate("WalkthroughPage", "Open this PC's folders") }
+            // Not `storage`: on a PC that one shows the phone's files here.
+            { key: "pc_folders", label: qsTranslate("WalkthroughPage", "Open this PC's folders") }
         ]
         usable: share.paired
         note: share.paired ? qsTranslate("WalkthroughPage", "Your phone can ask for these later too.")
                            : qsTranslate("WalkthroughPage", "Pair a phone first. It can ask for these later too.")
+        // The PC's folders also need "Your PC in your pocket", for all devices at once: turned
+        // on along with this phone's switch, and left on, since other devices may use it.
         isOn: (key) => share.paired && share.walkthrough.isDeviceToggleOn(key)
-        onChanged: (key, on) => share.walkthrough.setDeviceToggleValue(key, on)
+            && (key !== "pc_folders" || Preferences.sharePcStorage)
+        onChanged: (key, on) => {
+            if (key === "pc_folders" && on)
+                Preferences.sharePcStorage = true
+            share.walkthrough.setDeviceToggleValue(key, on)
+        }
     }
 }

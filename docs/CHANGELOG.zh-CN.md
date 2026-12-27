@@ -731,3 +731,5 @@ missing.
   在 Linux 上，其他程序不再能让 NectarLink 与桌面断开连接
 - Stop in Android's list of active apps keeps NectarLink off
   在 Android 的活动应用列表中停止 NectarLink 后，它会保持关闭
+- Open this PC's folders in setup lets the phone see them
+  在设置向导中开启“打开这台电脑的文件夹”后，手机现在能看到它们

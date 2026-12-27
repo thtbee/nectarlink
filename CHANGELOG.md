@@ -1177,6 +1177,9 @@ change things that need a step from you, and its notes say so.
 - **Stop in Android's list of active apps keeps NectarLink off.** Android, or Elevated, started it again a
   few seconds later. Now it stays off until you open it, share something to it, or tap one of its tiles or
   widgets.
+- **Open this PC's folders in setup lets the phone see them.** It turned on the phone's own files on the PC
+  instead. Now it turns on what the phone needs: **See this PC's folders** for it, and **Your PC in your
+  pocket**. What you turned on before stays as it is.
 
 ## 0.1.7 (2026-12-14)
 

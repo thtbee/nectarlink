@@ -33,8 +33,10 @@ Item {
         function init() {
             DeviceList.clear()
             Preferences.firstPhoneOff = ""
+            Preferences.sharePcStorage = false
             AppController.deviceTogglesFor = ({})
             setup.hasPairedDevice = false
+            setup.on = ({ calls: true })
             setup.changes = []
         }
         function cleanup() { init() }
@@ -68,6 +70,31 @@ Item {
             sharing.set("remote_input", false)
             sharing.set("storage", true)
             compare(Preferences.firstPhoneOff, "")
+        }
+
+        // The phone needs its own switch and the app's "Your PC in your pocket" to see the folders.
+        function test_the_pc_folders_switch_turns_on_all_it_needs() {
+            setup.hasPairedDevice = true
+            verify(!findChild(step, "share_storage"), "that one shows the phone's files here")
+            verify(!toggle("pc_folders").checked)
+            toggle("pc_folders").toggled(true)
+            compare(setup.changes, [["pc_folders", true]])
+            verify(Preferences.sharePcStorage)
+
+            // Off again for this phone; other devices keep theirs.
+            toggle("pc_folders").toggled(false)
+            compare(setup.changes, [["pc_folders", true], ["pc_folders", false]])
+            verify(Preferences.sharePcStorage)
+        }
+
+        function test_the_pc_folders_switch_is_on_only_when_the_phone_sees_them() {
+            setup.hasPairedDevice = true
+            setup.on = ({ pc_folders: true })
+            verify(!toggle("pc_folders").checked, "Your PC in your pocket is off")
+            Preferences.sharePcStorage = true
+            verify(toggle("pc_folders").checked)
+            setup.on = ({ pc_folders: false })
+            verify(!toggle("pc_folders").checked)
         }
 
         function test_with_a_phone_they_are_its_switches() {
