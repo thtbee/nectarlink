@@ -322,7 +322,11 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
                         t.photo = None;
                     }
                 }
-                fit(threads, |threads| Envelope::new(types::SMS_THREADS, &SmsThreads { threads }))
+                fit_without_photos(
+                    threads,
+                    |t| t.photo = None,
+                    |threads| Envelope::new(types::SMS_THREADS, &SmsThreads { threads }),
+                )
             }))
             .await
         }
@@ -469,7 +473,28 @@ fn threads_before(
     Ok(shown)
 }
 
-/// The envelope for as many of `items` (newest first) as fit in a frame.
+/// [`fit`], for items with a photo: the photos go first, from the last items on, so that names
+/// and numbers aren't left out for them.
+pub(crate) fn fit_without_photos<T: Clone>(
+    mut items: Vec<T>,
+    drop_photo: impl Fn(&mut T),
+    wrap: impl Fn(Vec<T>) -> std::result::Result<Envelope, nectarlink_protocol::ProtocolError>,
+) -> std::result::Result<Envelope, String> {
+    let mut with_photos = items.len();
+    while with_photos > 0 {
+        let env = wrap(items.clone()).map_err(|e| e.to_string())?;
+        if env.to_cbor().len() + FRAME_MARGIN <= MAX_FRAME_LEN {
+            return Ok(env);
+        }
+        let keep = with_photos / 2;
+        items[keep..with_photos].iter_mut().for_each(&drop_photo);
+        with_photos = keep;
+    }
+    fit(items, wrap)
+}
+
+/// The envelope for as many of `items` (newest first) as fit in a frame. The other side can't
+/// tell a cut list from a short one: it asks on until nothing new comes.
 pub(crate) fn fit<T: Clone>(
     mut items: Vec<T>,
     wrap: impl Fn(Vec<T>) -> std::result::Result<Envelope, nectarlink_protocol::ProtocolError>,
@@ -603,5 +628,29 @@ mod tests {
         let SmsMessages { messages } = env.body().unwrap();
         assert!(messages.len() >= 30 && messages.len() < 100, "{}", messages.len());
         assert_eq!(messages[0].id, "0", "the newest stay");
+    }
+
+    #[test]
+    fn photos_make_way_for_the_rest_of_a_list() {
+        let thread = |i: usize| SmsThread {
+            id: i.to_string(),
+            addresses: vec![format!("+1555{i}")],
+            names: vec!["Sam".into()],
+            snippet: "hi".into(),
+            date: i as i64,
+            unread: 0,
+            fresh: None,
+            photo: Some(vec![7; 16 * 1024]),
+        };
+        let env = fit_without_photos(
+            (0..200).map(thread).collect(),
+            |t| t.photo = None,
+            |threads| Envelope::new(types::SMS_THREADS, &SmsThreads { threads }),
+        )
+        .unwrap();
+        assert!(env.to_cbor().len() <= MAX_FRAME_LEN);
+        let SmsThreads { threads } = env.body().unwrap();
+        assert_eq!(threads.len(), 200, "nobody is left out for a photo");
+        assert!(threads[0].photo.is_some() && threads[199].photo.is_none());
     }
 }

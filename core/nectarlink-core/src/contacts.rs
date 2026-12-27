@@ -117,7 +117,11 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
                 c.photo = None;
             }
         }
-        crate::sms::fit(items, |contacts| Envelope::new(types::CONTACTS_LIST, &ContactsList { contacts }))
+        crate::sms::fit_without_photos(
+            items,
+            |c| c.photo = None,
+            |contacts| Envelope::new(types::CONTACTS_LIST, &ContactsList { contacts }),
+        )
     })
     .await
     .unwrap_or_else(|e| Err(e.to_string()));

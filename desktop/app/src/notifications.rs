@@ -683,6 +683,7 @@ pub fn update_toasts(event: &NodeEvent) {
             drop_popup_pictures(|d, k| d == device && k == key);
         }
         NodeEvent::NotificationsReset { device, items } => {
+            crate::otp::clock_seen(*device, items.iter().map(|n| n.when));
             for n in items {
                 if shows_another_chat(*device, n) {
                     take_down(*device, &n.key);
@@ -781,7 +782,11 @@ fn show(device: DeviceId, n: &Notification) {
     let otp = visible_code(n, rule);
     if let Some(code) = &otp {
         otp_codes(|c| c.insert((device, n.key.clone()), code.clone()));
-        otp_received(code);
+        // Not one from hours ago whose app posts it again: it would take the place of what's
+        // on the clipboard.
+        if crate::otp::just_came(device, &n.key, code, n.when) {
+            otp_received(code);
+        }
     } else {
         otp_codes(|c| c.remove(&(device, n.key.clone())));
     }

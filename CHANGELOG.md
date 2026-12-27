@@ -1347,6 +1347,10 @@ change things that need a step from you, and its notes say so.
   same name, could open another person's.
 - **A message with a wrong date no longer freezes its chat.** One dated in the future kept the chat on top with its old
   text, and deleting the chat hid what that person wrote next.
+- **An old code no longer comes back to the clipboard** when an app posts its notification again. **Copy one-time codes**
+  also works with a phone whose clock is off by some minutes.
+- **All contacts, calls and texts are listed.** The PC stopped at the first page the phone had to shorten, and at 5,000
+  contacts.
 
 ## 0.1.7 (2026-12-14)
 

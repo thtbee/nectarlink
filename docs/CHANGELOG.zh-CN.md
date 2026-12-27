@@ -871,3 +871,7 @@ missing.
   点击聊天通知会打开对应的聊天
 - A message with a wrong date no longer freezes its chat
   日期错误的消息不再让聊天停留在旧内容
+- An old code no longer comes back to the clipboard
+  旧验证码不再被重新复制到剪贴板
+- All contacts, calls and texts are listed
+  联系人、通话和短信现在会全部列出

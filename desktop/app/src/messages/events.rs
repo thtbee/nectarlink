@@ -278,8 +278,8 @@ pub fn on_event(event: &NodeEvent) {
                     if let Ok(threads) = node.sms_threads(dev, 1).await
                         && let Some(top) = threads.first()
                         && top.unread > 0
-                        && now_ms().saturating_sub(top.date) < 60_000
                         && let Some(code) = one_time_code(&top.snippet)
+                        && crate::otp::just_came(dev, &top.id, &code, top.date)
                     {
                         crate::notifications::otp_received(&code);
                     }
@@ -388,6 +388,7 @@ impl State {
         }
         self.chat_messages.clear();
         self.more = false;
+        self.at_start = false;
         self.focus_message = None;
         self.staged_attachment = None;
     }

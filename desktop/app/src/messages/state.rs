@@ -79,6 +79,8 @@ pub(super) struct State {
     pub(super) chat_messages: Vec<ChatMessageRecord>,
     /// Older messages may exist (SMS threads only).
     pub(super) more: bool,
+    /// The conversation's first message is here: an older page brought nothing.
+    pub(super) at_start: bool,
     pub(super) loading_older: bool,
     pub(super) sending: bool,
     /// Pictures fetched, by part ID; an empty path for one that came but

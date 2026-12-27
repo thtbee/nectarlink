@@ -564,7 +564,6 @@ pub(super) fn load_messages(before: Option<i64>) {
             }
             match result {
                 Ok(page) => {
-                    let full = page.len() as u32 >= PAGE;
                     if before.is_none() {
                         // The latest page replaces what was there, keeping
                         // older pages already read.
@@ -578,14 +577,15 @@ pub(super) fn load_messages(before: Option<i64>) {
                             .drain(..)
                             .filter(|m| m.date < oldest && !m.id.starts_with("local:"))
                             .collect();
-                        let had_older = !older.is_empty();
                         s.messages = page;
                         s.messages.extend(older);
                         if !failed.is_empty() {
                             s.messages.extend(failed);
                             s.messages.sort_by_key(|m| std::cmp::Reverse(m.date));
                         }
-                        s.more = full || had_older && s.more;
+                        // A short page isn't the last one: the phone cuts it when it's too
+                        // large to send. The last is the one that brings nothing.
+                        s.more = !s.at_start && !s.messages.is_empty();
                         if let Some(n) =
                             s.notification.as_ref().filter(|n| n.thread.as_deref() == Some(thread.as_str()))
                         {
@@ -599,8 +599,10 @@ pub(super) fn load_messages(before: Option<i64>) {
                         // message's second (MMS dates are whole seconds).
                         let known: std::collections::HashSet<String> =
                             s.messages.iter().map(|m| m.id.clone()).collect();
+                        let had = s.messages.len();
                         s.messages.extend(page.into_iter().filter(|m| !known.contains(&m.id)));
-                        s.more = full;
+                        s.at_start = s.messages.len() == had;
+                        s.more = !s.at_start;
                     }
                     s.messages
                         .iter()
@@ -614,6 +616,10 @@ pub(super) fn load_messages(before: Option<i64>) {
                 }
                 Err(e) => {
                     tracing::debug!(error = %e, "can't read a conversation");
+                    // Not asked for again and again: the next reload finds the rest.
+                    if before.is_some() {
+                        s.more = false;
+                    }
                     if !has_visible_chats(s) {
                         s.status = Status::of(&e);
                     }

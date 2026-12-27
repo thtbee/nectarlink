@@ -609,7 +609,11 @@ async fn answer_log_or_dial(shared: &Arc<Shared>, session: &Session, env: &Envel
                         e.photo = None;
                     }
                 }
-                crate::sms::fit(entries, |entries| Envelope::new(types::CALL_LOG, &CallLog { entries }))
+                crate::sms::fit_without_photos(
+                    entries,
+                    |e| e.photo = None,
+                    |entries| Envelope::new(types::CALL_LOG, &CallLog { entries }),
+                )
             })
             .await
             .unwrap_or_else(|e| Err(e.to_string()))

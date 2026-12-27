@@ -20,6 +20,15 @@ fn concurrent_dials_share_one_start_per_phone_and_number() {
 }
 
 #[test]
+fn contacts_that_cant_be_read_leave_the_list_as_it_was() {
+    assert!(keeps_contacts(800, 0, true), "the first page failed");
+    assert!(keeps_contacts(800, 200, true), "a later one did");
+    assert!(!keeps_contacts(0, 200, true), "some are better than none");
+    assert!(!keeps_contacts(100, 200, true));
+    assert!(!keeps_contacts(800, 0, false), "there are none now");
+}
+
+#[test]
 fn a_calls_clock_starts_on_this_pcs_time() {
     let now = 1_000_000;
     // Just answered, by a phone whose clock runs 4 s ahead: it starts now.
