@@ -39,6 +39,8 @@ class SoundCapture(
     private val pcPlaysOpus: Boolean = false,
     /** Called right when the PC stream closes, before the Elevated submix releases the speaker. */
     private val onStreamLost: () -> Unit = {},
+    /** Called for each packet that went to the PC, on the capture's thread. */
+    private val onSent: () -> Unit = {},
     /** Called once the sound stops (the PC stopped listening, or capture failed). */
     private val onEnded: () -> Unit = {},
 ) {
@@ -154,6 +156,7 @@ class SoundCapture(
                     onStreamLost()
                     return
                 }
+                onSent()
             }
         } catch (e: Exception) {
             Log.w(TAG, "sound capture stopped", e)
@@ -238,6 +241,7 @@ class SoundCapture(
                     onStreamLost()
                     return false
                 }
+                onSent()
             }
             return false
         } catch (e: Exception) {

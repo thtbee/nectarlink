@@ -5,7 +5,9 @@ package app.nectarlink.android.mirror
 import android.content.Context
 import android.os.Build
 import android.os.PowerManager
+import android.os.SystemClock
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.service.AwakeRenewal
 import app.nectarlink.android.service.NetworkAwake
 
 /**
@@ -41,6 +43,9 @@ object StreamPower {
 
     private val wants = HashMap<String, Want>()
     private var screen: PowerManager.WakeLock? = null
+    /** [screen]'s stand-in for a stream in use for long ([used]). */
+    private var screenRenewed: PowerManager.WakeLock? = null
+    private val renewal = AwakeRenewal()
     /** What Elevated was last told; the panel is on until something turns it off. */
     private var panelOff = false
 
@@ -64,6 +69,28 @@ object StreamPower {
         apply(context.applicationContext)
     }
 
+    /**
+     * Video or sound just went to a PC: what holds the phone awake is renewed now and then, so it
+     * lasts as long as the stream is in use. Called for every packet.
+     */
+    fun used(context: Context) {
+        if (renewal.due(SystemClock.elapsedRealtime())) renew(context.applicationContext)
+    }
+
+    @Suppress("DEPRECATION")
+    @Synchronized
+    private fun renew(context: Context) {
+        if (wants.isEmpty()) return
+        NetworkAwake.hold(context, HOLD, HOLD_MAX_MS)
+        if (screen == null) return
+        // Taking [screen] again would light a screen turned off with the power button: it wakes
+        // the phone (ACQUIRE_CAUSES_WAKEUP). This one only keeps on what's on.
+        screenRenewed = hold(screenRenewed, true) {
+            context.getSystemService(PowerManager::class.java)
+                ?.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "nectarlink:mirror")
+        }
+    }
+
     @Suppress("DEPRECATION")
     private fun apply(context: Context) {
         val streaming = wants.isNotEmpty()
@@ -72,7 +99,8 @@ object StreamPower {
         val awake = wants.values.any { it.stayAwake }
         val power = context.getSystemService(PowerManager::class.java)
 
-        // Renewed on every change; a stream left open longer lets go by itself.
+        // Renewed on every change and while packets go out ([used]); one that hangs lets go by itself.
+        if (streaming) renewal.taken(SystemClock.elapsedRealtime())
         if (streaming) NetworkAwake.hold(context, HOLD, HOLD_MAX_MS) else NetworkAwake.release(context, HOLD)
         screen = hold(screen, awake) {
             power?.newWakeLock(
@@ -80,6 +108,7 @@ object StreamPower {
                 "nectarlink:mirror",
             )
         }
+        if (!awake) screenRenewed = hold(screenRenewed, false) { null }
         if (panelOff != off) {
             panelOff = off
             Elevated.setScreenOff(off)
@@ -93,7 +122,6 @@ object StreamPower {
             return null
         }
         val held = (lock ?: make()?.apply { setReferenceCounted(false) }) ?: return null
-        // Renewed on every change; a stream left open longer lets go by itself.
         runCatching { held.acquire(HOLD_MAX_MS) }
         return held
     }

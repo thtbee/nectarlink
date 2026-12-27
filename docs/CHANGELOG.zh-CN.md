@@ -741,3 +741,5 @@ missing.
   通过 AI 智能体、API 或命令行卸载应用时，不再连带删除其分身和工作副本
 - An automatic update your phone refuses tells you, and isn't tried again every hour
   手机拒绝自动更新时会通知你，不再每小时重试
+- Mirroring, the webcam and the microphone keep the phone awake for as long as you use them
+  使用镜像、摄像头或麦克风期间，手机会一直保持唤醒

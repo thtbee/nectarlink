@@ -1189,6 +1189,8 @@ change things that need a step from you, and its notes say so.
 - **An automatic update your phone refuses tells you, and isn't tried again every hour.** With no space for it,
   say, the phone app copied the whole update again at each check and said nothing. Now a notification says the
   update is there, and you start it.
+- **Mirroring, the webcam and the microphone keep the phone awake for as long as you use them.** After 4 hours
+  without a change the phone could go to sleep in the middle, and the picture turned black or stopped.
 
 ## 0.1.7 (2026-12-14)
 

@@ -21,12 +21,14 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.service.AwakeRenewal
 import app.nectarlink.android.service.ForegroundServiceStart
 import app.nectarlink.android.service.NetworkAwake
 import app.nectarlink.core.MirrorSendResult
@@ -52,6 +54,7 @@ import kotlinx.coroutines.launch
 class MicService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val main = Handler(Looper.getMainLooper())
+    private val awakeRenewal = AwakeRenewal()
     private var job: Job? = null
 
     @Volatile
@@ -129,6 +132,7 @@ class MicService : Service() {
         running = true
         // With the screen off the phone would doze, miss the PC's keep-alives and be dropped.
         NetworkAwake.hold(this, AWAKE, AWAKE_MAX_MS)
+        awakeRenewal.taken(SystemClock.elapsedRealtime())
         _streaming.value = pcId
         val token = Any().also { current = it }
         // One microphone stream at a time: an older one still winding down finishes first.
@@ -195,6 +199,9 @@ class MicService : Service() {
                             MirrorSendResult.CLOSED
                         ) {
                             break
+                        }
+                        if (awakeRenewal.due(SystemClock.elapsedRealtime())) {
+                            NetworkAwake.renew(this@MicService, AWAKE, AWAKE_MAX_MS)
                         }
                     }
                 } finally {

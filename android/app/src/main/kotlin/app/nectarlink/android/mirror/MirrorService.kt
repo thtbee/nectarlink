@@ -399,7 +399,7 @@ class MirrorService : Service() {
                     }
                     app.nectarlink.core.MirrorSendResult.NEED_KEYFRAME,
                     app.nectarlink.core.MirrorSendResult.DROPPED -> requestElevatedKeyframe()
-                    app.nectarlink.core.MirrorSendResult.QUEUED -> {}
+                    app.nectarlink.core.MirrorSendResult.QUEUED -> StreamPower.used(this@MirrorService)
                 }
             }
         } catch (_: java.io.EOFException) {
@@ -568,6 +568,7 @@ class MirrorService : Service() {
                         pausePhoneMediaOnce(lost, replaced = stoppedFor == MirrorEndReason.REPLACED)
                     }
                 },
+                onSent = { StreamPower.used(this@MirrorService) },
             ) {
                 // Some phones refuse the helper's capture (Android 17, #518). Screen-capture
                 // consent still works, but isn't asked for with every app window (#1061).

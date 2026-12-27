@@ -204,7 +204,7 @@ class AppWindows(
                 when (result) {
                     MirrorSendResult.CLOSED -> return
                     MirrorSendResult.NEED_KEYFRAME, MirrorSendResult.DROPPED -> keyframe(window)
-                    MirrorSendResult.QUEUED -> {}
+                    MirrorSendResult.QUEUED -> StreamPower.used(context)
                 }
             }
         } catch (_: EOFException) {

@@ -228,7 +228,10 @@ internal class ScreenEncoder(
                 MirrorSendResult.NEED_KEYFRAME, MirrorSendResult.DROPPED -> keyframeWanted = true
                 MirrorSendResult.CLOSED -> return true
                 // A keyframe got through: an ask still waiting on the interval is answered.
-                MirrorSendResult.QUEUED -> if (key) keyframeWanted = false
+                MirrorSendResult.QUEUED -> {
+                    if (key) keyframeWanted = false
+                    StreamPower.used(context)
+                }
             }
         }
         return !running

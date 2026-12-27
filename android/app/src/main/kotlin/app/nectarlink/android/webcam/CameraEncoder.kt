@@ -71,6 +71,8 @@ internal class CameraEncoder(
     private val preferredCodec: String = "h264",
     initialZoomRatio: Float = 1f,
     private val onStateChanged: (CameraLiveState) -> Unit,
+    /** A picture went to the PC; called for each, on the encoder's thread. */
+    private val onSent: () -> Unit,
     /** It's over; whether any video reached the PC's side of the stream. */
     private val onEnded: (sentVideo: Boolean) -> Unit,
 ) {
@@ -587,7 +589,10 @@ internal class CameraEncoder(
                             return
                         }
                         // A keyframe got through: an ask still waiting on the interval is answered.
-                        MirrorSendResult.QUEUED -> if (key) keyframeWanted = false
+                        MirrorSendResult.QUEUED -> {
+                            if (key) keyframeWanted = false
+                            onSent()
+                        }
                     }
                 }
             } catch (e: Exception) {

@@ -3,6 +3,28 @@
 package app.nectarlink.android.service
 
 /**
+ * Says now and then, while a stream's packets go out, that it's time to renew what keeps the
+ * phone awake for it: cheap enough to ask for every packet. Times as in [AwakeHolds].
+ */
+internal class AwakeRenewal(private val everyMs: Long = EVERY_MS) {
+    private val last = java.util.concurrent.atomic.AtomicLong(NEVER)
+
+    /** Taken just now, at [now]: the next renewal is a while off. */
+    fun taken(now: Long) = last.set(now)
+
+    /** Whether to renew at [now]; true for one caller each time. */
+    fun due(now: Long): Boolean {
+        val before = last.get()
+        return (before == NEVER || now - before >= everyMs) && last.compareAndSet(before, now)
+    }
+
+    companion object {
+        const val EVERY_MS = 10 * 60_000L
+        private const val NEVER = Long.MIN_VALUE
+    }
+}
+
+/**
  * Who keeps the phone awake on the network ([NetworkAwake]), and until when.
  * Each holder counts once however often it renews, lets go with [release],
  * and lets go by itself when its time runs out, so one that never says it's
