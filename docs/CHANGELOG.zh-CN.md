@@ -807,3 +807,5 @@ missing.
   在电脑上清除的通知，手机重启应用后也会同步清除
 - What you answer an agent counts, also after it stopped waiting
   AI 智能体停止等待后，你的回答仍然有效
+- A problem report made on the PC keeps the log your phone shared
+  在电脑上修改问题报告时，会保留手机已共享的日志

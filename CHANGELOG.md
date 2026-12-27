@@ -1269,6 +1269,8 @@ change things that need a step from you, and its notes say so.
 - **What you answer an agent counts, also after it stopped waiting.** After 45 seconds, a no wasn't counted, **Always
   allow** and **Always from this folder** weren't saved, and allowing did nothing without a word. Now they count, and
   NectarLink says when the agent has to ask again.
+- **A problem report made on the PC keeps the log your phone shared** when you leave a part out, or go back and fix a
+  word. It was lost, or the phone asked again.
 
 ## 0.1.7 (2026-12-14)
 

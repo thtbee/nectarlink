@@ -9,7 +9,7 @@
 use std::{
     pin::Pin,
     sync::Mutex,
-    time::{SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use cxx_qt::Threading;
@@ -105,7 +105,10 @@ pub mod qobject {
         /// Makes the report for `area` (an `Area` id; `other` is the user's
         /// own name for it), `text` and `just_now`, leaving out the parts
         /// whose bit isn't set in `parts` (1 devices, 2 checks, 4 health,
-        /// 8 crashes, 16 log). The text lands in `preview`.
+        /// 8 crashes, 16 log). `ask` says which paired devices to ask for
+        /// their part: 0 none, 1 those that didn't give it yet, 2 all, for a
+        /// new report. Each asks its user about the log. The text lands in
+        /// `preview`.
         #[qinvokable]
         fn prepare(
             self: Pin<&mut Report>,
@@ -114,6 +117,7 @@ pub mod qobject {
             text: &QString,
             just_now: bool,
             parts: i32,
+            ask: i32,
         );
 
         /// Whether `text` seems to have an email address or phone number in it.
@@ -201,11 +205,94 @@ static CARD: Mutex<Option<nectarlink_core::diag::crash::CrashRecord>> = Mutex::n
 
 /// The report made last, for Send and Open on GitHub.
 static LAST: Mutex<Option<report::Report>> = Mutex::new(None);
-/// Logs paired devices shared for the report being made, by device, with
-/// the nonce they were asked with; `None` lines until they arrive.
+/// What became of the paired devices' logs for the report being made.
 static PEER_LOGS: Mutex<Vec<PeerLogEntry>> = Mutex::new(Vec::new());
-/// A device asked for its log, the nonce it was asked with, and its lines once they arrive.
-type PeerLogEntry = (DeviceId, u64, Option<Vec<String>>);
+
+/// A device asked for its log.
+struct PeerLogEntry {
+    device: DeviceId,
+    /// The one it was asked with.
+    nonce: u64,
+    /// Whether for what happened just now.
+    just_now: bool,
+    asked: Instant,
+    log: SharedLog,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum SharedLog {
+    /// Its user is asked.
+    Waiting,
+    Here(Vec<String>),
+    /// Its user said no.
+    Refused,
+    /// It was asked a moment ago, and doesn't ask its user again so soon.
+    Busy,
+}
+
+/// How long a device's user has to answer (`nectarlink_core::diag_ask`).
+const ANSWER_WITHIN: Duration = Duration::from_secs(60);
+
+/// Which paired devices a report asks for their part.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Ask {
+    /// None: it's the same report with a part more or less.
+    Nobody,
+    /// Those that didn't give what this report wants.
+    Missing,
+    /// All of them: a new report.
+    All,
+}
+
+impl Ask {
+    fn from_page(ask: i32) -> Ask {
+        match ask {
+            0 => Ask::Nobody,
+            1 => Ask::Missing,
+            _ => Ask::All,
+        }
+    }
+
+    /// Whether to ask a device, which gave its part already (`gave_part`) and whose log stands
+    /// at `entry`. What its user shared for this report, or didn't want to, isn't asked again.
+    fn asks(
+        self,
+        gave_part: bool,
+        entry: Option<&PeerLogEntry>,
+        wants_log: bool,
+        just_now: bool,
+        now: Instant,
+    ) -> bool {
+        match self {
+            Ask::Nobody => false,
+            Ask::All => true,
+            Ask::Missing if !gave_part => true,
+            Ask::Missing => {
+                wants_log
+                    && entry.is_none_or(|e| match e.log {
+                        SharedLog::Here(_) => e.just_now != just_now,
+                        SharedLog::Refused => false,
+                        SharedLog::Waiting => now > e.asked + ANSWER_WITHIN,
+                        SharedLog::Busy => true,
+                    })
+            }
+        }
+    }
+}
+
+/// Notes what a device answered when asked for its log. One it shared before stays until a new
+/// one comes.
+fn note_log(logs: &mut Vec<PeerLogEntry>, new: PeerLogEntry) {
+    let has_one = logs.iter().any(|e| e.device == new.device && matches!(e.log, SharedLog::Here(_)));
+    if new.log == SharedLog::Busy && has_one {
+        return;
+    }
+    logs.retain(|e| e.device != new.device);
+    logs.push(new);
+}
+
+/// One report is made at a time: the next one uses what the last one's devices answered.
+static MAKING: Mutex<()> = Mutex::new(());
 /// The last report's inputs, to make it again when a device's log arrives.
 static INPUTS: Mutex<Option<Inputs>> = Mutex::new(None);
 /// Area, the user's name for it, the description, "just now", parts.
@@ -233,7 +320,9 @@ impl qobject::Report {
         text: &QString,
         just_now: bool,
         parts: i32,
+        ask: i32,
     ) {
+        let ask = Ask::from_page(ask);
         let generation = GENERATION.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
         self.as_mut().set_send_state(QString::default());
         let area = Area::parse(&String::from(area)).unwrap_or(Area::Other);
@@ -251,7 +340,13 @@ impl qobject::Report {
         *INPUTS.lock().unwrap_or_else(|e| e.into_inner()) =
             Some((area, other.clone(), text.clone(), just_now, parts));
         let spawned = std::thread::Builder::new().name("report".into()).spawn(move || {
-            let made = std::panic::catch_unwind(|| build(area, &other, &text, just_now, parts, true)).ok();
+            let _turn = MAKING.lock().unwrap_or_else(|e| e.into_inner());
+            // Another chip was clicked meanwhile. One that asks devices still does: the later one
+            // counts on it.
+            if ask == Ask::Nobody && GENERATION.load(std::sync::atomic::Ordering::SeqCst) != generation {
+                return;
+            }
+            let made = std::panic::catch_unwind(|| build(area, &other, &text, just_now, parts, ask)).ok();
             let rendered = made.as_ref().map(report::Report::render).unwrap_or_default();
             if GENERATION.load(std::sync::atomic::Ordering::SeqCst) != generation {
                 return;
@@ -510,7 +605,7 @@ impl qobject::Report {
         let spawned = std::thread::Builder::new().name("crash-report".into()).spawn(move || {
             let area = Area::guess(Some(&record.location), None);
             let parts = Parts { devices: true, checks: true, health: true, crashes: true, log: false };
-            let state = std::panic::catch_unwind(|| build(area, "", "", false, parts, false))
+            let state = std::panic::catch_unwind(|| build(area, "", "", false, parts, Ask::Nobody))
                 .ok()
                 .map(|made| Outgoing::new(&made, Kind::Crash, Some(&record.sig), now()))
                 .map_or("failed", |outgoing| match deliver(&outgoing, true) {
@@ -683,7 +778,7 @@ fn diag_dir() -> std::path::PathBuf {
 
 /// The report with this PC's part and what the PC knows of each paired
 /// device (shared when they paired: model and Android version).
-fn build(area: Area, other: &str, text: &str, just_now: bool, parts: Parts, ask: bool) -> report::Report {
+fn build(area: Area, other: &str, text: &str, just_now: bool, parts: Parts, ask: Ask) -> report::Report {
     let host = core_host::host();
     let diag_dir = host.data_dir.join("diag");
     let log_dir = crate::logging::logs_dir(&host.data_dir);
@@ -696,7 +791,7 @@ fn build(area: Area, other: &str, text: &str, just_now: bool, parts: Parts, ask:
     if paired.is_empty() {
         made.missing.push("no_paired_device".into());
     }
-    if ask {
+    if ask == Ask::All {
         PEER_LOGS.lock().unwrap_or_else(|e| e.into_inner()).clear();
         ASKED.lock().unwrap_or_else(|e| e.into_inner()).clear();
     }
@@ -704,7 +799,14 @@ fn build(area: Area, other: &str, text: &str, just_now: bool, parts: Parts, ask:
         let is_pc = host.hub.read(|s| s.device(&device.id).is_some_and(|d| d.is_pc()));
         let role = if is_pc { "PC" } else { "Phone" };
         let online = matches!(device.link, LinkState::Online { .. });
-        if ask
+        let gave_part =
+            ASKED.lock().unwrap_or_else(|e| e.into_inner()).iter().any(|(id, _)| *id == device.id);
+        let asks = {
+            let logs = PEER_LOGS.lock().unwrap_or_else(|e| e.into_inner());
+            let entry = logs.iter().find(|e| e.device == device.id);
+            ask.asks(gave_part, entry, parts.log, just_now, Instant::now())
+        };
+        if asks
             && online
             && let Some(node) = node.clone()
         {
@@ -713,13 +815,24 @@ fn build(area: Area, other: &str, text: &str, just_now: bool, parts: Parts, ask:
                 .block_on(async move { node.diag_ask(device.id, parts.log, just_now).await });
             match asked {
                 Ok(part) => {
-                    if part.log == PeerLog::Asking {
-                        PEER_LOGS
-                            .lock()
-                            .unwrap_or_else(|e| e.into_inner())
-                            .push((device.id, part.nonce, None));
+                    let log = match part.log {
+                        PeerLog::Asking => Some(SharedLog::Waiting),
+                        PeerLog::Busy => Some(SharedLog::Busy),
+                        PeerLog::NotAsked => None,
+                    };
+                    if let Some(log) = log {
+                        let entry = PeerLogEntry {
+                            device: device.id,
+                            nonce: part.nonce,
+                            just_now,
+                            asked: Instant::now(),
+                            log,
+                        };
+                        note_log(&mut PEER_LOGS.lock().unwrap_or_else(|e| e.into_inner()), entry);
                     }
-                    ASKED.lock().unwrap_or_else(|e| e.into_inner()).push((device.id, part));
+                    let mut asked = ASKED.lock().unwrap_or_else(|e| e.into_inner());
+                    asked.retain(|(id, _)| *id != device.id);
+                    asked.push((device.id, part));
                 }
                 Err(e) => tracing::info!(error = %e, "a paired device didn't send its part"),
             }
@@ -730,10 +843,13 @@ fn build(area: Area, other: &str, text: &str, just_now: bool, parts: Parts, ask:
             let mut part = peer.part;
             part.facts.role = role.into();
             let logs = PEER_LOGS.lock().unwrap_or_else(|e| e.into_inner());
-            match logs.iter().find(|(id, _, _)| *id == device.id) {
-                Some((_, _, Some(lines))) => part.log = lines.clone(),
-                Some((_, _, None)) if parts.log => {
+            match logs.iter().find(|e| e.device == device.id).map(|e| &e.log) {
+                Some(SharedLog::Here(lines)) => part.log = lines.clone(),
+                Some(SharedLog::Waiting) if parts.log => {
                     made.missing.push("phone_log_waiting_for_share_on_the_phone".into())
+                }
+                Some(SharedLog::Busy) if parts.log => {
+                    made.missing.push("phone_log_asked_for_too_soon_again".into())
                 }
                 _ => {}
             }
@@ -768,13 +884,8 @@ static ASKED: Mutex<Vec<(DeviceId, nectarlink_core::PeerPart)>> = Mutex::new(Vec
 pub fn peer_log_arrived(device: DeviceId, nonce: u64, lines: Option<Vec<String>>) {
     {
         let mut logs = PEER_LOGS.lock().unwrap_or_else(|e| e.into_inner());
-        let Some(entry) = logs.iter_mut().find(|(id, n, _)| *id == device && *n == nonce) else { return };
-        match lines {
-            Some(lines) => entry.2 = Some(lines),
-            None => {
-                logs.retain(|(id, _, _)| *id != device);
-            }
-        }
+        let Some(entry) = logs.iter_mut().find(|e| e.device == device && e.nonce == nonce) else { return };
+        entry.log = lines.map_or(SharedLog::Refused, SharedLog::Here);
     }
     let Some((area, other, text, just_now, parts)) = INPUTS.lock().unwrap_or_else(|e| e.into_inner()).clone()
     else {
@@ -783,7 +894,9 @@ pub fn peer_log_arrived(device: DeviceId, nonce: u64, lines: Option<Vec<String>>
     let Some(qt) = QT.lock().unwrap_or_else(|e| e.into_inner()).clone() else { return };
     let generation = GENERATION.load(std::sync::atomic::Ordering::SeqCst);
     let _ = std::thread::Builder::new().name("report".into()).spawn(move || {
-        let Ok(made) = std::panic::catch_unwind(|| build(area, &other, &text, just_now, parts, false)) else {
+        let _turn = MAKING.lock().unwrap_or_else(|e| e.into_inner());
+        let Ok(made) = std::panic::catch_unwind(|| build(area, &other, &text, just_now, parts, Ask::Nobody))
+        else {
             return;
         };
         if GENERATION.load(std::sync::atomic::Ordering::SeqCst) != generation {
@@ -801,7 +914,7 @@ pub fn peer_log_arrived(device: DeviceId, nonce: u64, lines: Option<Vec<String>>
 
 /// Whether a paired device's log is still waiting for its user.
 fn log_waiting() -> bool {
-    PEER_LOGS.lock().unwrap_or_else(|e| e.into_inner()).iter().any(|(_, _, lines)| lines.is_none())
+    PEER_LOGS.lock().unwrap_or_else(|e| e.into_inner()).iter().any(|e| e.log == SharedLog::Waiting)
 }
 
 /// What this PC says about itself in a phone's report, with its checks.
@@ -863,7 +976,48 @@ fn now() -> u64 {
 mod tests {
     use nectarlink_core::diag::send::{self, Attempt};
 
-    use super::{classify_http, daily_count_allowed};
+    use super::{
+        ANSWER_WITHIN, Ask, DeviceId, Instant, PeerLogEntry, SharedLog, classify_http, daily_count_allowed,
+        note_log,
+    };
+
+    fn entry(log: SharedLog) -> PeerLogEntry {
+        PeerLogEntry { device: DeviceId([1; 32]), nonce: 1, just_now: true, asked: Instant::now(), log }
+    }
+
+    /// The phone's user is asked once for one report, however often it's made again.
+    #[test]
+    fn a_log_shared_for_a_report_is_not_asked_for_again() {
+        let now = Instant::now();
+        let here = entry(SharedLog::Here(vec!["line".into()]));
+        assert!(!Ask::Nobody.asks(false, None, true, true, now), "a chip");
+        assert!(Ask::All.asks(true, Some(&here), true, true, now), "a new report");
+
+        let again =
+            |e: Option<&PeerLogEntry>, log, just_now, at| Ask::Missing.asks(true, e, log, just_now, at);
+        assert!(Ask::Missing.asks(false, None, false, true, now), "it connected since");
+        assert!(!again(Some(&here), true, true, now));
+        assert!(again(Some(&here), true, false, now), "for another time");
+        assert!(!again(Some(&entry(SharedLog::Refused)), true, true, now));
+        assert!(again(Some(&entry(SharedLog::Busy)), true, true, now));
+        let waiting = entry(SharedLog::Waiting);
+        assert!(!again(Some(&waiting), true, true, now));
+        assert!(again(Some(&waiting), true, true, waiting.asked + 2 * ANSWER_WITHIN));
+        assert!(again(None, true, true, now), "its log wasn't wanted before");
+        assert!(!again(None, false, true, now));
+    }
+
+    #[test]
+    fn a_device_that_is_asked_too_soon_keeps_the_log_it_shared() {
+        let here = SharedLog::Here(vec!["line".into()]);
+        let mut logs = vec![entry(here.clone())];
+        note_log(&mut logs, entry(SharedLog::Busy));
+        assert_eq!(logs[0].log, here);
+        note_log(&mut logs, entry(SharedLog::Waiting));
+        assert_eq!((logs.len(), &logs[0].log), (1, &SharedLog::Waiting));
+        note_log(&mut logs, entry(SharedLog::Busy));
+        assert_eq!(logs[0].log, SharedLog::Busy);
+    }
 
     #[test]
     fn the_daily_count_follows_the_setting_and_the_packager_switch() {

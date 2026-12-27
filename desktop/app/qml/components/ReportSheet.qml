@@ -39,6 +39,7 @@ Sheet {
     }
     // Opened again: what was written is still there, unless it was sent.
     function start() {
+        asked = false
         if (words().trim().length === 0 || words() === sentWords) {
             reset()
         } else {
@@ -56,12 +57,24 @@ Sheet {
         otherArea.text = ""
         justNow.checked = true
     }
+    // The paired devices are asked for their part once for a report: Next after going back
+    // asks only those that didn't give it, and leaving a part out nobody.
+    readonly property int askNobody: 0
+    readonly property int askMissing: 1
+    readonly property int askAll: 2
+    property bool asked: false
     function makeReport() {
-        Report.prepare(area, otherArea.text, description.text, justNow.checked, parts)
+        prepare(asked ? askMissing : askAll)
+    }
+    function prepare(ask) {
+        if (ask !== askNobody)
+            asked = true
+        Report.prepare(area, otherArea.text, description.text, justNow.checked, parts, ask)
     }
     function togglePart(bit) {
         parts = parts ^ bit
-        makeReport()
+        // The log wanted after all: it may never have been asked for.
+        prepare(bit === 16 && (parts & 16) !== 0 ? askMissing : askNobody)
     }
 
     onOpenedChanged: if (opened) start()
