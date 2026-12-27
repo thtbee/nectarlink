@@ -733,3 +733,5 @@ missing.
   在 Android 的活动应用列表中停止 NectarLink 后，它会保持关闭
 - Open this PC's folders in setup lets the phone see them
   在设置向导中开启“打开这台电脑的文件夹”后，手机现在能看到它们
+- Pair a new phone in the command palette shows the code
+  命令面板中的“配对新手机”现在会直接显示配对码

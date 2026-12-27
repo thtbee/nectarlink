@@ -1272,6 +1272,13 @@ NativeWindow {
     Connections {
         target: AppController
         function onWebShareRequested() { window.openWebShare() }
+        // During setup, pairing is a step of its own.
+        function onOpenPairingRequested() {
+            if (window.showWalkthrough)
+                Preferences.walkthroughStep = 3
+            else if (!window.welcome)
+                window.openPairing()
+        }
     }
     Loader {
         id: doctorLoader

@@ -480,6 +480,9 @@ pub mod qobject {
         /// Show Share by QR code (#1229).
         #[qsignal]
         fn web_share_requested(self: Pin<&mut AppController>);
+        /// Show the code that pairs another device ("Pair a new phone" in the command palette).
+        #[qsignal]
+        fn open_pairing_requested(self: Pin<&mut AppController>);
         /// Open the Send files picker on the Home page.
         #[qsignal]
         fn file_picker_requested(self: Pin<&mut AppController>);
@@ -976,7 +979,11 @@ impl qobject::AppController {
                 self.as_mut().activate_requested();
                 self.customize_home_requested();
             }
-            PaletteUiAction::OpenPairing | PaletteUiAction::OpenWalkthrough => {
+            PaletteUiAction::OpenPairing => {
+                self.as_mut().activate_requested();
+                self.open_pairing_requested();
+            }
+            PaletteUiAction::OpenWalkthrough => {
                 self.as_mut().set_current_page(QString::from("home"));
                 self.activate_requested();
             }
