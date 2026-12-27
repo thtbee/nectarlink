@@ -587,6 +587,9 @@ fn main() -> ExitCode {
     // photo thumbnails from the last run go while Clear on disconnect is on (#802).
     let startup_settings = settings::saved(&data_dir);
     settings::set_usb_debugging(startup_settings.usb_debugging);
+    // The core drops clips that waited longer than this as it starts, before
+    // Settings are there to say so.
+    clipboard::set_offline_retry(&startup_settings.offline_clipboard_retry);
     // Before the history is read, which drops what's older than that.
     state::set_history_days(startup_settings.notification_history_days);
     settings::set_clear_photo_thumbnails_on_disconnect(startup_settings.clear_photo_thumbnails_on_disconnect);
