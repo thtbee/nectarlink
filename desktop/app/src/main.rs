@@ -999,7 +999,7 @@ fn main() -> ExitCode {
     drag_files::clean_up();
     notifications::clear_cached_images();
     quit.at(Step::LocalApi);
-    local_api::stop();
+    local_api::quit();
     quit.at(Step::Agents);
     agents::stop();
     quit.at(Step::Beacon);

@@ -31,8 +31,44 @@ impl Drop for ServerHandle {
     }
 }
 
+/// How the API stands, for Settings.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum ApiState {
+    #[default]
+    Off,
+    Starting,
+    Listening,
+    /// Another program, or the system, has its port.
+    PortTaken,
+    Failed,
+}
+
+impl ApiState {
+    /// As `Preferences.localApiState` has it.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ApiState::Off => "off",
+            ApiState::Starting => "starting",
+            ApiState::Listening => "listening",
+            ApiState::PortTaken => "taken",
+            ApiState::Failed => "failed",
+        }
+    }
+}
+
+pub fn state() -> ApiState {
+    running_slot().lock().unwrap_or_else(|e| e.into_inner()).state
+}
+
+/// Tells Settings to look at [`state`] again. Not while the slot is locked.
+fn state_changed() {
+    #[cfg(not(test))]
+    crate::core_host::host().hub.changed(crate::state::Changes::PREFS);
+}
+
 #[derive(Default)]
 pub(super) struct ServerSlot {
+    state: ApiState,
     /// Bumped on every intent change (start, port change, or immediate stop)
     /// so pending async starts from older intents never publish or overwrite
     /// `api-token.json`.
@@ -86,11 +122,22 @@ pub fn stop() {
     let mut slot = running_slot().lock().unwrap_or_else(|e| e.into_inner());
     slot.generation = slot.generation.wrapping_add(1);
     slot.desired = None;
+    let was = std::mem::take(&mut slot.state);
     if let Some(mut handle) = slot.handle.take()
         && let Some(task) = handle.stop_and_take_task()
     {
         slot.stopping.push(task);
     }
+    drop(slot);
+    if was != ApiState::Off {
+        state_changed();
+    }
+}
+
+/// Stops the API as the app quits. The token file goes with it: whoever has the port next
+/// must not be sent a token that works.
+pub fn quit() {
+    disable_and_remove_token(&crate::core_host::host().data_dir);
 }
 
 /// Whether a phone's notifications, messages, call history and photos answer
@@ -115,11 +162,19 @@ fn is_current_generation(generation: u64) -> bool {
     running_slot().lock().unwrap_or_else(|e| e.into_inner()).generation == generation
 }
 
-fn clear_desired_if_current(generation: u64) {
+/// Ends the start `generation` as `state`, unless a newer one took over. The token file goes:
+/// tools would send its token to whoever has the port.
+fn give_up(data_dir: &Path, generation: u64, state: ApiState) {
+    let _token_guard = TOKEN_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut slot = running_slot().lock().unwrap_or_else(|e| e.into_inner());
-    if slot.generation == generation {
-        slot.desired = None;
+    if slot.generation != generation {
+        return;
     }
+    slot.desired = None;
+    slot.state = state;
+    drop(slot);
+    remove_token_file(data_dir);
+    state_changed();
 }
 
 pub(super) async fn drain_stopping() {
@@ -150,12 +205,16 @@ pub(super) fn begin_start(data_dir: &Path, port: u16) -> Option<u64> {
     }
     slot.generation = slot.generation.wrapping_add(1);
     slot.desired = Some(port);
+    slot.state = ApiState::Starting;
     if let Some(mut handle) = slot.handle.take()
         && let Some(task) = handle.stop_and_take_task()
     {
         slot.stopping.push(task);
     }
-    Some(slot.generation)
+    let generation = slot.generation;
+    drop(slot);
+    state_changed();
+    Some(generation)
 }
 
 pub(super) async fn finish_start(dir: PathBuf, port: u16, generation: u64) {
@@ -167,34 +226,29 @@ pub(super) async fn finish_start(dir: PathBuf, port: u16, generation: u64) {
     if !is_current_generation(generation) {
         return;
     }
-    let token = {
-        let _token_guard = TOKEN_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        match read_token_file(&dir) {
-            Some(existing) => existing.token,
-            None => match generate_token() {
-                Some(t) => t,
-                None => {
-                    clear_desired_if_current(generation);
-                    tracing::warn!("can't write api-token.json: no secure random source");
-                    return;
-                }
-            },
-        }
+    // A new one each time: another program can have had the port meanwhile, and been sent the
+    // last one.
+    let Some(token) = generate_token() else {
+        tracing::warn!("can't write api-token.json: no secure random source");
+        give_up(&dir, generation, ApiState::Failed);
+        return;
     };
     match start_on_port(port, token.clone()).await {
         Ok((addr, handle)) => {
+            let mut unwritten = false;
             let unused = {
                 let _token_guard = TOKEN_LOCK.lock().unwrap_or_else(|e| e.into_inner());
                 if !is_current_generation(generation) {
                     Some(handle)
                 } else if let Err(e) = write_token_file(&dir, addr.port(), &token) {
                     tracing::warn!(error = %e, "can't write api-token.json");
-                    clear_desired_if_current(generation);
+                    unwritten = true;
                     Some(handle)
                 } else {
                     let mut slot = running_slot().lock().unwrap_or_else(|e| e.into_inner());
                     if slot.generation == generation {
                         slot.handle = Some(handle);
+                        slot.state = ApiState::Listening;
                         None
                     } else {
                         let should_remove = slot.desired.is_none();
@@ -206,17 +260,28 @@ pub(super) async fn finish_start(dir: PathBuf, port: u16, generation: u64) {
                     }
                 }
             };
+            if unwritten {
+                give_up(&dir, generation, ApiState::Failed);
+            }
             if let Some(mut unused) = unused {
                 if let Some(task) = unused.stop_and_take_task() {
                     let _ = task.await;
                 }
                 return;
             }
+            state_changed();
             tracing::info!(%addr, "started local automation API");
         }
         Err(e) => {
-            clear_desired_if_current(generation);
             tracing::warn!(port, error = %e, "can't bind local automation API");
+            // Windows keeps blocks of ports for Hyper-V and WSL, and says "permission denied".
+            let taken = matches!(
+                e.kind(),
+                std::io::ErrorKind::AddrInUse
+                    | std::io::ErrorKind::PermissionDenied
+                    | std::io::ErrorKind::AddrNotAvailable
+            );
+            give_up(&dir, generation, if taken { ApiState::PortTaken } else { ApiState::Failed });
         }
     }
 }

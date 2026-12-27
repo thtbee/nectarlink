@@ -1807,6 +1807,23 @@ Item {
             compare(portEdit.Accessible.name, "Local automation API port")
         }
 
+        function test_local_api_says_whether_it_runs() {
+            const page = make()
+            page.showSection("connection")
+            tryVerify(() => page.sectionItem("connection").loaded)
+            const row = findChild(page, "localApiRow")
+            verify(row !== null)
+            verify(row.description.indexOf("place calls") > 0)
+            Preferences.localApiEnabled = true
+            for (const state of ["starting", "taken", "failed", "listening"]) {
+                Preferences.localApiState = state
+                compare(row.description.indexOf("Listening") >= 0, state === "listening", state)
+                compare(row.reason.length > 0, state === "taken" || state === "failed", state)
+            }
+            Preferences.localApiState = "off"
+            Preferences.localApiEnabled = false
+        }
+
         function test_beside_crossing_zone_settings_persist_per_device_and_preview() {
             if (Qt.platform.os !== "windows")
                 skip("Beside this PC is Windows-only")

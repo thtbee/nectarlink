@@ -881,3 +881,5 @@ missing.
   同一规则对同一部手机 5 秒内最多运行一次
 - An AI agent asks for each Deck tile, and before it replaces a file on your phone
   AI 代理会按每个 Deck 磁贴分别询问，替换手机文件前也会询问
+- The local API says when it isn't running
+  本地 API 未运行时会如实显示；每次启动都会更换令牌，工具需重新读取

@@ -1358,6 +1358,10 @@ change things that need a step from you, and its notes say so.
 - **An AI agent asks for each Deck tile, and before it replaces a file on your phone.** **Always allow** used to
   cover every tile of the Deck; now it's for the one you saw, and a tile that types text asks every time. The
   window says what a tile opens, presses or runs.
+- **The local API says when it isn't running.** Settings showed "Listening" also when something else had its port. It
+  now also says that tools can text and call through it. A tool gets a new token each time the API starts, so it has
+  to read `api-token.json` each time; a phone's name has to fit one phone only; and a Deck tile that restarts the PC
+  isn't pressed through it.
 
 ## 0.1.7 (2026-12-14)
 

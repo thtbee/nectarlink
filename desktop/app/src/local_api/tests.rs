@@ -280,7 +280,9 @@ fn a_named_phone_is_the_only_one_a_request_goes_to() {
     let work = DeviceId([1; 32]);
     let home = DeviceId([2; 32]);
     let pixel = DeviceId([3; 32]);
-    let paired = [(work, "Work Phone"), (home, "Home Phone"), (pixel, "Pixel")];
+    let own = |device, name| Named { device, name, given: false };
+    let given = |device, name| Named { device, name, given: true };
+    let paired = [own(work, "Work Phone"), own(home, "Home Phone"), own(pixel, "Pixel")];
     let find = |query: &str| match_device(query, paired);
     assert_eq!(find(&home.to_string()), Some(home));
     assert_eq!(find(&format!(" {work} ")), Some(work));
@@ -293,15 +295,19 @@ fn a_named_phone_is_the_only_one_a_request_goes_to() {
     assert_eq!(find(""), None);
     // A well-formed ID that isn't paired isn't a phone to send to.
     assert_eq!(find(&DeviceId([9; 32]).to_string()), None);
-    // A whole name wins over the same words in a longer one.
-    let pixels = [(pixel, "Pixel"), (home, "Pixel 9")];
-    assert_eq!(match_device("pixel", pixels), Some(pixel));
+    // A phone that calls itself what a script calls another one doesn't get its requests.
+    let pixels = [own(pixel, "Pixel"), own(home, "Pixel 9")];
+    assert_eq!(match_device("pixel", pixels), None);
     assert_eq!(match_device("pixel 9", pixels), Some(home));
+    // A whole name the user gave wins over the same words in another.
+    let chosen = [own(work, "SM-S911B"), given(work, "Pixel"), own(home, "Pixel 9"), own(pixel, "pixel")];
+    assert_eq!(match_device("pixel", chosen), Some(work));
+    assert_eq!(match_device("pixel", [given(work, "Pixel"), given(home, "Pixel")]), None);
     // The name the user gave a phone finds it, and so does its own.
-    let renamed = [(pixel, "SM-S911B"), (pixel, "Mum's phone"), (home, "Pixel 9")];
+    let renamed = [own(pixel, "SM-S911B"), given(pixel, "Mum's phone"), own(home, "Pixel 9")];
     assert_eq!(match_device("mum's phone", renamed), Some(pixel));
     assert_eq!(match_device("SM-S911B", renamed), Some(pixel));
-    let alike = [(pixel, "Pixel"), (pixel, "Mum's Pixel")];
+    let alike = [own(pixel, "Pixel"), given(pixel, "Mum's Pixel")];
     assert_eq!(match_device("pix", alike), Some(pixel), "two names of one phone");
 }
 
@@ -432,15 +438,26 @@ async fn pending_starts_respect_immediate_stop_port_changes_and_same_port_restar
     finish_start(dir.path().to_path_buf(), port_b, gen_re).await;
     let restarted = read_token_file(dir.path()).expect("restarted token");
     assert_eq!(restarted.port, port_b);
-    assert_eq!(restarted.token, token.token);
+    assert_ne!(restarted.token, token.token, "whoever had the port meanwhile may know the old one");
+    assert_eq!(state(), ApiState::Listening);
     assert_eq!(
         running_slot().lock().unwrap_or_else(|e| e.into_inner()).handle.as_ref().map(|h| h.port),
         Some(port_b)
     );
 
+    // 4. Another program has the port: Settings can say so, and no token is left for it.
+    let other = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let taken = other.local_addr().unwrap().port();
+    let gen_taken = begin_start(dir.path(), taken).expect("start on a taken port");
+    assert_eq!(state(), ApiState::Starting);
+    finish_start(dir.path().to_path_buf(), taken, gen_taken).await;
+    assert_eq!(state(), ApiState::PortTaken);
+    assert!(read_token_file(dir.path()).is_none());
+
     disable_and_remove_token(dir.path());
     drain_stopping().await;
     assert!(read_token_file(dir.path()).is_none());
+    assert_eq!(state(), ApiState::Off);
 }
 
 /// Every route the API answers, by method and path. Routes only ever get

@@ -852,10 +852,17 @@ fn control_call(device: DeviceId, a: &Action) -> Result<Value, Reply> {
     Ok(requested())
 }
 
+/// Whether a press restarts the PC, from inside a macro or toggle too. That's for the user: a
+/// tool can't ask them here.
+fn restarts(action: &nectarlink_core::DeckAction) -> bool {
+    nectarlink_actions::deck::TileEffects::of(action).restarts
+}
+
 /// Runs a Deck tile as a press on the phone would.
 fn run_tile(id: &str) -> Result<Value, Reply> {
-    if crate::deck::current_tile(id).is_none() {
-        return Err(conflict("no_tile"));
+    let Some(tile) = crate::deck::current_tile(id) else { return Err(conflict("no_tile")) };
+    if restarts(&tile.action) {
+        return Err(reply(403, "Forbidden", "restart_not_allowed"));
     }
     crate::deck::execute_tile(id).map_err(|_| conflict("action_failed"))?;
     Ok(requested())
@@ -869,6 +876,15 @@ mod tests {
         let mut fields = fields;
         fields["device"] = json!(DeviceId([7; 32]).to_string());
         serde_json::from_value(fields).unwrap()
+    }
+
+    #[test]
+    fn a_tile_that_restarts_the_pc_is_the_users_to_press() {
+        use nectarlink_core::{DeckAction, MacroStep};
+        assert!(restarts(&DeckAction::RestartPc));
+        let steps = vec![MacroStep { action: DeckAction::RestartPc, delay_ms: 0 }];
+        assert!(restarts(&DeckAction::Macro { steps }));
+        assert!(!restarts(&DeckAction::LockPc));
     }
 
     #[test]

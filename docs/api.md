@@ -33,7 +33,9 @@ When enabled, NectarLink binds strictly to `127.0.0.1:<localApiPort>` (default `
 }
 ```
 
-When disabled, the listener stops immediately and `api-token.json` is removed.
+The token is a new one each time the API starts, so read the file for each run and don't keep a copy. When the API is turned off, NectarLink quits, or the port can't be had, the listener stops and `api-token.json` is removed. Settings says when something else uses the port.
+
+A tool with the token can send texts, place calls, send any file of yours and press Deck tiles without a question. For an AI agent, use [agent access](agents/README.md) instead: it asks you first.
 
 ---
 
@@ -47,9 +49,9 @@ When disabled, the listener stops immediately and `api-token.json` is removed.
    Tokens are compared in constant time. Missing or invalid tokens receive `401 Unauthorized` (`{"ok":false,"error":"unauthorized"}`).
 3. **Browser Cross-Origin Protection**: Any HTTP request containing an `Origin` header (automatically attached by web browsers on cross-origin `fetch` / `XMLHttpRequest` calls) is rejected before routing with `403 Forbidden` (`{"ok":false,"error":"forbidden"}`).
 4. **Private data has its own switch**: a phone's notifications, conversations, call history and photos answer only while **Notifications and messages** is on (see [Notifications and messages](#notifications-and-messages)). Apps hidden in NectarLink stay out of every answer.
-5. **A named phone is the only one used**: where a request takes `device`, it is a device's ID (as `GET /v1/devices` writes it), the start of one, its name, or part of its name. When that matches no paired device, or more than one, the request does nothing and answers `409` (`no_device`) or `404` (`unknown_device`), never another phone. Without `device`, the first online phone is used, else the first paired one.
+5. **A named phone is the only one used**: where a request takes `device`, it is a device's ID (as `GET /v1/devices` writes it), the start of one, its name, or part of its name. Use the ID where you can: a device can change its name. A whole name wins over part of another's only when you gave it on this PC. When that matches no paired device, or more than one, the request does nothing and answers `409` (`no_device`) or `404` (`unknown_device`), never another phone. Without `device`, the first online phone is used, else the first paired one.
 
-A route that takes longer than 25 seconds answers `504` (`{"ok":false,"error":"timeout"}`). An action may still have happened then.
+A route that takes longer than 25 seconds answers `504` (`{"ok":false,"error":"timeout"}`). An action may still have happened then. Past 64 requests at a time, `503` (`too_many_requests`).
 
 ---
 
@@ -526,7 +528,7 @@ Does something on a page: sends a text or reply, dials, fetches a photo, opens a
 | `dial` | `text`: the number (digits, spaces and `+ * # ( ) -`) |
 | `photo` | `id` of a photo: its original comes to this PC like any received file |
 | `app` | `id` from the Apps page: opens in a window |
-| `deck` | `id` of a tile: runs as a press on the phone would |
+| `deck` | `id` of a tile: runs as a press on the phone would. A tile that restarts the PC doesn't (`restart_not_allowed`) |
 | `answer`, `decline`, `silence` | `id` of the call in `active` on the Calls page: only that call, never the next one |
 
 **Response (`200 OK`)**:
@@ -536,7 +538,7 @@ Does something on a page: sends a text or reply, dials, fetches a photo, opens a
 
 `request_only` means it was asked for; the phone doesn't confirm. `photo` answers with `transfer`, the ID of the transfer that brings it.
 
-An action needs `"confirm": true` and a `request_id` (16 to 128 letters, digits and `-`) it hasn't seen, and runs once: a `request_id` is used up even when the action fails, so a tool never sends the same action twice by mistake. One action runs at a time. Errors: `400` with `invalid_json` or `invalid_action`; `403` with `feature_denied`; `404` with `chat_unavailable`; `409` with `busy` (another action is running; the `request_id` isn't used up), `duplicate_request`, `no_call`, `no_app`, `no_tile`, `unavailable`, `action_failed_check_phone` (the phone said no or couldn't be reached), `uncertain_check_phone` (no answer in 20 seconds: it may have happened, so check before trying again) or `request_limit_restart_required` (10,000 actions in a day; a `request_id` is forgotten after 24 hours).
+An action needs `"confirm": true` and a `request_id` (16 to 128 letters, digits and `-`) it hasn't seen, and runs once: a `request_id` is used up even when the action fails, so a tool never sends the same action twice by mistake. One action runs at a time. Errors: `400` with `invalid_json` or `invalid_action`; `403` with `feature_denied` or `restart_not_allowed`; `404` with `chat_unavailable`; `409` with `busy` (another action is running; the `request_id` isn't used up), `duplicate_request`, `no_call`, `no_app`, `no_tile`, `unavailable`, `action_failed_check_phone` (the phone said no or couldn't be reached), `uncertain_check_phone` (no answer in 20 seconds: it may have happened, so check before trying again) or `request_limit_restart_required` (10,000 actions in a day; a `request_id` is forgotten after 24 hours).
 
 ---
 

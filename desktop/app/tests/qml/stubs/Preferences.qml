@@ -576,6 +576,7 @@ QtObject {
     property int localApiPort: 7654
     property bool localApiPrivate: false
     property string localApiTokenPath: ""
+    property string localApiState: "off"
     property bool localContactsSystem: false
     function localFolder(url) { return "" }
     property int mirrorFps: 60
