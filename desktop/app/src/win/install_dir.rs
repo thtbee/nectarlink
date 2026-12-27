@@ -133,7 +133,7 @@ fn drive_letter(path: &Path) -> Option<char> {
 /// Whether only administrators can delete, rename or re-permission each
 /// folder above `dir` that already exists (setup creates and locks the
 /// missing ones itself), up to the drive's root.
-fn path_is_admin_only(dir: &Path) -> bool {
+pub(crate) fn path_is_admin_only(dir: &Path) -> bool {
     dir.ancestors().skip(1).filter(|folder| folder.exists()).all(|folder| match security(folder) {
         Some((owner, aces)) => admin_only(&owner, &aces),
         None => false,

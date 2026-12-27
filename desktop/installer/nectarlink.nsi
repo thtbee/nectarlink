@@ -18,10 +18,10 @@
 ; NSIS wants) and /ADMINONLY=1 when only administrators can change the
 ; folders above it. Updates go to the folder of the last install. The app's
 ; update task runs it as SYSTEM, and installing runs the old copy to close
-; it, so that only happens where nobody else can swap the files: Program
-; Files, or a folder above which only administrators can change anything.
-; Elsewhere updates ask for permission instead. Folders setup creates
-; outside Program Files are locked like Program Files.
+; it, so that only happens where nobody else can swap the files: the default
+; folder, or one above which only administrators can change anything.
+; Elsewhere updates ask for permission instead. Every other folder, also one
+; below Program Files, is locked like Program Files.
 ;
 ; Installing for everyone lets it allow the app through Windows Firewall:
 ; otherwise Windows asks on first use, and people often say no.
@@ -64,6 +64,14 @@ SetCompressorDictSize 32
 !define TEL_PROGID "NectarLink.Tel"
 !define THUMBPROV_CLSID "{256B36F7-F365-48E4-BF7D-070585F2E415}"
 !define SYNC_ROOT_MANAGER_KEY "SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SyncRootManager"
+; Unlock with phone's sign-in part, and the camera in both its forms
+; (desktop/credprov/src/wire.rs, desktop/app/src/win/vcam.rs, desktop/vcam/src/directshow.rs).
+!define CREDENTIAL_PROVIDERS_KEY "SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\Credential Providers"
+!define UNLOCK_CLSID "{BC7B4BCF-B24C-4C5B-9E55-CB09E19A8799}"
+!define CAMERA_SOURCES_KEY "SOFTWARE\Microsoft\Windows Media Foundation\Platform\FrameServer\Sources"
+!define CAMERA_CLSID "{8E6C3B74-5D4A-4B9E-9A12-7C8F1E2D3A40}"
+!define VIDEO_INPUT_CATEGORY "{860BB310-5D01-11D0-BD3B-00A0C911CE86}"
+!define DIRECTSHOW_CLSID "{483A6120-0ACE-461F-934A-7B0B625AD889}"
 !define EVENT_LOG_KEY "SYSTEM\CurrentControlSet\Services\EventLog\Application\NectarLink Unlock"
 
 Name "${DISPLAY}"
@@ -238,12 +246,7 @@ Function un.onInit
   ; _?= sets $INSTDIR as it's given.
   !insertmacro FullInstallPath "${UNINSTALL_FOLDER_ERROR}"
   StrCpy $AdminOnly 0
-  StrLen $0 "$PROGRAMFILES64\"
-  StrCpy $1 "$INSTDIR" $0
-  StrLen $0 "$PROGRAMFILES\"
-  StrCpy $2 "$INSTDIR" $0
-  ${If} $1 == "$PROGRAMFILES64\"
-  ${OrIf} $2 == "$PROGRAMFILES\"
+  ${If} $INSTDIR == "$PROGRAMFILES64\${APP}"
     StrCpy $AdminOnly 1
   ${Else}
     StrCpy $CustomFolder 1
@@ -392,7 +395,7 @@ Function RemoveEmptyInstallDir
   ${EndIf}
 FunctionEnd
 
-; Creates $INSTDIR outside Program Files one folder at a time from the
+; Creates a chosen $INSTDIR one folder at a time from the
 ; first one that exists, each new and locked (CreateLockedFolder) before
 ; going in, so nobody else can put anything on the way. An empty folder
 ; that's already there makes way for a new one. Sets the error flag when it
@@ -523,6 +526,25 @@ FunctionEnd
   ${EndIf}
 !macroend
 
+; For a folder below a Program Files folder: looks at the folders above it and
+; sets $AdminOnly by what they allow. Setups before 0.1.8 took every folder
+; there for admin-only and recorded it so, but another program can have left
+; its own open. Anywhere else $AdminOnly stays as it is.
+!macro CheckBelowProgramFiles
+  StrLen $0 "$PROGRAMFILES64\"
+  StrCpy $1 "$INSTDIR" $0
+  StrLen $0 "$PROGRAMFILES\"
+  StrCpy $2 "$INSTDIR" $0
+  ${If} $1 == "$PROGRAMFILES64\"
+  ${OrIf} $2 == "$PROGRAMFILES\"
+    StrCpy $AdminOnly 1
+    !insertmacro RunFolderCheck "-Parents"
+    ${If} $0 != 0
+      StrCpy $AdminOnly 0
+    ${EndIf}
+  ${EndIf}
+!macroend
+
 !macro CheckCustomFolder mode reason
   !insertmacro RunFolderCheck "${mode}"
   !if "${mode}" == "-Existing"
@@ -636,15 +658,11 @@ Section "Install"
     ${AndIfNot} ${FileExists} "$PreviousDir\${EXE}"
       StrCpy $PreviousDir ""
     ${EndIf}
-    ; Program Files is admin-only. Elsewhere: the setup window's check
-    ; (/ADMINONLY), or, for an update, what the last install found.
+    ; The default folder is admin-only. Elsewhere: the setup window's check
+    ; (/ADMINONLY), or, for an update, what the last install found, but below
+    ; Program Files what the folders above allow now.
     StrCpy $AdminOnly 0
-    StrLen $0 "$PROGRAMFILES64\"
-    StrCpy $1 "$INSTDIR" $0
-    StrLen $0 "$PROGRAMFILES\"
-    StrCpy $2 "$INSTDIR" $0
-    ${If} $1 == "$PROGRAMFILES64\"
-    ${OrIf} $2 == "$PROGRAMFILES\"
+    ${If} $INSTDIR == "$PROGRAMFILES64\${APP}"
       StrCpy $AdminOnly 1
     ${Else}
       StrCpy $CustomFolder 1
@@ -655,6 +673,7 @@ Section "Install"
         ${If} $INSTDIR == $PreviousDir
           ReadRegDWORD $AdminOnly HKLM "Software\${APP}" "AdminOnlyFolder"
         ${EndIf}
+        !insertmacro CheckBelowProgramFiles
       ${ElseIf} $R1 == 1
         StrCpy $AdminOnly 1
       ${EndIf}
@@ -863,7 +882,7 @@ Section "Install"
   System::Call 'kernel32::SetEnvironmentVariableW(w "NECTARLINK_INSTDIR", w "$INSTDIR")'
   nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$env:PSModulePath = \"$$PSHOME\Modules\"; if (-not [Security.Principal.WindowsIdentity]::GetCurrent().IsSystem) { try { Add-AppxPackage -Register \"$$env:NECTARLINK_INSTDIR\AppxManifest.xml\" -ExternalLocation $$env:NECTARLINK_INSTDIR -ErrorAction Stop } catch { $$_ | Out-File -Encoding utf8 -LiteralPath \"$$env:NECTARLINK_INSTDIR\sparse-package.log\" } }"'
   ; Registering adds the package's read access and turns the folder's
-  ; inheritance back on, which outside Program Files can let in what the
+  ; inheritance back on, which in a chosen folder can let in what the
   ; folder above allows. Keep what it added, inherit nothing.
   ${If} $CustomFolder == 1
     nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /inheritance:r'
@@ -906,6 +925,14 @@ Section "Install"
     WriteRegStr HKLM "SOFTWARE\Classes\CLSID\${THUMBPROV_CLSID}\InprocServer32" "ThreadingModel" "Both"
   ${Else}
     DeleteRegKey HKLM "SOFTWARE\Classes\CLSID\${THUMBPROV_CLSID}"
+    ; Nor do the lock screen and the camera service load theirs from here. An
+    ; older version could turn them on in any folder below Program Files.
+    DeleteRegKey HKLM "${CREDENTIAL_PROVIDERS_KEY}\${UNLOCK_CLSID}"
+    DeleteRegKey HKLM "SOFTWARE\Classes\CLSID\${UNLOCK_CLSID}"
+    DeleteRegKey HKLM "${CAMERA_SOURCES_KEY}\${CAMERA_CLSID}"
+    DeleteRegKey HKLM "SOFTWARE\Classes\CLSID\${CAMERA_CLSID}"
+    DeleteRegKey HKLM "SOFTWARE\Classes\CLSID\${VIDEO_INPUT_CATEGORY}\Instance\${DIRECTSHOW_CLSID}"
+    DeleteRegKey HKLM "SOFTWARE\Classes\CLSID\${DIRECTSHOW_CLSID}"
   ${EndIf}
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 
@@ -941,6 +968,7 @@ Section "Uninstall"
       SetErrorLevel 2
       Quit
     ${EndIf}
+    !insertmacro CheckBelowProgramFiles
     !insertmacro CheckCustomFolder "-Existing" "${UNINSTALL_FOLDER_ERROR}"
   ${EndIf}
   !insertmacro Progress "step closing"
@@ -1041,8 +1069,8 @@ Section "Uninstall"
   DeleteRegKey HKLM "${UNINSTALL_KEY}"
   DeleteRegKey HKLM "Software\${APP}"
   ; Unlock with phone: the lock screen stops offering it with the app gone.
-  DeleteRegKey HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\Credential Providers\{BC7B4BCF-B24C-4C5B-9E55-CB09E19A8799}"
-  DeleteRegKey HKLM "SOFTWARE\Classes\CLSID\{BC7B4BCF-B24C-4C5B-9E55-CB09E19A8799}"
+  DeleteRegKey HKLM "${CREDENTIAL_PROVIDERS_KEY}\${UNLOCK_CLSID}"
+  DeleteRegKey HKLM "SOFTWARE\Classes\CLSID\${UNLOCK_CLSID}"
   DeleteRegKey HKLM "${EVENT_LOG_KEY}"
   !insertmacro Progress "done"
 SectionEnd

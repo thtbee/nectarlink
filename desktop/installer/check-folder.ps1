@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Additional permission: LICENSES/APP-STORE-EXCEPTION.md
-param([ValidateSet('0', '1')][string]$AdminOnly = '1', [switch]$Existing)
+# -Parents: only whether the folders above are admin-only.
+param([ValidateSet('0', '1')][string]$AdminOnly = '1', [switch]$Existing, [switch]$Parents)
 # Only Windows' own modules.
 $env:PSModulePath = "$PSHOME\Modules"
 $ErrorActionPreference = 'Stop'
@@ -10,7 +11,8 @@ $trusted = @(
 )
 
 $repair = [Collections.Generic.List[IO.FileInfo]]::new()
-# The first entry that fails only because the folder inherits it from outside.
+# The first entry that fails only because the folder was never locked: it
+# inherits from outside, or a folder in it still belongs to who installed it.
 $inherited = $null
 
 function Check-Link([IO.FileSystemInfo]$entry) {
@@ -25,8 +27,9 @@ function Check-Entry([IO.FileSystemInfo]$entry, [bool]$inside) {
     $acl = $entry.GetAccessControl()
     $sid = [Security.Principal.SecurityIdentifier]
     if ($acl.GetOwner($sid).Value -notin $trusted) {
-        if ($entry -is [IO.DirectoryInfo]) { throw 'Unexpected folder owner' }
-        $repair.Add($entry)
+        if ($entry -isnot [IO.DirectoryInfo]) { $repair.Add($entry) }
+        elseif (!$inside) { throw 'Unexpected folder owner' }
+        elseif ($null -eq $script:inherited) { $script:inherited = "Unexpected folder owner of $($entry.FullName)" }
     }
     $descriptor = [Security.AccessControl.RawSecurityDescriptor]::new($acl.GetSecurityDescriptorBinaryForm(), 0)
     if ($null -eq $descriptor.DiscretionaryAcl) { throw 'Missing folder permissions' }
@@ -71,6 +74,7 @@ foreach ($dir in $parents) {
         exit 0
     }
 }
+if ($Parents) { exit 0 }
 if ($Existing) {
     Check-Tree $target
     # Entries can only come in from outside through the folder's own

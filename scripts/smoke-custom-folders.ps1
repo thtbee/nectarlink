@@ -362,3 +362,58 @@ Invoke-Setup "$folder\uninstall.exe" "_?=\\?\$dotted" -refusal "Couldn't uninsta
 Check-Install $folder 0
 Uninstall $folder
 Write-Host "PASS: $case"
+
+function New-ProgramFilesParent($name) {
+    $path = Join-Path $env:ProgramFiles "nl-$id $name"
+    New-Item -ItemType Directory -Path $path | Out-Null
+    Set-TestOwner $path 'S-1-5-32-544'
+    $path
+}
+
+$case = 'Closed folder below Program Files'
+# 0.1.6 leaves the folder inheriting from the one above, which only administrators can change.
+$parent = New-ProgramFilesParent 'closed'
+$folder = Join-Path $parent 'Nectarlink'
+Invoke-Setup $OldSetup "/ADMINONLY=1 /D=$folder"
+Check-Install $folder 1
+Upgrade $folder 1
+Check-Closed $folder
+Upgrade $folder 1
+Uninstall $folder
+# Without the setup window's check, setup looks itself.
+Invoke-Setup $Setup "/D=$folder"
+Check-Install $folder 1
+Check-Closed $folder
+Uninstall $folder
+[IO.Directory]::Delete($parent)
+Write-Host "PASS: $case"
+
+$case = 'Open folder below Program Files'
+# As a program can leave its own: everyone may change what's in it.
+$parent = New-ProgramFilesParent 'open'
+icacls.exe $parent /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
+if ($LASTEXITCODE) { throw 'Could not grant Users modify access' }
+$folder = Join-Path $parent 'Nectarlink'
+Invoke-Setup $OldSetup "/ADMINONLY=0 /D=$folder"
+# 0.1.6 took it for admin-only, whatever the setup window found.
+Check-Install $folder 1
+if (!(Get-ScheduledTask -TaskName 'Nectarlink Update' -ErrorAction SilentlyContinue)) { throw 'Nothing for the update to put right' }
+$planted = Join-Path $folder 'extra.dll'
+Set-Content $planted 'planted'
+$camera = 'HKLM:\SOFTWARE\Classes\CLSID\{8E6C3B74-5D4A-4B9E-9A12-7C8F1E2D3A40}'
+New-Item "$camera\InprocServer32" -Force -Value "$folder\nectarlink_vcam.dll" | Out-Null
+Upgrade $folder 0
+if (Test-Path -LiteralPath $planted) { throw 'Planted file left in place' }
+if (Test-Path $camera) { throw 'Camera still loaded from there' }
+Check-Closed $folder
+Uninstall $folder
+Invoke-Setup $Setup "/ADMINONLY=1 /D=$folder" -refusal 'Setup '
+foreach ($options in "/ADMINONLY=0 /D=$folder", "/D=$folder") {
+    Invoke-Setup $Setup $options
+    Check-Install $folder 0
+    if (Get-ScheduledTask -TaskName 'Nectarlink Update' -ErrorAction SilentlyContinue) { throw 'Update task added' }
+    Check-Closed $folder
+    Uninstall $folder
+}
+[IO.Directory]::Delete($parent)
+Write-Host "PASS: $case"
