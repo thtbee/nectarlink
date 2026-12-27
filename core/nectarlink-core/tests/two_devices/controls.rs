@@ -969,6 +969,19 @@ async fn a_phone_without_pc_actions_doesnt_get_the_pcs_outputs() {
     while let Ok(event) = events.try_recv() {
         assert!(!matches!(event, NodeEvent::PcOutputs { .. }), "sent with PC actions off");
     }
+    // Nor is anything read for it.
+    watched_becomes(&pc, &[true, false]).await;
+    let reads = pc.platform.pc_output_reads.load(std::sync::atomic::Ordering::SeqCst);
+    pc.node.pc_outputs_changed();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(pc.platform.pc_output_reads.load(std::sync::atomic::Ordering::SeqCst), reads);
+
+    // Back on, from the app's own thread: the list that's still open goes on.
+    std::thread::scope(|s| {
+        s.spawn(|| pc.node.set_device_toggle(phone_id, "pc_actions", true)).join().unwrap().unwrap();
+    });
+    outputs_that(&mut phone, "the outputs as they are now", |o| o[0].volume == Some(5)).await;
+    watched_becomes(&pc, &[true, false, true]).await;
 }
 
 /// A PC from before `pc.audio.outputs` isn't asked, and keeps the volume it
@@ -1003,6 +1016,51 @@ async fn the_pc_stops_following_its_outputs_when_the_phone_goes() {
     watched_becomes(&pc, &[true]).await;
     phone.node.shutdown().await;
     watched_becomes(&pc, &[true, false]).await;
+}
+
+/// The phone's app restarts with the list open and connects before the PC missed the old
+/// one: the PC stops following its outputs, and the phone gets them by asking again.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_pc_stops_following_its_outputs_when_a_new_session_replaces_the_phones() {
+    use nectarlink_core::PC_AUDIO_OUTPUTS;
+
+    // A dial replaces a session that's still up only from the lower ID.
+    let (mut pc, mut phone) = loop {
+        let pc = device_with("Desktop", DeviceKind::Desktop, &[PC_AUDIO_OUTPUTS]).await;
+        let phone = device_with("Pixel", DeviceKind::Phone, &[]).await;
+        if phone.node.device_id() < pc.node.device_id() {
+            break (pc, phone);
+        }
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+    };
+    *pc.platform.pc_outputs.lock().unwrap() = vec![pc_output("{speakers}", "Speakers", 70, true)];
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    with_timeout("open the list", phone.node.watch_pc_outputs(pc_id, true)).await.unwrap();
+    outputs_that(&mut phone, "the PC's outputs", |_| true).await;
+    watched_becomes(&pc, &[true]).await;
+    let first = pc.node.session_epoch(&phone_id).expect("connected");
+
+    // The old app is gone without a word, and never dials again.
+    let old_gone = phone.node.hold_at("supervisor.session_ended");
+    let TestDevice { node: old_phone, dir, .. } = phone;
+    let mut phone = start_in(dir, "Pixel", DeviceKind::Phone).await;
+    eventually("the new session replaced the old one", || {
+        pc.node.session_epoch(&phone_id).is_some_and(|now| now != first)
+    })
+    .await;
+    watched_becomes(&pc, &[true, false]).await;
+
+    wait_online_after_start(&mut phone, pc_id).await;
+    with_timeout("open the list again", phone.node.watch_pc_outputs(pc_id, true)).await.unwrap();
+    outputs_that(&mut phone, "the PC's outputs again", |_| true).await;
+    watched_becomes(&pc, &[true, false, true]).await;
+
+    old_phone.shutdown().await;
+    old_gone.release();
+    phone.node.shutdown().await;
+    pc.node.shutdown().await;
 }
 
 /// What the phone allows a PC reaches the PC (`hello.update.allows`), its

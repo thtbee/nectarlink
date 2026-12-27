@@ -48,7 +48,6 @@ impl Shared {
             conn.close(VarInt::from_u32(CLOSE_NORMAL), SHUTTING_DOWN);
             return None;
         }
-        let mut replaced = false;
         // The PC says `pc_active` only when it changes, so a new session takes it over.
         let quieted = sessions.get(&peer).is_some_and(|s| s.is_quieted());
         if let Some(existing) = sessions.get(&peer).filter(|s| s.is_alive()) {
@@ -59,7 +58,6 @@ impl Shared {
                 return None;
             }
             existing.close(CLOSE_DUPLICATE, b"duplicate");
-            replaced = true;
         }
 
         let localsend = remote.localsend_fingerprint().map(str::to_ascii_lowercase);
@@ -110,7 +108,8 @@ impl Shared {
         if quieted {
             session.set_quieted(true);
         }
-        sessions.insert(peer, session.clone());
+        // Also one that had just ended by itself, without its end being dealt with yet.
+        let replaced = sessions.insert(peer, session.clone()).is_some();
         drop(sessions);
         // The session it replaced ends as not the current one, so its own end
         // tears nothing down (`on_session_end`). Its mirrorings end here
@@ -120,6 +119,10 @@ impl Shared {
         // (#1613). Before `start`: nothing from the new session is recorded yet.
         if replaced {
             self.stop_outgoing_mirrors(peer);
+            // The same for the list of outputs: a phone with it open asks again
+            // over each new session, and one whose app restarted doesn't look.
+            self.deck.outputs.stop_looking(&peer);
+            self.deck.outputs.tell(&self.platform);
         }
         lock(&self.dial_failures).remove(&peer);
         lock(&self.declined_by_peer).remove(&peer);

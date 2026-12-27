@@ -47,6 +47,9 @@ pub(crate) struct State {
 struct Looking {
     /// The phones that look, with the list each got last.
     phones: HashMap<DeviceId, Option<PcOutputs>>,
+    /// The phones that look but may not at the moment: their switch was turned
+    /// off since they asked. They get the list again once it's back on.
+    denied: HashSet<DeviceId>,
     /// The outputs as last read for them; `None` while nobody looks.
     latest: Option<PcOutputs>,
     /// A list is being read and sent.
@@ -63,19 +66,48 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 
 impl State {
     fn add(&self, phone: DeviceId) {
+        let mut looking = lock(&self.looking);
+        looking.denied.remove(&phone);
         // Asked again: it gets the list even if it's the one it had.
-        lock(&self.looking).phones.insert(phone, None);
+        looking.phones.insert(phone, None);
     }
 
     /// `peer` doesn't look any more, or this phone's session with it is over.
     pub(crate) fn remove_peer(&self, peer: &DeviceId) {
+        self.stop_looking(peer);
+        lock(&self.asked).remove(peer);
+    }
+
+    /// PC: `peer` doesn't look any more, as far as this PC knows. After a new session
+    /// took the place of the one it asked over, it asks again if it still does.
+    pub(crate) fn stop_looking(&self, peer: &DeviceId) {
         let mut looking = lock(&self.looking);
+        looking.denied.remove(peer);
         looking.phones.remove(peer);
         if looking.phones.is_empty() {
             looking.latest = None;
         }
-        drop(looking);
-        lock(&self.asked).remove(peer);
+    }
+
+    /// Goes by whether `peer` is `allowed` to look now, asked under the lock so the
+    /// newest answer counts. Whether that changed anything for it.
+    fn set_allowed(&self, peer: &DeviceId, allowed: impl FnOnce() -> bool) -> bool {
+        let mut looking = lock(&self.looking);
+        if allowed() {
+            let back = looking.denied.remove(peer);
+            if back {
+                looking.phones.insert(*peer, None);
+            }
+            return back;
+        }
+        let gone = looking.phones.remove(peer).is_some();
+        if gone {
+            looking.denied.insert(*peer);
+            if looking.phones.is_empty() {
+                looking.latest = None;
+            }
+        }
+        gone
     }
 
     /// Tells the platform when the first phone looks, or none does any more,
@@ -194,6 +226,18 @@ pub(crate) fn changed(shared: &Arc<Shared>) {
     });
 }
 
+/// PC: a switch that lets `peer` use the outputs was turned on or off. Off, a
+/// phone that looks doesn't count, so nothing is read for it.
+pub(crate) fn permission_changed(shared: &Arc<Shared>, peer: &DeviceId) {
+    let state = &shared.deck.outputs;
+    if state.set_allowed(peer, || shared.may_use_outputs(peer)) {
+        // A switch can be turned from any thread, and `tell` starts work of its own.
+        let _runtime = shared.runtime.enter();
+        state.tell(&shared.platform);
+        changed(shared);
+    }
+}
+
 /// Phone: asks a PC for its outputs now and after every change (`on`), or to stop.
 pub(crate) async fn watch(shared: &Arc<Shared>, session: &Arc<Session>, on: bool) -> Result<()> {
     let pc = session.peer;
@@ -273,6 +317,8 @@ fn answer_watch(shared: &Arc<Shared>, peer: &DeviceId, on: bool) -> Envelope {
     let state = &shared.deck.outputs;
     if on {
         state.add(*peer);
+        // Turned off since it was checked above.
+        state.set_allowed(peer, || shared.may_use_outputs(peer));
     } else {
         state.remove_peer(peer);
     }

@@ -130,6 +130,9 @@ impl Node {
         if toggle == crate::wallpaper::TOGGLE {
             self.shared.wallpaper_toggled(peer);
         }
+        if toggle == crate::actions::POWER_TOGGLE || toggle == crate::deck::INPUT_TOGGLE {
+            crate::deck::outputs::permission_changed(&self.shared, &peer);
+        }
         if (toggle == crate::actions::POWER_TOGGLE || toggle == crate::deck::INPUT_TOGGLE)
             && let Some(session) = self.shared.session(&peer)
         {

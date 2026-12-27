@@ -1434,6 +1434,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 if (event.link is Link.Online) {
                     wakeTimers.remove(event.id)?.cancel()
                     taskTimers.remove(event.id)?.cancel()
+                    followPcOutputsAgain(event.id)
                     // Maybe updated while away: it may take notes now.
                     timeline.chatMayWork(event.id)
                     transfers.retryWaitingRecordings(event.id)
@@ -3724,12 +3725,24 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             openPcOutputs.remove(id)
             _pcOutputs.update { it - id }
         }
-        enqueueRemoteOp { node ->
-            try {
-                node.watchPcOutputs(id, on)
-            } catch (e: NectarlinkException) {
-                Log.d(TAG, "a PC's outputs aren't followed: ${e.javaClass.simpleName}")
-            }
+        enqueueRemoteOp { node -> askForPcOutputs(node, id, on) }
+    }
+
+    /**
+     * PC [id] has a new connection, and knows nothing of what was asked over the one before. When
+     * that one was replaced at once, the open list never saw the PC offline and doesn't ask itself.
+     */
+    private fun followPcOutputsAgain(id: String) {
+        if (id !in openPcOutputs) return
+        // It can be closed before this has its turn.
+        enqueueRemoteOp { node -> if (id in openPcOutputs) askForPcOutputs(node, id, true) }
+    }
+
+    private suspend fun askForPcOutputs(node: NectarlinkNode, id: String, on: Boolean) {
+        try {
+            node.watchPcOutputs(id, on)
+        } catch (e: NectarlinkException) {
+            Log.d(TAG, "a PC's outputs aren't followed: ${e.javaClass.simpleName}")
         }
     }
 

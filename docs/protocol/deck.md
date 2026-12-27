@@ -283,8 +283,10 @@ PC answers `ok`, sends `pc.outputs`, and sends it again when an output comes or
 goes, another becomes the default, or a volume or mute changes, on the PC or
 from a phone. It leaves a list out that says the same as the last one, and
 keeps at least 100 ms between two. `on: false`, or the end of the session,
-stops it, so a phone asks again when it reconnects with the list open. While no
-phone looks, a PC neither reads nor sends the volumes of its outputs.
+stops it, also when a new session takes its place at once, so a phone asks again
+in each new session while the list is open. While the permission is turned off
+the PC sends nothing, and goes on when it's back on. While no phone looks that
+may, a PC neither reads nor sends the volumes of its outputs.
 
 The list holds the outputs that can play now: not the ones that are unplugged
 or turned off, and not the phone itself (`nectarlink:phone_speaker` in
