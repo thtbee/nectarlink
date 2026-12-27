@@ -290,7 +290,6 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CommandPalette", "Navigation"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "New"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "No physical network adapter found for Wake-on-LAN."), // desktop/app/src/command_palette/execute.rs
-    QT_TRANSLATE_NOOP("CommandPalette", "Now Playing controls and audio output switcher"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Off"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Offline"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "On"), // desktop/app/src/command_palette/candidates.rs
@@ -305,8 +304,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CommandPalette", "Open last photo from %1"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Open newest photo or screenshot"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Open the newest photo or screenshot from %1"), // desktop/app/src/command_palette/candidates.rs
-    QT_TRANSLATE_NOOP("CommandPalette", "Open voice recordings folder for %1"), // desktop/app/src/command_palette/candidates.rs
-    QT_TRANSLATE_NOOP("CommandPalette", "Opened Recordings folder. Start a voice note in NectarLink on %1 to send it here."), // desktop/app/src/command_palette/execute.rs
+    QT_TRANSLATE_NOOP("CommandPalette", "Open voice recordings"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Page"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Pair a new phone"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Pause phone notifications"), // desktop/app/src/command_palette/candidates.rs
@@ -321,7 +319,6 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CommandPalette", "Recent Activity"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Recent photos, screenshots, and videos from your phone"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Reconnect paired phones and refresh notifications and media"), // desktop/app/src/command_palette/candidates.rs
-    QT_TRANSLATE_NOOP("CommandPalette", "Record voice"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Recording"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Resume phone notifications"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Ringer set to silent"), // desktop/app/src/command_palette/execute.rs
@@ -371,6 +368,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CommandPalette", "Take photo with phone"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Text %1"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "That file is no longer in its saved location."), // desktop/app/src/command_palette/execute.rs
+    QT_TRANSLATE_NOOP("CommandPalette", "To record, start a voice note in NectarLink on %1."), // desktop/app/src/command_palette/execute.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Toggle Bluetooth"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Toggle Do Not Disturb"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Toggle Flashlight"), // desktop/app/src/command_palette/candidates.rs
@@ -386,6 +384,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CommandPalette", "Wake-on-LAN is ready on %1 (phones can wake this PC)."), // desktop/app/src/command_palette/execute.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Wi-Fi turned off"), // desktop/app/src/command_palette/execute.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Wi-Fi turned on"), // desktop/app/src/command_palette/execute.rs
+    QT_TRANSLATE_NOOP("CommandPalette", "Your tiles"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("ContactsBackup", "Contacts that couldn't be read: %1. The next backup tries them again."), // desktop/app/src/bridge/contacts_backup.rs
     QT_TRANSLATE_NOOP("ContactsBackup", "Contacts: %1"), // desktop/app/src/bridge/contacts_backup.rs
     QT_TRANSLATE_NOOP("ContactsBackup", "Couldn't save the file in Documents. It tries again later."), // desktop/app/src/contacts_backup.rs
