@@ -207,6 +207,27 @@ jobs:
             target/package/*-setup.exe
             target/package/*-symbols.zip
 
+  # The app above is built on x64, where it can't run: opened once on a real
+  # ARM machine, from its own installer.
+  windows-arm64-start:
+    name: Windows app (ARM64) starts
+    needs: windows-arm64
+    runs-on: windows-11-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: windows-arm64
+          path: target/package
+      - name: Install it, open its window and quit
+        shell: pwsh
+        run: ./scripts/smoke-start.ps1
+
   # The same packages for both architectures, each built and checked on its
   # own kind of machine: Ubuntu 24.04 on x86_64, and on 64-bit ARM (#356).
   linux:
@@ -539,7 +560,7 @@ jobs:
 
   android-signed:
     name: Android apps (signed)
-    needs: [windows, windows-arm64, linux, linux-arm64-cli, android, macos-app]
+    needs: [windows, windows-arm64, windows-arm64-start, linux, linux-arm64-cli, android, macos-app]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: ${{ inputs.signing-environment }}
@@ -734,7 +755,7 @@ jobs:
 
   macos:
     name: macOS DMG (universal)
-    needs: [windows, windows-arm64, linux, linux-arm64-cli, android, macos-app]
+    needs: [windows, windows-arm64, windows-arm64-start, linux, linux-arm64-cli, android, macos-app]
     runs-on: macos-latest
     timeout-minutes: 45
     environment: ${{ inputs.signing-environment }}

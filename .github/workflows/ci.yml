@@ -448,6 +448,25 @@ jobs:
           path: target/package/*-setup.exe
           retention-days: 14
 
+  # Built on x64, where it can't run: opened once on a real ARM machine.
+  desktop-arm64-start:
+    name: Windows app (ARM64) starts
+    needs: desktop-arm64
+    runs-on: windows-11-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: nectarlink-windows-arm64
+          path: target/package
+      - name: Install it, open its window and quit
+        shell: pwsh
+        run: ./scripts/smoke-start.ps1
+
   desktop-macos:
     name: macOS app
     needs: changes

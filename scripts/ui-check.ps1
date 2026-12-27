@@ -15,7 +15,7 @@
 
   It runs four times: once on a fresh folder (the first-run walkthrough),
   once with the walkthrough done, so Home opens, and twice more opening
-  Settings, once in each layout. Each time the app adds a pretend paired
+  Settings, once in each layout (-Passes picks some of them). Each time the app adds a pretend paired
   phone to the folder, so the pages that only show with a phone load too.
 
   -Exe defaults to the staged package (scripts\package.ps1), which has its
@@ -26,7 +26,9 @@
   .\scripts\package.ps1 -StageOnly; .\scripts\ui-check.ps1
 #>
 param(
-    [string]$Exe
+    [string]$Exe,
+    [ValidateSet('walkthrough', 'home', 'settings-sidebar', 'settings-one-page')]
+    [string[]]$Passes = @('walkthrough', 'home', 'settings-sidebar', 'settings-one-page')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,7 +42,7 @@ $settingsPasses = @{
     'settings-sidebar' = '{ "walkthroughCompleted": true, "settingsLayout": "sidebar", "settingsLayoutOffer": true }'
     'settings-one-page' = '{ "walkthroughCompleted": true, "settingsLayout": "one_page", "settingsLayoutOfferDone": true }'
 }
-foreach ($pass in @('walkthrough', 'home', 'settings-sidebar', 'settings-one-page')) {
+foreach ($pass in $Passes) {
     Write-Host "UI check: $pass"
     $data = Join-Path $repo "target\ui-check\$pass"
     if (Test-Path $data) { Remove-Item -Recurse -Force $data }
