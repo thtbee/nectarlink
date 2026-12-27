@@ -99,6 +99,9 @@ pub struct SockState {
 
     user_evts: u32,
     pending_evts: u32,
+    // NectarLink patch: the mask written into the submitted poll request. `cancel`
+    // clears `pending_evts`, but a completion can still echo this mask afterwards.
+    submitted_evts: u32,
 
     user_data: u64,
 
@@ -145,7 +148,8 @@ impl SockState {
             self.poll_info.timeout = i64::MAX;
             self.poll_info.handles[0].handle = self.base_socket as HANDLE;
             self.poll_info.handles[0].status = 0;
-            self.poll_info.handles[0].events = self.user_evts | afd::POLL_LOCAL_CLOSE;
+            self.submitted_evts = self.user_evts | afd::POLL_LOCAL_CLOSE;
+            self.poll_info.handles[0].events = self.submitted_evts;
 
             // Increase the ref count as the memory will be used by the kernel.
             let overlapped_ptr = into_overlapped(self_arc.clone());
@@ -211,7 +215,12 @@ impl SockState {
                 /* The overlapped request itself failed in an unexpected way. */
                 afd_events = afd::POLL_CONNECT_FAIL;
             } else if self.poll_info.number_of_handles < 1 {
-                /* This poll operation succeeded but didn't report any socket events. */
+                /* NectarLink patch: a zero-handle completion can leave handles[0].events as it was
+                 * written by update. Only read it if it isn't exactly the request; a reported close
+                 * must come with a handle, or this would delete a healthy socket. */
+                if self.poll_info.handles[0].events != self.submitted_evts {
+                    afd_events = self.poll_info.handles[0].events & !afd::POLL_LOCAL_CLOSE;
+                }
             } else if self.poll_info.handles[0].events & afd::POLL_LOCAL_CLOSE != 0 {
                 /* The poll operation reported that the socket was closed. */
                 self.mark_delete();
@@ -267,6 +276,7 @@ cfg_io_source! {
                 base_socket: get_base_socket(raw_socket)?,
                 user_evts: 0,
                 pending_evts: 0,
+                submitted_evts: 0,
                 user_data: 0,
                 poll_status: SockPollStatus::Idle,
                 delete_pending: false,
