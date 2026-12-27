@@ -743,3 +743,5 @@ missing.
   手机拒绝自动更新时会通知你，不再每小时重试
 - Mirroring, the webcam and the microphone keep the phone awake for as long as you use them
   使用镜像、摄像头或麦克风期间，手机会一直保持唤醒
+- NectarLink in a work profile or for a second user leaves the main user's clipboard and app alone
+  在工作资料或其他用户中运行时，不再读写主用户的剪贴板

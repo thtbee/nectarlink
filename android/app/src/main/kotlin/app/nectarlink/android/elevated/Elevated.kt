@@ -193,7 +193,11 @@ object Elevated {
     /** Whether [flag] (one of [NectarlinkServiceContract].CAP_*) is active right now. */
     fun hasCapability(flag: Long): Boolean {
         if (input != null) {
-            return flag != NectarlinkServiceContract.CAP_CALL_AUDIO || callAudioSupported
+            return when (flag) {
+                NectarlinkServiceContract.CAP_CALL_AUDIO -> callAudioSupported
+                NectarlinkServiceContract.CAP_CLIPBOARD_SYNC -> mainUser
+                else -> true
+            }
         }
         val client = serviceClient
         if (client != null && client.isConnected) {
@@ -1224,7 +1228,13 @@ object Elevated {
         send(writer, "${InputServer.WATCHDOG} 0")
     }
 
-    private fun watchdogArmedForHelper(): Boolean = !usbHelper && AppWatchdog.shouldArm(
+    /**
+     * Whether this NectarLink is the phone's main user's, not one in a work profile, a clone or
+     * for a second user. The helper's clipboard and what it starts again are the main user's.
+     */
+    private val mainUser: Boolean get() = android.os.Process.myUid() / PER_USER_RANGE == 0
+
+    private fun watchdogArmedForHelper(): Boolean = !usbHelper && mainUser && AppWatchdog.shouldArm(
         settingEnabled = watchdogEnabled(),
         backgroundServiceEnabled = app.nectarlink.android.ui.Preferences.isBackgroundServiceEnabled(context),
         usbOnly = app.nectarlink.android.ui.Preferences.isUsbOnlyEnabled(context),
@@ -1320,7 +1330,10 @@ object Elevated {
         if (needsSecureSettings() &&
             context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED
         ) {
-            add("pm grant $pkg ${Manifest.permission.WRITE_SECURE_SETTINGS}")
+            // `pm grant` is for the main user unless it's told otherwise.
+            val user = android.os.Process.myUid() / PER_USER_RANGE
+            val whose = if (user == 0) "" else "--user $user "
+            add("pm grant $whose$pkg ${Manifest.permission.WRITE_SECURE_SETTINGS}")
         }
         // Lets Telecom bind the calling companion: mute, speaker, hold and
         // the keypad from a PC.
@@ -2491,6 +2504,7 @@ object Elevated {
         if (client != null) {
             return client.clearClipboard(text)
         }
+        if (!mainUser) return false
         val writer = input ?: return false
         val b64 = android.util.Base64.encodeToString(text.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
         return send(writer, "X $b64")
@@ -2499,9 +2513,10 @@ object Elevated {
     /**
      * Reads the phone's current clipboard once through the shell helper (#1315).
      * Returns [ClipboardRead.Unavailable] when the helper isn't running, doesn't
-     * answer within [CLIPBOARD_READ_MS], or on the main thread.
+     * answer within [CLIPBOARD_READ_MS], on the main thread, or outside the main user.
      */
     fun readClipboard(): ClipboardRead {
+        if (!mainUser) return ClipboardRead.Unavailable
         val writer = input ?: return ClipboardRead.Unavailable
         if (Looper.myLooper() == Looper.getMainLooper()) return ClipboardRead.Unavailable
         val seq = ackedWriteSeq.incrementAndGet()
@@ -2533,6 +2548,7 @@ object Elevated {
         val writer = input ?: return false
         val clip = clipLine(text, html, sensitive) ?: return false
         if (display != null) return send(writer, "@$display B $clip")
+        if (!mainUser) return false
         if (Looper.myLooper() == Looper.getMainLooper()) return false
         return ackedWrite(CLIPBOARD_WRITE_MS) { seq -> "BW $seq $clip" }.also { took ->
             if (!took) Log.i(TAG, "the helper didn't put a clip on the clipboard; the app does")
@@ -2577,13 +2593,15 @@ object Elevated {
     /**
      * Has the helper watch the clipboard, or stop: it only needs to while some
      * device takes this phone's copies by itself. On some phones (a Xiaomi
-     * with HyperOS) its watching left paste empty in every app (#655).
+     * with HyperOS) its watching left paste empty in every app (#655). Never
+     * outside the main user, whose clipboard it would be.
      */
     fun setClipboardWatch(on: Boolean) {
-        if (clipboardWatchWanted == on) return
-        clipboardWatchWanted = on
+        val wanted = on && mainUser
+        if (clipboardWatchWanted == wanted) return
+        clipboardWatchWanted = wanted
         val writer = input ?: return
-        send(writer, "W ${if (on) 1 else 0}")
+        send(writer, "W ${if (wanted) 1 else 0}")
     }
 
     /** Turns the physical screen panel off or back on while mirroring. */
@@ -2631,7 +2649,7 @@ object Elevated {
         get() = HelperOffers.appManage(
             play = BuildConfig.PLAY,
             connected = helperConnected,
-            mainUser = android.os.Process.myUid() / PER_USER_RANGE == 0,
+            mainUser = mainUser,
         )
 
     /**

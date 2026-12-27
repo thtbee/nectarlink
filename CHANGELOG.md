@@ -1191,6 +1191,9 @@ change things that need a step from you, and its notes say so.
   update is there, and you start it.
 - **Mirroring, the webcam and the microphone keep the phone awake for as long as you use them.** After 4 hours
   without a change the phone could go to sleep in the middle, and the picture turned black or stopped.
+- **NectarLink in a work profile or for a second user leaves the main user's clipboard and app alone.** With
+  Elevated it read and wrote the personal clipboard, and could start the main user's NectarLink instead of its
+  own. Copies there now go by hand, as without Elevated.
 
 ## 0.1.7 (2026-12-14)
 
