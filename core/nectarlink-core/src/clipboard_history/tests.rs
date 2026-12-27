@@ -402,6 +402,8 @@ fn failed_recent_clear_preserves_the_live_and_saved_entries() {
     fs::create_dir(dir.path().join(INDEX_FILE).with_extension("enc.tmp")).unwrap();
     assert!(store.clear_recent(None).is_err());
     assert!(store.image_bytes(&image).is_some());
+    assert!(store.delete(&image).is_err());
+    assert!(store.entry(&image).is_some() && store.image_bytes(&image).is_some(), "shown as it is on disk");
     drop(store);
 
     let store = ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
@@ -432,7 +434,7 @@ fn caps_at_50_keeps_pinned_and_clears_disk() {
     assert_eq!(filtered[0].text, "clip number 54");
 
     // Delete removes one item.
-    assert!(store.delete(&filtered[0].id));
+    store.delete(&filtered[0].id).unwrap();
     assert_eq!(store.list(None).len(), MAX_CLIPBOARD_HISTORY);
 
     // Clear really deletes from disk.

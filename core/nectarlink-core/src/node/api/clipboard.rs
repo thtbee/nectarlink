@@ -522,13 +522,16 @@ impl Node {
     }
 
     /// Deletes one entry from the clipboard history.
-    pub fn delete_clipboard_history(&self, id: &str) -> bool {
+    pub fn delete_clipboard_history(&self, id: &str) -> Result<()> {
         let deleted = self.shared.clipboard_history.delete(id);
-        let removed_tl = self.shared.store.delete_timeline_by_ref(id).unwrap_or(false);
-        if deleted {
+        if !matches!(deleted, Ok(()) | Err(Error::NotFound)) {
+            // It's still there, so its Timeline row stays too.
+            return deleted;
+        }
+        if deleted.is_ok() {
             self.shared.emit(NodeEvent::ClipboardHistoryChanged);
         }
-        if removed_tl {
+        if self.shared.store.delete_timeline_by_ref(id).unwrap_or(false) {
             self.shared.emit(NodeEvent::TimelineChanged);
         }
         deleted

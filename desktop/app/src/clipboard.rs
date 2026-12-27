@@ -324,8 +324,11 @@ pub fn clear_history_range(minutes: i32) {
 }
 
 pub fn delete_history_item(id: &str) {
-    if let Some(node) = core_host::node() {
-        let _ = node.delete_clipboard_history(id);
+    if let Some(node) = core_host::node()
+        && let Err(error) = node.delete_clipboard_history(id)
+        && !matches!(error, Error::NotFound)
+    {
+        show_message(describe(&error));
     }
 }
 

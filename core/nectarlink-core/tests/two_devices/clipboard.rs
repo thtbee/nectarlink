@@ -315,7 +315,7 @@ async fn clipboard_history_tracks_text_and_images_and_excludes_otps() {
         Some("https://nectarlink.dev/docs")
     );
 
-    assert!(pc.node.delete_clipboard_history(&img_id));
+    pc.node.delete_clipboard_history(&img_id).unwrap();
     assert_eq!(pc.node.clipboard_history_image(&img_id), None);
     pc.node.clear_clipboard_history().unwrap();
     assert!(pc.node.clipboard_history(None).is_empty());

@@ -83,7 +83,7 @@ impl NectarlinkNode {
 
     /// Deletes one entry from the clipboard history.
     pub fn delete_clipboard_history(&self, id: String) -> bool {
-        self.node.delete_clipboard_history(&id)
+        self.node.delete_clipboard_history(&id).is_ok()
     }
 
     /// Clears the entire clipboard history and deletes its encrypted files from disk.

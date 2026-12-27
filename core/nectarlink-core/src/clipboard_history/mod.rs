@@ -642,18 +642,15 @@ impl ClipboardHistoryStore {
         Ok(self.remove_images(removed))
     }
 
-    /// Deletes one entry by ID, removing its encrypted image file from disk if any.
-    pub fn delete(&self, id: &str) -> bool {
+    /// Deletes one entry by ID, removing its encrypted image file from disk if any. One that
+    /// can't be deleted on disk stays in the list: it would be back at the next start.
+    pub fn delete(&self, id: &str) -> Result<(), Error> {
         let mut s = self.lock_state();
-        let Some(pos) = s.items.iter().position(|i| i.entry.id == id) else {
-            return false;
-        };
-        let removed = s.items.remove(pos);
-        if removed.entry.kind == ClipboardItemKind::Image {
-            let _ = fs::remove_file(self.image_path(&removed.entry.id));
-        }
-        let _ = self.save_locked(&s);
-        true
+        let pos = s.items.iter().position(|i| i.entry.id == id).ok_or(Error::NotFound)?;
+        let mut next = s.clone();
+        let removed = next.items.remove(pos);
+        self.replace_locked(&mut s, next, vec![removed])?;
+        Ok(())
     }
 
     /// Clears the entire clipboard history and deletes the encrypted files from disk.

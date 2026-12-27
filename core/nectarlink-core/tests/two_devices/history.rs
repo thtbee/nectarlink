@@ -171,7 +171,7 @@ async fn timeline_records_files_clips_links_photos_recordings_and_sessions_witho
     );
 
     // Deleting the clip from clipboard history also removes its timeline entry.
-    assert!(pc.node.delete_clipboard_history(&clip_ref));
+    pc.node.delete_clipboard_history(&clip_ref).unwrap();
     let after_del = pc
         .node
         .timeline_page(&TimelineQuery { kind: Some(TimelineKind::Clip), ..TimelineQuery::default() })
