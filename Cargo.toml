@@ -124,6 +124,8 @@ strip = "debuginfo"
 
 # iroh's mDNS with one fix, until upstream has it: third_party/iroh-mdns-address-lookup/NECTARLINK.md.
 [patch.crates-io]
+# mio's Windows AFD polling, which drops events with zero handles: third_party/mio/NECTARLINK.md.
+mio = { path = "third_party/mio" }
 iroh-mdns-address-lookup = { path = "third_party/iroh-mdns-address-lookup" }
 # The mDNS under it, which reads on after an error: third_party/swarm-discovery/NECTARLINK.md.
 swarm-discovery = { path = "third_party/swarm-discovery" }
