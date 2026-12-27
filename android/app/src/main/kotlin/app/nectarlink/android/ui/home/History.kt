@@ -10,7 +10,9 @@ import androidx.compose.ui.res.stringResource
 import app.nectarlink.android.R
 import app.nectarlink.android.clipboard.looksSecret
 import app.nectarlink.android.ui.chat.AttachmentLook
+import app.nectarlink.android.ui.chat.NoteState
 import app.nectarlink.android.ui.chat.lookOfFile
+import app.nectarlink.android.ui.chat.noteState
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.core.TimelineEntry
 import app.nectarlink.core.TimelineKind
@@ -21,6 +23,15 @@ import app.nectarlink.core.TimelineKind
 @Composable
 internal fun clipDirection(incoming: Boolean, deviceName: String): String =
     stringResource(if (incoming) R.string.clipboard_history_from else R.string.clipboard_history_sent_to, deviceName)
+
+/** [clipDirection] of an entry; a note written here says how far it got, in the chat's own words. */
+@Composable
+internal fun timelineDirection(entry: TimelineEntry): String =
+    when (if (entry.kind == TimelineKind.MESSAGE && !entry.incoming) noteState(entry.target) else NoteState.Sent) {
+        NoteState.Waiting -> stringResource(R.string.chat_state_waiting)
+        NoteState.Failed -> stringResource(R.string.chat_state_failed)
+        NoteState.Sent -> clipDirection(entry.incoming, entry.deviceName)
+    }
 
 /** The time for something from today, else its date, with the year when it's another one. */
 internal fun shortWhen(context: Context, timestampSecs: Long): String {

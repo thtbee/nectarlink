@@ -491,7 +491,7 @@ internal fun TimelineCardBody(
                     )
                     Text(
                         text = listOfNotNull(
-                            clipDirection(entry.incoming, entry.deviceName),
+                            timelineDirection(entry),
                             if (concealed) stringResource(R.string.clip_hidden_hint) else null,
                         ).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
