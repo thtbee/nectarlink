@@ -2989,7 +2989,7 @@ Item {
                 wrapMode: Text.WordWrap
                 role: "body"
                 muted: true
-                text: qsTr("Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.")
+                text: qsTr("Deletes clipboard history with pinned clips, Timeline, chat notes, notification history, cached messages, photo thumbnails and transfer history on this PC, and copied items and links waiting to be sent. Paired devices, settings and downloaded files are kept.")
             }
             Row {
                 anchors.right: parent.right

@@ -601,6 +601,8 @@ impl qobject::Diagnostics {
             crate::notification_store::clear_disk();
             crate::messages::clear_cache();
             crate::photos::clear_cache();
+            crate::calls::clear_photos();
+            crate::media::clear_art();
             if failed {
                 show_message(tr!("App", "Some history couldn't be cleared. Try again."));
             } else {

@@ -28,7 +28,7 @@ The battery ring and the text on the screen stay readable on any picture, and a 
 
 The first time you change a phone's Home, that phone keeps its own layout. A phone you haven't changed uses the default. With two or more phones paired, **Use for all phones** (in the bar you see while customizing) gives every phone the layout you're looking at.
 
-Layouts stay on this PC. They aren't synced to the phone or to other PCs, and unpairing a phone removes its layout.
+Layouts stay on this PC. They aren't synced to the phone or to other PCs, and unpairing a phone removes its layout, from either side.
 
 ## Changing a card from its menu
 

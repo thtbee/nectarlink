@@ -59,7 +59,7 @@ SettingsSection {
                     stackBelow: true
                     iconPath: StrokeIcons.history
                     title: qsTranslate("SettingsPage", "Keep trying to send to offline devices for")
-                    description: qsTranslate("SettingsPage", "How long copied items wait for an offline device before they are dropped.")
+                    description: qsTranslate("SettingsPage", "How long what you send with Send clipboard waits for an offline device. What you only copy doesn't wait.")
                     Segmented {
                         objectName: "offlineClipboardRetry"
                         options: [

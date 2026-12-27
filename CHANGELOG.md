@@ -481,6 +481,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A deleted clip stays deleted.** If the PC can't save that, it says so and keeps the clip. Before, it was back
+  after a restart.
+- **Clear everything on the PC clears more:** photos of callers and contacts, and album art. One thing it can't clear
+  doesn't keep the rest any more, and it says that pinned clips and what waits to be sent go too.
+- **Unpairing a device removes everything the PC's settings kept about it:** its name, pinned and hidden apps, its
+  hotspot's Wi-Fi name and its Home layout, also when you unpair from the phone. Folder sync, rules and key
+  mapping profiles stay.
 - **A damaged database no longer keeps NectarLink from starting.** Your devices stay paired if they can still be
   read, or come back from a copy, and the PC app says what happened. Before, it stopped at an error.
 - **One wrong value no longer resets every setting on the PC.** Only that setting is reset, and sharing and

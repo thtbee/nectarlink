@@ -1459,18 +1459,6 @@ fn shelf_clip() -> Option<ShelfClip> {
     })
 }
 
-/// An unpaired device stops being the one the Shelf sends to (#1167).
-pub(super) fn forget_shelf_device(device: &str) {
-    if crate::settings::shelf_device().as_deref() != Some(device) {
-        return;
-    }
-    crate::settings::set_shelf_device(None);
-    let forgotten = crate::settings::Settings::update(&core_host::host().data_dir, |s| s.shelf_device = None);
-    if let Err(e) = forgotten {
-        tracing::warn!(error = %e, "can't forget an unpaired device as the Shelf's");
-    }
-}
-
 /// The Shelf window's title as its QML shows it: windows are found by title,
 /// so in another language the English one isn't there.
 fn shelf_title() -> String {

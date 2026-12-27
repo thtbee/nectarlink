@@ -808,10 +808,13 @@ handler!(clipboard_history_delete, IdArgs, |ctx, a| {
     if !clip_visible_for_id(node, &a.id, |device| ctx.may_see(device, crate::def::Scope::Clipboard))? {
         return Err(ActionError::new(crate::error::Code::NotFound, "No clipboard entry with that id."));
     }
-    if !node.delete_clipboard_history(&a.id) {
-        return Err(ActionError::new(crate::error::Code::NotFound, "No clipboard entry with that id."));
+    match node.delete_clipboard_history(&a.id) {
+        Ok(()) => Ok(ok()),
+        Err(nectarlink_core::Error::NotFound) => {
+            Err(ActionError::new(crate::error::Code::NotFound, "No clipboard entry with that id."))
+        }
+        Err(e) => Err(e.into()),
     }
-    Ok(ok())
 });
 
 // ---- Files ----

@@ -179,7 +179,7 @@ Per paired device:
 | :--- | :--- | :--- |
 | **Clipboard access** *(macOS, shown only while macOS blocks it)* | **Allow…** | Shown when macOS is set not to let NectarLink read what you copy, so nothing is sent from the Mac. **Allow…** opens **System Settings › Privacy & Security**. |
 | **Sync clipboard** | **On** | Automatically sends text and images copied on this PC (`Ctrl+C`) to connected phones and paired PCs. |
-| **Keep trying to send to offline devices for** | `1 day` (`Never`, `1 hour`, `1 day`, `1 week`, `Until sent`) | How long clipboard items wait for an offline device before they are dropped. Picking **Never** skips queueing clips for offline devices and drops any waiting clips; picking **Until sent** keeps them until delivered. |
+| **Keep trying to send to offline devices for** | `1 day` (`Never`, `1 hour`, `1 day`, `1 week`, `Until sent`) | How long what you send with **Send clipboard** waits for an offline device. What you only copy goes to the devices that are connected then, and doesn't wait. Picking **Never** skips queueing clips for offline devices and drops any waiting clips; picking **Until sent** keeps them until delivered. |
 | **Clipboard follows control** | **On** | Sends the PC clipboard to the phone when you start controlling it: the mouse moves into its mirror window, or a remote control session starts. |
 | **Suggest clipboard actions** | **On** | Offers one-click context chips (**Open**, **Open in Maps**, **Call**, **Track**, **Email**) when a web link, street address, phone number, parcel tracking number, or email address arrives from your phone's clipboard. |
 | **Copy one-time codes** | **Off** | Automatically copies 4-to-8-digit verification codes detected in incoming phone notifications and SMS messages onto your PC clipboard. |
@@ -449,7 +449,7 @@ History, caches and what leaves this PC.
 | **Photo thumbnails** | Kept 30 days | Shows the count and disk size of cached gallery thumbnails in `%LOCALAPPDATA%\Nectarlink\cache\photos-thumbs\`, with a **Clear** button. |
 | **Transfer history** | Kept with `Timeline` | Shows the number of logged file transfer records and lets you **Clear** the log (never deletes saved files in `Downloads`). |
 | **Clear photo thumbnails when disconnected** | **Off** | Removes cached photo thumbnails as soon as a phone disconnects. While it's on, the PC checks on your phones every 5 seconds, also with their screens off, so they sleep less. |
-| **Clear all local history and caches** | **Clear everything…** button | Wipes clipboard history, `Timeline`, chat notes, notification history, cached messages, photo thumbnails, and transfer history on this PC in one step while keeping your paired devices, settings, and downloaded files intact. |
+| **Clear all local history and caches** | **Clear everything…** button | Wipes clipboard history with pinned clips, `Timeline`, chat notes, notification history, cached messages, photo thumbnails, photos of callers and contacts, album art, transfer history, and copied items and links waiting to be sent, on this PC in one step while keeping your paired devices, settings, and downloaded files intact. |
 
 <p align="center">
   <img src="images/settings-storage.png" alt="Storage and privacy settings on Windows" width="760">

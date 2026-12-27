@@ -39,6 +39,24 @@ pub(super) fn page_changed() {
 /// which phone they came from, so all of them go and another open phone fetches
 /// its own again.
 pub(super) fn forget_page_data(device: DeviceId) {
+    remove_photos();
+    let open = page_state(|s| s.device);
+    if open == Some(device) {
+        page_state(|s| *s = PageState { generation: s.generation.wrapping_add(1), ..PageState::default() });
+        page_changed();
+    } else if open.is_some() {
+        reload();
+    }
+}
+
+/// Deletes the saved photos of callers and contacts, and what the Calls page shows with
+/// them: it asks the phone again when it's opened.
+pub fn clear_photos() {
+    remove_photos();
+    release_idle_resources();
+}
+
+fn remove_photos() {
     if let Ok(entries) = std::fs::read_dir(crate::notifications::images_dir()) {
         for entry in entries.flatten() {
             let name = entry.file_name();
@@ -47,13 +65,6 @@ pub(super) fn forget_page_data(device: DeviceId) {
                 let _ = std::fs::remove_file(entry.path());
             }
         }
-    }
-    let open = page_state(|s| s.device);
-    if open == Some(device) {
-        page_state(|s| *s = PageState { generation: s.generation.wrapping_add(1), ..PageState::default() });
-        page_changed();
-    } else if open.is_some() {
-        reload();
     }
 }
 

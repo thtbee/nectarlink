@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
-//! What the settings keep by device ID, moved when a device gets a new one.
+//! What the settings keep by device ID: moved when a device gets a new one, and
+//! forgotten when it's unpaired.
 
 use std::collections::HashMap;
 
@@ -61,6 +62,50 @@ impl Settings {
     }
 }
 
+impl Settings {
+    /// Drops what's kept for the unpaired `device`. Whether there was anything.
+    ///
+    /// Rules stay: a synced folder's and an automation's are the user's own work, and do
+    /// nothing without the device.
+    fn forget_device(&mut self, device: &str) -> bool {
+        fn list(list: &mut Vec<String>, device: &str) -> bool {
+            let before = list.len();
+            list.retain(|d| d != device);
+            list.len() != before
+        }
+        fn one(kept: &mut Option<String>, device: &str) -> bool {
+            kept.take_if(|d| *d == device).is_some()
+        }
+        let mut gone = list(&mut self.keep_screen_off, device);
+        gone |= list(&mut self.apps_hide_off, device);
+        gone |= list(&mut self.rail_devices, device);
+        gone |= list(&mut self.pc_audio_phones, device);
+        gone |= self.device_nicknames.remove(device).is_some();
+        gone |= self.pinned_apps.remove(device).is_some();
+        gone |= self.hidden_apps.remove(device).is_some();
+        gone |= self.beside_options.remove(device).is_some();
+        gone |= self.home_layouts.forget(device);
+        gone |= one(&mut self.shelf_device, device);
+        gone |= one(&mut self.webcam_phone, device);
+        for beside in [&mut self.phone_beside, &mut self.phone_beside_last] {
+            if *beside == device {
+                beside.clear();
+                gone = true;
+            }
+        }
+        gone
+    }
+}
+
+/// Drops what the settings keep for the unpaired `device`, for this run and on disk.
+/// Whether there was anything.
+pub fn forget_device(dir: &Path, device: &str) -> bool {
+    let here = change_runtime(|s| s.forget_device(device));
+    let mut saved = false;
+    save_in_background(dir, |s| saved = s.forget_device(device));
+    here | saved
+}
+
 /// Moves what the settings keep for `old` to `new`, for this run and on disk.
 /// Whether anything moved.
 pub fn move_device(dir: &Path, old: &str, new: &str) -> bool {
@@ -74,8 +119,8 @@ pub fn move_device(dir: &Path, old: &str, new: &str) -> bool {
 mod tests {
     use super::*;
 
-    #[test]
-    fn everything_kept_for_a_device_moves_and_nothing_else_does() {
+    /// Settings with something for the device `old` wherever they keep things by device.
+    fn with_old_everywhere() -> Settings {
         let rule = |id: &str, phone: &str| {
             let mut rule = crate::folder_sync::FolderSyncRule::between(
                 phone,
@@ -112,7 +157,26 @@ mod tests {
         s.beside_options =
             [("old".into(), BesideDeviceOptions { dwell_ms: 500, ..Default::default() })].into();
         s.home_layouts.set("old", crate::home_layout::phone_catalog().default.clone());
+        s
+    }
 
+    #[test]
+    fn nothing_is_left_of_an_unpaired_device_but_its_rules() {
+        let mut s = Settings { pc_audio_phones: vec!["old".into()], ..with_old_everywhere() };
+        assert!(s.forget_device("old"));
+        assert!(!s.forget_device("old"), "once");
+        assert_eq!((s.folder_sync_rules.len(), s.automation_rules.len()), (2, 2));
+        assert_eq!(s.device_nicknames["other"], "Work", "another device's stay");
+        assert_eq!(s.keep_screen_off, ["other"]);
+        s.folder_sync_rules.clear();
+        s.automation_rules.clear();
+        let json = serde_json::to_string(&s).unwrap();
+        assert!(!json.contains("\"old\""), "{json}");
+    }
+
+    #[test]
+    fn everything_kept_for_a_device_moves_and_nothing_else_does() {
+        let mut s = with_old_everywhere();
         assert!(s.move_device("old", "new"));
         assert_eq!(s.keep_screen_off, ["new", "other"]);
         assert_eq!(s.apps_hide_off, ["new"]);

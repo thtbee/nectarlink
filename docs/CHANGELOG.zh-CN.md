@@ -267,6 +267,12 @@ missing.
 
 ### Fixed
 
+- A deleted clip stays deleted
+  删除的剪贴板内容不会再在重启后重新出现
+- Clear everything on the PC clears more
+  电脑端的“清除全部”现在清除得更彻底
+- Unpairing a device removes everything the PC's settings kept about it
+  取消配对后，电脑设置中不再保留该设备的信息
 - A damaged database no longer keeps NectarLink from starting
   数据库损坏时也能正常启动，并尽可能保留已配对的设备
 - One wrong value no longer resets every setting on the PC

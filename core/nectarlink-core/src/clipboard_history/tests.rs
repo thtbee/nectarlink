@@ -816,3 +816,21 @@ fn a_renamed_device_shows_its_current_name() {
     let reopened = ClipboardHistoryStore::open(dir.path(), Arc::new(PlainKeyProtector));
     assert_eq!(name_of(&reopened, "from the desk"), "Tower");
 }
+
+#[test]
+fn a_clip_stays_while_its_deletion_cant_be_saved() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = ClipboardHistoryStore::open(dir.path(), Arc::new(PlainKeyProtector));
+    let (id, _) = store.record_text_with_id("an address", "Pixel", false).unwrap();
+    // A folder where the new file goes: the write fails, as on a full disk.
+    let blocked = dir.path().join("clipboard_history.enc.tmp");
+    fs::create_dir(&blocked).unwrap();
+    assert!(!matches!(store.delete(&id), Ok(()) | Err(Error::NotFound)));
+    assert!(store.entry(&id).is_some());
+
+    fs::remove_dir(&blocked).unwrap();
+    store.delete(&id).unwrap();
+    assert!(matches!(store.delete(&id), Err(Error::NotFound)));
+    let reopened = ClipboardHistoryStore::open(dir.path(), Arc::new(PlainKeyProtector));
+    assert!(reopened.list(None).is_empty());
+}

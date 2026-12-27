@@ -187,6 +187,18 @@ pub fn forget_art(device: DeviceId) {
     prune_files(&art_dir(), 0, &[], |name| name.starts_with(&theirs));
 }
 
+/// Deletes the artwork kept on disk, but for what's shown now.
+pub fn clear_art() {
+    let mut shown: Vec<PathBuf> =
+        core_host::host().hub.read(|s| s.media.iter().filter_map(|p| p.art.clone()).collect());
+    shown.extend(lock(&LOCAL_ART).clone());
+    shown.extend(lock(&LOCAL_PLAYER_ART).iter().flat_map(|art| art.values().cloned()));
+    if let Some(art) = lock(&ART).as_mut() {
+        art.retain(|_, path| shown.contains(path));
+    }
+    prune_files(&art_dir(), 0, &shown, |_| true);
+}
+
 /// Deletes a device's artwork beyond the newest few, never what's in use.
 fn prune(art: &mut HashMap<(DeviceId, String), PathBuf>, device: DeviceId, in_use: Vec<String>) {
     let mut theirs: Vec<(String, PathBuf)> =
