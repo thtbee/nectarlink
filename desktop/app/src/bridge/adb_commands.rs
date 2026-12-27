@@ -215,8 +215,8 @@ fn is_phone(device: &DeviceId) -> bool {
     })
 }
 
-/// `{ phone, status: { kind, text, action }, running, started, cut, ended: { kind, code, text } }`.
-/// `ended.kind` is "", "exit", "stopped" or "failed"; a code of -1 is none.
+/// `{ phone, status: { kind, text, action }, run, running, started, cut, ended: { kind, code, text } }`.
+/// `run` is another number for each command; `ended.kind` is "", "exit", "stopped" or "failed"; a code of -1 is none.
 fn state_json(phone: DeviceId) -> Value {
     let view = adb_commands::view(&phone);
     let status = adb_commands::status_of(phone);
@@ -229,6 +229,7 @@ fn state_json(phone: DeviceId) -> Value {
     json!({
         "phone": phone.to_string(),
         "status": { "kind": status.kind, "text": status.text, "action": status.action },
+        "run": view.number,
         "running": view.running,
         "started": view.started,
         "cut": view.cut,

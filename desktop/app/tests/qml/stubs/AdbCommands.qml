@@ -23,8 +23,10 @@ QtObject {
     property int dropped: 0
     property bool cut: false
     property string added: ""
+    property int runs: 0
 
     function reset() {
+        runs = 0
         enabled = false; state = "{}"; saved = "[]"; history = "[]"; refusal = ""
         watched = ""; left = 0; ran = []; stopped = []; copied = []
         text = ""; dropped = 0; added = ""; cut = false
@@ -33,7 +35,7 @@ QtObject {
     function show(fields) {
         state = JSON.stringify(Object.assign({
             phone: watched, status: { kind: "ready", text: "Pixel is connected to adb by USB", action: "" },
-            running: false, started: false, cut: false, ended: { kind: "" }
+            run: runs, running: false, started: false, cut: false, ended: { kind: "" }
         }, fields))
     }
     // Not `print`: QML has a function of that name, and takes no other.
@@ -59,11 +61,21 @@ QtObject {
             return refusal
         ran = ran.concat([[phone, line]])
         history = JSON.stringify(JSON.parse(history).filter(l => l !== line).concat([line]))
+        begin()
+        show({ running: true, started: true })
+        return ""
+    }
+    function begin() {
+        runs += 1
         dropped += text.length - added.length
         text = ""
         added = ""
-        show({ running: true, started: true })
-        return ""
+    }
+    // A command that starts, prints `printed` and ends before the page hears of any of it.
+    function runAtOnce(printed, ended) {
+        begin()
+        write(printed)
+        show({ ended: ended })
     }
     function stop(phone) {
         stopped = stopped.concat([phone])

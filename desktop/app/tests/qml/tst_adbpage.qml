@@ -135,6 +135,24 @@ Item {
             verify(at("adbCut").visible)
         }
 
+        function test_a_command_that_ended_at_once_shows_its_own_output() {
+            const output = at("adbOutput")
+            const exit = { kind: "exit", code: 0 }
+            AdbCommands.run("phone-1", "shell id")
+            AdbCommands.write("uid=2000\n")
+            AdbCommands.show({ ended: exit })
+            compare(output.text, "uid=2000\n")
+            // The same result twice more, never seen running.
+            AdbCommands.runAtOnce("Pixel\n", exit)
+            compare(output.text, "Pixel\n")
+            AdbCommands.runAtOnce("Pixel 9\n", exit)
+            compare(output.text, "Pixel 9\n")
+            // One that didn't run leaves nothing of the last one's.
+            AdbCommands.runAtOnce("", { kind: "failed", text: "NectarLink isn't using adb." })
+            compare(output.text, "")
+            compare(at("adbProgress").text, "NectarLink isn't using adb.")
+        }
+
         function test_the_end_stays_in_sight_unless_someone_reads_further_up() {
             const view = at("adbOutputView")
             AdbCommands.run("phone-1", "logcat")

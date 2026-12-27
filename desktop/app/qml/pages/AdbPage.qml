@@ -104,7 +104,8 @@ Item {
     }
 
     // ---- The output, read a few times a second while something runs ----
-    onRunningChanged: if (open) readOutput()
+    // And whenever anything changes: a command can start and end before this hears of it.
+    onViewChanged: if (ready && open) readOutput()
     Timer {
         id: reader
         objectName: "adbReader"
