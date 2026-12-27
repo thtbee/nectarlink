@@ -82,7 +82,7 @@ impl Node {
         if !self.shared.toggle_on(&peer, crate::clipboard::TOGGLE) {
             return Err(Error::Denied);
         }
-        self.shared.exchanged_pictures.sent_text(peer);
+        self.shared.exchanged_pictures.has_text(peer);
         let mut used = text.len();
         let html = html.filter(|s| !s.trim().is_empty()).and_then(|s| {
             if used.saturating_add(s.len()) <= max {
@@ -165,7 +165,7 @@ impl Node {
             return Err(Error::Denied);
         }
         self.connected(&peer)?;
-        self.shared.exchanged_pictures.sent_text(peer);
+        self.shared.exchanged_pictures.has_text(peer);
         let env = Envelope::new(
             types::CLIP_SET,
             &ClipSet { text, html: None, rtf: None, sensitive: true, no_history: false },
