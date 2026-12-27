@@ -75,7 +75,8 @@ PNG arrived; Android as a content URI from the app's own provider.
   `CanIncludeInClipboardHistory` set to 0 (what password managers use). On
   Android: clips marked `ClipDescription.EXTRA_IS_SENSITIVE`. With **Sync
   copied passwords** on (off by default), they're sent marked sensitive,
-  removed from the receiving clipboard after a minute, and never kept in
+  removed from the receiving clipboard after a minute where Android allows it
+  (it lets only the app in front, or Elevated, check what's there), and never kept in
   history.
 - **History-only exclusion (`no_history`).** When `no_history` is true on
   `clip.set` or `clip.image`, both the sender and receiver write the clip to
