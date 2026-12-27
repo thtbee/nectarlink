@@ -637,7 +637,7 @@ pub(crate) async fn receive_audio(
     let end = loop {
         let packet = tokio::select! {
             _ = stopped.notified() => break ShowEnd::Here,
-            packet = read_video_packet(&mut recv) => packet,
+            packet = read_sound_packet(&mut recv) => packet,
         };
         match packet {
             Ok(Some(p)) if p.kind == PacketKind::Config => {

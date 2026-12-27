@@ -9,7 +9,7 @@ use iroh::endpoint::{RecvStream, SendStream, VarInt};
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, PacketKind,
     messages::{MirrorAudioConfig, StreamHeader, mic, types},
-    read_video_packet, write_frame,
+    read_sound_packet, write_frame,
 };
 
 use crate::{Error, MirrorStream, Result, events::NodeEvent, node::Shared, session::Session};
@@ -64,7 +64,7 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
         return refuse(send, recv);
     }
     let mut recv = tokio::io::BufReader::with_capacity(16 * 1024, recv);
-    let first = match read_video_packet(&mut recv).await {
+    let first = match read_sound_packet(&mut recv).await {
         Ok(Some(p)) if p.kind == PacketKind::Config => {
             MirrorAudioConfig::from_cbor(&p.data).ok().filter(MirrorAudioConfig::is_valid)
         }
@@ -83,7 +83,7 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
     loop {
         let packet = tokio::select! {
             _ = stopped.notified() => break,
-            packet = read_video_packet(&mut recv) => packet,
+            packet = read_sound_packet(&mut recv) => packet,
         };
         match packet {
             Ok(Some(p)) if p.kind == PacketKind::Config => match MirrorAudioConfig::from_cbor(&p.data) {

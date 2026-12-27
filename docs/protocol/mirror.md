@@ -239,7 +239,8 @@ u64 time      // capture time in microseconds, big-endian (only differences mean
 - **keyframe**: an access unit that starts fresh (an IDR/IRAP picture), with
   the codec's parameter sets before it (SPS/PPS for H.264; VPS/SPS/PPS for H.265).
 
-Packets are at most 8 MiB. Video is BT.709, limited range.
+Packets are at most 8 MiB, and on a stream of sound (mirroring, the microphone, a
+call) at most 64 KiB. Video is BT.709, limited range.
 
 The PC can also send its screen to the phone using the same packet format.
 It uses H.265 when the phone advertises `mirror.decode.hevc` and the PC's

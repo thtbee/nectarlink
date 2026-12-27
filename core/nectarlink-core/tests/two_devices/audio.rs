@@ -120,6 +120,14 @@ async fn a_calls_sound_moves_to_the_pc_and_back() {
         silenced: false,
     };
 
+    // A PC that didn't ask for a call's sound can't send its own.
+    let unasked = with_timeout("uplink unasked", pc.node.call_audio_open(phone_id, true)).await.unwrap();
+    let deadline = std::time::Instant::now() + WAIT;
+    while !unasked.is_closed() {
+        assert!(std::time::Instant::now() < deadline, "the phone took it");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+
     // Only a call in progress: not a ringing one, not another.
     phone.node.call_changed(call.clone()).await.unwrap();
     let ringing = pc.node.call_audio_start(phone_id, "c1".into()).await;

@@ -434,6 +434,8 @@ pub(crate) struct Shared {
     pub(crate) mic_stops: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
     /// Stop signals for a call's sound arriving here, by peer.
     pub(crate) call_audio_stops: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
+    /// PCs this phone carries a call's sound for, from their ask until it stops.
+    pub(crate) call_audio_for: Mutex<std::collections::HashSet<DeviceId>>,
     /// On a phone: the call whose sound it lost while the call went on, which
     /// stays on the phone from then on (`crate::call_audio`, #1343).
     pub(crate) call_audio_lost: Mutex<Option<String>>,

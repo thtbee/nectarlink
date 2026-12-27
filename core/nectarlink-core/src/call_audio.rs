@@ -18,7 +18,7 @@ use nectarlink_protocol::{
         CallAudioAppStart, CallAudioApps, CallAudioStart, CallAudioStop, MirrorAudioConfig, StreamHeader,
         calls, types,
     },
-    read_video_packet, video_packet_header, write_frame,
+    read_sound_packet, video_packet_header, write_frame,
 };
 
 use crate::{Error, MirrorStream, Result, events::NodeEvent, node::Shared, session::Session};
@@ -42,7 +42,7 @@ fn is_call_format(config: &MirrorAudioConfig) -> bool {
 
 /// Reads a stream's first packet: the call's format, or nothing.
 async fn read_config(recv: &mut RecvStream) -> Option<MirrorAudioConfig> {
-    match read_video_packet(recv).await {
+    match read_sound_packet(recv).await {
         Ok(Some(p)) if p.kind == PacketKind::Config => {
             MirrorAudioConfig::from_cbor(&p.data).ok().filter(is_call_format)
         }
@@ -171,6 +171,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     .unwrap_or_else(|e| Err(e.to_string()))
                 {
                     Ok(()) => {
+                        shared.call_audio_carried(&peer);
                         shared.call_audio_app.store(false, std::sync::atomic::Ordering::Relaxed);
                         Envelope::empty(types::OK)
                     }
@@ -206,6 +207,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 .unwrap_or_else(|e| Err(e.to_string()));
                 match asked {
                     Ok(()) => {
+                        shared.call_audio_carried(&peer);
                         shared.call_audio_app.store(true, std::sync::atomic::Ordering::Relaxed);
                         Envelope::empty(types::OK)
                     }
@@ -283,6 +285,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
 
 /// The PC opened its `uplink` stream (header already read): its microphone,
 /// handed on as [`NodeEvent::CallAudioUplink`] for the phone to put into the call.
+/// Only while the phone carries a call's sound for that PC, which it asks for first.
 pub(crate) async fn receive_uplink(
     shared: Arc<Shared>,
     peer: DeviceId,
@@ -290,7 +293,8 @@ pub(crate) async fn receive_uplink(
     mut recv: RecvStream,
 ) {
     let offers = shared.we_offer(calls::AUDIO) || shared.we_offer(calls::AUDIO_APP);
-    if !allowed(&shared, &peer) || !offers {
+    let carries = shared.call_audio_for.lock().unwrap_or_else(|e| e.into_inner()).contains(&peer);
+    if !allowed(&shared, &peer) || !offers || !carries {
         return refuse(send, recv);
     }
     if read_config(&mut recv).await.is_none() {
@@ -342,7 +346,7 @@ async fn pump_until(
     loop {
         let packet = tokio::select! {
             _ = stopped.notified() => break,
-            packet = read_video_packet(&mut recv) => packet,
+            packet = read_sound_packet(&mut recv) => packet,
         };
         match packet {
             Ok(Some(p)) if p.kind == PacketKind::Config => {
@@ -441,7 +445,7 @@ pub(crate) async fn receive_test_uplink(
         let packet = tokio::select! {
             _ = stopped.notified() => break,
             () = &mut at_most => break,
-            packet = read_video_packet(&mut recv) => packet,
+            packet = read_sound_packet(&mut recv) => packet,
         };
         match packet {
             Ok(Some(p)) if p.kind == PacketKind::Config => {
@@ -576,8 +580,14 @@ impl Shared {
         self.call_audio_lost.lock().unwrap_or_else(|e| e.into_inner()).as_deref() == Some(id)
     }
 
+    /// This phone carries a call's sound for `peer` from now on.
+    fn call_audio_carried(&self, peer: &DeviceId) {
+        self.call_audio_for.lock().unwrap_or_else(|e| e.into_inner()).insert(*peer);
+    }
+
     /// Ends the call sound arriving from `peer`, if any.
     pub(crate) fn stop_call_audio(&self, peer: &DeviceId) {
+        self.call_audio_for.lock().unwrap_or_else(|e| e.into_inner()).remove(peer);
         if let Some(signal) = self.call_audio_stops.lock().unwrap_or_else(|e| e.into_inner()).get(peer) {
             signal.notify_one();
         }
