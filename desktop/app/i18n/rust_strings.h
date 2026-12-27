@@ -27,6 +27,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("AdbCommands", "That command is too long."), // desktop/app/src/adb_commands.rs
     QT_TRANSLATE_NOOP("AdbCommands", "That port is forwarded to another device. Choose another."), // desktop/app/src/adb_commands.rs
     QT_TRANSLATE_NOOP("AdbCommands", "The adb running on this PC is another version than the one NectarLink found, and running this would restart it. Close the other app that uses adb, or make both the same version."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "The adb running on this PC is too old for this page. Update Android's platform-tools, then restart this PC."), // desktop/app/src/adb_commands.rs
     QT_TRANSLATE_NOOP("AdbCommands", "The phone doesn't answer adb. Unplug it and plug it in again, or turn Wireless debugging off and on."), // desktop/app/src/adb_commands.rs
     QT_TRANSLATE_NOOP("AdbCommands", "This PC couldn't run adb."), // desktop/app/src/adb_commands.rs
     QT_TRANSLATE_NOOP("AdbCommands", "This PC couldn't start the command."), // desktop/app/src/adb_commands.rs
