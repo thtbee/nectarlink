@@ -31,6 +31,7 @@ pub(crate) const QUEUE_KEY_FILE: &str = "send_queue.key";
 mod chat;
 mod chat_notes;
 mod chat_seal;
+mod copies;
 mod peers;
 mod queue;
 mod relays;
@@ -43,6 +44,8 @@ mod unlock;
 pub(crate) use chat::*;
 pub(crate) use chat_notes::*;
 use chat_seal::*;
+pub use copies::RestoredStorage;
+use copies::*;
 pub(crate) use peers::*;
 pub use queue::*;
 pub use rows::*;
@@ -284,10 +287,31 @@ fn private_database(path: &Path) {
 }
 
 impl Store {
+    /// Opens the database in `dir`. A damaged one is set aside for a new one with what
+    /// can be saved of it ([`Store::take_restored`] says so).
     pub fn open(dir: &Path) -> Result<Self> {
+        finish_restore(dir)?;
+        let store = match Self::open_file(dir) {
+            Err(OpenError::Sqlite(damage)) if is_damage(&damage) => {
+                tracing::error!(error = %damage, "the database is damaged");
+                if let Err(e) = restore(dir) {
+                    tracing::error!(error = %e, "can't put a new database in its place");
+                    return Err(damage.into());
+                }
+                Self::open_file(dir)?
+            }
+            opened => opened?,
+        };
+        drop_old(dir);
+        Ok(store)
+    }
+
+    fn open_file(dir: &Path) -> Result<Self, OpenError> {
         let path = dir.join(FILE_NAME);
         private_database(&path);
-        Self::init_with_dir(Connection::open(&path)?, Some(dir.to_path_buf()))
+        let conn = Connection::open(&path)?;
+        keep_before_upgrade(dir, &conn);
+        Self::init_with_dir(conn, Some(dir.to_path_buf()))
     }
 
     #[cfg(test)]
@@ -297,10 +321,10 @@ impl Store {
 
     #[cfg(test)]
     fn init(conn: Connection) -> Result<Self> {
-        Self::init_with_dir(conn, None)
+        Ok(Self::init_with_dir(conn, None)?)
     }
 
-    fn init_with_dir(conn: Connection, data_dir: Option<PathBuf>) -> Result<Self> {
+    fn init_with_dir(conn: Connection, data_dir: Option<PathBuf>) -> Result<Self, OpenError> {
         conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.pragma_update(None, "synchronous", "NORMAL")?;
         conn.pragma_update(None, "busy_timeout", 5000)?;
@@ -314,6 +338,7 @@ impl Store {
         conn.pragma_update(None, "secure_delete", "ON")?;
         register_functions(&conn)?;
         migrate(&conn)?;
+        read_pairings(&conn)?;
         drop_unused_pictures(&conn)?;
         forget_unpaired_deletes(&conn)?;
         if data_dir.is_some() {

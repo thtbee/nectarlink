@@ -14,6 +14,8 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 <data_dir>/
 ├── identity.key                  Ed25519 secret key (NLK1 header + DPAPI/Keystore ciphertext)
 ├── nectarlink.db                 SQLite database (WAL mode, schema v18)
+├── nectarlink.db.v<n>            The database before its last upgrade, from schema n, without chats from apps (30 days)
+├── nectarlink.db.damaged-<time>  A database that couldn't be read, set aside for a new one (30 days)
 ├── clipboard_history.enc         KeyProtector-encrypted clipboard index (NLCB\x01 header)
 ├── clipboard_history.choices.json What's chosen for the clipboard history (on or off, Incognito, limits), not sealed
 ├── clipboard_images/
@@ -57,7 +59,7 @@ Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAG
 
 ### Schema Migrations (`migrate`)
 
-`Store::open` checks `PRAGMA user_version` and refuses to open a database created by a newer schema (`user_version > MIGRATIONS.len()`). Otherwise it applies each pending migration in `MIGRATIONS` (`v1` → `v17`) inside its own transaction and bumps `PRAGMA user_version`:
+`Store::open` checks `PRAGMA user_version` and refuses to open a database created by a newer schema (`user_version > MIGRATIONS.len()`). Otherwise it applies every pending migration in `MIGRATIONS` (`v1` → `v18`) in one transaction and sets `PRAGMA user_version`, so an upgrade that's cut off leaves the database as it was:
 
 - **v1**: `peers` (`STRICT`).
 - **v2**: `peers.caps`, `peers.power`, and `peer_toggles` (`STRICT`).
@@ -77,6 +79,12 @@ Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAG
 - **v16**: `finished_transfers` (`STRICT`).
 - **v17**: `chat_pictures` (`STRICT`); `chat_messages.avatar` becomes the picture's ID.
 - **v18**: `chat_threads.sealed_id`; `thread_id` is a keyed hash in a chat that has one.
+
+### Copies and Damage (`store/copies.rs`)
+
+- **Before an upgrade** the database is copied to `nectarlink.db.v<n>` (`VACUUM INTO` another name, flushed, then renamed). Chats from other apps are left out, since they're sealed only from v18 on. One copy is kept, for 30 days, and it goes with **Clear everything** and when a device is unpaired. When there's no room for it, the upgrade goes on without.
+- **A damaged database** (`SQLITE_CORRUPT` or `SQLITE_NOTADB` while opening it; `peers`, `peer_toggles` and `meta` are read through then) is replaced by a new one, made from the first of these that works: those three tables of the damaged one, all or none, and its Timeline if it reads; the copy; nothing. Unlocking with a phone is never brought back. The new one is made whole as `nectarlink.db.restoring`, renamed to `nectarlink.db.restored`, the damaged one and its log are moved to `nectarlink.db.damaged-<time>`, and it takes its place. A start that finds `nectarlink.db.restored` goes on from there. `Node::take_restored_storage` tells the app once.
+- Any other error (locked, disk full, a newer schema) leaves the file alone and ends the start, as before.
 
 ## Unified Conversations (`chat_threads` & `chat_messages`)
 

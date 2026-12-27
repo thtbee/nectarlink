@@ -410,6 +410,10 @@ impl Shared {
             session.close(CLOSE_NORMAL, b"unpaired");
         }
         if existed {
+            // They'd still have it, and would bring it back.
+            if let Err(e) = self.store.drop_copies() {
+                tracing::warn!(error = %e, "can't remove the copies of the database yet");
+            }
             self.renew_beacon_key().await;
         }
         if existed {

@@ -241,21 +241,24 @@ pub(super) fn give_back_free_space(conn: &Connection) {
     }
 }
 
-pub(super) fn migrate(conn: &Connection) -> Result<()> {
+/// Brings the database to the newest schema, all the way or not at all: cut off halfway,
+/// it's still what the version before made.
+pub(super) fn migrate(conn: &Connection) -> Result<(), OpenError> {
     let current: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
     let current = usize::try_from(current).unwrap_or(usize::MAX);
     if current > MIGRATIONS.len() {
-        return Err(Error::Storage(format!(
+        return Err(OpenError::Newer(format!(
             "the database was created by a newer NectarLink (schema {current}); please update"
         )));
     }
-    for (index, sql) in MIGRATIONS.iter().enumerate().skip(current) {
-        let version = index + 1;
+    if current < MIGRATIONS.len() {
         let tx = conn.unchecked_transaction()?;
-        tx.execute_batch(sql)?;
-        tx.pragma_update(None, "user_version", version as i64)?;
+        for sql in &MIGRATIONS[current..] {
+            tx.execute_batch(sql)?;
+        }
+        tx.pragma_update(None, "user_version", MIGRATIONS.len() as i64)?;
         tx.commit()?;
-        tracing::debug!(version, "applied storage migration");
+        tracing::info!(from = current, to = MIGRATIONS.len(), "upgraded the database");
     }
     cleanup_peers(conn, None, &[])?;
     Ok(())

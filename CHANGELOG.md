@@ -426,7 +426,8 @@ change things that need a step from you, and its notes say so.
 - **Fewer questions on the phone.** Android's own prompts for notifications and your local network come
   straight away. The Google Play version says what it shares on the card itself, without a dialog.
 - **Going back to 0.1.7 needs a copy of your data.** This version changes NectarLink's database, and
-  0.1.7 can't open it afterwards.
+  0.1.7 can't open it afterwards. The PC app keeps one from before the update for 30 days: how to use it is in
+  the [guide](docs/guide/troubleshooting.md#going-back-to-an-older-version).
 - **Choose which devices see this PC's folders.** If you use **Your PC in your pocket**, turn on **See
   this PC's folders** for each of your devices in **Settings › Files**: it's off until you do. Your
   devices can look at and download files there, but no longer change them.
@@ -480,6 +481,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A damaged database no longer keeps NectarLink from starting.** Your devices stay paired if they can still be
+  read, or come back from a copy, and the PC app says what happened. Before, it stopped at an error.
 - **One wrong value no longer resets every setting on the PC.** Only that setting is reset, and sharing and
   history go off, not on, when their switch can't be read. If the whole file is damaged, NectarLink goes back
   to its last copy. The file it couldn't read stays beside it, and a pop-up tells you.

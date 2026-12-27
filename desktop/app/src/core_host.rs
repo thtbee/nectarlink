@@ -913,6 +913,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     };
     let dir = data_dir.clone();
     host.runtime.spawn_blocking(move || crate::notification_store::key_store_opens(&dir));
+    crate::stored_data::tell_about_database(node.clone());
     let post_start_caps = compute_capabilities(Some(&node));
     #[cfg(windows)]
     let post_start_has_hevc = post_start_caps.iter().any(|c| c == nectarlink_core::WEBCAM_HEVC);

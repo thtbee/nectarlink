@@ -399,23 +399,32 @@ impl Node {
         Ok(())
     }
 
+    /// What the database was made from anew, if the old one was damaged: once, for the
+    /// app to say.
+    pub fn take_restored_storage(&self) -> Option<crate::RestoredStorage> {
+        self.shared.store.take_restored()
+    }
+
     /// Wipes all local history and caches (encrypted clipboard history + image files,
     /// timeline entries, and `MessagingStyle` conversation cache) while preserving
     /// device identity, paired devices, per-device feature toggles, and the outgoing send queue.
+    /// Also the copies of the database, which still have them. What can't be cleared doesn't
+    /// keep the rest: the first error is given at the end.
     pub fn clear_all_local_data(&self) -> Result<()> {
-        self.shared.clipboard_history.clear()?;
+        let clips = self.shared.clipboard_history.clear();
         *self.shared.last_clip_suggestion.lock().unwrap_or_else(|e| e.into_inner()) = None;
         self.shared.exchanged_pictures.clear();
         self.shared.notifications.clear_all();
-        self.shared.store.clear_all_history_and_cache()?;
+        let history = self.shared.store.clear_all_history_and_cache();
         // Files waiting to send stay: they're only references, and the user
         // chose to send them. What's copied or linked goes with everything else.
-        self.shared.store.remove_queue_items_of_kinds(&[
+        let waiting = self.shared.store.remove_queue_items_of_kinds(&[
             crate::QueueKind::Clipboard,
             crate::QueueKind::ClipboardImage,
             crate::QueueKind::Link,
             crate::QueueKind::TaskNotify,
-        ])?;
+        ]);
+        let copies = self.shared.store.drop_copies();
         self.send_owed_note_deletes();
         self.shared.emit(NodeEvent::QueueChanged);
         self.shared.emit(NodeEvent::ClipboardHistoryChanged);
@@ -425,7 +434,7 @@ impl Node {
                 self.shared.emit(NodeEvent::SmsChanged { device: peer.id, thread: None });
             }
         }
-        Ok(())
+        clips.and(history).and(waiting.map(drop)).and(copies)
     }
 
     /// Notes that were on their way as they were deleted here go from the connected

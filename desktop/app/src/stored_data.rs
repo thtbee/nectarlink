@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
-//! Says once, with a pop-up, that the settings couldn't be read when the app started,
-//! and what NectarLink did about it.
+//! Says once, with a pop-up, that the settings or the database couldn't be read when the
+//! app started, and what NectarLink did about it.
 
 use std::time::Duration;
+
+use nectarlink_core::{Node, RestoredStorage};
 
 use crate::{i18n::tr, platform::toast, settings::Trouble};
 
@@ -28,6 +30,27 @@ pub fn tell_about_settings(trouble: Option<Trouble>) {
             }
         };
         show("settings", tr!("StoredData", "Check your settings"), body);
+    });
+}
+
+/// Says that the database was made anew, if it was.
+pub fn tell_about_database(node: Node) {
+    nectarlink_core::threads::spawn("database-trouble", move || {
+        std::thread::sleep(AFTER_START);
+        let Some(from) = node.take_restored_storage() else { return };
+        let body = match from {
+            RestoredStorage::Pairings => {
+                tr!("StoredData", "Your devices are still paired, but some history may be gone.")
+            }
+            RestoredStorage::Copy => {
+                tr!(
+                    "StoredData",
+                    "NectarLink went back to its copy from the last update. Check your devices in Settings."
+                )
+            }
+            RestoredStorage::Nothing => tr!("StoredData", "Please pair your devices again."),
+        };
+        show("database", tr!("StoredData", "NectarLink's database was damaged"), body);
     });
 }
 

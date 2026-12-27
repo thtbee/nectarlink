@@ -267,6 +267,8 @@ missing.
 
 ### Fixed
 
+- A damaged database no longer keeps NectarLink from starting
+  数据库损坏时也能正常启动，并尽可能保留已配对的设备
 - One wrong value no longer resets every setting on the PC
   电脑端的设置文件中有一项出错时，不再重置全部设置
 - Chinese one-time codes work without a space after the label

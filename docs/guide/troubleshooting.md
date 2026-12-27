@@ -196,6 +196,22 @@ Each device has a key of its own, and Windows and macOS keep it locked to your a
 
 The old key isn't deleted: it stays in NectarLink's data folder as `identity-<number>.old`.
 
+### NectarLink Says Its Database Was Damaged
+
+The database holds your paired devices, their switches and the Timeline. If a power cut or a failing disk damages it, NectarLink starts with a new one and tells you what it could keep: usually your devices, sometimes only the copy from before the last update, and at worst nothing, so you pair them again. Unlocking the PC with a phone always has to be set up again. The damaged file stays in the data folder for 30 days as `nectarlink.db.damaged-<number>`.
+
+### Going Back to an Older Version
+
+An update can change the database so that older versions can't open it. The PC app keeps a copy from before the last such update for 30 days, without the chats from your phone's apps. It's removed earlier when you unpair a device or use **Clear everything**. To go back:
+
+1. Quit NectarLink from its tray icon.
+2. Open its data folder: `%LOCALAPPDATA%\Nectarlink` on Windows, `~/.local/share/Nectarlink` on Linux, `~/Library/Application Support/Nectarlink` on a Mac.
+3. Move `nectarlink.db`, `nectarlink.db-wal` and `nectarlink.db-shm` somewhere else (the last two may not be there).
+4. Rename `nectarlink.db.v12` to `nectarlink.db`. The number is the older version's: 12 is 0.1.7.
+5. Install the older version, and turn off automatic updates there.
+
+Devices you paired after the update have to be paired again.
+
 ## 9. NectarLink Says It Stopped or Reopened Itself
 
 Windows shares some memory among all programs and drivers. When it runs out, Windows refuses new work to every program, and
