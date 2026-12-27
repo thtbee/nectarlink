@@ -387,16 +387,31 @@ fn free_path_from(dir: &Path, name: &str, from: u32) -> (PathBuf, Option<u32>) {
 pub(crate) fn at_free_name<T>(
     dir: &Path,
     name: &str,
+    take: impl FnMut(&Path) -> std::io::Result<T>,
+) -> std::io::Result<(PathBuf, T)> {
+    at_free_name_from(dir, name, &mut 1, take)
+}
+
+/// [`at_free_name`] from number `next` on (1 is `name` itself), which becomes the one
+/// after what was taken. For many files of one name, which would each look through
+/// all the numbers the ones before them took.
+pub(super) fn at_free_name_from<T>(
+    dir: &Path,
+    name: &str,
+    next: &mut u32,
     mut take: impl FnMut(&Path) -> std::io::Result<T>,
 ) -> std::io::Result<(PathBuf, T)> {
     use std::io::ErrorKind;
-    let mut from = 1;
+    let mut from = *next;
     let mut refused = 0;
     let mut folder_works = false;
     loop {
         let (path, number) = free_path_from(dir, name, from);
         let e = match take(&path) {
-            Ok(taken) => return Ok((path, taken)),
+            Ok(taken) => {
+                *next = number.unwrap_or(LAST_NUMBER) + 1;
+                return Ok((path, taken));
+            }
             Err(e) => e,
         };
         let Some(number) = number else { return Err(e) };

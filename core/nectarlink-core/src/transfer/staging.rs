@@ -333,6 +333,8 @@ pub(super) fn save_files(
     let mut saved_tops: HashSet<String> = HashSet::new();
     let mut saved = Vec::with_capacity(entries.len());
     let mut moved: Vec<(PathBuf, PathBuf)> = Vec::new();
+    // The number to go on with for each name: an offer may hold thousands of one.
+    let mut next: HashMap<PathBuf, u32> = HashMap::new();
     let result = (|| {
         for (entry, part) in entries.iter().zip(parts) {
             let at = match entry.folder.as_deref() {
@@ -351,7 +353,9 @@ pub(super) fn save_files(
                     at
                 }
             };
-            let to = put_under_free_name(&at, &storable_name(&entry.name), &part)?;
+            let name = storable_name(&entry.name);
+            let number = next.entry(at.join(&name)).or_insert(1);
+            let to = put_under_free_name_from(&at, &name, number, &part)?;
             mark_from_elsewhere(&to);
             moved.push((to.clone(), part));
             if entry.folder.is_none() {
@@ -1071,6 +1075,101 @@ pub(crate) fn has_space_once_freed(
     has_space_for_incoming(staging, dest, on_destination, to_come)
 }
 
+/// Transfers coming in right now, for what they still need of a drive.
+static ARRIVING: std::sync::Mutex<Vec<std::sync::Arc<Coming>>> = std::sync::Mutex::new(Vec::new());
+
+/// What one incoming transfer needs room for.
+#[derive(Debug)]
+pub(super) struct Coming {
+    /// Its [`IncomingStaging::dir`], and where it's saved if that may be another drive.
+    dir: PathBuf,
+    save_to: Option<PathBuf>,
+    /// The sizes of its files, in the order of their part files.
+    sizes: Vec<u64>,
+    /// Room for a copy of a file ([`room_to_copy_out`]).
+    extra: u64,
+}
+
+impl Coming {
+    pub(super) fn new(staging: &IncomingStaging, save_to: &Path, files: &[FileEntry], extra: u64) -> Self {
+        Self {
+            dir: staging.dir.clone(),
+            save_to: (!staging.on_destination).then(|| save_to.to_path_buf()),
+            sizes: files.iter().map(|f| f.size).collect(),
+            extra,
+        }
+    }
+
+    /// Bytes it still brings to the drive `path` is on. What's written already
+    /// is gone from the drive's free space.
+    pub(super) fn still_needs(&self, path: &Path) -> u64 {
+        let on_staging = same_drive(path, &self.dir);
+        if !on_staging && !self.save_to.as_deref().is_some_and(|to| same_drive(path, to)) {
+            return 0;
+        }
+        let left = self.sizes.iter().enumerate().map(|(i, size)| {
+            let here = if on_staging {
+                std::fs::symlink_metadata(self.dir.join(format!("{i}.part"))).map_or(0, |m| m.len())
+            } else {
+                0
+            };
+            size.saturating_sub(here)
+        });
+        left.fold(self.extra, u64::saturating_add)
+    }
+}
+
+/// Room set aside for an incoming transfer until this is dropped.
+#[derive(Debug)]
+pub(super) struct SetAside(pub(super) std::sync::Arc<Coming>);
+
+impl Drop for SetAside {
+    fn drop(&mut self) {
+        let mut arriving = ARRIVING.lock().unwrap_or_else(|e| e.into_inner());
+        arriving.retain(|c| !std::sync::Arc::ptr_eq(c, &self.0));
+    }
+}
+
+/// Sets room aside for `coming` if `fits` says so, told how many bytes the other
+/// transfers coming in still bring to the drive of a path. Two that would only fit
+/// one by one can't both get a yes.
+pub(super) fn set_room_aside(
+    coming: Coming,
+    fits: impl FnOnce(&dyn Fn(&Path) -> u64) -> bool,
+) -> Result<SetAside, Coming> {
+    let mut arriving = ARRIVING.lock().unwrap_or_else(|e| e.into_inner());
+    if !fits(&|path| needed_by(&arriving, path)) {
+        return Err(coming);
+    }
+    let coming = std::sync::Arc::new(coming);
+    arriving.push(coming.clone());
+    Ok(SetAside(coming))
+}
+
+fn needed_by(arriving: &[std::sync::Arc<Coming>], path: &Path) -> u64 {
+    arriving.iter().map(|c| c.still_needs(path)).fold(0, u64::saturating_add)
+}
+
+/// Bytes the transfers coming in now still bring to the drive `path` is on.
+pub(super) fn needed_by_others(path: &Path) -> u64 {
+    needed_by(&ARRIVING.lock().unwrap_or_else(|e| e.into_inner()), path)
+}
+
+/// Whether two folders are on one drive, as far as their paths or the system tell.
+fn same_drive(a: &Path, b: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let device = |path| std::fs::metadata(existing_ancestor(path)).map(|m| m.dev()).ok();
+        device(a).is_some_and(|dev| Some(dev) == device(b))
+    }
+    #[cfg(not(unix))]
+    {
+        let drive = |path: &Path| path.components().next().map(|c| c.as_os_str().to_ascii_lowercase());
+        drive(a) == drive(b)
+    }
+}
+
 /// Extra room for an app that copies each received file on to its final place
 /// before it deletes the first copy, as the Android app does from its cache to
 /// Downloads where it can't receive straight into it: as much as the largest file.
@@ -1125,9 +1224,14 @@ pub(crate) fn free_space(path: &Path) -> Option<u64> {
 /// and returns where it went. Only finding the name happens under [`saving`]: the copy
 /// to another volume, minutes for a large file, holds up nobody else's save.
 pub(crate) fn put_under_free_name(dir: &Path, name: &str, from: &Path) -> std::io::Result<PathBuf> {
+    put_under_free_name_from(dir, name, &mut 1, from)
+}
+
+/// [`put_under_free_name`] from number `next` on ([`at_free_name_from`]).
+fn put_under_free_name_from(dir: &Path, name: &str, next: &mut u32, from: &Path) -> std::io::Result<PathBuf> {
     let (to, moved) = {
         let _saving = saving();
-        at_free_name(dir, name, |to| move_or_hold(from, to))?
+        at_free_name_from(dir, name, next, |to| move_or_hold(from, to))?
     };
     if !moved {
         copy_over(from, &to)?;

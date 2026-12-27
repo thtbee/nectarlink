@@ -905,3 +905,46 @@ fn a_full_drive_is_told_from_other_failures_to_save() {
     assert_eq!(code, ErrorCode::Internal);
     assert!(matches!(failure, TransferFailure::Other(_)), "{failure:?}");
 }
+
+/// 5,000 files of one name may come in one offer: each goes on where the last one stopped.
+#[test]
+fn many_files_of_one_name_dont_look_through_every_number() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut next = 1;
+    let take = |next: &mut u32| {
+        at_free_name_from(dir.path(), "a.txt", next, |path| std::fs::write(path, b"x")).unwrap().0
+    };
+    assert_eq!(take(&mut next), dir.path().join("a.txt"));
+    std::fs::write(dir.path().join("a (3).txt"), b"there").unwrap();
+    assert_eq!(take(&mut next), dir.path().join("a (2).txt"));
+    assert_eq!(take(&mut next), dir.path().join("a (4).txt"), "never over one that's there");
+    // Past the last number a name is random, and stays so.
+    next = LAST_NUMBER + 1;
+    let random = take(&mut next);
+    assert!(random.exists() && next == LAST_NUMBER + 1, "{random:?}");
+    assert_ne!(take(&mut next), random);
+}
+
+#[test]
+fn a_second_transfer_counts_what_the_first_still_brings() {
+    let root = tempfile::tempdir().unwrap();
+    let staging = |name: &str| {
+        let dir = root.path().join(name);
+        std::fs::create_dir(&dir).unwrap();
+        IncomingStaging { dir, on_destination: true }
+    };
+    let (first, second) = (staging("first"), staging("second"));
+    let file = |size| FileEntry { name: "a.mp4".into(), size, blake3: None, folder: None };
+    let coming = |staging: &IncomingStaging| Coming::new(staging, root.path(), &[file(60), file(40)], 5);
+
+    // Other tests may be receiving at the same time: only what this adds counts.
+    let first_room = set_room_aside(coming(&first), |_| true).unwrap();
+    assert_eq!(first_room.0.still_needs(&second.dir), 105);
+    std::fs::write(first.dir.join("0.part"), [0u8; 50]).unwrap();
+    assert_eq!(first_room.0.still_needs(&second.dir), 55, "what's written is off the drive's free space");
+    assert!(needed_by_others(&second.dir) >= 55);
+    assert!(set_room_aside(coming(&second), |others| others(&second.dir) < 55).is_err());
+    let ptr = std::sync::Arc::downgrade(&first_room.0);
+    drop(first_room);
+    assert!(ptr.upgrade().is_none(), "given back");
+}

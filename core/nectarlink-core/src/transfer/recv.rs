@@ -585,35 +585,42 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
     // What's still to come has to fit on the drive actually holding it (and the
     // destination drive as well when staging fell back to `data_dir/incoming`).
     // The sender reads Busy as "not enough space" (TransferFailure::NoSpace).
-    let to_come = offer.total_size().saturating_sub(have.iter().sum()).saturating_add(room_to_copy_out(
+    // What other transfers coming in still bring is spoken for.
+    let extra = room_to_copy_out(
         &offer.files,
         shared.copied_on_from.as_ref() == Some(&save_to)
                 // The app's own folder and Downloads are one storage there, and the save is a copy.
                 || (cfg!(target_os = "android") && !staging.on_destination),
-    ));
-    let has_room = {
+    );
+    let to_come = offer.total_size().saturating_sub(have.iter().sum()).saturating_add(extra);
+    let set_aside = {
+        let coming = Coming::new(&staging, &save_to, &offer.files, extra);
         let (dir, save, on_dest) = (dir.clone(), save_to.clone(), staging.on_destination);
         let shared = shared.clone();
         tokio::task::spawn_blocking(move || {
-            let has_room = |more: u64| {
-                let s_free = free_space(&dir);
-                let d_free = if on_dest { s_free } else { free_space(&save) };
+            let has_room = |more: u64, others: &dyn Fn(&Path) -> u64| {
+                let free = |path: &Path| free_space(path).map(|free| free.saturating_sub(others(path)));
+                let s_free = free(&dir);
+                let d_free = if on_dest { s_free } else { free(&save) };
                 has_space_once_freed(s_free, d_free, on_dest, to_come, more)
             };
-            if !has_room(0)
-                && let Some(root) = dir.parent().and_then(Path::parent)
-            {
+            let coming = match set_room_aside(coming, |others| has_room(0, others)) {
+                Ok(set_aside) => return Some(set_aside),
+                Err(coming) => coming,
+            };
+            if let Some(root) = dir.parent().and_then(Path::parent) {
                 let in_use = |peer: &str, id: &str| {
                     peer.parse::<DeviceId>().is_ok_and(|peer| shared.is_receiving(&peer, id))
                 };
-                make_room(root, &peer, in_use, has_room);
+                make_room(root, &peer, in_use, |more| has_room(more, &needed_by_others));
             }
-            has_room(0)
+            set_room_aside(coming, |others| has_room(0, others)).ok()
         })
         .await
-        .unwrap_or(true)
+        .ok()
+        .flatten()
     };
-    if !has_room {
+    let Some(set_aside) = set_aside else {
         cleanup_empty_incoming_staging(&shared, peer, &offer.id, &dir, &have).await;
         tracing::warn!(
             bytes = to_come,
@@ -621,7 +628,7 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
             "not enough space for incoming files"
         );
         return refuse(&mut send, ErrorCode::Busy, "not enough space").await;
-    }
+    };
     let Ok(accept) = Envelope::new(files::ACCEPT, &FilesAccept { have: have.clone() }) else {
         cleanup_empty_incoming_staging(&shared, peer, &offer.id, &dir, &have).await;
         return;
@@ -671,7 +678,7 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
     let mut reporter = Reporter::new(shared.clone(), transfer);
     reporter.set(TransferState::Running);
     let speed = shared.session(&peer).map(|s| (super::speed::Speed::start(&s, reporter.transfer.done), s));
-    let state = match receive_bytes(
+    let received = receive_bytes(
         &mut reporter,
         &offer,
         &have,
@@ -682,8 +689,10 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         &mut pause_rx,
         &turn.stop,
     )
-    .await
-    {
+    .await;
+    // All of it is here, or no more comes: saving moves the part files away.
+    drop(set_aside);
+    let state = match received {
         // Paused just as the last bytes came in: tell the sender, which is
         // waiting for the confirmation, as any other pause does.
         Ok(()) if *pause_rx.borrow() => {
