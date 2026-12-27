@@ -150,8 +150,8 @@ pub fn parse_ufw_status_for_port(output: &str, port: u16) -> Option<Firewall> {
         return None;
     }
 
-    let mut tcp_allowed = false;
-    let mut udp_allowed = false;
+    let protocol = protocol_of(port);
+    let mut allowed = false;
     let mut blocked = false;
 
     for line in output.lines() {
@@ -167,22 +167,19 @@ pub fn parse_ufw_status_for_port(output: &str, port: u16) -> Option<Firewall> {
         if tokens.len() < 2 {
             continue;
         }
-        let (tcp, udp) = (covers(tokens[0], port, "tcp"), covers(tokens[0], port, "udp"));
-        if !tcp && !udp {
+        if !covers(tokens[0], port, protocol) {
             continue;
         }
         let upper_line = trimmed.to_ascii_uppercase();
         if upper_line.contains("DENY") || upper_line.contains("REJECT") {
             // The first rule that fits decides, so one after ours does nothing.
-            blocked |= !(tcp_allowed && udp_allowed);
+            blocked |= !allowed;
         } else if upper_line.contains("ALLOW") {
-            tcp_allowed |= tcp;
-            udp_allowed |= udp;
+            allowed = true;
         }
     }
 
-    let allowed = !blocked && tcp_allowed && udp_allowed;
-    Some(Firewall { on: true, allowed, blocked })
+    Some(Firewall { on: true, allowed: allowed && !blocked, blocked })
 }
 
 /// One of a firewalld rich rule's settings: `port="1025-65535"`.

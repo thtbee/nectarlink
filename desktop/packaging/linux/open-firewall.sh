@@ -33,17 +33,16 @@ is_open() {
 }
 
 # Opens port $1 to the network $2, of the family $3, in the zone $4 (firewalld).
+# UDP is all the phone uses to reach it.
 open_port() {
-    for proto in tcp udp; do
-        case "$kind" in
-            ufw) ufw allow from "$2" to any port "$1" proto "$proto" ;;
-            firewalld)
-                rule="rule family=\"$3\" source address=\"$2\" port port=\"$1\" protocol=\"$proto\" accept"
-                firewall-cmd --permanent --zone="$4" --add-rich-rule="$rule" \
-                    && firewall-cmd --zone="$4" --add-rich-rule="$rule"
-                ;;
-        esac >/dev/null 2>&1 </dev/null || return 1
-    done
+    case "$kind" in
+        ufw) ufw allow from "$2" to any port "$1" proto udp ;;
+        firewalld)
+            rule="rule family=\"$3\" source address=\"$2\" port port=\"$1\" protocol=\"udp\" accept"
+            firewall-cmd --permanent --zone="$4" --add-rich-rule="$rule" \
+                && firewall-cmd --zone="$4" --add-rich-rule="$rule"
+            ;;
+    esac >/dev/null 2>&1 </dev/null
 }
 
 # Sets ZONES to the firewalld zones of the networks this computer is on: a rule
