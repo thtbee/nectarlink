@@ -310,8 +310,31 @@ describe("the daily count", () => {
 
   it("counts at most 50 a day from one address", async () => {
     for (let i = 0; i < 55; i++) await send(ping());
-    const row = await env.DB.prepare("SELECT count FROM usage").first<{ count: number }>();
-    expect(row?.count).toBe(50);
+    const row = await env.DB.prepare("SELECT SUM(count) AS n FROM usage").first<{ n: number }>();
+    expect(row?.n).toBe(50);
+  });
+
+  it("counts 20 of them under their version and maker, and the rest only in the totals", async () => {
+    for (let i = 0; i < 55; i++) await send(ping({ features: { mirror: { ok: 1 } } }));
+    const usage = await env.DB.prepare("SELECT app, count FROM usage ORDER BY app").all();
+    expect(usage.results).toEqual([
+      { app: "0.1.6", count: 20 },
+      { app: "other", count: 30 },
+    ]);
+    const versions = (await env.DB.prepare("SELECT app, counts FROM version_counts ORDER BY app").all<{ app: string; counts: string }>()).results;
+    expect(versions.map((r) => [r.app, JSON.parse(r.counts)])).toEqual([
+      ["0.1.6", { "mirror/ok": 20 }],
+      ["other", { "mirror/ok": 30 }],
+    ]);
+    const makers = await env.DB.prepare("SELECT maker, devices FROM maker_counts").all();
+    expect(makers.results).toEqual([{ maker: "google", devices: 20 }]);
+  });
+
+  it("counts a very high number as the most a device adds", () => {
+    const features = { clipboard: { ok: 250_000 }, crash: { ok: 900 }, unclean_exit: { shutdown: 3 }, files: { ok: 1_000 } };
+    expect(parsePing(ping({ features }))).toMatchObject({
+      features: { clipboard: { ok: 1_000 }, crash: { ok: 20 }, unclean_exit: { shutdown: 3 }, files: { ok: 1_000 } },
+    });
   });
 
   it("forgets senders the next day", async () => {
