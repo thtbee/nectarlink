@@ -19,7 +19,8 @@
 //! object) and then each key: unknown and excluded keys are skipped, and so
 //! is a value of the wrong type, one the settings wouldn't keep as given, or
 //! one the app would change or ignore ([`CHECKED_KEYS`]). Keys the settings
-//! keep in step ([`COUPLED_KEYS`]) are applied together or not at all. What's
+//! keep in step ([`COUPLED_KEYS`]) are applied together or not at all. A value
+//! that opens something sensitive ([`BY_HAND_KEYS`]) is left to the user. What's
 //! left is applied over the current settings; nothing else changes.
 
 use serde_json::{Map, Value};
@@ -272,6 +273,43 @@ pub const EXCLUDED_KEYS: &[(&str, &str)] = &[
 /// or none: with only one, an app could end up on neither clipboard list.
 pub const COUPLED_KEYS: &[&[&str]] = &[&["clipboardExcludedApps", "clipboardHistoryExcludedApps"]];
 
+/// Keys a file can only make stricter: turning one of these on, or taking an app off a
+/// clipboard list, is left out and named, for the user to do.
+pub const BY_HAND_KEYS: &[&str] = &[
+    "clipboardExcludedApps",
+    "clipboardHistoryExcludedApps",
+    "dailyCount",
+    "openSharedFiles",
+    "sharePcStorage",
+    "syncPasswords",
+    "usbDebugging",
+];
+
+/// Whether going from `before` to `after` opens what `key` guards ([`BY_HAND_KEYS`]).
+fn opens(key: &str, before: &Settings, after: &Settings) -> bool {
+    let turned_on = |on: fn(&Settings) -> bool| !on(before) && on(after);
+    match key {
+        "clipboardExcludedApps" | "clipboardHistoryExcludedApps" => keeps_out_less(before, after),
+        "dailyCount" => turned_on(|s| s.daily_count),
+        "openSharedFiles" => turned_on(|s| s.open_shared_files),
+        "sharePcStorage" => turned_on(|s| s.share_pc_storage),
+        "syncPasswords" => turned_on(|s| s.sync_passwords),
+        "usbDebugging" => turned_on(|s| s.usb_debugging),
+        _ => false,
+    }
+}
+
+/// Whether an app's copies would go further than now: into the history, or to other devices.
+fn keeps_out_less(before: &Settings, after: &Settings) -> bool {
+    let has = |list: &[String], app: &str| list.iter().any(|other| other.eq_ignore_ascii_case(app));
+    let (excluded, history_only) = (&after.clipboard_excluded_apps, &after.clipboard_history_excluded_apps);
+    before.clipboard_excluded_apps.iter().any(|app| !has(excluded, app))
+        || before
+            .clipboard_history_excluded_apps
+            .iter()
+            .any(|app| !has(excluded, app) && !has(history_only, app))
+}
+
 /// Keys whose values the settings keep as they are but the app takes only
 /// within its own limits, falling back or bringing them in range otherwise.
 /// Each is checked here with the app's own limits ([`app_takes`]), so a file
@@ -452,6 +490,8 @@ pub enum Skip {
     Excluded,
     /// The wrong type, or a value the setting doesn't take.
     Invalid,
+    /// It would open something sensitive ([`BY_HAND_KEYS`]).
+    ByHand,
 }
 
 /// A file read for importing.
@@ -602,7 +642,14 @@ pub fn import(text: &str, current: &Settings) -> Result<Imported, ImportError> {
         let (fine, off): (Vec<_>, Vec<_>) =
             candidates.iter().partition(|(key, _)| !wrong.contains(&key.as_str()));
         if off.is_empty() {
-            break (read, candidates);
+            let (by_hand, rest): (Vec<(&String, &Value)>, Vec<(&String, &Value)>) =
+                candidates.iter().copied().partition(|(key, _)| opens(key, current, &read));
+            if by_hand.is_empty() {
+                break (read, candidates);
+            }
+            skipped.extend(by_hand.iter().map(|(key, _)| ((*key).clone(), Skip::ByHand)));
+            candidates = rest;
+            continue;
         }
         skipped.extend(off.iter().map(|(key, _)| ((*key).clone(), Skip::Invalid)));
         candidates = fine;

@@ -1500,10 +1500,21 @@ Item {
             verify(!findChild(sheet, "settingsImportSkipped").visible)
             sheet.close()
 
+            // What opens something sensitive is named as its row is, once, and left to the user.
+            Preferences.settingsFileReport = JSON.stringify({ ok: true, error: "", applied: 2, changed: 1, skipped: [], excluded: 0,
+                byHand: ["clipboardExcludedApps", "clipboardHistoryExcludedApps", "syncPasswords"] })
+            page.askToImport("file:///C:/Users/me/open.json")
+            const byHand = findChild(sheet, "settingsImportByHand")
+            verify(byHand.visible)
+            compare(byHand.text, "Left out, change yourself if you want: Apps kept out of clipboard history, Sync copied passwords")
+            verify(findChild(sheet, "settingsImportConfirm").visible)
+            sheet.close()
+
             // Nothing to change: nothing to import.
             Preferences.settingsFileReport = JSON.stringify({ ok: true, error: "", applied: 5, changed: 0, skipped: [], excluded: 0 })
             page.askToImport("file:///C:/Users/me/same.json")
             compare(findChild(sheet, "settingsImportDetail").text, "Your settings already match this file.")
+            verify(!byHand.visible)
             verify(!findChild(sheet, "settingsImportConfirm").visible)
             sheet.close()
             compare(Preferences.settingsImports.length, 1)

@@ -872,6 +872,21 @@ Item {
         }
     }
 
+    // What an import leaves to the user, by the names the rows have.
+    function importByHand(keys) {
+        const names = {
+            clipboardExcludedApps: qsTranslate("ClipboardExcludedAppsRow", "Apps kept out of clipboard history"),
+            clipboardHistoryExcludedApps: qsTranslate("ClipboardExcludedAppsRow", "Apps kept out of clipboard history"),
+            dailyCount: qsTr("Send a daily count"),
+            openSharedFiles: qsTr("Open files shared from the phone"),
+            sharePcStorage: qsTr("Your PC in your pocket"),
+            syncPasswords: qsTr("Sync copied passwords"),
+            usbDebugging: qsTr("Use USB debugging")
+        }
+        const all = (keys || []).map((key) => names[key] || key)
+        return all.filter((name, at) => all.indexOf(name) === at)
+    }
+
     // What an import deletes by keeping something for less time than now,
     // as Settings says it for chat notes.
     function importDeletes(shortened) {
@@ -955,6 +970,7 @@ Item {
                     muted: true
                     text: sheet.report.ok !== true ? String(sheet.report.error || "")
                         : sheet.report.changed > 0 ? qsTr("Settings it changes: %1. The rest stay as they are.").arg(sheet.report.changed)
+                        : (sheet.report.byHand || []).length > 0 ? qsTr("Nothing else in this file changes a setting.")
                         : qsTr("Your settings already match this file.")
                 }
                 Txt {
@@ -966,6 +982,15 @@ Item {
                     wrapMode: Text.WordWrap
                     role: "body"
                     text: lines.join("\n")
+                }
+                Txt {
+                    objectName: "settingsImportByHand"
+                    readonly property var names: sheet.report.ok === true ? page.importByHand(sheet.report.byHand) : []
+                    width: parent.width
+                    visible: names.length > 0
+                    wrapMode: Text.WordWrap
+                    role: "body"
+                    text: qsTr("Left out, change yourself if you want: %1").arg(names.join(", "))
                 }
                 Txt {
                     objectName: "settingsImportSkipped"

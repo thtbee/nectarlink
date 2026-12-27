@@ -348,7 +348,8 @@ change things that need a step from you, and its notes say so.
   to a JSON file and brings them back on another PC or after a reinstall. Importing says how many
   settings change and what it leaves out, and asks first; a file it can't read changes nothing.
   Your phones, this PC's folders and devices, passwords and access for other programs stay out of
-  the file. Thanks to [@jed84](https://github.com/jed84) for the idea
+  the file, and an import never turns on password copying, file access or USB debugging: it names
+  what it left for you to change. Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#1607](https://github.com/thtbee/nectarlink/issues/1607)).
 - **Another PC's mouse reaches all of a PC's monitors,** not only the main one. The PC with the
   monitors needs this version. Linux with Wayland keeps to the main one. Thanks to
