@@ -315,6 +315,7 @@ impl Store {
         register_functions(&conn)?;
         migrate(&conn)?;
         drop_unused_pictures(&conn)?;
+        forget_unpaired_deletes(&conn)?;
         if data_dir.is_some() {
             give_back_free_space(&conn);
         }
