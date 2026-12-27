@@ -763,3 +763,22 @@ fn a_text_link_starts_on_a_phone_that_can_text() {
     assert_eq!(pick(Some(0), &[(false, true), (false, false)]), None);
     assert_eq!(pick(None, &[]), None);
 }
+
+/// A chat's notification asks for the texts again only when the phone may give them now, and
+/// one that doesn't allow it is asked once it does (#1729).
+#[test]
+fn the_phones_list_is_asked_for_again_only_when_that_can_help() {
+    use super::Error;
+    let after = |threads_error| {
+        let s = super::State { threads_error, ..super::State::default() };
+        (s.list_owed(), s.list_refused())
+    };
+    // Read, and there are none.
+    assert_eq!(after(None), (false, false));
+    for error in [Error::Denied, Error::Unsupported] {
+        assert_eq!(after(Some(error)), (false, true));
+    }
+    for error in [Error::Timeout, Error::Offline, Error::Busy] {
+        assert_eq!(after(Some(error)), (true, false));
+    }
+}

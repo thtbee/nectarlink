@@ -68,6 +68,8 @@ pub(super) struct State {
     pub(super) device: Option<DeviceId>,
     pub(super) status: Status,
     pub(super) threads: Vec<SmsThread>,
+    /// Why the phone's conversations couldn't be read last time.
+    pub(super) threads_error: Option<Error>,
     pub(super) chat_threads: Vec<ChatThreadRecord>,
     /// The open conversation (`chat:...` for MessagingStyle chats, or SMS thread ID).
     pub(super) thread: Option<String>,
@@ -115,6 +117,18 @@ pub(super) struct State {
     /// The text a notification opened this conversation for, to show and
     /// highlight (SMS threads only).
     pub(super) focus_message: Option<String>,
+}
+
+impl State {
+    /// Whether the phone may give its conversations now, after it couldn't last time.
+    pub(super) fn list_owed(&self) -> bool {
+        self.threads_error.as_ref().is_some_and(|e| !refused(e))
+    }
+
+    /// Whether the phone didn't allow its conversations to be read last time.
+    pub(super) fn list_refused(&self) -> bool {
+        self.threads_error.as_ref().is_some_and(refused)
+    }
 }
 
 /// What was typed and not sent, by `"<device>|<conversation>"` (`""` for a new

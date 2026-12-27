@@ -135,6 +135,7 @@ pub fn load_threads() {
         if s.threads.is_empty() && !has_visible_chats(s) {
             s.status = Status::Loading;
         }
+        s.threads_error = None;
         s.device.map(|d| (d, s.generation))
     }) else {
         return;
@@ -185,6 +186,7 @@ pub fn load_threads() {
                         );
                     });
                     s.threads = threads;
+                    s.threads_error = None;
                     s.photos.extend(photos);
                     s.status = Status::Ready;
                 }
@@ -195,6 +197,7 @@ pub fn load_threads() {
                     } else {
                         s.status = Status::Ready;
                     }
+                    s.threads_error = Some(e);
                 }
             }
         });

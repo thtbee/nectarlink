@@ -196,13 +196,11 @@ pub fn on_event(event: &NodeEvent) {
     match event {
         // Core also sends this after a notification changes stored chats: those are read
         // from the store. Nothing about the phone's texts changed, so they aren't asked for
-        // again, once they're here (#1729).
+        // again (#1729), unless it couldn't give them last time and may now.
         // The notification event itself doesn't need another read.
-        NodeEvent::SmsChanged { device: d, thread: Some(thread) }
-            if thread.starts_with("chat:") && (Some(*d) != device || state(|s| !s.threads.is_empty())) =>
-        {
+        NodeEvent::SmsChanged { device: d, thread: Some(thread) } if thread.starts_with("chat:") => {
             if Some(*d) == device {
-                READS.run(load_chat_threads);
+                READS.run(if state(|s| s.list_owed()) { load_threads } else { load_chat_threads });
             }
         }
         NodeEvent::SmsChanged { device: d, .. } => {
@@ -241,6 +239,14 @@ pub fn on_event(event: &NodeEvent) {
         // Read again on a new connection, not on another path for the same one.
         NodeEvent::LinkChanged { device: d, link: LinkState::Online { .. } }
             if Some(*d) == device && core_host::link_is_news(d) =>
+        {
+            READS.run(load_threads);
+        }
+        // Its texts were allowed, there or here.
+        NodeEvent::Capabilities(matrix)
+            if Some(matrix.device) == device
+                && matrix.state("messages.sms") == Some(nectarlink_core::FeatureState::Available)
+                && state(|s| s.list_refused()) =>
         {
             READS.run(load_threads);
         }
