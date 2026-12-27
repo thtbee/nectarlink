@@ -483,6 +483,11 @@ change things that need a step from you, and its notes say so.
   opened another one. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1759](https://github.com/thtbee/nectarlink/pull/1759), [#1758](https://github.com/thtbee/nectarlink/issues/1758)).
 - **A rare crash of the PC app while it draws its icons** ([#1755](https://github.com/thtbee/nectarlink/issues/1755)).
+- **The PC app no longer keeps a CPU core busy on some Windows PCs,** seen on Windows 11 26H2 with AdGuard's network
+  filter on. Windows' answer about a network connection was dropped and asked for again without end, and the PC
+  didn't hear devices looking for it on the network. Thanks to [@15759928829](https://github.com/15759928829) for
+  finding and fixing it ([#1778](https://github.com/thtbee/nectarlink/issues/1778),
+  [#1779](https://github.com/thtbee/nectarlink/pull/1779)).
 - **On Linux, NectarLink no longer crashes now and then as it starts.** It gave Qt its options while other parts of
   the app were already reading theirs. They're now set before anything else runs.
 - **The animation that moves Home's cards no longer loses its values.** In our tests on a busy PC, Qt often
