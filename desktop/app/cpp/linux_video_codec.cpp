@@ -541,8 +541,9 @@ struct Decoder
     {
         // Each thread keeps a picture of its own in memory.
         context->thread_count = playback && !device ? std::clamp(int(std::thread::hardware_concurrency()), 1, 8) : 1;
-        // A file may claim any size: no more than 8K, whichever way up.
-        if (playback) context->max_pixels = int64_t{8192} * 4320;
+        // A file or a stream may claim any size: no more than 8K, whichever way up.
+        // A phone's screen or camera is asked for at half that a side.
+        context->max_pixels = int64_t{8192} * 4320;
         if (!playback) context->flags |= AV_CODEC_FLAG_LOW_DELAY;
         functions.check(functions.open(context, codec, nullptr), "Open video decoder");
         software = functions.frame_alloc();
