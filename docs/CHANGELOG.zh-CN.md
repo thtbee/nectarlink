@@ -605,6 +605,8 @@ missing.
   点“更新”时，不再安装已撤回的版本
 - Setup says so when a file was in use
   更新时若文件被占用，安装程序会给出提示
+- An update on Windows that can't finish leaves the version you had
+  Windows 上的更新若无法完成，会保留原有版本
 - Files show as pictures only when they are
   只有真正的图片文件才会显示为图片
 - Apps opens at the top again

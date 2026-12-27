@@ -106,6 +106,16 @@ fn the_relauncher_waits_for_another_version_then_opens_the_app() {
 }
 
 #[test]
+fn the_reason_an_update_stopped_is_setups_last_word() {
+    let log = "[1] installing 0.2.0\nsetup stopped: not enough free space\r\n";
+    assert_eq!(why_stopped(log), Some(Stopped::NoSpace));
+    assert_eq!(why_stopped("setup stopped: some files were in use\r\n\n"), Some(Stopped::InUse));
+    assert_eq!(why_stopped("setup stopped: some files were in use\n[2] installing 0.2.0\n"), None);
+    assert_eq!(why_stopped("setup stopped: couldn't unpack the files\n"), None);
+    assert_eq!(why_stopped(""), None);
+}
+
+#[test]
 fn notices_a_newer_version_once() {
     let dir = tempfile::tempdir().unwrap();
     let current = env!("CARGO_PKG_VERSION");

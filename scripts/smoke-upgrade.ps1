@@ -109,6 +109,17 @@ Write-Host "Updating to $newVersion while a file is in use"
 $heldLog = Join-Path $work 'held.progress'
 $oldAppVersion = (Get-Item $exe).VersionInfo.ProductVersion
 $oldAppHash = (Get-FileHash $exe).Hash
+# Every file but the log setup writes to, with its hash.
+function InstalledFiles {
+    @(Get-ChildItem -LiteralPath $dir -Recurse -File -Force | Where-Object Name -notin 'update.log', 'sparse-package.log' |
+        ForEach-Object { "$($_.FullName.Substring($dir.Length + 1)) $((Get-FileHash -LiteralPath $_.FullName).Hash)" } | Sort-Object)
+}
+function UpdateLeftovers {
+    @(Get-ChildItem -LiteralPath $dir -Force | Where-Object { $_.Name -in 'new', 'update.busy', 'finish-update.cmd' -or $_.Name -like '*.old' } |
+        ForEach-Object Name) + @(Get-ScheduledTask -TaskName 'Nectarlink Finish Update' -ErrorAction SilentlyContinue | ForEach-Object TaskName) +
+        @(if ((Get-ItemProperty 'HKLM:\Software\Nectarlink').PSObject.Properties['Updating']) { 'Updating' })
+}
+$before = InstalledFiles
 $held = [IO.File]::Open((Join-Path $dir 'Qt6Core.dll'), 'Open', 'Read', 'Read')
 try { $update = Start-Process $Setup -ArgumentList "/S /PROGRESS=$heldLog" -Wait -PassThru } finally { $held.Dispose() }
 Check "setup says it couldn't" ($update.ExitCode -eq 2 -and (Select-String -Path $heldLog -Pattern '^error Some of' -Quiet) -and
@@ -118,6 +129,12 @@ Check "$oldVersion is still the version recorded" ((DisplayVersion) -eq $oldVers
 $appVersion = (Get-Item $exe).VersionInfo.ProductVersion
 Check "the app is still the old one ($appVersion)" ($appVersion -eq $oldAppVersion -and (Get-FileHash $exe).Hash -eq $oldAppHash)
 
+$changed = @(Compare-Object $before (InstalledFiles) | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" })
+Check "every file of the old version is as it was$(if ($changed) { ": $($changed -join ', ')" })" ($changed.Count -eq 0)
+$left = UpdateLeftovers
+Check "nothing of the update is left$(if ($left) { " ($($left -join ', '))" })" ($left.Count -eq 0)
+Check 'the log says why' ((Get-Content (Join-Path $dir 'update.log') -Tail 1) -eq 'setup stopped: some files were in use')
+
 Write-Host "Updating to $newVersion"
 $update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
 Check 'setup finished' ($update.ExitCode -eq 0)
@@ -126,6 +143,46 @@ $scheduler = New-Object -ComObject Schedule.Service
 $scheduler.Connect()
 $task = try { $scheduler.GetFolder('\').GetTask('Nectarlink Update') } catch { $null }
 Check "the update task is there after the update" ($null -ne $task -and $task.Definition.Actions.Item(1).Path.Trim('"') -eq $exe)
+Check 'the log says it finished' ((Get-Content (Join-Path $dir 'update.log') -Tail 1) -eq 'setup finished')
+# The camera service may keep a DLL set aside until the next restart.
+$left = @(UpdateLeftovers | Where-Object { $_ -notlike '*.dll.*.old' })
+Check "nothing of the update is left$(if ($left) { " ($($left -join ', '))" })" ($left.Count -eq 0)
+
+# Cut off by a shutdown while the files were swapped: some are in place, one
+# has gone and its new one isn't there yet, one hasn't been touched.
+function CutOff {
+    $new = Join-Path $dir 'new'
+    New-Item -ItemType Directory $new | Out-Null
+    foreach ($name in 'platforms', 'nectarlink-desktop.exe') {
+        Copy-Item -Recurse (Join-Path $dir $name) $new
+        Rename-Item (Join-Path $dir $name) "$name.7.old"
+    }
+    Copy-Item (Join-Path $dir 'Qt6Core.dll') $new
+    Set-Content (Join-Path $dir 'Qt6Core.dll') 'old'
+    Set-ItemProperty 'HKLM:\Software\Nectarlink' -Name Updating -Value 1 -Type DWord
+}
+function CheckWhole($what) {
+    $after = @(InstalledFiles | Where-Object { $_ -notlike '*.dll.*.old *' })
+    $changed = @(Compare-Object $whole $after | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" })
+    Check "$what$(if ($changed) { ": $($changed -join ', ')" })" ($changed.Count -eq 0)
+    $left = @(UpdateLeftovers | Where-Object { $_ -notlike '*.dll.*.old' })
+    Check "it leaves nothing behind$(if ($left) { " ($($left -join ', '))" })" ($left.Count -eq 0)
+}
+$whole = @(InstalledFiles | Where-Object { $_ -notlike '*.dll.*.old *' })
+CutOff
+# As the task runs it.
+$finish = Join-Path $dir 'finish-update.cmd'
+Copy-Item (Join-Path $PSScriptRoot '..\desktop\installer\finish-update.cmd') $finish
+$busy = [IO.File]::Open((Join-Path $dir 'update.busy'), 'Create', 'Write', 'Read')
+try { Start-Process cmd.exe -ArgumentList "/d /s /c `"`"$finish`" 7 $newVersion`"" -Wait -WindowStyle Hidden } finally { $busy.Dispose() }
+Check 'it leaves an update that still runs alone' (Test-Path (Join-Path $dir 'new\platforms'))
+Start-Process cmd.exe -ArgumentList "/d /s /c `"`"$finish`" 7 $newVersion`"" -Wait -WindowStyle Hidden
+CheckWhole 'an update that was cut off is finished at the next start'
+CutOff
+$update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
+Check 'setup runs again after that' ($update.ExitCode -eq 0)
+CheckWhole 'setup finishes it too'
+
 # Windows' camera service can hold the webcam DLL open; the update must still
 # put the new one in place rather than skip it.
 $staged = Join-Path (Split-Path $Setup) 'Nectarlink'

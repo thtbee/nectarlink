@@ -860,6 +860,10 @@ change things that need a step from you, and its notes say so.
 - **Setup says so when a file was in use.** An update that couldn't replace all of NectarLink's files
   on Windows still reported success. It now tries again for a moment, then asks you to restart the
   PC, and NectarLink offers the update again.
+- **An update on Windows that can't finish leaves the version you had.** With a full drive or a file in
+  use, NectarLink could end up half updated and not start any more. Setup now checks for space first and
+  only swaps the files once all the new ones are there. One cut off by a shutdown finishes at the next
+  start.
 - **Files show as pictures only when they are.** A file or message part that's a picture by name only
   shows as a file, instead of an empty picture.
 - **Apps opens at the top again.** Opening Apps showed the page already scrolled down to All

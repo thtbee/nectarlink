@@ -186,17 +186,49 @@ pub fn announce_update(previous: String, shown: bool) {
     );
 }
 
+/// Why setup stopped, by what it wrote to `update.log` (`nectarlink.nsi`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Stopped {
+    NoSpace,
+    InUse,
+}
+
+/// From the last line of `update.log`.
+pub(super) fn why_stopped(log: &str) -> Option<Stopped> {
+    let last = log.lines().rfind(|line| !line.trim().is_empty())?;
+    match last.trim().strip_prefix("setup stopped: ")? {
+        "not enough free space" => Some(Stopped::NoSpace),
+        "some files were in use" => Some(Stopped::InUse),
+        _ => None,
+    }
+}
+
 /// The relauncher opened this version again because the update didn't
-/// install (`update.log` says why). Said once for each version.
+/// install. Said once for each version.
 pub fn announce_update_failed(shown: bool) {
     tracing::warn!("the update didn't install");
     if !attempt::should_tell(&core_host::host().data_dir) {
         return;
     }
+    let log = std::env::current_exe().ok().and_then(|exe| exe.parent().map(|dir| dir.join("update.log")));
+    let log = log.and_then(|path| std::fs::read(path).ok());
+    let log = log.map(|bytes| String::from_utf8_lossy(&bytes).into_owned());
     after_start(
         shown,
         tr!("Updater", "The update didn't install"),
-        tr!("Updater", "NectarLink is still on the version you had. Try again from Settings."),
+        match log.as_deref().and_then(why_stopped) {
+            Some(Stopped::NoSpace) => tr!(
+                "Updater",
+                "There isn't enough free space on your drive. Free some up, then try again from Settings."
+            ),
+            Some(Stopped::InUse) => tr!(
+                "Updater",
+                "Another program was using NectarLink's files. Restart your PC, then try again from Settings."
+            ),
+            None => {
+                tr!("Updater", "NectarLink is still on the version you had. Try again from Settings.")
+            }
+        },
     );
 }
 

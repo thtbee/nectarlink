@@ -363,6 +363,38 @@ Check-Install $folder 0
 Uninstall $folder
 Write-Host "PASS: $case"
 
+$case = 'Update on a drive without room for it'
+$disk = Join-Path $Work 'small.vhdx'
+$letter = 'Q', 'R', 'S', 'T' | Where-Object { !(Test-Path "${_}:\") } | Select-Object -First 1
+function Invoke-DiskPart([string[]]$commands) {
+    $script = Join-Path $Work 'diskpart.txt'
+    Set-Content $script $commands
+    $said = diskpart.exe /s $script
+    if ($LASTEXITCODE) { throw "diskpart: $said" }
+}
+Invoke-DiskPart "create vdisk file=`"$disk`" maximum=900 type=expandable", "select vdisk file=`"$disk`"", 'attach vdisk',
+    'create partition primary', 'format fs=ntfs quick', "assign letter=$letter"
+try {
+    $folder = "${letter}:\Nectarlink"
+    Invoke-Setup $Setup "/ADMINONLY=1 /D=$folder"
+    Check-Install $folder 1
+    $list = { @(Get-ChildItem -LiteralPath $folder -Recurse -File -Force | Where-Object Name -notin 'update.log', 'sparse-package.log' |
+        ForEach-Object { "$($_.FullName) $((Get-FileHash -LiteralPath $_.FullName).Hash)" }) }
+    $before = & $list
+    $fill = "${letter}:\fill"
+    fsutil.exe file createnew $fill ([IO.DriveInfo]::new($letter).AvailableFreeSpace - 100MB) | Out-Null
+    if ($LASTEXITCODE) { throw 'Could not fill the drive' }
+    Invoke-Setup $Setup -refusal 'NectarLink needs '
+    if (Compare-Object $before (& $list)) { throw 'The old version changed' }
+    if (Test-Path "$folder\new") { throw 'New files left' }
+    Remove-Item -LiteralPath $fill
+    Upgrade $folder 1
+    Uninstall $folder
+} finally {
+    Invoke-DiskPart "select vdisk file=`"$disk`"", 'detach vdisk'
+}
+Write-Host "PASS: $case"
+
 function New-ProgramFilesParent($name) {
     $path = Join-Path $env:ProgramFiles "nl-$id $name"
     New-Item -ItemType Directory -Path $path | Out-Null
