@@ -856,6 +856,12 @@ jobs:
             test -s /tarball/Nectarlink-*/THIRD-PARTY-NOTICES.txt
             grep -q "^Third-party code inside Qt$" /tarball/Nectarlink-*/THIRD-PARTY-NOTICES.txt
             grep -q "^LayerShellQt$" /tarball/Nectarlink-*/THIRD-PARTY-NOTICES.txt'
+      # Not in the container above: the .deb's dependencies hide what's missing (#1595, #1741).
+      - name: Check the portable download opens with only what install.sh installs
+        timeout-minutes: 10
+        run: |
+          command -v Xvfb >/dev/null || sudo apt-get install -y --no-install-recommends xvfb
+          bash desktop/packaging/linux/check-portable.sh dist
 
   linux-install:
     name: Linux packages and install.sh

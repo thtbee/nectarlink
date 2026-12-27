@@ -441,6 +441,12 @@ jobs:
           fi
           mkdir -p /tmp/tarball && tar -xzf dist/*.tar.gz -C /tmp/tarball
           /tmp/tarball/*/nectarlink-desktop --version
+      # Not in the container above: the .deb's dependencies hide what's missing (#1595, #1741).
+      - name: Check the portable download opens with only what install.sh installs
+        timeout-minutes: 10
+        run: |
+          command -v Xvfb >/dev/null || sudo apt-get install -y --no-install-recommends xvfb
+          bash desktop/packaging/linux/check-portable.sh dist
       - name: Check that install.sh installs and removes each package
         # The one-line install, from these files instead of GitHub: the .deb on
         # Ubuntu, the .rpm on Fedora, and the tarball in a home folder.

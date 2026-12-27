@@ -122,7 +122,7 @@ class PullRequests(unittest.TestCase):
 
     def test_the_bundled_qt_runs_the_linux_release_build(self):
         # It packages the real app and checks every library finds what it links.
-        for name in ("build-deb", "qt-bundle", "build-layer-shell-qt"):
+        for name in ("build-deb", "qt-bundle", "build-layer-shell-qt", "check-portable", "install"):
             path = f"desktop/packaging/linux/{name}.sh"
             result = pr(path)
             self.assertEqual(ran(result), {"code", "linux_pkg", "linux_release", "fast_profile"}, path)
