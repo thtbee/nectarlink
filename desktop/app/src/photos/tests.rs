@@ -32,7 +32,7 @@ fn a_jpeg_made_to_show_a_photo_is_kept_apart_from_the_photo() {
     let mut s = GalleryState::default();
     s.full_files.insert("media:1".into(), photo.clone());
     assert_eq!(full_url_of(&s, "media:1"), crate::icons::file_url(&photo));
-    std::fs::write(&shown, b"\xff\xd8\xff\xe0").unwrap();
+    std::fs::write(&shown, b"\xff\xd8\xff\xc0\0\x11\x08\0\x08\0\x08").unwrap();
     s.shown_files.insert("media:1".into(), shown.clone());
     assert_eq!(full_url_of(&s, "media:1"), crate::icons::file_url(&shown));
     assert_eq!(s.full_files["media:1"], photo);

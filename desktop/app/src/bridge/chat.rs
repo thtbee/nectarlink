@@ -950,7 +950,7 @@ mod tests {
     fn files_photos_and_recordings_sit_among_the_notes_in_time_order() {
         let dir = tempfile::tempdir().unwrap();
         let photo = dir.path().join("beach.png");
-        std::fs::write(&photo, b"\x89PNG\r\n\x1a\n").unwrap();
+        std::fs::write(&photo, b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x08\0\0\0\x08").unwrap();
         let photo = photo.to_string_lossy().into_owned();
         let (entries, has_more) = newest_first(
             vec![
@@ -1116,7 +1116,7 @@ mod tests {
             std::fs::write(&path, content).unwrap();
             path.to_string_lossy().into_owned()
         };
-        let file = |name: &str| save(name, b"\xff\xd8\xff\xe0");
+        let file = |name: &str| save(name, b"\xff\xd8\xff\xc0\0\x11\x08\0\x08\0\x08");
         let media =
             |target: &str| timeline::attachment(&sent(1, TimelineKind::File, 100, true, target)).media;
         assert_eq!(media(&file("IMG_1.JPG")), "image");

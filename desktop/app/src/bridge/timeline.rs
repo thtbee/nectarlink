@@ -1131,10 +1131,10 @@ mod tests {
         let svg_path = dir.path().join("vector.svg");
         let named_jpg_path = dir.path().join("vector.jpg");
         let pdf_path = dir.path().join("doc.pdf");
-        std::fs::write(&png_path, b"\x89PNG\r\n\x1a\n").unwrap();
-        std::fs::write(&webp_path, b"RIFF\x04\0\0\0WEBP").unwrap();
-        std::fs::write(&bmp_path, b"BM\x36\0").unwrap();
-        std::fs::write(&gif_path, b"GIF89a").unwrap();
+        std::fs::write(&png_path, b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x08\0\0\0\x08").unwrap();
+        std::fs::write(&webp_path, b"RIFF\x16\0\0\0WEBPVP8X\x0a\0\0\0\0\0\0\0\x07\0\0\x07\0\0").unwrap();
+        std::fs::write(&bmp_path, b"BM\0\0\0\0\0\0\0\0\0\0\0\0\x28\0\0\0\x08\0\0\0\x08\0\0\0").unwrap();
+        std::fs::write(&gif_path, b"GIF89a\x08\0\x08\0\0\0\0,\0\0\0\0\x08\0\x08\0").unwrap();
         std::fs::write(&svg_path, b"<svg/>").unwrap();
         std::fs::write(&named_jpg_path, b"<svg/>").unwrap();
         std::fs::write(&pdf_path, b"pdf").unwrap();

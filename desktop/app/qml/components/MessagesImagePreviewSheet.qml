@@ -41,22 +41,18 @@ Sheet {
         Rectangle {
             width: parent.width
             height: Math.min(480, Math.max(200, msgPreviewImg.status === Image.Ready
-                ? width * msgPreviewImg.implicitHeight / Math.max(1, msgPreviewImg.implicitWidth)
+                ? width * msgPreviewImg.implicitImageHeight / Math.max(1, msgPreviewImg.implicitImageWidth)
                 : 320))
             radius: Theme.radiusMd
             color: Theme.surfaceContainerHighest
             clip: true
-            Image {
+            FittedImage {
                 id: msgPreviewImg
-                autoTransform: true
+                objectName: "previewPicture"
                 anchors.fill: parent
                 anchors.margins: 8
                 source: msgImagePreviewSheet.visible ? msgImagePreviewSheet.imageUrl : ""
-                sourceSize: Qt.size(1360, 960)
-                asynchronous: true
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                mipmap: true
+                readSize: Qt.size(1360, 960)
             }
         }
         // Right to left: Done is the last, at the right.

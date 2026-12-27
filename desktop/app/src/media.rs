@@ -875,7 +875,7 @@ pub fn local_changed(mut players: Vec<nectarlink_core::MediaPlayer>) {
     }
     let mut per_player_art = HashMap::new();
     for p in &players {
-        if let Some(bytes) = p.art.as_ref() {
+        if let Some(bytes) = p.art.as_ref().filter(|b| crate::icons::is_picture(b)) {
             let key = p.art_key.as_deref().unwrap_or(&p.id);
             let ext = if bytes.starts_with(b"\x89PNG") { "png" } else { "jpg" };
             let path = art_dir().join(format!("pc-{:016x}.{ext}", fnv(key)));

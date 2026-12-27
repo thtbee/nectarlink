@@ -963,7 +963,7 @@ mod tests {
     #[test]
     fn apps_get_the_icons_an_earlier_run_kept() {
         let dir = tempfile::tempdir().unwrap();
-        let png = b"\x89PNG\r\n\x1a\nicon";
+        let png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x08\0\0\0\x08icon";
         let kept = crate::icons::save(dir.path(), "com.chat", png).unwrap();
         crate::icons::save(dir.path(), "com.removed", png).unwrap();
         let mut state = AppState::default();

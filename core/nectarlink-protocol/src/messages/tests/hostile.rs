@@ -73,6 +73,12 @@ mod tests {
         };
         assert!(!is_oversized_picture(&png(SMALL_PICTURE_SIDE)));
         assert!(is_oversized_picture(&png(SMALL_PICTURE_SIDE + 1)));
+        // In every format an app shows, not only the usual two.
+        let bmp = |side: i32| {
+            [&b"BM"[..], &[0; 12], &40u32.to_le_bytes(), &64i32.to_le_bytes(), &side.to_le_bytes()].concat()
+        };
+        assert!(!is_oversized_picture(&bmp(-(SMALL_PICTURE_SIDE as i32))));
+        assert!(is_oversized_picture(&bmp(SMALL_PICTURE_SIDE as i32 + 1)));
         assert!(!is_oversized_picture(b"\x89PNG") && !is_oversized_picture(b""));
     }
 

@@ -352,7 +352,7 @@ fn a_phones_apps_sort_by_name_with_chinese_names_by_pinyin() {
 #[test]
 fn a_phones_full_list_keeps_its_marks_and_borrows_the_usual_icons() {
     let dir = tempfile::tempdir().unwrap();
-    let png = b"\x89PNG\r\n\x1a\nicon";
+    let png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x08\0\0\0\x08icon";
     let icon = crate::icons::save(dir.path(), "org.example.maps", png).unwrap();
     let app = |pkg: &str, label: &str| nectarlink_core::PhoneApp {
         pkg: pkg.into(),
@@ -404,9 +404,9 @@ fn a_phones_apps_are_kept_for_the_next_run_with_their_icons() {
     let phone = nectarlink_core::DeviceId([0x22; 32]);
     assert!(saved_apps(dir.path(), &phone).is_none(), "nothing saved yet");
 
-    let png = b"\x89PNG\r\n\x1a\nicon";
+    let png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x08\0\0\0\x08icon";
     let icon = crate::icons::save(dir.path(), "org.example.maps", png).unwrap();
-    let clone_png = b"\x89PNG\r\n\x1a\ntwin";
+    let clone_png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x08\0\0\0\x08twin";
     let clone_icon = crate::icons::save(dir.path(), "org.example.maps.999", clone_png).unwrap();
     let apps = vec![
         App {

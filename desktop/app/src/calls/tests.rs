@@ -71,9 +71,11 @@ fn an_answered_or_missed_call_keeps_the_photo_it_rang_with() {
     let mut ringing = call(Some("Sam"), Some("+1555"));
     assert_eq!(caller_photo_in(dir.path(), device, &ringing), None, "no photo, none kept");
 
-    ringing.photo = Some(vec![0xff, 0xd8, 0xff]);
+    // A JPEG of 8 by 8, as far as its size.
+    let photo = b"\xff\xd8\xff\xc0\0\x11\x08\0\x08\0\x08".to_vec();
+    ringing.photo = Some(photo.clone());
     let kept = caller_photo_in(dir.path(), device, &ringing).unwrap();
-    assert_eq!(std::fs::read(&kept).unwrap(), [0xff, 0xd8, 0xff]);
+    assert_eq!(std::fs::read(&kept).unwrap(), photo);
 
     // The phone stops sending the photo once the call is answered or over.
     let answered = CallState { state: "active".into(), photo: None, ..ringing.clone() };
@@ -86,6 +88,11 @@ fn an_answered_or_missed_call_keeps_the_photo_it_rang_with() {
     // What isn't a picture isn't kept.
     let odd = CallState { id: "3".into(), photo: Some(b"<svg/>".to_vec()), ..ringing.clone() };
     assert_eq!(caller_photo_in(dir.path(), device, &odd), None);
+
+    // Nor is one too narrow to scale, 8 by 16,000.
+    let narrow = [&photo[..7], b"\x3e\x80\0\x08"].concat();
+    let narrow = CallState { id: "4".into(), photo: Some(narrow), ..ringing.clone() };
+    assert_eq!(caller_photo_in(dir.path(), device, &narrow), None);
 
     let another = CallState { id: "2".into(), photo: None, ..ringing };
     assert_eq!(caller_photo_in(dir.path(), device, &another), None, "another call's photo isn't reused");

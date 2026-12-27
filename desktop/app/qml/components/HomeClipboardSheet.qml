@@ -198,14 +198,11 @@ Sheet {
                                 border.width: 1
                                 border.color: Theme.outlineVariant
                                 clip: true
-                                Image {
+                                FittedImage {
                                     anchors.fill: parent
                                     anchors.margins: 4
                                     source: clipRow.imageDataUrl
-                                    sourceSize: Qt.size(360, 176)
-                                    fillMode: Image.PreserveAspectFit
-                                    asynchronous: true
-                                    mipmap: true
+                                    readSize: Qt.size(360, 176)
                                 }
                             }
                         }

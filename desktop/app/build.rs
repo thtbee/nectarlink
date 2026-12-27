@@ -186,6 +186,7 @@ const QML: &[&str] = &[
     "qml/components/EmptyState.qml",
     "qml/components/FirstPhoneSharing.qml",
     "qml/components/Field.qml",
+    "qml/components/FittedImage.qml",
     "qml/components/FieldArea.qml",
     "qml/components/FilePicker.qml",
     "qml/components/FolderPicker.qml",

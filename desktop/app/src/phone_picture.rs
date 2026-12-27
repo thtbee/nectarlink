@@ -598,7 +598,8 @@ mod tests {
     }
 
     fn jpeg(fill: u8) -> Vec<u8> {
-        let mut bytes = vec![0xFF, 0xD8, 0xFF, 0xE0];
+        // 8 by 8, as far as its size.
+        let mut bytes = b"\xff\xd8\xff\xc0\0\x11\x08\0\x08\0\x08".to_vec();
         bytes.resize(2_000, fill);
         bytes
     }
