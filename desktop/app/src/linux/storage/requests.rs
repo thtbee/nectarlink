@@ -28,6 +28,10 @@ pub(super) struct OpenFileHandle {
 #[derive(Debug)]
 pub(super) struct Edit {
     pub(super) spool: Spool,
+    /// It started from the phone's copy: no program is known to have all of it.
+    from_phone: bool,
+    /// The phone has no room for it, and a program that wrote it was told.
+    pub(super) refused: bool,
 }
 
 impl OpenFileHandle {
@@ -176,12 +180,13 @@ impl FuseState {
         }
     }
 
-    pub(super) fn start_edit(&mut self, ino: u64, spool: Spool) {
+    /// `from_phone`: `spool` holds the phone's copy.
+    pub(super) fn start_edit(&mut self, ino: u64, spool: Spool, from_phone: bool) {
         if let Some(meta) = self.meta_by_ino.get_mut(&ino) {
             meta.size = spool.len;
         }
         self.changes += 1;
-        self.edits.insert(ino, Edit { spool });
+        self.edits.insert(ino, Edit { spool, from_phone, refused: false });
     }
 
     /// Changes what's being written to `ino`, noted as unsaved before.
@@ -197,7 +202,9 @@ impl FuseState {
         if let Some(rel_path) = self.ino_to_path.get(&ino) {
             edit.spool.mark_unsaved(&self.link.phone, rel_path).map_err(|e| io_errno(&e))?;
         }
+        edit.refused = false;
         let changed = change(&mut edit.spool).map_err(|e| io_errno(&e))?;
+        edit.from_phone &= edit.spool.len > 0;
         if let Some(meta) = self.meta_by_ino.get_mut(&ino) {
             meta.size = edit.spool.len;
         }
@@ -229,6 +236,16 @@ impl FuseState {
             edit.spool.mark_saved();
         }
         self.invalidate_dir(parent_and_name(rel_path).0);
+    }
+
+    /// A program is told that saving `ino` failed with `err`. On a full phone
+    /// that's the end of it: whoever copies files there has them, and a copy of
+    /// each here would fill this PC instead. What was changed in a file of the
+    /// phone's is nowhere else, so that's still kept.
+    pub(super) fn save_refused(&mut self, ino: u64, err: i32) {
+        if let Some(edit) = self.edits.get_mut(&ino) {
+            edit.refused = err == -libc::ENOSPC && !edit.from_phone;
+        }
     }
 
     /// What closing `fh` has to save: its own changes, or anyone's when nobody
@@ -971,6 +988,7 @@ fn fuse_flush_or_fsync(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &Fu
     // nothing writes to the spool while it uploads.
     if let Some((ino, rel_path, spool)) = unsaved {
         if let Err(err) = link.upload(&rel_path, &spool) {
+            lock(state_arc).save_refused(ino, err);
             send_fuse_reply(fuse_fd, hdr.unique, err, &[]);
             return;
         }
@@ -987,7 +1005,8 @@ fn fuse_release(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &FuseInHea
     };
     let (link, unsaved) = {
         let state = lock(state_arc);
-        (Arc::clone(&state.link), state.unsaved_at_close(rel_in.fh))
+        let refused = state.edits.get(&hdr.nodeid).is_some_and(|edit| edit.refused);
+        (Arc::clone(&state.link), state.unsaved_at_close(rel_in.fh).filter(|_| !refused))
     };
     if let Some((rel_path, spool)) = unsaved {
         // Nothing can receive an error by now: the file has been closed.
@@ -999,8 +1018,13 @@ fn fuse_release(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &FuseInHea
     // Only now: until it's saved, or kept here, its writes are in there. While
     // another program that wrote to it has it open, that one saves them.
     let closed = lock(state_arc).close(rel_in.fh);
-    if let Some(edit) = closed.filter(|edit| edit.spool.unsaved()) {
-        keep_here(vec![edit.spool]);
+    if let Some(mut edit) = closed.filter(|edit| edit.spool.unsaved()) {
+        if edit.refused {
+            edit.spool.mark_saved();
+            tell_full(&link);
+        } else {
+            keep_here(vec![edit.spool]);
+        }
     }
     send_fuse_reply(fuse_fd, hdr.unique, 0, &[]);
 }

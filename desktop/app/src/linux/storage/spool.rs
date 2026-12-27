@@ -576,7 +576,7 @@ pub(super) fn load_for_writing(state_arc: &Arc<Mutex<FuseState>>, fh: u64) -> Re
     h.wrote = true;
     // One that's there has only what the phone had too (`needs_loading`).
     if !state.edits.get(&ino).is_some_and(|edit| edit.spool.unsaved()) {
-        state.start_edit(ino, spool);
+        state.start_edit(ino, spool, true);
     }
     Ok(())
 }
@@ -623,7 +623,7 @@ pub(super) fn empty_for_writing(state_arc: &Arc<Mutex<FuseState>>, ino: u64, fh:
         if let Some(rel_path) = state.ino_to_path.get(&ino) {
             spool.mark_unsaved(&state.link.phone, rel_path).map_err(|e| io_errno(&e))?;
         }
-        state.start_edit(ino, spool);
+        state.start_edit(ino, spool, false);
     }
     // Only once it worked: until then the file is what the phone has.
     if let Some(h) = state.handles.get_mut(&fh) {

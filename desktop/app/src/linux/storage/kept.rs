@@ -248,6 +248,37 @@ struct Told {
 
 static TOLD: Mutex<Option<Told>> = Mutex::new(None);
 
+/// Says that a phone is full, once for all the files of a copy.
+pub(super) fn tell_full(link: &Link) {
+    use crate::platform::toast;
+    static LAST: Mutex<Option<HashMap<DeviceId, Instant>>> = Mutex::new(None);
+    if core_host::try_host().is_none() {
+        return;
+    }
+    let before = lock(&LAST).get_or_insert_with(HashMap::new).insert(link.device, Instant::now());
+    if before.is_some_and(|at| at.elapsed() < TOLD_TOGETHER) {
+        return;
+    }
+    // What a click opens.
+    let folder = mounted_path_for(&link.device).or_else(base_sync_dir).unwrap_or_default();
+    let phone = if link.phone.is_empty() { tr!("App", "your phone") } else { link.phone.clone() };
+    toast::show(toast::Toast {
+        device: crate::transfers::TOAST_GROUP.into(),
+        key: folder.to_string_lossy().into_owned(),
+        title: tr!("Storage", "There's no room left on %1", phone),
+        body: tr!("Storage", "Some files weren't copied. Make room on the phone, then copy them again."),
+        attribution: "NectarLink".into(),
+        icon: None,
+        image: None,
+        actions: Vec::new(),
+        reply: None,
+        silent: false,
+        progress: None,
+        call: false,
+        persistent: false,
+    });
+}
+
 /// One notification for the files of a phone, also for ones that follow soon.
 fn tell(kept: &[Kept]) {
     let mut rest: Vec<&Kept> = kept.iter().collect();

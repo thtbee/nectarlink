@@ -344,7 +344,7 @@ fn unsaved_writes_decide_the_reported_size() {
     let mut spool = Spool::create(&dir).unwrap();
     spool.write_at(0, &[0; 9]).unwrap();
     spool.mark_unsaved("Pixel", "a.bin").unwrap();
-    state.start_edit(ino, spool);
+    state.start_edit(ino, spool, false);
     assert_eq!(state.unsaved_len(ino), Some(9));
     state.edits.get_mut(&ino).unwrap().spool.mark_saved();
     assert_eq!(state.unsaved_len(ino), None, "saved: the phone knows");
@@ -533,7 +533,7 @@ mod fuse_requests {
             let mut h = handle(nodeid, rel_path);
             h.wrote = true;
             let mut state = lock(&self.state);
-            state.start_edit(nodeid, spool);
+            state.start_edit(nodeid, spool, false);
             state.handles.insert(fh, h);
         }
 
@@ -598,6 +598,32 @@ mod fuse_requests {
         let spool = k.spools.join(left.iter().find(|name| name.ends_with(".tmp")).unwrap());
         assert_eq!(fs::read(&spool).unwrap(), b"from a, from b, a again.");
         assert_eq!(Noted::read(&spool).unwrap().rel_path, "DCIM/a.jpg");
+    }
+
+    /// `cp -r` to a full phone: the program was told, and has its own files.
+    #[test]
+    fn a_full_phone_doesnt_fill_this_pc() {
+        let mut k = Kernel::new("full");
+        let fh = k.open(3, libc::O_WRONLY | libc::O_TRUNC);
+        let write = with_name(&write_in(fh, 0, 5), b"hello");
+        assert_eq!(k.call(FUSE_WRITE, 3, &write).error, 0);
+        let refused = |k: &Kernel| lock(&k.state).edits[&3].refused;
+        lock(&k.state).save_refused(3, -libc::ENOTCONN);
+        assert!(!refused(&k), "a phone that's away isn't full");
+        lock(&k.state).save_refused(3, -libc::ENOSPC);
+        assert!(refused(&k));
+        assert_eq!(k.call(FUSE_WRITE, 3, &write).error, 0);
+        assert!(!refused(&k), "nobody was told about what came after");
+        lock(&k.state).save_refused(3, -libc::ENOSPC);
+        assert_eq!(k.call(FUSE_RELEASE, 3, as_bytes(&release_in(fh))), Reply::ok(&[]));
+        assert!(names_in(&k.spools).is_empty());
+
+        // The phone's own file with a change in it: that's nowhere else.
+        let mut spool = Spool::create(&k.spools).unwrap();
+        spool.write_at(0, b"the phone's").unwrap();
+        lock(&k.state).start_edit(3, spool, true);
+        lock(&k.state).save_refused(3, -libc::ENOSPC);
+        assert!(!refused(&k));
     }
 
     #[test]

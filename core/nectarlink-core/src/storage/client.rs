@@ -967,6 +967,13 @@ pub(crate) async fn write_with_id(
     end_write(send, recv, size).await
 }
 
+/// Whether an offer the phone turned down is worth making again right away. A
+/// full phone answers BUSY as well, and stays full.
+pub(super) fn clears_soon(refusal: &nectarlink_protocol::ProtocolError) -> bool {
+    use nectarlink_protocol::ProtocolError::Remote;
+    matches!(refusal, Remote { code: ErrorCode::Busy, msg } if msg != crate::error::NO_SPACE)
+}
+
 /// Offers a file to the phone on a stream of its own; returns the stream and
 /// how much of it the phone has.
 async fn offer_write(
@@ -995,9 +1002,7 @@ async fn offer_write(
         let accept_env = Envelope::from_cbor(&accept_bytes)?;
         match accept_env.expect_body::<StorageWriteAccept>(types::STORAGE_WRITE_ACCEPT) {
             Ok(accept) => return Ok((send, recv, accept)),
-            Err(nectarlink_protocol::ProtocolError::Remote { code: ErrorCode::Busy, .. })
-                if tokio::time::Instant::now() < busy_until =>
-            {
+            Err(e) if clears_soon(&e) && tokio::time::Instant::now() < busy_until => {
                 let _ = send.finish();
                 tokio::time::sleep(BUSY_RETRY_EVERY).await;
             }

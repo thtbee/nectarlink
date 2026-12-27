@@ -523,3 +523,11 @@ fn only_the_part_files_of_saves_are_cleared() {
     assert!(folder.is_dir());
     clear_save_parts(&dir.path().join("missing"));
 }
+
+#[test]
+fn a_full_phone_is_asked_once() {
+    let refusal = |code, msg: &str| nectarlink_protocol::ProtocolError::Remote { code, msg: msg.into() };
+    assert!(client::clears_soon(&refusal(ErrorCode::Busy, "this file is already being written")));
+    assert!(!client::clears_soon(&refusal(ErrorCode::Busy, crate::error::NO_SPACE)));
+    assert!(!client::clears_soon(&refusal(ErrorCode::Denied, "access denied")));
+}
