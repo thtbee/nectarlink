@@ -4,8 +4,9 @@
 > allowed until v1. License: CC BY 4.0.
 
 A PC reads a phone's text messages (SMS and MMS) and sends texts through
-it. The phone keeps the messages; a PC asks for what it shows and keeps it
-only in memory. New-message alerts come from the phone's own notifications
+it. The phone keeps the messages; a PC asks for what it shows and keeps the
+words only in memory. Pictures, voice notes and people's photos it keeps as
+files for up to 90 days, or until its cache is cleared. New-message alerts come from the phone's own notifications
 ([notifications](notifications.md)), not from this service.
 
 ## 1. Capabilities

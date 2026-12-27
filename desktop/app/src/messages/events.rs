@@ -308,9 +308,7 @@ pub fn on_event(event: &NodeEvent) {
         NodeEvent::DeviceRemoved(d) => {
             messages_local::forget(*d);
             forget_kept(*d);
-            // The files don't say which phone they came from, so all of them go
-            // and another open phone fetches its own again.
-            clear_cache();
+            forget_device(*d);
             if Some(*d) == device {
                 state(|s| *s = State { generation: s.generation.wrapping_add(1), ..State::default() });
                 changed();

@@ -430,16 +430,76 @@ pub(super) fn is_message_cache_file(name: &str) -> bool {
     name.starts_with("sms-") || name.starts_with("mms-") || name.starts_with("chat-")
 }
 
-/// Clears cached SMS/MMS threads, messages, and downloaded attachment/avatar files on disk.
-pub fn clear_cache() {
-    if let Ok(entries) = std::fs::read_dir(files_dir()) {
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.file_name().and_then(|n| n.to_str()).is_some_and(is_message_cache_file) {
-                let _ = std::fs::remove_file(path);
-            }
+/// How long pictures, voice notes and people's photos stay on this PC after they were fetched.
+/// The guide says so.
+const KEEP_FILES: std::time::Duration = std::time::Duration::from_secs(90 * 24 * 3600);
+
+/// Deletes what conversations, calls and contacts left on the disk more than [`KEEP_FILES`] ago;
+/// what's shown again is fetched again. Only while no page shows them (at start, and once the
+/// window is closed), at most once a day.
+pub fn prune_files() {
+    static LAST: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+    {
+        let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+        if last.is_some_and(|at| at.elapsed() < std::time::Duration::from_secs(24 * 3600)) {
+            return;
+        }
+        *last = Some(std::time::Instant::now());
+    }
+    let dir = files_dir();
+    nectarlink_core::threads::spawn("prune-pictures", move || prune_files_in(&dir, KEEP_FILES));
+}
+
+pub(super) fn prune_files_in(dir: &Path, keep: std::time::Duration) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let ours = name.to_str().is_some_and(|n| {
+            !is_seen_file(n)
+                && (is_message_cache_file(n) || n.starts_with("call-") || n.starts_with("contact-"))
+        });
+        let old = || {
+            let at = entry.metadata().and_then(|m| m.modified());
+            at.is_ok_and(|at| at.elapsed().is_ok_and(|age| age > keep))
+        };
+        if ours && old() {
+            let _ = std::fs::remove_file(entry.path());
         }
     }
+}
+
+/// Whether `name` says what was read on a phone ([`seen_file`]), rather than being a picture.
+fn is_seen_file(name: &str) -> bool {
+    name.starts_with("sms-seen-")
+}
+
+/// Clears cached SMS/MMS threads, messages, and downloaded attachment/avatar files on disk.
+pub fn clear_cache() {
+    clear_files(&files_dir(), None);
+    clear_shown(true);
+}
+
+/// `device` was unpaired. The files don't say which phone they came from, so all of them go and
+/// another open phone fetches its own again; what was read on the other phones stays known.
+pub(super) fn forget_device(device: DeviceId) {
+    clear_files(&files_dir(), Some(device));
+    clear_shown(state(|s| s.device == Some(device)));
+}
+
+/// Deletes the messages' files in `dir`, with what was read on every phone, or only on `of`.
+pub(super) fn clear_files(dir: &Path, of: Option<DeviceId>) {
+    let own_seen = of.map(|device| format!("sms-seen-{device}.json"));
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(name) = name.to_str().filter(|n| is_message_cache_file(n)) else { continue };
+        if !is_seen_file(name) || own_seen.as_ref().is_none_or(|own| own == name) {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
+fn clear_shown(seen_too: bool) {
     state(|s| {
         s.generation = s.generation.wrapping_add(1);
         s.threads.clear();
@@ -453,7 +513,9 @@ pub fn clear_cache() {
         s.more = false;
         s.loading_older = false;
         s.recent.clear();
-        s.seen.clear();
+        if seen_too {
+            s.seen.clear();
+        }
     });
     changed();
 }

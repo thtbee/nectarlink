@@ -1351,6 +1351,8 @@ change things that need a step from you, and its notes say so.
   also works with a phone whose clock is off by some minutes.
 - **All contacts, calls and texts are listed.** The PC stopped at the first page the phone had to shorten, and at 5,000
   contacts.
+- **Unpairing a phone no longer brings back badges from another one.** The PC forgot what you had read on every phone.
+  Pictures from conversations and photos of callers now also go from the PC's disk after 90 days, as the guide said.
 
 ## 0.1.7 (2026-12-14)
 

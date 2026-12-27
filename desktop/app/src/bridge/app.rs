@@ -1418,6 +1418,7 @@ impl qobject::AppController {
         crate::photos::release_idle_resources();
         crate::messages::release_idle_resources();
         crate::calls::release_idle_resources();
+        crate::messages::prune_files();
         super::native::ffi::trim_memory_caches();
     }
 

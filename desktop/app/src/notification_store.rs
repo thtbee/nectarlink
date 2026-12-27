@@ -597,6 +597,7 @@ fn save_cleared(dir: &Path) {
 pub fn start(dir: PathBuf) {
     save_cleared_on_change(dir.clone());
     let copies = dir.clone();
+    crate::messages::prune_files();
     let pruner = std::thread::Builder::new().name("prune-history".into()).spawn(move || {
         loop {
             remove_old_copies(&copies);

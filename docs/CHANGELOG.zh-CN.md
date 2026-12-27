@@ -875,3 +875,5 @@ missing.
   旧验证码不再被重新复制到剪贴板
 - All contacts, calls and texts are listed
   联系人、通话和短信现在会全部列出
+- Unpairing a phone no longer brings back badges from another one
+  取消配对一部手机后，其他手机的已读状态不再丢失

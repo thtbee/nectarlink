@@ -246,6 +246,48 @@ fn the_badge_counts_the_new_texts_and_the_rest_are_only_unread() {
     assert_eq!(thread_json(&t, None)["fresh"], 3);
 }
 
+/// Pictures and photos go after a while, what was read doesn't; and unpairing a phone forgets
+/// only what was read on that one.
+#[test]
+fn old_pictures_go_and_what_was_read_stays() {
+    let dir = tempfile::tempdir().unwrap();
+    let (gone, other) = (DeviceId([31; 32]), DeviceId([32; 32]));
+    let seen = |d: DeviceId| format!("sms-seen-{d}.json");
+    let put = |name: &str, days: u64| {
+        let path = dir.path().join(name);
+        std::fs::write(&path, b"x").unwrap();
+        let at = std::time::SystemTime::now() - std::time::Duration::from_secs(days * 24 * 3600);
+        std::fs::File::options().write(true).open(path).unwrap().set_modified(at).unwrap();
+    };
+    for name in ["sms-part-1.jpg", "call-1.jpg", "contact-1.jpg", "0123456789abcdef.pic"] {
+        put(name, 100);
+    }
+    put("chat-avatar-1.png", 10);
+    put(&seen(gone), 100);
+    put(&seen(other), 100);
+    let left = || {
+        let mut names: Vec<String> = std::fs::read_dir(dir.path())
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().into_string().unwrap())
+            .collect();
+        names.sort();
+        names
+    };
+    let sorted = |names: &[String]| {
+        let mut names = names.to_vec();
+        names.sort();
+        names
+    };
+    prune_files_in(dir.path(), std::time::Duration::from_secs(90 * 24 * 3600));
+    let kept = ["0123456789abcdef.pic".to_owned(), "chat-avatar-1.png".to_owned(), seen(gone), seen(other)];
+    assert_eq!(left(), sorted(&kept));
+    clear_files(dir.path(), Some(gone));
+    assert_eq!(left(), sorted(&["0123456789abcdef.pic".to_owned(), seen(other)]));
+    clear_files(dir.path(), None);
+    assert_eq!(left(), ["0123456789abcdef.pic"]);
+}
+
 #[test]
 fn drafts_outlive_the_page_and_go_when_emptied() {
     save_draft("dev|t1".into(), "half a reply".into());
