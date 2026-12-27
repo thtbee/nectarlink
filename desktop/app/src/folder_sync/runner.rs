@@ -202,12 +202,22 @@ async fn copy(
             if !phone_now.is_still(&phone_path, phone_listed).await? {
                 return Ok(None);
             }
+            let there = match phone_listed {
+                Some((size, _)) => {
+                    let remote = join_phone_path(&rule.phone_folder, &phone_path);
+                    match version_there(node, peer, remote).await? {
+                        Some(there) if there.size == size => Some(there),
+                        _ => return Ok(None),
+                    }
+                }
+                None => None,
+            };
             if let Some((parent_rel, _)) = phone_path.rsplit_once('/') {
                 let remote_parent = join_phone_path(&rule.phone_folder, parent_rel);
                 let _ = node.storage_mkdir(peer, remote_parent).await;
             }
             let remote = join_phone_path(&rule.phone_folder, &phone_path);
-            Ok(Some(push_file(node, peer, remote, &src, pc_ms).await?))
+            push_file(node, peer, remote, &src, pc_ms, there).await
         }
         SyncAction::ConflictRenamePhoneAndPush { pc_path, phone_path, conflict_rel_path } => {
             let src = pushable(pc_dir, &pc_path)?;
@@ -246,8 +256,8 @@ async fn copy(
             node.storage_rename(peer, remote.clone(), kept.clone(), false)
                 .await
                 .map_err(|e| e.to_string())?;
-            match push_file(node, peer, remote.clone(), &src, pc_ms).await {
-                Ok(copied) => Ok(Some(Copied { kept_both: true, ..copied })),
+            match push_file(node, peer, remote.clone(), &src, pc_ms, None).await {
+                Ok(copied) => Ok(copied.map(|copied| Copied { kept_both: true, ..copied })),
                 Err(error) => {
                     // Refused if the PC's copy did land: then both are there.
                     let _ = node.storage_rename(peer, kept, remote, false).await;
@@ -303,16 +313,35 @@ fn pushable(pc_dir: &Path, pc_path: &str) -> Result<PathBuf, String> {
     Ok(src)
 }
 
+/// The version of the file at `remote` as the phone would compare it, if there is one.
+async fn version_there(
+    node: &Node,
+    peer: DeviceId,
+    remote: String,
+) -> Result<Option<StorageVersion>, String> {
+    match node.storage_read_stream(peer, remote, 0, Some(0)).await {
+        Ok((meta, _)) => Ok(Some(StorageVersion { size: meta.size, modified: meta.modified.max(0) })),
+        Err(nectarlink_core::Error::NotFound) => Ok(None),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// Puts `src` at `remote`, over the version `there`, or where nothing is. `None`: the phone
+/// has another one by now, saved while this one was on its way.
 async fn push_file(
     node: &Node,
     peer: DeviceId,
     remote: String,
     src: &Path,
     pc_ms: Option<i64>,
-) -> Result<Copied, String> {
+    there: Option<StorageVersion>,
+) -> Result<Option<Copied>, String> {
     let from_ms = now_ms();
-    let done = node.storage_write(peer, remote, src).await.map_err(|e| e.to_string())?;
-    Ok(pushed(&done, pc_ms, WriteWindow { from_ms, to_ms: now_ms() }))
+    match node.storage_write_over(peer, remote, src, Vec::from_iter(there)).await {
+        Ok(done) => Ok(Some(pushed(&done, pc_ms, WriteWindow { from_ms, to_ms: now_ms() }))),
+        Err(e) if e.is_another_version() => Ok(None),
+        Err(e) => Err(e.to_string()),
+    }
 }
 
 /// Says once per rule, while the app runs, that files sharing a name are left
@@ -954,7 +983,8 @@ pub(super) fn report_text(report: &SyncReport) -> String {
             report.copied + report.failed
         )
     } else if report.no_room > 0 {
-        RuleNotes { no_room: report.no_room, ..RuleNotes::default() }.text()
+        let no_room = RuleNotes { no_room: report.no_room, ..RuleNotes::default() }.text();
+        if done > 0 { format!("{} {no_room}", tr!("FolderSync", "Files synced: %1.", done)) } else { no_room }
     } else if done > 0 && not_synced > 0 {
         tr!(
             "FolderSync",

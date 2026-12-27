@@ -335,6 +335,36 @@ pub fn upload(sources: Vec<PathBuf>) {
     });
 }
 
+/// How many names are tried for a file.
+const MOST_NAMES: usize = 20;
+
+/// Sends `file` under its name, or the next free one when the phone got a file of that name
+/// since the folder was listed.
+async fn send_new(node: &Node, device: DeviceId, file: &Upload) -> Result<(), Error> {
+    let (folder, name) = file.remote.rsplit_once('/').unwrap_or(("", &file.remote));
+    let mut taken = HashSet::new();
+    loop {
+        let free = free_name(name, |n| taken.contains(n));
+        let remote = join(folder, &free);
+        // The phone looks again before it puts the file there. One from before 0.1.8 doesn't.
+        let refused = match node.storage_read_stream(device, remote.clone(), 0, Some(0)).await {
+            Err(Error::NotFound) => {
+                match node.storage_write_over(device, remote, &file.local, Vec::new()).await {
+                    Ok(_) => return Ok(()),
+                    Err(e) if e.is_another_version() => e,
+                    Err(e) => return Err(e),
+                }
+            }
+            Ok(_) => Error::Internal("the name is taken".into()),
+            Err(e) => return Err(e),
+        };
+        taken.insert(free);
+        if taken.len() >= MOST_NAMES {
+            return Err(refused);
+        }
+    }
+}
+
 /// Sends what `plan` holds: (sent, not sent, the one file's name).
 async fn send(
     node: &Node,
@@ -358,11 +388,11 @@ async fn send(
     let (mut sent, mut failed) = (0usize, plan.left_out);
     for file in &plan.files {
         let written = tokio::select! {
-            written = node.storage_write(device, file.remote.clone(), &file.local) => written,
+            written = send_new(node, device, file) => written,
             () = stopped(stop) => return Err(Failed::Stopped),
         };
         match written {
-            Ok(_) => sent += 1,
+            Ok(()) => sent += 1,
             Err(e) if !lost(&e) && !matches!(e, Error::Denied | Error::Unsupported) => {
                 tracing::debug!(error = %e, "can't send a file to the phone");
                 failed += 1;

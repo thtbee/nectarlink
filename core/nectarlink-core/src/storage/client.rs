@@ -728,6 +728,7 @@ pub(crate) async fn start_upload(
     session: &Arc<Session>,
     path: String,
     source: PathBuf,
+    replace: bool,
 ) -> Result<StorageSaveStarted> {
     if !is_valid_storage_path(&path) {
         return Err(Error::Protocol("invalid storage write path".into()));
@@ -771,7 +772,7 @@ pub(crate) async fn start_upload(
     let runtime = shared.runtime.clone();
     runtime.spawn(async move {
         let _guard = guard;
-        let state = run_upload(&shared, peer, path, source, &mut transfer, cancel, pause_rx).await;
+        let state = run_upload(&shared, peer, (path, replace), source, &mut transfer, cancel, pause_rx).await;
         if matches!(state, TransferState::Done { .. }) {
             transfer.done = total;
         }
@@ -785,7 +786,7 @@ pub(crate) async fn start_upload(
 async fn run_upload(
     shared: &Arc<Shared>,
     peer: DeviceId,
-    path: String,
+    (path, replace): (String, bool),
     source: PathBuf,
     transfer: &mut Transfer,
     cancel: CancellationToken,
@@ -823,7 +824,7 @@ async fn run_upload(
             // Opened again for each try, maybe long after it was agreed to.
             FileSource::Resolved(source.clone()),
             None,
-            None,
+            (!replace).then(Vec::new),
             None,
             Some(&progress),
         );

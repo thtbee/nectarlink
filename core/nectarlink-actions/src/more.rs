@@ -522,24 +522,28 @@ handler!(storage_save, StoragePathArgs, |ctx, a| {
 
 /// Refuses `path` when the phone has something of that name.
 async fn name_is_free(ctx: &Ctx, path: &str) -> Result<(), ActionError> {
-    let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
-    let there = match ctx.node()?.storage_list_folder(ctx.device()?, folder).await {
-        Ok(there) => there,
-        // A folder that isn't there yet is made for the file.
-        Err(nectarlink_core::Error::NotFound) => return Ok(()),
+    let (node, device) = (ctx.node()?, ctx.device()?);
+    // The phone says which names are the same to it: upper and lower case, or an accent
+    // written another way.
+    let taken = match node.storage_read_stream(device, path, 0, Some(0)).await {
+        Ok(_) => true,
+        // No file, but maybe a folder.
+        Err(nectarlink_core::Error::NotFound) => {
+            let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
+            match node.storage_list_folder(device, folder).await {
+                Ok(there) => there.entries.iter().any(|e| e.name.to_lowercase() == name.to_lowercase()),
+                // A folder that isn't there yet is made for the file.
+                Err(nectarlink_core::Error::NotFound) => false,
+                Err(e) => return Err(e.into()),
+            }
+        }
         Err(e) => return Err(e.into()),
     };
-    // Phones' shared storage doesn't tell upper from lower case.
-    let taken = there.entries.iter().any(|e| e.name.to_lowercase() == name.to_lowercase());
-    if taken || !there.complete {
-        let why = if taken {
-            "The phone has a file or folder with that name."
-        } else {
-            "That folder has too many files to see whether the name is free."
-        };
-        return Err(ActionError::invalid(format!(
-            "{why} Use another name, or replace: true to replace it for good, which the user is asked about."
-        )));
+    if taken {
+        return Err(ActionError::invalid(
+            "The phone has a file or folder with that name. Use another name, or replace: true to replace it for \
+             good, which the user is asked about.",
+        ));
     }
     Ok(())
 }
@@ -548,10 +552,11 @@ handler!(storage_upload, StorageUploadArgs, |ctx, a| {
     let source = upload_source(&a)?;
     ctx.check_sending(std::slice::from_ref(&source))?;
     let path = phone_path(&a.path, false)?;
-    if a.replace != Some(true) {
+    let replace = a.replace == Some(true);
+    if !replace {
         name_is_free(&ctx, &path).await?;
     }
-    let started = ctx.node()?.storage_upload(ctx.device()?, path.clone(), source).await?;
+    let started = ctx.node()?.storage_upload(ctx.device()?, path.clone(), source, replace).await?;
     Ok(json!({
         "transfer_id": started.transfer_id,
         "path": path,

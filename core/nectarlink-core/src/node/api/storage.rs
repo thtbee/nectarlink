@@ -104,14 +104,17 @@ impl Node {
     /// the background, reported and controlled like [`Node::storage_save`].
     /// `source` is a path without links in it (as `canonicalize` gives): it's opened
     /// again after a pause, and refused if a link has taken its place.
+    /// Without `replace` it ends where the phone has a file by then; one from before 0.1.8
+    /// doesn't look, so ask it first ([`Node::storage_read_stream`]).
     pub async fn storage_upload(
         &self,
         peer: DeviceId,
         path: impl Into<String>,
         source: std::path::PathBuf,
+        replace: bool,
     ) -> Result<crate::StorageSaveStarted> {
         let session = self.connected(&peer)?;
-        crate::storage::start_upload(&self.shared, &session, path.into(), source).await
+        crate::storage::start_upload(&self.shared, &session, path.into(), source, replace).await
     }
 
     /// Active and recent background storage copies, both ways, newest first.

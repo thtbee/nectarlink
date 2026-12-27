@@ -157,6 +157,13 @@ impl From<ProtocolError> for Error {
 }
 
 impl Error {
+    /// Whether a file wasn't written because another version of it is there than the ones it
+    /// may replace ([`crate::Node::storage_write_over`]).
+    pub fn is_another_version(&self) -> bool {
+        let code = nectarlink_protocol::messages::storage::CHANGED;
+        matches!(self, Error::Protocol(why) if why.strip_prefix(code).is_some_and(|rest| rest.starts_with(':')))
+    }
+
     /// The answer to something a device is asked for again later: one that's
     /// too busy now didn't refuse it, as `From` takes it to.
     pub(crate) fn of_answer(err: ProtocolError) -> Self {
