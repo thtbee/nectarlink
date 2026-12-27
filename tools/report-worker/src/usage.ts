@@ -135,9 +135,26 @@ export async function installHash(key: string, id: string): Promise<string> {
  * and the first 64 bits of an IPv6 one, which is what a connection is given.
  */
 export function senderNetwork(ip: string): string {
-  if (!ip.includes(":")) return ip;
-  const mapped = ip.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i);
-  if (mapped) return mapped[1];
+  const address = unmapped(ip);
+  return address.includes(":") ? network6(address, 4) : address;
+}
+
+/**
+ * The network around a sender's: the first 48 bits of an IPv6 address, and the first 24
+ * of an IPv4 one. A mobile network can have thousands of customers in either.
+ */
+export function widerNetwork(ip: string): string {
+  const address = unmapped(ip);
+  return address.includes(":") ? network6(address, 3) : address.replace(/\.\d{1,3}$/, ".0/24");
+}
+
+/** An IPv4 address written as an IPv6 one, as itself. */
+function unmapped(ip: string): string {
+  return ip.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i)?.[1] ?? ip;
+}
+
+/** The first `count` groups of 16 bits of an IPv6 address. */
+function network6(ip: string, count: number): string {
   const groups = (part: string) => (part === "" ? [] : part.split(":"));
   const [head, tail] = ip.toLowerCase().split("::");
   const start = groups(head);
@@ -147,15 +164,20 @@ export function senderNetwork(ip: string): string {
     const used = start.length + end.length + (tail.includes(".") ? 1 : 0);
     start.push(...Array<string>(Math.max(0, 8 - used)).fill("0"), ...end);
   }
-  return `${start.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+  return `${start.slice(0, count).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/${count * 16}`;
 }
 
-/** The sender's network hashed with today's random salt, which is deleted tomorrow. */
-export async function senderHash(env: Env, day: string, ip: string): Promise<string> {
+/** Today's random salt, which is deleted tomorrow. */
+export async function daySalt(env: Env, day: string): Promise<string> {
   const fresh = hex(crypto.getRandomValues(new Uint8Array(32)));
   await env.DB.prepare("INSERT OR IGNORE INTO salts (day, salt) VALUES (?1, ?2)").bind(day, fresh).run();
   const row = await env.DB.prepare("SELECT salt FROM salts WHERE day = ?1").bind(day).first<{ salt: string }>();
-  return hex(await sha256(`${row?.salt ?? fresh}|${senderNetwork(ip)}`));
+  return row?.salt ?? fresh;
+}
+
+/** A network hashed with the day's salt. */
+export async function networkHash(salt: string, network: string): Promise<string> {
+  return hex(await sha256(`${salt}|${network}`));
 }
 
 export async function receivePing(request: Request, env: Env, now: number): Promise<Response> {
@@ -175,7 +197,8 @@ export async function receivePing(request: Request, env: Env, now: number): Prom
   if (typeof ping === "string") return json(400, { error: ping });
 
   const day = new Date(now * 1000).toISOString().slice(0, 10);
-  const sender = await senderHash(env, day, request.headers.get("cf-connecting-ip") ?? "");
+  const network = senderNetwork(request.headers.get("cf-connecting-ip") ?? "");
+  const sender = await networkHash(await daySalt(env, day), network);
   const seen = await env.DB.prepare("SELECT count FROM day_senders WHERE day = ?1 AND hash = ?2")
     .bind(day, sender)
     .first<{ count: number }>();

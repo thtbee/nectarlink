@@ -96,7 +96,10 @@ issue; only the version is read, and only when it's plain digits.
 
 Nothing about the sender. Reports per sender per day are counted by a hash
 of the address (for IPv6, its first 64 bits) with that day's random salt, and both are deleted the next
-day. Installs' count IDs are kept only as keyed hashes, apart from
+day. So are the numbers for the wider network it's in (the first 48 bits, or 24 for
+IPv4): its reports today and how many had to wait, by a hash with the same salt, and
+that it added details to a crash's issue, by a hash of that one and the issue. The queue
+doesn't say where a report came from. Installs' count IDs are kept only as keyed hashes, apart from
 everything else, for 30 days (see the daily count above). Report text is stored only while a report waits in the queue (at most
 7 days); after that it lives only in the issue. Which report went to which
 issue is kept for 90 days, so a resend isn't filed twice, with the hash
@@ -112,6 +115,10 @@ deleted the next day.
   checked before anything is stored or sent to GitHub, and is valid for
   10 minutes.
 - 5 reports a day from one sender: an IPv4 address, or an IPv6 /64 network.
+- 15 reports a day from one IPv6 /48 network, 10 of them in the queue, and 40
+  and 25 for an IPv4 /24, where a mobile network has thousands of customers
+  behind a few addresses. Past that the answer is `503`: the app keeps the
+  report and sends it again later.
 - 50 new issues a day in all. The rest wait in the queue and are filed the
   next day. A fifth of the day's issues, and of the queue's 500 places, is
   only for a sender's first report of the day.
@@ -132,12 +139,31 @@ deleted the next day.
   issue is counted on that issue in one comment, edited in place, instead
   of opening another. If a repeat carries stack or diagnostic lines
   (`frames:`, `cause:`, `thread:`, `memory:`) not yet seen on that issue,
-  the worker also posts it as a fenced comment (up to five per issue,
-  deduplicated in D1 by hash only, never report text). A report someone
+  the worker also posts it as a fenced comment, deduplicated in D1 by hash
+  only, never report text. An issue takes three of them for each version that
+  crashed, so a new release's are still taken, five a day in all, and one
+  a day from the same network (/48, or /24 for IPv4). A report someone
   wrote always gets its own issue.
 
 When GitHub fails, the report waits in the queue, and a sweep every 15
 minutes files what's waiting.
+
+## Pausing it
+
+With `PAUSED` set, the service files and queues nothing. A new report gets
+`503`, so the app keeps it (one, for up to 30 days) and sends it again later,
+and a reply from the app gets the same. Reports filed before are still found,
+and the daily count and the star count go on. What's already in the queue stays
+there, but still no longer than its 7 days.
+
+```sh
+npx wrangler secret put PAUSED      # 1
+npx wrangler secret delete PAUSED   # file again
+```
+
+It works within seconds, without deploying code. It's kept as a secret only
+because a deploy leaves those alone. Empty, `0`, `false`, `off` and `no` mean
+not paused.
 
 ## The star count
 
@@ -177,6 +203,10 @@ Once, as the repository owner:
    the deploy: `npx wrangler d1 migrations apply nectarlink-reports --remote`
    applies the ones not applied yet. Changing `COUNT_KEY` later starts the
    distinct-install figures over for 30 days.
+
+   Migrations only add, so the version before keeps working on the newer
+   database: to go back, `npx wrangler rollback`, and leave the database as
+   it is.
 4. The Worker is served on `https://reports.nectarlink.org` (the custom domain
    route in `wrangler.toml`, which requires the `nectarlink.org` zone in the
    same Cloudflare account with no conflicting DNS record for `reports`).

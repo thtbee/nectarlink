@@ -24,6 +24,7 @@ import {
   MAX_REQUEST,
   type Report,
   crashDetails,
+  crashVersion,
   issueBody,
   labels,
   merge,
@@ -33,7 +34,7 @@ import {
   tally,
   title,
 } from "./report";
-import { isStatsKey, receivePing, senderHash, statsPage, sweepUsage } from "./usage";
+import { daySalt, isStatsKey, networkHash, receivePing, senderNetwork, statsPage, sweepUsage, widerNetwork } from "./usage";
 
 export interface Env {
   DB: D1Database;
@@ -47,6 +48,8 @@ export interface Env {
   DAILY_ISSUES: string;
   /** Reports a day from one sender. */
   SENDER_DAILY: string;
+  /** Set to `1` to file and queue nothing for a while: the apps keep their reports and send them later. */
+  PAUSED?: string;
   /** Secret: the key in the stats page's link. */
   STATS_KEY?: string;
   /** Secret: keys the hashes of installs' count IDs. Without it no install is told apart. */
@@ -70,8 +73,18 @@ const SAME_WAIT_MS = 250;
 const SAME_WAITS = 20;
 /** Times GitHub may refuse a waiting report before it's dropped. */
 const MAX_TRIES = 10;
-/** Most repeat detail comments posted on one open crash issue. */
-const MAX_DETAIL_COMMENTS = 5;
+/**
+ * What the network around a sender may have a day: reports, and places in the queue. More
+ * for IPv4, where a mobile network has thousands of customers behind a few addresses. Past
+ * it the app is told to try later, so nobody's report is lost.
+ */
+const WIDER_IPV6 = { reports: 15, waiting: 10 };
+const WIDER_IPV4 = { reports: 40, waiting: 25 };
+/** Repeat detail comments on one open crash issue: from each version that crashed, and in a day. */
+const DETAILS_PER_VERSION = 3;
+const DETAILS_DAILY = 5;
+/** How many details, and how many versions' counts of them, an issue remembers: the newest. */
+const DETAILS_KEPT = 100;
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -154,6 +167,8 @@ async function receive(request: Request, env: Env, github: GitHub, now: number):
   const bodyHash = hex(await sha256(report.body));
   const before = await settled(env, report.rid, bodyHash);
   if (before) return before;
+  // The app keeps a report it gets this answer for, and sends it again later.
+  if (isPaused(env)) return reply(503, { error: "paused" });
   // The app tries the service's other address when an answer takes too long: the same
   // report again waits for what becomes of the first, and is filed only if that failed.
   for (let waits = 0; !(await claimReport(env, report.rid, now)); waits++) {
@@ -173,6 +188,10 @@ async function receive(request: Request, env: Env, github: GitHub, now: number):
     // clearing a newer claim that reclaimed `rid` after `REPORT_FILING`.
     if (!answer || answer.status >= 400) await releaseReport(env, report.rid, now);
   }
+}
+
+function isPaused(env: Env): boolean {
+  return !["", "0", "false", "off", "no"].includes((env.PAUSED ?? "").trim().toLowerCase());
 }
 
 /** The answer for a report that was filed or queued before, or `undefined` when it wasn't. */
@@ -214,21 +233,45 @@ async function take(
   now: number,
 ): Promise<Response> {
   const day = dayOf(now);
-  const sender = await senderHash(env, day, request.headers.get("cf-connecting-ip") ?? "");
   const limit = Number(env.SENDER_DAILY);
   if (!(limit > 0)) return reply(429, { error: "limit" });
+  const address = request.headers.get("cf-connecting-ip") ?? "";
+  const salt = await daySalt(env, day);
+  const sender = await networkHash(salt, senderNetwork(address));
+  const around = widerNetwork(address);
+  const wider = around.endsWith("/48") ? WIDER_IPV6 : WIDER_IPV4;
+  const network = await networkHash(salt, around);
+  // Looked at before the sender is counted: a report that has to wait for tomorrow
+  // doesn't use up the sender's own.
+  const had = await env.DB.prepare("SELECT reports FROM day_networks WHERE day = ?1 AND hash = ?2")
+    .bind(day, network)
+    .first<{ reports: number }>();
+  if ((had?.reports ?? 0) >= wider.reports) return reply(503, { error: "busy" });
   const sent = await env.DB.prepare(
     `INSERT INTO senders (day, hash, count) VALUES (?1, ?2, 1)
      ON CONFLICT (day, hash) DO UPDATE SET count = count + 1 WHERE count < ?3 RETURNING count`,
   ).bind(day, sender, limit).first<{ count: number }>();
   if (!sent) return reply(429, { error: "limit" });
   const first = sent.count === 1;
+  const counted = await env.DB.prepare(
+    `INSERT INTO day_networks (day, hash, reports) VALUES (?1, ?2, 1)
+     ON CONFLICT (day, hash) DO UPDATE SET reports = reports + 1 WHERE reports < ?3`,
+  )
+    .bind(day, network, wider.reports)
+    .run();
+  if (counted.meta.changes !== 1) return reply(503, { error: "busy" });
 
   const daily = Number(env.DAILY_ISSUES);
-  const done = await file(report, bodyHash, env, github, now, first ? daily : shared(daily));
+  const done = await file(report, bodyHash, env, github, now, first ? daily : shared(daily), network);
   if (typeof done === "object") return filed(env, done);
   const queued = await env.DB.prepare("SELECT COUNT(*) AS n FROM queue").first<{ n: number }>();
   if ((queued?.n ?? 0) >= (first ? QUEUE_MAX : shared(QUEUE_MAX))) return reply(503, { error: "busy" });
+  const place = await env.DB.prepare(
+    "UPDATE day_networks SET waiting = waiting + 1 WHERE day = ?1 AND hash = ?2 AND waiting < ?3",
+  )
+    .bind(day, network, wider.waiting)
+    .run();
+  if (place.meta.changes !== 1) return reply(503, { error: "busy" });
   await env.DB.prepare("INSERT INTO queue (rid, payload, at) VALUES (?1, ?2, ?3)")
     .bind(report.rid, JSON.stringify(report), now)
     .run();
@@ -250,7 +293,8 @@ interface Filed {
  * Files `report`: a crash whose signature has an open issue is counted on
  * it; anything else becomes a new issue, unless today has had `dailyLimit`.
  * `defer` for a rejected item, `stop` for a shared outage and `undefined`
- * when the day's quota is exhausted.
+ * when the day's quota is exhausted. `from` is the salted hash of the network
+ * it came from, or its own ID once it waited: the queue doesn't say from where.
  */
 async function file(
   report: Report,
@@ -259,6 +303,7 @@ async function file(
   github: GitHub,
   now: number,
   dailyLimit: number,
+  from: string,
 ): Promise<Filed | "defer" | "stop" | undefined> {
   try {
     const sig = report.sig
@@ -269,7 +314,7 @@ async function file(
       if (state !== "open") {
         await env.DB.prepare("DELETE FROM sigs WHERE sig = ?1").bind(sig.sig).run();
       } else if (report.kind === "crash") {
-        await count(sig, report, env, github, now);
+        await count(sig, report, env, github, now, from);
         await remember(env, report.rid, bodyHash, sig.issue, now);
         return { issue: sig.issue, reply: false };
       }
@@ -299,7 +344,7 @@ async function file(
       ...(report.sig
         ? [
             env.DB.prepare(
-              "INSERT OR IGNORE INTO sigs (sig, issue, count, versions, platforms, at, detail_hashes) VALUES (?1, ?2, 1, ?3, ?4, ?5, ?6)",
+              "INSERT OR IGNORE INTO sigs (sig, issue, count, versions, platforms, at, detail_hashes, detail_versions) VALUES (?1, ?2, 1, ?3, ?4, ?5, ?6, ?7)",
             ).bind(
               report.sig,
               issue,
@@ -307,6 +352,7 @@ async function file(
               JSON.stringify(report.platforms),
               now,
               JSON.stringify(initialDetail ? [initialDetail] : []),
+              JSON.stringify(initialDetail ? { [crashVersion(report.body, report.sig)]: 1 } : {}),
             ),
           ]
         : []),
@@ -346,6 +392,7 @@ interface SigRow {
   versions: string;
   platforms: string;
   detail_hashes: string;
+  detail_versions: string;
 }
 
 async function detailHash(report: Report): Promise<string | null> {
@@ -358,27 +405,65 @@ async function detailHash(report: Report): Promise<string | null> {
 /**
  * Adds a report to a crash's tally comment, and posts the report as a comment
  * when it carries stack or diagnostic details not yet seen on this issue
- * (deduped by hash and capped at `MAX_DETAIL_COMMENTS`) (#1259).
+ * (deduped by hash) (#1259). Each version has its own `DETAILS_PER_VERSION`, so a
+ * new release's details are taken however many older ones left, and each network
+ * adds one a day.
  */
-async function count(sig: SigRow, report: Report, env: Env, github: GitHub, now: number): Promise<void> {
+async function count(sig: SigRow, report: Report, env: Env, github: GitHub, now: number, from: string): Promise<void> {
   const n = sig.count + 1;
   const versions = merge(JSON.parse(sig.versions) as string[], report.versions);
   const platforms = merge(JSON.parse(sig.platforms) as string[], report.platforms);
   const hashes = JSON.parse(sig.detail_hashes || "[]") as string[];
+  const perVersion = JSON.parse(sig.detail_versions || "{}") as Record<string, number>;
   const hash = await detailHash(report);
+  const version = crashVersion(report.body, sig.sig);
+  const had = perVersion[version] ?? 0;
   const text = tally(n, versions, platforms);
   let comment = sig.comment;
   if (comment === null) comment = await github.createComment(sig.issue, text);
   else await github.updateComment(comment, text);
-  if (hash !== null && !hashes.includes(hash) && hashes.length < MAX_DETAIL_COMMENTS) {
-    await github.createComment(sig.issue, repeatCrashBody(report));
-    hashes.push(hash);
+  if (hash !== null && !hashes.includes(hash) && had < DETAILS_PER_VERSION) {
+    const day = dayOf(now);
+    const key = hex(await sha256(`${from}|${sig.issue}`));
+    if (await claimDetail(env, day, sig.issue, key)) {
+      try {
+        await github.createComment(sig.issue, repeatCrashBody(report));
+      } catch (e) {
+        await env.DB.prepare("DELETE FROM day_details WHERE day = ?1 AND issue = ?2 AND hash = ?3")
+          .bind(day, sig.issue, key)
+          .run()
+          .catch(() => {});
+        throw e;
+      }
+      hashes.push(hash);
+      perVersion[version] = had + 1;
+    }
   }
   await env.DB.prepare(
-    "UPDATE sigs SET count = ?2, comment = ?3, versions = ?4, platforms = ?5, at = ?6, detail_hashes = ?7 WHERE sig = ?1",
+    "UPDATE sigs SET count = ?2, comment = ?3, versions = ?4, platforms = ?5, at = ?6, detail_hashes = ?7, detail_versions = ?8 WHERE sig = ?1",
   )
-    .bind(sig.sig, n, comment, JSON.stringify(versions), JSON.stringify(platforms), now, JSON.stringify(hashes))
+    .bind(
+      sig.sig,
+      n,
+      comment,
+      JSON.stringify(versions),
+      JSON.stringify(platforms),
+      now,
+      JSON.stringify(hashes.slice(-DETAILS_KEPT)),
+      JSON.stringify(Object.fromEntries(Object.entries(perVersion).slice(-DETAILS_KEPT))),
+    )
     .run();
+}
+
+/** Takes one of the issue's detail comments for today. False when they're gone, or `key` had one. */
+async function claimDetail(env: Env, day: string, issue: number, key: string): Promise<boolean> {
+  const claimed = await env.DB.prepare(
+    `INSERT OR IGNORE INTO day_details (day, issue, hash)
+     SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM day_details WHERE day = ?1 AND issue = ?2) < ?4`,
+  )
+    .bind(day, issue, key, DETAILS_DAILY)
+    .run();
+  return claimed.meta.changes === 1;
 }
 
 async function remember(
@@ -418,6 +503,9 @@ async function receiveReply(rid: string, request: Request, env: Env, github: Git
   if (typeof json.text !== "string") return reply(400, { error: "text" });
   const text = json.text.trim();
   if (text.length === 0 || Array.from(text).length > MAX_REPLY) return reply(400, { error: "text" });
+
+  // The app asks the person to try again later.
+  if (isPaused(env)) return reply(503, { error: "paused" });
 
   const row = await env.DB.prepare("SELECT issue, reply_hash FROM reports WHERE rid = ?1")
     .bind(rid)
@@ -508,8 +596,27 @@ async function lookup(rid: string, env: Env): Promise<Response> {
  * Every 15 minutes: files what's waiting, trying deferred rows last and
  * dropping one GitHub keeps refusing.
  * Stops for a shared outage or quota, then forgets what's past keeping.
+ * While the service is paused it only forgets.
  */
 export async function sweep(env: Env, github: GitHub, now: number): Promise<void> {
+  if (!isPaused(env)) await fileWaiting(env, github, now);
+  const today = dayOf(now);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM queue WHERE at < ?1").bind(now - QUEUE_DAYS * DAY),
+    env.DB.prepare("DELETE FROM reports WHERE at < ?1").bind(now - KEEP_DAYS * DAY),
+    env.DB.prepare("DELETE FROM sigs WHERE at < ?1").bind(now - KEEP_DAYS * DAY),
+    env.DB.prepare("DELETE FROM filing WHERE at < ?1").bind(now - DAY),
+    env.DB.prepare("DELETE FROM salts WHERE day <> ?1").bind(today),
+    env.DB.prepare("DELETE FROM senders WHERE day <> ?1").bind(today),
+    env.DB.prepare("DELETE FROM day_networks WHERE day <> ?1").bind(today),
+    env.DB.prepare("DELETE FROM day_details WHERE day <> ?1").bind(today),
+    env.DB.prepare("DELETE FROM replies WHERE day <> ?1").bind(today),
+    env.DB.prepare("DELETE FROM days WHERE day < ?1").bind(dayOf(now - 30 * DAY)),
+    ...sweepUsage(env, now),
+  ]);
+}
+
+async function fileWaiting(env: Env, github: GitHub, now: number): Promise<void> {
   const waiting = await env.DB.prepare("SELECT rid, payload, tries FROM queue ORDER BY tries, at, rid LIMIT 20").all<{
     rid: string;
     payload: string;
@@ -533,7 +640,8 @@ export async function sweep(env: Env, github: GitHub, now: number): Promise<void
       await drop(row.rid);
       continue;
     }
-    const done = await file(report, hex(await sha256(report.body)), env, github, now, shared(Number(env.DAILY_ISSUES)));
+    const most = shared(Number(env.DAILY_ISSUES));
+    const done = await file(report, hex(await sha256(report.body)), env, github, now, most, report.rid);
     if (done === undefined || done === "stop") break;
     if (done === "defer") {
       if (row.tries + 1 >= MAX_TRIES) await drop(row.rid);
@@ -542,18 +650,6 @@ export async function sweep(env: Env, github: GitHub, now: number): Promise<void
     }
     await drop(row.rid);
   }
-  const today = dayOf(now);
-  await env.DB.batch([
-    env.DB.prepare("DELETE FROM queue WHERE at < ?1").bind(now - QUEUE_DAYS * DAY),
-    env.DB.prepare("DELETE FROM reports WHERE at < ?1").bind(now - KEEP_DAYS * DAY),
-    env.DB.prepare("DELETE FROM sigs WHERE at < ?1").bind(now - KEEP_DAYS * DAY),
-    env.DB.prepare("DELETE FROM filing WHERE at < ?1").bind(now - DAY),
-    env.DB.prepare("DELETE FROM salts WHERE day <> ?1").bind(today),
-    env.DB.prepare("DELETE FROM senders WHERE day <> ?1").bind(today),
-    env.DB.prepare("DELETE FROM replies WHERE day <> ?1").bind(today),
-    env.DB.prepare("DELETE FROM days WHERE day < ?1").bind(dayOf(now - 30 * DAY)),
-    ...sweepUsage(env, now),
-  ]);
 }
 
 /**
