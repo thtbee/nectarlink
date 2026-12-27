@@ -479,6 +479,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Chinese one-time codes work without a space after the label.** NectarLink now recognises digits
+  directly after labels such as 验证码 and 验证码为 in messages and notifications
+  ([#1787](https://github.com/thtbee/nectarlink/issues/1787)).
 - **A copied picture is sent to each device once.** One picture could go round between a PC, a Mac and a phone,
   again and again, when another app put it back on the clipboard as a copy of its own. NectarLink now knows a
   picture by what it shows, also as a bitmap, a JPEG or smaller. Thanks to

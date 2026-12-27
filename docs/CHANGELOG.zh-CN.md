@@ -267,6 +267,8 @@ missing.
 
 ### Fixed
 
+- Chinese one-time codes work without a space after the label
+  中文短信和通知中，数字紧跟“验证码”或“验证码为”时也能识别
 - A copied picture is sent to each device once
   复制的图片只会向每台设备发送一次，不再在设备间来回循环
 - Show in folder and Open folder use the File Explorer window that already shows the folder
