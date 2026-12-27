@@ -62,6 +62,10 @@ const SOUND_FIRST_US: i64 = 150_000;
 const DRY_US: i64 = 300_000;
 /// The longest it waits before it looks at the clock again.
 const TICK: Duration = Duration::from_millis(50);
+/// Not having looked for this long while it played means the PC slept, or
+/// everything stood still: none of that time counts. After a shorter stall it
+/// goes on where the clock is.
+const AWAY: Duration = Duration::from_secs(2);
 /// How often the position is told while it plays.
 const REPORT_EVERY: Duration = Duration::from_millis(100);
 
@@ -378,6 +382,8 @@ struct Player<'a, W> {
     shown: i64,
     played: i64,
     awake: bool,
+    /// The last turn.
+    looked: Option<Instant>,
     told: Option<(Instant, Report)>,
 }
 
@@ -407,6 +413,7 @@ impl<'a, W> Player<'a, W> {
             shown: 0,
             played: 0,
             awake: false,
+            looked: None,
             told: None,
         }
     }
@@ -455,6 +462,15 @@ impl<'a, W> Player<'a, W> {
     /// Looks at what's waiting and at the clock.
     fn turn<P>(&mut self, state: &mut State<P>, now: Instant) -> Turn<P> {
         let mut turn = Turn { picture: None, sound: Vec::new(), phase: Phase::Opening, next: None };
+        let looked = self.looked.replace(now);
+        if self.clock.since.is_some()
+            && let Some(looked) = looked.filter(|looked| now.saturating_duration_since(*looked) > AWAY)
+        {
+            // Windows' clock goes on while the PC sleeps.
+            self.clock.stop(looked);
+            self.speaker = None;
+            self.no_speaker = false;
+        }
         if state.jumps != self.jumps {
             self.jumps = state.jumps;
             self.clock = Clock { at: state.from, since: None };
@@ -868,6 +884,19 @@ mod tests {
         assert_eq!(sound.iter().find(|(ms, _)| *ms == 700), Some(&(700, 31)));
         assert!(sound.windows(2).all(|two| two[0].1 < two[1].1));
         assert_eq!(ended, Some(1060));
+    }
+
+    #[test]
+    fn after_the_pc_slept_it_goes_on_where_it_was() {
+        const HOUR: u64 = 3_600_000;
+        let slept = HOUR / 10;
+        let Out { pictures, sound, ended } = at_moments((0..=20).chain(slept..slept + 200).map(|n| n * 10));
+        let numbers: Vec<_> = pictures.iter().map(|(_, n)| *n).collect();
+        assert_eq!(numbers, (0..25).collect::<Vec<_>>(), "none is skipped");
+        assert!(sound.windows(2).all(|two| two[0].1 + 1 == two[1].1), "nor any sound");
+        assert_eq!(pictures.iter().find(|(ms, _)| *ms >= HOUR).map(|(_, n)| *n), Some(4));
+        // 140 ms were over, and starting takes the sound's 60 ms again.
+        assert_eq!(ended, Some(HOUR + 920));
     }
 
     #[test]
