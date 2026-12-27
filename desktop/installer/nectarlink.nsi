@@ -1065,6 +1065,8 @@ Section "Install"
     ReadRegDWORD $R0 HKLM "Software\${APP}" "Updating"
     ${If} $R0 == 1
     ${AndIf} ${FileExists} "$INSTDIR\new\*.*"
+      ; Held, so the task that finishes it leaves this to setup.
+      FileOpen $Busy "$INSTDIR\update.busy" w
       Call FindSuffix
       Call SwapIn
       ${If} $R6 != 0
@@ -1075,6 +1077,9 @@ Section "Install"
         Pop $0
         IntOp $R8 $R8 - 1
       ${Loop}
+      ; That one is whole. Its task may not go on while "new" is filled again:
+      ; it would put files in place that are only half there.
+      Call DropWayBack
     ${EndIf}
     RMDir /r "$INSTDIR\new"
     !insertmacro DeleteSetAside ""
