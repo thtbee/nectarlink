@@ -200,6 +200,8 @@ missing.
   需要 Android 系统授权共享屏幕时，手机会明确说明
 - The Shelf opens with less work
   优化 Shelf 的加载方式，打开时更省资源
+- The Shelf reopens faster on Windows
+  在 Windows 上再次打开 Shelf 时更快
 - Synced folders can be checked every 5 seconds
   同步文件夹可设为每 5 秒检查一次
 - After Wake, the phone says when the PC may be waiting for sign-in
