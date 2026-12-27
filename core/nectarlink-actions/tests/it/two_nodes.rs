@@ -1225,6 +1225,10 @@ impl Platform for PhoneThatFinishesLater {
         self.storage.list(path)
     }
 
+    fn storage_open_read(&self, path: &str) -> Result<StorageReadFile, StorageError> {
+        self.storage.open_read(path)
+    }
+
     fn storage_write(
         &self,
         path: &str,

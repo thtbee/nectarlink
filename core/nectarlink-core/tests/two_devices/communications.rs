@@ -645,7 +645,11 @@ async fn a_phone_call_that_ends_leaves_the_apps_call() {
             _ => None,
         })
         .await;
-        seen.push(format!("{} {}", call.id, call.state));
+        let call = format!("{} {}", call.id, call.state);
+        // Said twice when it began just as the PC connected.
+        if seen.last() != Some(&call) {
+            seen.push(call);
+        }
     }
     assert_eq!(seen, ["app:1 active", "c1 ringing", "c1 ended", "app:1 active"]);
 
