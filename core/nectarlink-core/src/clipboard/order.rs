@@ -125,12 +125,37 @@ impl Outgoing {
     }
 }
 
+/// The newest clip that arrived and was written.
+#[derive(Debug, Default)]
+pub(crate) struct Written {
+    number: u64,
+    /// Its text, for a password: it's cleared after a while. Only the newest one's, since
+    /// any other is gone from the clipboard.
+    private: Option<Private>,
+}
+
+/// Never prints the password (protocol v0 §11).
+struct Private(String);
+
+impl std::fmt::Debug for Private {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Private")
+    }
+}
+
+impl Written {
+    /// The clip of `number` is on the clipboard now. `private`: a password's text.
+    pub(crate) fn set(&mut self, number: u64, private: Option<String>) {
+        *self = Written { number, private: private.map(Private) };
+    }
+}
+
 /// The clips that arrive here.
 #[derive(Debug)]
 pub(crate) struct Incoming {
     taken: AtomicU64,
     /// The newest clip on the clipboard. Held while one is written.
-    written: Arc<tokio::sync::Mutex<u64>>,
+    written: Arc<tokio::sync::Mutex<Written>>,
     /// One picture at a time from each device, so one that stalls holds up only its own.
     arriving: Mutex<HashMap<DeviceId, Arc<Semaphore>>>,
     /// One complete picture at a time from all of them: unpacked, it takes many times the
@@ -157,10 +182,36 @@ impl Incoming {
 
     /// Waits until no other clip is being written, and gives the newest one's number.
     /// `None` when that's newer than `number`: this one stays off the clipboard. Once it's
-    /// written, the caller sets its own number.
-    pub(crate) async fn to_write(&self, number: u64) -> Option<OwnedMutexGuard<u64>> {
+    /// written, the caller says so ([`Written::set`]).
+    pub(crate) async fn to_write(&self, number: u64) -> Option<OwnedMutexGuard<Written>> {
         let written = self.written.clone().lock_owned().await;
-        (*written < number).then_some(written)
+        (written.number < number).then_some(written)
+    }
+
+    /// Once `wait` is over, runs `clear` with the text of the password `number`, unless
+    /// another clip arrived since, the same password again included: that one has its own
+    /// time. On a blocking thread, and no clip is written meanwhile.
+    pub(crate) fn clear_private_after(
+        &self,
+        number: u64,
+        wait: impl Future<Output = ()> + Send + 'static,
+        clear: impl FnOnce(&str) + Send + 'static,
+    ) -> tokio::task::JoinHandle<()> {
+        let written = self.written.clone();
+        tokio::spawn(async move {
+            wait.await;
+            let mut written = written.lock_owned().await;
+            if written.number != number {
+                return;
+            }
+            if let Some(Private(text)) = written.private.take() {
+                let _ = tokio::task::spawn_blocking(move || {
+                    let _written = written;
+                    clear(&text);
+                })
+                .await;
+            }
+        })
     }
 
     /// Waits for `peer`'s turn to send a picture. Its others wait unread, at most as many
@@ -229,12 +280,43 @@ mod tests {
     async fn a_clip_that_is_complete_too_late_isnt_written() {
         let clips = Incoming::default();
         let (picture, text) = (clips.number(), clips.number());
-        *clips.to_write(text).await.expect("the newest") = text;
+        clips.to_write(text).await.expect("the newest").set(text, None);
         assert!(clips.to_write(picture).await.is_none());
         // One that couldn't be written holds nothing up.
         let (failed, next) = (clips.number(), clips.number());
         drop(clips.to_write(next).await.expect("newer"));
         assert!(clips.to_write(failed).await.is_some());
+    }
+
+    #[tokio::test]
+    async fn a_password_is_cleared_only_while_its_the_newest_clip() {
+        let clips = Incoming::default();
+        let cleared = Arc::new(Mutex::new(Vec::new()));
+        let write = async |private: Option<&str>| {
+            let number = clips.number();
+            clips.to_write(number).await.expect("the newest").set(number, private.map(str::to_owned));
+            number
+        };
+        let clear = async |number: u64| {
+            let cleared = cleared.clone();
+            let task = clips.clear_private_after(number, std::future::ready(()), move |text| {
+                lock(&cleared).push(text.to_owned());
+            });
+            task.await.unwrap();
+        };
+        // Copied twice: the first one's time doesn't end the second.
+        let (first, second) = (write(Some("hunter2")).await, write(Some("hunter2")).await);
+        clear(first).await;
+        assert!(lock(&cleared).is_empty());
+        clear(second).await;
+        assert_eq!(*lock(&cleared), ["hunter2"]);
+        clear(second).await;
+        // Nothing to clear once a text came after it.
+        let password = write(Some("hunter2")).await;
+        write(None).await;
+        clear(password).await;
+        assert_eq!(lock(&cleared).len(), 1);
+        assert!(!format!("{clips:?}").contains("hunter2"));
     }
 
     #[tokio::test(start_paused = true)]

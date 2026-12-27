@@ -93,7 +93,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                             platform.set_clipboard_rich(&text, html.as_deref(), rtf.as_deref())
                         };
                         if written.is_ok() {
-                            *newest = number;
+                            newest.set(number, sensitive.then_some(text));
                         }
                         written
                     })
@@ -106,15 +106,14 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                         shared.emit(NodeEvent::ClipboardReceived { device: peer });
                         let lifetime = shared.private_clip_lifetime;
                         let cancel = shared.cancel.clone();
-                        tokio::spawn(async move {
+                        let its_time = async move {
                             tokio::select! {
                                 _ = tokio::time::sleep(lifetime) => {}
                                 _ = cancel.cancelled() => {}
                             }
-                            let _ = tokio::task::spawn_blocking(move || {
-                                clear_platform.clear_clipboard_private(&text);
-                            })
-                            .await;
+                        };
+                        shared.incoming_clips.clear_private_after(number, its_time, move |text| {
+                            clear_platform.clear_clipboard_private(text);
                         });
                         Envelope::empty(types::OK)
                     }
@@ -371,7 +370,7 @@ async fn take_image(
             platform.set_clipboard_image(&mime, &bytes)
         };
         written.map(|()| {
-            *newest = number;
+            newest.set(number, None);
             (mime, bytes, true)
         })
     })
