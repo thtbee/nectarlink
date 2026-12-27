@@ -3,6 +3,11 @@
 
 use super::*;
 
+/// After the elevated update started the installer: how long until that has
+/// asked this copy to quit, at the latest.
+#[cfg(windows)]
+const INSTALLER_CLOSES_WITHIN: Duration = Duration::from_secs(3 * 60);
+
 /// The installer with Windows' administrator prompt (no update task). The
 /// prompt is for this program ([`run_elevated`]), not the download: a file
 /// in a folder this account can change could be swapped between being
@@ -10,6 +15,10 @@ use super::*;
 /// a copy only administrators can change. The download staged here is
 /// reused when it matches. Waits to hear how that went, so a failure there
 /// is said here.
+///
+/// The installer then asks this copy to quit (`make_way`), and what's started
+/// here opens the new version: the installer may run in the administrator's
+/// account, and doesn't know this one.
 #[cfg(windows)]
 pub(super) fn install_with_prompt(_update: &Update, _staged: &Path) -> Result<(), String> {
     let failed = |e: String| {
@@ -17,9 +26,28 @@ pub(super) fn install_with_prompt(_update: &Update, _staged: &Path) -> Result<()
         tr!("Updater", "The update couldn't be started. Try again.")
     };
     let exe = std::env::current_exe().map_err(|e| failed(e.to_string()))?;
-    // The installer closes this copy itself, then opens the new version.
-    match crate::platform::elevated::start(&exe, &format!("{ELEVATED_ARG} {}", channel().as_str())) {
-        Ok(process) => match process.wait(ELEVATED_WAIT) {
+    let relauncher = spawn_relauncher(&exe, env!("CARGO_PKG_VERSION"), true, RELAUNCHER_READY)
+        .inspect_err(|e| tracing::warn!(error = e, "the installer has to open the new version"))
+        .ok();
+    let mut arguments = format!("{ELEVATED_ARG} {}", channel().as_str());
+    if relauncher.is_none() {
+        arguments = format!("{arguments} {OPEN_AFTER_ARG}");
+    }
+    let started = crate::platform::elevated::start(&exe, &arguments);
+    let code = started.as_ref().ok().map(|process| process.wait(ELEVATED_WAIT));
+    if let Some(relauncher) = relauncher {
+        if matches!(code, Some(Some(0) | None)) {
+            // No installer closed this copy by then: there was nothing to install.
+            std::thread::spawn(move || {
+                std::thread::sleep(INSTALLER_CLOSES_WITHIN);
+                relauncher.cancel();
+            });
+        } else {
+            relauncher.cancel();
+        }
+    }
+    match started {
+        Ok(_) => match code.flatten() {
             // Still going after all that time: it may yet install.
             Some(0) | None => Ok(()),
             Some(code) => {

@@ -112,6 +112,8 @@ Var Renew
 ; 1 once nobody else can have put anything in $INSTDIR, a link in place of
 ; update.log say.
 Var DirChecked
+; 1 when a running copy was asked to quit (SignalCopies).
+Var HeardAsk
 ; update.busy, open while files are swapped (finish-update.cmd).
 Var Busy
 
@@ -320,10 +322,30 @@ Function un.onInit
   ${EndIf}
 FunctionEnd
 
-; Asks a running copy to quit (it closes its connections cleanly), and waits
-; for it, so its files can be replaced or removed. The setup and uninstall
-; windows run under other names, so they're left alone.
-!macro QuitRunningApp
+; Asks every running copy, also in other signed-in accounts, to make way: it
+; saves, closes its connections and quits, and for an Update comes back by
+; itself (desktop/app/src/win/setup_asks.rs, which has the same number of
+; events). $HeardAsk: 1 when one was there to hear it.
+!macro SignalCopies KIND
+  StrCpy $HeardAsk 0
+  StrCpy $R1 0
+  ${DoWhile} $R1 < 32
+    ; EVENT_MODIFY_STATE.
+    System::Call 'kernel32::OpenEventW(i 2, i 0, w "Global\NectarLink.${KIND}.$R1") p .R2'
+    ${If} $R2 != 0
+      System::Call 'kernel32::SetEvent(p R2)'
+      System::Call 'kernel32::CloseHandle(p R2)'
+      StrCpy $HeardAsk 1
+    ${EndIf}
+    IntOp $R1 $R1 + 1
+  ${Loop}
+!macroend
+
+; Has the running copies quit, for KIND (Update or Quit), and waits for them,
+; so the files can be replaced or removed. The setup and uninstall windows run
+; under other names, so they're left alone.
+!macro QuitRunningApp KIND
+  !insertmacro SignalCopies "${KIND}"
   ; Only where nobody else can have replaced it: this runs with
   ; administrator rights.
   ${If} $AdminOnly == 1
@@ -334,17 +356,21 @@ FunctionEnd
 !macroend
 
 ; Waits for every copy of the app to close, by image name, and ends any
-; still open after five seconds.
+; still open after 5 seconds, or 15 when one was asked: quitting takes up to 10.
 !macro WaitForApp
   StrCpy $R0 0
+  StrCpy $R2 25
+  ${If} $HeardAsk == 1
+    StrCpy $R2 75
+  ${EndIf}
   ${Do}
     nsExec::Exec '"$SYSDIR\cmd.exe" /d /s /c ""$SYSDIR\tasklist.exe" /FI "IMAGENAME eq ${EXE}" /NH | "$SYSDIR\find.exe" /I "${EXE}""'
     Pop $R1
     ${If} $R1 != 0
       ${Break}
     ${EndIf}
-    ${If} $R0 >= 25
-      ; Other users' copies, or one that's stuck.
+    ${If} $R0 >= $R2
+      ; Copies from before 0.1.8, or one that's stuck.
       nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM ${EXE}'
       Sleep 500
       ${Break}
@@ -851,14 +877,18 @@ FunctionEnd
     ${ElseIf} $0 == 3
     ${OrIf} $0 == 0
       ; Others may have changed what's in it, so nothing in it runs: the app
-      ; is stopped by name and the folder locked like Program Files. Setup
+      ; is asked to quit, or stopped by name, and the folder locked like Program Files. Setup
       ; then deletes everything in it and installs a fresh copy in a new
       ; folder (RenewInstallDir); the uninstaller removes it as it always does. Only ever a folder of our
       ; own (a silent install can be pointed anywhere with /D): anywhere
       ; else nothing is changed or deleted.
       ${GetFileName} "$INSTDIR" $0
       ${If} $0 == "${APP}"
-        nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM ${EXE}'
+        !ifdef __UNINSTALL__
+        !insertmacro SignalCopies "Quit"
+        !else
+        !insertmacro SignalCopies "Update"
+        !endif
         !insertmacro WaitForApp
         nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /setowner *S-1-5-32-544'
         Pop $0
@@ -1005,7 +1035,7 @@ Section "Install"
       StrCpy $DirChecked 1
     ${EndIf}
     !insertmacro Progress "step closing"
-    !insertmacro QuitRunningApp
+    !insertmacro QuitRunningApp "Update"
     !insertmacro Progress "step files"
     ; What an update that was cut off still had to put in its place goes
     ; first, so this one starts from a whole version, and has it to go back to.
@@ -1287,7 +1317,7 @@ Section "Uninstall"
     !insertmacro CheckCustomFolder "-Existing" "${UNINSTALL_FOLDER_ERROR}"
   ${EndIf}
   !insertmacro Progress "step closing"
-  !insertmacro QuitRunningApp
+  !insertmacro QuitRunningApp "Quit"
   ; Final removal only, never an upgrade.
   ; Machine: remove camera and Phone unlock registration and the unlock key,
   ; shared shortcuts, update task, firewall rules and package registrations.

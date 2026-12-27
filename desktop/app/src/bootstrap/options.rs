@@ -54,6 +54,8 @@ pub(crate) struct Options {
     /// The same after the administrator prompt, with no task: the channel
     /// to follow (`--update-elevated <channel>`, see `updater`).
     pub(crate) update_elevated: Option<String>,
+    /// With it: the installer opens the new version (`--open-after`).
+    pub(crate) open_after: bool,
     /// The installer's step (Windows, elevated): set up where each account
     /// keeps its "off" for updates that install by themselves
     /// (`--set-up-update-choices`, see `win::update_off`).
@@ -194,6 +196,10 @@ pub(crate) fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(ite
                 in_share = false;
                 options.update_elevated =
                     Some(args.next().and_then(|a| a.into_string().ok()).unwrap_or_default());
+            }
+            Some(updater::OPEN_AFTER_ARG) => {
+                in_share = false;
+                options.open_after = true;
             }
             #[cfg(windows)]
             Some(platform::update_off::SET_UP_ARG) => {

@@ -18,17 +18,39 @@ pub(super) fn install_with_task(shown: bool) -> Result<(), String> {
     {
         return Err(format!("couldn't note the attempt: {e}"));
     }
-    spawn_relauncher(&exe, env!("CARGO_PKG_VERSION"), shown)?;
+    let relauncher = spawn_relauncher(&exe, env!("CARGO_PKG_VERSION"), shown, RELAUNCHER_READY)?;
     let mut cmd = std::process::Command::new(windows.join(r"System32\schtasks.exe"));
     cmd.args(["/Run", "/TN", TASK]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
     cmd.creation_flags(CREATE_NO_WINDOW);
-    let started = cmd.status().map_err(|e| e.to_string())?;
-    if !started.success() {
-        return Err(format!("schtasks /Run: {started}"));
+    let started = cmd
+        .status()
+        .map_err(|e| e.to_string())
+        .and_then(|status| if status.success() { Ok(()) } else { Err(format!("schtasks /Run: {status}")) });
+    if let Err(e) = started {
+        relauncher.cancel();
+        return Err(e);
     }
     tracing::info!(version = update.version, "updating; quitting for the installer");
     quit_for_update();
     Ok(())
+}
+
+/// Setup asks this copy, like every other on the PC, to make way for an update
+/// (`win::setup_asks`): it saves and quits, and with `reopen` comes back in the
+/// tray once setup is done, unless something already waits to open it.
+#[cfg(windows)]
+pub fn make_way(reopen: bool) {
+    if reopen && !RELAUNCHER.load(Ordering::Acquire) {
+        let exe = std::env::current_exe().map_err(|e| e.to_string());
+        // Setup doesn't wait for long.
+        let limit = Duration::from_secs(5);
+        if let Err(e) =
+            exe.and_then(|exe| spawn_relauncher(&exe, env!("CARGO_PKG_VERSION"), false, limit).map(drop))
+        {
+            tracing::warn!(error = e, "nothing opens this copy again after the update");
+        }
+    }
+    quit_for_update();
 }
 
 // Only Windows and Linux relaunch after an update; the Mac app doesn't update itself yet.
@@ -42,12 +64,22 @@ pub(super) fn install_with_task(_shown: bool) -> Result<(), String> {
     Err(format!("{TASK} requires Windows"))
 }
 
-/// A hidden PowerShell that waits (up to ten minutes) until something other
-/// than `version`, the one running now, is installed and the installer has
-/// finished, then opens the app again. Not a particular new version: the task
+/// A hidden PowerShell that waits (up to 15 minutes, a prompt may be open for
+/// some of them) until setup says in `update.log` that it's done, or something
+/// other than `version`, the one running now, is installed and no installer
+/// runs any more, then opens the app again. Not a particular new version: the task
 /// installs the latest, which can be newer than the one this copy knew about.
+///
+/// An error unless the script says within `limit` that it runs: where a policy
+/// or security software keeps PowerShell from it, quitting would leave the app
+/// closed.
 #[cfg(windows)]
-pub(super) fn spawn_relauncher(exe: &Path, version: &str, shown: bool) -> Result<(), String> {
+pub(super) fn spawn_relauncher(
+    exe: &Path,
+    version: &str,
+    shown: bool,
+    limit: Duration,
+) -> Result<Relauncher, String> {
     // Both come from this program (its own path, and a version the release
     // check already parsed); checked again so they can't break out of the
     // script's quotes.
@@ -58,7 +90,53 @@ pub(super) fn spawn_relauncher(exe: &Path, version: &str, shown: bool) -> Result
     }
     let arguments = if shown { UPDATED_ARG.to_owned() } else { format!("--minimized {UPDATED_ARG}") };
     let script = relauncher_script(exe, version, &arguments);
-    hidden_powershell(&script).spawn().map(|_| ()).map_err(|e| format!("relauncher: {e}"))
+    let relauncher = says_ready(&mut hidden_powershell(&script), limit)?;
+    RELAUNCHER.store(true, Ordering::Release);
+    Ok(relauncher)
+}
+
+/// How long PowerShell may take to start the relauncher's script: seconds, on
+/// a slow PC with a virus scanner.
+#[cfg(windows)]
+pub(super) const RELAUNCHER_READY: Duration = Duration::from_secs(20);
+
+/// The script that waits to open the app again. It goes on without this.
+#[cfg(windows)]
+#[derive(Debug)]
+pub(super) struct Relauncher(std::process::Child);
+
+#[cfg(windows)]
+impl Relauncher {
+    /// The app doesn't quit after all.
+    pub(super) fn cancel(mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+        RELAUNCHER.store(false, Ordering::Release);
+    }
+}
+
+/// Starts `cmd`, whose first line says "ready". Ended again when it doesn't
+/// within `limit`.
+#[cfg(windows)]
+pub(super) fn says_ready(cmd: &mut std::process::Command, limit: Duration) -> Result<Relauncher, String> {
+    use std::io::BufRead;
+    let mut child =
+        cmd.stdout(std::process::Stdio::piped()).spawn().map_err(|e| format!("relauncher: {e}"))?;
+    let (sender, ready) = std::sync::mpsc::channel();
+    if let Some(out) = child.stdout.take() {
+        // Ends with the script's first line, or with the script.
+        let _ = std::thread::Builder::new().name("relauncher".into()).spawn(move || {
+            let mut line = String::new();
+            let read = std::io::BufReader::new(out).read_line(&mut line);
+            let _ = sender.send(read.is_ok() && line.trim() == "ready");
+        });
+    }
+    if ready.recv_timeout(limit) == Ok(true) {
+        return Ok(Relauncher(child));
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    Err("PowerShell didn't run the relauncher".into())
 }
 
 /// PowerShell running `script` with no window, and still running after this app
@@ -131,16 +209,24 @@ pub(super) fn relauncher_script(exe: &str, version: &str, arguments: &str) -> St
         "$key = 'HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Nectarlink'\n\
          $log = Join-Path (Split-Path -Parent '{exe}') 'update.log'\n\
          $since = Get-Date\n\
-         $deadline = $since.AddMinutes(10)\n\
+         [Console]::Out.WriteLine('ready')\n\
+         [Console]::Out.Flush()\n\
+         $deadline = $since.AddMinutes(15)\n\
+         $seen = $false; $gone = 0\n\
          Start-Sleep -Seconds 3\n\
          while ((Get-Date) -lt $deadline) {{\n\
            $installed = (Get-ItemProperty -Path $key -Name DisplayVersion -ErrorAction SilentlyContinue).DisplayVersion\n\
            $running = Get-Process -ErrorAction SilentlyContinue | Where-Object {{ $_.Name -like 'Nectarlink-*-setup' }}\n\
-           if ($installed -and $installed -ne '{version}' -and -not $running) {{ break }}\n\
            $logged = Get-Item -LiteralPath $log -ErrorAction SilentlyContinue\n\
-           if ($logged -and $logged.LastWriteTime -gt $since -and -not $running) {{\n\
+           $last = ''\n\
+           if ($logged -and $logged.LastWriteTime -gt $since) {{\n\
              $last = Get-Content -LiteralPath $log -Tail 1 -ErrorAction SilentlyContinue\n\
+           }}\n\
+           if ($last -match '^setup (finished|stopped)') {{ break }}\n\
+           if ($running) {{ $seen = $true; $gone = 0 }} else {{\n\
+             if ($installed -and $installed -ne '{version}') {{ break }}\n\
              if ($last -and $last -notmatch 'installing') {{ break }}\n\
+             if ($seen) {{ $gone++; if ($gone -ge 3) {{ break }} }}\n\
            }}\n\
            Start-Sleep -Seconds 2\n\
          }}\n\
@@ -177,16 +263,17 @@ pub fn run_service() -> ExitCode {
 }
 
 /// After the administrator prompt, when there's no update task (Windows):
-/// does what the task does, on the channel the user follows, and opens the
-/// new version once it's installed. The app only asks; this copy of
+/// does what the task does, on the channel the user follows. The app only asks; this copy of
 /// NectarLink, installed where only administrators can write, finds the
 /// release, and checks and runs a copy that only administrators can change.
-pub fn run_elevated(channel: Option<&str>) -> ExitCode {
+/// Then `open_after` says who opens the new version: the installer, or, the
+/// better way, what the app left waiting in its own account.
+pub fn run_elevated(channel: Option<&str>, open_after: bool) -> ExitCode {
     if let Some(channel) = channel.and_then(Channel::parse) {
         *CHANNEL.lock().unwrap_or_else(|e| e.into_inner()) = Some(channel);
     }
     let log = |message: &str| tracing::info!(step = %message, "update");
-    install_latest(&log, true)
+    install_latest(&log, open_after)
 }
 
 /// Where the update service or the elevated update stopped, as its exit

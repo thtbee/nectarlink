@@ -121,6 +121,15 @@ pub const SERVICE_ARG: &str = "--update-service";
 /// What the administrator prompt runs when there's no task (Windows):
 /// `nectarlink-desktop.exe --update-elevated <channel>`.
 pub const ELEVATED_ARG: &str = "--update-elevated";
+/// With [`ELEVATED_ARG`]: the installer opens the new version, as the app that
+/// asked has nothing that could.
+pub const OPEN_AFTER_ARG: &str = "--open-after";
+/// The app's file name, as Windows lists what runs.
+#[cfg(windows)]
+const APP_EXE: &str = "nectarlink-desktop.exe";
+/// Whether something waits to open the app again once this copy has quit.
+#[cfg(windows)]
+static RELAUNCHER: AtomicBool = AtomicBool::new(false);
 /// How long nobody may have used the PC before an update installs by itself.
 const QUIET_FOR: Duration = Duration::from_secs(10 * 60);
 /// While an update waits for a quiet moment, how often to look for one.

@@ -54,6 +54,7 @@ pub mod screen_capture;
 pub mod secure_desktop;
 pub mod send_menu;
 pub mod session_end;
+pub mod setup_asks;
 pub mod share;
 pub mod share_target;
 pub mod shell;

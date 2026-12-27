@@ -607,6 +607,8 @@ missing.
   更新时若文件被占用，安装程序会给出提示
 - An update on Windows that can't finish leaves the version you had
   Windows 上的更新若无法完成，会保留原有版本
+- An update no longer cuts off NectarLink in another account on the same PC
+  更新不再中断同一台电脑上其他账户正在使用的 NectarLink
 - Files show as pictures only when they are
   只有真正的图片文件才会显示为图片
 - Apps opens at the top again

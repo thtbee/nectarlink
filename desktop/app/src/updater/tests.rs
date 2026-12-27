@@ -88,6 +88,25 @@ fn the_relauncher_really_runs_its_script() {
     assert!(marker.exists(), "PowerShell exited without running the script");
 }
 
+/// The app only quits for an update once something runs that opens it again.
+#[cfg(windows)]
+#[test]
+fn the_relauncher_counts_only_once_its_script_runs() {
+    let limit = Duration::from_secs(60);
+    let runs = "[Console]::Out.WriteLine('ready'); Start-Sleep -Seconds 30";
+    says_ready(&mut hidden_powershell(runs), limit).unwrap().cancel();
+    assert!(says_ready(&mut hidden_powershell("exit 1"), limit).is_err(), "it ended without a word");
+    let started = Instant::now();
+    assert!(
+        says_ready(&mut hidden_powershell("Start-Sleep -Seconds 60"), Duration::from_millis(200)).is_err()
+    );
+    assert!(started.elapsed() < Duration::from_secs(30), "it isn't waited for");
+    // The script itself says it first of all.
+    let script = relauncher_script("app.exe", "0.2.0", "");
+    let (ready, waits) = (script.find("WriteLine('ready')").unwrap(), script.find("while (").unwrap());
+    assert!(ready < waits);
+}
+
 #[test]
 fn the_relauncher_waits_for_another_version_then_opens_the_app() {
     let script = relauncher_script(
@@ -97,6 +116,8 @@ fn the_relauncher_waits_for_another_version_then_opens_the_app() {
     );
     // Any other version counts: the task installs the latest, not the one asked for.
     assert!(script.contains("$installed -and $installed -ne '0.2.0'"));
+    // Setup's last word counts whatever else still runs, such as its window.
+    assert!(script.contains("$last -match '^setup (finished|stopped)'"));
     assert!(script.contains("Nectarlink-*-setup"));
     assert!(script.contains(
         r"Start-Process -FilePath 'C:\Program Files\Nectarlink\nectarlink-desktop.exe' -ArgumentList '--minimized --updated'"
@@ -134,6 +155,10 @@ fn notices_a_newer_version_once() {
 
 #[test]
 fn the_relauncher_refuses_paths_and_versions_that_could_break_its_quotes() {
+    #[cfg(windows)]
+    let spawn_relauncher = |exe: &Path, version: &str, shown| {
+        super::spawn_relauncher(exe, version, shown, Duration::from_secs(1)).map(drop)
+    };
     let odd = Path::new(r"C:\Program Files\it's\nectarlink-desktop.exe");
     assert!(spawn_relauncher(odd, "0.2.0", false).is_err());
     let fine = Path::new(r"C:\Program Files\Nectarlink\nectarlink-desktop.exe");

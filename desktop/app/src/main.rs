@@ -410,7 +410,7 @@ fn main() -> ExitCode {
         return updater::run_service();
     }
     if let Some(channel) = &options.update_elevated {
-        return updater::run_elevated(Some(channel.as_str()));
+        return updater::run_elevated(Some(channel.as_str()), options.open_after);
     }
     #[cfg(windows)]
     if options.set_up_update_choices {
@@ -898,6 +898,16 @@ fn main() -> ExitCode {
         });
     }
 
+    // A test copy (own data folder) isn't opened again.
+    #[cfg(windows)]
+    platform::setup_asks::watch({
+        let reopen = options.data_dir.is_none();
+        move |asked| match asked {
+            platform::setup_asks::Asked::Update => updater::make_way(reopen),
+            platform::setup_asks::Asked::Quit => bridge::app::request_quit(),
+        }
+    });
+
     if options.ui_check {
         // A page to load besides Home, so its QML is checked too (Settings
         // only loads when opened).
@@ -1125,7 +1135,10 @@ mod tests {
     fn parse_options_recognizes_the_elevated_update_flag() {
         let opts = parse_options_from([updater::ELEVATED_ARG, "nightly"].into_iter().map(OsString::from));
         assert_eq!(opts.update_elevated.as_deref(), Some("nightly"));
-        assert!(!opts.update_service);
+        assert!(!opts.update_service && !opts.open_after);
+        let args = [updater::ELEVATED_ARG, "stable", updater::OPEN_AFTER_ARG];
+        let opts = parse_options_from(args.into_iter().map(OsString::from));
+        assert_eq!((opts.update_elevated.as_deref(), opts.open_after), (Some("stable"), true));
         assert!(
             parse_options_from(["--minimized"].into_iter().map(OsString::from)).update_elevated.is_none()
         );

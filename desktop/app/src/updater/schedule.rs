@@ -194,6 +194,12 @@ pub(super) fn quiet() -> bool {
     if in_use {
         return false;
     }
+    // The update closes every copy on the PC, and the above speaks for this
+    // account only: another one may be in the middle of something.
+    #[cfg(windows)]
+    if crate::platform::programs::runs_in_another_session(APP_EXE) {
+        return false;
+    }
     let mirroring = crate::mirror::windows().iter().any(|(_, shown)| {
         matches!(shown.phase, crate::mirror::Phase::Asking | crate::mirror::Phase::Showing)
     });

@@ -202,6 +202,16 @@ if (Test-Path $staged) {
     Check "the update left no old plugins$(if ($extra) { " (left: $($extra -join ', '))" })" ($extra.Count -eq 0)
 }
 RunOnce $newVersion
+
+# Setup asks a running copy to make way, as it does those of other accounts: it
+# quits by itself, well before setup would end it.
+$app = Start-Process $exe -ArgumentList '--minimized', '--data-dir', $data -PassThru
+Start-Sleep 8
+Check 'a copy runs' (-not $app.HasExited)
+$update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
+Check 'setup finished with a copy running' ($update.ExitCode -eq 0)
+Check 'the copy quit' ($app.WaitForExit(1000))
+Check "it wasn't ended ($($app.ExitCode))" ($app.ExitCode -eq 0)
 Check "the update kept this PC's identity" ((Get-FileHash $identity -Algorithm SHA256).Hash -eq $identityHash)
 Check 'the update kept the chosen folder' ((Get-Content $settings -Raw | ConvertFrom-Json).receivedFolder -eq $received)
 Write-Host "PASS: $case"
