@@ -297,6 +297,8 @@ missing.
   一台电脑卡住时，不再影响手机向其他电脑发送通知
 - What you copied last stays on your other devices' clipboard
   其他设备的剪贴板始终保留你最后复制的内容
+- A password or code from your phone is never sent on when another app puts it back on the clipboard
+  其他应用把手机发来的密码或验证码放回剪贴板时，不会再被发送出去
 - A copied password stays for its full minute when you copy it again
   再次复制同一密码时，会重新保留完整的一分钟
 - What couldn't be sent says why in your language
@@ -549,8 +551,8 @@ missing.
   在文件资源管理器中存入手机文件夹的文件，一定会传到手机
 - A file you put in a phone's folder in File Explorer never replaces one it didn't show
   存入手机文件夹的文件，不会再覆盖手机上未显示的同名文件
-- A file sent from Files never replaces one whose name has the same accents
-  从文件视图发送时，不会再覆盖重音写法不同的同名文件
+- A file sent from Files never replaces one on the phone
+  从文件视图发送的文件，不会再覆盖手机上的同名文件
 - Deleting in Files needs a second press of its own
   在文件视图中删除时，需要再按一次确认
 - The phone's folder keeps answering during big copies on Linux
@@ -863,6 +865,8 @@ missing.
   手机已发出的短信在电脑上不再一直显示“未发送”
 - Notifications from your PC go away on the phone once you clear them on the PC
   在电脑上清除的通知，手机重启应用后也会同步清除
+- A reply says when it may have gone out
+  回复可能已经发出时，会明确告诉你
 - What you answer an agent counts, also after it stopped waiting
   AI 智能体停止等待后，你的回答仍然有效
 - A problem report made on the PC keeps the log your phone shared

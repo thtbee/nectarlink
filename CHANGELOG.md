@@ -854,7 +854,7 @@ change things that need a step from you, and its notes say so.
   the phone, showing the screen and the webcam are checked the way the features check, the gamepad and pen have a
   row, and a firewall it can't read is no longer called off.
 - **Copying to a full phone on Linux no longer fills your PC.** Each file that didn't fit was put in your folder
-  for received files as well, with a notification of its own.
+  for received files as well, with a notification of its own. Now that ends after the first 1 GB of a copy.
 - **A phone that stops halfway through a file no longer hangs its folder** on Linux and Mac. After 30 seconds the
   program gets an error, and on Linux the other files open meanwhile.
 - **On Linux, a file that didn't reach the phone is kept when NectarLink ends,** also when you quit or sign out
