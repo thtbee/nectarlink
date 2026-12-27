@@ -30,6 +30,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.files.PickReceiveFolder
 import app.nectarlink.android.files.ReceiveDestination
 import app.nectarlink.android.files.ReceivedFolder
+import app.nectarlink.android.files.pick
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -91,7 +92,7 @@ internal fun SettingsCardScope.SaveFolderRows(onPick: (Uri?) -> Unit) {
         title = stringResource(R.string.settings_save_folder),
         hint = stringResource(if (reachable) R.string.settings_save_folder_hint else R.string.settings_save_folder_unreachable),
         value = label ?: ReceivedFolder.DEFAULT_FOLDER,
-        onClick = { runCatching { picker.launch(picked) } },
+        onClick = { picker.pick(context, picked) },
     )
     if (picked != null) {
         ActionRow(

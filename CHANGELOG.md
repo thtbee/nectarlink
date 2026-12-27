@@ -549,6 +549,8 @@ change things that need a step from you, and its notes say so.
   ([#1715](https://github.com/thtbee/nectarlink/issues/1715)).
 - **Mirroring no longer crashes on a phone without Android's own screen sharing prompt.** NectarLink says
   that it's missing or turned off ([#1711](https://github.com/thtbee/nectarlink/issues/1711)).
+- **Send files no longer closes the phone app on a phone without Android's own Files app.** Picking files or
+  a folder says that it's missing or turned off.
 - **Assistive apps that press a switch change the setting too.** In the PC app, the switch showed on and nothing
   was saved. Toggling it, as most screen readers do, already worked.
 - **Persian texts put names and numbers where they belong.** A PC's name in a file transfer's notification could

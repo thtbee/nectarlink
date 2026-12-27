@@ -307,6 +307,8 @@ missing.
   Windows 上网络变化后，电脑不会再一直连不上
 - Mirroring no longer crashes on a phone without Android's own screen sharing prompt
   手机缺少系统屏幕共享提示时，投屏不再崩溃
+- Send files no longer closes the phone app on a phone without Android's own Files app
+  手机缺少系统自带的“文件”应用时，发送文件不再导致应用关闭
 - Assistive apps that press a switch change the setting too
   辅助应用按下开关时，设置现在也会保存
 - Persian texts put names and numbers where they belong

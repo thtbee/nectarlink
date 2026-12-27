@@ -28,7 +28,9 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.files.ANY_FILE
 import app.nectarlink.android.files.OutgoingFiles
+import app.nectarlink.android.files.pick
 import app.nectarlink.android.ui.Preferences
 import app.nectarlink.android.ui.finishOverlay
 import app.nectarlink.android.ui.theme.NectarlinkTheme
@@ -68,6 +70,10 @@ class SendActivity : ComponentActivity() {
         }
     }
 
+    private fun pickFiles() {
+        if (!pickFilesLauncher.pick(this, ANY_FILE)) closeActivity()
+    }
+
     internal enum class CoreReadyOutcome {
         Ready,
         Failed,
@@ -100,16 +106,14 @@ class SendActivity : ComponentActivity() {
                 return
             }
             (application as NectarlinkApplication).core.start()
-            if (savedInstanceState == null) {
-                pickFilesLauncher.launch(arrayOf("*/*"))
-            }
+            if (savedInstanceState == null) pickFiles()
             return
         }
         val payload = parseSharePayload(intent)
         if (payload == null && isEmptySendToPc(intent)) {
             // A PC tapped in the app icon's menu: nothing to share yet, so pick files for it.
             (application as NectarlinkApplication).core.start()
-            if (savedInstanceState == null) pickFilesLauncher.launch(arrayOf("*/*"))
+            if (savedInstanceState == null) pickFiles()
             return
         }
         if (payload == null) {

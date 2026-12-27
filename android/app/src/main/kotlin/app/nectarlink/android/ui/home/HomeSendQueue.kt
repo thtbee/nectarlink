@@ -40,7 +40,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
+import app.nectarlink.android.files.ANY_FILE
 import app.nectarlink.android.files.FileSizes
+import app.nectarlink.android.files.pick
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.core.Device
@@ -70,6 +72,7 @@ internal fun LocalSendPeerRow(
     onSendFiles: (pcId: String, uris: List<Uri>) -> Unit,
     onAllowUnencrypted: (id: String) -> Unit = {},
 ) {
+    val context = LocalContext.current
     var asking by remember { mutableStateOf(false) }
     val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) onSendFiles(peer.id, uris)
@@ -101,7 +104,7 @@ internal fun LocalSendPeerRow(
                 )
             }
             FilledTonalButton(
-                onClick = { if (peer.protocol == "http") asking = true else pickFiles.launch(arrayOf("*/*")) },
+                onClick = { if (peer.protocol == "http") asking = true else pickFiles.pick(context, ANY_FILE) },
             ) {
                 Text(stringResource(R.string.action_send_files))
             }
@@ -117,7 +120,7 @@ internal fun LocalSendPeerRow(
                     onClick = {
                         asking = false
                         onAllowUnencrypted(peer.id)
-                        pickFiles.launch(arrayOf("*/*"))
+                        pickFiles.pick(context, ANY_FILE)
                     },
                 ) { Text(stringResource(R.string.localsend_unencrypted_send)) }
             },

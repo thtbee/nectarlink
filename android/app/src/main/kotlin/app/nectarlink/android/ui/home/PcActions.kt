@@ -19,6 +19,8 @@ import androidx.compose.ui.res.stringResource
 import app.nectarlink.android.R
 import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.files.ANY_FILE
+import app.nectarlink.android.files.pick
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 
@@ -87,8 +89,8 @@ internal fun PcTiles(
             HomeCardItemIds.DESK -> actions.onDesk(device.id)
             HomeCardItemIds.WEBCAM -> actions.onWebcam(device.id)
             HomeCardItemIds.RECORD -> actions.onRecord(device.id)
-            HomeCardItemIds.SEND_FILES -> pickFiles.launch(arrayOf("*/*"))
-            HomeCardItemIds.SEND_FOLDER -> pickFolder.launch(null)
+            HomeCardItemIds.SEND_FILES -> pickFiles.pick(context, ANY_FILE)
+            HomeCardItemIds.SEND_FOLDER -> pickFolder.pick(context, null)
             HomeCardItemIds.SEND_CLIPBOARD -> SendActivity.sendClipboardNow(context, device.id)
             HomeCardItemIds.BROWSE_PC_FILES -> actions.onBrowseFiles(device.id)
             HomeCardItemIds.CHAT -> actions.onChat(device.id)

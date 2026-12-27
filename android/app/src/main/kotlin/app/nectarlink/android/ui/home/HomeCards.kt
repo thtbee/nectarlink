@@ -51,6 +51,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
+import app.nectarlink.android.files.ANY_FILE
+import app.nectarlink.android.files.pick
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.clipboard.SendActivity
@@ -267,7 +269,7 @@ internal fun PeerDeviceCardBody(
                 label = filesLabel,
                 icon = NectarIcons.Send,
                 enabled = !device.online || device.has("pair.files"),
-                onClick = { pickFiles.launch(arrayOf("*/*")) },
+                onClick = { pickFiles.pick(context, ANY_FILE) },
             )
             HomeCardItemIds.PEER_SEND_CLIPBOARD -> HomeTile(
                 id = id,

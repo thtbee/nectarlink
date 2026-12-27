@@ -64,7 +64,9 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
+import app.nectarlink.android.files.ANY_FILE
 import app.nectarlink.android.files.FileSizes
+import app.nectarlink.android.files.pick
 import app.nectarlink.android.ui.kit.Button
 import app.nectarlink.android.ui.kit.ConfirmDialog
 import app.nectarlink.android.ui.kit.PAGE_MAX_WIDTH
@@ -1068,6 +1070,7 @@ private fun DrawScope.drawSent(progress: Float, color: Color) {
 /** The composer's attach button: photos and videos from the photo picker, or any files. */
 @Composable
 private fun AttachButton(enabled: Boolean, onAttach: (List<Uri>) -> Unit) {
+    val context = LocalContext.current
     var menuOpen by remember { mutableStateOf(false) }
     val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
         if (uris.isNotEmpty()) onAttach(uris)
@@ -1095,7 +1098,7 @@ private fun AttachButton(enabled: Boolean, onAttach: (List<Uri>) -> Unit) {
                 text = { Text(stringResource(R.string.chat_attach_files)) },
                 onClick = {
                     menuOpen = false
-                    pickFiles.launch(arrayOf("*/*"))
+                    pickFiles.pick(context, ANY_FILE)
                 },
             )
         }

@@ -185,6 +185,7 @@
     <string name="mirror_sharing_sound">جارٍ مشاركة صوت هاتفك مع %1$s</string>
     <string name="mirror_start_failed">تعذّر بدء مشاركة الشاشة. حاول مرة أخرى.</string>
     <string name="mirror_no_prompt">مشاركة الشاشة الخاصة بهذا الهاتف غير موجودة أو معطّلة، لذا لا يمكن للكمبيوتر عرض شاشته.</string>
+    <string name="no_file_picker">تطبيق «الملفات» الخاص بنظام Android غير موجود أو معطّل على هذا الهاتف، لذا لا يمكن اختيار ملفات أو مجلدات.</string>
     <string name="action_stop">إيقاف</string>
     <plurals name="app_windows_title">
         <item quantity="zero">التطبيقات المفتوحة في نوافذ على الكمبيوتر: %1$d</item>

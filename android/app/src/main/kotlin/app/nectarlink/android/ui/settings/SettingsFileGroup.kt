@@ -31,6 +31,8 @@ import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.CoreStatus
+import app.nectarlink.android.files.ANY_FILE
+import app.nectarlink.android.files.pick
 import app.nectarlink.android.settings.CopiedSetting
 import app.nectarlink.android.settings.CopiedSettings
 import app.nectarlink.android.settings.Place
@@ -71,7 +73,7 @@ internal fun SettingsFileGroup(state: CoreState) {
             hint = stringResource(R.string.settings_export_hint),
             button = if (ready) stringResource(R.string.settings_export_action) else null,
             outlined = true,
-            onClick = { runCatching { save.launch(SettingsFile.NAME) } },
+            onClick = { save.pick(context, SettingsFile.NAME) },
         )
         ActionRow(
             key = SettingRow.IMPORT_SETTINGS.key,
@@ -81,7 +83,7 @@ internal fun SettingsFileGroup(state: CoreState) {
             outlined = true,
             onClick = {
                 // Any file: many apps give a .json file another type, and a wrong one is told apart anyway.
-                runCatching { open.launch(arrayOf("*/*")) }
+                open.pick(context, ANY_FILE)
             },
         )
     }

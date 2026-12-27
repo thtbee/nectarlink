@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import app.nectarlink.android.files.pick
 import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -306,7 +307,7 @@ private fun FilesPage(env: SettingsEnv) {
                 hint = stringResource(R.string.storage_saf_hint),
                 button = stringResource(R.string.storage_add_folder),
                 outlined = true,
-                onClick = { pickFolder.launch(null) },
+                onClick = { pickFolder.pick(context, null) },
             )
             state.storageSafFolders.forEach { name ->
                 ActionRow(

@@ -191,6 +191,7 @@
     <string name="mirror_sharing_sound">Compartiendo el sonido de tu teléfono con %1$s</string>
     <string name="mirror_start_failed">No se pudo empezar a compartir la pantalla. Vuelve a intentarlo.</string>
     <string name="mirror_no_prompt">Este teléfono no tiene la función de compartir pantalla, o está desactivada, así que un PC no puede mostrar su pantalla.</string>
+    <string name="no_file_picker">La app Archivos de Android no está en este teléfono o está desactivada, así que no se pueden elegir archivos ni carpetas.</string>
     <string name="action_stop">Detener</string>
     <plurals name="app_windows_title">
         <item quantity="one">%1$d aplicación está abierta en una ventana de un PC</item>
