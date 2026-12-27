@@ -181,6 +181,8 @@ pub(super) fn is_background_rpc(t: &str) -> bool {
             | types::BACKUP_CONTACTS
             | types::MIRROR_START
             | types::MIRROR_APPS
+            // The phone draws a batch of icons.
+            | types::MIRROR_APP_ICONS
             // A Windows PC captures a preview of each window or screen.
             | types::MIRROR_WINDOWS
             | types::MIRROR_DISPLAYS

@@ -1288,3 +1288,104 @@ async fn one_time_screen_consent_ends_with_the_pairing() {
     pc.node.shutdown().await;
     phone.node.shutdown().await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_gets_sharper_app_icons_a_batch_at_a_time() {
+    use nectarlink_core::{AppIconKey, PhoneAppIcon};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_CAPTURE]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let key = |pkg: &str, user_id: Option<u32>| AppIconKey { pkg: pkg.into(), user_id };
+    let chat = |user_id: Option<u32>| PhoneAppIcon {
+        pkg: "com.example.chat".into(),
+        user_id,
+        rev: Some("0a1b".into()),
+        png: Some(png_header(96)),
+    };
+    let blank =
+        |pkg: &str, user_id: Option<u32>| PhoneAppIcon { pkg: pkg.into(), user_id, rev: None, png: None };
+    let asks = || phone.platform.icon_asks.lock().unwrap().clone();
+
+    // A phone without `mirror.apps.icons` is never asked.
+    assert!(matches!(
+        pc.node.mirror_app_icons(phone_id, vec![key("com.example.chat", None)]).await,
+        Err(Error::Unsupported)
+    ));
+    assert!(asks().is_empty());
+
+    let offers = vec![
+        nectarlink_core::MIRROR_CAPTURE.into(),
+        nectarlink_core::MIRROR_VIRTUAL_DISPLAY.into(),
+        nectarlink_core::MIRROR_APP_ICONS.into(),
+        nectarlink_core::MIRROR_APP_PROFILES.into(),
+    ];
+    phone.node.update_power(PowerLevel::Elevated, offers).await;
+    eventually("phone never offered app icons", || {
+        pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_APP_ICONS)
+    })
+    .await;
+
+    // One entry each, in the order asked; a PC without profiles gets no profile's.
+    let asked = vec![
+        key("com.example.chat", None),
+        key("com.example.huge", None),
+        key("com.example.maps", None),
+        key("com.example.chat", Some(10)),
+        key("com.example.gone", None),
+        key("com.example.chat", Some(0)),
+    ];
+    let icons = with_timeout("icons", pc.node.mirror_app_icons(phone_id, asked)).await.unwrap();
+    let maps = PhoneAppIcon { pkg: "com.example.maps".into(), rev: None, ..chat(None) };
+    assert_eq!(
+        icons,
+        [
+            chat(None),
+            blank("com.example.huge", None),
+            maps,
+            blank("com.example.chat", Some(10)),
+            blank("com.example.gone", None),
+        ]
+    );
+    let expected = ["com.example.chat", "com.example.huge", "com.example.maps", "com.example.gone"]
+        .map(|pkg| key(pkg, None));
+    assert_eq!(asks(), [expected.to_vec()], "the profile's app never reaches the phone's platform");
+
+    // With profiles on both sides, the profile's too.
+    pc.node
+        .update_power(
+            PowerLevel::NotApplicable,
+            vec![nectarlink_core::MIRROR_VIEW.into(), nectarlink_core::MIRROR_APP_PROFILES.into()],
+        )
+        .await;
+    eventually("pc never offered app profiles", || {
+        phone.node.peer_offers(pc_id, nectarlink_core::MIRROR_APP_PROFILES)
+    })
+    .await;
+    let icons = with_timeout(
+        "a profile's icon",
+        pc.node.mirror_app_icons(phone_id, vec![key("com.example.chat", Some(10))]),
+    )
+    .await
+    .unwrap();
+    assert_eq!(icons, [chat(Some(10))]);
+
+    // Nothing, or more than a batch, or not a package: not sent.
+    let too_many = vec![key("com.example.chat", None); nectarlink_core::MIRROR_MAX_ICON_BATCH + 1];
+    for bad in [Vec::new(), too_many, vec![key("../chat", None)]] {
+        assert!(matches!(pc.node.mirror_app_icons(phone_id, bad).await, Err(Error::Protocol(_))));
+    }
+    assert_eq!(asks().len(), 2);
+
+    // The phone's trouble is an error, not a list of blanks.
+    assert!(pc.node.mirror_app_icons(phone_id, vec![key("com.example.broken", None)]).await.is_err());
+
+    // Off on the phone, then off on the PC.
+    let one = || vec![key("com.example.chat", None)];
+    phone.node.set_device_toggle(pc_id, "mirroring", false).unwrap();
+    assert!(matches!(pc.node.mirror_app_icons(phone_id, one()).await, Err(Error::Denied)));
+    phone.node.set_device_toggle(pc_id, "mirroring", true).unwrap();
+    pc.node.set_device_toggle(phone_id, "mirroring", false).unwrap();
+    assert!(matches!(pc.node.mirror_app_icons(phone_id, one()).await, Err(Error::Denied)));
+    assert_eq!(asks().len(), 3, "a refused request never reaches the platform");
+}

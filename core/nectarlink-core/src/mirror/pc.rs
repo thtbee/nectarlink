@@ -427,6 +427,33 @@ pub(crate) async fn apps(shared: &Shared, session: &Session, with_off: bool) -> 
     Ok(apps)
 }
 
+/// `mirror.apps.icons`: an entry for each app the phone answered, blank where
+/// it has no icon.
+pub(crate) async fn app_icons(
+    shared: &Shared,
+    session: &Session,
+    apps: Vec<AppIconKey>,
+) -> Result<Vec<PhoneAppIcon>> {
+    if !shared.toggle_on(&session.peer, TOGGLE) {
+        return Err(Error::Denied);
+    }
+    if !peer_offers(shared, &session.peer, mirror::APP_ICONS) {
+        return Err(Error::Unsupported);
+    }
+    let request = AppIconsGet { apps };
+    if !request.is_valid() {
+        return Err(Error::Protocol("invalid app icon request".into()));
+    }
+    let request = AppIconsGet { apps: unique_icon_keys(request.apps) };
+    let env = Envelope::new(types::MIRROR_APP_ICONS, &request)?;
+    let AppIconsList { mut icons } = session
+        .request(env, crate::session::REQUEST_TIMEOUT)
+        .await?
+        .expect_body(types::MIRROR_APP_ICONS_LIST)?;
+    keep_asked_icons(&request.apps, &mut icons);
+    Ok(icons)
+}
+
 /// Every app of a phone's main user (#762): preinstalled ones and ones
 /// without an icon too, turned off and removed ones, each marked, without
 /// icons (the usual list has those). Only from a phone that offers
@@ -447,6 +474,7 @@ pub(crate) async fn all_apps(shared: &Shared, session: &Session) -> Result<Vec<P
     for app in &mut apps {
         app.label = app.label.chars().take(100).collect();
         app.icon = None;
+        app.icon_rev = None;
     }
     apps.sort_by_cached_key(|a| a.label.to_lowercase());
     Ok(apps)

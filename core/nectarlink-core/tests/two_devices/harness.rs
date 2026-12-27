@@ -10,6 +10,14 @@ pub(super) fn tiny_jpeg(tag: u8) -> Vec<u8> {
     ]
 }
 
+/// A PNG's signature and header, saying it is `side` pixels a side.
+pub(super) fn png_header(side: u32) -> Vec<u8> {
+    let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
+    png.extend_from_slice(&side.to_be_bytes());
+    png.extend_from_slice(&side.to_be_bytes());
+    png
+}
+
 type MmsRecord = (Vec<String>, String, Vec<nectarlink_core::SmsAttachment>);
 /// A delete the phone was asked for: the conversation, the messages named, and the bound (ms).
 type DeleteRecord = (String, Vec<String>, Option<i64>);
@@ -78,6 +86,8 @@ pub(super) struct RecordingPlatform {
     pub(super) backup_cards_read: std::sync::atomic::AtomicUsize,
     pub(super) mirror_asks: Mutex<Vec<String>>,
     pub(super) display_asks: Mutex<Vec<DeviceId>>,
+    /// The apps whose sharper icons the core asked for, one list a request.
+    pub(super) icon_asks: Mutex<Vec<Vec<nectarlink_core::AppIconKey>>>,
     pub(super) mirror_reject: std::sync::atomic::AtomicBool,
     pub(super) ordered_pc_mirror_control: std::sync::atomic::AtomicBool,
     pub(super) mirror_stop_pause: Mutex<Option<MirrorStopPause>>,
@@ -499,6 +509,33 @@ impl Platform for RecordingPlatform {
             _ => Ok(()),
         }
     }
+    fn phone_app_icons(
+        &self,
+        apps: &[nectarlink_core::AppIconKey],
+    ) -> Result<Vec<nectarlink_core::PhoneAppIcon>, String> {
+        self.icon_asks.lock().unwrap().push(apps.to_vec());
+        if apps.iter().any(|a| a.pkg == "com.example.broken") {
+            return Err("no package manager".into());
+        }
+        let icon = |pkg: &str, user_id: Option<u32>, rev: &str, side: u32| nectarlink_core::PhoneAppIcon {
+            pkg: pkg.into(),
+            user_id,
+            rev: Some(rev.into()),
+            png: Some(png_header(side)),
+        };
+        // One nobody asked for, which the core leaves out.
+        let mut icons = vec![icon("com.example.unasked", None, "ff", 96)];
+        for app in apps {
+            icons.extend(match app.pkg.as_str() {
+                "com.example.chat" => Some(icon(&app.pkg, app.user_id, "0a1b", 96)),
+                "com.example.huge" => Some(icon(&app.pkg, app.user_id, "0c2d", 512)),
+                "com.example.maps" => Some(icon(&app.pkg, app.user_id, "../0e3f", 96)),
+                _ => None,
+            });
+        }
+        Ok(icons)
+    }
+
     fn all_phone_apps(&self) -> Result<Vec<nectarlink_core::PhoneApp>, String> {
         let app = |pkg: &str, label: &str| nectarlink_core::PhoneApp {
             pkg: pkg.into(),

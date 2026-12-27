@@ -534,6 +534,41 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             };
             session.send(reply.reply_to(env.id)).await?;
         }
+        types::MIRROR_APP_ICONS => {
+            let request: AppIconsGet = env.body()?;
+            let reply = if !shared.toggle_on(&peer, TOGGLE) {
+                Envelope::error(ErrorCode::Denied, "mirroring is off for this device")
+            } else if !shared.we_offer(mirror::APP_ICONS) {
+                Envelope::error(ErrorCode::Unsupported, "this device doesn't send app icons")
+            } else if !request.is_valid() {
+                Envelope::error(ErrorCode::BadMessage, "not a list of apps")
+            } else {
+                // A secondary profile's only where both sides tell profiles apart.
+                let profiles =
+                    shared.we_offer(mirror::APP_PROFILES) && peer_offers(shared, &peer, mirror::APP_PROFILES);
+                let asked = unique_icon_keys(request.apps);
+                let wanted: Vec<AppIconKey> =
+                    asked.iter().filter(|k| profiles || k.user_id.is_none()).cloned().collect();
+                let found = if wanted.is_empty() {
+                    Ok(Vec::new())
+                } else {
+                    tokio::task::spawn_blocking(move || platform.phone_app_icons(&wanted))
+                        .await
+                        .unwrap_or_else(|e| Err(e.to_string()))
+                };
+                match found {
+                    Ok(found) => {
+                        let icons = answer_icons(asked, found, profiles);
+                        Envelope::new(types::MIRROR_APP_ICONS_LIST, &AppIconsList { icons })?
+                    }
+                    Err(reason) => {
+                        tracing::warn!(reason, "can't get the apps' icons");
+                        Envelope::error(ErrorCode::Internal, "the phone couldn't get the icons")
+                    }
+                }
+            };
+            session.send(reply.reply_to(env.id)).await?;
+        }
         _ => return Ok(false),
     }
     Ok(true)
@@ -623,7 +658,8 @@ pub(super) fn input_refusal(
 }
 
 /// Normalizes main user `0` -> `None`, drops invalid packages/users, clears
-/// unknown profile kinds, and keeps at most one entry per `(pkg, user_id)`.
+/// unknown profile kinds and malformed icon revisions, and keeps at most one
+/// entry per `(pkg, user_id)`.
 pub(super) fn sanitize_apps(apps: &mut Vec<PhoneApp>) {
     let mut seen = std::collections::HashSet::new();
     apps.retain_mut(|a| {
@@ -632,6 +668,9 @@ pub(super) fn sanitize_apps(apps: &mut Vec<PhoneApp>) {
         }
         if a.user_id.is_none() || !a.profile_kind.as_deref().is_some_and(mirror::is_profile_kind) {
             a.profile_kind = None;
+        }
+        if !a.icon_rev.as_deref().is_some_and(is_icon_rev) {
+            a.icon_rev = None;
         }
         // Turned off, removed and the rest are for the main user's apps only (#762).
         if a.user_id.is_some() {
@@ -645,6 +684,68 @@ pub(super) fn sanitize_apps(apps: &mut Vec<PhoneApp>) {
     });
 }
 
+/// Main user `0` -> `None`, each app once, first-named order.
+pub(super) fn unique_icon_keys(mut keys: Vec<AppIconKey>) -> Vec<AppIconKey> {
+    let mut seen = std::collections::HashSet::new();
+    keys.retain_mut(|k| {
+        if k.user_id == Some(0) {
+            k.user_id = None;
+        }
+        seen.insert(k.clone())
+    });
+    keys
+}
+
+/// Main user `0` -> `None`; drops an invalid icon along with its revision,
+/// and a malformed revision alone.
+fn sanitize_icon(icon: &mut PhoneAppIcon) {
+    if icon.user_id == Some(0) {
+        icon.user_id = None;
+    }
+    if !icon.png.as_deref().is_some_and(is_valid_hd_icon) {
+        icon.png = None;
+        icon.rev = None;
+    } else if !icon.rev.as_deref().is_some_and(is_icon_rev) {
+        icon.rev = None;
+    }
+}
+
+/// The phone's `mirror.apps.icons.list`: one entry for each of `asked`, in its
+/// order, with what `found` has for it. Blank for an app it has nothing for,
+/// and for a secondary profile's unless `profiles`. Nothing else goes.
+pub(super) fn answer_icons(
+    asked: Vec<AppIconKey>,
+    mut found: Vec<PhoneAppIcon>,
+    profiles: bool,
+) -> Vec<PhoneAppIcon> {
+    for icon in &mut found {
+        sanitize_icon(icon);
+    }
+    asked
+        .into_iter()
+        .map(|AppIconKey { pkg, user_id }| {
+            let at = (profiles || user_id.is_none())
+                .then(|| found.iter().position(|i| i.pkg == pkg && i.user_id == user_id))
+                .flatten();
+            match at {
+                Some(at) => found.swap_remove(at),
+                None => PhoneAppIcon { pkg, user_id, rev: None, png: None },
+            }
+        })
+        .collect()
+}
+
+/// A phone's `mirror.apps.icons.list` as a PC takes it: only the apps in
+/// `asked`, each once, without what isn't fit to keep. A blank entry stays: it
+/// says the phone has no icon for that app.
+pub(super) fn keep_asked_icons(asked: &[AppIconKey], icons: &mut Vec<PhoneAppIcon>) {
+    let mut wanted: std::collections::HashSet<AppIconKey> = asked.iter().cloned().collect();
+    icons.retain_mut(|icon| {
+        sanitize_icon(icon);
+        wanted.remove(&AppIconKey { pkg: icon.pkg.clone(), user_id: icon.user_id })
+    });
+}
+
 /// Apps within the limits: at most [`mirror::MAX_APPS`], icons small and
 /// within [`ICONS_BUDGET`] all together, and the whole answer inside one
 /// frame ([`MAX_FRAME_LEN`]): icons go first, last ones first, then apps.
@@ -653,14 +754,15 @@ pub(super) fn fit_apps(apps: Vec<PhoneApp>) -> Vec<PhoneApp> {
 }
 
 /// Every app of the phone's main user for a PC that asked for them all
-/// (#762): no icons (the usual list has those), at most
+/// (#762): no icons or their revisions (the usual list has those), at most
 /// [`mirror::MAX_ALL_APPS`], inside one frame.
-fn fit_all_apps(mut apps: Vec<PhoneApp>) -> Vec<PhoneApp> {
+pub(super) fn fit_all_apps(mut apps: Vec<PhoneApp>) -> Vec<PhoneApp> {
     for app in &mut apps {
         if app.user_id == Some(0) {
             app.user_id = None;
         }
         app.icon = None;
+        app.icon_rev = None;
     }
     apps.retain(|a| a.user_id.is_none());
     fit_within(apps, mirror::MAX_ALL_APPS)

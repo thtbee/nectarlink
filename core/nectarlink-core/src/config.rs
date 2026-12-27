@@ -579,6 +579,17 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device doesn't open apps in windows".into())
     }
 
+    /// `mirror.apps.icons`: sharper icons of 1 to
+    /// [`MIRROR_MAX_ICON_BATCH`](crate::MIRROR_MAX_ICON_BATCH) apps from
+    /// [`phone_apps`](Self::phone_apps), each once, the main user's with no
+    /// `user_id`. Answer with a PNG
+    /// ([`is_valid_hd_icon`](crate::is_valid_hd_icon)) and the app list's
+    /// revision ([`is_icon_rev`](crate::is_icon_rev)) under the same `pkg` and
+    /// `user_id`; an app may be left out.
+    fn phone_app_icons(&self, _apps: &[crate::AppIconKey]) -> Result<Vec<crate::PhoneAppIcon>, String> {
+        Err("this device doesn't send app icons".into())
+    }
+
     /// Every app of the phone's main user, for a PC that looks after them
     /// (`mirror.apps.all`, #762): preinstalled ones and ones without an icon
     /// too, turned off and removed ones, each marked (`system`, `off`,
