@@ -519,6 +519,8 @@ change things that need a step from you, and its notes say so.
   could stop for all of them. The phone now closes that connection after a while, and it comes back by itself.
 - **What you copied last stays on your other devices' clipboard.** On a slow connection a large picture could
   arrive after the text you copied next, and replace it. The picture now ends, or goes only in clipboard history.
+- **A password or code from your phone is never sent on when another app puts it back on the clipboard,** as tools that
+  paste text for you do. On Linux, what you copy after one is sent again.
 - **A copied password stays for its full minute when you copy it again.** The first copy's minute could end the
   second one early on the other device.
 - **What couldn't be sent says why in your language.** A copied text or link that waited for a device could show an
@@ -829,8 +831,9 @@ change things that need a step from you, and its notes say so.
 - **A file you put in a phone's folder in File Explorer never replaces one it didn't show.** If the phone has
   another file of that name by the time yours gets there, both are kept, also for files that waited since
   0.1.7.
-- **A file sent from Files never replaces one whose name has the same accents,** written another way, as Macs
-  often do. It gets a number, like any name that's taken.
+- **A file sent from Files never replaces one on the phone,** also when that one got there after the list was
+  shown, or has the same accents written another way, as Macs often do. It gets a number, like any name that's
+  taken. Folder sync no longer writes over a file you changed on the phone while the PC's was on its way.
 - **Deleting in Files needs a second press of its own.** Holding Delete or double-clicking it no longer
   deletes at once.
 - **The phone's folder keeps answering during big copies on Linux,** and on a Mac an ejected one comes
@@ -1338,9 +1341,11 @@ change things that need a step from you, and its notes say so.
   messages show it.
 - **Notifications from your PC go away on the phone once you clear them on the PC,** also after the phone app was
   updated or restarted.
+- **A reply says when it may have gone out.** When the phone didn't answer in time, a reply from a notification read as
+  failed, and an agent was told to send it again.
 - **What you answer an agent counts, also after it stopped waiting.** After 45 seconds, a no wasn't counted, **Always
   allow** and **Always from this folder** weren't saved, and allowing did nothing without a word. Now they count, and
-  NectarLink says when the agent has to ask again.
+  NectarLink says that it happens once the agent asks again.
 - **A problem report made on the PC keeps the log your phone shared** when you leave a part out, or go back and fix a
   word. It was lost, or the phone asked again.
 - **Clicking a chat's notification opens that chat.** A click on a group without a name, or on one of two chats with the
