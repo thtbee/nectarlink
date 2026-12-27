@@ -164,6 +164,105 @@ fn a_picture_without_its_transparency_is_the_same_picture() {
     assert!(!same(&file, &png(size, size, png::ColorType::Rgba, &faint)));
 }
 
+/// `rgba` as an app has it that keeps colours multiplied by their opacity, rounded down.
+fn rounded(rgba: &[u8]) -> Vec<u8> {
+    let through = |value: u8, alpha: u8| {
+        let (value, alpha) = (u32::from(value), u32::from(alpha));
+        let multiplied = value * alpha / 255;
+        (multiplied * 255 + alpha / 2).checked_div(alpha).unwrap_or(0) as u8
+    };
+    rgba.as_chunks::<4>()
+        .0
+        .iter()
+        .flat_map(|&[r, g, b, alpha]| [through(r, alpha), through(g, alpha), through(b, alpha), alpha])
+        .collect()
+}
+
+#[test]
+fn a_small_change_in_a_picture_with_transparency_makes_another_picture() {
+    let size = 400;
+    let rgba = logo(size);
+    let file = |rgba: &[u8]| png(size, size, png::ColorType::Rgba, rgba);
+    let original = file(&rgba);
+    // One pixel, a little: in the middle, and near the edge, where some around it are soft.
+    for (x, y) in [(200, 200), (200, 50)] {
+        let at = (y * size + x) * 4;
+        assert_eq!(rgba[at + 3], 255, "an opaque part");
+        let mut edited = rgba.clone();
+        edited[at] ^= 1;
+        assert!(!same(&original, &file(&edited)), "at {x}, {y}");
+        assert!(!same(&original, &file(&rounded(&edited))), "at {x}, {y}, and its edges rounded");
+    }
+    // Also when the edited one has no transparency any more.
+    let mut edited = rgba.clone();
+    edited[(200 * size + 200) * 4] ^= 1;
+    let on_white: Vec<u8> = edited
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .flat_map(|&[r, g, b, alpha]| over([r, g, b], alpha, u8::MAX))
+        .collect();
+    assert!(!same(&original, &png(size, size, png::ColorType::Rgb, &on_white)));
+}
+
+#[test]
+fn a_picture_with_its_soft_edges_rounded_is_the_same_picture() {
+    for size in [96, 400] {
+        let rgba = logo(size);
+        let again = rounded(&rgba);
+        let changed = |on: u8| {
+            rgba.as_chunks::<4>().0.iter().zip(again.as_chunks::<4>().0).any(
+                |(&[r, g, b, alpha], &[r2, g2, b2, _])| {
+                    over([r, g, b], alpha, on) != over([r2, g2, b2], alpha, on)
+                },
+            )
+        };
+        assert!(changed(0) && changed(255), "it looks a little different");
+        let file = |rgba: &[u8]| png(size, size, png::ColorType::Rgba, rgba);
+        assert!(same(&file(&rgba), &file(&again)), "{size} px");
+        // And on white, with what the rounding did to it.
+        let on_white: Vec<u8> = again
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .flat_map(|&[r, g, b, alpha]| over([r, g, b], alpha, u8::MAX))
+            .collect();
+        assert!(same(&file(&rgba), &png(size, size, png::ColorType::Rgb, &on_white)), "{size} px, on white");
+    }
+}
+
+/// A row is in memory as a whole, so a very wide picture isn't read. A high one is.
+#[test]
+fn a_very_wide_picture_is_known_by_its_bytes_only() {
+    let line = |width: usize| png(width, 1, png::ColorType::Grayscale, &vec![0; width]);
+    assert!(Picture::read(&line(MAX_WIDTH)).is_some());
+    assert!(Picture::read(&line(MAX_WIDTH + 1)).is_none());
+    assert!(Rows::new(32_000_000, 1, MAX_PIXELS).is_none());
+    // Nor one so narrow that every eight pixels are a block of their own.
+    assert!(Rows::new(1, MAX_PIXELS, MAX_PIXELS).is_none());
+    assert!(Rows::new(1, MAX_PIXELS / BLOCK, MAX_PIXELS).is_some());
+}
+
+#[test]
+fn a_screenshot_of_a_long_page_is_known_by_what_it_shows() {
+    let (width, height) = (120, 20_000);
+    let mut gray: Vec<u8> = (0..width * height).map(|at| (at % width + at / width / 7) as u8).collect();
+    let file = png(width, height, png::ColorType::Grayscale, &gray);
+    let rgb: Vec<u8> = gray.iter().flat_map(|&gray| [gray; 3]).collect();
+    assert!(same(&file, &png(width, height, png::ColorType::Rgb, &rgb)), "saved another way");
+    gray[height / 2 * width + width / 2] ^= 1;
+    assert!(!same(&file, &png(width, height, png::ColorType::Grayscale, &gray)), "edited");
+}
+
+#[test]
+fn nothing_is_kept_that_only_reading_needs() {
+    let logo = png(96, 96, png::ColorType::Rgba, &logo(96));
+    for file in [COPIED, AS_JPEG, logo.as_slice()] {
+        let picture = Picture::read(file).expect("a picture");
+        assert!(picture.looks.iter().all(|look| look.reading.capacity() == 0));
+    }
+}
+
 #[test]
 fn what_cant_be_read_is_no_picture() {
     assert!(Picture::read(b"").is_none());

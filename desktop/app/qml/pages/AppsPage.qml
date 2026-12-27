@@ -146,13 +146,13 @@ Item {
         : listed.filter(a => AppController.textMatches(query, a.pkg, a.label))
     // The groups the page shows them in, in order (#1745): the usual apps, then
     // the hidden ones, then the turned-off ones. One that's both is with the
-    // hidden ones, and a group with nothing in it isn't there. System apps
+    // turned-off ones (#1770), and a group with nothing in it isn't there. System apps
     // is a single list.
     readonly property var sections: {
         if (listingAll)
             return [{ key: "", apps: matching }]
         const usual = [], hidden = [], off = []
-        matching.forEach(a => (page.isHidden(a) ? hidden : a.off === true ? off : usual).push(a))
+        matching.forEach(a => (a.off === true ? off : page.isHidden(a) ? hidden : usual).push(a))
         return [{ key: "", apps: usual }, { key: "hidden", apps: hidden }, { key: "off", apps: off }]
             .filter(s => s.apps.length > 0)
     }

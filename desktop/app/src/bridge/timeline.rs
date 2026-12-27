@@ -498,7 +498,7 @@ impl qobject::TimelineModel {
                 let text = row.entry.detail.clone();
                 crate::chat::send(target_device, text, move |failed| {
                     if failed.is_none() {
-                        show_message(tr!("Timeline", "Sent note to %1.", device_name));
+                        show_message(note_kept(&device_name, is_online));
                     }
                 });
             }
@@ -742,6 +742,15 @@ fn build_rows(entries: &[TimelineEntry], initial_prev_ts: Option<i64>) -> Vec<Ro
         prev_ts = entry.timestamp;
     }
     rows
+}
+
+/// What to say of a note sent again to `device`: one to a device that's away waits for it.
+fn note_kept(device: &str, online: bool) -> String {
+    if online {
+        tr!("Timeline", "Sent note to %1.", device)
+    } else {
+        tr!("SendTo", "%1 is offline. Will send when it's back.", device)
+    }
 }
 
 fn describe_entry(
@@ -1053,6 +1062,12 @@ mod tests {
         assert_eq!(note_full_text(&note("milk")), "");
         let long = "word ".repeat(20);
         assert_eq!(note_full_text(&note(&long)), long.trim());
+    }
+
+    #[test]
+    fn a_note_sent_again_to_a_device_thats_away_isnt_called_sent() {
+        assert_eq!(note_kept("Pixel", true), "Sent note to Pixel.");
+        assert_eq!(note_kept("Pixel", false), "Pixel is offline. Will send when it's back.");
     }
 
     fn sample_entry(kind: TimelineKind, target: String) -> TimelineEntry {

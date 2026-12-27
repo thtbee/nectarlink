@@ -192,7 +192,7 @@ To have the same ones everywhere, open the **More** menu (`...`) beside the sear
 
 To keep **Apps** short, right-click an app (or long-press it, or press the Menu key) and choose **Hide from this page**. The app stays on the phone, turned on and working; it just leaves the page, **Pinned** and **Recent** included. To get it back, open the **More** menu (`...`) beside the search box, choose **Show hidden apps**, and pick **Show on this page** from the app's menu. While they're shown, hidden apps are faded, marked **Hidden**, and in a group of their own, **Hidden**, after **All apps**. Showing them lasts until you leave the page.
 
-The same menu has **Show turned-off apps**, on by default. They have a group of their own too, **Turned off**, at the end of the page; one that's also hidden is under **Hidden**. Turn it off to leave out apps turned off on the phone. A group with no apps in it doesn't show, and a search looks through both. **System apps** still lists every app, hidden and turned-off ones too.
+The same menu has **Show turned-off apps**, on by default. They have a group of their own too, **Turned off**, at the end of the page; while hidden apps are shown, one that's both is here, and moves to **Hidden** once it's turned on. Turn it off to leave out apps turned off on the phone. A group with no apps in it doesn't show, and a search looks through both. **System apps** still lists every app, hidden and turned-off ones too.
 
 Both are kept for each phone and stay across restarts.
 

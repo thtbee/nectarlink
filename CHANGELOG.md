@@ -413,6 +413,9 @@ change things that need a step from you, and its notes say so.
 - **The Shelf opens with less work:** it builds only the clips near the screen. Thanks to
   [@jed84](https://github.com/jed84) for asking
   ([#1391](https://github.com/thtbee/nectarlink/issues/1391)).
+- **The Shelf reopens faster on Windows:** for half an hour after you close it, its window is kept ready,
+  hidden and without your clips. Thanks to [@jed84](https://github.com/jed84) for measuring it
+  ([#1391](https://github.com/thtbee/nectarlink/issues/1391)).
 - **Synced folders can be checked every 5 seconds.** It uses more of the phone's battery, and slows down
   for big folders and on battery saver. Thanks to [@liuyixin0302](https://github.com/liuyixin0302) for
   the idea ([#1599](https://github.com/thtbee/nectarlink/issues/1599)).
@@ -486,6 +489,14 @@ change things that need a step from you, and its notes say so.
   opened another one. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1759](https://github.com/thtbee/nectarlink/pull/1759), [#1758](https://github.com/thtbee/nectarlink/issues/1758)).
 - **A rare crash of the PC app while it draws its icons** ([#1755](https://github.com/thtbee/nectarlink/issues/1755)).
+- **The PC app no longer keeps a CPU core busy on some Windows PCs,** seen on Windows 11 26H2 with AdGuard's network
+  filter on. Windows' answer about a network connection was dropped and asked for again without end, and the PC
+  didn't hear devices looking for it on the network. Thanks to [@15759928829](https://github.com/15759928829) for
+  finding and fixing it ([#1778](https://github.com/thtbee/nectarlink/issues/1778),
+  [#1779](https://github.com/thtbee/nectarlink/pull/1779)).
+- **Home's picture of your phone has the phone's own shape.** It could be too wide and miss the camera, because the
+  phone sometimes sent the shape of a window instead of its screen's. The phone also tells the PC when its screen
+  changes, as when a foldable opens.
 - **On Linux, NectarLink no longer crashes now and then as it starts.** It gave Qt its options while other parts of
   the app were already reading theirs. They're now set before anything else runs.
 - **The animation that moves Home's cards no longer loses its values.** In our tests on a busy PC, Qt often

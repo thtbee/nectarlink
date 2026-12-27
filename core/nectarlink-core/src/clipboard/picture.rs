@@ -5,7 +5,7 @@
 //! keeps a bitmap, clipboard tools write their own PNG or JPEG, and some drop
 //! the transparency. So [`Picture`] keeps, next to the size, how bright each
 //! block of 8 × 8 pixels is (a byte), and for each cell of a coarse grid the
-//! average colour and a hash of its pixels: about 65 KB for a 1080p screenshot,
+//! average colour and hashes of its pixels: about 75 KB for a 1080p screenshot,
 //! and never the picture itself. It's read row by row, so the unpacked picture
 //! isn't in memory as a whole either (but for the rare files that can't be read
 //! that way, which have a lower limit).
@@ -29,12 +29,18 @@ const BLOCK: usize = 8;
 const RESAVED: u32 = 12;
 /// The same for a cell of one colour, which stays that but for rounding.
 const RESAVED_FLAT: u32 = 2;
+/// How much rounding a soft edge changes either, in 255ths.
+const ROUNDED: u32 = 1;
 /// The most pixels read: a little over an 8K screen's. A larger picture is
 /// known by its bytes only.
 const MAX_PIXELS: usize = 36_000_000;
 /// The same for a file that has to be unpacked as a whole: an interlaced PNG
 /// or a progressive JPEG.
 const MAX_PIXELS_AT_ONCE: usize = 16_000_000;
+/// The widest picture read, since a row is in memory as a whole: as wide as eight 4K
+/// screens side by side. The height has no limit of its own: a screenshot of a long
+/// page is very high.
+const MAX_WIDTH: usize = 32_768;
 
 /// The most a smaller copy of a picture differs in brightness, in 255ths: in any
 /// part of it, and on average over all parts.
@@ -55,6 +61,11 @@ struct Cell {
     first: [u8; 3],
     /// Not all one colour.
     varied: bool,
+    /// Has pixels that aren't opaque.
+    soft: bool,
+    /// In a picture with transparency: the hash of the opaque pixels alone, which
+    /// are the same whatever the picture is on. 0 when there are none.
+    solid: u64,
 }
 
 /// A picture over one backdrop.
@@ -64,7 +75,7 @@ struct Look {
     /// How bright each block is, 0 to 255.
     blocks: Vec<u8>,
     /// The brightness and number of pixels so far, for each block of the row
-    /// of blocks being read.
+    /// of blocks being read. Empty once the picture is read.
     reading: Vec<(u32, u32)>,
 }
 
@@ -97,9 +108,23 @@ impl Cell {
         for (sum, value) in self.sum.iter_mut().zip(rgb) {
             *sum += u32::from(value);
         }
-        let pixel = u64::from(u32::from_le_bytes([rgb[0], rgb[1], rgb[2], 1]));
-        self.hash = (self.hash.rotate_left(5) ^ pixel).wrapping_mul(0x517c_c1b7_2722_0a95);
+        self.hash = mixed(self.hash, rgb);
     }
+
+    /// Notes how opaque a pixel is, in a picture with transparency.
+    fn add_opacity(&mut self, rgb: [u8; 3], alpha: u8) {
+        if alpha == u8::MAX {
+            self.solid = mixed(self.solid, rgb);
+        } else {
+            self.soft = true;
+        }
+    }
+}
+
+/// The hash of some pixels and one more.
+fn mixed(hash: u64, rgb: [u8; 3]) -> u64 {
+    let pixel = u64::from(u32::from_le_bytes([rgb[0], rgb[1], rgb[2], 1]));
+    (hash.rotate_left(5) ^ pixel).wrapping_mul(0x517c_c1b7_2722_0a95)
 }
 
 /// What a picture shows (see the module).
@@ -134,11 +159,10 @@ impl Picture {
             return false;
         }
         match (self.looks.as_slice(), other.looks.as_slice()) {
-            ([look], [other_look]) => alike(look, other_look, 0),
-            // One of them lost its transparency; soft edges are rounded differently.
-            ([opaque], looks) | (looks, [opaque]) => looks.iter().any(|look| alike(opaque, look, 1)),
+            // Both are opaque, or one of them lost its transparency.
+            ([opaque], looks) | (looks, [opaque]) => looks.iter().any(|look| alike(opaque, look)),
             // The same over black and over white: the same colours, as transparent.
-            (looks, others) => looks.iter().zip(others).take(2).all(|(a, b)| alike(a, b, 1)),
+            (looks, others) => looks.iter().zip(others).take(2).all(|(a, b)| alike(a, b)),
         }
     }
 
@@ -219,16 +243,26 @@ fn shares(length: usize, parts: usize) -> Vec<Vec<(usize, f32)>> {
         .collect()
 }
 
-/// Whether two looks of the same size are of one picture. Differences of
-/// `rounding` (in 255ths, on average) are none.
+/// Whether two looks of the same size are of one picture.
 ///
 /// Brightness and colour alone can't tell: one digit changes less than a JPEG
 /// does. But saving a picture again changes it nearly everywhere, and an edit
-/// leaves most of it as it was, to the pixel.
-fn alike(a: &Look, b: &Look, rounding: u32) -> bool {
+/// leaves most of it as it was, to the pixel. Soft edges can also be rounded
+/// differently, which never changes an opaque pixel: so those are counted apart too.
+fn alike(a: &Look, b: &Look) -> bool {
     let (mut touched, mut untouched) = (0usize, 0usize);
+    let (mut solid_touched, mut solid_untouched) = (0usize, 0usize);
     let mut only_rounding = true;
     for (a, b) in a.cells.iter().zip(&b.cells) {
+        // Where only one has soft pixels, which of the other's were opaque isn't known.
+        if a.soft == b.soft {
+            let (a_solid, b_solid) = if a.soft { (a.solid, b.solid) } else { (a.hash, b.hash) };
+            if a_solid != b_solid {
+                solid_touched += 1;
+            } else if a_solid != 0 {
+                solid_untouched += usize::from(a.varied);
+            }
+        }
         if a.hash == b.hash {
             untouched += usize::from(a.varied);
             continue;
@@ -240,7 +274,7 @@ fn alike(a: &Look, b: &Look, rounding: u32) -> bool {
             if difference > limit * a.pixels {
                 return false;
             }
-            only_rounding &= difference <= rounding * a.pixels;
+            only_rounding &= difference <= ROUNDED * a.pixels;
         }
     }
     for (a, b) in a.blocks.iter().zip(&b.blocks) {
@@ -248,9 +282,13 @@ fn alike(a: &Look, b: &Look, rounding: u32) -> bool {
         if difference > RESAVED {
             return false;
         }
-        only_rounding &= difference <= rounding;
+        only_rounding &= difference <= ROUNDED;
     }
-    touched == 0 || touched > untouched || (rounding > 0 && only_rounding)
+    if solid_touched == 0 {
+        touched == 0 || only_rounding || touched > untouched
+    } else {
+        touched > untouched && solid_touched > solid_untouched
+    }
 }
 
 /// Takes a picture's rows, top to bottom.
@@ -278,7 +316,11 @@ fn blocks(length: usize) -> usize {
 
 impl Rows {
     fn new(width: usize, height: usize, max_pixels: usize) -> Option<Self> {
-        if width == 0 || height == 0 || width.checked_mul(height)? > max_pixels {
+        if width == 0 || height == 0 || width > MAX_WIDTH {
+            return None;
+        }
+        // A side shorter than a block still takes a whole one.
+        if width.max(BLOCK).checked_mul(height.max(BLOCK))? > max_pixels {
             return None;
         }
         let (cell_columns, cell_rows) = (cells(width), cells(height));
@@ -310,6 +352,9 @@ impl Rows {
             && row.chunks_exact(channels).any(|pixel| pixel[channels - 1] != u8::MAX)
         {
             // Opaque so far: it looked the same over everything.
+            for cell in &mut self.looks[0].cells {
+                cell.solid = cell.hash;
+            }
             let so_far = self.looks[0].clone();
             self.looks.extend([so_far.clone(), so_far]);
         }
@@ -328,6 +373,9 @@ impl Rows {
                     black.add(cell, block, over(rgb, alpha, 0));
                     white.add(cell, block, over(rgb, alpha, u8::MAX));
                     ignored.add(cell, block, rgb);
+                    for look in [black, white, ignored] {
+                        look.cells[cell].add_opacity(rgb, alpha);
+                    }
                 }
                 looks => looks[0].add(cell, block, rgb),
             }
@@ -338,7 +386,11 @@ impl Rows {
         }
     }
 
-    fn finish(self) -> Option<Picture> {
+    fn finish(mut self) -> Option<Picture> {
+        for look in &mut self.looks {
+            look.reading = Vec::new();
+            look.blocks.shrink_to_fit();
+        }
         (self.y == self.height).then_some(Picture {
             width: self.width,
             height: self.height,
@@ -379,7 +431,11 @@ fn read_png(bytes: &[u8]) -> Option<Picture> {
 }
 
 fn read_jpeg(bytes: &[u8]) -> Option<Picture> {
-    let options = DecoderOptions::default().jpeg_set_out_colorspace(ColorSpace::RGB);
+    // Its own limit for the height is lower than a screenshot of a long page.
+    let options = DecoderOptions::default()
+        .jpeg_set_out_colorspace(ColorSpace::RGB)
+        .set_max_width(MAX_WIDTH)
+        .set_max_height(usize::from(u16::MAX));
     let mut decoder = JpegDecoder::new_with_options(ZCursor::new(bytes), options);
     decoder.decode_headers().ok()?;
     let (width, height) = decoder.dimensions()?;

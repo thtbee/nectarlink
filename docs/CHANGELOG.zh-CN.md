@@ -200,6 +200,8 @@ missing.
   需要 Android 系统授权共享屏幕时，手机会明确说明
 - The Shelf opens with less work
   优化 Shelf 的加载方式，打开时更省资源
+- The Shelf reopens faster on Windows
+  在 Windows 上再次打开 Shelf 时更快
 - Synced folders can be checked every 5 seconds
   同步文件夹可设为每 5 秒检查一次
 - After Wake, the phone says when the PC may be waiting for sign-in
@@ -269,6 +271,10 @@ missing.
   “在文件夹中显示”和“打开文件夹”会使用已打开该文件夹的资源管理器窗口，不再重复打开新窗口
 - A rare crash of the PC app while it draws its icons
   修复电脑端绘制图标时的偶发崩溃
+- The PC app no longer keeps a CPU core busy on some Windows PCs
+  修复在部分 Windows 电脑上持续占满一个 CPU 核心的问题
+- Home's picture of your phone has the phone's own shape
+  首页上的手机图片现在与手机的真实形状一致
 - On Linux, NectarLink no longer crashes now and then as it starts
   在 Linux 上启动时不再偶尔崩溃
 - The animation that moves Home's cards no longer loses its values

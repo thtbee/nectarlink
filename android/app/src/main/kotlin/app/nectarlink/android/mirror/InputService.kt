@@ -21,12 +21,12 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.Display
-import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.clipboard.PhoneClipboard
+import app.nectarlink.android.core.PhoneDisplay
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.TouchPhase
 import kotlin.math.abs
@@ -347,17 +347,8 @@ class InputService : AccessibilityService() {
     }
 
     /** The screen's size in pixels, as it's turned now. */
-    private fun screen(): Pair<Float, Float> {
-        val windows = getSystemService(WindowManager::class.java)
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            windows.maximumWindowMetrics.bounds.let { it.width().toFloat() to it.height().toFloat() }
-        } else {
-            val metrics = android.util.DisplayMetrics()
-            @Suppress("DEPRECATION")
-            windows.defaultDisplay.getRealMetrics(metrics)
-            metrics.widthPixels.toFloat() to metrics.heightPixels.toFloat()
-        }
-    }
+    private fun screen(): Pair<Float, Float> =
+        PhoneDisplay.size(this).let { (w, h) -> w.toFloat() to h.toFloat() }
 
     // ---- Keys and text ----
 

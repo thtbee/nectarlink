@@ -70,6 +70,8 @@ pub(crate) async fn take_text(shared: &Arc<Shared>, peer: DeviceId, env: &Envelo
     } else {
         match env.body::<ClipSet>() {
             Ok(clip) if clip.is_valid() => {
+                // Its clipboard has this now, and no picture that was there before.
+                shared.exchanged_pictures.has_text(peer);
                 let platform = shared.platform.clone();
                 let text = clip.text;
                 let html = clip.html;
@@ -276,7 +278,7 @@ async fn take_image(
     })?;
     let bytes = Arc::new(bytes);
     // Before it's on the clipboard, where another app can copy it again at once.
-    shared.exchanged_pictures.received(bytes.clone()).await;
+    shared.exchanged_pictures.received(peer, bytes.clone()).await;
     let platform = shared.platform.clone();
     let mime = image.mime;
     let no_history = image.no_history;

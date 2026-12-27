@@ -55,6 +55,10 @@ void keep_running_without_windows();
 // The Shelf's screen: the work area of the screen a rectangle overlaps most
 // (the primary one when it overlaps none), in logical pixels.
 rust::Vec<int32_t> shelf_work_area(int32_t x, int32_t y, int32_t width, int32_t height);
+// Frees what the hidden Qt Quick window with this object name no longer shows,
+// and drops its native window, swap chain and all; Qt makes a new one when it
+// shows again. The rest of its scene and the graphics device stay.
+void drop_hidden_surface(rust::Str object_name);
 // The hover trigger's primary-screen edge area and the pointer, in logical pixels.
 rust::Vec<int32_t> shelf_edge_sample();
 

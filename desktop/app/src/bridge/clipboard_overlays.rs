@@ -162,6 +162,14 @@ pub mod qobject {
         /// floating panel on macOS.
         #[qinvokable]
         fn style_shelf_window(self: &ClipboardOverlays);
+        /// The hidden, emptied Shelf window lets go of what was drawn of the
+        /// clips and of its native window, so the next opening starts with a
+        /// new one (#1391).
+        #[qinvokable]
+        fn drop_shelf_surface(self: &ClipboardOverlays);
+        /// The Shelf drew its first frame since it opened: logs how long that took.
+        #[qinvokable]
+        fn note_shelf_drawn(self: Pin<&mut ClipboardOverlays>);
         /// Closes the Shelf on a click outside it while it's open without focus
         /// (over a full-screen app, or Windows refused it focus). Windows only.
         #[qinvokable]
@@ -245,6 +253,8 @@ pub struct ClipboardOverlaysRust {
     laser_y: f32,
     shelf_open: bool,
     shelf_no_activate: bool,
+    /// When the Shelf was asked to open, until its first frame.
+    shelf_asked_at: Option<std::time::Instant>,
     /// When the Shelf last closed, so the tray click that took its focus away
     /// (and closed it) doesn't open it again on the way up.
     shelf_closed_at: Option<std::time::Instant>,
@@ -613,6 +623,7 @@ impl qobject::ClipboardOverlays {
         if self.rust().shelf_closed_at.is_some_and(|at| at.elapsed() < SHELF_REOPEN_GUARD) {
             return;
         }
+        self.as_mut().rust_mut().shelf_asked_at = Some(std::time::Instant::now());
         crate::paste::capture_shelf_target();
         SHELF_OPEN.store(true, Ordering::Relaxed);
         // Filled before shelfOpen makes ShelfWindow, which reads them.
@@ -691,6 +702,17 @@ impl qobject::ClipboardOverlays {
             "IslandWindow",
             "Nectar Island",
         ));
+    }
+
+    pub fn drop_shelf_surface(&self) {
+        super::native::ffi::drop_hidden_surface("nectarShelf");
+    }
+
+    pub fn note_shelf_drawn(self: Pin<&mut Self>) {
+        if let Some(asked) = self.rust_mut().shelf_asked_at.take() {
+            // Printed as `[PERF] shelf_first_frame_ms=<ms>`.
+            tracing::info!(shelf_first_frame_ms = asked.elapsed().as_millis(), "[PERF]");
+        }
     }
 
     pub fn set_shelf_watching_outside(&self, watching: bool) {

@@ -742,9 +742,9 @@ Item {
             settle(g)
             compare(sectionKeys(), ["", "hidden", "off"])
             compare(g.count, 2)
-            // Hidden and turned off shows once, with the hidden ones.
-            compare(keysOf(1), ["com.example.chat", "com.example.oldradio"])
-            compare(keysOf(2), ["com.example.radio"])
+            // Hidden and turned off shows once, with the turned-off ones (#1770).
+            compare(keysOf(1), ["com.example.chat"])
+            compare(keysOf(2), ["com.example.radio", "com.example.oldradio"])
             const groups = group("appGroups")
             const hidden = group("hiddenGroup")
             const off = group("offGroup")
@@ -753,8 +753,8 @@ Item {
             compare(groups.y, g.headerItem.height + g.cellHeight + g.originY - g.contentY)
             compare(off.y, hidden.height)
             compare(g.footerItem.height, hidden.height + off.height)
-            compare(hidden.cellAt(1).app.key, "com.example.oldradio")
-            compare(off.cellAt(0).app.key, "com.example.radio")
+            compare(hidden.cellAt(0).app.key, "com.example.chat")
+            compare(off.cellAt(1).app.key, "com.example.oldradio")
 
             // The groups' apps have the same menu.
             page.showActions(hidden.cellAt(0).app)
@@ -762,7 +762,15 @@ Item {
             button("hideButton").clicked()
             settle(g)
             compare(keysOf(0), ["com.example.chat", "com.example.chat@10", "com.google.android.gms"])
+            compare(sectionKeys(), ["", "off"])
+            compare(keysOf(1), ["com.example.radio", "com.example.oldradio"])
+
+            // Turned on again, it's still hidden.
+            showApps([chat, radio, Object.assign({}, oldRadio, { off: false }), workChat, services])
+            settle(g)
+            compare(sectionKeys(), ["", "hidden", "off"])
             compare(keysOf(1), ["com.example.oldradio"])
+            compare(keysOf(2), ["com.example.radio"])
         }
 
         function test_withNothingHiddenOrTurnedOffThereAreNoGroups() {

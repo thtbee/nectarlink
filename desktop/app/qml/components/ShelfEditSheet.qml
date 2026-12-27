@@ -10,6 +10,14 @@ Sheet {
     required property Window shelfWin
 
     property alias editText: editText
+    // The box is the same one for every clip: it starts at the text's top.
+    onOpenedChanged: {
+        if (opened) {
+            editText.cursorPosition = 0
+            editFlick.cancelFlick()
+            editFlick.contentY = 0
+        }
+    }
     Column {
         width: parent.width
         spacing: 12
@@ -23,6 +31,7 @@ Sheet {
             border.color: editText.activeFocus ? Theme.primary : Theme.outlineVariant
             Flickable {
                 id: editFlick
+                objectName: "shelfEditFlick"
                 width: parent.width - 16
                 height: parent.height - 16
                 anchors.centerIn: parent

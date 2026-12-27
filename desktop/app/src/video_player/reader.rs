@@ -64,8 +64,10 @@ impl Fetch for FromPhone {
 
 struct State {
     window: ReadAhead<PhotoPart>,
-    /// What each block being fetched is stopped by.
-    fetching: HashMap<u64, Box<dyn Any + Send>>,
+    /// The fetch of each block being fetched.
+    fetching: HashMap<u64, Fetching>,
+    /// How many were started.
+    fetches: u64,
     /// The file's last change, once a part of it came.
     modified: Option<i64>,
     failed: Option<Failure>,
@@ -73,6 +75,14 @@ struct State {
     /// for is asked for.
     not_ahead_until: Option<Instant>,
     closed: bool,
+}
+
+/// One fetch of a block. The same block can be fetched again after it failed or a jump, so
+/// `number` says which of its fetches this is.
+struct Fetching {
+    number: u64,
+    /// What stops it, once it's known.
+    task: Option<Box<dyn Any + Send>>,
 }
 
 /// How long to leave a phone alone that didn't answer.
@@ -106,6 +116,7 @@ impl VideoFile {
             state: Mutex::new(State {
                 window: ReadAhead::default(),
                 fetching: HashMap::new(),
+                fetches: 0,
                 modified: None,
                 failed: None,
                 not_ahead_until: None,
@@ -246,25 +257,45 @@ impl Shared {
                     .into_iter()
                     .filter_map(|block| state.fetching.remove(&block))
                     .collect();
-                (stale, state.window.fetch_next())
+                let next = state.window.fetch_next().map(|block| {
+                    state.fetches += 1;
+                    let number = state.fetches;
+                    state.fetching.insert(block, Fetching { number, task: None });
+                    (block, number)
+                });
+                (stale, next)
             };
             // Outside the lock: stopping one and asking for one may call back.
             drop(stale);
-            let Some(block) = next else { return };
+            let Some((block, number)) = next else { return };
             let shared = self.clone();
-            let task = self.fetch.fetch(block * BLOCK, BLOCK, Box::new(move |part| shared.came(block, part)));
-            let mut state = self.lock();
-            if !state.closed && state.window.is_fetching(block) {
-                state.fetching.insert(block, task);
-            }
+            let task = self.fetch.fetch(
+                block * BLOCK,
+                BLOCK,
+                Box::new(move |part| shared.came(block, number, part)),
+            );
+            // By now it may have ended, or been given up for a newer one.
+            let over = {
+                let mut state = self.lock();
+                match state.fetching.get_mut(&block).filter(|fetching| fetching.number == number) {
+                    Some(fetching) => fetching.task.replace(task),
+                    None => Some(task),
+                }
+            };
+            drop(over);
         }
     }
 
-    fn came(self: &Arc<Self>, block: u64, part: Result<PhotoPart, Failure>) {
+    /// The fetch `number`, of `block`, ended.
+    fn came(self: &Arc<Self>, block: u64, number: u64, part: Result<PhotoPart, Failure>) {
         let good = part.is_ok();
         let task = {
             let mut state = self.lock();
             if state.closed {
+                return;
+            }
+            if state.fetching.get(&block).is_none_or(|fetching| fetching.number != number) {
+                // Given up before: what it brings is no news about a newer one.
                 return;
             }
             let task = state.fetching.remove(&block);
@@ -487,6 +518,128 @@ pub(crate) mod tests {
         until("the next one failed", || file.has_enough());
         assert_eq!(file.failure(), None);
         assert_eq!(file.read(60 * BLOCK, &mut [0; 1]), Err(Failure::Offline));
+    }
+
+    type Inside = Box<dyn FnOnce(usize) + Send>;
+
+    /// A phone whose answers the test gives, in the order it picks.
+    #[derive(Default)]
+    struct Steered {
+        /// The block of each fetch, and what answers it.
+        asked: Mutex<Vec<(u64, Option<Done>)>>,
+        /// The fetches whose handle was let go.
+        stopped: Mutex<Vec<usize>>,
+        /// Runs in the next fetch of this block, before its handle is there to keep.
+        inside: Mutex<Option<(u64, Inside)>>,
+    }
+
+    struct Handle(Arc<Steered>, usize);
+
+    impl Drop for Handle {
+        fn drop(&mut self) {
+            self.0.stopped.lock().unwrap().push(self.1);
+        }
+    }
+
+    impl Fetch for Arc<Steered> {
+        fn fetch(&self, offset: u64, _: u64, done: Done) -> Box<dyn Any + Send> {
+            let block = offset / BLOCK;
+            let number = {
+                let mut asked = self.asked.lock().unwrap();
+                asked.push((block, Some(done)));
+                asked.len() - 1
+            };
+            let inside = self.inside.lock().unwrap().take_if(|(of, _)| *of == block);
+            if let Some((_, inside)) = inside {
+                inside(number);
+            }
+            Box::new(Handle(self.clone(), number))
+        }
+    }
+
+    impl Steered {
+        /// Block 0 is here, and `inside` ran in the first fetch of block 1.
+        fn start(
+            inside: impl FnOnce(&Arc<Steered>, &VideoFile, usize) + Send + 'static,
+        ) -> (Arc<Self>, VideoFile) {
+            let phone = Arc::new(Steered::default());
+            let file = VideoFile::new(Box::new(phone.clone()));
+            wait_for(&file, 0);
+            let (in_phone, in_file) = (phone.clone(), file.clone());
+            let inside: Inside = Box::new(move |number| inside(&in_phone, &in_file, number));
+            *phone.inside.lock().unwrap() = Some((1, inside));
+            phone.answer(0, Ok(Steered::part(0)));
+            assert!(phone.inside.lock().unwrap().is_none(), "block 1 was asked for");
+            (phone, file)
+        }
+
+        fn part(block: u64) -> PhotoPart {
+            PhotoPart { size: 100 * BLOCK, modified: 0, data: vec![block as u8; BLOCK as usize].into() }
+        }
+
+        fn answer(&self, number: usize, part: Result<PhotoPart, Failure>) {
+            let done = self.asked.lock().unwrap()[number].1.take().unwrap();
+            done(part);
+        }
+
+        /// The first and the last fetch of block 1.
+        fn first_and_last(&self) -> (usize, usize) {
+            let asked = self.asked.lock().unwrap();
+            let of_it = |(block, _): &(u64, Option<Done>)| *block == 1;
+            (asked.iter().position(of_it).unwrap(), asked.iter().rposition(of_it).unwrap())
+        }
+
+        fn was_stopped(&self, number: usize) -> bool {
+            self.stopped.lock().unwrap().contains(&number)
+        }
+    }
+
+    /// What a reader does before it sleeps until `block` is here.
+    fn wait_for(file: &VideoFile, block: u64) {
+        assert!(file.0.lock().window.read(block * BLOCK).is_none());
+        file.0.fetch_more();
+    }
+
+    /// Whether block 1 is here, and a reader gets it.
+    fn block_1_is_read(file: &VideoFile) -> bool {
+        // Looked at first: a read of one that isn't would sleep.
+        let here = file.0.lock().window.read(BLOCK).is_some();
+        let mut buf = [0; 2];
+        here && file.read(BLOCK, &mut buf) == Ok(2) && buf == [1, 1]
+    }
+
+    /// A fetch fails and its block is asked for again before the first one's handle is kept: the
+    /// new one isn't stopped for it, so its reader doesn't wait for ever.
+    #[test]
+    fn a_fetch_that_failed_at_once_doesnt_stop_the_next_of_its_block() {
+        let (phone, file) = Steered::start(|phone, file, number| {
+            phone.answer(number, Err(Failure::Offline));
+            wait_for(file, 1);
+        });
+        let (first, last) = phone.first_and_last();
+        assert!(first < last, "asked for twice");
+        assert!(phone.was_stopped(first));
+        assert!(!phone.was_stopped(last));
+        phone.answer(last, Ok(Steered::part(1)));
+        assert!(block_1_is_read(&file));
+    }
+
+    /// Jumped away from and back to: the first fetch's failure is no news about the second.
+    #[test]
+    fn an_old_fetch_that_fails_doesnt_fail_the_new_one() {
+        let (phone, file) = Steered::start(|_, file, _| {
+            wait_for(file, 90);
+            wait_for(file, 1);
+        });
+        let (first, last) = phone.first_and_last();
+        assert!(first < last, "asked for twice");
+        assert!(phone.was_stopped(first));
+        // It was on its way already.
+        phone.answer(first, Err(Failure::Offline));
+        assert_eq!(file.failure(), None);
+        assert!(!phone.was_stopped(last));
+        phone.answer(last, Ok(Steered::part(1)));
+        assert!(block_1_is_read(&file));
     }
 
     /// The Mac's player reads in several places at once.

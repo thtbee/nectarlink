@@ -104,6 +104,12 @@ Item {
             // It asks for focus as it opens.
             tryVerify(() => loader.item.wasActive)
             shelf.keepOpen = true
+            tryVerify(() => clipActions().every(actions => actions.item))
+        }
+
+        // The rows' buttons, in the Loaders that make them.
+        function clipActions() {
+            return root.findAll(shelf.contentItem, it => it.objectName === "shelfClipActions")
         }
 
         function cleanup() {
@@ -135,6 +141,26 @@ Item {
             verify(slide.running, "it slides in with motion")
             tryVerify(() => !slide.running)
             compare(slide.target.x, 0)
+        }
+
+        // The first frame doesn't wait for the clips' buttons (#1391), and
+        // nothing moves when they come.
+        function test_the_clips_draw_before_their_buttons() {
+            loader.active = false
+            loader.active = true
+            verify(!shelf.drawn)
+            const rows = clipActions()
+            verify(rows.length >= 3, "the pinned ones, at least")
+            verify(rows.every(actions => !actions.item))
+            compare(rows[0].width, 3 * 32)
+            tryVerify(() => shelf.drawn && clipActions().every(actions => actions.item))
+            for (const actions of clipActions()) {
+                compare(actions.item.implicitWidth, actions.width)
+                compare(actions.item.implicitHeight, actions.height)
+            }
+            // A row that's made later has its buttons at once.
+            ClipboardHistory.setClips([root.clip("n1", "a new note")])
+            verify(clipActions().every(actions => actions.item))
         }
 
         // Two quick taps on an item, so its TapHandler sees a double tap. Not
@@ -266,8 +292,9 @@ Item {
             tryVerify(() => builtRows().indexOf("c15") >= 0, 5000, "a screen ahead")
             compare(flick.contentY, 0)
             // Its rows are all at the top until the next frame lays them out.
-            verify(waitForPolish(shelf, 1000))
-            root.named(shelf, "shelfClipSend_c15").forceActiveFocus(Qt.TabFocusReason)
+            const button = root.named(shelf, "shelfClipSend_c15")
+            tryVerify(() => button.mapToItem(flick.contentItem, 0, 0).y > 15 * 60)
+            button.forceActiveFocus(Qt.TabFocusReason)
             verify(flick.contentY > 0)
             tryVerify(() => builtRows().indexOf("c20") >= 0, 5000, "more to Tab to")
         }

@@ -409,6 +409,22 @@ async fn an_older_device_that_sends_pictures_back_doesnt_keep_them_going() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_picture_goes_again_to_a_device_that_copied_something_else() {
+    let (pc, mac, phone) = three_devices().await;
+    copied(&pc, COPIED, [&phone, &mac]).await;
+    // Text is copied on the phone, and another picture on the Mac.
+    let text = phone.node.send_clipboard(pc.node.device_id(), "from the phone".into());
+    with_timeout("phone's text", text).await.expect("sent");
+    let picture =
+        mac.node.send_clipboard_image(pc.node.device_id(), "image/png".into(), A_MINUTE_LATER.to_vec());
+    with_timeout("Mac's picture", picture).await.expect("sent");
+    // Within 5 s it would pass for another app's copy.
+    tokio::time::sleep(Duration::from_millis(5500)).await;
+    copied(&pc, COPIED, [&phone, &mac]).await;
+    assert_eq!((pictures(&phone).len(), pictures(&mac).len()), (2, 2), "the user copied it again");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_copied_picture_waits_for_a_device_only_once() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
     let mut phone = device("Pixel", DeviceKind::Phone).await;

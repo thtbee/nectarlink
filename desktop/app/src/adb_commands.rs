@@ -19,7 +19,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Arc, LazyLock, Mutex, MutexGuard,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     time::{Duration, Instant, SystemTime},
 };
@@ -88,6 +88,8 @@ struct Run {
 #[derive(Default)]
 struct Phone {
     run: Option<Arc<Run>>,
+    /// Which command the output and `last` are of, counted over all phones; 0 for none.
+    number: u64,
     last: Last,
     output: Arc<Mutex<Output>>,
     /// The connection it proved itself over, and what adb last knew of it.
@@ -95,9 +97,24 @@ struct Phone {
     found: Option<AdbPhone>,
 }
 
+impl Phone {
+    /// `run` starts: what the one before it printed goes. Where its own output goes.
+    fn begin(&mut self, run: Arc<Run>) -> Arc<Mutex<Output>> {
+        static RUNS: AtomicU64 = AtomicU64::new(0);
+        self.run = Some(run);
+        self.number = RUNS.fetch_add(1, Ordering::Relaxed) + 1;
+        self.last = Last::Nothing;
+        lock(&self.output).clear();
+        self.output.clone()
+    }
+}
+
 /// What the page shows of a phone.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct View {
+    /// Another number for each command: one can start and end before the page looks, with
+    /// the same result as the one before it.
+    pub number: u64,
     pub running: bool,
     pub started: bool,
     pub last: Last,
@@ -224,10 +241,7 @@ fn start(phone: DeviceId, line: &str, by: By) -> Result<(), String> {
         if entry.run.is_some() {
             return Err(tr!("AdbCommands", "A command is already running on this phone. Stop it first."));
         }
-        entry.run = Some(run.clone());
-        entry.last = Last::Nothing;
-        lock(&entry.output).clear();
-        entry.output.clone()
+        entry.begin(run.clone())
     };
     changed();
     let working = run.clone();
@@ -431,6 +445,7 @@ pub fn on_event(event: &NodeEvent) {
 
 pub fn view(phone: &DeviceId) -> View {
     lock(&PHONES).get(phone).map_or_else(View::default, |phone| View {
+        number: phone.number,
         running: phone.run.is_some(),
         started: phone.run.as_ref().is_some_and(|run| run.started.load(Ordering::Acquire)),
         last: phone.last.clone(),
@@ -714,6 +729,24 @@ mod tests {
         for name in ["adb_commands", "adb_command", "adb_saved_commands", "adbCommands", "AdbCommand"] {
             assert!(!outside.contains(name), "{name} is within reach of something other than the page");
         }
+    }
+
+    /// Two commands that each ended before the page looked, with the same result: the page
+    /// hears of the second too, and reads its output.
+    #[test]
+    fn a_command_as_fast_as_the_last_one_still_looks_different() {
+        let phone = DeviceId([0xAD; 32]);
+        let finish = || {
+            let run =
+                Arc::new(Run { control: Control::default(), by: By::Page, started: AtomicBool::new(false) });
+            lock(&PHONES).entry(phone).or_default().begin(run.clone());
+            ended(phone, &run, Last::Exit(Some(0)));
+            view(&phone)
+        };
+        let (first, second) = (finish(), finish());
+        lock(&PHONES).remove(&phone);
+        assert_eq!((first.running, &first.last), (second.running, &second.last));
+        assert_ne!(first, second);
     }
 
     #[test]

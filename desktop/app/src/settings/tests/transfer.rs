@@ -107,6 +107,32 @@ fn excluded_keys_are_never_exported() {
     }
 }
 
+// A page added since the file was made comes last, and the file's order stays.
+#[test]
+fn a_sidebar_order_from_before_a_page_was_added_is_kept() {
+    let current = Settings::default();
+    // As if each page were the newest one, so this holds for the next one too.
+    for newest in DEFAULT_RAIL_PAGES {
+        let order: Vec<&str> =
+            DEFAULT_RAIL_PAGES.iter().rev().filter(|page| *page != newest).copied().collect();
+        let imported = import(&file(serde_json::json!({ "railPages": order })), &current).unwrap();
+        assert!(imported.skipped.is_empty(), "{newest}: {:?}", imported.skipped);
+        assert_eq!(imported.applied, ["railPages"]);
+        let got = effective_rail_pages(&imported.settings.rail_pages);
+        assert_eq!(got[..order.len()], order[..]);
+        assert_eq!(got.last().unwrap(), newest);
+    }
+    // The order the pages had by themselves before the last one was added.
+    let before = &DEFAULT_RAIL_PAGES[..DEFAULT_RAIL_PAGES.len() - 1];
+    let imported = import(&file(serde_json::json!({ "railPages": before })), &current).unwrap();
+    assert!(imported.skipped.is_empty() && imported.settings.rail_pages.is_empty());
+    // One it doesn't know, or one twice, isn't an order.
+    for wrong in [serde_json::json!(["photos", "home"]), serde_json::json!(["photos", "photos"])] {
+        let imported = import(&file(serde_json::json!({ "railPages": wrong })), &current).unwrap();
+        assert_eq!(imported.skipped, [("railPages".to_owned(), Skip::Invalid)]);
+    }
+}
+
 // A file exported here and imported on a fresh install sets every exported
 // preference as it was, and nothing of that PC's own.
 #[test]

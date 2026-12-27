@@ -90,7 +90,10 @@ PNG arrived; Android as a content URI from the app's own provider.
   already went to a device isn't sent there again by itself either, until some
   time has passed. NectarLink remembers a received image for 2 minutes and a sent
   one for 30 seconds, longer each time it comes back, and both for 5 seconds only
-  once something else went to that device. It keeps only hashes and averages of an
+  (also longer each time) once something else went to that device or came from it.
+  That is for each device by itself: not sending an image to one doesn't change when
+  it goes to another. An image over 36 megapixels or 32,768 pixels wide is compared
+  by its bytes only. It keeps only hashes and averages of an
   image, in memory. What the user sends themselves is always sent.
   Version 0.1.7 and older compare an image's bytes at most, so a device can't
   count on the others to stop one.

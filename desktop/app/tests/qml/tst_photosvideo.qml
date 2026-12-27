@@ -228,5 +228,16 @@ Item {
             verify(!page.videoFullscreen)
             tryCompare(root.Window.window, "active", true)
         }
+
+        function test_another_page_in_front_ends_full_screen() {
+            play()
+            page.videoFullscreen = true
+            page.active = false
+            verify(!page.videoFullscreen)
+            compare(VideoPlayer.phase, "paused")
+            page.active = true
+            verify(!page.videoFullscreen, "back in Photos it's in the viewer")
+            verify(page.videoStarted)
+        }
     }
 }

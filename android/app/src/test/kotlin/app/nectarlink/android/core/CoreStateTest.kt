@@ -9,6 +9,9 @@ import app.nectarlink.core.DiscoveredDevice
 import app.nectarlink.core.Event
 import app.nectarlink.core.Link
 import app.nectarlink.core.PairedDevice
+import app.nectarlink.core.ScreenCorners
+import app.nectarlink.core.ScreenRect
+import app.nectarlink.core.ScreenShape
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -142,6 +145,33 @@ class CoreStateTest {
     fun aNearbyDeviceNotPairedYetHasAName() {
         val state = CoreState().reduce(Event.Discovered(DiscoveredDevice("n", "Nearby PC")))
         assertEquals("Nearby PC", state.nameOf("n"))
+    }
+
+    @Test
+    fun aWindowsShapeIsToldFromThePhonesOwn() {
+        // The same screen, turned, or drawn at a lower resolution.
+        assertTrue(PhoneDisplay.sameShape(1440, 3120, 1440, 3120))
+        assertTrue(PhoneDisplay.sameShape(3120, 1440, 1440, 3120))
+        assertTrue(PhoneDisplay.sameShape(1080, 2340, 1440, 3120))
+        assertTrue(PhoneDisplay.sameShape(720, 1544, 1080, 2316))
+        // A 9:16 window on a taller screen, and a foldable's other screen.
+        assertFalse(PhoneDisplay.sameShape(1440, 2560, 1440, 3120))
+        assertFalse(PhoneDisplay.sameShape(1080, 1920, 1440, 3120))
+        assertFalse(PhoneDisplay.sameShape(1080, 2520, 1968, 2184))
+        // Nothing to compare with.
+        assertTrue(PhoneDisplay.sameShape(1080, 1920, 0, 0))
+    }
+
+    @Test
+    fun aScreenIsToldAgainOnlyWhenItsShapeChanged() {
+        val hole = ScreenRect(x = 0.47f, y = 0.01f, w = 0.06f, h = 0.03f)
+        val corners = ScreenCorners(0.07f, 0.07f, 0.07f, 0.07f)
+        val upright = ScreenShape(aspect = 0.4615f, corners = corners, cutouts = listOf(hole), cutoutPath = "M 0 0 Z")
+        // Turned, the last digits and the path's first point may differ.
+        assertTrue(sameScreen(upright, upright.copy(aspect = 0.4616f, cutouts = listOf(hole.copy(x = 0.4702f)), cutoutPath = "M 1 0 Z")))
+        assertFalse(sameScreen(upright.copy(aspect = 0.5625f), upright))
+        assertFalse(sameScreen(upright.copy(cutouts = emptyList()), upright))
+        assertFalse(sameScreen(upright.copy(corners = null), upright))
     }
 
     @Test

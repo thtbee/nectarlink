@@ -513,6 +513,13 @@ fn kept_as_given(given: &Value, kept: Option<&Value>) -> bool {
     }
 }
 
+/// Whether the sidebar takes the order `given` as it is. A file from before a page was added
+/// doesn't name that page, which then comes after the ones it does.
+fn is_rail_order(given: &Value) -> bool {
+    serde_json::from_value::<Vec<String>>(given.clone())
+        .is_ok_and(|pages| super::effective_rail_pages(&pages).starts_with(&pages))
+}
+
 /// Reads a settings file's `text` for importing over `current`. The file is
 /// checked whole first; then each key is applied, or skipped and said why.
 /// What a file doesn't name stays as it is in `current`.
@@ -569,8 +576,9 @@ pub fn import(text: &str, current: &Settings) -> Result<Imported, ImportError> {
         let mut wrong: Vec<&str> = candidates
             .iter()
             .filter(|(key, value)| {
-                !kept_as_given(value, kept.get(key.as_str()))
-                    || (CHECKED_KEYS.contains(&key.as_str()) && !app_takes(key, &read))
+                let taken = kept_as_given(value, kept.get(key.as_str()))
+                    || (key.as_str() == "railPages" && is_rail_order(value));
+                !taken || (CHECKED_KEYS.contains(&key.as_str()) && !app_takes(key, &read))
             })
             .map(|(key, _)| key.as_str())
             .collect();
