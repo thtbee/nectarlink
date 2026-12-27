@@ -473,6 +473,7 @@ fn main() -> ExitCode {
     set_environment_early(&data_dir);
     // It runs on after the terminal it was started from closes.
     nectarlink_core::diag::terminal::outlive();
+    nectarlink_core::diag::terminal::ignore_hangup();
     logging::init(&data_dir);
     nectarlink_core::diag::crash::install_panic_hook();
     // A thread Windows refused notes what the app held then (#1222).

@@ -77,10 +77,11 @@ use std::{fs, io::Read, process::Command};
 /// logging out never waits on the app.
 const SIGNAL_QUIT_GRACE: std::time::Duration = std::time::Duration::from_secs(15);
 
-/// Quits the app cleanly on SIGTERM (logout, shutdown, `kill`), SIGINT and
-/// SIGHUP, the way Quit does, so phone storage is unmounted and the phone
-/// sees the PC leave. A second signal, or a quit that takes longer than
-/// [`SIGNAL_QUIT_GRACE`], ends the process at once.
+/// Quits the app cleanly on SIGTERM (logout, shutdown, `kill`) and SIGINT, the
+/// way Quit does, so phone storage is unmounted and the phone sees the PC leave.
+/// A second signal, or a quit that takes longer than [`SIGNAL_QUIT_GRACE`], ends
+/// the process at once. Not on SIGHUP: a terminal that closes sends it, and the
+/// app runs on ([`nectarlink_core::diag::terminal::ignore_hangup`]).
 ///
 /// The handler only writes the signal to a pipe (all a signal handler may safely
 /// do); a thread reads it and asks the app to quit. The signal mask is left
@@ -147,7 +148,7 @@ pub fn quit_on_signals(quit: fn()) {
         return;
     }
     WRITE_END.store(write_end, Ordering::Relaxed);
-    for signal in [libc::SIGTERM, libc::SIGINT, libc::SIGHUP] {
+    for signal in [libc::SIGTERM, libc::SIGINT] {
         // SAFETY: installs a handler that only calls write(2); the struct is
         // zeroed, then the handler, flags and an empty mask are set.
         unsafe {
