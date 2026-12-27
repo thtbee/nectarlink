@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # -Parents: only whether the folders above are admin-only.
-param([ValidateSet('0', '1')][string]$AdminOnly = '1', [switch]$Existing, [switch]$Parents)
+# -Links: only whether anything in the folder is a link.
+param([ValidateSet('0', '1')][string]$AdminOnly = '1', [switch]$Existing, [switch]$Parents, [switch]$Links)
 # Only Windows' own modules.
 $env:PSModulePath = "$PSHOME\Modules"
 $ErrorActionPreference = 'Stop'
@@ -63,6 +64,14 @@ function Check-Tree([IO.DirectoryInfo]$folder) {
     }
 }
 
+function Check-Links([IO.DirectoryInfo]$folder) {
+    Check-Link $folder
+    foreach ($entry in $folder.EnumerateFileSystemInfos()) {
+        if ($entry -is [IO.DirectoryInfo]) { Check-Links $entry }
+        else { Check-Link $entry }
+    }
+}
+
 $target = [IO.DirectoryInfo]::new($env:NECTARLINK_INSTDIR)
 if (!$target.Parent -or $target.FullName -notmatch '^[A-Za-z]:\\') { throw 'Expected a local folder' }
 $parents = [Collections.Generic.Stack[IO.DirectoryInfo]]::new()
@@ -75,6 +84,10 @@ foreach ($dir in $parents) {
     }
 }
 if ($Parents) { exit 0 }
+if ($Links) {
+    Check-Links $target
+    exit 0
+}
 if ($Existing) {
     Check-Tree $target
     # Entries can only come in from outside through the folder's own

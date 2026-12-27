@@ -918,7 +918,11 @@ FunctionEnd
         nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX *S-1-15-2-1:(OI)(CI)RX'
         Pop $0
       ${EndIf}
-      ; Locked: nobody else can add anything now. Then everything in it.
+      ; Locked: nobody else can add anything now. Then everything in it, once
+      ; there's no link in it: /T could follow one.
+      ${If} $0 == 0
+        !insertmacro RunFolderCheck "-Links"
+      ${EndIf}
       ${If} $0 == 0
         nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /setowner *S-1-5-32-544 /T'
         Pop $0
