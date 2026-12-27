@@ -398,11 +398,37 @@ jobs:
       - name: Install, run and uninstall it
         shell: pwsh
         run: ./scripts/smoke-installer.ps1
-      - name: Check the upgrade from v0.1.7
+      # There's none for Windows in the release. It never changes: built once, then cached.
+      - name: Find the command line of 0.1.7
+        id: old-cli
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/cli-0.1.7
+          key: nectarlink-cli-v0.1.7-windows-x64
+      - name: Build the command line of 0.1.7
+        if: steps.old-cli.outputs.cache-hit != 'true'
+        shell: pwsh
+        env:
+          # Its own folder, so main's cache of this build doesn't grow.
+          CARGO_TARGET_DIR: ${{ runner.temp }}/target-0.1.7
+          CARGO_PROFILE_RELEASE_LTO: "off"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          git fetch --no-tags --depth 1 origin refs/tags/v0.1.7:refs/tags/v0.1.7
+          git worktree add --detach "$env:RUNNER_TEMP/v0.1.7" v0.1.7
+          Push-Location "$env:RUNNER_TEMP/v0.1.7"
+          cargo build --locked --release -p nectarlink-cli
+          Pop-Location
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/cli-0.1.7" | Out-Null
+          Copy-Item "$env:CARGO_TARGET_DIR/release/nectarlink.exe" "$env:RUNNER_TEMP/cli-0.1.7"
+      - name: Check the upgrade from v0.1.7, with a phone paired
+        timeout-minutes: 12
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./scripts/smoke-upgrade.ps1 -From v0.1.7
+        run: ./scripts/smoke-upgrade.ps1 -From v0.1.7 -OldCli "$env:RUNNER_TEMP/cli-0.1.7/nectarlink.exe"
       - name: Check upgrades from v0.1.6 and custom installation folders
         timeout-minutes: 12
         shell: pwsh

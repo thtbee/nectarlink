@@ -5,21 +5,30 @@
   The update every user takes: installs the last published release from
   GitHub (checked against its SHA-256 sums), runs it once on a data folder,
   then installs this build over it silently, as the update task does, and
-  checks the new version runs on the same data and quits cleanly. For CI
+  checks the new version runs on the same data and quits cleanly. With
+  -OldCli the old app has a phone paired, a switch changed, a file sent and one
+  waiting for the phone, and the new one has to go on from there. For CI
   (needs admin; changes this PC), not for everyday use.
 #>
 param(
     [string]$Setup,
     # The release to update from; the latest published one when left out.
     [string]$From,
-    [switch]$FolderMatrix
+    [switch]$FolderMatrix,
+    # `nectarlink.exe` of the version updated from: it pairs, and plays the phone.
+    [string]$OldCli
 )
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $case = 'Program Files upgrade'
+$phone = $null
 trap {
     Write-Host "FAIL: $case - $_"
+    if ($phone) {
+        Stop-Process -Id $phone.Id -Force -ErrorAction SilentlyContinue
+        Get-Content $phoneLog, "$phoneLog.err" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  phone: $_" }
+    }
     exit 1
 }
 
@@ -92,6 +101,95 @@ function RunOnce([string]$what) {
     Check "$what shut down cleanly" ($app.ExitCode -eq 0)
 }
 
+# A phone and what the old app keeps about it. The app pairs only in its window, and
+# nothing else may (agents are refused on purpose). Its command line has the same core,
+# which keeps the pairing in the same files, sealed for the same Windows account: so it
+# pairs in the app's data folder, and the app itself does the rest.
+$phoneFiles = Join-Path $work 'phone-files'
+$phoneLog = Join-Path $work 'phone.log'
+# Each with a port of its own, so they find each other again without looking around the network.
+$asPhone = '--data-dir', (Join-Path $work 'phone'), '--name', 'SmokePhone', '--as-phone', '--no-lan', '--port', '47719', '--downloads-dir', $phoneFiles
+$asPc = '--data-dir', $data, '--name', 'SmokePC', '--no-lan', '--port', '47718'
+function WaitFor($what, [int]$seconds, [scriptblock]$done) {
+    $deadline = (Get-Date).AddSeconds($seconds)
+    while (-not (& $done)) {
+        if ((Get-Date) -gt $deadline) { throw "FAILED: $what (not within $seconds s)" }
+        Start-Sleep -Milliseconds 500
+    }
+    Write-Host "ok: $what"
+}
+function StartPhone {
+    Remove-Item $phoneLog -ErrorAction SilentlyContinue
+    $script:phone = Start-Process $OldCli -ArgumentList ($asPhone + 'run') -PassThru -NoNewWindow `
+        -RedirectStandardOutput $phoneLog -RedirectStandardError "$phoneLog.err"
+    WaitFor 'the phone is on' 30 { Select-String -Path $phoneLog -Pattern '^Online as ' -Quiet }
+}
+function StopPhone {
+    Stop-Process -Id $phone.Id -Force
+    $phone.WaitForExit()
+    $script:phone = $null
+}
+function PhoneHas([string]$file) {
+    $there = Get-ChildItem $phoneFiles -Recurse -File -Filter (Split-Path $file -Leaf) -ErrorAction SilentlyContinue | Select-Object -First 1
+    $there -and (Get-FileHash $there.FullName).Hash -eq (Get-FileHash $file).Hash
+}
+# One value from the app's database.
+function Stored([string]$query) {
+    $value = python -c "import sqlite3, sys; print(sqlite3.connect(sys.argv[1], timeout=10).execute(sys.argv[2]).fetchone()[0])" (Join-Path $data 'nectarlink.db') $query
+    if ($LASTEXITCODE -ne 0) { throw "can't read the database: $query" }
+    $value
+}
+function PairInOldFolder {
+    $pairLog = Join-Path $work 'pair.log'
+    $pairing = Start-Process $OldCli -ArgumentList ($asPc + 'pair') -PassThru -NoNewWindow -RedirectStandardOutput $pairLog
+    # Without the handle, ExitCode stays empty after the process exits.
+    $null = $pairing.Handle
+    WaitFor 'a pairing code' 30 { Select-String -Path $pairLog -Pattern 'nectarlink://pair' -Quiet }
+    $link = (Select-String -Path $pairLog -Pattern 'nectarlink://pair[^"\s]+').Matches[0].Value
+    & $OldCli @asPhone join $link | Out-Host
+    Check 'the phone pairs' ($LASTEXITCODE -eq 0)
+    Check 'so does the PC' ($pairing.WaitForExit(30000) -and $pairing.ExitCode -eq 0)
+    & $OldCli @asPc toggle SmokePhone photos off | Out-Host
+    Check 'a switch of the phone is off' ($LASTEXITCODE -eq 0 -and (Stored "SELECT enabled FROM peer_toggles WHERE toggle = 'photos'") -eq '0')
+    $id = & $OldCli @asPhone id | Select-String -Pattern '^Device ID: (\S+)' | ForEach-Object { $_.Matches[0].Groups[1].Value }
+    Check 'the phone has an ID' ([bool]$id)
+    $script:phoneId = $id
+}
+# As Explorer's Send to does it: handed to the copy that runs.
+function SendTo([string]$file) {
+    Start-Process $exe -ArgumentList '--data-dir', $data, '--send-to', $phoneId, $file -Wait
+}
+function UseOldAppWithPhone {
+    StartPhone
+    $app = Start-Process $exe -ArgumentList '--minimized', '--data-dir', $data -PassThru
+    $null = $app.Handle
+    WaitFor "$oldVersion connects to its phone" 60 { Select-String -Path $phoneLog -Pattern ': online \(' -Quiet }
+    SendTo $sentBefore
+    WaitFor "$oldVersion sends a file" 60 { PhoneHas $sentBefore }
+    WaitFor 'and notes it in its history' 15 { [int](Stored 'SELECT count(*) FROM timeline') -ge 1 }
+    StopPhone
+    SendTo $waiting
+    WaitFor 'the next file waits for the phone' 30 { (Stored 'SELECT count(*) FROM send_queue') -eq '1' }
+    Start-Process $exe -ArgumentList '--quit', '--data-dir', $data -Wait
+    Check "$oldVersion quits with a file waiting" ($app.WaitForExit(15000) -and $app.ExitCode -eq 0)
+    $script:historyBefore = [int](Stored 'SELECT count(*) FROM timeline')
+}
+function UseNewAppWithPhone {
+    Check 'the file still waits after the update' ((Stored 'SELECT count(*) FROM send_queue') -eq '1' -and -not (PhoneHas $waiting))
+    StartPhone
+    $app = Start-Process $exe -ArgumentList '--minimized', '--data-dir', $data -PassThru
+    $null = $app.Handle
+    WaitFor "$newVersion connects to the phone paired before" 60 { Select-String -Path $phoneLog -Pattern ': online \(' -Quiet }
+    WaitFor 'the phone gets the file that waited' 60 { PhoneHas $waiting }
+    WaitFor 'nothing waits any more' 15 { (Stored 'SELECT count(*) FROM send_queue') -eq '0' }
+    Check "the phone's switch is still off" ((Stored "SELECT enabled FROM peer_toggles WHERE toggle = 'photos'") -eq '0')
+    Check 'one phone is listed, by its name' ((Stored "SELECT count(*) || ' ' || max(name) FROM peers") -eq '1 SmokePhone')
+    Check 'the history is still there, with the new file' ([int](Stored 'SELECT count(*) FROM timeline') -gt $historyBefore)
+    StopPhone
+    Start-Process $exe -ArgumentList '--quit', '--data-dir', $data -Wait
+    Check "$newVersion quits after that" ($app.WaitForExit(15000) -and $app.ExitCode -eq 0)
+}
+
 Write-Host "Installing $oldVersion"
 Start-Process $oldSetup -ArgumentList '/S' -Wait
 Check "$oldVersion is installed" ((DisplayVersion) -eq $oldVersion)
@@ -99,7 +197,16 @@ $settings = Join-Path $data 'desktop-settings.json'
 $received = Join-Path $work 'Received'
 New-Item -ItemType Directory -Path $data, $received -Force | Out-Null
 @{ receivedFolder = $received } | ConvertTo-Json | Set-Content $settings -Encoding utf8NoBOM
-RunOnce $oldVersion
+$sentBefore = Join-Path $work 'sent-before.txt'
+$waiting = Join-Path $work 'waiting.txt'
+Set-Content $sentBefore 'sent before the update'
+Set-Content $waiting 'waited through the update'
+if ($OldCli) {
+    PairInOldFolder
+    UseOldAppWithPhone
+} else {
+    RunOnce $oldVersion
+}
 Check 'the old app kept the chosen folder' ((Get-Content $settings -Raw | ConvertFrom-Json).receivedFolder -eq $received)
 $identity = Join-Path $data 'identity.key'
 Check "$oldVersion made its data" (Test-Path $identity)
@@ -203,6 +310,7 @@ if (Test-Path $staged) {
     })
     Check "the update left no old plugins$(if ($extra) { " (left: $($extra -join ', '))" })" ($extra.Count -eq 0)
 }
+if ($OldCli) { UseNewAppWithPhone }
 RunOnce $newVersion
 
 # Any other file is left alone, and none is made.
