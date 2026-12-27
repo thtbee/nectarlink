@@ -193,18 +193,10 @@ pub fn is_tray_available() -> bool {
     if !cfg!(test) && crate::bridge::native::ffi::linux_tray_is_available() {
         return true;
     }
-    if let Ok(conn) = super::session_bus()
-        && let Ok(dbus) = zbus::blocking::fdo::DBusProxy::new(&conn)
-    {
-        for name in ["org.kde.StatusNotifierWatcher", "org.freedesktop.StatusNotifierWatcher"] {
-            if let Ok(bus_name) = zbus::names::BusName::try_from(name)
-                && dbus.name_has_owner(bus_name).unwrap_or(false)
-            {
-                return true;
-            }
-        }
-    }
-    false
+    let Ok(conn) = super::session_bus() else { return false };
+    ["org.kde.StatusNotifierWatcher", "org.freedesktop.StatusNotifierWatcher"]
+        .iter()
+        .any(|name| super::dbus_name_has_owner(&conn, name))
 }
 
 fn is_numeric_window_id(hwnd: isize) -> bool {

@@ -5,8 +5,8 @@ use super::*;
 
 // ---- Wayland `org.freedesktop.portal.RemoteDesktop` backend ----
 pub(crate) struct RemoteDesktopPortal {
-    conn: zbus::blocking::Connection,
-    session_path: zbus::zvariant::OwnedObjectPath,
+    conn: crate::platform::dbus::Connection,
+    session_path: zbus::OwnedObjectPath,
     stream: Option<(u32, i32, i32)>,
     // Independent of the standalone pointer; None also prevents late input after a switch.
     screencast_pointer: Mutex<Option<InputState>>,
@@ -14,8 +14,8 @@ pub(crate) struct RemoteDesktopPortal {
 
 impl RemoteDesktopPortal {
     pub(crate) fn for_screencast(
-        conn: zbus::blocking::Connection,
-        session_path: zbus::zvariant::OwnedObjectPath,
+        conn: crate::platform::dbus::Connection,
+        session_path: zbus::OwnedObjectPath,
         stream: Option<(u32, (u32, u32))>,
     ) -> Self {
         // ScreenCast dimensions come from positive i32 values.
@@ -29,11 +29,7 @@ impl RemoteDesktopPortal {
     }
 
     fn connect(declined: &mut bool) -> Option<Self> {
-        let conn = zbus::blocking::connection::Builder::session()
-            .ok()?
-            .method_timeout(std::time::Duration::from_secs(5))
-            .build()
-            .ok()?;
+        let conn = crate::platform::session_bus_within(std::time::Duration::from_secs(5)).ok()?;
         if !super::dbus_name_has_owner(&conn, "org.freedesktop.portal.Desktop") {
             return None;
         }
@@ -43,9 +39,9 @@ impl RemoteDesktopPortal {
         let session_token = format!("nectarlink_rd_sess_{pid}");
         let create_token = format!("nectarlink_rd_create_{pid}");
 
-        let mut create_opts: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
-        create_opts.insert("handle_token", zbus::zvariant::Value::from(create_token));
-        create_opts.insert("session_handle_token", zbus::zvariant::Value::from(session_token));
+        let mut create_opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
+        create_opts.insert("handle_token", zbus::Variant::from(create_token));
+        create_opts.insert("session_handle_token", zbus::Variant::from(session_token));
 
         let create_reply = conn
             .call_method(
@@ -64,19 +60,19 @@ impl RemoteDesktopPortal {
         let create_results = response(&create_reply)?;
         let session_str =
             create_results.get("session_handle").and_then(|v| <&str>::try_from(v).ok())?.to_owned();
-        let session_path = zbus::zvariant::OwnedObjectPath::try_from(session_str).ok()?;
+        let session_path = zbus::OwnedObjectPath::try_from(session_str).ok()?;
 
         // SelectDevices: types = 3 (1 = KEYBOARD | 2 = POINTER).
         let select_token = format!("nectarlink_rd_select_{pid}");
-        let mut select_opts: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
-        select_opts.insert("handle_token", zbus::zvariant::Value::from(select_token));
-        select_opts.insert("types", zbus::zvariant::Value::U32(3));
+        let mut select_opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
+        select_opts.insert("handle_token", zbus::Variant::from(select_token));
+        select_opts.insert("types", zbus::Variant::U32(3));
         // Keep the user's answer until it's taken back: not asked at every start.
-        select_opts.insert("persist_mode", zbus::zvariant::Value::U32(2));
+        select_opts.insert("persist_mode", zbus::Variant::U32(2));
         let token_file = crate::core_host::try_data_dir().map(|dir| dir.join("remote-input-token"));
         let token = token_file.as_deref().and_then(super::screen_portal::read_restore_token);
         if let Some(token) = &token {
-            select_opts.insert("restore_token", zbus::zvariant::Value::from(token.as_str()));
+            select_opts.insert("restore_token", zbus::Variant::from(token.as_str()));
         }
 
         let select_reply = conn
@@ -92,8 +88,8 @@ impl RemoteDesktopPortal {
 
         // Start session.
         let start_token = format!("nectarlink_rd_start_{pid}");
-        let mut start_opts: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
-        start_opts.insert("handle_token", zbus::zvariant::Value::from(start_token));
+        let mut start_opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
+        start_opts.insert("handle_token", zbus::Variant::from(start_token));
 
         let start_reply = conn
             .call_method(
@@ -116,7 +112,7 @@ impl RemoteDesktopPortal {
     }
 
     pub(super) fn move_relative(&self, dx: f64, dy: f64) -> bool {
-        let opts: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
+        let opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
         self.conn
             .call_method(
                 Some("org.freedesktop.portal.Desktop"),
@@ -131,7 +127,7 @@ impl RemoteDesktopPortal {
     pub(super) fn move_absolute(&self, x: f32, y: f32, width: i32, height: i32) -> bool {
         let (stream, width, height) = self.stream.unwrap_or((0, width, height));
         let (x, y) = normalized_to_pixels(x, y, width, height);
-        let opts: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
+        let opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
         self.conn
             .call_method(
                 Some("org.freedesktop.portal.Desktop"),
@@ -238,7 +234,7 @@ impl RemoteDesktopPortal {
     }
 
     pub(super) fn button(&self, evdev_btn: i32, down: bool) -> bool {
-        let opts: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
+        let opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
         let state: u32 = u32::from(down);
         self.conn
             .call_method(
@@ -252,7 +248,7 @@ impl RemoteDesktopPortal {
     }
 
     pub(super) fn scroll(&self, nx: i32, ny: i32) -> bool {
-        let opts: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
+        let opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
         let mut ok = true;
         if ny != 0 {
             ok &= self
@@ -282,7 +278,7 @@ impl RemoteDesktopPortal {
     }
 
     pub(super) fn keycode(&self, evdev_key: i32, down: bool) -> bool {
-        let opts: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
+        let opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
         let state: u32 = u32::from(down);
         self.conn
             .call_method(
@@ -296,7 +292,7 @@ impl RemoteDesktopPortal {
     }
 
     pub(super) fn keysym(&self, keysym: i32, down: bool) -> bool {
-        let opts: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
+        let opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
         let state: u32 = u32::from(down);
         self.conn
             .call_method(
@@ -387,14 +383,10 @@ fn follow_end(portal: Arc<RemoteDesktopPortal>) {
         let rule = zbus::MatchRule::builder()
             .msg_type(zbus::message::Type::Signal)
             .interface("org.freedesktop.portal.Session")
-            .and_then(|b| b.member("Closed"))
-            .and_then(|b| b.path(portal.session_path.as_str()))
-            .map(|b| b.build());
-        let Ok(ends) =
-            rule.and_then(|rule| zbus::blocking::MessageIterator::for_match_rule(rule, &portal.conn, None))
-        else {
-            return;
-        };
+            .member("Closed")
+            .path(portal.session_path.as_str())
+            .build();
+        let Ok(ends) = rule.and_then(|rule| portal.conn.matching(rule)) else { return };
         let mut sender = super::super::DbusNameOwner::new("org.freedesktop.portal.Desktop");
         for message in ends {
             let Ok(message) = message else { break };
@@ -452,7 +444,7 @@ pub(super) fn has_remote_desktop_portal() -> bool {
         ) else {
             return false;
         };
-        if let Ok(val) = msg.body().deserialize::<zbus::zvariant::OwnedValue>()
+        if let Ok(val) = msg.body().deserialize::<zbus::OwnedVariant>()
             && let Ok(types) = u32::try_from(val)
         {
             return types != 0;

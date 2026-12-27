@@ -388,9 +388,9 @@ mod tests {
         assert!(lines(&said, "picture").len() > 5, "{said}");
         let playing: Vec<_> = lines(&said, "news").into_iter().filter(|news| news[0] == 2).collect();
         assert!(playing.first().is_some_and(|news| news[4] < 900_000), "{said}");
-        // What it opened with isn't told as a place in the video.
+        // What it opened with isn't told as a place in the video, nor one past its end.
         let all = lines(&said, "news");
-        assert!(all.iter().filter(|news| news[0] != 0).all(|news| news[4] <= 1_100_000), "{said}");
+        assert!(all.iter().filter(|news| news[0] != 0).all(|news| news[4] <= news[5]), "{said}");
     }
 
     #[test]

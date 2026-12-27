@@ -12,7 +12,7 @@ use std::sync::{Mutex, MutexGuard, OnceLock, mpsc};
 use std::time::{Duration, Instant, SystemTime};
 
 use nectarlink_core::{DeviceId, MediaAction};
-use zbus::zvariant::{ObjectPath, OwnedValue, Str, Value};
+use zbus::{ObjectPath, OwnedVariant, Str, Variant};
 
 use crate::state::PlayerView;
 
@@ -90,7 +90,7 @@ fn current_export_state() -> MprisExportState {
     build_export_state(shown.as_ref())
 }
 
-pub(crate) fn build_mpris_metadata_map(state: &MprisExportState) -> HashMap<String, OwnedValue> {
+pub(crate) fn build_mpris_metadata_map(state: &MprisExportState) -> HashMap<String, OwnedVariant> {
     let mut map = HashMap::new();
     let track_path = if state.enabled {
         "/org/nectarlink/MediaPlayer2/Track/current"
@@ -98,52 +98,52 @@ pub(crate) fn build_mpris_metadata_map(state: &MprisExportState) -> HashMap<Stri
         "/org/mpris/MediaPlayer2/TrackList/NoTrack"
     };
     if let Ok(path) = ObjectPath::try_from(track_path)
-        && let Ok(val) = OwnedValue::try_from(Value::from(path))
+        && let Ok(val) = OwnedVariant::try_from(Variant::from(path))
     {
         map.insert("mpris:trackid".to_owned(), val);
     }
     if !state.enabled {
         return map;
     }
-    if let Ok(val) = OwnedValue::try_from(Value::from(Str::from(state.title.as_str()))) {
+    if let Ok(val) = OwnedVariant::try_from(Variant::from(Str::from(state.title.as_str()))) {
         map.insert("xesam:title".to_owned(), val);
     }
     let artists: Vec<Str<'_>> =
         if state.artist.trim().is_empty() { Vec::new() } else { vec![Str::from(state.artist.as_str())] };
-    if let Ok(val) = OwnedValue::try_from(Value::from(artists)) {
+    if let Ok(val) = OwnedVariant::try_from(Variant::from(artists)) {
         map.insert("xesam:artist".to_owned(), val);
     }
-    if let Ok(val) = OwnedValue::try_from(Value::from(Str::from(state.album.as_str()))) {
+    if let Ok(val) = OwnedVariant::try_from(Variant::from(Str::from(state.album.as_str()))) {
         map.insert("xesam:album".to_owned(), val);
     }
     if let Some(length_us) = state.length_us {
         let len_i64 = i64::try_from(length_us).unwrap_or(i64::MAX);
-        map.insert("mpris:length".to_owned(), OwnedValue::from(len_i64));
+        map.insert("mpris:length".to_owned(), OwnedVariant::from(len_i64));
     }
     if let Some(art_url) = &state.art_url
-        && let Ok(val) = OwnedValue::try_from(Value::from(Str::from(art_url.as_str())))
+        && let Ok(val) = OwnedVariant::try_from(Variant::from(Str::from(art_url.as_str())))
     {
         map.insert("mpris:artUrl".to_owned(), val);
     }
     map
 }
 
-pub(crate) fn build_mpris_player_properties(state: &MprisExportState) -> HashMap<String, OwnedValue> {
+pub(crate) fn build_mpris_player_properties(state: &MprisExportState) -> HashMap<String, OwnedVariant> {
     let mut props = HashMap::new();
-    if let Ok(val) = OwnedValue::try_from(Value::from(Str::from(state.playback_status.as_str()))) {
+    if let Ok(val) = OwnedVariant::try_from(Variant::from(Str::from(state.playback_status.as_str()))) {
         props.insert("PlaybackStatus".to_owned(), val);
     }
-    if let Ok(meta_val) = OwnedValue::try_from(Value::from(build_mpris_metadata_map(state))) {
+    if let Ok(meta_val) = OwnedVariant::try_from(Variant::from(build_mpris_metadata_map(state))) {
         props.insert("Metadata".to_owned(), meta_val);
     }
     let pos_i64 = state.position_us.and_then(|u| i64::try_from(u).ok()).unwrap_or(0);
-    props.insert("Position".to_owned(), OwnedValue::from(pos_i64));
-    props.insert("CanPlay".to_owned(), OwnedValue::from(state.can_play));
-    props.insert("CanPause".to_owned(), OwnedValue::from(state.can_pause));
-    props.insert("CanGoNext".to_owned(), OwnedValue::from(state.can_go_next));
-    props.insert("CanGoPrevious".to_owned(), OwnedValue::from(state.can_go_previous));
-    props.insert("CanSeek".to_owned(), OwnedValue::from(state.can_seek));
-    props.insert("CanControl".to_owned(), OwnedValue::from(state.enabled));
+    props.insert("Position".to_owned(), OwnedVariant::from(pos_i64));
+    props.insert("CanPlay".to_owned(), OwnedVariant::from(state.can_play));
+    props.insert("CanPause".to_owned(), OwnedVariant::from(state.can_pause));
+    props.insert("CanGoNext".to_owned(), OwnedVariant::from(state.can_go_next));
+    props.insert("CanGoPrevious".to_owned(), OwnedVariant::from(state.can_go_previous));
+    props.insert("CanSeek".to_owned(), OwnedVariant::from(state.can_seek));
+    props.insert("CanControl".to_owned(), OwnedVariant::from(state.enabled));
     props
 }
 
@@ -250,7 +250,7 @@ impl MprisPlayer {
     }
 
     #[zbus(property)]
-    fn metadata(&self) -> HashMap<String, OwnedValue> {
+    fn metadata(&self) -> HashMap<String, OwnedVariant> {
         build_mpris_metadata_map(&current_export_state())
     }
 
@@ -307,7 +307,7 @@ const JUMP_US: u64 = 1_500_000;
 /// something to show: a desktop lists every name as a player.
 #[derive(Default)]
 struct Exported {
-    conn: Option<zbus::blocking::Connection>,
+    conn: Option<super::dbus::Connection>,
     named: bool,
     last: Option<(MprisExportState, Instant)>,
 }
@@ -316,7 +316,7 @@ impl Exported {
     fn update(
         &mut self,
         state: MprisExportState,
-        connect: impl FnOnce() -> zbus::Result<zbus::blocking::Connection>,
+        connect: impl FnOnce() -> zbus::Result<super::dbus::Connection>,
     ) {
         if !state.enabled && !self.named {
             return;
@@ -334,7 +334,7 @@ impl Exported {
     fn send(
         &mut self,
         state: &MprisExportState,
-        connect: impl FnOnce() -> zbus::Result<zbus::blocking::Connection>,
+        connect: impl FnOnce() -> zbus::Result<super::dbus::Connection>,
     ) -> zbus::Result<()> {
         if self.conn.is_none() {
             self.conn = Some(connect()?);
@@ -381,18 +381,17 @@ fn jumped(before: &MprisExportState, since: Duration, now: &MprisExportState) ->
     (from.saturating_add(played).abs_diff(to) > JUMP_US).then(|| i64::try_from(to).unwrap_or(i64::MAX))
 }
 
-fn connect_player() -> zbus::Result<zbus::blocking::Connection> {
-    serve_player(zbus::blocking::connection::Builder::session()?)
+fn connect_player() -> zbus::Result<super::dbus::Connection> {
+    serve_player(zbus::connection::Builder::session())
 }
 
-fn serve_player(
-    builder: zbus::blocking::connection::Builder<'_>,
-) -> zbus::Result<zbus::blocking::Connection> {
-    builder
-        .method_timeout(super::BUS_ANSWER)
-        .serve_at(PLAYER_PATH, MprisRoot)?
-        .serve_at(PLAYER_PATH, MprisPlayer)?
-        .build()
+fn serve_player(builder: zbus::connection::Builder<'_>) -> zbus::Result<super::dbus::Connection> {
+    super::dbus::Connection::open(
+        builder
+            .method_timeout(super::BUS_ANSWER)
+            .serve_at(PLAYER_PATH, MprisRoot)
+            .serve_at(PLAYER_PATH, MprisPlayer),
+    )
 }
 
 fn run_worker(receiver: mpsc::Receiver<Option<Shown>>) {
@@ -626,7 +625,7 @@ mod tests {
     #[test]
     fn the_player_is_on_the_bus_only_while_something_is_shown() {
         let Some(bus) = crate::platform::test_bus::TestBus::start() else { return };
-        let desktop = bus.connect().build().unwrap();
+        let desktop = bus.open(|b| b);
         let listed = || crate::platform::dbus_name_has_owner(&desktop, BUS_NAME);
         let mut exported = Exported::default();
         let connect = || serve_player(bus.connect());

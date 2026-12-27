@@ -352,8 +352,8 @@ pub fn clear_unpinned_history() {
 
 /// Starts watching the Windows clipboard.
 pub fn start() {
-    // Windows reads a copy only when it will be sent (#688).
-    #[cfg(windows)]
+    // Windows and the Mac read a copy only when it will be sent (#688).
+    #[cfg(any(windows, target_os = "macos"))]
     clipboard::set_wanted(|| {
         AUTO_SEND.load(Ordering::Relaxed) && core_host::try_host().is_some() && !receivers().is_empty()
     });

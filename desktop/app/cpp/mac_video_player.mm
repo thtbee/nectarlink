@@ -450,6 +450,9 @@ int quarterTurns(CGAffineTransform t)
     const int64_t jump = _jump;
     news.duration_us = ready ? int64_t(seconds(item.duration) * 1e6) : 0;
     news.position_us = jump >= 0 ? jump : int64_t(at * 1e6);
+    // The player's clock can run on for a moment before it says that the video ended.
+    if (jump < 0 && news.duration_us > 0)
+        news.position_us = std::min(news.position_us, news.duration_us);
     if (_failed || (ready && (item.status == AVPlayerItemStatusFailed || player.status == AVPlayerStatusFailed)))
         news.phase = NLVideoFailed;
     else if (!ready)

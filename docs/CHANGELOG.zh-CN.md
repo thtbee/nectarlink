@@ -271,6 +271,8 @@ missing.
   中文短信和通知中，数字紧跟“验证码”或“验证码为”时也能识别
 - A copied picture is sent to each device once
   复制的图片只会向每台设备发送一次，不再在设备间来回循环
+- A picture copied on a Mac goes to your other devices
+  在 Mac 上复制的图片现在也会发送到你的其他设备
 - Show in folder and Open folder use the File Explorer window that already shows the folder
   “在文件夹中显示”和“打开文件夹”会使用已打开该文件夹的资源管理器窗口，不再重复打开新窗口
 - A rare crash of the PC app while it draws its icons
@@ -721,3 +723,5 @@ missing.
   重新配对已连接的电脑后不再显示为离线
 - A pairing that fails says why
   配对失败时会显示正确的原因
+- Another program can no longer cut NectarLink off from the desktop on Linux
+  在 Linux 上，其他程序不再能让 NectarLink 与桌面断开连接

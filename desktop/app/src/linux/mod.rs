@@ -15,6 +15,7 @@ pub mod browser;
 pub mod bt_hfp;
 pub mod clipboard;
 pub mod data_control;
+pub(crate) mod dbus;
 pub mod doctor;
 pub mod elevated;
 pub(crate) mod gamescope;
@@ -291,7 +292,7 @@ pub fn power_saver() -> bool {
                         &(service, "ActiveProfile"),
                     )
                     .ok()
-                    .and_then(|reply| reply.body().deserialize::<zbus::zvariant::OwnedValue>().ok())
+                    .and_then(|reply| reply.body().deserialize::<zbus::OwnedVariant>().ok())
                     .is_some_and(|value| <&str>::try_from(&value).is_ok_and(|v| v == "power-saver"))
         })
     })
@@ -336,30 +337,30 @@ pub(crate) fn parse_system_dark_sources(
 pub(crate) const BUS_ANSWER: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// The session bus, with [`BUS_ANSWER`] for each call.
-pub(crate) fn session_bus() -> zbus::Result<zbus::blocking::Connection> {
+pub(crate) fn session_bus() -> zbus::Result<dbus::Connection> {
     session_bus_within(BUS_ANSWER)
 }
 
 /// The session bus, for calls that may take `limit`.
-pub(crate) fn session_bus_within(limit: std::time::Duration) -> zbus::Result<zbus::blocking::Connection> {
-    zbus::blocking::connection::Builder::session()?.method_timeout(limit).build()
+pub(crate) fn session_bus_within(limit: std::time::Duration) -> zbus::Result<dbus::Connection> {
+    dbus::Connection::open(zbus::connection::Builder::session().method_timeout(limit))
 }
 
 /// The system bus, with [`BUS_ANSWER`] for each call.
-pub(crate) fn system_bus() -> zbus::Result<zbus::blocking::Connection> {
+pub(crate) fn system_bus() -> zbus::Result<dbus::Connection> {
     system_bus_within(BUS_ANSWER)
 }
 
 /// The system bus, for calls that may take `limit`.
-pub(crate) fn system_bus_within(limit: std::time::Duration) -> zbus::Result<zbus::blocking::Connection> {
-    zbus::blocking::connection::Builder::system()?.method_timeout(limit).build()
+pub(crate) fn system_bus_within(limit: std::time::Duration) -> zbus::Result<dbus::Connection> {
+    dbus::Connection::open(zbus::connection::Builder::system().method_timeout(limit))
 }
 
 /// The system bus kept between `session_lock_state()` reads, so the 5 s lock
 /// poller and `sample_live_state()` reuse one connection instead of opening a
 /// new D-Bus connection each time. Dropped and recreated only when the bus
 /// connection itself fails.
-static LOCK_BUS: std::sync::Mutex<Option<zbus::blocking::Connection>> = std::sync::Mutex::new(None);
+static LOCK_BUS: std::sync::Mutex<Option<dbus::Connection>> = std::sync::Mutex::new(None);
 
 /// Whether `e` means the connection to the bus broke, rather than a service
 /// answering with an error, not being there, or taking too long (which zbus
@@ -403,7 +404,7 @@ fn with_cached<C, T, E>(
     None
 }
 
-fn read_lock_hint(conn: &zbus::blocking::Connection) -> zbus::Result<Option<bool>> {
+fn read_lock_hint(conn: &dbus::Connection) -> zbus::Result<Option<bool>> {
     let reply = conn.call_method(
         Some("org.freedesktop.login1"),
         "/org/freedesktop/login1/session/auto",
@@ -411,7 +412,7 @@ fn read_lock_hint(conn: &zbus::blocking::Connection) -> zbus::Result<Option<bool
         "Get",
         &("org.freedesktop.login1.Session", "LockedHint"),
     )?;
-    let value: Option<zbus::zvariant::OwnedValue> = reply.body().deserialize().ok();
+    let value: Option<zbus::OwnedVariant> = reply.body().deserialize().ok();
     Ok(value.and_then(|v| bool::try_from(v).ok()))
 }
 
@@ -425,9 +426,9 @@ pub fn session_locked() -> bool {
     session_lock_state().unwrap_or(false)
 }
 
-/// Runs `f` outside any active Tokio runtime context so `zbus::blocking` calls
-/// (which use `zbus`'s internal Tokio `Runtime::block_on` when compiled with
-/// the `tokio` feature) never panic with "Cannot start a runtime from within a
+/// Runs `f` outside any active Tokio runtime context so calls that wait for the
+/// bus ([`dbus`], through `zbus::block_on`, which runs a Tokio runtime of its
+/// own) never panic with "Cannot start a runtime from within a
 /// runtime" when invoked from a `nectarlink-core` worker thread.
 pub(crate) fn non_tokio<T: Send>(f: impl FnOnce() -> T + Send) -> T {
     if tokio::runtime::Handle::try_current().is_ok() {
@@ -473,7 +474,7 @@ pub(crate) fn survive_x11_loss(display: *mut std::ffi::c_void) {
     }
 }
 
-// Like MessageIterator, unregister the match inside zbus's runtime, including
+// Like dbus::Waiting, unregister the match inside zbus's runtime, including
 // on early returns between CreateSession, SelectDevices and Start.
 struct PortalResponses(Option<zbus::MessageStream>);
 
@@ -485,29 +486,28 @@ impl Drop for PortalResponses {
     }
 }
 
-fn portal_responses(conn: &zbus::blocking::Connection) -> Option<PortalResponses> {
+fn portal_responses(conn: &dbus::Connection) -> Option<PortalResponses> {
     let rule = zbus::MatchRule::builder()
         .msg_type(zbus::message::Type::Signal)
         .interface("org.freedesktop.portal.Request")
-        .ok()?
         .member("Response")
-        .ok()?
-        .build();
-    let iter = zbus::blocking::MessageIterator::for_match_rule(rule, conn, None).ok()?;
-    Some(PortalResponses(Some(iter.into_inner())))
+        .build()
+        .ok()?;
+    let stream = zbus::block_on(zbus::MessageStream::for_match_rule(rule, conn.inner(), None)).ok()?;
+    Some(PortalResponses(Some(stream)))
 }
 
 /// The blocking iterator has no deadline. Poll its stream instead so an idle
 /// portal and a stream of unrelated signals have the same elapsed limit.
 fn portal_response(
-    conn: &zbus::blocking::Connection,
+    conn: &dbus::Connection,
     responses: &mut PortalResponses,
     reply: &zbus::Message,
-) -> Option<(u32, std::collections::HashMap<String, zbus::zvariant::OwnedValue>)> {
+) -> Option<(u32, std::collections::HashMap<String, zbus::OwnedVariant>)> {
     use std::{future::poll_fn, pin::Pin, time::Duration};
     use zbus::export::futures_core::Stream;
 
-    let path = reply.body().deserialize::<zbus::zvariant::OwnedObjectPath>().ok()?;
+    let path = reply.body().deserialize::<zbus::OwnedObjectPath>().ok()?;
     let stream = responses.0.as_mut()?;
     let result = zbus::block_on(async {
         tokio::time::timeout(Duration::from_secs(60), async {
@@ -537,7 +537,7 @@ fn portal_response(
 
 /// Returns `true` if `bus_name` currently has an active owner on `conn` without
 /// triggering a 25-second D-Bus service activation timeout.
-pub(crate) fn dbus_name_has_owner(conn: &zbus::blocking::Connection, bus_name: &str) -> bool {
+pub(crate) fn dbus_name_has_owner(conn: &dbus::Connection, bus_name: &str) -> bool {
     let Ok(reply) = conn.call_method(
         Some("org.freedesktop.DBus"),
         "/org/freedesktop/DBus",
@@ -566,7 +566,7 @@ impl DbusNameOwner {
 
     /// Whether `msg` came from the name's owner. A sender other than the one
     /// known so far asks the bus again, so a restarted service is followed.
-    pub(crate) fn sent(&mut self, conn: &zbus::blocking::Connection, msg: &zbus::message::Message) -> bool {
+    pub(crate) fn sent(&mut self, conn: &dbus::Connection, msg: &zbus::message::Message) -> bool {
         let header = msg.header();
         let Some(sender) = header.sender().map(|s| s.as_str()) else {
             return false;
@@ -578,7 +578,7 @@ impl DbusNameOwner {
     }
 }
 
-fn dbus_name_owner(conn: &zbus::blocking::Connection, bus_name: &str) -> Option<String> {
+fn dbus_name_owner(conn: &dbus::Connection, bus_name: &str) -> Option<String> {
     conn.call_method(
         Some("org.freedesktop.DBus"),
         "/org/freedesktop/DBus",
@@ -727,11 +727,11 @@ fn read_portal_appearance_u32(key: &str) -> Option<u32> {
             )
             .ok()?;
         let body = msg.body();
-        if let Ok(val) = body.deserialize::<zbus::zvariant::OwnedValue>() {
+        if let Ok(val) = body.deserialize::<zbus::OwnedVariant>() {
             if let Ok(n) = u32::try_from(&val) {
                 return Some(n);
             }
-            if let zbus::zvariant::Value::Value(inner) = &*val
+            if let zbus::Variant::Variant(inner) = &*val
                 && let Ok(n) = u32::try_from(&**inner)
             {
                 return Some(n);

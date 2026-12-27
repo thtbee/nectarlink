@@ -18,8 +18,8 @@ struct MockRemoteDesktop(Arc<Mutex<Vec<PortalCall>>>);
 impl MockRemoteDesktop {
     fn notify_keyboard_keycode(
         &self,
-        _session_handle: zbus::zvariant::OwnedObjectPath,
-        _options: HashMap<String, zbus::zvariant::OwnedValue>,
+        _session_handle: zbus::OwnedObjectPath,
+        _options: HashMap<String, zbus::OwnedVariant>,
         keycode: i32,
         state: u32,
     ) {
@@ -28,8 +28,8 @@ impl MockRemoteDesktop {
 
     fn notify_keyboard_keysym(
         &self,
-        _session_handle: zbus::zvariant::OwnedObjectPath,
-        _options: HashMap<String, zbus::zvariant::OwnedValue>,
+        _session_handle: zbus::OwnedObjectPath,
+        _options: HashMap<String, zbus::OwnedVariant>,
         keysym: i32,
         state: u32,
     ) {
@@ -38,8 +38,8 @@ impl MockRemoteDesktop {
 
     fn notify_pointer_motion_absolute(
         &self,
-        _session_handle: zbus::zvariant::OwnedObjectPath,
-        _options: HashMap<String, zbus::zvariant::OwnedValue>,
+        _session_handle: zbus::OwnedObjectPath,
+        _options: HashMap<String, zbus::OwnedVariant>,
         stream: u32,
         x: f64,
         y: f64,
@@ -53,8 +53,8 @@ impl MockRemoteDesktop {
 
     fn notify_pointer_button(
         &self,
-        _session_handle: zbus::zvariant::OwnedObjectPath,
-        _options: HashMap<String, zbus::zvariant::OwnedValue>,
+        _session_handle: zbus::OwnedObjectPath,
+        _options: HashMap<String, zbus::OwnedVariant>,
         button: i32,
         state: u32,
     ) {
@@ -63,8 +63,8 @@ impl MockRemoteDesktop {
 
     fn notify_pointer_axis_discrete(
         &self,
-        _session_handle: zbus::zvariant::OwnedObjectPath,
-        _options: HashMap<String, zbus::zvariant::OwnedValue>,
+        _session_handle: zbus::OwnedObjectPath,
+        _options: HashMap<String, zbus::OwnedVariant>,
         axis: u32,
         steps: i32,
     ) {
@@ -103,11 +103,8 @@ async fn screencast_portal_scopes_pointer_but_not_keyboard_to_a_stream() {
     let _private_bus = PrivateBus(daemon);
 
     let _server = zbus::connection::Builder::address(address.as_str())
-        .unwrap()
         .name("org.freedesktop.portal.Desktop")
-        .unwrap()
         .serve_at("/org/freedesktop/portal/desktop", MockRemoteDesktop(calls.clone()))
-        .unwrap()
         .build()
         .await
         .unwrap();
@@ -115,10 +112,9 @@ async fn screencast_portal_scopes_pointer_but_not_keyboard_to_a_stream() {
     let calls_from_client = calls.clone();
     let client_address = address;
     tokio::task::spawn_blocking(move || {
-        let conn =
-            zbus::blocking::connection::Builder::address(client_address.as_str()).unwrap().build().unwrap();
-        let session_path =
-            zbus::zvariant::OwnedObjectPath::try_from("/org/freedesktop/portal/session/test").unwrap();
+        let builder = zbus::connection::Builder::address(client_address.as_str());
+        let conn = crate::platform::dbus::Connection::open(builder).unwrap();
+        let session_path = zbus::OwnedObjectPath::try_from("/org/freedesktop/portal/session/test").unwrap();
         let portal = |stream| RemoteDesktopPortal::for_screencast(conn.clone(), session_path.clone(), stream);
 
         let keyboard = portal(None);

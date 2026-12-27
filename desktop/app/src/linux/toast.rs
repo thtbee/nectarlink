@@ -242,15 +242,15 @@ static TOASTER: OnceLock<Mutex<Toaster>> = OnceLock::new();
 static SOUND: AtomicBool = AtomicBool::new(true);
 static WORKER_TX: OnceLock<mpsc::Sender<WorkerCommand>> = OnceLock::new();
 static MONITOR_STARTED: OnceLock<()> = OnceLock::new();
-static DBUS_SESSION: OnceLock<Mutex<Option<zbus::blocking::Connection>>> = OnceLock::new();
+static DBUS_SESSION: OnceLock<Mutex<Option<super::dbus::Connection>>> = OnceLock::new();
 
-fn connect_session() -> Option<zbus::blocking::Connection> {
-    zbus::blocking::connection::Builder::session().ok()?.method_timeout(Duration::from_secs(2)).build().ok()
+fn connect_session() -> Option<super::dbus::Connection> {
+    super::session_bus_within(Duration::from_secs(2)).ok()
 }
 
 /// Returns the shared D-Bus session connection so `Notify`, `CloseNotification`,
 /// and `monitor_loop()` all share the same unique bus name (`:1.x`).
-fn dbus_session() -> Option<zbus::blocking::Connection> {
+fn dbus_session() -> Option<super::dbus::Connection> {
     let mutex = DBUS_SESSION.get_or_init(|| Mutex::new(None));
     let mut guard = mutex.lock().ok()?;
     if guard.is_none() {
@@ -259,7 +259,7 @@ fn dbus_session() -> Option<zbus::blocking::Connection> {
     guard.clone()
 }
 
-fn reset_dbus_session() -> Option<zbus::blocking::Connection> {
+fn reset_dbus_session() -> Option<super::dbus::Connection> {
     let mutex = DBUS_SESSION.get_or_init(|| Mutex::new(None));
     let mut guard = mutex.lock().ok()?;
     *guard = connect_session();
@@ -318,7 +318,7 @@ fn capabilities() -> Capabilities {
 fn with_session_connection<T, F>(mut op: F) -> Option<T>
 where
     T: Send,
-    F: FnMut(&zbus::blocking::Connection) -> zbus::Result<T> + Send,
+    F: FnMut(&super::dbus::Connection) -> zbus::Result<T> + Send,
 {
     super::non_tokio(|| {
         let conn = dbus_session()?;
@@ -377,12 +377,12 @@ fn query_enabled() -> bool {
             &("org.freedesktop.Notifications", "Inhibited"),
         )?;
         let body = msg.body();
-        if let Ok(val) = body.deserialize::<zbus::zvariant::OwnedValue>()
+        if let Ok(val) = body.deserialize::<zbus::OwnedVariant>()
             && let Ok(b) = bool::try_from(val)
         {
             return Ok(b);
         }
-        if let Ok((val,)) = body.deserialize::<(zbus::zvariant::OwnedValue,)>()
+        if let Ok((val,)) = body.deserialize::<(zbus::OwnedVariant,)>()
             && let Ok(b) = bool::try_from(val)
         {
             return Ok(b);
@@ -787,13 +787,13 @@ fn build_hints_map(
     call: bool,
     persistent: bool,
     image_path: Option<&str>,
-) -> HashMap<&'static str, zbus::zvariant::Value<'static>> {
+) -> HashMap<&'static str, zbus::Variant<'static>> {
     let mut hints = HashMap::new();
-    hints.insert("desktop-entry", zbus::zvariant::Value::from("nectarlink"));
+    hints.insert("desktop-entry", zbus::Variant::from("nectarlink"));
     if call {
-        hints.insert("category", zbus::zvariant::Value::from("call.incoming"));
-        hints.insert("urgency", zbus::zvariant::Value::U8(2));
-        hints.insert("resident", zbus::zvariant::Value::Bool(true));
+        hints.insert("category", zbus::Variant::from("call.incoming"));
+        hints.insert("urgency", zbus::Variant::U8(2));
+        hints.insert("resident", zbus::Variant::Bool(true));
     } else {
         // GNOME keeps only critical notifications on screen; a persistent one
         // waits for an answer, so it's critical, but not resident: acting on
@@ -805,17 +805,17 @@ fn build_hints_map(
         } else {
             1
         };
-        hints.insert("urgency", zbus::zvariant::Value::U8(urgency));
+        hints.insert("urgency", zbus::Variant::U8(urgency));
         if silent || !SOUND.load(Ordering::Relaxed) {
-            hints.insert("suppress-sound", zbus::zvariant::Value::Bool(true));
+            hints.insert("suppress-sound", zbus::Variant::Bool(true));
         }
     }
     if let Some(img) = image_path.filter(|s| !s.is_empty()) {
-        hints.insert("image-path", zbus::zvariant::Value::from(img.to_owned()));
+        hints.insert("image-path", zbus::Variant::from(img.to_owned()));
     }
     if let Some(prog) = progress {
         let pct = compute_progress_percent(prog);
-        hints.insert("value", zbus::zvariant::Value::I32(pct));
+        hints.insert("value", zbus::Variant::I32(pct));
     }
     hints
 }
@@ -889,13 +889,13 @@ fn monitor_loop() {
         let Ok(rule) = zbus::MatchRule::builder()
             .msg_type(zbus::message::Type::Signal)
             .sender("org.freedesktop.Notifications")
-            .and_then(|b| b.interface("org.freedesktop.Notifications"))
-            .and_then(|b| b.path("/org/freedesktop/Notifications"))
-            .map(|b| b.build())
+            .interface("org.freedesktop.Notifications")
+            .path("/org/freedesktop/Notifications")
+            .build()
         else {
             return;
         };
-        let Ok(iter) = zbus::blocking::MessageIterator::for_match_rule(rule, &conn, None) else {
+        let Ok(iter) = conn.matching(rule) else {
             let _ = reset_dbus_session();
             std::thread::sleep(Duration::from_secs(5));
             continue;
@@ -984,21 +984,21 @@ mod tests {
 
         let prog = Progress { status: "Transferring".to_string(), value: Some(0.42), label: String::new() };
         let hints = build_hints_map(Some(&prog), true, false, false, Some("/tmp/photo.jpg"));
-        assert_eq!(hints.get("desktop-entry"), Some(&zbus::zvariant::Value::from("nectarlink")));
-        assert_eq!(hints.get("urgency"), Some(&zbus::zvariant::Value::U8(0)));
-        assert_eq!(hints.get("suppress-sound"), Some(&zbus::zvariant::Value::Bool(true)));
-        assert_eq!(hints.get("value"), Some(&zbus::zvariant::Value::I32(42)));
-        assert_eq!(hints.get("image-path"), Some(&zbus::zvariant::Value::from("/tmp/photo.jpg")));
+        assert_eq!(hints.get("desktop-entry"), Some(&zbus::Variant::from("nectarlink")));
+        assert_eq!(hints.get("urgency"), Some(&zbus::Variant::U8(0)));
+        assert_eq!(hints.get("suppress-sound"), Some(&zbus::Variant::Bool(true)));
+        assert_eq!(hints.get("value"), Some(&zbus::Variant::I32(42)));
+        assert_eq!(hints.get("image-path"), Some(&zbus::Variant::from("/tmp/photo.jpg")));
 
         let call_hints = build_hints_map(None, false, true, false, None);
-        assert_eq!(call_hints.get("desktop-entry"), Some(&zbus::zvariant::Value::from("nectarlink")));
-        assert_eq!(call_hints.get("category"), Some(&zbus::zvariant::Value::from("call.incoming")));
-        assert_eq!(call_hints.get("urgency"), Some(&zbus::zvariant::Value::U8(2)));
-        assert_eq!(call_hints.get("resident"), Some(&zbus::zvariant::Value::Bool(true)));
+        assert_eq!(call_hints.get("desktop-entry"), Some(&zbus::Variant::from("nectarlink")));
+        assert_eq!(call_hints.get("category"), Some(&zbus::Variant::from("call.incoming")));
+        assert_eq!(call_hints.get("urgency"), Some(&zbus::Variant::U8(2)));
+        assert_eq!(call_hints.get("resident"), Some(&zbus::Variant::Bool(true)));
 
         // Waits for an answer: critical, so GNOME keeps it up, but not resident.
         let waiting = build_hints_map(None, false, false, true, None);
-        assert_eq!(waiting.get("urgency"), Some(&zbus::zvariant::Value::U8(2)));
+        assert_eq!(waiting.get("urgency"), Some(&zbus::Variant::U8(2)));
         assert_eq!(waiting.get("resident"), None);
     }
 
@@ -1067,7 +1067,6 @@ mod tests {
             "org.freedesktop.Notifications",
             "ActionInvoked",
         )
-        .unwrap()
         .build(&(15u32, "mark_read"))
         .unwrap();
         assert_eq!(
@@ -1080,7 +1079,6 @@ mod tests {
             "org.freedesktop.Notifications",
             "NotificationReplied",
         )
-        .unwrap()
         .build(&(15u32, "Sounds good's!\nLine 2 [true]"))
         .unwrap();
         assert_eq!(
@@ -1096,7 +1094,6 @@ mod tests {
             "org.freedesktop.Notifications",
             "NotificationClosed",
         )
-        .unwrap()
         .build(&(15u32, 2u32))
         .unwrap();
         assert_eq!(

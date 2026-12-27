@@ -13,7 +13,7 @@ use std::{
     },
 };
 
-use zbus::zvariant::Value;
+use zbus::Variant;
 
 /// The launcher entry: the desktop file the dock knows NectarLink by.
 const APP_URI: &str = "application://nectarlink.desktop";
@@ -25,7 +25,7 @@ const INTERFACE: &str = "com.canonical.Unity.LauncherEntry";
 static COUNT: AtomicU32 = AtomicU32::new(0);
 /// The session bus, once connected; held while a signal is sent, which keeps
 /// two updates from arriving out of order.
-static BUS: Mutex<Option<zbus::blocking::Connection>> = Mutex::new(None);
+static BUS: Mutex<Option<super::dbus::Connection>> = Mutex::new(None);
 static BUS_FAILED: AtomicBool = AtomicBool::new(false);
 
 /// Shows `count` on the launcher entry and the tray icon; nothing for 0.
@@ -67,8 +67,8 @@ fn announce() {
 }
 
 /// The entry's properties for `count`: the number, shown only above zero.
-fn properties(count: u32) -> HashMap<&'static str, Value<'static>> {
-    HashMap::from([("count", Value::from(i64::from(count))), ("count-visible", Value::from(count > 0))])
+fn properties(count: u32) -> HashMap<&'static str, Variant<'static>> {
+    HashMap::from([("count", Variant::from(i64::from(count))), ("count-visible", Variant::from(count > 0))])
 }
 
 #[cfg(test)]
@@ -78,9 +78,9 @@ mod tests {
     #[test]
     fn the_count_shows_only_above_zero() {
         let none = properties(0);
-        assert_eq!(none["count-visible"], Value::from(false));
+        assert_eq!(none["count-visible"], Variant::from(false));
         let some = properties(7);
-        assert_eq!(some["count"], Value::from(7i64));
-        assert_eq!(some["count-visible"], Value::from(true));
+        assert_eq!(some["count"], Variant::from(7i64));
+        assert_eq!(some["count-visible"], Variant::from(true));
     }
 }
