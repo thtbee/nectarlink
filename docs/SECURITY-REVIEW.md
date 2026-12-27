@@ -15,7 +15,7 @@ This is a review by the project, not an independent audit. It says what the code
 
 1. **Mutually authenticated sessions.** Each install has a persistent Ed25519 identity. Sessions (`ALPN = "nectarlink/0"`) run over QUIC with TLS 1.3 through `iroh`, which proves each side holds the key for its `DeviceId`. A connection whose `DeviceId` isn't in the local `peers` table is closed with `CLOSE_UNPAIRED` before anything else runs.
 2. **Pairing needs a secret or a person.** Pairing (`ALPN = "nectarlink-pair/0"`) needs either a one-time 128-bit secret from a QR code or link, or a 6-digit code confirmed on both devices.
-3. **Bounded input.** Frames are capped before allocation (`MAX_FRAME_LEN`, 1 MiB). Messages are validated, and every feature is gated by a per-device toggle.
+3. **Bounded input.** Frames are capped before allocation (`MAX_FRAME_LEN`, 1 MiB), and a message that would take over 32 MiB of memory once read is refused before it's built (`weight.rs`). Messages are validated, and every feature is gated by a per-device toggle.
 
 ### What isn't protected
 

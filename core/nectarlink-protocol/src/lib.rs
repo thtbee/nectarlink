@@ -14,6 +14,7 @@ pub mod messages;
 pub mod pairing;
 pub mod pen;
 mod video;
+mod weight;
 #[cfg(test)]
 mod wire_compat;
 

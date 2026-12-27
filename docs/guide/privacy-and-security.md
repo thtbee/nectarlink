@@ -43,7 +43,7 @@ Every post-pairing session (`ALPN = "nectarlink/0"`) runs over **QUIC** (via `ir
 
 - **Mutual verification**: Both the phone and the PC verify the peer's Ed25519 signature during the TLS 1.3 handshake and immediately drop any connection whose public key is not in the local `peers` table.
 - **USB tunnel encryption**: Even when connected over a USB cable (`On USB`), NectarLink runs the exact same TLS 1.3 end-to-end encrypted QUIC protocol over the local loopback bridge.
-- **Strict wire bounds**: Every protocol message is length-prefixed CBOR capped at 1 MiB before memory allocation (`MAX_FRAME_LEN`), preventing malformed frames from exhausting memory.
+- **Strict wire bounds**: Every protocol message is length-prefixed CBOR capped at 1 MiB (`MAX_FRAME_LEN`). A message can still take more memory than its bytes once it's read, so one that would take over 32 MiB is refused before it's built. The largest real ones stay well below that.
 
 ## 4. Network Connections and Automatic Update Checks
 

@@ -239,7 +239,10 @@ impl Envelope {
         out
     }
 
+    /// Reads an envelope from a peer. One that would take far more memory than its bytes is
+    /// refused before anything is built.
     pub fn from_cbor(bytes: &[u8]) -> Result<Self, ProtocolError> {
+        crate::weight::check(bytes)?;
         ciborium::from_reader::<Wire, _>(bytes)
             .map(Envelope::from)
             .map_err(|e| ProtocolError::BadMessage(e.to_string()))
