@@ -1646,6 +1646,15 @@ pub(super) async fn start_busy_usb_phone(slow: Duration) -> TestDevice {
     start_usb_node_with(tempfile::tempdir().unwrap(), "Pixel", DeviceKind::Phone, Some(0), &[], busy).await
 }
 
+/// A PC with room for `window` bytes of each stream that it hasn't read yet.
+pub(super) async fn pc_with_small_window(name: &'static str, window: u32) -> TestDevice {
+    let small = |config: &mut NodeConfig| {
+        config.transport.stream_window = window;
+        config.transport.connection_window = 2 * window;
+    };
+    start_usb_node_with(tempfile::tempdir().unwrap(), name, DeviceKind::Desktop, None, &[], small).await
+}
+
 async fn start_usb_node_with(
     dir: TempDir,
     name: &'static str,

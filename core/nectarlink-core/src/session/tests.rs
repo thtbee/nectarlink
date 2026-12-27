@@ -453,3 +453,37 @@ fn only_a_connection_nobody_ended_was_cut() {
     assert!(super::LOST.contains(&&b"heartbeat timeout"[..]));
     assert!(!super::LOST.contains(&&b"shutdown"[..]), "quitting ends it");
 }
+
+/// A message waiting for room gives up only when nothing at all moves: each piece the other
+/// side takes starts the count over, so a slow link is never taken for a stuck one.
+#[tokio::test(start_paused = true)]
+async fn a_full_outbox_gives_up_only_on_a_standstill() {
+    use std::{
+        sync::atomic::{AtomicU64, Ordering},
+        time::Duration,
+    };
+    let limit = Duration::from_secs(20);
+    let written = AtomicU64::new(7);
+
+    let from = tokio::time::Instant::now();
+    assert_eq!(super::wait_for_room(std::future::pending::<()>(), &written, || limit).await, None);
+    let waited = from.elapsed().as_secs();
+    assert_eq!(waited, 20, "nothing moved");
+
+    // Something moves every 19 s, for five minutes, and then there's room.
+    let slow = async {
+        for _ in 0..16 {
+            tokio::time::sleep(Duration::from_secs(19)).await;
+            written.fetch_add(1, Ordering::Relaxed);
+        }
+    };
+    let queued = tokio::time::sleep(Duration::from_secs(300));
+    let (room, ()) = tokio::join!(super::wait_for_room(queued, &written, || limit), slow);
+    assert_eq!(room, Some(()));
+
+    // It moved to a relay while it waited: the longer limit counts.
+    let from = tokio::time::Instant::now();
+    let limit = || if from.elapsed() < Duration::from_secs(10) { limit } else { 3 * limit };
+    assert_eq!(super::wait_for_room(std::future::pending::<()>(), &written, limit).await, None);
+    assert_eq!(from.elapsed().as_secs(), 60);
+}

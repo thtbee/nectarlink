@@ -59,6 +59,14 @@ const STUCK_TIMEOUT: Duration = Duration::from_secs(10);
 /// emitted, so brief flapping during a network switch doesn't spam the UI.
 const PATH_CHANGE_DEBOUNCE: Duration = Duration::from_millis(150);
 const OUTBOX_CAPACITY: usize = 256;
+/// How long a full outbox may stand still, with the other side taking nothing at all, until
+/// the session counts as stuck. Longer than the heartbeat takes to find a peer that's gone,
+/// so a link that only went silent is left to that.
+const STANDSTILL_LIMIT: Duration = Duration::from_secs(20);
+/// The same over a relay or Bluetooth, where a large transfer beside it can hold messages up.
+const STANDSTILL_LIMIT_SLOW: Duration = Duration::from_secs(60);
+/// How often a full outbox is looked at.
+const STANDSTILL_LOOK: Duration = Duration::from_secs(1);
 
 /// QUIC close code used when a duplicate connection is dropped.
 pub(crate) const CLOSE_DUPLICATE: u32 = 100;
@@ -125,6 +133,9 @@ pub(crate) struct Session {
     pub conn: Connection,
     pub(crate) ring_command: tokio::sync::Mutex<()>,
     outbox: mpsc::Sender<Envelope>,
+    /// Moves on with each message the writer takes and each piece of one the other side
+    /// has room for ([`wait_for_room`]).
+    written: AtomicU64,
     pending: Mutex<HashMap<u64, Waiter>>,
     next_id: AtomicU64,
     rtt_ms: AtomicU32,
@@ -265,6 +276,7 @@ impl Session {
             conn,
             ring_command: Default::default(),
             outbox,
+            written: AtomicU64::new(0),
             pending: Mutex::new(HashMap::new()),
             next_id: AtomicU64::new(1),
             rtt_ms: AtomicU32::new(initial_rtt),
@@ -608,12 +620,24 @@ impl Session {
         self.conn.open_bi().await.map_err(crate::error::net)
     }
 
-    /// Queues a one-way message.
+    /// Queues a one-way message. While the outbox is full this waits for room, but not for a
+    /// peer that takes nothing any more: that session is closed, and both sides connect again.
     pub async fn send(&self, env: Envelope) -> Result<()> {
         if env.re.is_none() && self.on_bluetooth() && !crate::bluetooth::allows(&env.t) {
             return Err(Error::Unsupported);
         }
-        self.outbox.send(env).await.map_err(|_| Error::Offline)
+        let limit = || match self.path() {
+            ConnectionPath::Relay | ConnectionPath::Bluetooth => STANDSTILL_LIMIT_SLOW,
+            _ => STANDSTILL_LIMIT,
+        };
+        match wait_for_room(self.outbox.send(env), &self.written, limit).await {
+            Some(queued) => queued.map_err(|_| Error::Offline),
+            None => {
+                tracing::info!(peer = %self.peer.short(), "nothing is taken any more; closing a stuck session");
+                self.close(CLOSE_NORMAL, STUCK);
+                Err(Error::Offline)
+            }
+        }
     }
 
     /// Best-effort non-blocking enqueue for loss-tolerant real-time media frames
@@ -725,6 +749,34 @@ impl Session {
                 Ok(())
             }
             None => Err(env),
+        }
+    }
+}
+
+/// Waits for `queued`, a message waiting for room in a full outbox. `None` once `written`
+/// stood still for `limit`. Any move starts the count over, however slow the link is. Time is
+/// counted in looks, so a device that was suspended meanwhile doesn't count that.
+async fn wait_for_room<T>(
+    queued: impl Future<Output = T>,
+    written: &AtomicU64,
+    limit: impl Fn() -> Duration,
+) -> Option<T> {
+    let mut queued = std::pin::pin!(queued);
+    let mut seen = written.load(Ordering::Relaxed);
+    let mut still = Duration::ZERO;
+    loop {
+        if let Ok(done) = tokio::time::timeout(STANDSTILL_LOOK, &mut queued).await {
+            return Some(done);
+        }
+        let now = written.load(Ordering::Relaxed);
+        if now != seen {
+            seen = now;
+            still = Duration::ZERO;
+            continue;
+        }
+        still += STANDSTILL_LOOK;
+        if still >= limit() {
+            return None;
         }
     }
 }

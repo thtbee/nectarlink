@@ -51,6 +51,59 @@ async fn a_network_change_keeps_a_session_whose_packets_still_arrive() {
     with_timeout("ring the phone", pc.node.ring(phone_id, true)).await.expect("still connected");
 }
 
+/// A PC whose app hangs keeps its connection alive, but reads no messages any more. The phone
+/// closes that session after a while, and what it has for its other PC still arrives.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_that_stops_reading_doesnt_hold_up_the_others() {
+    let mut stuck = pc_with_small_window("Stuck", 64 * 1024).await;
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    grant_notification_access(&phone).await;
+    pair_qr(&mut stuck, &mut phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (stuck_id, phone_id) = (stuck.node.device_id(), phone.node.device_id());
+    let epoch = phone.node.session_epoch(&stuck_id).expect("connected");
+
+    // Its reader stops at the phone's answer.
+    let mut hold = stuck.node.hold_at("reply:ok");
+    let ring = tokio::spawn({
+        let node = stuck.node.clone();
+        async move { node.ring(phone_id, true).await }
+    });
+    with_timeout("the PC to stop reading", hold.reached()).await;
+
+    // More than its window and the phone's outbox take together.
+    let node = phone.node.clone();
+    let posting = tokio::spawn(async move {
+        for i in 0..500 {
+            let mut n = note(&format!("0|com.chat|{i}|null|1"), "com.chat", &format!("Message {i}"), false);
+            n.text = Some(format!("{i} ").repeat(200));
+            node.notification_posted(n).await;
+        }
+    });
+    wait_for_within(&mut pc, "the last notification", Duration::from_secs(60), |e| match e {
+        NodeEvent::NotificationPosted { notification, .. }
+            if notification.title.as_deref() == Some("Message 499") =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    with_timeout("every notification to be handed over", posting).await.unwrap();
+    assert_ne!(phone.node.session_epoch(&stuck_id), Some(epoch), "the session that stood still is over");
+
+    // It reads again, and is back by itself.
+    hold.release();
+    let _ = with_timeout("the ring", ring).await;
+    with_timeout("the stuck PC to be back", async {
+        while stuck.node.ring(phone_id, false).await.is_err() {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await;
+}
+
 /// A quiet healthy link pings once, to check the new session end to end,
 /// and then lives on QUIC's own keepalives: no ping of its own every 15 s.
 /// It stays online, and its round-trip time is known.

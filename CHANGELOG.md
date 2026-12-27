@@ -483,6 +483,8 @@ change things that need a step from you, and its notes say so.
   directly after labels such as 验证码 and 验证码为 in messages and notifications. Thanks to
   [@h897105167](https://github.com/h897105167) for finding and fixing it
   ([#1787](https://github.com/thtbee/nectarlink/issues/1787), [#1788](https://github.com/thtbee/nectarlink/pull/1788)).
+- **One PC that hangs no longer holds up your other PCs.** While it took nothing, notifications, calls and texts
+  could stop for all of them. The phone now closes that connection after a while, and it comes back by itself.
 - **A copied picture is sent to each device once.** One picture could go round between a PC, a Mac and a phone,
   again and again, when another app put it back on the clipboard as a copy of its own. NectarLink now knows a
   picture by what it shows, also as a bitmap, a JPEG or smaller. Thanks to

@@ -28,6 +28,7 @@ pub(super) async fn writer(
     let mut buf = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
     let mut repeats = crate::traffic::RepeatGuard::default();
     while let Some(env) = outbox.recv().await {
+        session.written.fetch_add(1, Ordering::Relaxed);
         if let Some(start) = encode_outgoing_into(&env, &mut buf) {
             if env.re.is_none()
                 && let Some(id) = env.id
@@ -48,9 +49,19 @@ pub(super) async fn writer(
                 continue;
             }
             session.traffic.sent(&env.t, frame.len());
-            if let Err(e) = send.write_all(frame).await {
-                tracing::debug!(error = %e, "control stream write failed");
-                return;
+            // Piece by piece, so a large message on a slow link counts as it goes.
+            let mut rest = frame;
+            while !rest.is_empty() {
+                match send.write(rest).await {
+                    Ok(taken) => {
+                        rest = &rest[taken..];
+                        session.written.fetch_add(1, Ordering::Relaxed);
+                    }
+                    Err(e) => {
+                        tracing::debug!(error = %e, "control stream write failed");
+                        return;
+                    }
+                }
             }
         } else if let Some(answer) = unsent_request_answer(&env) {
             // The asker hears at once instead of waiting out its timeout.
