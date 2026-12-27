@@ -152,6 +152,12 @@ const NEVER_FILES: &[&str] = &[
     "fish_history",
     // Bitcoin Core's wallet, and those of the ones made from it.
     "wallet.dat",
+    // Saved logins and their key in any browser made from Chromium or Firefox.
+    "login data",
+    "login data for account",
+    "logins.json",
+    "key4.db",
+    "cookies.sqlite",
 ];
 
 /// File extensions of password vaults (KeePass, Enpass, Buttercup, Password Safe, 1Password's
@@ -189,10 +195,7 @@ const NEVER_PAIRS: &[(&str, &str)] = &[
     ("microsoft", "teams"),
     ("microsoft", "microsoft teams"),
     ("microsoft", "skype for desktop"),
-    ("google", "chrome"),
     (".mozilla", "firefox"),
-    ("microsoft", "edge"),
-    ("opera software", "opera stable"),
     (".config", "opera"),
     (".config", "vivaldi"),
     ("local", "vivaldi"),
@@ -204,7 +207,8 @@ const NEVER_PAIRS: &[(&str, &str)] = &[
     // Windows' own vault, and the keys it's locked with.
     ("microsoft", "vault"),
     ("microsoft", "protect"),
-    ("bravesoftware", "brave-browser"),
+    // Cookies in any browser made from Chromium.
+    ("network", "cookies"),
     // Chromium's profile on Linux (Flatpak's config, snap's common), and
     // browsers whose macOS folder is a single name.
     (".config", "chromium"),
@@ -215,6 +219,15 @@ const NEVER_PAIRS: &[(&str, &str)] = &[
     ("application support", "microsoft edge"),
     ("thtbee", "nectarlink"),
     ("app.nectarlink", "nectarlink"),
+];
+
+/// Makers of browsers, and the first word of their folders: the test channels (`Chrome Beta`,
+/// `Chrome SxS`, `Brave-Browser-Nightly`) and editions (`Opera GX Stable`) have one of their own.
+const NEVER_BROWSERS: &[(&str, &str)] = &[
+    ("google", "chrome"),
+    ("microsoft", "edge"),
+    ("opera software", "opera"),
+    ("bravesoftware", "brave-browser"),
 ];
 
 /// The path, resolved, if an agent may use it.
@@ -312,7 +325,15 @@ pub(crate) fn is_private(path: &Path) -> bool {
     {
         return true;
     }
-    names.windows(2).any(|w| NEVER_PAIRS.iter().any(|(a, b)| w[0] == *a && w[1] == *b))
+    names.windows(2).any(|w| {
+        NEVER_PAIRS.iter().any(|(a, b)| w[0] == *a && w[1] == *b)
+            || NEVER_BROWSERS.iter().any(|(maker, browser)| {
+                w[0] == *maker
+                    && w[1]
+                        .strip_prefix(browser)
+                        .is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', '-']))
+            })
+    })
 }
 
 #[cfg(test)]
@@ -358,6 +379,12 @@ mod tests {
             "/home/bee/.config/opera/Login Data",
             "/Users/bee/Library/Application Support/com.operasoftware.Opera/Login Data",
             "/home/bee/.local/share/kwalletd/kdewallet.kwl",
+            "/Users/bee/Library/Application Support/Google/Chrome Beta/Default/History",
+            "/Users/bee/Library/Application Support/BraveSoftware/Brave-Browser-Nightly/Default/History",
+            // A browser nobody thought of.
+            "/home/bee/.config/some-browser/Default/Login Data",
+            "/home/bee/.config/some-browser/Default/Network/Cookies",
+            "/home/bee/.some-browser/abc.default/key4.db",
             "/home/bee/.pgpass",
             "/home/bee/keys/upload.jks",
             "/home/bee/keys/release.keystore",
@@ -389,6 +416,9 @@ mod tests {
             "/home/bee/Documents/history.txt",
             "/home/bee/.config/Code/User/settings.json",
             "/home/bee/Documents/Microsoft/report.docx",
+            "/home/bee/src/google/chromedriver/README.md",
+            "/home/bee/Documents/Recipes/Cookies",
+            "/home/bee/Documents/login data.txt",
         ] {
             assert!(!is_private(Path::new(p)), "{p}");
         }
@@ -399,6 +429,11 @@ mod tests {
             r"C:\Users\bee\AppData\Local\Google\Chrome\User Data\Default\Login Data",
             r"C:\Users\bee\AppData\Roaming\GitHub CLI\hosts.yml",
             r"C:\Users\bee\AppData\Roaming\Opera Software\Opera Stable\Default\Login Data",
+            r"C:\Users\bee\AppData\Roaming\Opera Software\Opera GX Stable\History",
+            r"C:\Users\bee\AppData\Local\Google\Chrome Beta\User Data\Default\History",
+            r"C:\Users\bee\AppData\Local\Google\Chrome SxS\User Data\Default\History",
+            r"C:\Users\bee\AppData\Local\Microsoft\Edge Beta\User Data\Default\History",
+            r"C:\Users\bee\AppData\Local\BraveSoftware\Brave-Browser-Beta\User Data\Default\History",
             r"C:\Users\bee\AppData\Roaming\gcloud\credentials.db",
             r"C:\Users\bee\AppData\Roaming\Code\User\globalStorage\storage.json",
             r"C:\Users\bee\AppData\Local\Microsoft\Vault\4BF4C442\Policy.vpol",
