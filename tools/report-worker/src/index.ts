@@ -164,7 +164,9 @@ async function receive(request: Request, env: Env, github: GitHub, now: number):
   }
   let answer: Response | undefined;
   try {
-    answer = await take(report, bodyHash, request, env, github, now);
+    // Looked at again now that it's claimed: a first request that took longer than
+    // `REPORT_FILING` can have finished since the last look.
+    answer = (await settled(env, report.rid, bodyHash)) ?? (await take(report, bodyHash, request, env, github, now));
     return answer;
   } finally {
     // Neither filed nor queued: it may be sent again at once, without
@@ -442,14 +444,14 @@ async function receiveReply(rid: string, request: Request, env: Env, github: Git
     .bind(rid, day, REPLIES_DAILY)
     .run();
   if (reserved.meta.changes !== 1) {
-    await releaseReply(env, rid, textHash);
+    await releaseReply(env, rid, textHash, now);
     return reply(429, { error: "limit" });
   }
   let comment: number;
   try {
     comment = await github.createComment(row.issue, replyBody(rid, text));
   } catch (e) {
-    await releaseReply(env, rid, textHash);
+    await releaseReply(env, rid, textHash, now);
     await env.DB.prepare("UPDATE replies SET count = MAX(count - 1, 0) WHERE rid = ?1 AND day = ?2")
       .bind(rid, day)
       .run()
@@ -478,12 +480,15 @@ async function claimReply(env: Env, rid: string, hash: string, now: number): Pro
   return claimed.meta.changes === 1;
 }
 
-/** The reply wasn't posted: the same one may be sent again. */
-async function releaseReply(env: Env, rid: string, hash: string): Promise<void> {
+/**
+ * The reply wasn't posted: the same one may be sent again. Gives up only the claim taken at
+ * `at`, not one that a newer request took over after `REPLY_POSTING`.
+ */
+async function releaseReply(env: Env, rid: string, hash: string, at: number): Promise<void> {
   await env.DB.prepare(
-    "UPDATE reports SET last_reply = NULL, last_reply_at = NULL WHERE rid = ?1 AND last_reply = ?2 AND last_comment IS NULL",
+    "UPDATE reports SET last_reply = NULL, last_reply_at = NULL WHERE rid = ?1 AND last_reply = ?2 AND last_reply_at = ?3 AND last_comment IS NULL",
   )
-    .bind(rid, hash)
+    .bind(rid, hash, at)
     .run()
     .catch(() => {});
 }

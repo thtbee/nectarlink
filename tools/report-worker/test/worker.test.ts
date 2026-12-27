@@ -309,6 +309,62 @@ describe("reports", () => {
     expect(github.issues).toHaveLength(1);
   });
 
+  it.each([
+    { how: "filed", down: false, status: 200, issues: 1, queued: 0 },
+    { how: "queued", down: true, status: 202, issues: 0, queued: 1 },
+  ])("takes a report once when the first request has it $how just before the second claims it", async (first) => {
+    const github = new FakeGitHub();
+    let inFlight!: () => void;
+    let finish!: () => void;
+    const started = new Promise<void>((r) => {
+      inFlight = r;
+    });
+    const held = new Promise<void>((r) => {
+      finish = r;
+    });
+    const create = github.createIssue.bind(github);
+    github.createIssue = async (t, b, l) => {
+      inFlight();
+      await held;
+      return create(t, b, l);
+    };
+    const value = report();
+    // Request 1 claims the report at NOW and waits for GitHub for over a minute.
+    const one = post(github, value);
+    await started;
+    // Request 2 has looked and found nothing; request 1 finishes just before it claims.
+    const late: Env = {
+      ...env,
+      DB: {
+        prepare: (query: string) => {
+          if (!query.startsWith("INSERT INTO filing")) return env.DB.prepare(query);
+          return {
+            bind: (...values: unknown[]) => ({
+              run: async () => {
+                github.down = first.down;
+                finish();
+                expect((await one).status).toBe(first.status);
+                github.down = false;
+                return env.DB.prepare(query)
+                  .bind(...values)
+                  .run();
+              },
+            }),
+          };
+        },
+        batch: (statements: D1PreparedStatement[]) => env.DB.batch(statements),
+      } as unknown as D1Database,
+    };
+    const two = await post(github, value, { now: NOW + 65, to: late });
+    expect(two.status).toBe(first.status);
+    expect(await two.json()).toEqual(await (await one).json());
+    expect(github.issues).toHaveLength(first.issues);
+    const queued = await env.DB.prepare("SELECT COUNT(*) AS n FROM queue").first<{ n: number }>();
+    expect(queued?.n).toBe(first.queued);
+    const sent = await env.DB.prepare("SELECT count FROM senders").first<{ count: number }>();
+    expect(sent?.count).toBe(1);
+  });
+
   it("counts simultaneous reports against the same daily allowance", async () => {
     const github = new FakeGitHub();
     const results = await Promise.all(Array.from({ length: 7 }, () => post(github, report())));
@@ -879,6 +935,48 @@ describe("replies from the app", () => {
     expect((await sendReply(github, value.rid as string, { key: KEY, text: "Yes." })).status).toBe(503);
     github.down = false;
     expect((await sendReply(github, value.rid as string, { key: KEY, text: "Yes." })).status).toBe(200);
+    expect(github.comments.size).toBe(1);
+  });
+
+  it("does not release another request's reclaimed reply claim", async () => {
+    const github = new FakeGitHub();
+    const value = report({ reply_hash: hex(await sha256(KEY)) });
+    await post(github, value);
+    const rid = value.rid as string;
+    const create = github.createComment.bind(github);
+    // Each comment waits until it's let go: the first to fail, the others to be posted.
+    const waiting: (() => void)[] = [];
+    github.createComment = async (issue, body) => {
+      const nth = waiting.length;
+      await new Promise<void>((r) => {
+        waiting.push(r);
+      });
+      if (nth === 0) throw new GitHubError(503);
+      return create(issue, body);
+    };
+    const reply = (now: number) => sendReply(github, rid, { key: KEY, text: "Every time." }, { now });
+    const calls = async (n: number) => {
+      while (waiting.length < n) await new Promise((r) => setTimeout(r, 5));
+    };
+    const one = reply(NOW);
+    await calls(1);
+    // Past REPLY_POSTING (60 s), request 2 takes the claim over and is posting.
+    const two = reply(NOW + 65);
+    await calls(2);
+    waiting[0]();
+    expect((await one).status).toBe(503);
+    const row = await env.DB.prepare("SELECT last_reply_at AS at FROM reports WHERE rid = ?1")
+      .bind(rid)
+      .first<{ at: number | null }>();
+    expect(row?.at).toBe(NOW + 65);
+    // Request 3 waits for request 2 instead of posting the same again.
+    const three = reply(NOW + 66);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(waiting).toHaveLength(2);
+    waiting[1]();
+    const [second, third] = await Promise.all([two, three]);
+    expect(second.status).toBe(200);
+    expect(await second.json()).toEqual(await third.json());
     expect(github.comments.size).toBe(1);
   });
 
