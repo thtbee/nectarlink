@@ -108,7 +108,9 @@ pub fn start(on_copy: impl Fn(Clip, bool) + Send + Sync + 'static) {
                         *last_text = None;
                         continue;
                     }
-                    let clip = read_with_picture();
+                    // Nothing takes it: only whether it's the same text again matters, and a
+                    // picture isn't read for that.
+                    let clip = if wanted { read_with_picture() } else { read() };
                     match &clip {
                         Clip::Text { text, .. } => {
                             if last_text.as_deref() != Some(text) {
