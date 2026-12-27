@@ -692,8 +692,8 @@ Live banners and incoming requests always show above the cards. Setup cards sit 
 | **History › Desk clock tasks** | **Clear**, after you confirm | Your [to-do list on the Desk clock](input-and-control.md#to-do-list). It's kept only on this phone. |
 | **Caches › Message cache** | **Clear** | Temporary MMS files, cleared by themselves after 5 minutes. |
 | **Caches › Photo thumbnails and camera cache** | **Clear** | Temporary photos and scans, cleared by themselves within 24 hours. |
-| **Caches › Received-file history** | **Clear** | The transfer list, not the files themselves. |
-| **Caches › Clear everything** | **Clear**, after you confirm | Clipboard history, the Timeline, the messages in your chats, Desk clock tasks, transfer records and caches on this phone. Your paired devices and settings stay. |
+| **Caches › Received-file history** | **Clear** | The transfer list, not the files themselves. Files that couldn't be saved yet stay too, for **Try again**. |
+| **Caches › Clear everything** | **Clear**, after you confirm | Clipboard history, the Timeline, the messages in your chats, Desk clock tasks, transfer records and caches on this phone. Your paired devices, settings and received files stay, also those that couldn't be saved yet. |
 | **Settings file › Export settings**, **Import settings** | **Export**, **Import** | [This phone's settings to a file, or another phone's from one](#settings-file-on-the-phone). |
 | **Privacy › Send a daily count** | **On** (**Off** in the F-Droid build; in the Google Play build too until you switch it on, here or on setup's last page) | As on the PC. |
 | **Privacy › Privacy policy** *(Play)* | | Opens nectarlink.org/privacy. |

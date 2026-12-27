@@ -449,6 +449,8 @@ missing.
   手机重装应用后，同步文件夹和照片备份仍会保留
 - Files stay on the PC when there's no Recycle Bin for them
   没有回收站可用时，文件会保留在电脑上
+- Clearing the received-file history keeps files that still wait to be saved
+  清除接收记录时，会保留尚未保存的文件
 - Dragging a photo out gives the full photo
   拖出照片时会得到原图，窗口也不再卡住
 - Sound and the call microphone carry on
