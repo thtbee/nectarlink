@@ -54,9 +54,13 @@ class PcInputTest {
     @Test
     fun onlyThePcWhoseMouseIsHereTakesItAway() {
         PcInput.pointerEntered("a")
+        assertTrue(PcInput.pointerFromAnother("b"))
+        assertFalse(PcInput.pointerFromAnother("a"))
         assertFalse(PcInput.pointerLeft("b"))
         assertTrue(PcInput.pointerLeft("a"))
         assertFalse("once", PcInput.pointerLeft("a"))
+        // Nobody's: a PC lost before its mouse was noted still takes it away.
+        assertFalse(PcInput.pointerFromAnother("b"))
     }
 
     @Test

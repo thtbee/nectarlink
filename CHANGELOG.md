@@ -766,6 +766,7 @@ change things that need a step from you, and its notes say so.
 - **Copying the same text again sends it again.**
 - **A game controller drives the phone only while its window is in front.**
 - **With a phone beside the PC, keys follow the keyboard layout in use.**
+- **With two PCs, one that disconnects no longer takes the other's mouse off your phone.**
 - **The keyboard works on another PC beside this one after NectarLink restarts,** not only the mouse
   ([#1450](https://github.com/thtbee/nectarlink/issues/1450)).
 - **Accents reach the device beside your PC.** One typed before its letter, like the Greek tone or the

@@ -407,11 +407,13 @@ internal class PhonePlatform(
         Elevated.pointerWhere()?.let { (x, y) -> PointerPosition(x, y) }
 
     override fun pointerLeave(pcId: String) {
+        val othersMouse = PcInput.pointerFromAnother(pcId)
         // A PC lost while it dragged with a finger never lifts it.
         if (PcInput.pointerLeft(pcId)) PcInput.liftFingers()
         app.nectarlink.android.mirror.SoftKeyboardHider.onSessionEnded(pcId)
         app.nectarlink.android.banking.AssistOnDemand.pointer(context, pcId, false)
-        PcInput.stopPointer()
+        // Also for a PC lost before its mouse was noted here, but never another PC's.
+        if (!othersMouse) PcInput.stopPointer()
     }
 
     // Another phone using this tablet as its touchpad and keyboard target (#651);

@@ -87,6 +87,9 @@ internal object PcInput {
     fun usesOwnScreen(pcId: String): Boolean =
         ownScreenInFront() && (pointerFrom == pcId || MirrorService.sharesScreenWith(pcId))
 
+    /** Whether the mouse over the phone's screen is another PC's than [pcId]. */
+    fun pointerFromAnother(pcId: String): Boolean = pointerFrom.let { it != null && it != pcId }
+
     /** The mouse of [pcId] went back, or that PC is gone; whether its mouse was here. */
     fun pointerLeft(pcId: String): Boolean {
         if (pointerFrom != pcId) return false

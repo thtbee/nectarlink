@@ -487,6 +487,8 @@ missing.
   仅当手机窗口在最前面时，手柄才会操控手机
 - With a phone beside the PC, keys follow the keyboard layout in use
   用电脑键盘操作旁边的手机时，按键会遵循当前键盘布局
+- With two PCs, one that disconnects no longer takes the other's mouse off your phone
+  连接两台电脑时，其中一台断开不再让另一台的鼠标从手机上消失
 - The keyboard works on another PC beside this one after NectarLink restarts
   重启 NectarLink 后，键盘也能操作旁边的另一台电脑
 - Accents reach the device beside your PC
