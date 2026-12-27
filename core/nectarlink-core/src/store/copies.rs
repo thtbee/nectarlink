@@ -338,6 +338,18 @@ fn make_new(dir: &Path, from: RestoredStorage) -> Result<()> {
     finish(conn, &new)
 }
 
+/// Takes what's kept about the devices (what's hidden from one, say) from the newest copy
+/// beside the `damaged` database.
+fn meta_from_a_copy(conn: &Connection, damaged: &Path) -> Result<()> {
+    let copies = copies(damaged.parent().ok_or(Error::NotFound)?);
+    let newest = copies.into_iter().filter(|(schema, _)| *schema >= FIRST_WITH_PAIRINGS).max();
+    conn.execute("ATTACH ?1 AS older", [as_text(&newest.ok_or(Error::NotFound)?.1)?])?;
+    let taken = conn.execute("INSERT INTO main.meta SELECT * FROM older.meta WHERE key != ?1", [TELL]);
+    conn.execute("DETACH older", [])?;
+    taken?;
+    Ok(())
+}
+
 /// A new database at `new`, of the same schema as the damaged one at `damaged`, with its
 /// pairings and what else can be read. All devices with their switches, or none.
 fn with_pairings_of(damaged: &Path, new: &Path) -> Result<Connection> {
@@ -361,6 +373,11 @@ fn with_pairings_of(damaged: &Path, new: &Path) -> Result<Connection> {
         // Each by itself: whole, or not at all. An older schema doesn't have them all.
         if let Err(e) = conn.execute(&format!("INSERT INTO main.{table} SELECT * FROM damaged.{table}"), []) {
             tracing::warn!(error = %e, table, "can't read that out of the damaged database");
+            if table == "meta"
+                && let Err(e) = meta_from_a_copy(&conn, damaged)
+            {
+                tracing::warn!(error = %e, "what was kept about the devices starts over");
+            }
         }
     }
     conn.execute("DETACH damaged", [])?;

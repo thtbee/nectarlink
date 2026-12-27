@@ -532,6 +532,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     let (node, epoch) = (shared.clone(), session.epoch);
                     shared.runtime.spawn(async move {
                         tokio::time::sleep(NAMES_ITS_CALLS_WITHIN).await;
+                        // Gone again before it named them all: the next session tells.
+                        if node.session(&peer).is_none_or(|now| now.epoch != epoch) {
+                            return;
+                        }
                         for over in node.shown_calls.unnamed(peer, epoch) {
                             node.emit(NodeEvent::Call { device: peer, call: over });
                         }

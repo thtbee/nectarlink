@@ -1072,6 +1072,10 @@ Section "Install"
     ; One setup at a time: a second one would empty "new" while the first fills
     ; it. Held until setup ends, and then gone. Said to its own window only: the
     ; first one still writes update.log and opens the app.
+    ${If} $CustomFolder != 1
+      ; Below Program Files, where only administrators can add anything.
+      CreateDirectory "$INSTDIR"
+    ${EndIf}
     ${If} ${FileExists} "$INSTDIR\*.*"
       ; GENERIC_WRITE, shared with nobody, CREATE_ALWAYS, FILE_FLAG_DELETE_ON_CLOSE.
       System::Call 'kernel32::CreateFileW(w "$INSTDIR\setup.busy", i 0x40000000, i 0, p 0, i 2, i 0x04000000, p 0) p .r1 ?e'

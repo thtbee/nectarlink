@@ -53,17 +53,17 @@ pub(super) fn install_with_prompt(_update: &Update, _staged: &Path) -> Result<()
     }
     let started = crate::platform::elevated::start(&exe, &arguments);
     let code = started.as_ref().ok().map(|process| process.wait(ELEVATED_WAIT));
-    if let Some(relauncher) = relauncher {
-        if matches!(code, Some(Some(0) | None)) {
-            std::thread::spawn(move || {
-                let why = installer_stopped(&log_before);
+    if matches!(code, Some(Some(0) | None)) {
+        std::thread::spawn(move || {
+            let why = installer_stopped(&log_before);
+            if let Some(relauncher) = relauncher {
                 relauncher.cancel();
-                tracing::warn!(?why, "the installer stopped before it closed this copy");
-                crate::bridge::updater::installer_stopped(stopped_text(why));
-            });
-        } else {
-            relauncher.cancel();
-        }
+            }
+            tracing::warn!(?why, "the installer stopped before it closed this copy");
+            crate::bridge::updater::installer_stopped(stopped_text(why));
+        });
+    } else if let Some(relauncher) = relauncher {
+        relauncher.cancel();
     }
     match started {
         Ok(_) => match code.flatten() {

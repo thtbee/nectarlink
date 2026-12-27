@@ -203,6 +203,24 @@ fn what_waits_to_be_sent_and_the_devices_outlast_damage_elsewhere() {
     assert_eq!(store.take_restored(), Some(RestoredStorage::Pairings));
 }
 
+#[test]
+fn what_is_kept_about_the_devices_comes_from_the_copy_when_its_damaged() {
+    let dir = tempfile::tempdir().unwrap();
+    from_0_1_7(dir.path());
+    Connection::open(dir.path().join(FILE_NAME))
+        .unwrap()
+        .execute("INSERT INTO meta (key, value) VALUES ('hidden', 'an app')", [])
+        .unwrap();
+    let later = DeviceId([8; 32]);
+    Store::open(dir.path()).unwrap().upsert_peer(&later, &info("Tablet"), 6).unwrap();
+    damage(dir.path(), "meta");
+    let store = Store::open(dir.path()).unwrap();
+    assert!(store.is_paired(&PHONE).unwrap() && store.is_paired(&later).unwrap());
+    let hidden: String =
+        store.with(|c| c.query_row("SELECT value FROM meta WHERE key = 'hidden'", [], |r| r.get(0))).unwrap();
+    assert_eq!(hidden, "an app");
+}
+
 // Damaged where the switches are: devices without them would get everything again.
 #[test]
 fn devices_without_their_switches_come_from_the_copy() {
