@@ -300,8 +300,11 @@ pub fn delete_threads(device: DeviceId, ids: Vec<String>, on_phone: bool) {
     if !is_shown(device) {
         return;
     }
+    // Never up to a date still to come (a clock that ran ahead): it would hide what they write
+    // until then.
+    let now = now_ms();
     let dates: Vec<(String, i64)> =
-        state(|s| ids.iter().filter_map(|id| Some((id.clone(), thread_date(s, id)?))).collect());
+        state(|s| ids.iter().filter_map(|id| Some((id.clone(), thread_date(s, id)?.min(now)))).collect());
     if let Some(node) = core_host::node() {
         for (id, _) in dates.iter().filter(|(id, _)| id.starts_with("chat:")) {
             node.delete_chat_thread(device, id);
@@ -494,13 +497,7 @@ fn send_problem(error: &Error, group: bool) -> String {
             "Messages",
             "The phone doesn't send texts for this PC. Allow it in the NectarLink app on the phone."
         ),
-        // It got the text, and the link went or it took too long: it may have sent it.
-        Error::Timeout => {
-            tr!(
-                "Messages",
-                "The phone didn't answer. Check there if your text went out before you send it again."
-            )
-        }
+        Error::Timeout => no_answer(),
         Error::Offline | Error::NotPaired => tr!("Messages", "The phone isn't connected."),
         Error::TooLarge => {
             tr!("Messages", "That attachment or message is too large (MMS supports up to 900 KB).")
@@ -509,10 +506,16 @@ fn send_problem(error: &Error, group: bool) -> String {
     }
 }
 
+/// The phone got a text, and the link went or it took too long: it may have sent it.
+fn no_answer() -> String {
+    tr!("Messages", "The phone didn't answer. Check there if your text went out before you send it again.")
+}
+
 fn chat_reply_problem(error: &Error) -> String {
     match error {
         Error::Denied => tr!("Messages", "Notifications are turned off for this phone."),
-        Error::Offline | Error::NotPaired | Error::Timeout => tr!("Messages", "The phone isn't connected."),
+        Error::Timeout => no_answer(),
+        Error::Offline | Error::NotPaired => tr!("Messages", "The phone isn't connected."),
         _ => tr!(
             "Messages",
             "Couldn't send that reply. The notification is gone from your phone, or shows another chat now."
@@ -595,6 +598,10 @@ fn send_chat_reply(device: DeviceId, thread_id: String, body: String) -> bool {
                     let open = s.thread.as_deref() == Some(&thread_id);
                     if open && !s.chat_messages.iter().any(|m| m.id == local_id) {
                         s.chat_messages.push(reply.clone());
+                    }
+                    // The chat's own messages say, once they come.
+                    if matches!(result, Err(Error::Timeout)) {
+                        s.unsure_replies.insert(local_id);
                     }
                     s.failed_replies.push(reply);
                 }

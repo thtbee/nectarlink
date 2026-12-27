@@ -18,13 +18,15 @@ pub(super) const SMS_APPS: &[&str] = &[
 /// What a text's notification says, to find its conversation and message.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TextNotification {
+    /// Its key on the phone.
+    pub key: String,
     pub app: String,
     pub title: String,
     pub text: String,
     /// Unix milliseconds.
     pub when: i64,
-    /// The conversation's title, when it came as a chat (RCS).
-    pub conversation: Option<String>,
+    /// The conversation it showed, when it came as a chat (RCS).
+    pub conversation: Option<nectarlink_core::NotificationConversation>,
 }
 
 /// A text notification being opened, until its message is in view.
@@ -49,11 +51,17 @@ pub fn open_from_notification(device: DeviceId, n: TextNotification) -> bool {
     if !shows_notification(device, &n.app) {
         return false;
     }
-    match n.conversation.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
-        // Texts that came as a chat (RCS) have one from their first notification.
-        Some(title) => {
+    match n.conversation.as_ref().filter(|c| !c.title.trim().is_empty()) {
+        // Texts that came as a chat (RCS) have one from their first notification. When it isn't
+        // sure which, only the list shows: a click never opens somebody else's.
+        Some(conversation) => {
+            let thread =
+                core_host::node().and_then(|node| node.chat_thread_of(device, &n.app, &n.key, conversation));
             open_device(device);
-            open_thread(nectarlink_core::chat_thread_id(&n.app, title));
+            match thread {
+                Some(thread) => open_thread(thread),
+                None => tracing::info!("a notification's chat isn't kept here"),
+            }
         }
         None => {
             let known = state(|s| {

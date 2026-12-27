@@ -151,7 +151,11 @@ pub fn view() -> View {
             Value::Array(
                 shown_chat_messages(&s.chat_messages, &local, open)
                     .into_iter()
-                    .map(|m| chat_message_json(m, s.failed_replies.iter().any(|f| f.id == m.id)))
+                    .map(|m| {
+                        let failed = s.failed_replies.iter().any(|f| f.id == m.id);
+                        let unsure = s.unsure_replies.contains(&m.id);
+                        chat_message_json(m, failed.then_some(if unsure { "unsure" } else { "failed" }))
+                    })
                     .collect(),
             )
         } else {

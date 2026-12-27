@@ -198,6 +198,18 @@ impl Node {
         self.shared.store.chat_thread(peer.borrow(), thread_id).ok().flatten()
     }
 
+    /// The thread of the chat that `app`'s notification `key` showed as `conversation`, or
+    /// `None` when it isn't sure which one that is.
+    pub fn chat_thread_of(
+        &self,
+        peer: impl std::borrow::Borrow<DeviceId>,
+        app: &str,
+        key: &str,
+        conversation: &crate::NotificationConversation,
+    ) -> Option<String> {
+        self.shared.store.chat_thread_of(peer.borrow(), app, key, conversation).ok().flatten()
+    }
+
     /// Lists up to `limit` messages in a locally stored `MessagingStyle` chat
     /// thread, newest first.
     pub fn chat_messages(
@@ -276,7 +288,8 @@ impl Node {
                 label: None,
             },
         )?;
-        self.request(peer, env).await?.expect(types::OK)?;
+        let (reply, went_out) = self.request_tracked(peer, env).await;
+        reply.map_err(|e| crate::sms::unanswered(e, went_out))?.expect(types::OK)?;
         let now_ms = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_millis() as i64);

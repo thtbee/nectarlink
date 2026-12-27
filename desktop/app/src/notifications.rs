@@ -1173,11 +1173,12 @@ fn text_notification(device: DeviceId, key: &str) -> Option<crate::messages::Tex
             None => &s.history.iter().find(|h| h.device == device && h.notification.key == key)?.notification,
         };
         Some(crate::messages::TextNotification {
+            key: key.to_owned(),
             app: n.app.clone(),
             title: n.title.clone().unwrap_or_default(),
             text: n.text.clone().unwrap_or_default(),
             when: n.when,
-            conversation: n.conversation.as_ref().map(|c| c.title.clone()),
+            conversation: n.conversation.clone(),
         })
     })
 }

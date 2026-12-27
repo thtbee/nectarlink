@@ -579,7 +579,7 @@ pub const MAX_CHAT_MESSAGES_PER_THREAD: usize = 200;
 
 /// Thread ID of an app's first conversation called `title`. Another one of the same
 /// name gets a number after it, so an ID says nothing about which chat it is.
-pub fn chat_thread_id(app: &str, title: &str) -> String {
+pub(crate) fn chat_thread_id(app: &str, title: &str) -> String {
     format!("chat:{}:{}", app.trim(), title.trim().to_lowercase())
 }
 

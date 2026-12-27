@@ -1343,6 +1343,10 @@ change things that need a step from you, and its notes say so.
   NectarLink says when the agent has to ask again.
 - **A problem report made on the PC keeps the log your phone shared** when you leave a part out, or go back and fix a
   word. It was lost, or the phone asked again.
+- **Clicking a chat's notification opens that chat.** A click on a group without a name, or on one of two chats with the
+  same name, could open another person's.
+- **A message with a wrong date no longer freezes its chat.** One dated in the future kept the chat on top with its old
+  text, and deleting the chat hid what that person wrote next.
 
 ## 0.1.7 (2026-12-14)
 

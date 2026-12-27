@@ -148,6 +148,7 @@ impl Node {
     /// Runs an action of a phone's notification; `reply` is the text for a
     /// reply action. A phone that can tell refuses with [`Error::NotFound`] when the
     /// notification shows another chat, or another button there, than it did here.
+    /// [`Error::Timeout`] for a reply that may have gone out without an answer.
     pub async fn run_notification_action(
         &self,
         peer: DeviceId,
@@ -188,7 +189,11 @@ impl Node {
             types::NOTIFY_ACTION,
             &NotifyAction { key: key.clone(), action, reply: reply.clone(), chat, label },
         )?;
-        self.request(peer, env).await?.expect(types::OK)?;
+        let (answer, went_out) = self.request_tracked(peer, env).await;
+        // A reply that may have gone out isn't one that didn't.
+        answer
+            .map_err(|e| if reply.is_some() { crate::sms::unanswered(e, went_out) } else { e })?
+            .expect(types::OK)?;
         if let Some(text) = reply.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
             let now_ms = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

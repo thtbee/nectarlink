@@ -221,7 +221,7 @@ pub(crate) async fn send(
 
 /// Why no answer came to a text: [`Error::Timeout`] when the phone was asked and may have sent
 /// it, also when the link went before it answered; [`Error::Offline`] when it surely didn't.
-fn unanswered(error: Error, went_out: bool) -> Error {
+pub(crate) fn unanswered(error: Error, went_out: bool) -> Error {
     match error {
         Error::Offline | Error::Timeout if went_out => Error::Timeout,
         Error::Offline | Error::Timeout => Error::Offline,

@@ -270,10 +270,18 @@ fn a_reply_that_didnt_go_out_stays_when_the_conversation_is_read_again() {
     let mut s = State { failed_replies: vec![record(-5, "unsent")], ..State::default() };
     set_chat_messages(&mut s, "chat:a", vec![record(1, "from the phone")]);
     assert_eq!(s.chat_messages.len(), 2);
-    assert_eq!(chat_message_json(&s.chat_messages[1], true)["status"], "failed");
-    assert_eq!(chat_message_json(&record(-6, "x"), false)["status"], "pending");
+    assert_eq!(chat_message_json(&s.chat_messages[1], Some("failed"))["status"], "failed");
+    assert_eq!(chat_message_json(&record(-6, "x"), None)["status"], "pending");
     set_chat_messages(&mut s, "chat:b", Vec::new());
     assert!(s.chat_messages.is_empty(), "only in its own conversation");
+
+    // One the phone may have sent goes once the chat has it, and not before.
+    s.unsure_replies.insert(-5);
+    set_chat_messages(&mut s, "chat:a", vec![record(1, "something else")]);
+    assert_eq!(s.chat_messages.len(), 2);
+    set_chat_messages(&mut s, "chat:a", vec![record(2, "unsent")]);
+    assert_eq!(s.chat_messages.len(), 1);
+    assert!(s.failed_replies.is_empty());
 }
 
 #[test]

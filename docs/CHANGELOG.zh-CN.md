@@ -867,3 +867,7 @@ missing.
   AI 智能体停止等待后，你的回答仍然有效
 - A problem report made on the PC keeps the log your phone shared
   在电脑上修改问题报告时，会保留手机已共享的日志
+- Clicking a chat's notification opens that chat
+  点击聊天通知会打开对应的聊天
+- A message with a wrong date no longer freezes its chat
+  日期错误的消息不再让聊天停留在旧内容

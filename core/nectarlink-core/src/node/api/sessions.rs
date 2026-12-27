@@ -7,7 +7,20 @@ impl Node {
     /// mid-request (e.g. a duplicate connection was resolved), retries once
     /// on the new one, so requests must be idempotent.
     pub(in crate::node) async fn request(&self, peer: DeviceId, env: Envelope) -> Result<Envelope> {
-        let first = self.connected(&peer)?;
+        self.request_tracked(peer, env).await.0
+    }
+
+    /// [`request`](Self::request), and whether it went out: then it may have run on the other
+    /// device, even without an answer.
+    pub(in crate::node) async fn request_tracked(
+        &self,
+        peer: DeviceId,
+        env: Envelope,
+    ) -> (Result<Envelope>, bool) {
+        let first = match self.connected(&peer) {
+            Ok(session) => session,
+            Err(e) => return (Err(e), false),
+        };
         #[cfg(feature = "test-support")]
         self.shared.holds.pass("request.send").await;
         match first.request_tracked(env.clone(), REQUEST_TIMEOUT).await {
@@ -15,10 +28,10 @@ impl Node {
             // on the new one. Once it went out it may have run (a reply to a
             // chat, a notification's action), so it isn't sent twice.
             (Err(Error::Offline), false) => match self.shared.session(&peer) {
-                Some(next) if !Arc::ptr_eq(&next, &first) => next.request(env, REQUEST_TIMEOUT).await,
-                _ => Err(Error::Offline),
+                Some(next) if !Arc::ptr_eq(&next, &first) => next.request_tracked(env, REQUEST_TIMEOUT).await,
+                _ => (Err(Error::Offline), false),
             },
-            (other, _) => other,
+            other => other,
         }
     }
 

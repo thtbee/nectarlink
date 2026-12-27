@@ -127,6 +127,8 @@ pub(super) struct State {
     /// Chat replies that didn't go out, kept (marked "Not sent") when the
     /// conversation is read again from the database, which never had them.
     pub(super) failed_replies: Vec<ChatMessageRecord>,
+    /// Those of them the phone got and never answered for: they may have gone out.
+    pub(super) unsure_replies: HashSet<i64>,
     /// The text a notification opened this conversation for, to show and
     /// highlight (SMS threads only).
     pub(super) focus_message: Option<String>,
@@ -183,8 +185,19 @@ pub(super) fn shown_chat_messages<'a>(
     shown
 }
 
-/// Shows `messages` read for `thread`, with the replies to it that didn't go out.
+/// Shows `messages` read for `thread`, with the replies to it that didn't go out. One that may
+/// have is dropped once the chat has it.
 pub(super) fn set_chat_messages(s: &mut State, thread: &str, mut messages: Vec<ChatMessageRecord>) {
+    let unsure = &s.unsure_replies;
+    s.failed_replies.retain(|reply| {
+        !unsure.contains(&reply.id)
+            || reply.thread_id != thread
+            || !messages.iter().any(|m| {
+                m.self_sent
+                    && m.text.trim() == reply.text.trim()
+                    && (m.time_ms - reply.time_ms).abs() <= SENT_MATCH_MS
+            })
+    });
     messages.extend(s.failed_replies.iter().filter(|m| m.thread_id == thread).cloned());
     s.chat_messages = messages;
 }
