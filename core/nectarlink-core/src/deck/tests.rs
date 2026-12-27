@@ -6,6 +6,43 @@ fn step(action: DeckAction, delay_ms: u32) -> MacroStep {
     MacroStep { action, delay_ms }
 }
 
+/// One fetch for each PC takes on the layouts that come while it runs.
+#[test]
+fn pictures_are_fetched_once_each_by_one_fetch_at_a_time() {
+    let layout = |images: &[&str]| {
+        let tile = |image: &&str| DeckTile {
+            id: format!("tile-{image}"),
+            label: "Tile".into(),
+            icon: "star".into(),
+            color: "amber".into(),
+            kind: deck_kinds::SCREEN_OFF.into(),
+            needs_commands: false,
+            image: Some((*image).to_owned()),
+        };
+        let tiles = images.iter().map(tile).collect();
+        DeckLayout { pages: vec![DeckPage { id: "page".into(), name: "Page".into(), tiles }] }
+    };
+    let (deck, pc) = (Current::default(), DeviceId([7; 32]));
+    let mut tried = HashSet::new();
+    let next = |tried: &mut HashSet<String>| deck.next_to_fetch(pc, 1, tried);
+
+    deck.set_peer_layout(pc, layout(&["a", "b"]));
+    assert!(deck.start_fetching(pc, 1));
+    assert_eq!(next(&mut tried).as_deref(), Some("a"));
+    // A layout that comes meanwhile starts nothing: this fetch goes on with it.
+    deck.set_peer_layout(pc, layout(&["a", "c"]));
+    assert!(!deck.start_fetching(pc, 1));
+    assert_eq!(next(&mut tried).as_deref(), Some("c"), "`a` was asked for, `b` isn't wanted any more");
+    assert_eq!(tried.len(), 2);
+    assert_eq!(next(&mut tried), None);
+    // Over now, so the next layout starts another.
+    assert!(deck.start_fetching(pc, 1));
+    // A new session doesn't wait for the old one's, which then ends without ending the new.
+    assert!(deck.start_fetching(pc, 2));
+    deck.end_fetching(&pc, 1);
+    assert!(!deck.start_fetching(pc, 2));
+}
+
 #[test]
 fn plain_tiles_keep_their_kinds_alone_and_inside_other_tiles() {
     for (action, kind) in [
