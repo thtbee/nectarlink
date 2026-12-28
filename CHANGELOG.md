@@ -384,6 +384,10 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **The phone's gamepad is redesigned.** Its buttons have shapes of their own, lie where your thumbs are on small
+  phones and tablets, and show every press. Slide your thumb between two of **A B X Y** to hold both, to run and jump.
+  Tap the PC's name at the top for its size, vibration and triggers that press partway. When the PC is gone the pad
+  turns to outlines, and goes on by itself when it's back.
 - **Setting up unlock with the phone on Windows says which password it needs:** your account password, not your
   PIN. If you type the PIN by mistake, it tells you. Thanks to [@w-rakeeb](https://github.com/w-rakeeb)
   ([#1749](https://github.com/thtbee/nectarlink/pull/1749)).
@@ -1416,7 +1420,7 @@ change things that need a step from you, and its notes say so.
 - **The phone's gamepad does what your thumbs mean.** A finger that misses a button no longer lets go of the stick or
   moves one, quick swipes no longer press L3 or R3, a finger that lands while the controls hide doesn't stay pressed,
   and a swipe from the side doesn't close it: **Back** asks for a second press while you play. It keeps clear of the
-  camera, its controls stay in reach on a tablet, and it respects the rotation lock.
+  camera and respects the rotation lock.
 - **The phone's gamepad says why it doesn't play:** when the PC turned off control in the middle of a game, and when
   the phone is connected over Bluetooth only.
 - **A controller attached to the phone lets go of its sticks** when you pull down the notifications or leave the app.
