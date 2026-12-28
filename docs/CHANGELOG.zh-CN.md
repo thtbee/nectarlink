@@ -273,6 +273,8 @@ missing.
   开启 Clash 等软件的 TUN 模式时，电脑声音在手机上播放不再中断
 - Tecno, Infinix and itel phones stay connected with the screen off
   Tecno、Infinix 和 itel 手机熄屏后也能保持连接
+- Typing from the PC works on vivo and iQOO phones
+  在 vivo 和 iQOO 手机上，可以正常从电脑输入文字
 - Files over a USB cable go faster
   通过 USB 线传输文件更快，减少了丢包
 - The phone says all of what a PC may do with its files

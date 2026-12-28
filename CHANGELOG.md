@@ -491,6 +491,9 @@ change things that need a step from you, and its notes say so.
 - **Tecno, Infinix and itel phones stay connected with the screen off,** on Android 14 or later with Elevated running.
   Some of them froze NectarLink seconds after the screen went off, also with a widget and unrestricted battery use. Thanks to
   [@fiksofficial](https://github.com/fiksofficial), who tested it (#1784).
+- **Typing from the PC works on vivo and iQOO phones.** Only the first letter arrived, because these phones hold the
+  rest back while their keyboard is hidden. It now stays, unless you turn on **Hide the phone's keyboard while
+  typing from your PC**. Thanks to [@Nisarg62](https://github.com/Nisarg62), who found out why (#1813).
 - **Files over a USB cable go faster.** NectarLink lost packets when a fast cable brought more than it could hold for a
   moment, and slowed down. Thanks to [@lxf1992521](https://github.com/lxf1992521), who measured it (#1805).
 - **The phone says all of what a PC may do with its files.** The question on Home only said "browse", but **Allow** also

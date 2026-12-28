@@ -18,6 +18,7 @@ import app.nectarlink.android.files.TransferNotifications
 import app.nectarlink.android.links.LinkNotifications
 import app.nectarlink.android.mic.MicService
 import app.nectarlink.android.mirror.SoftKeyboardHider
+import app.nectarlink.android.mirror.SoftKeyboardState
 import app.nectarlink.android.notifications.BatteryLimits
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.notifications.PcBatteryAlerts
@@ -74,6 +75,8 @@ internal data class ThisPhone(
     val fastestScreen: Int,
     val stylus: Boolean,
     val updatesItself: Boolean,
+    /** What a PC types arrives while the phone's keyboard is hidden (`SoftKeyboardState.onByDefault`). */
+    val typesWithKeyboardHidden: Boolean = true,
 ) {
     companion object {
         fun of(context: Context): ThisPhone {
@@ -88,6 +91,7 @@ internal data class ThisPhone(
                 fastestScreen = ScreenFrameRates(rates).choices.last(),
                 stylus = hasStylus() || PcPenPrefs.wasStylusSeen(context),
                 updatesItself = (context.applicationContext as? NectarlinkApplication)?.updater?.enabled == true,
+                typesWithKeyboardHidden = SoftKeyboardState.onByDefault(),
             )
         }
     }
@@ -303,7 +307,10 @@ internal object CopiedSettings {
         )
         add(
             CopiedSetting(
-                "screen.hideKeyboard", Place.Saved(SoftKeyboardHider.PREFS, SoftKeyboardHider.ENABLED), true,
+                "screen.hideKeyboard", Place.Saved(SoftKeyboardHider.PREFS, SoftKeyboardHider.ENABLED),
+                SoftKeyboardState.onByDefault(),
+                title = SettingRow.HIDE_KEYBOARD.title,
+                works = { phone, on -> on == false || phone.typesWithKeyboardHidden },
                 after = { app, on -> SoftKeyboardHider.setEnabled(app, on as Boolean) },
             ),
         )

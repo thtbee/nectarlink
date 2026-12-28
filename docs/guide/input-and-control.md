@@ -333,7 +333,7 @@ If you use Android's `adb`, a page in the PC app runs one command at a time on t
 - **Touchpad speed** (`Settings › Screen and control` on Android, default: `1.0x`): Adjusts pointer sensitivity from `0.5x` to `2.5x`.
 - **Auto-hide controls with controller** (`Settings › Screen and control` on Android, default: **Off**): Automatically hides the on-screen Gamepad buttons and full-screen PC screen sidebars while you play with a physical game controller attached to the phone.
 - **Show PC media in notifications** (`Settings › Sound and media` on Android, default: **On**): Shows what plays on your PCs in the phone's notifications and media controls. Off also turns off **Volume buttons control your PC**.
-- **Hide the phone's keyboard while typing from your PC** (`Settings › Screen and control` on Android, default: **On**): Uses `Assist` to keep Android's on-screen keyboard hidden while a PC is typing on the phone's screen, restoring it as soon as typing stops, mirroring ends, the connection drops, or after 30 seconds idle.
+- **Hide the phone's keyboard while typing from your PC** (`Settings › Screen and control` on Android, default: **On**, on vivo and iQOO phones **Off**, because only the first letter you type arrives there while the keyboard is hidden): Uses `Assist` to keep Android's on-screen keyboard hidden while a PC is typing on the phone's screen, restoring it as soon as typing stops, mirroring ends, the connection drops, or after 30 seconds idle.
 
 ## Data and Privacy
 
