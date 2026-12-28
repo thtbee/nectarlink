@@ -231,22 +231,45 @@ pub fn reopen(window: Window) {
 /// 100% zoom an Android dp matches one logical pixel on the PC.
 const BASE_DPI: f64 = 160.0;
 
+/// How many more pixels than the PC's own an app window asks for, sharpest first.
+///
+/// At exactly the PC's pixels, text is soft: the phone rounds the size to
+/// steps of 16, so the picture is stretched by a few pixels, and video keeps
+/// colour at half the resolution (#1832). Twice the pixels takes care of both.
+/// The steps are fixed, not whatever just fits, because another density makes
+/// many apps start their screen again: while a window is dragged within a
+/// step, only its size changes. Below 1.25 there's no step: 1800 pixels made
+/// 1920 cost more and look as soft as before.
+const EXTRA_PIXELS: [f64; 3] = [2.0, 1.5, 1.25];
+
+/// The most pixels per logical one that [`EXTRA_PIXELS`] go up to, as many as
+/// PCs asked for before #1590. A PC at 200% has them without any extra.
+const EXTRA_UP_TO: f64 = 2.0;
+
+/// Whether an app window may ask for more pixels than the PC shows. Not where
+/// the picture was chosen, or stepped down, to be light, and not over the
+/// relay, which may be the phone's mobile data.
+pub(super) fn extra_pixels(quality: Quality, on_relay: bool) -> bool {
+    !on_relay && matches!(quality, Quality::Balanced | Quality::Sharper | Quality::Adaptive(0))
+}
+
 /// Pixel dimensions and density for a flexible app window of logical size
 /// `width` x `height` on a PC display with `scale` (`devicePixelRatio`), at
 /// `zoom` percent (50..=200), capped to `max_size` pixels on the long side.
-/// When `max_size` caps the pixels, density scales down by the same factor so
-/// text and controls keep their physical size on screen.
+/// With `extra`, one of [`EXTRA_PIXELS`] more than the display's own where it
+/// fits. The density goes with the pixels, up as well as down, so text and
+/// controls keep their physical size on screen.
 ///
-/// Only a phone that `reads_dpi` (`mirror.resize.dpi`) gets real pixels and
-/// a density. Any other keeps its own density whatever the PC says, so it gets
-/// twice the logical size and no density, as PCs sent before #1590.
+/// Only a phone that `reads_dpi` (`mirror.resize.dpi`) gets a density. Any
+/// other keeps its own whatever the PC says, so it gets twice the logical size
+/// and no density, as PCs sent before #1590.
 pub(super) fn resize_target(
-    width: u32,
-    height: u32,
+    (width, height): (u32, u32),
     scale: f64,
     zoom: u32,
     max_size: u32,
     reads_dpi: bool,
+    extra: bool,
 ) -> (u32, u32, Option<u32>) {
     if !reads_dpi {
         let (w, h) = doubled_target(width, height, max_size);
@@ -256,6 +279,12 @@ pub(super) fn resize_target(
     let zoom_range = nectarlink_core::MirrorResize::ZOOM;
     let zoom = zoom.clamp(*zoom_range.start(), *zoom_range.end());
     let max_size = max_size.clamp(240, 4096);
+    let own_longest = f64::from(width.max(height)) * scale;
+    let step = EXTRA_PIXELS
+        .into_iter()
+        .find(|step| extra && scale * step <= EXTRA_UP_TO && own_longest * step <= f64::from(max_size))
+        .unwrap_or(1.0);
+    let scale = scale * step;
     let raw_w = f64::from(width) * scale;
     let raw_h = f64::from(height) * scale;
     let longest = raw_w.max(raw_h);
@@ -291,7 +320,11 @@ pub fn resize(window: Window, width: u32, height: u32, scale: f64) {
     let zoom = zoom(&window);
     let Some(node) = core_host::node() else { return };
     let reads_dpi = node.peer_offers(window.device, nectarlink_core::MIRROR_RESIZE_DPI);
-    let (w, h, dpi) = resize_target(width, height, scale, zoom, OPTIONS.max_size, reads_dpi);
+    let quality = crate::settings::mirror_quality().for_device(&window.device);
+    let extra = extra_pixels(quality, on_relay(&window.device));
+    // The usual limit whatever the quality: the phone keeps to the one the
+    // window was opened with (Smoother's 1280), and scales the density along.
+    let (w, h, dpi) = resize_target((width, height), scale, zoom, OPTIONS.max_size, reads_dpi, extra);
     core_host::spawn(async move {
         if let Err(e) = node.mirror_resize(window.device, window.session, w, h, zoom, dpi).await {
             tracing::debug!(error = %e, "resize didn't reach the phone");

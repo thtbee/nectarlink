@@ -150,7 +150,9 @@ means 0, so PCs and phones that predate sessions work as before.
   the size. When `dpi` is omitted (older PCs or Flex mode off), the app draws
   at `zoom` percent (50 to 200; 100 when missing) of the display's usual
   density. A PC sends `dpi` only to a phone offering `mirror.resize.dpi`,
-  with its window's size in real pixels (logical size × display scaling). A
+  with its window's size in real pixels (logical size × display scaling), or
+  up to twice as many with `dpi` raised by the same factor, which makes text
+  sharper at the same size (not at a lighter quality or over the relay). A
   phone without it sizes the display at its own density, so the PC sends it
   twice the window's logical size and no `dpi`, as PCs did before (the core
   refuses a `dpi` to such a phone with `Unsupported`). Not answered; the
