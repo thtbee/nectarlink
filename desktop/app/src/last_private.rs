@@ -22,7 +22,11 @@ pub fn note(text: &str) {
 
 /// Whether `text` is the last one.
 pub fn is(text: &str) -> bool {
-    *LAST.lock().unwrap_or_else(|e| e.into_inner()) == Some(print(text))
+    is_same(*LAST.lock().unwrap_or_else(|e| e.into_inner()), text)
+}
+
+fn is_same(last: Option<u64>, text: &str) -> bool {
+    last == Some(print(text))
 }
 
 fn print(text: &str) -> u64 {
@@ -30,4 +34,17 @@ fn print(text: &str) -> u64 {
     // Windows apps write their own line ends.
     text.replace("\r\n", "\n").hash(&mut hasher);
     hasher.finish()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_password_put_back_by_another_app_is_known_whatever_its_line_ends() {
+        let last = Some(print("hunter2\n"));
+        assert!(is_same(last, "hunter2\r\n"));
+        assert!(!is_same(last, "hunter3\n"));
+        assert!(!is_same(None, ""), "nothing was written yet");
+    }
 }

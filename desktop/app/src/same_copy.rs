@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
-//! Whether what's on the clipboard was copied again or is still the same copy, for Linux
-//! and the Mac. `win/clipboard.rs` has the same rule and the same times.
+//! Whether what's on the clipboard was copied again or is still the same copy.
 //!
 //! Copied again by hand, the same text has to go to the phone again: that has something
 //! else by now, or never got it. But apps write one copy in steps, clipboard managers

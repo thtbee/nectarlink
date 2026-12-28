@@ -62,6 +62,8 @@ use windows::{
     core::{BOOL, HSTRING, PWSTR, w},
 };
 
+use crate::same_copy::Reported;
+
 #[path = "photo_clipboard.rs"]
 pub(crate) mod photos;
 
@@ -82,20 +84,6 @@ const WATCH_MAX_BITMAP_BYTES: usize = 64 * 1024 * 1024;
 /// such as Snipping Tool write in steps (a bitmap, then a PNG a few hundred
 /// ms later), and reading in between would get in their way (#688).
 const SETTLE: Duration = Duration::from_millis(400);
-/// The same content again this soon is still the same copy: apps write one in
-/// steps, and clipboard tools write it again. Later it's a copy of its own,
-/// which the phone may have copied over meanwhile.
-const SAME_COPY: Duration = Duration::from_secs(2);
-/// The same for a text NectarLink wrote here: another tool that shares the
-/// clipboard between the same PCs puts it there again, a little later, and
-/// sent back it would go round.
-const WRITTEN_COPY: Duration = Duration::from_secs(30);
-/// And for a password or a code NectarLink wrote: put there again by another
-/// app, without its mark, it must never be sent.
-const PRIVATE_COPY: Duration = Duration::MAX;
-/// Unseen for this long, a text that was copied again and again starts over
-/// at [`SAME_COPY`].
-const COPIED_LONG_AGO: Duration = Duration::from_secs(60);
 /// How many times in a row the watcher finds the clipboard busy before it
 /// gives a copy up.
 const BUSY_TRIES: u32 = 5;
@@ -163,19 +151,9 @@ type WrittenRich = (Instant, String, Option<String>, Option<String>);
 /// The listener window, once started (as an isize: HWND isn't Send).
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
 static ON_COPY: OnceLock<OnCopy> = OnceLock::new();
-/// The last content reported or written here, so one copy reported several
-/// times (apps often write the clipboard in steps) is sent once.
-static LAST_REPORTED: Mutex<Option<Reported>> = Mutex::new(None);
-
-/// Content that was reported or written here.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Reported {
-    /// Its [`fingerprint`].
-    print: u64,
-    at: Instant,
-    /// How long after `at` the same content is still the same copy.
-    same_for: Duration,
-}
+/// The [`fingerprint`] of the last content reported or written here, so one copy
+/// reported several times (apps often write the clipboard in steps) is sent once.
+static LAST_REPORTED: Mutex<Option<Reported<u64>>> = Mutex::new(None);
 /// The last rich-text clip written by NectarLink, so if a host-clipboard bridge
 /// (such as the Android emulator's QEMU clipboard pipe) immediately echoes the
 /// same plain text without rich formats, we preserve the rich formats.
@@ -220,30 +198,9 @@ fn fingerprint(clip: &Clip) -> Option<u64> {
 }
 
 /// Notes `clip`, a text, as the last content, written here by NectarLink.
-fn note_written(clip: &Clip, same_for: Duration) {
+fn note_written(clip: &Clip) {
     *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) =
-        fingerprint(clip).map(|print| Reported { print, at: Instant::now(), same_for });
-}
-
-/// What to note for content with this fingerprint found on the clipboard
-/// `now`, after `last`. `None` when it's still the same copy.
-///
-/// A text copied again soon is the same copy for longer each time, up to
-/// [`WRITTEN_COPY`]: when it's a tool that puts it back after each send, that
-/// comes to an end. The core does the same for pictures, which it knows by
-/// what they show (`clipboard/exchanged.rs`).
-fn new_copy(print: u64, text: bool, last: Option<Reported>, now: Instant) -> Option<Reported> {
-    let mut same_for = SAME_COPY;
-    if let Some(last) = last.filter(|last| last.print == print) {
-        let since = now.saturating_duration_since(last.at);
-        if since < last.same_for {
-            return None;
-        }
-        if text && since < COPIED_LONG_AGO {
-            same_for = (last.same_for * 2).min(WRITTEN_COPY);
-        }
-    }
-    Some(Reported { print, at: now, same_for })
+        fingerprint(clip).map(|print| Reported::written(print, Instant::now()));
 }
 
 /// Starts watching the clipboard; `on_copy` gets each newly copied text or
@@ -386,13 +343,14 @@ fn on_clipboard_changed(hwnd: HWND) -> bool {
         }
     }
     let Some(print) = fingerprint(&clip) else { return true };
+    // A password or a code NectarLink wrote, put there again by another app without its mark.
     if matches!(&clip, Clip::Text { text, .. } if crate::last_private::is(text)) {
         return true;
     }
     {
         let mut last = LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner());
         let text = matches!(clip, Clip::Text { .. });
-        let Some(copy) = new_copy(print, text, *last, Instant::now()) else { return true };
+        let Some(copy) = Reported::copied(print, text, last.as_ref(), Instant::now()) else { return true };
         *last = Some(copy);
     }
     if let Some(on_copy) = ON_COPY.get() {
