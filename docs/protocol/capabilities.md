@@ -181,7 +181,7 @@ rest on a server.
 | `input.inject` | Accepts pointer, keyboard and presentation input ([remote input](remote.md)). A phone or tablet offers it with Elevated, for another phone's touchpad and keyboard (pointer, buttons, wheel, keys and text, no presentation or controller) | app update |
 | `input.gamepad` | Plugs in a game controller for a phone's Gamepad ([remote input](remote.md) §3.1) | app update |
 | `input.gestures` | Does touchpad gestures from the phone: pinch, three and four fingers ([remote input](remote.md) §3.2) | app update |
-| `input.hold` | Keeps keys and mouse buttons down for a phone, and takes Insert, Print Screen, the volume and media keys and signs ([remote input](remote.md) §3.5) | app update; Windows, Linux where key codes can be sent; offered with `input.inject` |
+| `input.hold` | Keeps keys and mouse buttons down for a phone, and takes Insert, Print Screen, the volume and media keys and signs ([remote input](remote.md) §3.5) | app update; offered with `input.inject`, on Linux where key codes can be sent |
 | `input.magnifier` | Zooms its screen with its magnifier from the phone ([remote input](remote.md) §3.3) | app update |
 | `input.positions` | Types a key by where it is on the keyboard, so another PC's typing follows this one's own keyboard language ([remote input](remote.md) §3.4) | app update; Windows, Linux; offered with `input.inject` |
 | `mirror.pen` | Takes the stylus of a phone viewing its screen as its pen tablet ([mirroring](mirror.md) §4.2); Windows, Linux | app update; offered with `input.inject` (and uinput on Linux) |

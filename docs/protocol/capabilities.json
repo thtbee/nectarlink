@@ -280,7 +280,7 @@
     {
       "id": "input.hold",
       "doc": "With `input.inject`: keeps keys and mouse buttons down for a phone (`hold`), and takes Insert, Print Screen, the volume and media keys and signs as `key`",
-      "sent_by": ["pc/windows", "pc/linux"],
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
       "needed_by": ["input.hold: desktop"]
     },
     {

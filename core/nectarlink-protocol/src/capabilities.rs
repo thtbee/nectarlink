@@ -188,8 +188,8 @@ pub const INPUT_GAMEPAD: &str = "input.gamepad";
 pub const INPUT_GESTURES: &str = "input.gestures";
 
 /// With `input.inject`: keeps keys and mouse buttons down for a phone (`hold`), and takes Insert,
-/// Print Screen, the volume and media keys and signs as `key`. Sent by pc/windows, pc/linux. Needed
-/// by input.hold: desktop.
+/// Print Screen, the volume and media keys and signs as `key`. Sent by pc/windows, pc/linux,
+/// pc/macos. Needed by input.hold: desktop.
 pub const INPUT_HOLD: &str = "input.hold";
 
 /// Accepts pointer, keyboard and presentation input. A phone or tablet offers it with Elevated, for
