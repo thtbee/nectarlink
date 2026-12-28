@@ -58,7 +58,7 @@ A spare laptop can be one more monitor for your PC. On the laptop, open **See it
 - **HDR isn't sent.** Leave it off for that monitor; the picture is the same without it.
 - **Size.** Up to 3840 pixels wide where the sending PC's graphics card can encode that, otherwise 2560. On Linux more than 2560 needs an NVIDIA card. If your Linux desktop is scaled, a real monitor's picture is a little softer; a new virtual screen is not.
 - **Use a cable or good Wi-Fi.** The mouse pointer is part of the picture, so it's as late as the picture is. When the two PCs only reach each other through the relay, the picture gets smaller.
-- The laptop still turns its screen off when nobody uses it. Change that in its power settings if you need to.
+- **The laptop's screen stays on** while it shows the monitor in full screen. While the other PC is locked or the connection is gone, it turns off as usual.
 
 ## What each PC allows
 
