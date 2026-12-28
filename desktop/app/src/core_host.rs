@@ -236,7 +236,7 @@ const _: () =
 
 /// Appends macOS remote-input capabilities: `mirror.pointer` is always offered
 /// so another PC can move its mouse across the screen edge (D432), any of them, while
-/// `input.inject` and `input.hold` are offered once `remote_input` is enabled for at least one
+/// `input.inject` is offered once `remote_input` is enabled for at least one
 /// paired device. Gestures, gamepad, magnifier, Deck actions and reverse screen
 /// mirroring stay omitted on macOS.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -245,8 +245,8 @@ fn append_macos_input_capabilities(caps: &mut Vec<String>, remote_input_enabled:
     caps.push(cap::MIRROR_POINTER_EDGES.into());
     caps.push(cap::MIRROR_POINTER_MOTION.into());
     if remote_input_enabled {
+        // Not `input.hold` yet: macOS doesn't let go of a held Command, Shift, Option or Control.
         caps.push(cap::INPUT_INJECT.into());
-        caps.push(cap::INPUT_HOLD.into());
     }
 }
 
@@ -2043,10 +2043,7 @@ mod capability_tests {
         assert_eq!(off, ["mirror.pointer", "mirror.pointer.edges", "mirror.pointer.motion"]);
         let mut on = Vec::new();
         append_macos_input_capabilities(&mut on, true);
-        assert_eq!(
-            on,
-            ["mirror.pointer", "mirror.pointer.edges", "mirror.pointer.motion", "input.inject", "input.hold"]
-        );
+        assert_eq!(on, ["mirror.pointer", "mirror.pointer.edges", "mirror.pointer.motion", "input.inject"]);
     }
 
     /// Offered only once a device's switch allows it, which takes a running

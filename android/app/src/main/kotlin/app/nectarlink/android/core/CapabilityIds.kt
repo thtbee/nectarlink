@@ -273,7 +273,7 @@ object CapabilityIds {
     /**
      * With `input.inject`: keeps keys and mouse buttons down for a phone (`hold`), and takes
      * Insert, Print Screen, the volume and media keys and signs as `key`. Sent by pc/windows,
-     * pc/linux, pc/macos. Needed by input.hold: desktop.
+     * pc/linux. Needed by input.hold: desktop.
      */
     const val INPUT_HOLD = "input.hold"
 
