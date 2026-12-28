@@ -645,7 +645,7 @@ The power level as one thing, with a bar of three steps lit up to where the phon
 
 | Setting | Options / Default | What It Does |
 | :--- | :--- | :--- |
-| **Language** *(Android 13+)* | **System** | The app's own language, from the 16 it speaks. It shows in Android's App languages screen too. |
+| **Language** *(Android 13+)* | **System** | The app's own language, from the 17 it speaks. It shows in Android's App languages screen too. |
 | **Direction** *(Arabic and Persian)* | `The language's own` (default), `Left to right` | Which side menus, buttons and pages start from, as on the PC. The texts themselves still read right to left. Widgets and notifications follow the phone. |
 | **Theme** | `Bloom` (default), `Graphite`, `Hive`, `Glass`, as small previews | The visual style, matching the PC's. **Hive** draws the same honeycomb behind every screen, with its own honey colors. In **Glass** on Android 13 and newer, the floating dock is Liquid Glass: content scrolling beneath it bends at the rim. |
 | **Mode** | `System` (default), `Light`, `Dark` | Follows Android's dark theme or keeps the app light or dark. |
