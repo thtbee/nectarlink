@@ -17,15 +17,29 @@ pub fn open_device(device: DeviceId) {
 }
 
 /// `device`'s chat conversations from the store, newest first, minus what was
-/// deleted here. A deleted one that comes back (the app repeats its recent
-/// messages in the next notification) counts as unread only what is newer.
+/// deleted here and the chats that are texts in the list already ([`without_texts`]).
+/// A deleted one that comes back (the app repeats its recent messages in the next
+/// notification) counts as unread only what is newer.
 pub(crate) fn chat_threads_of(node: &nectarlink_core::Node, device: DeviceId) -> Vec<ChatThreadRecord> {
-    as_read_here(node, device, node.chat_threads(device))
+    let chats = as_read_here(node, device, node.chat_threads(device));
+    let (open, listed): (Option<String>, HashSet<String>) = state(|s| {
+        if s.device == Some(device) {
+            (s.thread.clone(), s.threads.iter().map(|t| t.id.clone()).collect())
+        } else {
+            Default::default()
+        }
+    });
+    without_texts(device, chats, open.as_deref(), |thread| listed.contains(thread))
 }
 
-/// [`chat_threads_of`] without pictures, for the badges.
-pub(crate) fn chat_threads_to_count(node: &nectarlink_core::Node, device: DeviceId) -> Vec<ChatThreadRecord> {
-    as_read_here(node, device, node.chat_threads_without_pictures(device))
+/// [`chat_threads_of`] without pictures, for the badges, which count the texts of `counted`.
+pub(crate) fn chat_threads_to_count(
+    node: &nectarlink_core::Node,
+    device: DeviceId,
+    counted: impl Fn(&str) -> bool,
+) -> Vec<ChatThreadRecord> {
+    let chats = as_read_here(node, device, node.chat_threads_without_pictures(device));
+    without_texts(device, chats, None, counted)
 }
 
 /// `threads` with what was deleted here taken out of their unread counts.
@@ -149,6 +163,7 @@ pub fn load_threads() {
         let mut result = node.sms_threads(device, THREADS).await;
         if let Ok(threads) = &mut result {
             drop_cleared_unread(&node, device, threads).await;
+            compare_chats(&node, device, threads).await;
         }
         let photos = match &result {
             Ok(threads) => save_photos(device, threads),
@@ -205,6 +220,18 @@ pub fn load_threads() {
             }
         });
         changed();
+        // Without the texts, a chat that waited for them is all there is.
+        if state(|s| s.generation == generation && s.threads_error.is_some()) {
+            READS.run(|| {
+                load_chat_threads();
+                state(|s| {
+                    if s.threads_error.is_some() && has_visible_chats(s) {
+                        s.status = Status::Ready;
+                    }
+                });
+                changed();
+            });
+        }
         open_pending();
         release_link_body();
         mark_open_read();
@@ -281,7 +308,8 @@ fn save_chat_assets(
 /// Opens a conversation: its latest messages.
 pub fn open_thread(thread: String) {
     let is_chat = thread.starts_with("chat:");
-    let (device, seen) = state(|s| {
+    let (device, seen, left) = state(|s| {
+        let left = s.thread.clone().filter(|t| *t != thread);
         // The notification it's opened for still has its message to show.
         let shown = s.notification.take().filter(|n| n.thread.as_ref() == Some(&thread));
         s.moved();
@@ -297,7 +325,7 @@ pub fn open_thread(thread: String) {
             }
         }
         let date = s.threads.iter().find(|t| t.id == thread).map(|t| t.date);
-        (s.device, date.and_then(|date| note_seen(s, &thread, date)))
+        (s.device, date.and_then(|date| note_seen(s, &thread, date)), left)
     });
     if let Some((device, seen)) = seen {
         nectarlink_core::threads::spawn("messages-save-seen", move || save_seen(device, &seen));
@@ -320,6 +348,7 @@ pub fn open_thread(thread: String) {
         }
         changed();
     } else {
+        left_chat(device, left.as_deref());
         changed();
         load_messages(None);
         mark_open_read();

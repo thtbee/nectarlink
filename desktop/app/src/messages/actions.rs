@@ -309,6 +309,10 @@ pub fn delete_threads(device: DeviceId, ids: Vec<String>, on_phone: bool) {
         for (id, _) in dates.iter().filter(|(id, _)| id.starts_with("chat:")) {
             node.delete_chat_thread(device, id);
         }
+        // Not listed because these had its texts: with them gone it would be.
+        for chat in chats_of(&node, device, &ids) {
+            node.delete_chat_thread(device, &chat);
+        }
     }
     messages_local::update(device, |l| {
         for (id, date) in &dates {

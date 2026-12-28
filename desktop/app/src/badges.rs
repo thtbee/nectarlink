@@ -437,6 +437,10 @@ fn read(device: DeviceId, parts: Parts, known: bool) {
             missed = missed.as_ref().map(Vec::len),
             "read what's waiting on a phone"
         );
+        if let Some(threads) = &threads {
+            // Before they count: a text is one, not a chat as well.
+            crate::messages::compare_chats(&node, device, threads).await;
+        }
         let conversations = match threads {
             Some(threads) => Some(conversations(&node, device, threads, known).await),
             None => None,
@@ -624,7 +628,9 @@ fn counts(device: DeviceId, watched: bool) -> (u32, u32, bool) {
         .unwrap_or_default();
     let local = crate::messages_local::read(device);
     let chats: Vec<_> = core_host::node()
-        .map(|node| crate::messages::chat_threads_to_count(&node, device))
+        .map(|node| {
+            crate::messages::chat_threads_to_count(&node, device, |id| texts.iter().any(|c| c.id == id))
+        })
         .unwrap_or_default()
         .into_iter()
         .filter(|ct| crate::messages::chat_app_visible(&ct.app))

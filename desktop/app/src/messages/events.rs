@@ -55,8 +55,20 @@ pub fn open_from_notification(device: DeviceId, n: TextNotification) -> bool {
         // Texts that came as a chat (RCS) have one from their first notification. When it isn't
         // sure which, only the list shows: a click never opens somebody else's.
         Some(conversation) => {
+            let node = core_host::node();
             let thread =
-                core_host::node().and_then(|node| node.chat_thread_of(device, &n.app, &n.key, conversation));
+                node.as_ref().and_then(|node| node.chat_thread_of(device, &n.app, &n.key, conversation));
+            // A chat that is texts isn't in the list: the texts are.
+            let texts = node.zip(thread.as_ref()).and_then(|(node, chat)| texts_of(&node, device, chat));
+            if texts.is_some() {
+                let thread = texts.clone();
+                state(|s| {
+                    s.select_phone(device);
+                    s.moved();
+                    s.notification = Some(OpenFor { title: n.title, text: n.text, when: n.when, thread });
+                });
+            }
+            let thread = texts.or(thread);
             open_device(device);
             match thread {
                 Some(thread) => open_thread(thread),
@@ -110,7 +122,7 @@ pub(super) fn thread_for_notification(
 }
 
 /// The conversations with this title: a contact's name, or the number the text came from.
-fn titled<'a>(threads: &'a [SmsThread], title: &str) -> impl Iterator<Item = &'a SmsThread> {
+pub(super) fn titled<'a>(threads: &'a [SmsThread], title: &str) -> impl Iterator<Item = &'a SmsThread> {
     let title = title.trim().to_lowercase();
     let is_number = !title.is_empty() && title.chars().all(|c| c.is_ascii_digit() || " +-().".contains(c));
     threads.iter().filter(move |t| {
@@ -225,20 +237,23 @@ pub fn close_thread() {
     if on_screen() {
         save_noted(note_open_seen());
     }
-    state(|s| {
+    let (device, left) = state(|s| {
+        let left = (s.device, s.thread.clone());
         s.moved();
         s.leave_thread();
         s.compose_to = None;
         s.compose_name = None;
         s.compose_body = None;
+        left
     });
+    left_chat(device, left.as_deref());
     changed();
     crate::badges::publish();
 }
 
 /// Reads the chats kept here, pictures included, away from where the core's
 /// events are handed out.
-static READS: crate::worker::Worker = crate::worker::Worker::new("messages-read");
+pub(super) static READS: crate::worker::Worker = crate::worker::Worker::new("messages-read");
 
 /// Reads the open chat, on screen again: what came to it meanwhile is read now.
 pub(super) fn read_open_chat() {

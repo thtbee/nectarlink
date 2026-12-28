@@ -557,6 +557,7 @@ pub fn clear_files_at(data_dir: &Path) {
 /// `device` was unpaired. The files don't say which phone they came from, so all of them go and
 /// another open phone fetches its own again; what was read on the other phones stays known.
 pub(super) fn forget_device(device: DeviceId) {
+    forget_same_texts(device);
     clear_files(&files_dir(), Some(device));
     clear_shown(state(|s| s.device == Some(device)));
 }
