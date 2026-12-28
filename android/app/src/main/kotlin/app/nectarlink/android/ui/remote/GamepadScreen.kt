@@ -130,13 +130,11 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
         access = null
         // Back on screen, the last answer stays up while it plugs in again (no flash).
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            var result = core.remotePadPlugIn(device.id, touchRef.get().merge(physicalRef.get()))
-            while (result == Core.PadAccess.Denied) {
-                access = result
-                delay(1_500)
-                result = core.remotePadPlugIn(device.id, touchRef.get().merge(physicalRef.get()))
-            }
-            access = result
+            keepPadPluggedIn(
+                plugIn = { core.remotePadPlugIn(device.id, touchRef.get().merge(physicalRef.get())) },
+                check = { core.remoteCheck(device.id) },
+                onAccess = { access = it },
+            )
         }
     }
     // Only while the controller is on screen: after Home or with the screen off, the
