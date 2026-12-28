@@ -54,6 +54,8 @@ impl std::fmt::Debug for Saved {
 
 /// Why a network wasn't added here.
 #[derive(Debug, Clone, PartialEq, Eq)]
+// A Mac never adds one itself.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub enum AddError {
     Exists,
     /// One by that name is here, protected in another way. It's never replaced.
