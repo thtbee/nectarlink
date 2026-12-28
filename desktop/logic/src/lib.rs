@@ -24,6 +24,7 @@ pub mod read_ahead;
 pub mod rows;
 pub mod search;
 pub mod section_status;
+pub mod settings_search;
 pub mod switch_worker;
 pub mod version;
 pub mod video_colors;

@@ -16,6 +16,9 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
     if let Some(page) = id.strip_prefix("nav:") {
         return Some(PaletteUiAction::NavigatePage { page: page.to_owned(), device_index: None });
     }
+    if id.starts_with(SETTING_PREFIX) {
+        return Some(PaletteUiAction::OpenSetting { link: id });
+    }
     if let Some(idx_str) = id.strip_prefix("nav_device:")
         && let Ok(idx) = idx_str.parse::<usize>()
     {

@@ -189,6 +189,8 @@ SettingsSection {
                 Divider { width: parent.width }
                 ListRow {
                     id: pcScreenFpsRow
+                    // Its title is the mirroring one's too, so links and search need a name.
+                    objectName: "pc-screen-frame-rate"
                     width: parent.width
                     iconPath: Icons.bolt
                     title: qsTranslate("SettingsPage", "Frame rate")

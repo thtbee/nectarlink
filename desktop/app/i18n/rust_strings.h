@@ -278,6 +278,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CommandPalette", "From %1"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Go to Apps and Mirroring"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Go to Calls"), // desktop/app/src/command_palette/candidates.rs
+    QT_TRANSLATE_NOOP("CommandPalette", "Go to Chat"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Go to Deck"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Go to Features guide"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Go to Home"), // desktop/app/src/command_palette/candidates.rs
@@ -306,6 +307,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CommandPalette", "Navigation"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "New"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "No physical network adapter found for Wake-on-LAN."), // desktop/app/src/command_palette/execute.rs
+    QT_TRANSLATE_NOOP("CommandPalette", "Notes and files between your devices"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Off"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Offline"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "On"), // desktop/app/src/command_palette/candidates.rs
@@ -721,7 +723,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Guide", "What it does\nProvides a unified, searchable chronological feed of files, photos, clipboard items, links, chat notes, and voice recordings shared between your phone and PC.\n\nWhere to find it\n- Top bar › Timeline.\n- Home › Timeline.\n\nWhat it needs\n- Works automatically for all paired devices; retention period can be adjusted in Settings › Storage and privacy."), // desktop/app/src/bridge/app/guide.rs
     QT_TRANSLATE_NOOP("Guide", "What it does\nReceives voice notes recorded on your phone and saves them to your PC in your chosen audio format (M4A, MP3, WAV, or FLAC).\n\nWhere to find it\n- On your phone: Home › Record.\n- Settings › Files › Voice recordings.\n\nWhat it needs\n- Microphone permission on your phone when recording a voice note."), // desktop/app/src/bridge/app/guide.rs
     QT_TRANSLATE_NOOP("Guide", "What it does\nRuns automatic trigger-action rules such as locking your PC when your phone disconnects or moves away, or pausing media when a call arrives.\n\nWhere to find it\n- Settings › Shortcuts and rules › Trigger-action rules.\n\nWhat it needs\n- Add and turn on one or more rules there."), // desktop/app/src/bridge/app/guide.rs
-    QT_TRANSLATE_NOOP("Guide", "What it does\nSearches actions, contacts, conversations, phone apps, phone controls, clipboard history and pages from the keyboard.\n\nWhere to find it\n- Ctrl+K.\n- Commands in the top bar.\n\nWhat it needs\n- Nothing. It works at any time."), // desktop/app/src/bridge/app/guide.rs
+    QT_TRANSLATE_NOOP("Guide", "What it does\nSearches actions, settings, contacts, conversations, phone apps, phone controls, clipboard history and pages from the keyboard.\n\nWhere to find it\n- Ctrl+K.\n- Commands in the top bar.\n\nWhat it needs\n- Nothing. It works at any time."), // desktop/app/src/bridge/app/guide.rs
     QT_TRANSLATE_NOOP("Guide", "What it does\nSends files, folders, links, and text between your phone and PC at local network speed. If your phone is offline when you send, the item waits and goes by itself as soon as your phone reconnects.\n\nWhere to find it\n- Home › Send files button, or drop files anywhere on the window. The sync button at the top right shows what waits to be sent.\n- Windows File Explorer › right-click › Send to.\n\nWhat it needs\n- Paired phone and the per-device Files toggle enabled."), // desktop/app/src/bridge/app/guide.rs
     QT_TRANSLATE_NOOP("Guide", "What it does\nSends web links, video links with their current playback timestamp, map coordinates or street addresses, and documents to your phone so they open immediately in the right app.\n\nWhere to find it\n- Command Palette › Open copied link on phone and Hand off document to phone.\n\nWhat it needs\n- Paired phone; works online or queues automatically when your phone is offline."), // desktop/app/src/bridge/app/guide.rs
     QT_TRANSLATE_NOOP("Guide", "What it does\nShares copied text, rich HTML/RTF text, images, and small copied file sets between your PC and phone. Keeps an encrypted local history, as long as you choose in Settings › Clipboard, with pinning and smart context chips for links, phone numbers, addresses, and tracking codes.\n\nWhere to find it\n- Home › Send clipboard.\n- Settings › Clipboard › Sync clipboard.\n\nWhat it needs\n- Automatic PC-to-phone clipboard send works whenever your phone is connected.\n- Background phone-to-PC clipboard sync on Android 10+ needs Elevated. Without it, tap the Send clipboard tile or Send clipboard in the app."), // desktop/app/src/bridge/app/guide.rs
@@ -1173,6 +1175,63 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("SendTo", "There's nothing to send in there."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Those files can't be read."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Waiting for %1…"), // desktop/app/src/send_to.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "DND, silent, focus"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "Wake-on-LAN, WoL, turn on PC"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "Wi-Fi, internet, firewall, can't connect"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "accent color, wallpaper color"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "add phone, connect phone, QR code, new device"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "address book, phone book"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "animations, effects"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "audio delay, latency, stutter"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "audio, music, speakers, volume"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "automation, routines, when phone leaves"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "autostart, startup, boot"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "bug, feedback, not working"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "call audio, headset, speakerphone"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "camera upload, sync photos"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "cast, scrcpy, phone screen"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "changelog, release notes"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "charging, low battery, full battery"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "clear cache, delete everything, reset"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "clear cache, free up space"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "copy and paste"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "dark mode, light mode, dark theme, night mode"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "disk space, data, delete"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "donate, sponsor"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "download folder, save location"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "drive, browse phone storage"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "export, import, backup, restore, move to another PC"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "fingerprint, sign in, password"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "fingerprint, sign in, sleep, Wake-on-LAN"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "font size, bigger text, larger"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "hide page, reorder pages, menu"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "hotkeys, keyboard shortcuts, key bindings, automation"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "louder, volume"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "mark as read, unread"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "minimize to tray, run in background"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "mirroring, cast, screen share"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "mobile data, save data"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "mouse, keyboard, remote control, touchpad"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "mute, silent, ringtone"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "phone as speaker, headphones"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "pictures, gallery, camera roll"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "pop-ups, banners, alerts"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "remote, internet, LTE, 5G"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "rename computer, device name"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "resolution, bitrate, blurry"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "right-click menu, context menu"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "ringtone, find phone"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "share mouse, second screen, Universal Control"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "skin, style, look"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "telemetry, analytics, tracking, usage data"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "tethering, mobile hotspot, share internet"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "touchpad, remote control"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "transfers, share files, downloads"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "translation, change language"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "troubleshoot, firewall, can't connect, VPN"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "unpair, remove phone, forget device, disconnect"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "webcam, video calls, Zoom, Teams"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "zoom, scale, bigger, DPI"), // desktop/app/src/settings_index/rows.rs
     QT_TRANSLATE_NOOP("Setup", "Adding shortcuts"), // desktop/app/src/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Allowing through Windows Firewall"), // desktop/app/src/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Choose a folder on a drive inside this PC, not a USB or network drive."), // desktop/app/src/win/install_dir.rs

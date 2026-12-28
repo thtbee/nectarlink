@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `strings`: the text the Windows app builds in Rust, for Qt's translation
-//! tools. Every `tr!("Context", "Text", ...)` in `desktop/app/src` goes into
+//! tools. Every `tr!("Context", "Text", ...)` in `desktop/app/src`, and every
+//! `noop!("Context", "Text")` (for text in constant lists), goes into
 //! `desktop/app/i18n/rust_strings.h` as a `QT_TRANSLATE_NOOP`, which `lupdate`
 //! reads along with the QML. `--check` fails when the file is out of date.
 
@@ -60,15 +61,22 @@ fn collect(dir: &Path, files: &mut Vec<PathBuf>) -> Result<()> {
     Ok(())
 }
 
-/// Every `tr!("Context", "Text"` in `source`: its line, context and text.
+/// Every `tr!("Context", "Text"` and `noop!("Context", "Text"` in `source`:
+/// its line, context and text.
 fn find(source: &str) -> Result<Vec<(usize, String, String)>> {
+    let mut found = find_calls(source, "tr!(")?;
+    found.extend(find_calls(source, "noop!(")?);
+    Ok(found)
+}
+
+fn find_calls(source: &str, call: &str) -> Result<Vec<(usize, String, String)>> {
     let mut found = Vec::new();
     let mut rest = source;
     let mut offset = 0;
-    while let Some(at) = rest.find("tr!(") {
-        // Not a longer name ending in "tr" (e.g. `str!(`).
+    while let Some(at) = rest.find(call) {
+        // Not a longer name ending the same (e.g. `str!(`).
         let before = source[..offset + at].chars().next_back();
-        let start = offset + at + "tr!(".len();
+        let start = offset + at + call.len();
         offset = start;
         rest = &source[start..];
         if before.is_some_and(|c| c.is_alphanumeric() || c == '_') {
@@ -82,9 +90,13 @@ fn find(source: &str) -> Result<Vec<(usize, String, String)>> {
         }
         let line = source[..start].matches('\n').count() + 1;
         let (context, after) =
-            literal(rest).with_context(|| format!("line {line}: tr! needs a context literal"))?;
-        let after = after.trim_start().strip_prefix(',').context("tr! needs a text")?;
-        let (text, _) = literal(after).with_context(|| format!("line {line}: tr! needs a text literal"))?;
+            literal(rest).with_context(|| format!("line {line}: {call} needs a context literal"))?;
+        let after = after
+            .trim_start()
+            .strip_prefix(',')
+            .with_context(|| format!("line {line}: {call} needs a text"))?;
+        let (text, _) =
+            literal(after).with_context(|| format!("line {line}: {call} needs a text literal"))?;
         found.push((line, context, text));
     }
     Ok(found)
@@ -176,6 +188,19 @@ mod tests {
                 (3, "Links".into(), "Sent to %1".into()),
                 (6, "Mic".into(), "Plays into \"%1\"".into()),
             ]
+        );
+    }
+
+    #[test]
+    fn finds_texts_in_constant_lists() {
+        let source = r#"
+            const WORDS: Words = words(noop!("Search", "dark mode, night"));
+            // noop!("Docs", "not this")
+            let x = tr!("Links", "Sent");
+        "#;
+        assert_eq!(
+            find(source).unwrap(),
+            vec![(4, "Links".into(), "Sent".into()), (2, "Search".into(), "dark mode, night".into())]
         );
     }
 

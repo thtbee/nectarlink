@@ -77,6 +77,7 @@ SettingsSection {
                 ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.history
+                    objectName: "texts-backup"
                     title: qsTranslate("SettingsPage", "Texts and calls backup")
                     description: Qt.platform.os === "linux"
                         ? qsTranslate("SettingsPage", "New texts, picture messages and calls are copied once a day while the phone is connected, and kept on this PC where only your account's file permissions protect them. Nothing is changed or deleted on the phone. Save as file writes a copy you can keep anywhere.")
@@ -168,6 +169,7 @@ SettingsSection {
                 ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.person
+                    objectName: "contacts-backup"
                     title: qsTranslate("SettingsPage", "Contacts backup")
                     description: qsTranslate("SettingsPage", "Contacts are checked once a day while the phone is connected. When they've changed, they're saved as a new vCard file, which other address books can import. The five newest files are kept in Documents, and they aren't encrypted.")
                 }

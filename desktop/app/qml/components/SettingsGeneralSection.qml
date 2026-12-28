@@ -311,6 +311,7 @@ SettingsSection {
                         readonly property bool platformExcluded: !page.onMac
                         visible: !platformExcluded && !Preferences.hideTrayIcon
                         width: parent.width
+                        objectName: "island-style"
                         title: qsTranslate("SettingsPage", "Island style")
                         description: qsTranslate("SettingsPage", "On the menu bar icon, like the Mac's own Live Activities, or as a pill floating below the menu bar.")
                         Segmented {

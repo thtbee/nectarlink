@@ -143,6 +143,7 @@ mod second_phone;
 mod send_to;
 mod session_end;
 mod settings;
+mod settings_index;
 mod setup;
 mod sharing_sign;
 mod speakers;

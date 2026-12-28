@@ -2,6 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
 use super::*;
+use nectarlink_desktop_logic::settings_search::{self, Query, Row};
 
 /// Above every other item (the highest otherwise is 100).
 pub(super) const CLIPBOARD_BOOST: i64 = 150;
@@ -14,6 +15,8 @@ pub(crate) struct Folded {
     subtitle: String,
     keywords: String,
     category: String,
+    /// A setting is found the way Settings' own search finds it.
+    setting: Option<settings_search::Folded>,
 }
 
 pub(crate) fn fold_all(candidates: &[PaletteCandidate]) -> Vec<Folded> {
@@ -24,8 +27,21 @@ pub(crate) fn fold_all(candidates: &[PaletteCandidate]) -> Vec<Folded> {
             subtitle: fold(&c.subtitle),
             keywords: fold(&c.keywords),
             category: fold(&c.category),
+            setting: c.id.starts_with(SETTING_PREFIX).then(|| fold_setting(c)),
         })
         .collect()
+}
+
+fn fold_setting(c: &PaletteCandidate) -> settings_search::Folded {
+    let is_section = c.base_boost == SECTION_BOOST;
+    settings_search::Folded::new(&Row {
+        title: &c.title,
+        words: &c.keywords,
+        choices: "",
+        description: if is_section { &c.subtitle } else { "" },
+        place: if is_section { "" } else { &c.subtitle },
+        is_section,
+    })
 }
 
 /// [`rank_folded`] for candidates that weren't kept folded.
@@ -49,11 +65,21 @@ pub(crate) fn rank_folded(
     let mut scored: Vec<(i64, &PaletteCandidate)> = candidates
         .iter()
         .zip(folded)
+        .filter(|(_, f)| f.setting.is_none())
         .filter_map(|(c, f)| {
             let score = if all { 0 } else { score_candidate(c, f, &folded_query)? };
             Some((score + c.base_boost, c))
         })
         .collect();
+
+    let settings: Vec<(&PaletteCandidate, &settings_search::Folded)> =
+        candidates.iter().zip(folded).filter_map(|(c, f)| Some((c, f.setting.as_ref()?))).collect();
+    scored.extend(
+        settings_search::rank(settings.iter().map(|(_, f)| *f), &Query::new(trimmed))
+            .into_iter()
+            // Half: what the palette does and the pages come before a setting that fits as well.
+            .map(|(i, score)| (score / 2 + settings[i].0.base_boost, settings[i].0)),
+    );
 
     // Synthesize ad-hoc "Text <target>" or "Call <target>" if the user typed a direct prefix
     let direct = if all { None } else { synthesize_direct_command(candidates, trimmed) };
@@ -121,7 +147,8 @@ fn synthesize_direct_command(candidates: &[PaletteCandidate], query: &str) -> Op
 
 /// How well `c` (`folded`: its words) fits the folded query `q_lower`.
 fn score_candidate(c: &PaletteCandidate, folded: &Folded, q_lower: &str) -> Option<i64> {
-    let Folded { title: title_lower, subtitle: sub_lower, keywords: kw_lower, category: cat_lower } = folded;
+    let Folded { title: title_lower, subtitle: sub_lower, keywords: kw_lower, category: cat_lower, .. } =
+        folded;
 
     // Multi-token queries: every whitespace-separated token must match somewhere
     // in title, subtitle, keywords, or category, and each token's best score sums.

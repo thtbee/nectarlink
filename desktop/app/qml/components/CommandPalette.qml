@@ -168,7 +168,7 @@ ModalLayer {
                         anchors.fill: parent
                         verticalAlignment: TextInput.AlignVCenter
                         font.pixelSize: Theme.textPx(15)
-                        hint: qsTr("Type a command, contact, or app…")
+                        hint: qsTr("Type a command, setting, contact or app…")
                         Accessible.name: qsTr("Command palette search")
 
                         onTextChanged: {

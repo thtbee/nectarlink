@@ -49,8 +49,39 @@ pub(super) struct DeviceLists {
 /// Builds the full set of searchable Command Palette candidates synchronously
 /// from in-memory state and local SQLite.
 pub(super) fn build_candidates() -> Vec<PaletteCandidate> {
-    candidates(read_inputs())
+    let inputs = read_inputs();
+    let settings = setting_candidates(crate::settings_index::targets(!inputs.devices.is_empty()));
+    let mut all = candidates(inputs);
+    all.extend(settings);
+    all
 }
+
+/// How a setting's ID starts: the whole ID is the link that opens it.
+pub(super) const SETTING_PREFIX: &str = "settings:";
+
+/// Settings' sections and rows. They're only there for a search
+/// ([`rank_folded`]), never in the list the palette opens with.
+pub(super) fn setting_candidates(targets: Vec<crate::settings_index::Target>) -> Vec<PaletteCandidate> {
+    let category = crate::i18n::translate("SettingsPage", "Settings");
+    targets
+        .into_iter()
+        .map(|target| PaletteCandidate {
+            id: target.link,
+            title: target.title,
+            subtitle: target.subtitle,
+            category: category.clone(),
+            icon: "settings".into(),
+            badge: String::new(),
+            shortcut: String::new(),
+            keywords: target.words,
+            base_boost: if target.is_section { SECTION_BOOST } else { SETTING_BOOST },
+        })
+        .collect()
+}
+
+/// Under the pages', so a page comes before the settings about it.
+pub(super) const SECTION_BOOST: i64 = 45;
+const SETTING_BOOST: i64 = 40;
 
 /// Reads what the candidates are built from, in the order building them
 /// has always read it.
@@ -830,6 +861,13 @@ fn push_navigation(
             tr!("CommandPalette", "Go to Notifications"),
             tr!("CommandPalette", "Current phone notifications, inline replies, and actions"),
             "bell",
+        ),
+        (
+            "chat",
+            "Go to Chat",
+            tr!("CommandPalette", "Go to Chat"),
+            tr!("CommandPalette", "Notes and files between your devices"),
+            "messages",
         ),
         (
             "messages",

@@ -64,6 +64,23 @@ QtObject {
         return q.length === 0 || plain.toLocaleLowerCase().indexOf(q) >= 0
             || names.toLocaleLowerCase().indexOf(q) >= 0
     }
+    // Settings' search: the app ranks (settings_index); here every word has to
+    // be in the row, and the rows keep their order. Tests set `foundSettings`
+    // to say what's found.
+    property var foundSettings: null
+    property string lastSettingsRows: ""
+    function findSettings(rows, query) {
+        lastSettingsRows = rows
+        const words = query.toLowerCase().split(/\s+/).filter((w) => w.length > 0)
+        if (words.length === 0) return "[]"
+        if (foundSettings !== null) return JSON.stringify(foundSettings)
+        const found = []
+        JSON.parse(rows).forEach((r, i) => {
+            const text = [r.title, r.words, r.choices, r.description].join(" ").toLowerCase()
+            if (words.every((w) => text.indexOf(w) >= 0)) found.push(i)
+        })
+        return JSON.stringify(found)
+    }
     // What PickerOpener reported, as { what, outcome } (#1328).
     property var filePickerReports: []
     function filePickerShown(what, outcome) {

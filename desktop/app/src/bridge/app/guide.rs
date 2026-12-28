@@ -382,7 +382,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             tr!(
                 "Guide",
                 "What it does\n\
-             Searches actions, contacts, conversations, phone apps, phone controls, clipboard history and pages from the keyboard.\n\n\
+             Searches actions, settings, contacts, conversations, phone apps, phone controls, clipboard history and pages from the keyboard.\n\n\
              Where to find it\n\
              - Ctrl+K.\n\
              - Commands in the top bar.\n\n\
