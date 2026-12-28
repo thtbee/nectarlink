@@ -8,6 +8,10 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Paste files and pictures into Chat.** Copy files or a screenshot on the PC and press `Ctrl+V` in the chat:
+  NectarLink shows what it is, how large, and which device it goes to, and sends it when you press Enter. Text still
+  goes into the box. Thanks to [@amir1376](https://github.com/amir1376) for the idea
+  ([#1828](https://github.com/thtbee/nectarlink/issues/1828)).
 - **Pin your phone's screen to the taskbar.** On Windows, open the phone's screen, right-click its taskbar button
   and pick **Pin to taskbar**: one click opens it from then on, for each phone you pin. It's also in the menu when
   you right-click NectarLink on the taskbar or in a Linux dock. Thanks to [@jed84](https://github.com/jed84) for the

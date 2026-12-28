@@ -15,6 +15,8 @@ missing.
 
 ### New
 
+- Paste files and pictures into Chat
+  可在聊天中粘贴文件和图片，确认后再发送
 - Pin your phone's screen to the taskbar
   将手机屏幕固定到任务栏
 - Skip back and forward from the tray icon
