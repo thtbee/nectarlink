@@ -273,7 +273,7 @@ impl Shared {
     pub(crate) fn close_disallowed(self: &Arc<Self>, reason: &'static [u8], why: &'static str) {
         for session in self.live_sessions() {
             let close = move |session: &Session| {
-                tracing::info!(peer = %session.peer.short(), "{why}");
+                tracing::info!(peer = %session.peer.short(), why, "closing a session that isn't allowed any more");
                 session.close(CLOSE_NORMAL, reason);
             };
             if self.connection_allowed_by(&session.conn, None) == Some(false) {

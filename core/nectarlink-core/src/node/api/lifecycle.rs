@@ -615,8 +615,7 @@ impl Node {
             }
         }
         if !enabled {
-            self.shared
-                .close_disallowed(b"away mode disabled", "closing non-LAN session after disabling away_mode");
+            self.shared.close_disallowed(b"away mode disabled", "away mode was turned off");
             // Only what's dialled changes (remember_addrs keeps LAN addresses
             // now); the stored list keeps the others for turning it back on.
             if let Ok(peers) = self.shared.store.list_peers() {
@@ -650,7 +649,7 @@ impl Node {
             return;
         }
         if enabled {
-            self.shared.close_disallowed(USB_ONLY, "closing session after turning on USB only");
+            self.shared.close_disallowed(USB_ONLY, "USB only was turned on");
             // A LAN-only server and announcer, which the cable doesn't need.
             self.shared.localsend.stop(&self.shared);
         } else if self.shared.localsend.enabled() {
