@@ -77,6 +77,14 @@ object InputServer {
     internal const val QUIT = "QUIT"
     /** Control line `WD 1` / `WD 0`: arms or disarms the app watchdog ([AppWatchdog], #1165). */
     internal const val WATCHDOG = "WD"
+    /** Control line `AW <pid>` / `AW 0`: keeps the app's process unfrozen, or no longer ([KeepUnfrozen], #1784). */
+    private const val STAY_AWAKE = "AW"
+
+    internal fun stayAwakeLine(pid: Int): String = "$STAY_AWAKE $pid"
+
+    /** The process an `AW` line names, 0 for none. */
+    internal fun parseStayAwake(rest: String): Int = rest.trim().toIntOrNull()?.takeIf { it > 0 } ?: 0
+
     /** Command on a dedicated loopback connection to fetch a pending clipboard image (#1499). */
     internal const val CLIP_IMAGE_CMD = "CLIPIMG"
     /** Control-line prefix when a copied image is ready to fetch (#1499). */
@@ -145,6 +153,14 @@ object InputServer {
     private val watchdogTracker = AppWatchdog.Tracker()
     private var watchdogThread: Thread? = null
     private var watchdogGeneration = 0L
+    private val keepUnfrozen by lazy {
+        KeepUnfrozen(
+            ShellFreezer,
+            screenOn = { phoneInteractive?.invoke() },
+            now = SystemClock::elapsedRealtime,
+            log = ::diag,
+        )
+    }
     /** The last use of Android's Stop button the watchdog heeded: an older exit never counts twice. */
     @Volatile private var heededStop: String? = null
     @Volatile private var displayTurnedOff = false
@@ -1403,6 +1419,7 @@ object InputServer {
      * watching the clipboard) and waits for the app to connect again.
      */
     private fun letGoOfApp() {
+        keepUnfrozen.want(0)
         runCatching { PointerFlow.stop() }
         runCatching { UhidBridge.closeAll() }
         watchClipboard(false)
@@ -3455,6 +3472,7 @@ object InputServer {
                 "X" -> if (display < 0) clearClipboard(rest)
                 "W" -> if (display < 0) watchClipboard(rest.trim() != "0")
                 WATCHDOG -> if (display < 0) setWatchdogArmed(rest.trim() != "0")
+                STAY_AWAKE -> if (display < 0) keepUnfrozen.want(parseStayAwake(rest))
             }
         }
 
