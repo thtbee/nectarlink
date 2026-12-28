@@ -92,6 +92,9 @@ internal class VirtualDevice private constructor(private val device: Any) {
         private var open = 0
         /** VirtualDeviceParams.LOCK_STATE_ALWAYS_UNLOCKED: apps show on it while the phone is locked. */
         private const val LOCK_STATE_ALWAYS_UNLOCKED = 1
+        /** VirtualDeviceParams.POLICY_TYPE_RECENTS and DEVICE_POLICY_CUSTOM: no cards in the phone's recent apps. */
+        private const val POLICY_TYPE_RECENTS = 2
+        private const val DEVICE_POLICY_CUSTOM = 1
         private const val ASSOCIATION_POLLS = 20
         private const val ASSOCIATION_POLL_MS = 100L
 
@@ -118,14 +121,32 @@ internal class VirtualDevice private constructor(private val device: Any) {
                 .newInstance(service("virtualdevice", serviceType), context)
             val paramsType = Class.forName("android.companion.virtual.VirtualDeviceParams")
             val builderType = Class.forName("android.companion.virtual.VirtualDeviceParams\$Builder")
-            val builder = builderType.getConstructor().newInstance()
-            builderType.getMethod("setName", String::class.java).invoke(builder, "Nectarlink")
-            builderType.getMethod("setLockState", Int::class.javaPrimitiveType).invoke(builder, LOCK_STATE_ALWAYS_UNLOCKED)
-            val params = builderType.getMethod("build").invoke(builder)
-            val device = managerType.getMethod("createVirtualDevice", Int::class.javaPrimitiveType, paramsType)
-                .invoke(manager, association, params)!!
+            val create = managerType.getMethod("createVirtualDevice", Int::class.javaPrimitiveType, paramsType)
+            val device = hidingCardsIfPossible { hideCards ->
+                val builder = builderType.getConstructor().newInstance()
+                configure(builder, hideCards)
+                create.invoke(manager, association, builderType.getMethod("build").invoke(builder))!!
+            }
             VirtualDevice(device)
         }.onFailure { System.err.println("no virtual device: $it") }.getOrNull()
+
+        /** [create] with the cards hidden; a phone that refuses that still gets its device, as windows need it more. */
+        internal fun <T> hidingCardsIfPossible(create: (hideCards: Boolean) -> T): T =
+            runCatching { create(true) }.getOrElse { create(false) }
+
+        /**
+         * Sets up a `VirtualDeviceParams.Builder`. With [hideCards], what runs on the device's
+         * displays has no card in the phone's recent apps, where one stayed for every time an
+         * app was opened from the PC. That goes by the display, not the app: one moved from
+         * there to the phone's screen has its card like any other.
+         */
+        internal fun configure(builder: Any, hideCards: Boolean) {
+            val type = builder.javaClass
+            val int = Int::class.javaPrimitiveType
+            type.getMethod("setName", String::class.java).invoke(builder, "Nectarlink")
+            type.getMethod("setLockState", int).invoke(builder, LOCK_STATE_ALWAYS_UNLOCKED)
+            if (hideCards) type.getMethod("setDevicePolicy", int, int).invoke(builder, POLICY_TYPE_RECENTS, DEVICE_POLICY_CUSTOM)
+        }
 
         /** The shell's app streaming association, made first if there's none. */
         @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)

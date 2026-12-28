@@ -29,6 +29,15 @@ class AppDisplayLaunchTest {
     }
 
     @Test
+    fun theAppItselfIsStartedWithoutAnythingAboutItsCard() {
+        // EXCLUDE_FROM_RECENTS would stay with a task that's moved to the phone's screen, which Android then closes.
+        for ((user, cloned) in listOf(0 to false, 10 to false, 999 to true)) {
+            val command = AppDisplay.launchCommand("com.example", 7, user, cloned) { name, _ -> "$name/.Main" }.toList()
+            assertEquals("NEW_TASK and MULTIPLE_TASK only", 0x18000000, command[command.indexOf("-f") + 1].toInt())
+        }
+    }
+
+    @Test
     fun unresolvedWorkActivityKeepsTheWorkUser() {
         val pkg = "com.example"
         val command = AppDisplay.launchCommand(pkg, 7, 10) { _, user ->
