@@ -157,7 +157,7 @@ class PhysicalGamepadTest {
             val down = tracker.onKeyEvent(keyEvent(KeyEvent.ACTION_DOWN, keyCode))
             assertTrue("keyCode=$keyCode should be consumed", down.consumed)
             assertTrue("keyCode=$keyCode should change snapshot", down.changed)
-            assertTrue("keyCode=$keyCode should mark buttons changed", down.buttonsOrTriggersChanged)
+            assertTrue("keyCode=$keyCode should mark buttons changed", down.urgent)
             assertEquals(bit, down.snapshot.buttons)
 
             // Key repeat is consumed without triggering a redundant state change.
@@ -460,15 +460,34 @@ class PhysicalGamepadTest {
         )
     }
 
+    private fun store(values: HashMap<String, Any>) = object : GamepadPrefs.Store {
+        override fun getBoolean(key: String, default: Boolean): Boolean = values[key] as? Boolean ?: default
+        override fun putBoolean(key: String, value: Boolean) {
+            values[key] = value
+        }
+
+        override fun getInt(key: String, default: Int): Int = values[key] as? Int ?: default
+        override fun putInt(key: String, value: Int) {
+            values[key] = value
+        }
+    }
+
+    @Test
+    fun gamepadOptionsAreKeptAndAnUnknownSizeIsTheUsualOne() {
+        val values = HashMap<String, Any>()
+        val store = store(values)
+        assertEquals(GamepadOptions(size = 100, vibration = true, partway = false, introSeen = false), GamepadPrefs.loadOptions(store))
+        val mine = GamepadOptions(size = 110, vibration = false, partway = true, introSeen = true)
+        GamepadPrefs.saveOptions(store, mine)
+        assertEquals(mine, GamepadPrefs.loadOptions(store))
+        assertEquals(listOf(90, 100, 110), GamepadOptions.SIZES)
+        values[GamepadPrefs.SIZE] = 300
+        assertEquals(100, GamepadPrefs.loadOptions(store).size)
+    }
+
     @Test
     fun gamepadPrefsRoundTripAutoHideOption() {
-        val values = HashMap<String, Boolean>()
-        val store = object : GamepadPrefs.Store {
-            override fun getBoolean(key: String, default: Boolean): Boolean = values[key] ?: default
-            override fun putBoolean(key: String, value: Boolean) {
-                values[key] = value
-            }
-        }
+        val store = store(HashMap())
         assertFalse(GamepadPrefs.loadAutoHide(store))
         GamepadPrefs.saveAutoHide(store, true)
         assertTrue(GamepadPrefs.loadAutoHide(store))

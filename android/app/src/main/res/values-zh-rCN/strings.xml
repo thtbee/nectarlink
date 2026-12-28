@@ -530,6 +530,7 @@
     <string name="gamepad_retry">重试</string>
     <string name="gamepad_connecting">正在将手柄连接到 %1$s…</string>
     <string name="gamepad_offline">%1$s 已离线</string>
+    <string name="gamepad_only_bluetooth">%1$s 仅通过蓝牙连接。手柄需要 Wi-Fi 或 USB 数据线。</string>
     <string name="gamepad_failed">无法将手柄连接到 %1$s</string>
     <string name="gamepad_driver_title">%1$s 需要手柄驱动程序</string>
     <string name="gamepad_driver_text">请在 %1$s 上安装 ViGEmBus，然后重试。游戏会将其识别为 Xbox 手柄。</string>
@@ -537,7 +538,14 @@
     <string name="gamepad_show_controls">显示控制按钮</string>
     <string name="gamepad_controller_connected">已连接手柄</string>
     <string name="gamepad_back_again">再按一次返回即可退出</string>
-    <string name="gamepad_auto_hide">自动隐藏</string>
+    <string name="gamepad_options">%1$s，手柄选项</string>
+    <string name="gamepad_vibration">振动</string>
+    <string name="gamepad_partway">扳机可部分按下</string>
+    <string name="gamepad_partway_hint">向下滑动可按得更深</string>
+    <string name="gamepad_leave">退出</string>
+    <string name="gamepad_reconnects">会自动重新连接。</string>
+    <string name="gamepad_intro">拇指放在摇杆上，食指放在上方。轻点摇杆两次并按住即可按下摇杆。</string>
+    <string name="gamepad_open_download">在 %1$s 上打开下载页面</string>
     <string name="settings_gamepad_auto_hide">使用手柄时自动隐藏控制按钮</string>
     <string name="settings_gamepad_auto_hide_hint">使用已连接的游戏手柄时隐藏屏幕上的按钮</string>
     <string name="remote_air_no_gyro_title">本手机没有陀螺仪</string>
@@ -750,7 +758,7 @@
     <string name="storage_pc_toggle">浏览此手机的存储</string>
     <string name="storage_pc_toggle_hint">默认关闭。允许这台电脑列出、打开、上传、重命名和删除你共享的文件。</string>
     <string name="storage_request_title">%1$s 想要浏览此手机的存储</string>
-    <string name="storage_request_text">允许 %1$s 浏览你的共享存储（或你选择的文件夹）吗？</string>
+    <string name="storage_request_text">允许 %1$s 浏览你的共享存储（或你选择的文件夹）吗？它还可以在其中上传、重命名和删除文件。</string>
     <string name="action_not_now">暂不</string>
     <string name="action_webcam_pc">摄像头</string>
     <string name="channel_webcam">摄像头</string>

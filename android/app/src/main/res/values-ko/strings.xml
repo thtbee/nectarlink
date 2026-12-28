@@ -543,6 +543,7 @@
     <string name="gamepad_retry">다시 시도</string>
     <string name="gamepad_connecting">%1$s에 컨트롤러 연결 중…</string>
     <string name="gamepad_offline">%1$s 오프라인</string>
+    <string name="gamepad_only_bluetooth">%1$s이(가) Bluetooth로만 연결되어 있습니다. 게임패드에는 Wi-Fi 또는 USB 케이블이 필요합니다.</string>
     <string name="gamepad_failed">%1$s에 컨트롤러를 연결할 수 없습니다</string>
     <string name="gamepad_driver_title">%1$s에 컨트롤러 드라이버가 필요합니다</string>
     <string name="gamepad_driver_text">%1$s에 ViGEmBus를 설치한 다음 다시 시도하세요. PC의 게임에서는 Xbox 컨트롤러로 인식됩니다.</string>
@@ -550,7 +551,14 @@
     <string name="gamepad_show_controls">컨트롤 표시</string>
     <string name="gamepad_controller_connected">컨트롤러 연결됨</string>
     <string name="gamepad_back_again">나가려면 뒤로를 한 번 더 누르세요</string>
-    <string name="gamepad_auto_hide">자동 숨김</string>
+    <string name="gamepad_options">%1$s, 게임패드 옵션</string>
+    <string name="gamepad_vibration">진동</string>
+    <string name="gamepad_partway">트리거를 일부만 누르기</string>
+    <string name="gamepad_partway_hint">아래로 밀면 더 세게 눌립니다</string>
+    <string name="gamepad_leave">나가기</string>
+    <string name="gamepad_reconnects">자동으로 다시 연결됩니다.</string>
+    <string name="gamepad_intro">엄지는 스틱에, 검지는 위쪽 버튼에 두세요. 스틱을 두 번 탭하고 길게 누르면 클릭됩니다.</string>
+    <string name="gamepad_open_download">%1$s에서 다운로드 열기</string>
     <string name="settings_gamepad_auto_hide">컨트롤러 사용 시 컨트롤 자동 숨김</string>
     <string name="settings_gamepad_auto_hide_hint">연결된 게임 컨트롤러를 사용할 때 화면의 버튼을 숨깁니다</string>
     <string name="remote_air_no_gyro_title">이 휴대폰에는 자이로스코프가 없습니다</string>
@@ -769,7 +777,7 @@
     <string name="storage_pc_toggle">이 휴대폰 저장공간 보기</string>
     <string name="storage_pc_toggle_hint">기본적으로 꺼져 있습니다. 이 PC에서 공유된 파일의 목록을 보고, 열고, 업로드하고, 이름을 바꾸고, 삭제할 수 있습니다.</string>
     <string name="storage_request_title">%1$s이(가) 이 휴대폰의 저장공간을 탐색하려고 합니다</string>
-    <string name="storage_request_text">%1$s이(가) 공유 저장공간(또는 선택한 폴더)을 살펴보도록 허용할까요?</string>
+    <string name="storage_request_text">%1$s이(가) 공유 저장공간(또는 선택한 폴더)을 살펴보도록 허용할까요? 그곳에 파일을 업로드하고, 파일의 이름을 바꾸고 삭제할 수도 있습니다.</string>
     <string name="action_not_now">나중에</string>
 
     <!-- Phone as webcam to PC -->

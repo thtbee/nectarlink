@@ -180,6 +180,8 @@ missing.
 
 ### Changed
 
+- The phone's gamepad is redesigned
+  手机手柄界面全新设计
 - Setting up unlock with the phone on Windows says which password it needs
   设置手机解锁 Windows 时，会说明需要哪个密码
 - The apps no longer name the folders of the machine that built them
@@ -269,8 +271,18 @@ missing.
 
 - A VPN or proxy in TUN mode, such as Clash, no longer interrupts the PC's sound on the phone
   开启 Clash 等软件的 TUN 模式时，电脑声音在手机上播放不再中断
+- Tecno, Infinix and itel phones stay connected with the screen off
+  Tecno、Infinix 和 itel 手机熄屏后也能保持连接
+- Typing from the PC works on vivo and iQOO phones
+  在 vivo 和 iQOO 手机上，可以正常从电脑输入文字
+- The PC no longer shows the wrong wallpaper for a phone
+  电脑不再为手机显示错误的壁纸
+- Appearance's icon in Settings looks like the others
+  设置中的“外观”图标与其他图标一致
 - Files over a USB cable go faster
   通过 USB 线传输文件更快，减少了丢包
+- The phone says all of what a PC may do with its files
+  电脑请求访问手机文件时，会说明它还可以上传、重命名和删除文件
 - Dropping a file with Shift held never moves it
   按住 Shift 拖入文件时始终为复制，不会移走原文件
 - A file that's gone before the Shelf sends it says so
@@ -933,3 +945,13 @@ missing.
   手机设置向导停在配对步骤时，熄屏后不再继续搜索电脑，更省电
 - On a Mac, setup, the features guide and the phone's files name the Mac's keys
   在 Mac 上，设置向导、功能指南和手机文件页会显示 Mac 的按键（⌘K，而不是 Ctrl+K）
+- The phone's gamepad presses the right X and Y in games on Linux
+  修复手机手柄在 Linux 游戏中 X 与 Y 颠倒的问题
+- The phone's gamepad does what your thumbs mean
+  手机手柄更准确地识别拇指操作，减少误触
+- The phone's gamepad says why it doesn't play
+  手机手柄无法使用时会说明原因
+- A controller attached to the phone lets go of its sticks
+  切到其他窗口时，手机所接手柄的摇杆会自动松开
+- Several phones as gamepads don't disturb each other
+  多部手机同时用作手柄时不再互相干扰

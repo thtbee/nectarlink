@@ -18,6 +18,7 @@ import app.nectarlink.android.files.TransferNotifications
 import app.nectarlink.android.links.LinkNotifications
 import app.nectarlink.android.mic.MicService
 import app.nectarlink.android.mirror.SoftKeyboardHider
+import app.nectarlink.android.mirror.SoftKeyboardState
 import app.nectarlink.android.notifications.BatteryLimits
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.notifications.PcBatteryAlerts
@@ -33,6 +34,7 @@ import app.nectarlink.android.ui.desk.DeskStyle
 import app.nectarlink.android.ui.home.HomeDeviceKind
 import app.nectarlink.android.ui.home.HomeLayoutRules
 import app.nectarlink.android.ui.home.HomeLayoutStore
+import app.nectarlink.android.ui.remote.GamepadOptions
 import app.nectarlink.android.ui.remote.GamepadPrefs
 import app.nectarlink.android.ui.remote.PcPenPrefs
 import app.nectarlink.android.ui.remote.PcViewerSound
@@ -73,6 +75,8 @@ internal data class ThisPhone(
     val fastestScreen: Int,
     val stylus: Boolean,
     val updatesItself: Boolean,
+    /** What a PC types arrives while the phone's keyboard is hidden (`SoftKeyboardState.onByDefault`). */
+    val typesWithKeyboardHidden: Boolean = true,
 ) {
     companion object {
         fun of(context: Context): ThisPhone {
@@ -87,6 +91,7 @@ internal data class ThisPhone(
                 fastestScreen = ScreenFrameRates(rates).choices.last(),
                 stylus = hasStylus() || PcPenPrefs.wasStylusSeen(context),
                 updatesItself = (context.applicationContext as? NectarlinkApplication)?.updater?.enabled == true,
+                typesWithKeyboardHidden = SoftKeyboardState.onByDefault(),
             )
         }
     }
@@ -302,7 +307,10 @@ internal object CopiedSettings {
         )
         add(
             CopiedSetting(
-                "screen.hideKeyboard", Place.Saved(SoftKeyboardHider.PREFS, SoftKeyboardHider.ENABLED), true,
+                "screen.hideKeyboard", Place.Saved(SoftKeyboardHider.PREFS, SoftKeyboardHider.ENABLED),
+                SoftKeyboardState.onByDefault(),
+                title = SettingRow.HIDE_KEYBOARD.title,
+                works = { phone, on -> on == false || phone.typesWithKeyboardHidden },
                 after = { app, on -> SoftKeyboardHider.setEnabled(app, on as Boolean) },
             ),
         )
@@ -312,6 +320,16 @@ internal object CopiedSettings {
                 after = { app, on -> GamepadPrefs.setAutoHideControls(app, on as Boolean) },
             ),
         )
+        fun gamepad(key: String, name: String, default: Any, takes: (Any) -> Any? = { it }) = add(
+            CopiedSetting(
+                key, Place.Saved(GamepadPrefs.PREFS, name), default,
+                after = { app, _ -> GamepadPrefs.reloadOptions(app) },
+                takes = takes,
+            ),
+        )
+        gamepad("screen.gamepadSize", GamepadPrefs.SIZE, 100, oneOf(GamepadOptions.SIZES))
+        gamepad("screen.gamepadVibration", GamepadPrefs.VIBRATION, true)
+        gamepad("screen.gamepadTriggersPartway", GamepadPrefs.PARTWAY, false)
         add(CopiedSetting("screen.pcSoundOnPhone", Place.Saved(VIEWER, PcViewerSound.KEY), false))
         fun stylus(key: String, name: String, default: Any, row: SettingRow, takes: (Any) -> Any? = { it }) = add(
             CopiedSetting(

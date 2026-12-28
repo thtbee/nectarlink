@@ -3450,8 +3450,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         if (!queued) waitingLaser.settle(id)
     }
 
-    /** What the PC said when the Gamepad plugged its controller in. */
-    enum class PadAccess { Allowed, Denied, DriverMissing, Failed, Offline }
+    /**
+     * What the PC said when the Gamepad plugged its controller in. [OnlyBluetooth] is this phone's
+     * own word: the controller's updates don't go over Bluetooth.
+     */
+    enum class PadAccess { Allowed, Denied, DriverMissing, Failed, Offline, OnlyBluetooth }
 
     /**
      * Plugs this phone's controller into a PC with [pad] (reliably) and says how it went:

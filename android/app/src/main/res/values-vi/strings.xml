@@ -538,6 +538,7 @@
     <string name="gamepad_retry">Thử lại</string>
     <string name="gamepad_connecting">Đang cắm tay cầm vào %1$s…</string>
     <string name="gamepad_offline">%1$s đang ngoại tuyến</string>
+    <string name="gamepad_only_bluetooth">%1$s chỉ kết nối qua Bluetooth. Tay cầm cần Wi-Fi hoặc cáp USB.</string>
     <string name="gamepad_failed">Không cắm được tay cầm vào %1$s</string>
     <string name="gamepad_driver_title">%1$s cần trình điều khiển tay cầm</string>
     <string name="gamepad_driver_text">Cài ViGEmBus trên %1$s rồi thử lại. Trò chơi sẽ thấy một tay cầm Xbox.</string>
@@ -545,7 +546,14 @@
     <string name="gamepad_show_controls">Hiện điều khiển</string>
     <string name="gamepad_controller_connected">Đã kết nối tay cầm</string>
     <string name="gamepad_back_again">Nhấn Quay lại lần nữa để thoát</string>
-    <string name="gamepad_auto_hide">Tự động ẩn</string>
+    <string name="gamepad_options">%1$s, tùy chọn tay cầm</string>
+    <string name="gamepad_vibration">Rung</string>
+    <string name="gamepad_partway">Bóp cò một phần</string>
+    <string name="gamepad_partway_hint">Trượt xuống để bóp mạnh hơn</string>
+    <string name="gamepad_leave">Thoát</string>
+    <string name="gamepad_reconnects">Sẽ tự kết nối lại.</string>
+    <string name="gamepad_intro">Ngón cái đặt trên cần, ngón trỏ ở phía trên. Chạm hai lần vào cần rồi giữ để nhấn.</string>
+    <string name="gamepad_open_download">Mở trang tải xuống trên %1$s</string>
     <string name="settings_gamepad_auto_hide">Tự động ẩn điều khiển khi dùng tay cầm</string>
     <string name="settings_gamepad_auto_hide_hint">Ẩn các nút trên màn hình khi bạn dùng tay cầm đã kết nối</string>
 <string name="remote_air_no_gyro_title">Điện thoại này không có con quay hồi chuyển</string>
@@ -762,7 +770,7 @@
     <string name="storage_pc_toggle">Duyệt bộ nhớ của điện thoại này</string>
 <string name="storage_pc_toggle_hint">Tắt theo mặc định. Cho phép PC này liệt kê, mở, tải lên, đổi tên và xóa các tệp bạn đã chia sẻ.</string>
 <string name="storage_request_title">%1$s muốn duyệt bộ nhớ của điện thoại này</string>
-    <string name="storage_request_text">Cho phép %1$s duyệt bộ nhớ dùng chung (hoặc các thư mục bạn đã chọn)?</string>
+    <string name="storage_request_text">Cho phép %1$s duyệt bộ nhớ dùng chung (hoặc các thư mục bạn đã chọn)? PC này cũng có thể tải tệp lên, đổi tên và xóa tệp ở đó.</string>
 <string name="action_not_now">Để sau</string>
 <!-- Phone as webcam to PC -->
 <string name="action_webcam_pc">Webcam</string>

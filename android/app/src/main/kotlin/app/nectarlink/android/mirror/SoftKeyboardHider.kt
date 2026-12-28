@@ -30,7 +30,7 @@ object SoftKeyboardHider {
     private val state = SoftKeyboardState()
 
     private val _enabled = MutableStateFlow(true)
-    /** Whether hiding the on-screen keyboard while typing from a PC is enabled (on by default). */
+    /** Whether hiding the on-screen keyboard while typing from a PC is enabled ([SoftKeyboardState.onByDefault]). */
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
     private val syncOnMain = Runnable { applyCurrentOnMain() }
@@ -45,13 +45,13 @@ object SoftKeyboardHider {
 
     /** Reads the saved preference at process start. */
     fun init(context: Context) {
-        val saved = prefs(context).getBoolean(ENABLED, true)
+        val saved = isEnabled(context)
         _enabled.value = saved
         synchronized(lock) { state.setEnabled(saved, now()) }
         scheduleSync()
     }
 
-    fun isEnabled(context: Context): Boolean = prefs(context).getBoolean(ENABLED, true)
+    fun isEnabled(context: Context): Boolean = prefs(context).getBoolean(ENABLED, SoftKeyboardState.onByDefault())
 
     /** The user's switch in Settings › Screen and control. */
     fun setEnabled(context: Context, on: Boolean) {

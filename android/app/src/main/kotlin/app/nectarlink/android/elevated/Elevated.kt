@@ -19,6 +19,7 @@ import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.banking.AssistOnDemand
 import app.nectarlink.android.banking.BankingPause
 import app.nectarlink.android.calls.CallCompanion
+import app.nectarlink.android.core.BackgroundAccess
 import app.nectarlink.android.core.PhoneDisplay
 import app.nectarlink.android.core.ReconnectPolicy
 import app.nectarlink.android.notifications.NotificationListener
@@ -1215,17 +1216,29 @@ object Elevated {
         syncWatchdog()
     }
 
-    /** Tells the running helper whether to watch and restart the app if its connection drops (#1165). */
+    /**
+     * Tells the running helper whether to watch and restart the app if its connection drops
+     * (#1165), and whether to keep it unfrozen (#1784).
+     */
     fun syncWatchdog() {
         val writer = input ?: return
         if (!::context.isInitialized) return
         send(writer, "${InputServer.WATCHDOG} ${if (watchdogArmedForHelper()) 1 else 0}")
+        syncUnfrozen(writer)
     }
 
-    /** Immediately tells the running helper not to restart the app (called at the start of Quit). */
+    /** Asks the helper to keep this process unfrozen, on phones that need it ([KeepUnfrozen]). */
+    private fun syncUnfrozen(writer: Writer) {
+        if (!KeepUnfrozen.phoneNeedsIt(BackgroundAccess.detectOem(), Build.VERSION.SDK_INT)) return
+        val wanted = mainUser && staysConnected(settingEnabled = true)
+        send(writer, InputServer.stayAwakeLine(if (wanted) android.os.Process.myPid() else 0))
+    }
+
+    /** Immediately tells the running helper not to restart the app, nor keep it unfrozen (called at the start of Quit). */
     fun disarmWatchdog() {
         val writer = input ?: return
         send(writer, "${InputServer.WATCHDOG} 0")
+        send(writer, InputServer.stayAwakeLine(0))
     }
 
     /**
@@ -1234,8 +1247,11 @@ object Elevated {
      */
     private val mainUser: Boolean get() = android.os.Process.myUid() / PER_USER_RANGE == 0
 
-    private fun watchdogArmedForHelper(): Boolean = !usbHelper && mainUser && AppWatchdog.shouldArm(
-        settingEnabled = watchdogEnabled(),
+    private fun watchdogArmedForHelper(): Boolean = !usbHelper && mainUser && staysConnected(watchdogEnabled())
+
+    /** Whether NectarLink is meant to stay connected in the background, and [settingEnabled]. */
+    private fun staysConnected(settingEnabled: Boolean): Boolean = AppWatchdog.shouldArm(
+        settingEnabled = settingEnabled,
         backgroundServiceEnabled = app.nectarlink.android.ui.Preferences.isBackgroundServiceEnabled(context),
         usbOnly = app.nectarlink.android.ui.Preferences.isUsbOnlyEnabled(context),
         appQuit = app.nectarlink.android.ui.Preferences.isAppQuit(context),
@@ -1449,6 +1465,7 @@ object Elevated {
         if (screenOffRequested) send(writer, "P 0")
         send(writer, "W ${if (clipboardWatchWanted) 1 else 0}")
         send(writer, "${InputServer.WATCHDOG} ${if (watchdogArmedForHelper()) 1 else 0}")
+        syncUnfrozen(writer)
         giveBackSecureSettingsIfUnneeded()
         compileIfUpdated()
         checkCallAudio()

@@ -551,6 +551,7 @@
     <string name="gamepad_retry">Reintentar</string>
     <string name="gamepad_connecting">Conectando un mando a %1$s…</string>
     <string name="gamepad_offline">%1$s está sin conexión</string>
+    <string name="gamepad_only_bluetooth">%1$s solo está conectado por Bluetooth. El mando necesita Wi-Fi o un cable USB.</string>
     <string name="gamepad_failed">No se pudo conectar un mando a %1$s</string>
     <string name="gamepad_driver_title">%1$s necesita un controlador para mandos</string>
     <string name="gamepad_driver_text">Instala ViGEmBus en %1$s y vuelve a intentarlo. Los juegos verán un mando de Xbox.</string>
@@ -558,7 +559,14 @@
     <string name="gamepad_show_controls">Mostrar controles</string>
     <string name="gamepad_controller_connected">Mando conectado</string>
     <string name="gamepad_back_again">Pulsa Atrás otra vez para salir</string>
-    <string name="gamepad_auto_hide">Ocultar automáticamente</string>
+    <string name="gamepad_options">%1$s, opciones del mando</string>
+    <string name="gamepad_vibration">Vibración</string>
+    <string name="gamepad_partway">Pulsar los gatillos a medias</string>
+    <string name="gamepad_partway_hint">Desliza hacia abajo para pulsar más fuerte</string>
+    <string name="gamepad_leave">Salir</string>
+    <string name="gamepad_reconnects">Se vuelve a conectar solo.</string>
+    <string name="gamepad_intro">Pulgares en los sticks, índices arriba. Toca un stick dos veces y mantén para pulsarlo.</string>
+    <string name="gamepad_open_download">Abrir la descarga en %1$s</string>
     <string name="settings_gamepad_auto_hide">Ocultar controles automáticamente con mando</string>
     <string name="settings_gamepad_auto_hide_hint">Oculta los botones en pantalla al usar un mando conectado</string>
     <string name="remote_air_no_gyro_title">No hay giroscopio en este teléfono</string>
@@ -779,7 +787,7 @@
     <string name="storage_pc_toggle">Explorar el almacenamiento de este teléfono</string>
     <string name="storage_pc_toggle_hint">Desactivado de forma predeterminada. Permite que este PC enumere, abra, suba, cambie el nombre y elimine tus archivos compartidos.</string>
     <string name="storage_request_title">%1$s quiere explorar el almacenamiento de este teléfono</string>
-    <string name="storage_request_text">¿Permitir que %1$s explore tu almacenamiento compartido (o las carpetas que elegiste)?</string>
+    <string name="storage_request_text">¿Permitir que %1$s explore tu almacenamiento compartido (o las carpetas que elegiste)? También podrá subir, cambiar el nombre y eliminar archivos ahí.</string>
     <string name="action_not_now">Ahora no</string>
 
     <!-- Phone as webcam to PC -->

@@ -34,6 +34,16 @@ data class PadSnapshot(
         ry = if (other.rx != 0 || other.ry != 0) other.ry else ry,
     )
 
+    /**
+     * Whether the way from [before] to this one has to reach the PC as it is: a button, or a trigger
+     * pressed, let go or pressed fully. A stick or a trigger on its way is only worth its newest place, so the ones
+     * waiting to be sent give way to it.
+     */
+    fun isUrgentAfter(before: PadSnapshot): Boolean =
+        buttons != before.buttons || triggerIsUrgent(before.lt, lt) || triggerIsUrgent(before.rt, rt)
+
+    private fun triggerIsUrgent(before: Int, now: Int) = (now == 0) != (before == 0) || (now == 255 && before != 255)
+
     companion object {
         const val UP = 0x0001
         const val DOWN = 0x0002
@@ -77,19 +87,34 @@ internal object GamepadMath {
             (uy * scaled * 32767f).roundToInt().coerceIn(-32767, 32767)
     }
 
+    /** Where a trigger pressed partway starts: enough for a game to notice (XInput's own threshold is 30). */
+    const val TRIGGER_LANDING = 64
+
+    /** The lightest a held trigger gets, with the finger slid up from where it landed. */
+    const val TRIGGER_LIGHTEST = 40
+
     /**
-     * The d-pad buttons for a thumb `(dx, dy)` pixels from its centre: each
-     * direction takes 135 degrees around it, so the 45 between two of them
-     * press both (a diagonal). Within `deadZone` pixels of the centre, none.
+     * An on-screen trigger that can be pressed partway, with the finger `slid` pixels down from where
+     * it landed: from [TRIGGER_LANDING] to 255 after `travel` pixels.
+     */
+    fun trigger(slid: Float, travel: Float): Int {
+        if (!(travel > 0f)) return 255
+        return (TRIGGER_LANDING + slid / travel * (255 - TRIGGER_LANDING)).roundToInt().coerceIn(TRIGGER_LIGHTEST, 255)
+    }
+
+    /**
+     * The d-pad buttons for a thumb `(dx, dy)` pixels from its centre: a
+     * direction takes the 54 degrees around it on its own, and the 36 between
+     * two of them press both (a diagonal). Within `deadZone` pixels of the centre, none.
      */
     fun dpad(dx: Float, dy: Float, deadZone: Float): Int {
         if (hypot(dx, dy) < deadZone) return 0
         val angle = Math.toDegrees(atan2(-dy, dx).toDouble())
         var bits = 0
-        if (angle > -67.5 && angle < 67.5) bits = bits or PadSnapshot.RIGHT
-        if (angle > 22.5 && angle < 157.5) bits = bits or PadSnapshot.UP
-        if (angle > 112.5 || angle < -112.5) bits = bits or PadSnapshot.LEFT
-        if (angle > -157.5 && angle < -22.5) bits = bits or PadSnapshot.DOWN
+        if (angle > -63 && angle < 63) bits = bits or PadSnapshot.RIGHT
+        if (angle > 27 && angle < 153) bits = bits or PadSnapshot.UP
+        if (angle > 117 || angle < -117) bits = bits or PadSnapshot.LEFT
+        if (angle > -153 && angle < -27) bits = bits or PadSnapshot.DOWN
         return bits
     }
 }

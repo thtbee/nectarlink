@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -26,10 +27,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -62,6 +63,21 @@ interface PhysicalGamepadInputHost {
 
 internal val LocalPhysicalGamepadHost = staticCompositionLocalOf<PhysicalGamepadInputHost?> { null }
 
+/** What the user picked under the Gamepad's name: how the on-screen pad looks and feels. */
+internal data class GamepadOptions(
+    /** Percent, one of [SIZES]. */
+    val size: Int = 100,
+    val vibration: Boolean = true,
+    /** Triggers go down as far as the finger slides, rather than fully at once. */
+    val partway: Boolean = false,
+    /** The line that says how to hold it was there until the first touch. */
+    val introSeen: Boolean = false,
+) {
+    companion object {
+        val SIZES = PadLayout.SIZES.map { (it * 100).roundToInt() }
+    }
+}
+
 /**
  * Persisted preferences for the physical controller and immersion mode (#1308), stored in
  * `pc_viewer` beside the screen control and stylus preferences.
@@ -69,16 +85,24 @@ internal val LocalPhysicalGamepadHost = staticCompositionLocalOf<PhysicalGamepad
 internal object GamepadPrefs {
     internal const val PREFS = "pc_viewer"
     internal const val AUTO_HIDE_CONTROLS = "gamepad_auto_hide_controls"
+    internal const val SIZE = "gamepad_size"
+    internal const val VIBRATION = "gamepad_vibration"
+    internal const val PARTWAY = "gamepad_triggers_partway"
+    private const val INTRO_SEEN = "gamepad_intro_seen"
 
     internal interface Store {
         fun getBoolean(key: String, default: Boolean): Boolean
         fun putBoolean(key: String, value: Boolean)
+        fun getInt(key: String, default: Int): Int
+        fun putInt(key: String, value: Int)
     }
 
     private class SharedStore(context: Context) : Store {
         private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         override fun getBoolean(key: String, default: Boolean): Boolean = prefs.getBoolean(key, default)
         override fun putBoolean(key: String, value: Boolean) = prefs.edit { putBoolean(key, value) }
+        override fun getInt(key: String, default: Int): Int = prefs.getInt(key, default)
+        override fun putInt(key: String, value: Int) = prefs.edit { putInt(key, value) }
     }
 
     @Volatile
@@ -96,6 +120,43 @@ internal object GamepadPrefs {
     fun setAutoHideControls(context: Context, enabled: Boolean) {
         saveAutoHide(store(context), enabled)
         flow(context).value = enabled
+    }
+
+    @Volatile
+    private var currentOptions: MutableStateFlow<GamepadOptions>? = null
+
+    private fun optionsFlow(context: Context): MutableStateFlow<GamepadOptions> =
+        currentOptions ?: synchronized(this) {
+            currentOptions ?: MutableStateFlow(loadOptions(store(context))).also { currentOptions = it }
+        }
+
+    fun options(context: Context): StateFlow<GamepadOptions> = optionsFlow(context).asStateFlow()
+
+    fun setOptions(context: Context, options: GamepadOptions) {
+        saveOptions(store(context), options)
+        optionsFlow(context).value = options
+    }
+
+    /** Reads the options again after something else wrote them (an imported settings file). */
+    fun reloadOptions(context: Context) {
+        optionsFlow(context).value = loadOptions(store(context))
+    }
+
+    internal fun loadOptions(store: Store): GamepadOptions {
+        val usual = GamepadOptions()
+        return GamepadOptions(
+            size = store.getInt(SIZE, usual.size).takeIf { it in GamepadOptions.SIZES } ?: usual.size,
+            vibration = store.getBoolean(VIBRATION, usual.vibration),
+            partway = store.getBoolean(PARTWAY, usual.partway),
+            introSeen = store.getBoolean(INTRO_SEEN, usual.introSeen),
+        )
+    }
+
+    internal fun saveOptions(store: Store, options: GamepadOptions) {
+        store.putInt(SIZE, options.size)
+        store.putBoolean(VIBRATION, options.vibration)
+        store.putBoolean(PARTWAY, options.partway)
+        store.putBoolean(INTRO_SEEN, options.introSeen)
     }
 
     internal fun loadAutoHide(store: Store): Boolean = store.getBoolean(AUTO_HIDE_CONTROLS, false)
@@ -301,8 +362,8 @@ internal data class PhysicalGamepadResult(
     val snapshot: PadSnapshot,
     /** True when [snapshot] changed compared to before this event. */
     val changed: Boolean,
-    /** True when digital buttons or triggers changed (sent without coalescing). */
-    val buttonsOrTriggersChanged: Boolean,
+    /** True when the change is sent without coalescing ([PadSnapshot.isUrgentAfter]). */
+    val urgent: Boolean,
     /** True when the event carries real controller activity (not just neutral noise). */
     val activeInput: Boolean,
 )
@@ -496,7 +557,7 @@ internal class PhysicalGamepadTracker(
                 consumed = false,
                 snapshot = snapshot,
                 changed = false,
-                buttonsOrTriggersChanged = false,
+                urgent = false,
                 activeInput = false,
             )
         }
@@ -506,7 +567,7 @@ internal class PhysicalGamepadTracker(
                 consumed = true,
                 snapshot = snapshot,
                 changed = false,
-                buttonsOrTriggersChanged = false,
+                urgent = false,
                 activeInput = false,
             )
         }
@@ -516,7 +577,7 @@ internal class PhysicalGamepadTracker(
                 consumed = true,
                 snapshot = snapshot,
                 changed = false,
-                buttonsOrTriggersChanged = false,
+                urgent = false,
                 activeInput = true,
             )
         }
@@ -525,7 +586,7 @@ internal class PhysicalGamepadTracker(
             consumed = true,
             snapshot = snapshot,
             changed = false,
-            buttonsOrTriggersChanged = false,
+            urgent = false,
             activeInput = false,
         )
         val before = snapshot
@@ -548,7 +609,7 @@ internal class PhysicalGamepadTracker(
             consumed = true,
             snapshot = after,
             changed = changed,
-            buttonsOrTriggersChanged = changed,
+            urgent = changed,
             activeInput = pressed || !after.isNeutral,
         )
     }
@@ -559,7 +620,7 @@ internal class PhysicalGamepadTracker(
                 consumed = false,
                 snapshot = snapshot,
                 changed = false,
-                buttonsOrTriggersChanged = false,
+                urgent = false,
                 activeInput = false,
             )
         }
@@ -619,7 +680,7 @@ internal class PhysicalGamepadTracker(
             consumed = true,
             snapshot = snapshot,
             changed = false,
-            buttonsOrTriggersChanged = false,
+            urgent = false,
             activeInput = false,
         )
 
@@ -637,12 +698,11 @@ internal class PhysicalGamepadTracker(
         val after = state.toSnapshot()
         snapshot = after
         val changed = after != before
-        val buttonsOrTriggersChanged = after.buttons != before.buttons || after.lt != before.lt || after.rt != before.rt
         return PhysicalGamepadResult(
             consumed = true,
             snapshot = after,
             changed = changed,
-            buttonsOrTriggersChanged = buttonsOrTriggersChanged,
+            urgent = after.isUrgentAfter(before),
             activeInput = candidateHasInput,
         )
     }
@@ -674,17 +734,27 @@ internal fun rememberPhysicalGamepadBridge(
     enabled: Boolean,
     trackSnapshotState: Boolean = true,
     onActiveInput: (nowMs: Long) -> Unit = {},
-    onSnapshotChanged: (snapshot: PadSnapshot, buttonsOrTriggersChanged: Boolean, activeInput: Boolean) -> Unit,
+    onSnapshotChanged: (snapshot: PadSnapshot, urgent: Boolean, activeInput: Boolean) -> Unit,
 ): PhysicalGamepadBridgeState {
     val context = LocalContext.current
     val host = LocalPhysicalGamepadHost.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val lifecycleState by lifecycle.currentStateFlow.collectAsStateWithLifecycle()
+    // Not collectAsStateWithLifecycle: that stops looking just as the state falls below STARTED.
+    val lifecycleState by lifecycle.currentStateFlow.collectAsState()
     val active = enabled && lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
 
     val tracker = remember { PhysicalGamepadTracker() }
     val token = remember { Any() }
-    var connected by remember { mutableStateOf<List<ConnectedGamepad>>(emptyList()) }
+    // Looked up at once, so the screen doesn't turn one way and then the other as it opens.
+    var connected by remember {
+        val now = if (enabled) {
+            PhysicalGamepadMapper.connectedGamepads(context.getSystemService(InputManager::class.java))
+        } else {
+            emptyList()
+        }
+        mutableStateOf(now)
+    }
     var snapshot by remember { mutableStateOf(PadSnapshot()) }
     var lastActivityMs by remember { mutableLongStateOf(0L) }
     val latestCallback by rememberUpdatedState(onSnapshotChanged)
@@ -742,9 +812,11 @@ internal fun rememberPhysicalGamepadBridge(
         }
     }
 
-    // Clear held buttons whenever the screen pauses or is disabled.
-    LaunchedEffect(active) {
-        if (!active) {
+    // Clear held buttons whenever the screen pauses or is disabled, or another window gets the
+    // controller (the notification shade, a dialog): Android then lets go of its keys, but a stick
+    // stays where it was last seen, and nothing says when it's back in the middle.
+    LaunchedEffect(active, windowFocused) {
+        if (!active || !windowFocused) {
             val hadInput = !tracker.snapshot.isNeutral
             val cleared = tracker.reset()
             if (latestTrackSnapshot) snapshot = cleared
@@ -767,7 +839,7 @@ internal fun rememberPhysicalGamepadBridge(
                 }
                 if (result.changed) {
                     if (latestTrackSnapshot) snapshot = result.snapshot
-                    latestCallback(result.snapshot, result.buttonsOrTriggersChanged, result.activeInput)
+                    latestCallback(result.snapshot, result.urgent, result.activeInput)
                 }
             }
 
@@ -824,10 +896,11 @@ internal const val BACK_AGAIN_MS = 2_000L
  * Back while a controller whose Back button is Android's ([ConnectedGamepad.backIsAndroids])
  * plays on the PC ([playing]). Android doesn't say which Back it was, the controller's or the
  * phone's: the first goes to the game, and a second within [BACK_AGAIN_MS] leaves. Goes after the
- * screen's own `BackHandler`, so that one is asked only then.
+ * screen's own `BackHandler`, so that one is asked only then. With [alwaysTwice], Back needs the
+ * second one with any controller and with none, where a swipe from the side is easily a mistake.
  */
 @Composable
-internal fun GamepadBackHandler(gamepad: PhysicalGamepadBridgeState, playing: Boolean) {
+internal fun GamepadBackHandler(gamepad: PhysicalGamepadBridgeState, playing: Boolean, alwaysTwice: Boolean = false) {
     val context = LocalContext.current
     var again by remember { mutableStateOf(false) }
     LaunchedEffect(again) {
@@ -835,9 +908,9 @@ internal fun GamepadBackHandler(gamepad: PhysicalGamepadBridgeState, playing: Bo
         delay(BACK_AGAIN_MS)
         again = false
     }
-    BackHandler(enabled = playing && gamepad.backIsAndroids && !again) {
+    BackHandler(enabled = playing && (alwaysTwice || gamepad.backIsAndroids) && !again) {
         again = true
-        gamepad.tapBack()
+        if (gamepad.backIsAndroids) gamepad.tapBack()
         Toast.makeText(context, R.string.gamepad_back_again, Toast.LENGTH_SHORT).show()
     }
 }

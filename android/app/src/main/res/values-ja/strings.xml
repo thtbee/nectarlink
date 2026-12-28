@@ -539,6 +539,7 @@
     <string name="gamepad_retry">再試行</string>
     <string name="gamepad_connecting">%1$s にコントローラーを接続しています…</string>
     <string name="gamepad_offline">%1$s はオフラインです</string>
+    <string name="gamepad_only_bluetooth">%1$s は Bluetooth だけで接続されています。ゲームパッドには Wi-Fi または USB ケーブルが必要です。</string>
     <string name="gamepad_failed">%1$s にコントローラーを接続できませんでした</string>
     <string name="gamepad_driver_title">%1$s にはコントローラー ドライバーが必要です</string>
     <string name="gamepad_driver_text">%1$s に ViGEmBus をインストールしてから、もう一度お試しください。ゲームからは Xbox コントローラーとして認識されます。</string>
@@ -546,7 +547,14 @@
     <string name="gamepad_show_controls">コントロールを表示</string>
     <string name="gamepad_controller_connected">コントローラー接続済み</string>
     <string name="gamepad_back_again">もう一度「戻る」を押すと終了します</string>
-    <string name="gamepad_auto_hide">自動で隠す</string>
+    <string name="gamepad_options">%1$s、ゲームパッドのオプション</string>
+    <string name="gamepad_vibration">振動</string>
+    <string name="gamepad_partway">トリガーを途中まで押す</string>
+    <string name="gamepad_partway_hint">下にスライドすると強く押せます</string>
+    <string name="gamepad_leave">終了</string>
+    <string name="gamepad_reconnects">自動的に再接続します。</string>
+    <string name="gamepad_intro">親指はスティック、人差し指は上のボタンへ。スティックを2回タップして長押しすると押し込めます。</string>
+    <string name="gamepad_open_download">%1$s でダウンロードページを開く</string>
     <string name="settings_gamepad_auto_hide">コントローラー使用時にコントロールを自動で隠す</string>
     <string name="settings_gamepad_auto_hide_hint">接続したコントローラーを使用するときに画面上のボタンを隠します</string>
     <string name="remote_air_no_gyro_title">このスマートフォンにはジャイロセンサーが搭載されていません</string>
@@ -765,7 +773,7 @@
     <string name="storage_pc_toggle">このスマートフォンのストレージを参照する</string>
     <string name="storage_pc_toggle_hint">デフォルトではオフです。このPCで、共有ファイルの一覧表示、開く、アップロード、名前変更、削除が行えます。</string>
     <string name="storage_request_title">%1$s がこのスマートフォンのストレージを参照しようとしています</string>
-    <string name="storage_request_text">%1$s に共有ストレージ（または選択したフォルダー）の参照を許可しますか？</string>
+    <string name="storage_request_text">%1$s に共有ストレージ（または選択したフォルダー）の参照を許可しますか？ファイルのアップロード、名前変更、削除もできるようになります。</string>
     <string name="action_not_now">今はしない</string>
 
     <!-- Phone as webcam to PC -->

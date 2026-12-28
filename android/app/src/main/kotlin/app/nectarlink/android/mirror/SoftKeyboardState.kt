@@ -2,6 +2,9 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.mirror
 
+import app.nectarlink.android.core.BackgroundAccess
+import app.nectarlink.android.core.OemBrand
+
 /**
  * Decides when [InputService] should hide the phone's on-screen keyboard
  * while a PC is typing into it (#921) or has its mouse over on it (Beside
@@ -157,6 +160,13 @@ internal class SoftKeyboardState(
          * reading a page mustn't bring it up over a focused text field.
          */
         const val POINTER_IDLE_MS = 120_000L
+
+        /**
+         * On, but for phones by vivo (iQOO too): while the keyboard is hidden there, only the first
+         * letter from a PC reaches the text field and the rest wait until it's back (#1813). The
+         * switch is still there for a phone that does it well.
+         */
+        fun onByDefault(brand: OemBrand = BackgroundAccess.detectOem()): Boolean = brand != OemBrand.VIVO
 
         /**
          * `mirror.input` key names that edit or navigate inside a text field,

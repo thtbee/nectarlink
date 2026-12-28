@@ -10,7 +10,7 @@ Item {
     id: nav
     // [{ id, title }]
     property var groups: []
-    // [{ id, group, title, icon, light }]
+    // [{ id, group, title, icon }]
     property var categories: []
     // The section shown.
     property string currentSection: ""
@@ -185,18 +185,13 @@ Item {
 
                             SettingsIcon {
                                 id: navIcon
-                                readonly property bool light: navItem.modelData.light === true
                                 anchors.left: parent.left
                                 anchors.leftMargin: 12
                                 anchors.verticalCenter: parent.verticalCenter
-                                // Appearance's glyph is 20 px in the same 18 px slot,
-                                // so every label starts in one column.
                                 width: 18; height: 18
-                                glyphSize: light ? Theme.iconMd : Theme.iconSm
-                                weight: light ? Theme.iconLightWeight : Theme.iconWeight
-                                opticalSize: light ? Theme.iconLightOpticalSize : 0
+                                glyphSize: Theme.iconSm
                                 source: navItem.modelData.icon
-                                color: light && !navItem.selected ? Theme.surfaceContentVariant : navItem.fg
+                                color: navItem.fg
                             }
                             Txt {
                                 id: navLabel
