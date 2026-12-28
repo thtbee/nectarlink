@@ -182,8 +182,8 @@ HomeCardFrame {
                         elide: Text.ElideRight
                         color: keys.activeFocus ? Theme.primary : Theme.surfaceContent
                         text: keys.preeditText.length > 0 ? keys.preeditText : keys.activeFocus
-                            ? qsTranslate("HomePage", "Type here: keys go to %1").arg(home.name)
-                            : qsTranslate("HomePage", "Click to focus keyboard")
+                            ? qsTranslate("HomePage", "Typing on %1").arg(home.name)
+                            : qsTranslate("HomePage", "Click here to type")
                     }
                     Txt {
                         width: parent.width

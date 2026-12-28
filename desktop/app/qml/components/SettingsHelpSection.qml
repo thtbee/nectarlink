@@ -27,7 +27,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.warning
                     title: qsTranslate("SettingsPage", "Report a problem")
-                    description: qsTranslate("SettingsPage", "Tell us what went wrong. You see the whole report before it goes anywhere.")
+                    description: qsTranslate("SettingsPage", "You see the whole report before it's sent.")
                     Button {
                         variant: "fill"
                         size: "sm"
@@ -40,7 +40,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.messages
                     title: qsTranslate("SettingsPage", "Your reports")
-                    description: qsTranslate("SettingsPage", "The reports you sent, the answers to them, and a place to reply without a GitHub account.")
+                    description: qsTranslate("SettingsPage", "Read answers and reply, without a GitHub account.")
                     Button {
                         variant: "tonal"
                         size: "sm"
@@ -53,7 +53,6 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.compass
                     title: qsTranslate("SettingsPage", "Setup walkthrough")
-                    description: qsTranslate("SettingsPage", "Re-open the setup guide.")
                     Button {
                         variant: "tonal"
                         size: "sm"
@@ -101,7 +100,7 @@ SettingsSection {
                     iconPath: StrokeIcons.brandDiscord
                     iconFilled: true
                     title: qsTranslate("SettingsPage", "Discord")
-                    description: qsTranslate("SettingsPage", "Our server. Ask questions, share ideas and try new builds with others.")
+                    description: qsTranslate("SettingsPage", "Ask questions, share ideas and try new builds.")
                     Button {
                         objectName: "discordButton"
                         variant: "tonal"
@@ -143,7 +142,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.heart
                     title: qsTranslate("SettingsPage", "Support NectarLink")
-                    description: qsTranslate("SettingsPage", "NectarLink is free and open source. If it makes your days a little easier, you can help keep it going.")
+                    description: qsTranslate("SettingsPage", "NectarLink is free and open source. You can help keep it going.")
                     Button {
                         objectName: "supportButton"
                         variant: "tonal"

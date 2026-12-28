@@ -63,8 +63,8 @@ Sheet {
                   : sheet.allWell
                     ? qsTr("Everything looks right.")
                     : sheet.connectionWell
-                      ? qsTr("Your phone can reach this PC. A few features need a step from you:")
-                      : qsTr("Issues blocking your phone from reaching this PC:")
+                      ? qsTr("Your phone can reach this PC. A few features need you:")
+                      : qsTr("What keeps your phone from connecting:")
         }
 
         Flickable {
@@ -189,7 +189,7 @@ Sheet {
                     width: parent.width
                     text: Diagnostics.linkTestBusy
                           ? qsTr("Measuring. This takes a few seconds.")
-                          : qsTr("Measures the connection to your phone, the way it's connected now.")
+                          : qsTr("Measures the connection to your phone.")
                     role: "bodySmall"
                     muted: true
                     wrapMode: Text.WordWrap

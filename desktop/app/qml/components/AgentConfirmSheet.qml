@@ -132,7 +132,7 @@ Sheet {
             width: parent.width
             wrapMode: Text.WordWrap
             visible: sheet.unseen > 0
-            text: qsTr("Without a picture to show: %1. Deny it if you aren't sure which they are.").arg(sheet.unseen)
+            text: qsTr("No picture to show: %1. Deny it if you aren't sure which they are.").arg(sheet.unseen)
         }
 
         Rectangle {

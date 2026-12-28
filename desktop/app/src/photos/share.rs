@@ -88,10 +88,7 @@ fn fetch_clipboard_batch(transfer: ClipboardTransfer) {
 pub(super) fn complete_clipboard_batch(mut transfer: ClipboardTransfer, device: DeviceId, saved: &[PathBuf]) {
     let phone = transfer.phone;
     if device != phone || saved.len() != transfer.next_batch().len() {
-        finish_clipboard_copy(
-            phone,
-            tr!("Photos", "Couldn't download all selected items. The phone originals were kept."),
-        );
+        finish_clipboard_copy(phone, tr!("Photos", "Couldn't download all selected items."));
         return;
     }
     transfer.downloaded.extend_from_slice(saved);
@@ -173,7 +170,7 @@ pub(super) fn stage_clipboard_files(
         Ok(staged) => Some(staged),
         Err(error) => {
             tracing::warn!(%error, "can't stage photos for the clipboard");
-            show_message(tr!("Photos", "Couldn't prepare the clipboard. Downloaded items are in Downloads."));
+            show_message(tr!("Photos", "Couldn't copy them. They're in Downloads."));
             None
         }
     }
@@ -195,7 +192,7 @@ pub fn publish_clipboard() {
         }
         Err(error) => {
             tracing::warn!(%error, "can't publish photos to the clipboard");
-            show_message(tr!("Photos", "Couldn't set the clipboard. The phone originals were kept."));
+            show_message(tr!("Photos", "Couldn't copy them to the clipboard."));
         }
     }
 }

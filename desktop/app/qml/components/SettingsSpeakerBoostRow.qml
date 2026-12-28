@@ -8,7 +8,7 @@ import app.nectarlink
 ListRow {
     iconPath: StrokeIcons.speaker
     title: qsTranslate("SettingsPage", "Boost sound for phone speakers")
-    description: qsTranslate("SettingsPage", "Makes this PC's sound fuller and a little louder on a phone's own speaker. Leave it off for headphones.")
+    description: qsTranslate("SettingsPage", "Fuller and a little louder on a phone's own speaker. Leave it off for headphones.")
     Toggle {
         label: qsTranslate("SettingsPage", "Boost sound for phone speakers")
         checked: Preferences.boostPhoneSpeaker

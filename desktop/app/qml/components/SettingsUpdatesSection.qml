@@ -29,7 +29,7 @@ SettingsSection {
                 description: Updater.updateStatus.length > 0
                              ? Updater.updateStatus
                              : !Updater.canUpdate
-                             ? qsTranslate("SettingsPage", "This copy doesn't update itself. Use the installer version to get updates.")
+                             ? qsTranslate("SettingsPage", "This copy doesn't update itself. The installer version does.")
                              : Updater.updateCheckedAt > 0
                              ? qsTranslate("SettingsPage", "Last checked %1").arg(new Date(Updater.updateCheckedAt * 1000).toLocaleString(Qt.locale(), Locale.ShortFormat))
                              : qsTranslate("SettingsPage", "Not checked yet.")
@@ -66,7 +66,6 @@ SettingsSection {
                 width: parent.width
                 iconPath: StrokeIcons.whatsNew
                 title: qsTranslate("SettingsPage", "What's new")
-                description: qsTranslate("SettingsPage", "What changed since your last update.")
                 Button {
                     text: qsTranslate("SettingsPage", "Open")
                     variant: "tonal"
@@ -95,7 +94,7 @@ SettingsSection {
                 iconPath: StrokeIcons.moon
                 title: qsTranslate("SettingsPage", "Update channel")
                 description: (Preferences.updateChannel === "nightly"
-                              ? qsTranslate("SettingsPage", "A new build every so often, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.")
+                              ? qsTranslate("SettingsPage", "The newest fixes and features, sometimes with new bugs. If you go back to Stable, this PC waits for a newer release.")
                               : qsTranslate("SettingsPage", "Releases, tested and less often."))
                              + (Preferences.updateChannelShared
                                 ? " " + qsTranslate("SettingsPage", "It's the same for everyone who uses NectarLink on this PC.")
@@ -117,7 +116,7 @@ SettingsSection {
                 iconPath: StrokeIcons.download
                 title: qsTranslate("SettingsPage", "Install updates automatically")
                 description: Updater.offForAnotherAccount && Preferences.installUpdates
-                             ? qsTranslate("SettingsPage", "Another account on this PC turned this off for everyone.")
+                             ? qsTranslate("SettingsPage", "Another account on this PC turned this off.")
                              : qsTranslate("SettingsPage", "When nobody is using the PC and nothing is in progress.")
                 Toggle {
                     label: qsTranslate("SettingsPage", "Install updates automatically")

@@ -764,8 +764,8 @@ Item {
         title: page.deviceId.length === 0 ? qsTr("Photos")
             : qsTr("%1 isn't connected").arg(page.deviceName)
         body: page.deviceId.length === 0
-            ? qsTr("Pair your phone to browse photos and albums.")
-            : qsTr("Connect %1 to view photos.").arg(page.deviceName)
+            ? qsTr("Pair your phone to see its photos.")
+            : ""
         offline: page.deviceId.length > 0
     }
 
@@ -1089,11 +1089,7 @@ Item {
                     : qsTr("Couldn't load photos")
                 body: Photos.status === "off"
                     ? qsTr("Turn on Photos in Settings.")
-                    : Photos.status === "unsupported"
-                      ? qsTr("Allow photos on %1.").arg(page.deviceName)
-                      : Photos.status === "offline"
-                        ? qsTr("Connect %1 to view photos.").arg(page.deviceName)
-                        : qsTr("Couldn't load photos.")
+                    : ""
                 offline: Photos.status === "offline"
                 actionText: Photos.status === "failed" ? qsTr("Try again") : ""
                 onAction: Photos.refresh()

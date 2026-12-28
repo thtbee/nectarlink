@@ -59,17 +59,17 @@ FocusScope {
         qsTr("Pair your phone and PC"),
         qsTr("What's shared"),
         qsTr("Optional setup"),
-        qsTr("You are set")
+        qsTr("You're set")
     ]
 
     readonly property var stepSubtitles: [
-        qsTr("Your Android phone and your PC, working together on your local network."),
+        qsTr("A few steps to connect your phone and this PC."),
         qsTr("No account and no cloud. NectarLink sends a daily count, which you can turn off."),
         qsTr("Download it on the phone, or install it from this PC with a cable."),
         qsTr("Scan the QR code from the NectarLink Android app, or pick your phone from nearby devices."),
         qsTr("Switch off anything you don't want. You can change it later in Settings."),
-        qsTr("Three quick checks so notifications and discovery work reliably on your PC."),
-        qsTr("Reopen it from Settings or the Command Palette.")
+        qsTr("Check notifications, startup and the network."),
+        qsTr("Open this again from Settings.")
     ]
 
     // The phone or tablet paired last, or -1. The list puts connected devices
@@ -165,17 +165,17 @@ FocusScope {
                 : qsTr("Checking the firewall and local network…")
         if (parsedDoctorChecks.length === 0)
             return Qt.platform.os === "windows"
-                ? qsTr("Run a quick check to verify Windows Firewall and local discovery.")
+                ? qsTr("Checks whether your phone can reach this PC.")
                 : Qt.platform.os === "osx"
-                    ? qsTr("Run a quick check to verify the network and local discovery.")
-                    : qsTr("Run a quick check to verify your firewall and local discovery.")
+                    ? qsTr("Checks whether your phone can reach this Mac.")
+                    : qsTr("Checks whether your phone can reach this PC.")
         let problems = 0
         for (let i = 0; i < parsedDoctorChecks.length; i++) {
             if (parsedDoctorChecks[i].outcome !== "ok" && parsedDoctorChecks[i].outcome !== "info")
                 problems++
         }
         return problems === 0
-            ? qsTr("All network and firewall checks passed.")
+            ? qsTr("No problems found.")
             : problems === 1 ? qsTr("1 item needs attention.") : qsTr("%n items need attention.", "", problems)
     }
 

@@ -409,7 +409,7 @@ pub fn load_all_apps(device: DeviceId) {
             }
             Err(Error::Unsupported) => AllApps::Failed(tr!(
                 "Apps",
-                "The phone lists all its apps here while Elevated runs on it, with NectarLink up to date."
+                "To see all apps here, update NectarLink on the phone and start Elevated."
             )),
             Err(e) => AllApps::Failed(describe(&e)),
         };

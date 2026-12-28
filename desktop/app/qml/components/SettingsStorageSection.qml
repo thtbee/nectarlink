@@ -90,7 +90,7 @@ SettingsSection {
                     ? qsTranslate("SettingsPage", "Your keyring encrypts it after this PC restarts, once the keyring is unlocked.")
                     : Diagnostics.keyPlace === "leaving"
                     ? qsTranslate("SettingsPage", "It leaves your keyring the next time NectarLink starts.")
-                    : qsTranslate("SettingsPage", "Encrypt it with your keyring, which then has to be unlocked at each start, also if you sign in without a password. NectarLink 0.1.7 can't open it.")
+                    : qsTranslate("SettingsPage", "Encrypts it with your keyring, which you then unlock at each start, even with automatic sign-in. NectarLink 0.1.7 can't open it.")
                 Toggle {
                     objectName: "keyringSwitch"
                     label: qsTranslate("SettingsPage", "Encrypt this PC's key with your keyring")
@@ -192,7 +192,7 @@ SettingsSection {
                     description: {
                         const count = Number(page.retentionSummary.notificationHistory || 0)
                         const size = Format.bytes(page.retentionSummary.notificationImageBytes)
-                        return (count === 1 ? qsTranslate("SettingsPage", "1 alert") : qsTranslate("SettingsPage", "%n alerts", "", count)) + " · " + size
+                        return (count === 1 ? qsTranslate("SettingsPage", "1 notification") : qsTranslate("SettingsPage", "%n notifications", "", count)) + " · " + size
                     }
                     Row {
                         spacing: 8
@@ -229,7 +229,7 @@ SettingsSection {
                 iconPath: StrokeIcons.history
                 title: qsTranslate("SettingsPage", "Keep notification history for")
                 newKey: "notification-history"
-                description: qsTranslate("SettingsPage", "Notifications that went away stay in the feed's history this long.")
+                description: qsTranslate("SettingsPage", "For notifications that went away.")
                 Segmented {
                     options: [
                         { value: "1", label: qsTranslate("SettingsPage", "1 day") },
@@ -252,7 +252,7 @@ SettingsSection {
                 width: parent.width
                 stackBelow: true
                 iconPath: StrokeIcons.history
-                title: qsTranslate("SettingsPage", "Cross-device timeline")
+                title: qsTranslate("SettingsPage", "Timeline")
                 description: {
                     const count = Number(page.retentionSummary.timelineItems || 0)
                     return count === 1
@@ -303,7 +303,7 @@ SettingsSection {
                 objectName: "chatRetention"
                 iconPath: StrokeIcons.messages
                 title: qsTranslate("SettingsPage", "Delete chat notes after")
-                description: qsTranslate("SettingsPage", "Notes in chats on this PC. The Timeline's limit still applies, and your other devices keep their copies.")
+                description: qsTranslate("SettingsPage", "Only on this PC. The Timeline's limit still applies.")
                 Segmented {
                     options: [
                         { value: "0", label: qsTranslate("SettingsPage", "Off") },
@@ -430,7 +430,6 @@ SettingsSection {
                 width: parent.width
                 iconPath: Icons.photo
                 title: qsTranslate("SettingsPage", "Clear photo thumbnails when disconnected")
-                description: qsTranslate("SettingsPage", "Remove cached photo thumbnails from this PC as soon as a phone disconnects.")
                 Toggle {
                     label: qsTranslate("SettingsPage", "Clear photo thumbnails when disconnected")
                     checked: Preferences.clearPhotoThumbnailsOnDisconnect
@@ -496,7 +495,6 @@ SettingsSection {
                 width: parent.width
                 iconPath: StrokeIcons.trash
                 title: qsTranslate("SettingsPage", "Clear all local history and caches")
-                description: qsTranslate("SettingsPage", "Wipes local history and caches; keeps paired devices and settings.")
                 Button {
                     variant: "outline"
                     size: "sm"

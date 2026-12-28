@@ -562,9 +562,9 @@ Item {
                     color: Qt.rgba(1, 1, 1, 0.8)
                     visible: text.length > 0
                     text: tray.section === "shared"
-                        ? qsTr("Share a file with NectarLink from any app on the phone. It shows up here, ready to drag onto your PC.")
+                        ? qsTr("Share a file with NectarLink on the phone, and it shows up here.")
                         : tray.status === "offline" ? qsTr("%1 isn't connected").arg(tray.deviceName.length > 0 ? tray.deviceName : qsTr("The phone"))
-                        : tray.status === "off" && tray.section === "photos" ? qsTr("Photos aren't shared with this PC. Turn them on for this phone in Settings, and allow them in NectarLink on the phone.")
+                        : tray.status === "off" && tray.section === "photos" ? qsTr("Photos are off. Turn them on for this phone in Settings, and in NectarLink on the phone.")
                         : tray.status === "off" ? qsTr("Allow this PC to browse files in the NectarLink app on the phone, then try again.")
                         : tray.status === "failed" ? qsTr("Couldn't list them.")
                         : tray.status === "ready" && tray.section === "photos" ? qsTr("No photos or videos on the phone yet.")

@@ -768,19 +768,13 @@ async fn choose_key_store(data_dir: &Path) {
         }
         let message = match problem {
             Problem::Locked => {
-                tr!(
-                    "Keyring",
-                    "This PC's NectarLink key is in your keyring, which is locked. Unlock it to go on."
-                )
+                tr!("Keyring", "Unlock your keyring to go on. This PC's NectarLink key is in it.")
             }
             Problem::Missing => tr!(
                 "Keyring",
                 "Your keyring doesn't have this PC's NectarLink key. If you use another keyring app too, open it and try again."
             ),
-            Problem::Unreachable => tr!(
-                "Keyring",
-                "This PC's NectarLink key is in your keyring, which isn't running. Start it, then try again."
-            ),
+            Problem::Unreachable => tr!("Keyring", "Your keyring isn't running. Start it, then try again."),
             Problem::Unreadable => {
                 tr!("Keyring", "NectarLink can't read this PC's key at the moment. It keeps trying.")
             }

@@ -48,11 +48,7 @@ impl RuleNotes {
             ));
         }
         if self.no_room > 0 {
-            lines.push(tr!(
-                "FolderSync",
-                "There isn't enough room on this PC for files from the phone: %1. They come over once there is.",
-                self.no_room
-            ));
+            lines.push(tr!("FolderSync", "Files waiting for room on this PC: %1.", self.no_room));
         }
         if self.no_bin > 0 {
             lines.push(tr!(
@@ -76,11 +72,7 @@ impl RuleNotes {
             ));
         }
         if self.too_deep > 0 {
-            lines.push(tr!(
-                "FolderSync",
-                "Folders that aren't synced, as they're more than 3 folders deep: %1.",
-                self.too_deep
-            ));
+            lines.push(tr!("FolderSync", "Not synced, more than 3 folders deep: %1.", self.too_deep));
         }
         if self.unstorable > 0 {
             lines.push(tr!(

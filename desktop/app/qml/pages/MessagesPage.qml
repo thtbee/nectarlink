@@ -792,10 +792,9 @@ Item {
             : Messages.status === "unsupported" ? qsTr("Allow texting on %1").arg(page.deviceName)
             : qsTr("Couldn't load messages")
         body: page.deviceId.length === 0 ? qsTr("Pair your phone to read and send texts.")
-            : Messages.status === "offline" ? qsTr("Connect %1 to view messages.").arg(page.deviceName)
+            : Messages.status === "offline" ? ""
             : Messages.status === "off" ? qsTr("Turn on Messages in Settings.")
-            : Messages.status === "unsupported" ? qsTr("Allow SMS on %1.").arg(page.deviceName)
-            : qsTr("Couldn't load messages.")
+            : ""
         offline: page.deviceId.length > 0 && Messages.status === "offline"
         actionText: page.deviceId.length > 0 && Messages.status === "failed" ? qsTr("Try again") : ""
         onAction: page.load()

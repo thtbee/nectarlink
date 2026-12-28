@@ -21,9 +21,7 @@ ListRow {
     title: qsTr("When closing the window")
     description: !trayAvailable
         ? qsTr("Your desktop has no system tray, so closing the window quits NectarLink.")
-        : (trayHidden ? qsTr("Keep NectarLink running in the background, or quit it.")
-           : (mac ? qsTr("Keep NectarLink running in the menu bar, or quit it.")
-                  : qsTr("Keep NectarLink running in the tray, or quit it.")))
+        : ""
 
     function choose(choice) {
         if (!trayAvailable)

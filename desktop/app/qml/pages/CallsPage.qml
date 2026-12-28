@@ -163,8 +163,8 @@ Item {
         iconPath: Icons.call
         title: page.deviceId.length === 0 ? qsTr("Call from your PC")
             : qsTr("%1 isn't connected").arg(page.deviceName)
-        body: page.deviceId.length === 0 ? qsTr("Pair your phone to view calls and contacts.")
-            : qsTr("Connect %1 to view calls and contacts.").arg(page.deviceName)
+        body: page.deviceId.length === 0 ? qsTr("Pair your phone to see calls and contacts.")
+            : ""
         offline: page.deviceId.length > 0
     }
 
@@ -272,9 +272,7 @@ Item {
                     : PhoneCall.logStatus === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
                     : qsTr("Couldn't load recent calls")
                 body: PhoneCall.logStatus === "off" ? qsTr("Turn on Calls in Settings.")
-                    : PhoneCall.logStatus === "unsupported" ? qsTr("Allow the call log on %1.").arg(page.deviceName)
-                    : PhoneCall.logStatus === "offline" ? qsTr("Connect %1 to view recent calls.").arg(page.deviceName)
-                    : qsTr("Couldn't load recent calls.")
+                    : ""
                 offline: PhoneCall.logStatus === "offline"
                 actionText: PhoneCall.logStatus === "failed" ? qsTr("Try again") : ""
                 onAction: PhoneCall.refresh()
@@ -336,9 +334,7 @@ Item {
                     : PhoneCall.contactsStatus === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
                     : qsTr("Couldn't load contacts")
                 body: PhoneCall.contactsStatus === "off" ? qsTr("Turn on Contacts in Settings.")
-                    : PhoneCall.contactsStatus === "unsupported" ? qsTr("Allow contacts on %1.").arg(page.deviceName)
-                    : PhoneCall.contactsStatus === "offline" ? qsTr("Connect %1 to view contacts.").arg(page.deviceName)
-                    : qsTr("Couldn't load contacts.")
+                    : ""
                 offline: PhoneCall.contactsStatus === "offline"
                 actionText: PhoneCall.contactsStatus === "failed" ? qsTr("Try again") : ""
                 onAction: PhoneCall.refresh()

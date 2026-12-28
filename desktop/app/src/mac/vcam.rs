@@ -264,10 +264,9 @@ extern "C" fn on_approval_needed(_ctx: *mut c_void) {
 /// there are none better.
 fn describe_sysext_error(code: i32, text: &str) -> String {
     match code {
-        2 => tr!(
-            "Webcam",
-            "macOS didn't let this copy of NectarLink install the camera extension: its signature or provisioning profile doesn't allow system extensions."
-        ),
+        2 => {
+            tr!("Webcam", "macOS doesn't let this copy of NectarLink add a camera. It isn't signed for that.")
+        }
         3 => tr!("Webcam", "Move NectarLink.app to the Applications folder, then try again."),
         4 => tr!("Webcam", "The camera extension isn't inside this copy of NectarLink.app."),
         8..=10 => tr!("Webcam", "macOS rejected the camera extension: %1", text),
@@ -542,7 +541,7 @@ enabled\tactive\tteamID\tbundleID (version)\tname\t[state]
 
     #[test]
     fn describe_sysext_error_explains_the_codes_users_hit() {
-        assert!(describe_sysext_error(2, "").contains("provisioning profile"));
+        assert!(describe_sysext_error(2, "").contains("isn't signed"));
         assert!(describe_sysext_error(3, "").contains("Applications folder"));
         assert!(describe_sysext_error(13, "").contains("Camera Extensions"));
         assert!(describe_sysext_error(10, "blocked").contains("blocked"));

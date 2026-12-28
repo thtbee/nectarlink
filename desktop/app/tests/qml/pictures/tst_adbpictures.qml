@@ -79,7 +79,7 @@ Item {
                 { tag: "filter-and-save", width: 700, line: "logcat", output: logcat(), saved: false, ranFor: 3725, filter: "activitymanager",
                   fields: Object.assign({ saving: "C:\\Users\\me\\Downloads\\adb 2026-12-28 14-05.txt" }, running) },
                 { tag: "no-debugging", line: "", output: "", saved: false, fields: { status: { kind: "todo", action: "",
-                    text: qsTranslate("AdbCommands", "adb doesn't see %1. In its Developer options, turn on USB debugging and plug it in, or turn on Wireless debugging.").arg("Pixel 9") } } },
+                    text: qsTranslate("AdbCommands", "In %1's Developer options, turn on USB debugging and plug it in, or turn on Wireless debugging.").arg("Pixel 9") } } },
                 { tag: "mirrored", mirrored: true, line: "shell rm /sdcard/a.txt",
                   output: "rm: /sdcard/a.txt: No such file or directory\n", fields: failed, saved: true }
             ]

@@ -356,7 +356,7 @@ Item {
             : qsTr("No recent activity")
         body: TimelineModel.hasAny
             ? qsTr("Clear the search or filter.")
-            : qsTr("Shared files, clips, links, and photos appear here.")
+            : ""
     }
 
     // Paged timeline list

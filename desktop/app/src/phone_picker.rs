@@ -284,7 +284,7 @@ fn why(error: &Error) -> String {
     match error {
         Error::Denied => tr!(
             "PhonePicker",
-            "The phone doesn't share that with this PC. Allow it in the NectarLink app on the phone."
+            "The phone doesn't share that with this PC. Allow it in NectarLink on the phone."
         ),
         Error::Offline | Error::NotPaired | Error::Timeout => {
             tr!("PhonePicker", "The phone isn't connected.")

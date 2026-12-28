@@ -67,11 +67,9 @@ Rectangle {
         role: "bodySmall"
         color: "white"
         text: win.inputBlocked
-            ? (win.deviceName.length > 0
-                ? qsTranslate("MirrorWindow", "%1 runs on HarmonyOS, which doesn't let NectarLink control its screen. You can still view it.").arg(win.deviceName)
-                : qsTranslate("MirrorWindow", "This phone runs on HarmonyOS, which doesn't let NectarLink control its screen. You can still view it."))
+            ? qsTranslate("MirrorWindow", "HarmonyOS only lets you view it here.")
               // Huawei's HDC tool can do it instead (#541).
-              + " " + qsTranslate("MirrorWindow", "To control it through Huawei's HDC tool, see Settings › Control.")
+              + " " + qsTranslate("MirrorWindow", "To control it, set up HDC in Settings › Control.")
             : qsTranslate("MirrorWindow", "To control the phone, turn on Assist in NectarLink's settings on the phone.")
     }
     Button {

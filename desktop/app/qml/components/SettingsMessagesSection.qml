@@ -43,7 +43,7 @@ SettingsSection {
                     iconPath: StrokeIcons.messages
                     title: qsTranslate("SettingsPage", "Sync read state with the phone")
                     newKey: "mark-read-on-phone"
-                    description: qsTranslate("SettingsPage", "Reading a conversation here marks it read on the phone, and marking it unread here marks it unread there. Messaging apps such as Google Messages keep their own state too, so their badge may not change.")
+                    description: qsTranslate("SettingsPage", "Read or unread here is the same on the phone. Google Messages may keep its own badge.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Sync read state with the phone")
                         checked: Preferences.markReadOnPhone
@@ -58,7 +58,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.messages
                     title: qsTranslate("SettingsPage", "Show chat apps in Messages")
-                    description: qsTranslate("SettingsPage", "Include conversations from messaging apps like Telegram and WhatsApp alongside SMS. Notifications still appear when off.")
+                    description: qsTranslate("SettingsPage", "From apps like Telegram and WhatsApp. Their notifications show either way.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Show chat apps in Messages")
                         checked: Preferences.showChatAppsInMessages
@@ -80,8 +80,8 @@ SettingsSection {
                     objectName: "texts-backup"
                     title: qsTranslate("SettingsPage", "Texts and calls backup")
                     description: Qt.platform.os === "linux"
-                        ? qsTranslate("SettingsPage", "New texts, picture messages and calls are copied once a day while the phone is connected, and kept on this PC where only your account's file permissions protect them. Nothing is changed or deleted on the phone. Save as file writes a copy you can keep anywhere.")
-                        : qsTranslate("SettingsPage", "New texts, picture messages and calls are copied once a day while the phone is connected, and kept encrypted on this PC. Nothing is changed or deleted on the phone. Save as file writes a copy you can keep anywhere; that file isn't encrypted.")
+                        ? qsTranslate("SettingsPage", "Copies new texts, picture messages and calls to this PC once a day. Only your account's file permissions protect them.")
+                        : qsTranslate("SettingsPage", "Copies new texts, picture messages and calls to this PC once a day, encrypted. A file you save with Save as file isn't encrypted.")
                 }
                 Repeater {
                     // By id: the status changes as the backup reads, and rebuilding
@@ -171,7 +171,7 @@ SettingsSection {
                     iconPath: StrokeIcons.person
                     objectName: "contacts-backup"
                     title: qsTranslate("SettingsPage", "Contacts backup")
-                    description: qsTranslate("SettingsPage", "Contacts are checked once a day while the phone is connected. When they've changed, they're saved as a new vCard file, which other address books can import. The five newest files are kept in Documents, and they aren't encrypted.")
+                    description: qsTranslate("SettingsPage", "When your contacts change, saves them as a vCard file in Documents, not encrypted. Keeps the newest five.")
                 }
                 Repeater {
                     // By id, like the texts and calls backup's rows.

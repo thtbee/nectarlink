@@ -189,7 +189,7 @@ fn problem_json(problem: &Problem) -> Value {
         Problem::Damaged => (
             "damaged",
             tr!("PhoneInstall", "The download was damaged"),
-            tr!("PhoneInstall", "It didn't match its checksum, so it wasn't installed. Try again."),
+            tr!("PhoneInstall", "The download was damaged, so it wasn't installed. Try again."),
             "retry",
         ),
         Problem::Lost(_) => (
@@ -219,16 +219,14 @@ fn problem_json(problem: &Problem) -> Value {
             tr!("PhoneInstall", "Another build of NectarLink is on this phone"),
             tr!(
                 "PhoneInstall",
-                "It was signed differently (a test build, or one from another store), so Android \
-                 won't update it. Replacing it removes it with its data, including the PCs it's \
-                 paired with, then installs this one."
+                "It was signed differently (a test build, or one from another store), so Android can't update it. Replacing it deletes it with its data, including its paired PCs, then installs this one."
             ),
             "replace",
         ),
         Problem::Newer => (
             "newer",
             tr!("PhoneInstall", "The phone already has a newer version"),
-            tr!("PhoneInstall", "There's nothing to install. Open NectarLink on the phone to pair it."),
+            tr!("PhoneInstall", "Open NectarLink on the phone to pair it."),
             "",
         ),
         Problem::NoSpace => (

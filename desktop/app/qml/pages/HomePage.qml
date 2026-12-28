@@ -1111,8 +1111,8 @@ Item {
             wrapMode: Text.WordWrap
             visible: pcHome.feature("pc.clipboard").state === "available"
             text: Preferences.autoClipboard
-                ? qsTr("What you copy here also goes to %1, and what you copy there comes here.").arg(pcHome.name)
-                : qsTr("Sync clipboard is off in Settings, so copies only go over with Send clipboard.")
+                ? qsTr("The clipboard syncs with %1.").arg(pcHome.name)
+                : qsTr("Sync clipboard is off.")
         }
 
         TransfersCard { width: parent.width }

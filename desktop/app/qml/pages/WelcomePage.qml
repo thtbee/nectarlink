@@ -51,7 +51,7 @@ Item {
                       ? qsTr("NectarLink couldn't start.")
                       : page.waitsForKeyring
                       ? qsTr("NectarLink is waiting for your keyring.")
-                      : qsTr("Your phone and this PC, together. Pair once and they find each other from then on.")
+                      : qsTr("Pair your phone once, and the two find each other from then on.")
             }
         }
 

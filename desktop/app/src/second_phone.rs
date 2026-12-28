@@ -63,11 +63,11 @@ pub fn offer(what: Use, phone: DeviceId) {
     let (title, body) = match what {
         Use::Webcam => (
             tr!("App", "%1 wants to be the webcam", name),
-            tr!("App", "Another phone is the webcam now. It stays the webcam until you switch."),
+            tr!("App", "Another phone stays the webcam until you switch."),
         ),
         Use::Microphone => (
             tr!("App", "%1 wants to be the microphone", name),
-            tr!("App", "Another phone is the microphone now. It stays the microphone until you switch."),
+            tr!("App", "Another phone stays the microphone until you switch."),
         ),
     };
     toast::show(Toast {

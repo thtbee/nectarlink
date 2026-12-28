@@ -623,11 +623,10 @@ fn stopped_toast(resources: bool) -> toast::Toast {
 pub fn announce(why: Why) {
     let body = match why {
         Why::Asked => return,
-        Why::Resources => tr!(
-            "CoreStop",
-            "Windows ran out of system resources. Your phones reconnect on their own. If it keeps happening, restart the PC."
-        ),
-        Why::Other => tr!("CoreStop", "It had stopped. Your phones reconnect on their own."),
+        Why::Resources => {
+            tr!("CoreStop", "Windows ran out of system resources. If it happens again, restart the PC.")
+        }
+        Why::Other => tr!("CoreStop", "Your phones reconnect on their own."),
     };
     toast::show(own_toast(tr!("CoreStop", "NectarLink reopened itself"), body, Vec::new()));
 }

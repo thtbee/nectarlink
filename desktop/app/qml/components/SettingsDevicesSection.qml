@@ -146,7 +146,7 @@ SettingsSection {
                         title: qsTranslate("SettingsPage", "Pin to the sidebar")
                         description: railRow.full
                             ? qsTranslate("SettingsPage", "Up to %n devices can be pinned.", "", Preferences.maxRailDevices())
-                            : qsTranslate("SettingsPage", "Keeps it in the sidebar, for switching in one click.")
+                            : qsTranslate("SettingsPage", "Switch to it in one click.")
                         Toggle {
                             label: qsTranslate("SettingsPage", "Pin %1 to the sidebar", "%1 is a device name").arg(deviceCard.name)
                             checked: railRow.isPinned
@@ -262,7 +262,7 @@ SettingsSection {
                     iconPath: StrokeIcons.laptop
                     title: qsTranslate("SettingsPage", "This PC's name")
                     newKey: "own-name"
-                    description: qsTranslate("SettingsPage", "How this PC shows on your phones and other PCs. Leave it empty to use the computer's name, %1.").arg(Preferences.hostName())
+                    description: qsTranslate("SettingsPage", "The name your other devices see. Leave it empty for the computer's name, %1.").arg(Preferences.hostName())
                     Rectangle {
                         width: 200
                         height: 32

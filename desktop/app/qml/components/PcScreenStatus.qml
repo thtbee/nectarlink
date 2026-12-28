@@ -64,7 +64,7 @@ Rectangle {
             muted: true
             text: status.away === "locked" ? qsTranslate("PcScreenWindow", "%1 is locked. Unlock it there to go on.").arg(status.pcName)
                 : status.away === "secure" ? qsTranslate("PcScreenWindow", "Windows is asking for permission on %1. Answer it there to go on.").arg(status.pcName)
-                : status.missing ? qsTranslate("PcScreenWindow", "%1 doesn't have that monitor right now. It shows here once it's back. You can also pick another one.").arg(status.pcName)
+                : status.missing ? qsTranslate("PcScreenWindow", "It shows here once it's back. You can also pick another one.")
                 : status.returning ? qsTranslate("PcScreenWindow", "The connection was lost. The monitor comes back by itself.")
                 : status.win.phase === "asking" ? qsTranslate("PcScreenWindow", "%1 asks whether this PC may see its screen.").arg(status.pcName)
                 : !status.ended ? ""

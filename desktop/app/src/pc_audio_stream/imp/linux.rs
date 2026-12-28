@@ -52,13 +52,11 @@ fn give_up_speaker(why: super::GiveUp) {
     crate::bridge::app::show_message(match why {
         super::GiveUp::NotInstalled => tr!(
             "PcAudio",
-            "Phone as speaker turned off: it needs parec or pw-record to record this PC's sound. \
-                 Install pulseaudio-utils or pipewire-bin, then turn it on again."
+            "Phone as speaker turned off. Install pulseaudio-utils or pipewire-bin, then turn it on again."
         ),
         super::GiveUp::NoSound => tr!(
             "PcAudio",
-            "Phone as speaker turned off: this PC's sound couldn't be recorded. Check that PipeWire \
-                 or PulseAudio is running, then turn it on again."
+            "Phone as speaker turned off. Check that PipeWire or PulseAudio is running, then turn it on again."
         ),
     });
 }

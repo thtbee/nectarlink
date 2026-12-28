@@ -26,7 +26,7 @@ const NOT_LISTED: &[&str] = &[
     // The version, which changes.
     "NectarLink %1",
     // Notes about this system rather than settings.
-    "Global shortcuts are unavailable on macOS.",
+    "No global shortcuts on macOS yet.",
     // Only in Arabic and Persian.
     "Direction",
     // Only while a PC may see this one's webcam.

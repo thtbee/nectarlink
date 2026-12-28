@@ -160,9 +160,7 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("clipboard", "Copy one-time codes").english("OTP, 2FA, verification code"),
     row("clipboard", "Clear copied codes").english("OTP, 2FA, verification code"),
     row("clipboard", "Sync copied passwords").on(PC),
-    row("clipboard", "Make copied photos smaller for apps that only take PNG")
-        .on(LINUX)
-        .english("JPEG, picture size"),
+    row("clipboard", "Smaller photos for apps that need PNG").on(LINUX).english("JPEG, picture size"),
     row("clipboard", "Incognito mode").english("private, pause history"),
     row("clipboard", "Move a copied item to the top"),
     row("clipboard", "Maximum saved clips"),
@@ -336,7 +334,7 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("shortcuts", "Beside this PC: left").on(WINDOWS).with_device(),
     row("shortcuts", "Beside this PC: right").on(WINDOWS).with_device(),
     row("shortcuts", "Beside this PC: top").on(WINDOWS).with_device(),
-    row("shortcuts", "Trigger-action rules")
+    row("shortcuts", "Automations")
         .words(noop!("SettingsSearch", "automation, routines, when phone leaves"))
         .english("trigger-action rules, when this then that"),
     // ---- AI agents ----
@@ -355,7 +353,7 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("storage", "Clipboard history"),
     row("storage", "Notification history").english("alerts"),
     row("storage", "Keep notification history for"),
-    row("storage", "Cross-device timeline").english("cross-device timeline, recent activity"),
+    row("storage", "Timeline").english("cross-device timeline, recent activity"),
     row("storage", "Delete chat notes after"),
     row("storage", "Cached messages").words(noop!("SettingsSearch", "clear cache, free up space")),
     row("storage", "Photo thumbnails").words(noop!("SettingsSearch", "clear cache, free up space")),

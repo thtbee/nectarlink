@@ -515,18 +515,12 @@ pub fn send_now(device: DeviceId) {
     let image = matches!(clip, Clip::Image(_));
     match clip {
         Clip::Excluded => {
-            return show_message(tr!(
-                "Clipboard",
-                "What you copied came from an excluded app, so it wasn't sent."
-            ));
+            return show_message(tr!("Clipboard", "Not sent. It came from an excluded app."));
         }
         Clip::Private => {
             let Some(text) = crate::settings::sync_passwords().then(clipboard::read_private_text).flatten()
             else {
-                return show_message(tr!(
-                    "Clipboard",
-                    "What you copied is marked private by its app, so it wasn't sent."
-                ));
+                return show_message(tr!("Clipboard", "Not sent. Its app marked it private."));
             };
             core_host::spawn(async move {
                 match node.send_clipboard_private(device, text).await {
@@ -547,7 +541,7 @@ pub fn send_now(device: DeviceId) {
                 }
                 return;
             }
-            return show_message(tr!("Clipboard", "There's no text, image, or file on the clipboard."));
+            return show_message(tr!("Clipboard", "Nothing on the clipboard to send."));
         }
         Clip::Text { .. } | Clip::Image(_) => {}
     }

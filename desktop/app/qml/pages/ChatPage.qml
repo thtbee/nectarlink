@@ -248,7 +248,7 @@ Item {
             visible: ChatModel.count === 0 && !ChatModel.loading
             iconPath: Icons.messages
             title: qsTr("No notes yet")
-            body: qsTr("What you write here shows on %1, and the other way round.").arg(page.name)
+            body: qsTr("Write something, and it shows on %1.").arg(page.name)
         }
 
         ScrollRail { flick: noteList; wheel: false }
@@ -457,7 +457,7 @@ Item {
                 role: "bodySmall"
                 muted: true
                 wrapMode: Text.WordWrap
-                text: page.canSave ? qsTr("Notes wait here and go out when %1 connects.").arg(page.name)
+                text: page.canSave ? qsTr("Notes go out when %1 connects.").arg(page.name)
                     : qsTr("%1 isn't connected").arg(page.name)
             }
         }
@@ -733,7 +733,7 @@ Item {
                 muted: true
                 wrapMode: Text.WordWrap
                 text: {
-                    const text = qsTr("Deletes the notes on this PC. Files you sent each other stay, and %1 keeps its copy.").arg(page.name)
+                    const text = qsTr("Deletes the notes on this PC. Files stay, and %1 keeps its copy.").arg(page.name)
                     return ChatModel.hasWaitingNotes ? text + " " + qsTr("Notes still waiting won't be sent.") : text
                 }
             }

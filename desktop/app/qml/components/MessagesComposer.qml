@@ -154,7 +154,7 @@ Rectangle {
                 elide: Text.ElideRight
                 width: input.width
                 text: composer.chatReplyDisabled
-                    ? qsTranslate("MessagesPage", "Replies are available while the notification is active on your phone")
+                    ? qsTranslate("MessagesPage", "Its notification is gone, so you can't reply")
                     : composer.isChat
                         ? qsTranslate("MessagesPage", "Reply in %1…").arg(Messages.currentAppName)
                         : composer.groupBlocked

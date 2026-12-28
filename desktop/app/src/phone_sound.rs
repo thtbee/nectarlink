@@ -365,7 +365,7 @@ fn start_problem(e: &Error, name: &str) -> String {
             tracing::warn!(error = %e, "the phone couldn't ask to share its sound");
             tr!(
                 "PhoneSound",
-                "%1 couldn't ask to share its sound. Restart Elevated on the phone if it's running, or check that NectarLink can show notifications there.",
+                "%1 couldn't ask to share its sound. Restart Elevated there, or allow NectarLink's notifications.",
                 name
             )
         }
@@ -435,11 +435,7 @@ pub fn sink(device: &DeviceId) -> Option<Arc<dyn MirrorSink>> {
 fn cannot_play_message() -> String {
     #[cfg(target_os = "linux")]
     {
-        tr!(
-            "PhoneSound",
-            "The phone's sound can't play on this PC: it needs pacat, pw-play or aplay. Install \
-             pulseaudio-utils or pipewire-bin, then try again."
-        )
+        tr!("PhoneSound", "Install pulseaudio-utils or pipewire-bin to hear the phone here, then try again.")
     }
     #[cfg(not(target_os = "linux"))]
     {

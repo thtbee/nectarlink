@@ -825,14 +825,14 @@ fn a_phone_that_could_not_delete_is_told_in_words_and_never_by_its_own_reason() 
     for e in [Error::Offline, Error::Timeout, Error::NotPaired, Error::Network("x".into())] {
         assert!(said(e).contains("isn't connected"));
     }
-    assert!(said(Error::Denied).contains("turned off"));
-    assert!(said(Error::Unsupported).contains("doesn't delete"));
+    assert!(said(Error::Denied).contains("Messages are off"));
+    assert!(said(Error::Unsupported).contains("doesn't allow"));
     let refused = said(Error::Protocol("INTERNAL: the phone couldn't do it".into()));
     assert!(refused.contains("refused"), "{refused}");
     // The PC's own side is always said to be done, and the phone's reason is not repeated.
     for e in [Error::Offline, Error::Denied, Error::Unsupported, Error::Protocol("secret".into())] {
         let text = said(e);
-        assert!(text.contains("removed from this PC only"), "{text}");
+        assert!(text.starts_with("Deleted on this PC only."), "{text}");
         assert!(!text.contains("secret") && !text.contains("INTERNAL"));
     }
 }

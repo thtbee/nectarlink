@@ -87,7 +87,7 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
         core_host::spawn(core_host::refresh_wake());
         let msg = core_host::host().hub.read(|s| match s.wake.primary() {
             Some(adapter) if s.wake.state_str() == "enabled" => {
-                tr!("CommandPalette", "Wake-on-LAN is ready on %1 (phones can wake this PC).", adapter.label)
+                tr!("CommandPalette", "Phones can wake this PC through %1.", adapter.label)
             }
             Some(adapter) if s.wake.state_str() == "disabled" => {
                 tr!("CommandPalette", "Wake-on-LAN is off on %1. Check Settings.", adapter.label)
@@ -235,7 +235,7 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
 
     if let Some(path_str) = id.strip_prefix("timeline_open:") {
         crate::transfers::open_or(PathBuf::from(path_str), || {
-            show_message(tr!("CommandPalette", "That file is no longer in its saved location."));
+            show_message(tr!("CommandPalette", "That file isn't there any more."));
         });
         return None;
     }

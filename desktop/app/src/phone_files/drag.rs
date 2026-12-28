@@ -143,7 +143,7 @@ pub fn prepare_drag(paths: Vec<String>) {
             }
             Ok(Staged::NoRoom(bytes)) => show_message(tr!(
                 "PhoneFiles",
-                "There isn't room on this PC to bring them over to drag: they need %1. Free up some space and drag again.",
+                "Not enough room on this PC. They need %1. Free up some space, then drag again.",
                 size_text(bytes)
             )),
             Err(Failed::Stopped) => {}

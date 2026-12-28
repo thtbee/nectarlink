@@ -105,7 +105,7 @@ Sheet {
             width: parent.width
             wrapMode: Text.WordWrap
             muted: true
-            text: qsTr("Reports sent from NectarLink stay here for 30 days, with the answers to them. You can reply from here without a GitHub account. Replies are public on GitHub, like the report.")
+            text: qsTr("Your reports and the answers stay here for 30 days. You can reply without a GitHub account. Replies are public on GitHub.")
         }
 
         Txt {
@@ -236,7 +236,7 @@ Sheet {
                         wrapMode: Text.WordWrap
                         role: "bodySmall"
                         muted: true
-                        text: qsTr("This report can't take replies from NectarLink, so answer it on GitHub.")
+                        text: qsTr("You can only answer this report on GitHub.")
                     }
 
                     // The reply field.

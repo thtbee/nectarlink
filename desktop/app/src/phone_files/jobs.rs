@@ -285,7 +285,7 @@ pub fn open_file(path: String) {
     if !opens_here(&entry.name) {
         show_message(tr!(
             "PhoneFiles",
-            "%1 isn't a kind of file that opens from here. Save it to the PC first if you trust it.",
+            "%1 doesn't open from here. If you trust it, save it to the PC first.",
             entry.name
         ));
         return;

@@ -106,7 +106,7 @@ Sheet {
 
         Txt {
             width: parent.width
-            text: qsTr("Excluded: not saved to history and not sent to your other devices. History only: not saved to history on either device, but the latest copy still syncs.")
+            text: qsTr("Excluded: not saved and not sent to your other devices. History only: not saved on either device, but the latest copy still syncs.")
             role: "bodySmall"
             muted: true
             wrapMode: Text.WordWrap
@@ -243,7 +243,7 @@ Sheet {
             role: "body"
             muted: true
             wrapMode: Text.WordWrap
-            text: qsTr("No apps added yet. Password managers that mark copies private are already skipped.")
+            text: qsTr("None yet. Password managers that mark copies private are already skipped.")
         }
 
         Row {
@@ -403,7 +403,7 @@ Sheet {
             role: "body"
             muted: true
             wrapMode: Text.WordWrap
-            text: qsTr("No other running apps with windows were found.")
+            text: qsTr("No other apps with a window are running.")
         }
 
         Row {

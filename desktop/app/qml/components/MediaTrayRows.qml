@@ -32,8 +32,8 @@ Column {
         newKey: "media-tray"
         title: qsTr("Media tray icon")
         description: mediaTrayRows.windows
-            ? qsTr("A second tray icon for what's playing. Click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more. Windows may put it with the hidden icons at first.")
-            : qsTr("A second tray icon for what's playing. Click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more.")
+            ? qsTr("A second tray icon for what's playing. Windows may put it with the hidden icons at first.")
+            : qsTr("A second tray icon for what's playing.")
         property string searchKeywords: qsTr("Media controls")
         Toggle {
             label: mediaTrayRow.title
@@ -54,7 +54,6 @@ Column {
             id: keepRow
             width: parent.width
             title: qsTr("Keep it when nothing plays")
-            description: qsTr("Otherwise it goes away until something plays.")
             Toggle {
                 label: keepRow.title
                 checked: Preferences.mediaTrayKeep
@@ -74,7 +73,7 @@ Column {
             width: parent.width
             newKey: "media-tray-hover"
             title: qsTr("Media icon hover")
-            description: qsTr("Rest the pointer on the media icon to show Now playing. It replaces the icon's tooltip.")
+            description: qsTr("What shows when you rest the pointer on it.")
             Segmented {
                 maxWidth: Math.max(180, mediaHoverRow.width - 32)
                 options: [

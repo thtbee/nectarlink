@@ -171,13 +171,13 @@ pub fn clash_text((shared, wanted, other): &(Shared, FolderSyncRule, FolderSyncR
         Shared::Both => tr!("FolderSync", "These folders are synced already."),
         Shared::OnPc => tr!(
             "FolderSync",
-            "%1 and %2 would share a folder on this PC, and their files would mix. Give each its own folder, or use Phone to PC for both.",
+            "%1 and %2 would share a folder on this PC. Give each its own, or use Phone to PC for both.",
             wanted.phone_folder,
             other.phone_folder
         ),
         Shared::OnPhone => tr!(
             "FolderSync",
-            "Two folders on this PC would sync with %1 on the phone, and their files would mix. Use Phone to PC for both, or keep only one.",
+            "Two folders on this PC would sync with %1 on the phone. Use Phone to PC for both, or keep one.",
             wanted.phone_folder
         ),
     }
@@ -189,12 +189,12 @@ pub fn paused_text(shared: Shared, other: &FolderSyncRule) -> String {
         Shared::Both => tr!("FolderSync", "Paused: these folders are synced twice. Remove one of the two."),
         Shared::OnPc => tr!(
             "FolderSync",
-            "Paused: it shares a folder on this PC with %1, and their files would mix. Give each its own folder, or use Phone to PC for both.",
+            "Paused: it shares a folder on this PC with %1. Give each its own, or use Phone to PC for both.",
             other.phone_folder
         ),
         Shared::OnPhone => tr!(
             "FolderSync",
-            "Paused: it shares a folder on the phone with %1, and their files would mix. Use Phone to PC for both, or turn one off.",
+            "Paused: it shares a folder on the phone with %1. Use Phone to PC for both, or turn one off.",
             other.pc_folder
         ),
     }

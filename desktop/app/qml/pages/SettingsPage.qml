@@ -171,7 +171,7 @@ Item {
             { toggle: "pc_folders", icon: StrokeIcons.folder, kinds: ["phone", "tablet", "pc"],
               title: qsTr("See this PC's folders"), description: qsTr("Browse and download what “Your PC in your pocket” shares. It can't change anything there.") },
             { toggle: "remote_files", feature: "remote.pc_files", icon: StrokeIcons.globe, kinds: ["phone", "tablet"],
-              title: qsTr("Remote PC file access"), description: qsTr("Allow this phone to browse and download shared PC files over mobile data.") }
+              title: qsTr("Remote PC file access"), description: qsTr("This phone can browse and download shared PC files over mobile data.") }
         ],
         clipboard: [
             { toggle: "clipboard", feature: ["clipboard.pc_to_phone", "clipboard.auto_phone_to_pc"], pcFeature: "pc.clipboard",
@@ -182,7 +182,7 @@ Item {
             { toggle: "mirroring", feature: "mirroring.view", icon: StrokeIcons.mirror, kinds: ["phone", "tablet"],
               title: qsTr("Screen mirroring"), description: qsTr("Its screen and apps in windows on this PC.") },
             { toggle: "pc_mirror", platforms: ["windows", "linux"], icon: StrokeIcons.laptop, kinds: ["phone", "tablet"],
-              title: qsTr("Share PC screen to phone"), description: qsTr("Allow this phone to view this PC's screen.") },
+              title: qsTr("Share PC screen to phone"), description: qsTr("This phone can see this PC's screen.") },
             // Another PC has a switch of its own: what a phone was allowed never counts for it.
             { toggle: "pc_screen", platforms: ["windows", "linux"], icon: StrokeIcons.desktop, kinds: ["pc"],
               title: qsTr("Share this PC's screen"), description: qsTr("It may see it without asking. Control has its own switch.") }
@@ -191,7 +191,7 @@ Item {
             { toggle: "webcam", feature: "camera.webcam", icon: StrokeIcons.video, kinds: ["phone", "tablet"],
               title: qsTr("Webcam"), description: qsTr("Use it as this PC's camera, as NectarLink Webcam.") },
             { toggle: "pc_camera", platforms: ["linux"], icon: StrokeIcons.video, kinds: ["phone", "tablet"],
-              title: qsTr("Share PC webcam to phone"), description: qsTr("Allow this phone to view this PC's webcam.") },
+              title: qsTr("Share PC webcam to phone"), description: qsTr("This phone can see this PC's webcam.") },
             // As with the screen: only to take it back.
             { toggle: "pc_camera", platforms: ["linux"], icon: StrokeIcons.video, kinds: ["pc"], whileOn: true,
               title: qsTr("See this PC's webcam") }
@@ -209,7 +209,7 @@ Item {
             { toggle: "commands", platforms: ["windows", "linux"], feature: "input.deck", icon: StrokeIcons.terminal, kinds: ["phone", "tablet"],
               title: qsTr("Run Deck shell commands"), description: qsTr("Only turn this on for a phone you trust.") },
             { toggle: "toggles", icon: StrokeIcons.settingsPhone, kinds: ["phone", "tablet"],
-              title: qsTr("Phone controls"), description: qsTr("Wi-Fi, Do Not Disturb, flashlight and volume from Home.") }
+              title: qsTr("Phone controls"), description: qsTr("Wi-Fi, Do Not Disturb, flashlight and volume, on Home.") }
         ],
         lock_wake: [
             { toggle: "pc_actions", feature: "device.pc_actions", icon: StrokeIcons.power, kinds: ["phone", "tablet"],
@@ -377,7 +377,7 @@ Item {
             rows.push({ section: categories[i].id, title: categories[i].title, description: categories[i].subtitle, item: null })
         // Quit NectarLink, at the foot of General.
         rows.push({ section: "general", title: qsTr("Quit NectarLink"),
-                    description: qsTr("Stop running on this PC until you open it again"), item: quitRow(),
+                    description: qsTr("Also stops it in the background"), item: quitRow(),
                     keywords: "quit exit close stop shut down " + qsTr("quit exit close stop shut down") })
         const json = JSON.stringify(rows.map((r) => ({
             section: r.section, title: r.title, description: r.description, words: r.keywords || "",
@@ -788,7 +788,7 @@ Item {
         try { return JSON.parse(Preferences.automationRulesJson || "[]") } catch (e) { return [] }
     }
     readonly property int automationRuleCount: automationRules.length
-    readonly property string unlockDescription: qsTr("Unlock this PC using your phone's fingerprint sensor. Off by default. Setup requires administrator approval once.")
+    readonly property string unlockDescription: qsTr("Uses the phone's fingerprint sensor. An administrator approves it once.")
 
     OnDemand {
         id: textsBackupSaver
@@ -1661,8 +1661,8 @@ Item {
                         ? qsTr("Update NectarLink on that PC to use this edge.")
                         : qsTr("Update NectarLink on this phone to use this edge."))
                     : deviceCard.isPc
-                    ? qsTr("Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard and Deck for this PC there.")
-                    : qsTr("Move the mouse past that edge of the screen to use it on this phone, and type there. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.")
+                    ? qsTr("Move the mouse over that edge to use that PC. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time.")
+                    : qsTr("Move the mouse over that edge to use the phone. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.")
                 Row {
                     spacing: 10
                     Txt {
@@ -1716,11 +1716,9 @@ Item {
                 visible: !platformExcluded && deviceCard.isBeside
                 iconPath: StrokeIcons.history
                 title: qsTr("Edge delay")
-                readonly property string howLong: deviceCard.besideDwellMs === 0
-                    ? qsTr("Instant (needs a deliberate move into the edge)")
-                    : qsTr("Push against the edge for %1 s before moving over.").arg((deviceCard.besideDwellMs / 1000).toFixed(1))
+                readonly property string howLong: qsTr("How long to push against the edge.")
                 description: deviceCard.isLevel && deviceCard.besideDwellMs < 300
-                    ? howLong + "\n" + qsTr("A little longer over a maximized window or the taskbar, so you can reach what's there.")
+                    ? howLong + "\n" + qsTr("Longer over a maximized window or the taskbar, so you can reach what's there.")
                     : howLong
                 ValueSlider {
                     objectName: "besideDwellSlider"
@@ -1803,7 +1801,7 @@ Item {
                 visible: !platformExcluded && deviceCard.isBeside && !deviceCard.isPc
                 iconPath: StrokeIcons.settingsPointer
                 title: qsTr("Drag with left button to scroll")
-                description: qsTr("Hold the left button and drag on the phone to scroll like a finger swipe instead of dragging with the mouse.")
+                description: qsTr("Dragging scrolls like a finger instead of like a mouse.")
                 Toggle {
                     objectName: "besideDragToScrollToggle"
                     label: qsTr("Drag with left button to scroll")
@@ -1824,9 +1822,6 @@ Item {
                 title: deviceCard.isPc
                     ? qsTr("Hide this PC's pointer while it's on that PC")
                     : qsTr("Hide the PC pointer while it's on the phone")
-                description: deviceCard.isLevel
-                    ? qsTr("It comes back at the edge you return from, as far along it.")
-                    : qsTr("It comes back at the edge you return from, at the same height.")
                 Toggle {
                     label: deviceCard.isPc
                         ? qsTr("Hide this PC's pointer while it's on that PC")
@@ -1876,7 +1871,7 @@ Item {
                 wrapMode: Text.WordWrap
                 role: "body"
                 muted: true
-                text: qsTr("Every section on one page, each opening where it is. You can switch back any time in Appearance.")
+                text: qsTr("You can switch back any time in Appearance.")
             }
             Row {
                 anchors.right: parent.right
@@ -2210,7 +2205,7 @@ Item {
                 width: parent.width
                     visible: sheet.pcBase.length > 0
                 title: qsTr("Keep each folder's name")
-                description: qsTr("Each phone folder goes into a folder of its own name in the one you chose, instead of straight into it.")
+                description: qsTr("Each phone folder gets a folder of its own inside the one you chose.")
                 Toggle {
                     objectName: "folderSyncKeepNames"
                     label: qsTr("Keep each folder's name")
@@ -2262,10 +2257,10 @@ Item {
                 role: "body"
                 muted: true
                     text: sheet.mode === "one_way_pc_to_phone"
-                    ? qsTr("New and changed files on the PC are copied to the phone. Nothing on the phone comes to the PC, and nothing is deleted.")
+                    ? qsTr("Copies new and changed files from the PC to the phone. Nothing is deleted.")
                         : sheet.mode === "two_way"
-                    ? qsTr("Changes on either side are copied to the other. When a file changed on both, both versions are kept.")
-                    : qsTr("New and changed files on the phone are copied to the PC. Nothing on the PC goes to the phone.")
+                    ? qsTr("Copies changes both ways. If a file changed on both sides, both versions are kept.")
+                    : qsTr("Copies new and changed files from the phone to the PC.")
             }
 
             ListRow {
@@ -2273,7 +2268,7 @@ Item {
                     visible: sheet.mode !== "one_way_pc_to_phone"
                     title: sheet.mode === "two_way" ? qsTr("Also remove deleted files") : qsTr("Also remove from the PC")
                     description: sheet.mode === "two_way"
-                    ? qsTr("A synced file you delete on one side leaves the other. On the PC it goes to the Recycle Bin, or stays if its drive has none. On the phone, photos and videos go to its trash where Android has one, and other files are gone for good.")
+                    ? qsTr("A file you delete on one side is deleted on the other. The PC uses the Recycle Bin, and keeps the file if its drive has none. The phone moves photos and videos to its trash if it has one. Other files are gone for good.")
                     : qsTr("A synced file you delete on the phone goes to the PC's Recycle Bin. It stays if its drive has none.")
                 Toggle {
                         label: sheet.mode === "two_way" ? qsTr("Also remove deleted files") : qsTr("Also remove from the PC")
@@ -2288,7 +2283,7 @@ Item {
                 wrapMode: Text.WordWrap
                 role: "caption"
                 muted: true
-                text: qsTr("One gitignore-style pattern per line, relative to this folder (e.g. build/, *.tmp, !keep.me). Ignored files stop syncing and are never deleted.")
+                text: qsTr("One pattern per line, as in .gitignore, like build/ or *.tmp. Ignored files don't sync and are never deleted.")
             }
             Flow {
                 width: parent.width
@@ -2365,7 +2360,7 @@ Item {
             ListRow {
                 width: parent.width
                 title: qsTr("Include dotfiles")
-                description: qsTr("Sync files and folders whose names start with a dot, such as .env or .config. When off, you can still include specific dotfiles with ! patterns above (e.g. !.env).")
+                description: qsTr("Files and folders that start with a dot, like .env.")
                 Toggle {
                     objectName: "folderSyncIncludeDotfiles"
                     label: qsTr("Include dotfiles")
@@ -3092,7 +3087,7 @@ Item {
                 wrapMode: Text.WordWrap
                 role: "body"
                 muted: true
-                text: qsTr("Deletes clipboard history with pinned clips, Timeline, chat notes, notification history, cached messages, photo thumbnails and transfer history on this PC, and copied items and links waiting to be sent. Paired devices, settings and downloaded files are kept.")
+                text: qsTr("Deletes clipboard history with pinned clips, Timeline, chat notes, notification history, cached messages, photo thumbnails and transfer history on this PC, and copied items and links waiting to be sent. Chats from apps can't be read again. Paired devices, settings and downloaded files stay.")
             }
             Row {
                 anchors.right: parent.right

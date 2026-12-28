@@ -129,7 +129,7 @@ Sheet {
             role: "bodySmall"
             muted: true
             wrapMode: Text.WordWrap
-            text: qsTr("Put the pages in the order you want, and turn off the ones you don't use. Home stays first and Settings stays last.")
+            text: qsTr("Home stays first and Settings last.")
         }
 
         Column {

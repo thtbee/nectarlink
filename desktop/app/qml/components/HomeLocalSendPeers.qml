@@ -18,8 +18,8 @@ Column {
         muted: true
         wrapMode: Text.WordWrap
         text: HomeDiscovery.localsendReceiving
-            ? qsTranslate("HomePage", "Listening for LocalSend devices on your Wi‑Fi network.")
-            : qsTranslate("HomePage", "LocalSend port 53317 is busy on this PC (another LocalSend app may be running).")
+            ? qsTranslate("HomePage", "No LocalSend devices nearby.")
+            : qsTranslate("HomePage", "Another app is using LocalSend's port (53317).")
     }
     Txt {
         objectName: "localsendPairedNote"
@@ -28,7 +28,7 @@ Column {
         role: "bodySmall"
         muted: true
         wrapMode: Text.WordWrap
-        text: qsTranslate("HomePage", "Your paired devices send through NectarLink and aren't listed here.")
+        text: qsTranslate("HomePage", "Paired devices aren't listed here.")
     }
     Repeater {
         model: page.localsendPeers

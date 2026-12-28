@@ -504,10 +504,7 @@ fn save_contact_photos(device: DeviceId, contacts: &[Contact]) -> HashMap<String
 pub fn dial_problem(error: &Error) -> String {
     match error {
         Error::Denied => tr!("Calls", "Calls are turned off for this phone."),
-        Error::Unsupported => tr!(
-            "Calls",
-            "The phone doesn't place calls for this PC. Allow it in the NectarLink app on the phone."
-        ),
+        Error::Unsupported => tr!("Calls", "Allow calls for this PC in NectarLink on the phone."),
         Error::Offline | Error::NotPaired | Error::Timeout => tr!("Calls", "The phone isn't connected."),
         _ => tr!("Calls", "The phone couldn't place that call."),
     }

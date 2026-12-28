@@ -69,7 +69,7 @@ Column {
         reason: !deviceCard.blocked ? ""
             : deviceCard.logic.wasAsked(deviceCard.deviceId, deviceCard.block.ask) ? qsTranslate("SettingsPage", "Sent. Finish on %1.").arg(deviceCard.deviceName)
             : deviceCard.block.text
-        description: needsProgramFiles ? qsTranslate("SettingsPage", "Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.")
+        description: needsProgramFiles ? qsTranslate("SettingsPage", "Needs NectarLink in Program Files, its default folder. Reinstall it there; your settings and pairings stay.")
                                        : deviceCard.unlockDescription
         Row {
             spacing: 8
@@ -151,7 +151,7 @@ Column {
                     failed: qsTranslate("SettingsPage", "Couldn't set it up. Try again."),
                     registered: "",
                     register_failed: qsTranslate("SettingsPage", "Windows didn't allow it. Turn it off and on to try again."),
-                    needs_program_files: qsTranslate("SettingsPage", "Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.")
+                    needs_program_files: qsTranslate("SettingsPage", "Windows only loads this from Program Files. Reinstall NectarLink there, then turn this off and on.")
                 }
                 unlockSetup.message = messages[result] !== undefined ? messages[result] : ""
                 unlockSetup.failed = result !== "done"
@@ -168,7 +168,7 @@ Column {
             muted: true
             text: unlockSetup.done
                 ? qsTranslate("SettingsPage", "Set up for this Windows account. Type the password again here if you change it.")
-                : qsTranslate("SettingsPage", "Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren't supported. It's kept encrypted, and only your phone has the key.")
+                : qsTranslate("SettingsPage", "Type the password of your Microsoft account or of this PC's Windows account, not your PIN. Accounts without a password can't use this. It's kept encrypted, and only your phone has the key.")
         }
         Row {
             spacing: 8

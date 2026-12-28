@@ -124,7 +124,7 @@ Column {
                 iconPath: StrokeIcons.terminal
                 title: qsTr("Let AI agents use NectarLink")
                 description: Preferences.agentAccessEnabled
-                    ? qsTr("On. Agents only get the permissions you give each one, and sensitive actions always ask you first.")
+                    ? qsTr("Each agent gets only the permissions you give it. Sensitive actions always ask you first.")
                     : qsTr("AI assistants on this PC can read and act through NectarLink, with your approval.")
                 Toggle {
                     label: qsTr("Let AI agents use NectarLink")
@@ -160,7 +160,7 @@ Column {
                 role: "bodySmall"
                 muted: true
                 wrapMode: Text.WordWrap
-                text: qsTr("Works with any assistant that runs on this PC. Name it, choose what it may do, then paste one prompt into it.")
+                text: qsTr("Name it, choose what it may do, then paste one prompt into it.")
             }
             Rectangle {
                 width: Math.min(parent.width, 360)
@@ -199,7 +199,7 @@ Column {
                 muted: true
                 wrapMode: Text.WordWrap
                 text: section.newPreset === "everyday"
-                      ? qsTr("Reads everything except the clipboard and one-time codes. Can send messages, files and notifications, control media, copy photos, open phone apps on this PC and change the phone's quick settings. Sending a text, replying, calling or deleting always asks you first.")
+                      ? qsTr("Reads everything except the clipboard and one-time codes. Can send messages, files and notifications, control media, copy photos, open phone apps on this PC and change quick settings. Always asks before it texts, replies, calls or deletes.")
                       : qsTr("Reads devices, notifications, messages, calls, contacts, photos, files and media. Can't change anything. The clipboard and one-time codes stay private.")
             }
             Row {
@@ -246,7 +246,7 @@ Column {
                 role: "bodySmall"
                 muted: true
                 wrapMode: Text.WordWrap
-                text: qsTr("Paste this into your agent. It sets itself up and checks that it works.")
+                text: qsTr("Paste this into your agent. It sets itself up.")
             }
             Rectangle {
                 width: parent.width
@@ -420,7 +420,7 @@ Column {
                             role: "bodySmall"
                             muted: true
                             wrapMode: Text.WordWrap
-                            text: qsTr("Each area can only narrow what a device's own permissions allow. Sensitive actions still ask you every time.")
+                            text: qsTr("A device's own permissions still apply. Sensitive actions always ask you.")
                         }
                         Repeater {
                             model: section.scopes
@@ -477,7 +477,7 @@ Column {
                 title: qsTr("Folders agents can send files from")
                 description: section.sendFolders.length > 0
                     ? qsTr("Every agent that may send files can send what's in these without asking. For any other file, NectarLink asks you first.")
-                    : qsTr("None yet. NectarLink asks you before an agent sends any file from this PC. Add a folder to let agents send what's in it without asking.")
+                    : qsTr("None yet. NectarLink asks before an agent sends any file, except from folders you add here.")
                 Button {
                     variant: "tonal"
                     size: "sm"

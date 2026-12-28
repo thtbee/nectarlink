@@ -179,7 +179,7 @@ Sheet {
                     boundsBehavior: Flickable.StopAtBounds
                     Txt {
                         width: parent.width
-                        text: qsTr("What you did, what you expected, and what happened instead.")
+                        text: qsTr("What you did, what you expected and what happened.")
                         muted: true
                         wrapMode: Text.WordWrap
                         visible: Theme.hintShown(description)
@@ -265,7 +265,7 @@ Sheet {
                 wrapMode: Text.WordWrap
                 role: "bodySmall"
                 color: Theme.warning
-                text: qsTr("You haven't written what happened. Go back and add a line if you can: without it, the cause often can't be found.")
+                text: qsTr("You haven't written what happened. Without it, the cause often can't be found.")
             }
             Txt {
                 width: parent.width
@@ -344,7 +344,7 @@ Sheet {
                 wrapMode: Text.WordWrap
                 role: "bodySmall"
                 muted: true
-                text: qsTr("Your phone is asking whether to share its log. Tap Share on the phone to add it.")
+                text: qsTr("Tap Share on the phone to add its log.")
             }
             Item {
                 width: parent.width
@@ -364,7 +364,7 @@ Sheet {
                         case "sending": return qsTr("Sending the report")
                         case "filed": return qsTr("Sent. This is report #%1.").arg(Report.sentIssue)
                         case "queued": return qsTr("Sent. It will be filed shortly.")
-                        case "later": return qsTr("NectarLink couldn't reach the report service. It will send the report later by itself.")
+                        case "later": return qsTr("Couldn't reach the report service. NectarLink sends it later.")
                         case "limited": return qsTr("Too many reports came from this network today. Use Open on GitHub, or send it tomorrow.")
                         case "failed": return qsTr("The report couldn't be sent. Use Open on GitHub instead.")
                         }

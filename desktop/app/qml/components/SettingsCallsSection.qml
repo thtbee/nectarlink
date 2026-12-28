@@ -59,7 +59,7 @@ SettingsSection {
                         const mic = mics.find(m => m.id === PhoneCall.callMic)
                         return mic ? mic.name : (Qt.platform.os === "windows" ? qsTranslate("SettingsPage", "Windows default") : qsTranslate("SettingsPage", "System default"))
                     }
-                    description: qsTranslate("SettingsPage", "Talking through this PC on a call records %1.").arg(micName)
+                    description: qsTranslate("SettingsPage", "Calls through this PC use %1.").arg(micName)
                     // Listed (on a worker) each time Calls shows, not
                     // whenever Settings is built.
                     readonly property bool listWanted: page.active && page.sectionShown("calls")
@@ -91,7 +91,7 @@ SettingsSection {
                     }
                     description: PhoneCall.callSpeakerMissing
                         ? qsTranslate("Calls", "Your headset isn't there. Plug it in, or choose another speaker for calls.")
-                        : qsTranslate("SettingsPage", "Talking through this PC on a call plays on %1.").arg(speakerName)
+                        : qsTranslate("SettingsPage", "Calls through this PC play on %1.").arg(speakerName)
                     readonly property bool listWanted: page.active && page.sectionShown("calls")
                     onListWantedChanged: if (listWanted) PhoneCall.refreshCallSpeakers()
                     Component.onCompleted: if (listWanted) PhoneCall.refreshCallSpeakers()
@@ -111,7 +111,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.call
                     title: qsTranslate("SettingsPage", "Test call audio")
-                    description: qsTranslate("SettingsPage", "Speak into this PC's microphone and hear it come back through your phone, with the levels and numbers a call would use. Works without a call.")
+                    description: qsTranslate("SettingsPage", "Speak here and hear it come back through your phone. Works without a call.")
                     Button {
                         variant: "outline"
                         size: "sm"
@@ -134,7 +134,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.person
                     title: qsTranslate("SettingsPage", "Also use the Mac's Contacts")
-                    description: qsTranslate("SettingsPage", "The phone's contacts are always used, as they are on the phone. This adds the people only this Mac knows, for names and pictures on calls and messages and for new-message suggestions. macOS asks once.")
+                    description: qsTranslate("SettingsPage", "Adds names and pictures that only this Mac has. Your phone's contacts are always used. macOS asks once.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Also use the Mac's Contacts")
                         checked: Preferences.localContactsSystem

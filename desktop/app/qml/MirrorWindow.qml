@@ -1485,7 +1485,7 @@ Window {
                     // Off for this mirroring only; Settings keeps it off every time (#1424).
                     label: win.info.screenOff === true
                         ? (win.info.screenOffKept === true
-                            ? qsTr("Turn phone screen back on for now. Keep phone screen off is on for this phone in Settings.")
+                            ? qsTr("Turn phone screen back on for now")
                             : qsTr("Turn phone screen back on"))
                         : qsTr("Turn phone screen off while this mirror is open")
                     onClicked: Mirror.setScreenOff(win.mirrorKey, !(win.info.screenOff === true))

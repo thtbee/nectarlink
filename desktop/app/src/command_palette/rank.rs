@@ -111,7 +111,7 @@ fn synthesize_direct_command(candidates: &[PaletteCandidate], query: &str) -> Op
                 return Some(PaletteCandidate {
                     id: format!("text_contact:{dev_id}:{target}\t{target}"),
                     title: tr!("CommandPalette", "Text %1", target),
-                    subtitle: tr!("CommandPalette", "Start a new message conversation"),
+                    subtitle: String::new(),
                     category: tr!("CommandPalette", "Messages"),
                     icon: "messages".into(),
                     badge: tr!("CommandPalette", "New"),
@@ -130,7 +130,7 @@ fn synthesize_direct_command(candidates: &[PaletteCandidate], query: &str) -> Op
                 return Some(PaletteCandidate {
                     id: format!("call_contact:{dev_id}:{target}"),
                     title: tr!("CommandPalette", "Call %1", target),
-                    subtitle: tr!("CommandPalette", "Place a phone call or open in dialer"),
+                    subtitle: String::new(),
                     category: tr!("CommandPalette", "Calls"),
                     icon: "call".into(),
                     badge: tr!("CommandPalette", "Dial"),

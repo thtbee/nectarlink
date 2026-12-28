@@ -811,10 +811,7 @@ async fn runnable_rules(node: &Node) -> (Vec<FolderSyncRule>, usize) {
             .is_ok_and(|phone| paired.as_ref().is_none_or(|p| p.contains(&phone)))
     });
     for rule in gone {
-        let text = tr!(
-            "FolderSync",
-            "The phone this folder synced with isn't paired any more. Edit it to choose another phone."
-        );
+        let text = tr!("FolderSync", "Its phone isn't paired any more. Edit it to choose another phone.");
         note(&rule.id, RuleNotes::stopped(text));
     }
     // Following links and mapped drives can wait on a disk or a network.
@@ -980,7 +977,7 @@ pub(super) fn report_text(report: &SyncReport) -> String {
     if report.refused > 0 {
         refused_text()
     } else if report.held_back > 0 {
-        tr!("FolderSync", "Waiting for Wi-Fi. Sync on Wi-Fi only is on, and the phone is away.")
+        tr!("FolderSync", "Waiting for Wi-Fi, because Sync on Wi-Fi only is on.")
     } else if report.failed > 0 {
         tr!(
             "FolderSync",
@@ -999,12 +996,7 @@ pub(super) fn report_text(report: &SyncReport) -> String {
             not_synced
         )
     } else if done > 0 && report.kept_both > 0 {
-        tr!(
-            "FolderSync",
-            "Files synced: %1. Changed on both sides, so both versions were kept: %2.",
-            done,
-            report.kept_both
-        )
+        tr!("FolderSync", "Files synced: %1. Changed on both sides, both kept: %2.", done, report.kept_both)
     } else if done > 0 {
         tr!("FolderSync", "Files synced: %1.", done)
     } else if report.unreadable > 0 {

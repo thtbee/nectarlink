@@ -42,10 +42,7 @@ pub(super) fn names_a_path(text: &str) -> bool {
 pub(super) fn local_folder(url: &QString, what: &str) -> Option<PathBuf> {
     let Some(path) = folder_from_url(url) else {
         tracing::warn!(what, "the folder picker gave no folder on this PC");
-        crate::bridge::app::show_message(tr!(
-            "Prefs",
-            "That isn't a folder on this PC. Choose a folder on one of its drives."
-        ));
+        crate::bridge::app::show_message(tr!("Prefs", "Choose a folder on one of this PC's drives."));
         return None;
     };
     Some(path)

@@ -37,7 +37,7 @@ Column {
         objectName: "hdcRow"
         iconPath: StrokeIcons.terminal
         title: qsTr("Control with HDC (HarmonyOS)")
-        description: qsTr("Lets this PC tap and type on %1 through Huawei's HDC tool. It's slow (about a fifth of a second per tap) and a drag happens when you let go. Needs USB or wireless debugging on the phone.").arg(root.deviceName)
+        description: qsTr("Taps and types on %1 through Huawei's HDC tool. It's slow, and a drag happens when you let go. Needs USB or wireless debugging on the phone.").arg(root.deviceName)
         Toggle {
             label: qsTr("Control with HDC (HarmonyOS)")
             checked: root.on

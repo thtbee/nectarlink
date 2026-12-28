@@ -204,9 +204,8 @@ Item {
             compare(Mirror.startedApps.length, 0)
             verify(!findChild(page, "appActions").opened)
             verify(shown("windowsNote"))
-            verify(button("windowsNoteText").text.indexOf("Opening apps in windows needs Elevated running on the phone.") === 0)
-            // #1250: a cable starts Elevated only with adb on the PC, and the note says where to get it.
-            verify(button("windowsNoteText").text.indexOf("needs adb on this PC") > 0)
+            // How to get there, a cable and adb included (#1250), is on the chip beside it.
+            verify(button("windowsNoteText").text.indexOf("Opening apps in windows needs Elevated on the phone.") === 0)
             // Enter in the search box is a tap on the first match.
             page.activate(page.shown[0])
             verify(!findChild(page, "appActions").opened)
@@ -351,7 +350,7 @@ Item {
             page.activate(kept)
             verify(shown("removedNote"))
             verify(!shown("restoreButton"))
-            compare(button("removedNote").text, "Uninstalled with its data kept. Install it again to get it back as it was.")
+            compare(button("removedNote").text, "Uninstalled, but its data is still on the phone.")
         }
 
         function test_uninstallingCanKeepTheAppsData() {

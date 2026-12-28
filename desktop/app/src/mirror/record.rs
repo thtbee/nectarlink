@@ -412,7 +412,7 @@ fn recording_over(window: Window, outcome: Outcome) {
     for path in &unfinished {
         problems.push(tr!(
             "Mirror",
-            "The recording couldn't be finished and may not play. What was recorded is in %1.",
+            "The recording wasn't finished and may not play. It's in %1.",
             path.to_string_lossy()
         ));
     }

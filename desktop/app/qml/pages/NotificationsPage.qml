@@ -441,18 +441,16 @@ Item {
                         ? qsTr("Notifications are turned off")
                         : qsTr("No notifications yet")
             body: page.hasAnyNotifications && page.hasActiveFilter
-                ? qsTr("Clear the search or filter to see your notifications.")
+                ? ""
                 : DeviceList.count === 0
-                    ? qsTr("Pair your phone to view and dismiss notifications here.")
+                    ? qsTr("Pair a phone to see them here.")
                     : page.needsNotificationAccess
-                        ? qsTr("Turn on Notification access in NectarLink on your phone to see alerts here.")
+                        ? qsTr("Turn on Notification access in NectarLink on your phone.")
                         : page.notificationsToggleOff
                             ? qsTr("Turn on Notifications for this phone in Settings.")
                             : page.notificationsAvailable
-                                ? (DeviceList.count > 1
-                                    ? qsTr("New alerts from your phones appear here as they arrive.")
-                                    : qsTr("New alerts from your phone appear here as they arrive."))
-                                : qsTr("Connect your phone to view notifications here.")
+                                ? ""
+                                : qsTr("Connect your phone to see them here.")
             offline: !page.hasAnyNotifications && !page.notificationsAvailable && page.phoneOffline
 
             LockChip {

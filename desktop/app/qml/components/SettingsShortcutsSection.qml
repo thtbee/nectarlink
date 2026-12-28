@@ -49,7 +49,7 @@ SettingsSection {
                     readonly property bool platformExcluded: !page.onMac
                     visible: !platformExcluded
                     width: parent.width
-                    title: qsTranslate("SettingsPage", "Global shortcuts are unavailable on macOS.")
+                    title: qsTranslate("SettingsPage", "No global shortcuts on macOS yet.")
                 }
 
                 DesktopShortcutRows {
@@ -212,7 +212,7 @@ SettingsSection {
                     iconPath: StrokeIcons.lock
                     title: qsTranslate("SettingsPage", "Type latest code")
                     description: supported
-                        ? qsTranslate("SettingsPage", "Types the newest one-time code from the last 2 minutes into the field you're in. The clipboard isn't used.")
+                        ? qsTranslate("SettingsPage", "Types the newest one-time code from the last 2 minutes where you're typing. The clipboard isn't used.")
                         : qsTranslate("SettingsPage", "Typing a code with a shortcut works on Windows for now.")
                     opacity: supported ? 1.0 : 0.5
                     reason: typeOtpHotkey.visible ? typeOtpHotkey.problem : ""
@@ -315,7 +315,7 @@ SettingsSection {
                     id: rulesRow
                     width: parent.width
                     iconPath: Icons.bolt
-                    title: qsTranslate("SettingsPage", "Trigger-action rules")
+                    title: qsTranslate("SettingsPage", "Automations")
                     description: qsTranslate("SettingsPage", "Run actions when your phone connects, disconnects, moves away, or rings.")
                     Flow {
                         objectName: "ruleButtons"
@@ -373,7 +373,7 @@ SettingsSection {
                                 : page.active && autoRuleDelegate.rule.actionKind === "lock_pc"
                                 && (autoRuleDelegate.rule.trigger === "phone_moved_away" || autoRuleDelegate.rule.trigger === "phone_walked_away")
                                 && !Preferences.canTellIfUsed()
-                                ? qsTranslate("SettingsPage", "This desktop environment doesn't report whether someone is using the PC, so this rule can't lock it. Use Lock PC on disconnect instead.") : ""
+                                ? qsTranslate("SettingsPage", "This desktop doesn't tell whether someone is at the PC, so this rule can't lock it. Use Lock PC on disconnect.") : ""
                             Row {
                                 spacing: 8
                                 Button {

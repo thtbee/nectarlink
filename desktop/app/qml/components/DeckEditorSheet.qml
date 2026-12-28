@@ -345,7 +345,7 @@ Sheet {
                             muted: true
                             visible: editorSheet.actionKind !== "shortcut"
                             text: editorSheet.actionKind === "open_url" ? qsTranslate("DeckPage", "Website address (https://…):")
-                                : editorSheet.actionKind === "type_text" ? qsTranslate("DeckPage", "Text snippet to type:")
+                                : editorSheet.actionKind === "type_text" ? qsTranslate("DeckPage", "Text to type:")
                                 : editorSheet.actionKind === "launch_app" ? (page.onMac ? qsTranslate("DeckPage", "Launch app") : Qt.platform.os === "linux" ? qsTranslate("DeckPage", "Application or launcher path (/usr/bin/…, .desktop, or .AppImage):") : qsTranslate("DeckPage", "Application or shortcut path (.exe or .lnk):"))
                                 : qsTranslate("DeckPage", "Shell command to run on this PC:")
                         }
@@ -437,7 +437,7 @@ Sheet {
                         elide: Text.ElideNone
                         role: "bodySmall"
                         muted: true
-                        text: qsTranslate("DeckPage", "Opens a small touchpad for this PC on the phone, over Deck. Phones with NectarLink older than 0.1.8 don't show this tile.")
+                        text: qsTranslate("DeckPage", "Opens a touchpad on the phone. Needs NectarLink 0.1.8 there.")
                     }
 
                     // A macro's steps (#490): each an action, then a wait before the next.
@@ -454,8 +454,8 @@ Sheet {
                             muted: true
                             visible: !page.onMac || !editorSheet.isToggle
                             text: editorSheet.isToggle
-                                ? qsTranslate("DeckPage", "Each press runs one, then the other the next time. The tile on the phone shows whether it's on.")
-                                : qsTranslate("DeckPage", "The steps run in order. Up to 16, with up to 10 seconds of waiting after each and 30 in all.")
+                                ? qsTranslate("DeckPage", "Each press runs the other one.")
+                                : qsTranslate("DeckPage", "Waits can be 10 seconds each, 30 in all.")
                         }
 
                         Repeater {
@@ -662,7 +662,7 @@ Sheet {
                         wrapMode: Text.WordWrap
                         role: "bodySmall"
                         muted: true
-                        text: qsTranslate("DeckPage", "The phone asks before it does it. Apps with unsaved work can still stop it.")
+                        text: qsTranslate("DeckPage", "The phone asks first. Apps with unsaved work can still stop it.")
                     }
 
                     // Tile Label Input

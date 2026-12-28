@@ -32,8 +32,8 @@ Column {
         wrapMode: Text.WordWrap
         role: "body"
         text: panel.outOfResources
-              ? qsTr("Windows ran out of system resources, and the connection to your phones stopped.")
-              : qsTr("The connection to your phones stopped and can't start again by itself.")
+              ? qsTr("Windows ran out of system resources, so your phones aren't connected.")
+              : qsTr("Your phones aren't connected.")
     }
     Txt {
         width: parent.width

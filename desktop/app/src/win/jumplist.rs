@@ -34,27 +34,15 @@ pub const ARG: &str = "--task";
 /// start, so a new language shows from the next one).
 pub fn tasks() -> [(&'static str, String, String); 5] {
     [
-        ("send-files", tr!("JumpList", "Send files"), tr!("JumpList", "Choose files to send to your phone")),
-        (
-            "send-clipboard",
-            tr!("JumpList", "Send clipboard"),
-            tr!("JumpList", "Send what's copied on this PC to your phone"),
-        ),
+        ("send-files", tr!("JumpList", "Send files"), String::new()),
+        ("send-clipboard", tr!("JumpList", "Send clipboard"), String::new()),
         (
             "find-phone",
             tr!("JumpList", "Find phone"),
             tr!("JumpList", "Make your phone ring, even on silent"),
         ),
-        (
-            "take-photo",
-            tr!("JumpList", "Take photo with phone"),
-            tr!("JumpList", "Take a photo with your phone's camera and paste it here"),
-        ),
-        (
-            "open-timeline",
-            tr!("JumpList", "Open Timeline"),
-            tr!("JumpList", "Open your cross-device Timeline"),
-        ),
+        ("take-photo", tr!("JumpList", "Take photo with phone"), String::new()),
+        ("open-timeline", tr!("JumpList", "Open Timeline"), String::new()),
     ]
 }
 

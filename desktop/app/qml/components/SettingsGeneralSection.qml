@@ -32,9 +32,6 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.globe
                     title: qsTranslate("SettingsPage", "Language")
-                    description: Qt.platform.os === "windows"
-                        ? qsTranslate("SettingsPage", "NectarLink follows Windows unless you pick one.")
-                        : qsTranslate("SettingsPage", "NectarLink follows the system unless you pick one.")
                     Segmented {
                         readonly property var other: page.languages.find(
                             (l) => l.code === Preferences.language && l.code !== "en")
@@ -159,10 +156,10 @@ SettingsSection {
                         ? qsTranslate("SettingsPage", "Hide menu bar icon")
                         : qsTranslate("SettingsPage", "Hide tray icon")
                     description: Qt.platform.os === "windows"
-                        ? qsTranslate("SettingsPage", "NectarLink keeps running. Open it from the Start menu, or start it again.")
+                        ? qsTranslate("SettingsPage", "NectarLink keeps running. Open it from the Start menu.")
                         : page.onMac
                             ? qsTranslate("SettingsPage", "NectarLink keeps running and stays in the Dock. Nectar Island can only float as a pill.")
-                            : qsTranslate("SettingsPage", "NectarLink keeps running. Open it from your app launcher, or start it again.")
+                            : qsTranslate("SettingsPage", "NectarLink keeps running. Open it from your app launcher.")
                     readonly property string searchKeywords: qsTranslate("SettingsPage", "tray menu bar icon")
                     Toggle {
                         id: hideTraySwitch
@@ -227,7 +224,7 @@ SettingsSection {
                                 width: parent.width
                                 iconPath: StrokeIcons.window
                                 title: qsTranslate("SettingsPage", "Tray hover")
-                                description: qsTranslate("SettingsPage", "Rest the pointer on the tray icon to show Now playing. It replaces the icon's tooltip.")
+                                description: qsTranslate("SettingsPage", "What shows when you rest the pointer on the tray icon.")
                                 Segmented {
                                     maxWidth: Math.max(180, trayHoverRow.width - 32)
                                     options: [
@@ -246,7 +243,7 @@ SettingsSection {
                                 width: parent.width
                                 iconPath: StrokeIcons.volumeUp
                                 title: qsTranslate("SettingsPage", "Tray mouse wheel")
-                                description: qsTranslate("SettingsPage", "Scroll over the tray icon to change the volume of what's playing. The phone comes first when both play.")
+                                description: qsTranslate("SettingsPage", "What scrolling over the tray icon does. The phone comes first when both play.")
                                 Segmented {
                                     maxWidth: Math.max(180, trayWheelRow.width - 32)
                                     options: [
@@ -313,7 +310,7 @@ SettingsSection {
                         width: parent.width
                         objectName: "island-style"
                         title: qsTranslate("SettingsPage", "Island style")
-                        description: qsTranslate("SettingsPage", "On the menu bar icon, like the Mac's own Live Activities, or as a pill floating below the menu bar.")
+                        description: qsTranslate("SettingsPage", "On the menu bar icon, or as a pill below the menu bar.")
                         Segmented {
                             maxWidth: Math.max(180, islandStyleRow.width - 32)
                             options: [
@@ -335,7 +332,7 @@ SettingsSection {
                         width: parent.width
                         title: qsTranslate("SettingsPage", "Island shows")
                         newKey: "island-show"
-                        description: qsTranslate("SettingsPage", "Always, while something's on, or for a few seconds when something starts. Calls stay shown.")
+                        description: qsTranslate("SettingsPage", "Briefly means a few seconds when something starts. Calls stay shown.")
                         Segmented {
                             maxWidth: Math.max(180, islandShowRow.width - 32)
                             options: [
@@ -356,8 +353,8 @@ SettingsSection {
                         width: parent.width
                         title: qsTranslate("SettingsPage", "Island triggers")
                         description: page.islandInMenuBar
-                            ? qsTranslate("SettingsPage", "Choose what shows in the menu bar. Notifications stay banners.")
-                            : qsTranslate("SettingsPage", "Choose when the top pill appears.")
+                            ? qsTranslate("SettingsPage", "Notifications stay banners.")
+                            : qsTranslate("SettingsPage", "What the pill shows.")
 
                         Flow {
                             id: islandTriggersRowItems
@@ -369,7 +366,7 @@ SettingsSection {
                                     { key: "calls", label: qsTranslate("SettingsPage", "Calls"), icon: StrokeIcons.call },
                                     { key: "transfers", label: qsTranslate("SettingsPage", "Transfers"), icon: StrokeIcons.send },
                                     { key: "media", label: qsTranslate("SettingsPage", "Media"), icon: StrokeIcons.music },
-                                    { key: "notifications", label: qsTranslate("SettingsPage", "Alerts"), icon: StrokeIcons.bell }
+                                    { key: "notifications", label: qsTranslate("SettingsPage", "Notifications"), icon: StrokeIcons.bell }
                                 ].filter((t) => !page.islandInMenuBar || t.key !== "notifications")
                                 // One target per chip: a click anywhere, Space or
                                 // Enter flips it; the switch in it only shows it.
@@ -472,10 +469,10 @@ SettingsSection {
                         title: qsTranslate("SettingsPage", "Island edge")
                         newKey: "island-edge"
                         description: Qt.platform.os === "windows"
-                            ? qsTranslate("SettingsPage", "Top of the screen, or the bottom just above the taskbar.")
+                            ? qsTranslate("SettingsPage", "Bottom is just above the taskbar.")
                             : Qt.platform.os === "osx"
-                                ? qsTranslate("SettingsPage", "Top of the screen, or the bottom just above the Dock.")
-                                : qsTranslate("SettingsPage", "Top of the screen, or the bottom just above the panel.")
+                                ? qsTranslate("SettingsPage", "Bottom is just above the Dock.")
+                                : qsTranslate("SettingsPage", "Bottom is just above the panel.")
                         Segmented {
                             options: [
                                 { value: "top", label: qsTranslate("SettingsPage", "Top") },
@@ -495,7 +492,6 @@ SettingsSection {
                                   || AppController.onHyprland) && !page.islandInMenuBar
                         width: parent.width
                         title: qsTranslate("SettingsPage", "Island position")
-                        description: qsTranslate("SettingsPage", "Where the pill sits along that edge.")
                         Segmented {
                             options: [
                                 { value: "left", label: qsTranslate("SettingsPage", "Left") },
@@ -516,7 +512,7 @@ SettingsSection {
                         visible: AppController.islandAware()
                         width: parent.width
                         title: qsTranslate("SettingsPage", "Keep out of the way")
-                        description: qsTranslate("SettingsPage", "With a window under it, the pill gets small and clicks go through to the window. Rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls.")
+                        description: qsTranslate("SettingsPage", "Over a window, the pill gets small and clicks go through it. Rest the pointer on it to bring it back.")
                         Toggle {
                             label: qsTranslate("SettingsPage", "Keep out of the way")
                             checked: Preferences.nectarIslandStepAside
@@ -530,7 +526,6 @@ SettingsSection {
                     ListRow {
                         width: parent.width
                         title: qsTranslate("SettingsPage", "Island look")
-                        description: qsTranslate("SettingsPage", "Always dark, or light and dark with the app.")
                         Segmented {
                             options: [
                                 { value: "dark", label: qsTranslate("SettingsPage", "Dark") },
@@ -548,7 +543,7 @@ SettingsSection {
                         width: parent.width
                         title: qsTranslate("SettingsPage", "Island size")
                         newKey: "island-size"
-                        description: qsTranslate("SettingsPage", "How big the Island is, on top of App size.")
+                        description: qsTranslate("SettingsPage", "On top of App size.")
                         Segmented {
                             options: [
                                 { value: 85, label: qsTranslate("SettingsPage", "Small") },
@@ -569,7 +564,7 @@ SettingsSection {
                         width: parent.width
                         title: qsTranslate("SettingsPage", "Small pill")
                         newKey: "island-small"
-                        description: qsTranslate("SettingsPage", "Keep the Island small, without words or buttons. Point at it to open it. Something new shows it whole for a few seconds.")
+                        description: qsTranslate("SettingsPage", "No words or buttons. Point at it to open it. Something new shows it whole for a few seconds.")
                         Toggle {
                             label: qsTranslate("SettingsPage", "Small pill")
                             checked: Preferences.nectarIslandSmall
@@ -587,7 +582,7 @@ SettingsSection {
                         readonly property bool platformExcluded: page.onMac
                         visible: Preferences.nectarIslandMedia && !platformExcluded
                         title: qsTranslate("SettingsPage", "This PC's players too")
-                        description: qsTranslate("SettingsPage", "Also show music and videos playing on this PC. With more than one, a button switches between them.")
+                        description: qsTranslate("SettingsPage", "Also shows music and videos playing on this PC.")
                         Toggle {
                             label: qsTranslate("SettingsPage", "This PC's players too")
                             checked: Preferences.nectarIslandPcMedia
@@ -607,7 +602,7 @@ SettingsSection {
                 newKey: "settings-file"
                 iconPath: StrokeIcons.settingsFolder
                 title: qsTranslate("SettingsPage", "Settings file")
-                description: qsTranslate("SettingsPage", "Save your settings to a file, or bring them in from one on another PC. Phones, folders and passwords stay out.")
+                description: qsTranslate("SettingsPage", "Take your settings to another PC. Phones, folders and passwords stay out.")
                 property string searchKeywords: qsTranslate("SettingsPage", "export import backup restore move")
                 Row {
                     spacing: 8

@@ -156,7 +156,7 @@ Card {
                     role: "bodySmall"
                     muted: true
                     wrapMode: Text.WordWrap
-                    text: qsTr("Not a real call: nobody is called and nothing is saved.")
+                    text: qsTr("Nobody is called and nothing is saved.")
                 }
             }
         }
@@ -177,12 +177,12 @@ Card {
                 role: "bodySmall"
                 wrapMode: Text.WordWrap
                 text: card.t.mode === "loopback"
-                    ? qsTr("Through your phone: your voice goes to the phone, plays on its speaker and comes back here.")
+                    ? qsTr("Your voice goes to the phone, plays on its speaker and comes back here.")
                     : card.t.reason === "offline"
                         ? qsTr("This PC only: no phone is connected. It records 5 seconds, then plays them back.")
                     : card.t.reason === "refused"
                         ? qsTr("This PC only: the phone didn't take the test. It records 5 seconds, then plays them back.")
-                        : qsTr("This PC only: the phone's NectarLink doesn't offer this test (update it, or check that calls through this PC are on for it). It records 5 seconds, then plays them back.")
+                        : qsTr("Testing this PC only. To test with the phone, update NectarLink there or turn on calls through this PC. Records 5 seconds and plays them back.")
             }
         }
 
@@ -237,7 +237,7 @@ Card {
                 width: parent.width
                 role: "caption"
                 muted: true
-                text: qsTr("Loudness / peak, in dBFS (0 is the loudest). Speaking normally reads about -30 to -12.")
+                text: qsTr("Loudness / peak. Normal speech is about -30 to -12, and 0 is the loudest.")
                 wrapMode: Text.WordWrap
             }
         }
@@ -297,9 +297,9 @@ Card {
                     role: "bodySmall"
                     color: Theme.warning
                     wrapMode: Text.WordWrap
-                    text: modelData === "quiet" ? qsTr("The microphone is almost silent. Check the input volume, that it isn't muted, and that it's the microphone you mean.")
+                    text: modelData === "quiet" ? qsTr("The microphone is almost silent. Is it the right one, muted or turned down?")
                         : modelData === "clipping" ? qsTr("The sound is cut off at its loudest. Lower the microphone's input volume.")
-                        : modelData === "bluetooth" ? qsTr("A Bluetooth headset's microphone is low quality (8 or 16 kHz), and playing sound on it at the same time makes the call sound worse. A wired or built-in microphone sounds better.")
+                        : modelData === "bluetooth" ? qsTr("A Bluetooth headset's microphone sounds poor, and worse while it plays sound. A wired or built-in one is better.")
                         : modelData === "low_volume" ? qsTr("The system's input volume is low. Raise it in the system's sound settings.")
                         : modelData === "dropped" ? qsTr("Some sound was dropped because the connection couldn't keep up.")
                         : modelData === "link" ? qsTr("Sound came back late or not at all: the connection to the phone is slow or unstable.")
@@ -314,7 +314,7 @@ Card {
             role: "caption"
             muted: true
             wrapMode: Text.WordWrap
-            text: qsTr("Speak now. Your phone plays what it hears, and what comes back plays on this PC. Use headphones here, or the speakers will feed back into the microphone.")
+            text: qsTr("Speak now and hear what comes back from the phone. Use headphones, or the speakers feed back into the microphone.")
         }
 
         Row {

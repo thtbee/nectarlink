@@ -647,7 +647,7 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
             tr!("Doctor", "NectarLink can't show its icon in the top bar"),
             tr!(
                 "Doctor",
-                "GNOME shows app icons there only with the AppIndicator extension. Install it (gnome-shell-extension-appindicator) and turn it on in Extensions."
+                "Install the AppIndicator extension (gnome-shell-extension-appindicator), then turn it on in Extensions."
             ),
             None,
         );
@@ -658,10 +658,7 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
         super::input::controls_everything(),
         tr!("Doctor", "Your phone can control this PC"),
         tr!("Doctor", "Your phone can't control this PC yet"),
-        tr!(
-            "Doctor",
-            "The touchpad and keyboard on your phone need the desktop portal (xdg-desktop-portal) or access to /dev/uinput."
-        ),
+        tr!("Doctor", "Needs the desktop portal (xdg-desktop-portal) or access to /dev/uinput."),
         None,
     );
     check(
@@ -701,10 +698,7 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
         has_command("parec") || has_command("pw-record"),
         tr!("Doctor", "Your phone can play this PC's sound"),
         tr!("Doctor", "Your phone can't play this PC's sound yet"),
-        tr!(
-            "Doctor",
-            "Phone as speaker records this PC's sound with parec or pw-record. Install pulseaudio-utils or pipewire-bin."
-        ),
+        tr!("Doctor", "Install pulseaudio-utils or pipewire-bin."),
         None,
     );
 

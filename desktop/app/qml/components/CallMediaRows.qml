@@ -32,7 +32,7 @@ Column {
         newKey: "call-media"
         title: qsTr("Media during calls")
         description: callMediaRows.canPause
-            ? qsTr("While your phone rings or is in a call. Paused media plays again and the volume goes back when it ends.")
+            ? qsTr("Goes back to how it was after the call.")
             : qsTr("On a Mac, NectarLink can lower the volume but can't pause playback.")
         property string searchKeywords: qsTr("Pause media during calls")
         Segmented {
@@ -51,7 +51,7 @@ Column {
         width: parent.width
         subRow: true
         title: qsTr("Not for calls my phone keeps quiet")
-        description: qsTr("When Do Not Disturb, vibrate or silent keeps a call from ringing on your phone, media here keeps playing until you answer.")
+        description: qsTr("If the phone doesn't ring, media here plays on until you answer.")
         Toggle {
             label: callQuietRow.title
             checked: Preferences.callMediaSkipQuiet

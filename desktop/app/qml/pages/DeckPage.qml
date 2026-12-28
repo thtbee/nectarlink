@@ -135,7 +135,7 @@ Item {
         { id: "touchpad",         group: "pc", label: qsTr("Touchpad (on the phone)"), hidden: page.onMac },
         { id: "shortcut", hidden: page.onMac,         group: "type", label: qsTr("Keyboard shortcut") },
         { id: "open_url",         group: "open", label: qsTr("Open website") },
-        { id: "type_text", hidden: page.onMac,        group: "type", label: qsTr("Type text snippet") },
+        { id: "type_text", hidden: page.onMac,        group: "type", label: qsTr("Type text") },
         { id: "launch_app",       group: "open", label: page.onMac ? qsTr("Launch app") : Qt.platform.os === "linux" ? qsTr("Launch application (.desktop / binary)") : qsTr("Launch application (.exe / .lnk)") },
         { id: "run_command",      group: "open", label: qsTr("Run shell command") },
         { id: "macro",            group: "several", label: qsTr("Macro (several actions)") },

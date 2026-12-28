@@ -44,7 +44,7 @@ SettingsSection {
                     iconPath: StrokeIcons.play
                     title: qsTranslate("SettingsPage", "Now playing time")
                     newKey: "media-time"
-                    description: qsTranslate("SettingsPage", "What the time on the right of Now playing on Home shows. Clicking it there switches too.")
+                    description: qsTranslate("SettingsPage", "The time on the right of Now playing.")
                     Segmented {
                         options: [
                             { value: "remaining", label: qsTranslate("SettingsPage", "Remaining") },
@@ -62,7 +62,7 @@ SettingsSection {
                     iconPath: StrokeIcons.pause
                     title: qsTranslate("SettingsPage", "Play one at a time")
                     newKey: "play-one-at-a-time"
-                    description: qsTranslate("SettingsPage", "Pressing Play in NectarLink pauses whatever else is playing on this PC and your phones.")
+                    description: qsTranslate("SettingsPage", "Play in NectarLink pauses everything else on this PC and your phones.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Play one at a time")
                         checked: Preferences.exclusivePlayback
@@ -76,7 +76,7 @@ SettingsSection {
                     iconPath: StrokeIcons.colorSwatch
                     title: qsTranslate("SettingsPage", "Plain Now playing")
                     newKey: "media-solid-colour"
-                    description: qsTranslate("SettingsPage", "Now playing on Home and in the tray flyout uses the app's colors instead of the artwork's.")
+                    description: qsTranslate("SettingsPage", "Uses the app's colors instead of the artwork's.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Plain Now playing")
                         checked: Preferences.mediaSolidColour
@@ -92,7 +92,7 @@ SettingsSection {
                     visible: !platformExcluded
                     title: qsTranslate("SettingsPage", "Player order")
                     newKey: "media-player-order"
-                    description: qsTranslate("SettingsPage", "The order of this PC's player buttons in Now playing. With Custom, drag a button there to move it.")
+                    description: qsTranslate("SettingsPage", "This PC's players in Now playing. With Custom, drag them into order there.")
                     Segmented {
                         options: [
                             { value: "auto", label: qsTranslate("SettingsPage", "Automatic") },
@@ -109,7 +109,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.music
                     title: qsTranslate("SettingsPage", "Now playing layout")
-                    description: qsTranslate("SettingsPage", "Which controls Now playing opens with on Home and in the tray flyout.")
+                    description: qsTranslate("SettingsPage", "How many controls Now playing opens with.")
                     Segmented {
                         options: [
                             { value: "compact", label: qsTranslate("SettingsPage", "Compact") },
@@ -126,7 +126,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.listBullets
                     title: qsTranslate("SettingsPage", "Active player at bottom")
-                    description: qsTranslate("SettingsPage", "In the all-players list, put the active player below the other players so its buttons sit closer to a bottom taskbar.")
+                    description: qsTranslate("SettingsPage", "In the list of all players, so its buttons are closer to the taskbar.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Active player at bottom")
                         checked: Preferences.mediaActiveAtBottom
@@ -139,7 +139,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.openExternal
                     title: qsTranslate("SettingsPage", "Show Open app button")
-                    description: qsTranslate("SettingsPage", "Keep the open-app button in Now playing's header. Clicking the cover or title still opens the app.")
+                    description: qsTranslate("SettingsPage", "Clicking the cover or title opens the app either way.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Show Open app button")
                         checked: Preferences.mediaShowOpenApp
@@ -153,7 +153,6 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.speaker
                     title: qsTranslate("SettingsPage", "Stream PC audio to phone")
-                    description: qsTranslate("SettingsPage", "Listen to PC audio through your phone.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Stream PC audio to phone")
                         checked: Preferences.streamPcAudioToPhone
@@ -173,8 +172,8 @@ SettingsSection {
                     iconPath: StrokeIcons.soundOff
                     title: qsTranslate("SettingsPage", "Mute this PC while a phone plays its sound")
                     description: Qt.platform.os === "windows"
-                        ? qsTranslate("SettingsPage", "With Stream PC audio to phone, Play on phone or Sound on phone. The phone still gets the sound, and this PC's speakers come back when it stops.")
-                        : qsTranslate("SettingsPage", "With Play on phone or Sound on phone. The phone still gets the sound, and this PC's speakers come back when it stops.")
+                        ? qsTranslate("SettingsPage", "For Stream PC audio to phone, Play on phone and Sound on phone. The speakers come back when it stops.")
+                        : qsTranslate("SettingsPage", "For Play on phone and Sound on phone. The speakers come back when it stops.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Mute this PC while a phone plays its sound")
                         checked: Preferences.muteWhileWatched
@@ -187,7 +186,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.speaker
                     title: qsTranslate("SettingsPage", "Phone sound buffer")
-                    description: qsTranslate("SettingsPage", "If phone sound on this PC skips on a busy Wi-Fi, a bigger buffer smooths it out, with a little more delay.")
+                    description: qsTranslate("SettingsPage", "Raise it if the phone's sound skips. Adds a little delay.")
                     Segmented {
                         options: [
                             { value: 40, label: qsTranslate("SettingsPage", "Low") },
@@ -263,7 +262,7 @@ SettingsSection {
                     title: qsTranslate("SettingsPage", "Ring sound")
                     newKey: "ring-sound"
                     description: Preferences.ringSoundName.length === 0
-                        ? qsTranslate("SettingsPage", "The default sound plays when a phone rings this PC.")
+                        ? qsTranslate("SettingsPage", "Plays when a phone rings this PC.")
                         : Preferences.ringSoundMissing
                         ? qsTranslate("SettingsPage", "Can't find %1, so the default sound plays.").arg(Preferences.ringSoundName)
                         : qsTranslate("SettingsPage", "Plays %1 when a phone rings this PC.").arg(Preferences.ringSoundName)

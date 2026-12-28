@@ -30,7 +30,7 @@ Rectangle {
 
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Quit NectarLink")
-    Accessible.description: qsTr("Stop running on this PC until you open it again")
+    Accessible.description: qsTr("Also stops it in the background")
     Accessible.onPressAction: AppController.quitApp()
     Keys.onPressed: (event) => {
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {

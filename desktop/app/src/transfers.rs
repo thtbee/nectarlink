@@ -232,7 +232,7 @@ pub(crate) fn queue_reason(why: &nectarlink_core::NotSent) -> String {
         NotSent::GaveUp => tr!("Transfers", "The transfer didn't go through."),
         // A queued link that went out but got no answer: it may not have opened.
         NotSent::NoAnswer => tr!("Errors", "The device didn't answer in time."),
-        NotSent::ExpiredRequest => tr!("Transfers", "Expired (camera requests expire after 2 minutes)"),
+        NotSent::ExpiredRequest => tr!("Transfers", "Expired (after 2 minutes)"),
         NotSent::ExpiredDay => tr!("Transfers", "Expired (waited more than 24 hours)"),
         NotSent::ExpiredWeek => tr!("Transfers", "Expired (waited more than 7 days)"),
     }

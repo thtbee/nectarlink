@@ -9,7 +9,7 @@ fn sample_candidates() -> Vec<PaletteCandidate> {
         PaletteCandidate {
             id: format!("action:send_clipboard:{dev}"),
             title: "Send clipboard".into(),
-            subtitle: "Send copied text or image to Pixel 9".into(),
+            subtitle: String::new(),
             category: "Actions".into(),
             icon: "clipboard".into(),
             badge: "Pixel 9".into(),
@@ -20,7 +20,7 @@ fn sample_candidates() -> Vec<PaletteCandidate> {
         PaletteCandidate {
             id: format!("action:ring:{dev}"),
             title: "Find phone".into(),
-            subtitle: "Make Pixel 9 ring at full volume".into(),
+            subtitle: "Rings at full volume".into(),
             category: "Actions".into(),
             icon: "ring".into(),
             badge: "Pixel 9".into(),
@@ -31,7 +31,7 @@ fn sample_candidates() -> Vec<PaletteCandidate> {
         PaletteCandidate {
             id: format!("action:open_last_photo:{dev}"),
             title: "Open last photo".into(),
-            subtitle: "Open the newest photo or screenshot from Pixel 9".into(),
+            subtitle: String::new(),
             category: "Actions".into(),
             icon: "photo".into(),
             badge: "Pixel 9".into(),
@@ -54,7 +54,7 @@ fn sample_candidates() -> Vec<PaletteCandidate> {
         PaletteCandidate {
             id: "action:continuity_photo".into(),
             title: "Take photo with phone".into(),
-            subtitle: "Capture a photo on your phone and paste it".into(),
+            subtitle: "Pastes into the window you're in".into(),
             category: "Actions".into(),
             icon: "camera".into(),
             badge: "Camera".into(),
@@ -65,7 +65,7 @@ fn sample_candidates() -> Vec<PaletteCandidate> {
         PaletteCandidate {
             id: "action:continuity_scan".into(),
             title: "Scan document with phone".into(),
-            subtitle: "Scan a document on your phone and paste it".into(),
+            subtitle: "Pastes into the window you're in".into(),
             category: "Actions".into(),
             icon: "scan".into(),
             badge: "Camera".into(),
@@ -120,7 +120,7 @@ fn sample_candidates() -> Vec<PaletteCandidate> {
         PaletteCandidate {
             id: format!("mirror_app:{dev}:com.whatsapp\tWhatsApp"),
             title: "Mirror WhatsApp".into(),
-            subtitle: "Open WhatsApp in a window from Pixel 9".into(),
+            subtitle: String::new(),
             category: "Mirror Apps".into(),
             icon: "mirror".into(),
             badge: "Pixel 9".into(),
@@ -638,14 +638,14 @@ mod built {
         assert_eq!(find("action:continuity_scan").shortcut, "Ctrl+Alt+D");
         assert_eq!(find("action:wake_pc").subtitle, "Ready on Ethernet");
         let send = find(&format!("action:send_clipboard:{a}"));
-        assert_eq!(send.subtitle, "Send copied text or image to Pixel 9");
+        assert_eq!(send.subtitle, "", "its title says it");
         assert_eq!(send.keywords, "send clipboard copy paste share text image Pixel 9");
         assert_eq!(find(&format!("text_thread:{a}:t1")).subtitle, "+15550101 · Pixel 9");
-        assert_eq!(find(&format!("text_thread:{a}:t4")).subtitle, "Open conversation on Pixel 9");
-        assert_eq!(find(&format!("call_contact:{a}:+15550105")).subtitle, "Place call on Pixel 9");
+        assert_eq!(find(&format!("text_thread:{a}:t4")).subtitle, "");
+        assert_eq!(find(&format!("call_contact:{a}:+15550105")).subtitle, "");
         assert_eq!(find(&format!("call_contact:{a}:+15550102")).subtitle, "+15550102 · Pixel 9");
         let app = find(&format!("mirror_app:{a}:com.whatsapp\tWhatsApp"));
-        assert_eq!(app.subtitle, "Open WhatsApp in a window from Pixel 9");
+        assert_eq!(app.subtitle, "");
         assert_eq!(app.keywords, "mirror app open launch window WhatsApp com.whatsapp Pixel 9");
         let clip = find("clip_copy:c1");
         assert_eq!((clip.subtitle.as_str(), clip.icon.as_str()), ("From Pixel 9", "copy"));

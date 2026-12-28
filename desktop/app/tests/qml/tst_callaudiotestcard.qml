@@ -59,7 +59,7 @@ Item {
         }
 
         function test_says_it_is_a_test_and_starts_one() {
-            verify(root.find(card, "Not a real call"))
+            verify(root.find(card, "Nobody is called"))
             verify(root.find(card, "Start test"))
             verify(!root.find(card, "Stop test"))
             verify(PhoneCall.testPolls > 0)
@@ -74,7 +74,7 @@ Item {
         function test_shows_the_source_the_numbers_and_the_round_trip() {
             PhoneCall.callAudioTest = JSON.stringify(root.loopback)
             verify(card.active)
-            verify(root.find(card, "Through your phone"))
+            verify(root.find(card, "Your voice goes to the phone"))
             verify(root.find(card, "Studio Mic"))
             verify(root.find(card, "48 kHz, stereo"))
             verify(root.find(card, "16 kHz, mono, 16-bit"))
@@ -89,8 +89,8 @@ Item {
             const local = JSON.parse(JSON.stringify(root.loopback))
             local.mode = "local"; local.stage = "recording"; local.reason = "no_test"; local.latency_ms = null
             PhoneCall.callAudioTest = JSON.stringify(local)
-            verify(root.find(card, "This PC only"))
-            verify(root.find(card, "update it"))
+            verify(root.find(card, "Testing this PC only"))
+            verify(root.find(card, "update NectarLink there"))
             local.reason = "offline"
             PhoneCall.callAudioTest = JSON.stringify(local)
             verify(root.find(card, "no phone is connected"))

@@ -34,8 +34,8 @@ Loader {
             newKey: "clipboard-excluded-apps"
             title: qsTr("Apps kept out of clipboard history")
             description: excludedRow.apps.length === 0
-                ? qsTr("Copies from listed apps are never saved to clipboard history. Choose for each one whether it still syncs.")
-                : qsTr("%n on the list. Copies from these apps stay out of history.", "", excludedRow.apps.length)
+                ? qsTr("Copies from these apps are never saved. Choose for each one whether it still syncs.")
+                : qsTr("%n on the list.", "", excludedRow.apps.length)
             property string searchKeywords: qsTr("exclude ignore block apps privacy clipboard")
 
             Button {

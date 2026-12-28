@@ -168,7 +168,7 @@ Column {
         subRow: true
         newKey: clicks.media ? "" : "tray-clicks"
         title: clicks.media ? qsTr("Media icon double-click") : qsTr("Tray double-click")
-        description: qsTr("When this is different from the left-click, one click waits a moment to see if a second follows.")
+        description: qsTr("If it differs from the left-click, a single click takes a moment longer.")
     }
 
     Divider { width: parent.width }
@@ -178,7 +178,7 @@ Column {
         click: "middle"
         subRow: true
         title: clicks.media ? qsTr("Media icon middle-click") : qsTr("Tray middle-click")
-        description: qsTr("Play or pause acts on what's playing. The phone comes first when both play.")
+        description: qsTr("If both play, Play or pause goes to the phone first.")
     }
 
     Divider { width: parent.width }
@@ -189,7 +189,7 @@ Column {
         subRow: true
         newKey: clicks.media ? "" : "tray-clicks"
         title: clicks.media ? qsTr("Media icon middle double-click") : qsTr("Tray middle double-click")
-        description: qsTr("When this is different from the middle-click, one middle-click waits a moment to see if a second follows.")
+        description: qsTr("If it differs from the middle-click, a single middle-click takes a moment longer.")
     }
 
     Divider {

@@ -999,7 +999,7 @@ impl qobject::ClipboardOverlays {
                 }
             }
             "file" => {
-                let gone = || show_message(tr!("App", "That file is no longer in its saved location."));
+                let gone = || show_message(tr!("App", "That file isn't there any more."));
                 if s.is_empty() {
                     gone();
                 } else if action_str == "folder" || action_str == "reveal" {

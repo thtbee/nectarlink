@@ -271,10 +271,7 @@ pub fn set_screen_off(window: Window, on: bool) {
     if on && !kept {
         set_notice_for(
             window,
-            tr!(
-                "Mirror",
-                "Phone screen off while this mirror is open. To keep it off every time, turn on Keep phone screen off in this phone's settings."
-            ),
+            tr!("Mirror", "Phone screen off until you close the mirror."),
             SCREEN_OFF_NOTICE_DURATION,
         );
     } else {
@@ -678,10 +675,7 @@ fn request(window: Window, mut options: MirrorStart) {
                     "Set up Wireless debugging in NectarLink on the phone to open its apps here."
                 ),
                 Error::Unsupported => {
-                    tr!(
-                        "Mirror",
-                        "This phone's app doesn't share its screen yet. Update NectarLink on the phone."
-                    )
+                    tr!("Mirror", "Update NectarLink on the phone to see its screen.")
                 }
                 Error::Offline | Error::NotPaired => tr!("Mirror", "The phone isn't connected."),
                 e if !app => screen_problem(&e, &phone_name(window.device)),
@@ -704,7 +698,7 @@ fn request(window: Window, mut options: MirrorStart) {
                     window,
                     Phase::Ended(Some(tr!(
                         "Mirror",
-                        "The app didn't open on the phone. Try again, or open NectarLink on the phone to check Wireless debugging."
+                        "The app didn't open on the phone. Try again, or check Wireless debugging in NectarLink there."
                     ))),
                 );
                 state(|s| s.window_ended(&window.device));
@@ -738,7 +732,7 @@ pub(crate) fn screen_problem(e: &Error, name: &str) -> String {
     tracing::warn!(error = %e, "the phone couldn't ask to share its screen");
     tr!(
         "Mirror",
-        "%1 couldn't ask to share its screen. Check that NectarLink can show notifications on the phone, or open NectarLink there, then try again.",
+        "%1 couldn't ask to share its screen. Allow NectarLink's notifications on the phone, or open NectarLink there, then try again.",
         name
     )
 }
@@ -831,15 +825,9 @@ fn phone_lights_when_picked_up(device: &DeviceId) -> bool {
 /// phone that lights when it's `picked_up` makes easy.
 fn kept_off_notice(picked_up: bool) -> String {
     if picked_up {
-        tr!(
-            "Mirror",
-            "Phone screen off, as set for this phone in Settings. Touch the phone or press a volume key to light it."
-        )
+        tr!("Mirror", "Phone screen off. Touch the phone to light it.")
     } else {
-        tr!(
-            "Mirror",
-            "Phone screen off, as set for this phone in Settings. The phone screen button in the toolbar turns it back on."
-        )
+        tr!("Mirror", "Phone screen off. The toolbar turns it back on.")
     }
 }
 

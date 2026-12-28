@@ -218,9 +218,7 @@ Sheet {
                         : qsTr("Couldn't load photos")
                     hint: !sheet.photosAvailable ? qsTr("Turn on photos and file transfers for this phone first.")
                         : PhonePicker.photosStatus === "off" ? qsTr("Turn on Photos in Settings.")
-                        : PhonePicker.photosStatus === "unsupported" ? qsTr("Allow photos on %1.").arg(sheet.deviceName)
-                        : PhonePicker.photosStatus === "offline" ? qsTr("Connect %1 to choose a photo.").arg(sheet.deviceName)
-                        : qsTr("Couldn't load photos.")
+                        : ""
                     onRetried: PhonePicker.loadPhotos()
                 }
                 Notice {
@@ -453,9 +451,8 @@ Sheet {
                         : qsTr("Couldn't open the folder")
                     hint: !sheet.filesAvailable ? qsTr("Turn on this phone's storage in Settings › Files first.")
                         : PhonePicker.filesStatus === "off" ? qsTr("Allow this PC to browse files in the NectarLink app on the phone, then try again.")
-                        : PhonePicker.filesStatus === "unsupported" ? qsTr("Allow access to files in the NectarLink app on %1.").arg(sheet.deviceName)
-                        : PhonePicker.filesStatus === "offline" ? qsTr("Connect %1 to choose a file.").arg(sheet.deviceName)
-                        : qsTr("Couldn't open that folder.")
+                        : PhonePicker.filesStatus === "unsupported" ? qsTr("Allow access to files in NectarLink on %1.").arg(sheet.deviceName)
+                        : ""
                     onRetried: PhonePicker.openFolder(PhonePicker.folder)
                 }
                 Notice {

@@ -262,7 +262,7 @@ Item {
             text: {
                 switch (panel.inTheWay) {
                 case "firewall": return qsTr("This PC's firewall may block your phone.")
-                case "public": return qsTranslate("Doctor", "On public networks Windows keeps other devices from finding this PC. If it's your home or work network, set it to Private.")
+                case "public": return qsTranslate("Doctor", "On public networks, other devices can't find this PC. If it's your home or work network, set it to Private.")
                 case "network": return qsTr("This PC isn't on a network. Connect it to the same Wi-Fi or router as your phone.")
                 case "vpn": return qsTr("Phone can't connect? A VPN is on (%1). Turn it off while you pair.").arg(Pairing.vpn)
                 default: return ""
@@ -336,7 +336,7 @@ Item {
                 wrapMode: Text.WordWrap
                 role: "bodySmall"
                 muted: true
-                text: qsTr("On your phone, open NectarLink, tap “Pair a PC”, then “Pair nearby instead”. It shows up here. To pair another PC, open this on that PC too.")
+                text: qsTr("In NectarLink on your phone, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.")
             }
             Repeater {
                 model: Pairing.nearby
@@ -414,7 +414,7 @@ Item {
                 wrapMode: Text.WordWrap
                 role: "body"
                 muted: true
-                text: qsTr("Make sure %1 shows the same code on its own screen. This keeps anyone else from pairing in between.")
+                text: qsTr("Does %1 show the same code? If not, don't pair. Someone else may be trying to connect.")
                       .arg(Pairing.peerName.length > 0 ? Pairing.peerName : qsTr("your phone"))
             }
             CodeDigits { anchors.horizontalCenter: parent.horizontalCenter; code: Pairing.code }
@@ -475,9 +475,7 @@ Item {
                 muted: panel.state_ === "failed"
                 text: {
                     if (panel.state_ === "paired")
-                        return Pairing.peerKind === "pc" ? qsTr("%1 is paired with this PC, as a PC.").arg(Pairing.peerName)
-                            : Pairing.peerKind === "phone" ? qsTr("%1 is paired with this PC, as a phone or tablet.").arg(Pairing.peerName)
-                            : qsTr("%1 is paired with this PC.").arg(Pairing.peerName)
+                        return qsTr("%1 is paired.").arg(Pairing.peerName)
                     switch (Pairing.failure) {
                     // From a device before 0.1.8, "They don't match" and Cancel look the same.
                     case "rejected": return qsTr("Pairing was cancelled or the codes didn't match, so nothing was paired. Try again.")

@@ -31,7 +31,7 @@ ColumnLayout {
             {
                 icon: Icons.wifi,
                 title: qsTranslate("WalkthroughPage", "Local network by default"),
-                body: qsTranslate("WalkthroughPage", "Pairing and transfers stay on your local network unless you turn on \"Connect over mobile data\", and automatic update checks can be turned off in Settings.")
+                body: qsTranslate("WalkthroughPage", "Pairing and transfers stay on your network unless you turn on Connect over mobile data. NectarLink checks for updates online. You can turn that off in Settings.")
             }
         ]
 

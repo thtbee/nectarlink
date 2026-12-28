@@ -340,8 +340,8 @@ Item {
                 Mirror.windows = JSON.stringify([info])
                 Mirror.controlRequests = []
                 wait(20)
-                compare(hint.text, "Pixel runs on HarmonyOS, which doesn't let NectarLink control its screen. You can still view it."
-                        + " To control it through Huawei's HDC tool, see Settings › Control.")
+                compare(hint.text, "HarmonyOS only lets you view it here."
+                        + " To control it, set up HDC in Settings › Control.")
                 verify(!notify.visible, "nothing to notify")
                 verify(hint.parent.visible)
                 verify(!button("Lock phone").shown)

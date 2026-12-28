@@ -143,13 +143,13 @@ Item {
             verify(rows.clickRows.visible, "the clicks still show")
         }
 
-        function test_the_description_says_what_the_clicks_do() {
+        function test_the_description_leaves_the_clicks_to_their_rows() {
             let row = null
             for (let i = 0; i < rows.children.length; i++)
                 if (rows.children[i].objectName === "media-tray")
                     row = rows.children[i]
             verify(row !== null)
-            verify(row.description.indexOf("double middle-click for the one before") >= 0, row.description)
+            verify(row.description.indexOf("A second tray icon") === 0 && row.description.indexOf("click") < 0, row.description)
         }
 
         function test_it_is_marked_new_and_found_by_search_words() {

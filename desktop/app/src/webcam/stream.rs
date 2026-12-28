@@ -140,10 +140,7 @@ fn start_phone_camera(device: Option<DeviceId>, before: Option<RemoteStop>) {
                 Error::Unsupported if crate::bridge::app::on_bluetooth(device) => {
                     crate::bridge::app::needs_network()
                 }
-                Error::Unsupported => tr!(
-                    "Webcam",
-                    "This phone's app doesn't support Webcam yet. Update NectarLink on the phone."
-                ),
+                Error::Unsupported => tr!("Webcam", "Update NectarLink on the phone to use it as a webcam."),
                 Error::Offline | Error::NotPaired => tr!("Webcam", "The phone isn't connected."),
                 e => describe(&e),
             };
@@ -196,12 +193,8 @@ fn start_phone_screen(device: Option<DeviceId>, before: Option<RemoteStop>) {
     if !phone_screen_supported_for(Some(device)) {
         spawn_remote_stop(before);
         state(|s| {
-            s.phase = Phase::Ended {
-                reason: tr!(
-                    "Webcam",
-                    "To use this phone's screen as a webcam, turn on Screen mirroring and Webcam for it."
-                ),
-            };
+            s.phase =
+                Phase::Ended { reason: tr!("Webcam", "Turn on Screen mirroring and Webcam for this phone.") };
             sync_mirror_tap(s);
         });
         refresh_idle_frame();

@@ -260,7 +260,7 @@ Item {
         visible: !page.known
         iconPath: Icons.terminal
         title: qsTr("adb commands")
-        body: page.deviceId.length === 0 ? qsTr("Pair your phone to run adb commands on it from here.")
+        body: page.deviceId.length === 0 ? qsTr("Pair a phone to run them on it.")
             : qsTr("adb commands are for Android phones. Choose one at the top.")
     }
 
@@ -507,7 +507,7 @@ Item {
                     color: page.wentWrong ? Theme.error : Theme.surfaceContentVariant
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
-                    text: page.progress.length === 0 ? qsTr("What a command prints shows here.")
+                    text: page.progress.length === 0 ? ""
                         : page.seconds > 0 ? page.progress + " · " + Format.clock(page.seconds) : page.progress
                 }
                 Row {
@@ -628,7 +628,7 @@ Item {
                         muted: true
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
-                        text: qsTr("Only the end is kept: the last 2,000 lines, 256 KB at most.")
+                        text: qsTr("Only the end of long output is kept.")
                     }
                 }
                 Item {

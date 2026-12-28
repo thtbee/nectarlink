@@ -274,8 +274,8 @@ Item {
         }
 
         function test_the_double_clicks_say_why_one_click_can_wait() {
-            verify(rows.doubleClickRow.description.indexOf("waits a moment") >= 0, rows.doubleClickRow.description)
-            verify(rows.middleDoubleClickRow.description.indexOf("waits a moment") >= 0, rows.middleDoubleClickRow.description)
+            verify(rows.doubleClickRow.description.indexOf("takes a moment longer") >= 0, rows.doubleClickRow.description)
+            verify(rows.middleDoubleClickRow.description.indexOf("takes a moment longer") >= 0, rows.middleDoubleClickRow.description)
         }
     }
 }

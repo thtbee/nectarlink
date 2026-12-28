@@ -36,7 +36,7 @@ ColumnLayout {
 
             Txt {
                 Layout.fillWidth: true
-                text: qsTranslate("WalkthroughPage", "Paired with %1. You can continue to the next step.")
+                text: qsTranslate("WalkthroughPage", "Paired with %1.")
                     .arg(walkthrough.activeDeviceName || qsTranslate("WalkthroughPage", "your phone"))
                 role: "caption"
                 color: Theme.surfaceContent

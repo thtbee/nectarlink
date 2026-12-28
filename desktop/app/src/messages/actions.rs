@@ -341,22 +341,14 @@ pub fn delete_threads(device: DeviceId, ids: Vec<String>, on_phone: bool) {
 /// Why the phone didn't delete, in words for the user. What was deleted here stays deleted.
 pub fn delete_problem(error: &Error) -> String {
     match error {
-        Error::Offline | Error::NotPaired | Error::Timeout | Error::Network(_) => tr!(
-            "Messages",
-            "Couldn't delete on the phone: it isn't connected. It was removed from this PC only."
-        ),
-        Error::Denied => tr!(
-            "Messages",
-            "Couldn't delete on the phone: messages are turned off for this PC there. It was removed from this PC only."
-        ),
-        Error::Unsupported => tr!(
-            "Messages",
-            "Couldn't delete on the phone: it doesn't delete texts for this PC. It was removed from this PC only."
-        ),
-        _ => tr!(
-            "Messages",
-            "Couldn't delete on the phone: its messages refused the change (some phones don't allow it). It was removed from this PC only."
-        ),
+        Error::Offline | Error::NotPaired | Error::Timeout | Error::Network(_) => {
+            tr!("Messages", "Deleted on this PC only. The phone isn't connected.")
+        }
+        Error::Denied => {
+            tr!("Messages", "Deleted on this PC only. Messages are off for this PC on the phone.")
+        }
+        Error::Unsupported => tr!("Messages", "Deleted on this PC only. The phone doesn't allow it."),
+        _ => tr!("Messages", "Deleted on this PC only. The phone refused."),
     }
 }
 
@@ -492,14 +484,11 @@ fn send_problem(error: &Error, group: bool) -> String {
         // Only a phone with `sms.group` is asked for a group text (#720).
         Error::Unsupported if group => tr!("Messages", "To text a group, update NectarLink on the phone."),
         Error::Denied => tr!("Messages", "Messages are turned off for this phone."),
-        Error::Unsupported => tr!(
-            "Messages",
-            "The phone doesn't send texts for this PC. Allow it in the NectarLink app on the phone."
-        ),
+        Error::Unsupported => tr!("Messages", "Allow texts for this PC in NectarLink on the phone."),
         Error::Timeout => no_answer(),
         Error::Offline | Error::NotPaired => tr!("Messages", "The phone isn't connected."),
         Error::TooLarge => {
-            tr!("Messages", "That attachment or message is too large (MMS supports up to 900 KB).")
+            tr!("Messages", "Too large to send. The limit is 900 KB.")
         }
         _ => tr!("Messages", "The phone couldn't send it."),
     }
@@ -548,7 +537,7 @@ pub fn send(device: DeviceId, thread: String, body: String) -> bool {
 fn not_loaded() -> bool {
     crate::bridge::app::show_message(tr!(
         "Messages",
-        "The text wasn't sent: this conversation isn't loaded yet. Try again in a moment."
+        "Not sent. The conversation is still loading. Try again in a moment."
     ));
     false
 }

@@ -28,7 +28,7 @@ Sheet {
             snapshotJson = Diagnostics.relaySnapshot()
             return true
         case "invalid":
-            editError = qsTr("Enter an HTTP or HTTPS relay address without credentials, a path or a query.")
+            editError = qsTr("Enter just the address, for example https://relay.example.com")
             break
         case "duplicate":
             editError = qsTr("This relay is already in the list.")
@@ -37,7 +37,7 @@ Sheet {
             editError = qsTr("The list can hold up to 16 custom relays.")
             break
         case "unavailable":
-            editError = qsTr("The connection service is unavailable.")
+            editError = qsTr("The connection isn't running. Restart NectarLink.")
             break
         default:
             editError = qsTr("Couldn't save the relay settings.")
@@ -95,14 +95,14 @@ Sheet {
             wrapMode: Text.Wrap
             muted: true
             visible: sheet.snapshot === null || !Preferences.awayMode
-            text: sheet.snapshot === null ? qsTr("Waiting for the connection service…")
-                                          : qsTr("Turn on Connect over mobile data to use your enabled relays.")
+            text: sheet.snapshot === null ? qsTr("Waiting for the connection…")
+                                          : qsTr("Turn on Connect over mobile data to use relays.")
         }
         Txt {
             width: parent.width
             wrapMode: Text.Wrap
             muted: true
-            text: qsTr("When your devices can't reach each other directly, a relay passes their traffic along, still encrypted. The switches choose which ones this PC may use.")
+            text: qsTr("When your devices can't reach each other directly, a relay passes their traffic on, still encrypted. Choose which ones this PC may use.")
         }
         Txt { role: "label"; text: qsTr("In use now") }
         Txt {
@@ -121,10 +121,10 @@ Sheet {
                                          : qsTr("Connecting · %1").arg(modelData.url)
             }
         }
-        Txt { role: "label"; text: qsTr("Device traffic via relay") }
+        Txt { role: "label"; text: qsTr("Devices using a relay") }
         Txt {
             visible: !sheet.snapshot || sheet.snapshot.routes.length === 0
-            text: qsTr("No device traffic routed through a relay")
+            text: qsTr("None")
             muted: true
         }
         Repeater {

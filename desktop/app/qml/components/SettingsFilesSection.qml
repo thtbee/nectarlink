@@ -62,7 +62,7 @@ SettingsSection {
                     iconPath: Icons.file
                     title: qsTranslate("SettingsPage", "Screen-edge file drop")
                     description: Qt.platform.os === "windows"
-                        ? qsTranslate("SettingsPage", "Slide out a drop pill when you drag files to the screen edge.")
+                        ? qsTranslate("SettingsPage", "Drag files to the edge of the screen and drop them there.")
                         : qsTranslate("SettingsPage", "Windows only.")
                     opacity: Qt.platform.os === "windows" ? 1.0 : 0.5
                     Toggle {
@@ -81,7 +81,6 @@ SettingsSection {
                     readonly property bool platformExcluded: Qt.platform.os !== "windows"
                     visible: !platformExcluded && Preferences.screenEdgeDrop
                     title: qsTranslate("SettingsPage", "Drop edge")
-                    description: qsTranslate("SettingsPage", "Which screen edge catches dragged files.")
                     Segmented {
                         options: [
                             { value: "left", label: qsTranslate("SettingsPage", "Left edge") },
@@ -127,7 +126,6 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.openExternal
                     title: qsTranslate("SettingsPage", "Open files shared from the phone")
-                    description: qsTranslate("SettingsPage", "Opens a shared photo or document as soon as it arrives.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Open files shared from the phone")
                         checked: Preferences.openSharedFiles
@@ -139,7 +137,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.copy
                     title: qsTranslate("SettingsPage", "Copy received files")
-                    description: Format.withKeys(qsTranslate("SettingsPage", "Ready to Ctrl+V incoming files anywhere."))
+                    description: Format.withKeys(qsTranslate("SettingsPage", "Paste them anywhere with Ctrl+V."))
                     Toggle {
                         label: qsTranslate("SettingsPage", "Copy received files")
                         checked: Preferences.clipboardAutoCopyReceivedFiles
@@ -212,7 +210,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.folder
                     title: qsTranslate("SettingsPage", "Synced folders")
-                    description: qsTranslate("SettingsPage", "One-way or two-way folder sync between phone and PC.")
+                    description: qsTranslate("SettingsPage", "Keeps folders on the phone and this PC the same, one way or both ways.")
                     Row {
                         spacing: 8
                         Button {
@@ -297,7 +295,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.history
                     title: qsTranslate("SettingsPage", "Check synced folders every")
-                    description: qsTranslate("SettingsPage", "How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery. 5 s uses more of the phone's battery.")
+                    description: qsTranslate("SettingsPage", "Shorter uses more of the phone's battery.")
                     Segmented {
                         objectName: "folderSyncIntervalSegmented"
                         options: [
@@ -321,7 +319,7 @@ SettingsSection {
                 width: parent.width
                 iconPath: StrokeIcons.wifi
                 title: qsTranslate("SettingsPage", "Sync on Wi-Fi only")
-                description: qsTranslate("SettingsPage", "Folder sync and photo backup wait while the phone is away, so they don't use its mobile data.")
+                description: qsTranslate("SettingsPage", "Folder sync and photo backup don't use the phone's mobile data.")
                 Toggle {
                     label: qsTranslate("SettingsPage", "Sync on Wi-Fi only")
                     checked: Preferences.syncWifiOnly

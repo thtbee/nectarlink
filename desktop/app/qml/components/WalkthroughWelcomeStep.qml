@@ -23,22 +23,22 @@ ColumnLayout {
                 {
                     icon: Icons.bell,
                     title: qsTranslate("WalkthroughPage", "Notifications and calls"),
-                    body: qsTranslate("WalkthroughPage", "Reply to notifications, read SMS threads, and answer calls from your PC.")
+                    body: qsTranslate("WalkthroughPage", "Reply to notifications, read texts and answer calls on your PC.")
                 },
                 {
                     icon: Icons.send,
-                    title: qsTranslate("WalkthroughPage", "Clipboard and Send files"),
-                    body: qsTranslate("WalkthroughPage", "Copy text or images once, or drop files and folders to send them over your own Wi-Fi.")
+                    title: qsTranslate("WalkthroughPage", "Clipboard and files"),
+                    body: qsTranslate("WalkthroughPage", "Copy on one device, paste on the other. Drop files to send them.")
                 },
                 {
                     icon: Icons.mirror,
-                    title: qsTranslate("WalkthroughPage", "Mirroring, Camera, and Audio"),
-                    body: qsTranslate("WalkthroughPage", "Stream your phone screen, use your phone as a webcam, or route PC audio.")
+                    title: qsTranslate("WalkthroughPage", "Screen, camera and sound"),
+                    body: qsTranslate("WalkthroughPage", "See your phone's screen, use its camera as a webcam and play this PC's sound on it.")
                 },
                 {
                     icon: Icons.lock,
                     title: qsTranslate("WalkthroughPage", "Between your own devices"),
-                    body: qsTranslate("WalkthroughPage", "Your files and messages aren't stored in a cloud, and there's no account to make.")
+                    body: qsTranslate("WalkthroughPage", "Your files and messages aren't stored in a cloud. No account needed.")
                 }
             ]
 
@@ -128,7 +128,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 text: walkthrough.hasPairedDevice
                     ? qsTranslate("WalkthroughPage", "Paired with %1.").arg(walkthrough.activeDeviceName || qsTranslate("WalkthroughPage", "your phone"))
-                    : qsTranslate("WalkthroughPage", "No phone paired yet. You can pair in Step 4 or skip setup anytime.")
+                    : qsTranslate("WalkthroughPage", "No phone paired yet. That's step 4.")
                 role: "caption"
                 color: Theme.surfaceContent
                 elide: Text.ElideRight

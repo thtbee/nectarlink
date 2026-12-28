@@ -677,8 +677,7 @@ fn same_version(adb: &Path, phone: &ProvedAdb, control: &Control) -> Result<(), 
     }
     Err(Last::Failed(tr!(
         "AdbCommands",
-        "The adb running on this PC is another version than the one NectarLink found, and running this would \
-         restart it. Close the other app that uses adb, or make both the same version."
+        "Another version of adb is running. Close the app that uses it, then try again."
     )))
 }
 
@@ -690,7 +689,7 @@ fn may_forward(phone: &ProvedAdb, local: &str, control: &Control) -> Result<(), 
     let why = match unless_stopped(control, node.adb_forward_owner(phone, local))? {
         Ok(None) => return Ok(()),
         Ok(Some(ForwardOwner::NectarLink)) => {
-            tr!("AdbCommands", "NectarLink's own cable connection uses that port. Choose another.")
+            tr!("AdbCommands", "NectarLink uses that port. Choose another.")
         }
         Ok(Some(ForwardOwner::OtherDevice)) => {
             tr!("AdbCommands", "That port is forwarded to another device. Choose another.")
@@ -897,58 +896,42 @@ fn status(found: Option<&AdbPhone>, name: &str) -> Status {
         },
         Some(AdbPhone::Off) => Status {
             action: "connection",
-            ..todo(tr!(
-                "AdbCommands",
-                "NectarLink isn't using adb. Turn on Use USB debugging in Settings, then restart NectarLink."
-            ))
+            ..todo(tr!("AdbCommands", "Turn on Use USB debugging in Settings, then restart NectarLink."))
         },
         Some(AdbPhone::NoServer) if nectarlink_core::locate_adb().is_none() => Status {
             action: "install",
-            ..todo(tr!("AdbCommands", "This PC has no adb yet. Install on a phone, in Settings, gets it."))
+            ..todo(tr!("AdbCommands", "This PC has no adb yet. Get it in Settings › Install on a phone."))
         },
         Some(AdbPhone::NoServer) => {
             todo(tr!("AdbCommands", "adb isn't answering. NectarLink is starting it."))
         }
-        Some(AdbPhone::Unauthorized) => todo(tr!(
-            "AdbCommands",
-            "A phone hasn't allowed this PC yet. Unlock %1 and allow USB debugging when it asks.",
-            name
-        )),
+        Some(AdbPhone::Unauthorized) => {
+            todo(tr!("AdbCommands", "Unlock %1 and allow USB debugging when it asks.", name))
+        }
         Some(AdbPhone::NoPermissions) => todo(tr!(
             "AdbCommands",
-            "Linux doesn't let you use the phone's USB connection. Install your distribution's Android udev \
-             rules, then plug the phone in again."
+            "Install your distribution's Android udev rules, then plug the phone in again."
         )),
-        Some(AdbPhone::NoAnswer) => todo(tr!(
-            "AdbCommands",
-            "adb reaches a phone, but NectarLink on it didn't say which one it is. Unlock %1 and open \
-             NectarLink on it.",
-            name
-        )),
-        Some(AdbPhone::OlderApp) => todo(tr!(
-            "AdbCommands",
-            "NectarLink on %1 is too old to show adb which phone it is. Update it.",
-            name
-        )),
+        Some(AdbPhone::NoAnswer) => todo(tr!("AdbCommands", "Unlock %1 and open NectarLink on it.", name)),
+        Some(AdbPhone::OlderApp) => {
+            todo(tr!("AdbCommands", "Update NectarLink on %1 to use this page.", name))
+        }
         Some(AdbPhone::OldAdb) => todo(tr!(
             "AdbCommands",
-            "The adb running on this PC is too old for this page. Update Android's platform-tools, then \
-             restart this PC."
+            "The adb on this PC is too old. Update Android's platform-tools, then restart this PC."
         )),
         Some(AdbPhone::Offline) => todo(tr!(
             "AdbCommands",
-            "The phone doesn't answer adb. Unplug it and plug it in again, or turn Wireless debugging off and on."
+            "The phone doesn't answer adb. Plug it in again, or turn Wireless debugging off and on."
         )),
         Some(AdbPhone::WirelessRefused) => todo(tr!(
             "AdbCommands",
-            "Wireless debugging is on, but adb on this PC isn't paired with %1. Pair them once with adb pair in a \
-             terminal, or use a cable.",
+            "adb on this PC isn't paired with %1. Pair them with adb pair in a terminal, or use a cable.",
             name
         )),
         Some(AdbPhone::NotThere) => todo(tr!(
             "AdbCommands",
-            "adb doesn't see %1. In its Developer options, turn on USB debugging and plug it in, or turn on \
-             Wireless debugging.",
+            "In %1's Developer options, turn on USB debugging and plug it in, or turn on Wireless debugging.",
             name
         )),
     }
@@ -959,43 +942,27 @@ fn refusal_text(refusal: &Refusal) -> String {
     match refusal {
         Refusal::Empty => tr!("AdbCommands", "Type a command, such as shell getprop."),
         Refusal::TooLong => tr!("AdbCommands", "That command is too long."),
-        Refusal::OpenQuote => tr!("AdbCommands", "A quote is opened and never closed."),
+        Refusal::OpenQuote => tr!("AdbCommands", "A quote isn't closed."),
         Refusal::BadCharacter => tr!("AdbCommands", "It has a character that can't be sent."),
-        Refusal::Option(option) => tr!(
-            "AdbCommands",
-            "Start with the command, not %1. NectarLink chooses the phone and the adb server itself.",
-            option
-        ),
+        Refusal::Option(option) => tr!("AdbCommands", "Leave out %1. NectarLink picks the phone.", option),
         Refusal::Server(word) => {
-            tr!(
-                "AdbCommands",
-                "%1 isn't run here: NectarLink and other apps share this PC's adb server.",
-                word
-            )
+            tr!("AdbCommands", "%1 can't run here. Other apps use this adb too.", word)
         }
         Refusal::Connection(word) => {
-            tr!(
-                "AdbCommands",
-                "%1 isn't run here: it changes which phones adb is connected to, or how.",
-                word
-            )
+            tr!("AdbCommands", "%1 can't run here. It changes adb's connections.", word)
         }
-        Refusal::Keys(word) => tr!("AdbCommands", "%1 isn't run here: it's about adb's own keys.", word),
+        Refusal::Keys(word) => tr!("AdbCommands", "%1 can't run here. It changes adb's own keys.", word),
         Refusal::OpenShell => {
-            tr!("AdbCommands", "This page runs one command, not a terminal. Type what to run after it.")
+            tr!("AdbCommands", "Add a command after shell. This page isn't a terminal.")
         }
-        Refusal::AllForwards => tr!(
-            "AdbCommands",
-            "This would remove every device's forwards, NectarLink's cable connection too. Remove one by its port."
-        ),
+        Refusal::AllForwards => {
+            tr!("AdbCommands", "This would remove NectarLink's cable connection too. Remove one by its port.")
+        }
         Refusal::TunnelPort => {
-            tr!("AdbCommands", "NectarLink on the phone uses that port for the cable. Choose another.")
+            tr!("AdbCommands", "NectarLink uses that port. Choose another.")
         }
         Refusal::Incremental => {
-            tr!(
-                "AdbCommands",
-                "An incremental install goes on after the command ends. Leave out --incremental."
-            )
+            tr!("AdbCommands", "--incremental can't be used here. Leave it out.")
         }
         Refusal::Unknown(word) => tr!("AdbCommands", "%1 isn't a command this page runs.", word),
     }

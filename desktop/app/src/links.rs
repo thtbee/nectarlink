@@ -164,19 +164,13 @@ pub fn open_copied_link_on_phone() {
     if clipboard::peek_text().is_none() {
         return notice(
             &tr!("Links", "Copy a link or address first"),
-            &tr!(
-                "Links",
-                "Copy a web link, video URL, or street address, then choose this again to open it on your phone."
-            ),
+            &tr!("Links", "Then choose this again."),
         );
     }
     let Some(handoff) = handoff_from_clipboard() else {
         return notice(
             &tr!("Links", "That's not a link or address"),
-            &tr!(
-                "Links",
-                "Copy a web link (https://…), geo: URI, or street address, then choose this again."
-            ),
+            &tr!("Links", "Copy a web link or street address, then choose this again."),
         );
     };
     let node = core_host::node();

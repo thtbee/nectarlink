@@ -152,7 +152,7 @@ Column {
                 muted: true
                 wrapMode: Text.WordWrap
                 horizontalAlignment: Text.AlignHCenter
-                text: qsTr("For phones that block installing from a browser, or when a cable is simply easier. NectarLink checks what's needed and walks you through the rest.")
+                text: qsTr("For phones that block installing from a browser, or if a cable is easier.")
             }
         }
     }
@@ -192,8 +192,8 @@ Column {
                     text: !pane.s.server
                         ? qsTr("Starting them…")
                         : pane.tools.own
-                            ? qsTr("Ready. NectarLink uses the copy it downloaded from Google.")
-                            : qsTr("Ready. NectarLink uses the ones already on this PC.")
+                            ? qsTr("Ready, downloaded from Google.")
+                            : qsTr("Ready, already on this PC.")
                 }
                 Column {
                     width: parent.width
@@ -204,7 +204,7 @@ Column {
                         role: "bodySmall"
                         muted: true
                         wrapMode: Text.WordWrap
-                        text: qsTr("This PC doesn't have them yet. NectarLink can get them from Google: about 8 MB, kept in NectarLink's own folder, and also used to connect phones over a cable.")
+                        text: qsTr("This PC doesn't have them yet. NectarLink can download them from Google, about 8 MB, into its own folder.")
                     }
                     Txt {
                         width: parent.width
@@ -255,7 +255,7 @@ Column {
                     role: "bodySmall"
                     muted: true
                     wrapMode: Text.WordWrap
-                    text: qsTr("Google doesn't make them for this kind of PC. Install adb from your distribution's packages (for example: sudo apt install adb), then come back here.")
+                    text: qsTr("Google doesn't make them for this kind of PC. Install adb from your distribution (for example: sudo apt install adb), then come back here.")
                 }
             }
 
@@ -321,7 +321,7 @@ Column {
                         role: "caption"
                         muted: true
                         wrapMode: Text.WordWrap
-                        text: qsTr("Still nothing? Try another USB port or cable, and check that USB debugging stayed on (some phones turn it off when unplugged).")
+                        text: qsTr("Still nothing? Try another USB port or cable, and check that USB debugging is still on.")
                     }
                 }
             }

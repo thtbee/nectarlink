@@ -268,7 +268,7 @@ Column {
                     description: Webcam.addonRegistered
                         ? qsTr("Registered for Zoom, Teams and Meet.")
                         : Webcam.addonNeedsProgramFiles
-                        ? qsTr("Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.")
+                        ? qsTr("Needs NectarLink in Program Files, its default folder. Reinstall it there; your settings and pairings stay.")
                         : qsTr("One-time setup (admin required) for Zoom, Teams and Meet.")
                     Row {
                         spacing: 12
@@ -303,7 +303,7 @@ Column {
                     width: parent.width
                     iconPath: StrokeIcons.settingsLock
                     title: qsTr("Unlock this PC with the phone")
-                    description: qsTr("Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.")
+                    description: qsTr("Needs NectarLink in Program Files, its default folder. Reinstall it there; your settings and pairings stay.")
                 }
             }
             Txt {

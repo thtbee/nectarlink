@@ -189,7 +189,7 @@ Sheet {
                 role: "body"
                 muted: true
                 wrapMode: Text.Wrap
-                text: qsTr("A phone or computer on the same network scans the code and opens a page in its browser, with no app needed. It can download the files and folders you pick, copy text you write, and send files back to this PC.")
+                text: qsTr("Anyone on this network scans a code and gets a page in their browser. No app needed.")
             }
             Item {
                 width: parent.width
@@ -221,7 +221,7 @@ Sheet {
                 color: Theme.error
                 visible: sheet.phase === "failed"
                 text: sheet.share.problem === "noNetwork"
-                      ? qsTr("This PC isn't on a network another device could reach. Connect it to Wi-Fi or a network cable, then try again.")
+                      ? qsTr("This PC isn't on a network. Connect it to Wi-Fi or a cable, then try again.")
                       : qsTr("Couldn't start sharing. Try again.")
             }
             // From the right: what to share first, then the rest; it
@@ -393,7 +393,7 @@ Sheet {
                     role: "body"
                     wrapMode: Text.Wrap
                     text: sheet.live
-                          ? qsTr("Scan it with a phone's camera, or open this link in a browser on the same network:")
+                          ? qsTr("Scan it, or open this link:")
                           : qsTr("This link has ended.")
                 }
                 Txt {
@@ -472,7 +472,7 @@ Sheet {
                 role: "bodySmall"
                 color: Theme.error
                 wrapMode: Text.Wrap
-                text: qsTr("Other devices may not be able to open the link: Windows treats this network as public, or its firewall doesn't let NectarLink in.")
+                text: qsTr("This PC's network settings or firewall may block the link.")
             }
             Button {
                 id: doctorButton
@@ -568,7 +568,7 @@ Sheet {
                     wrapMode: Text.Wrap
                     text: sheet.share.accepts
                           ? qsTr("None. The other device can still send files here.")
-                          : qsTr("Nothing is shared now. Add something for the other device to download.")
+                          : qsTr("Nothing is shared now.")
                 }
                 Repeater {
                     model: sheet.files

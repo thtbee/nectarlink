@@ -487,7 +487,7 @@ pub(crate) fn mic_message(e: &MicError) -> String {
         MicError::Missing => tr!("Calls", "No microphone on this PC to talk with."),
         MicError::Other(_) => tr!(
             "Calls",
-            "The PC's microphone couldn't be started. Pick another one in Settings › Calls › Microphone for calls, or try again."
+            "The PC's microphone couldn't be started. Try another in Settings › Calls › Microphone for calls."
         ),
     }
 }
@@ -715,14 +715,11 @@ pub fn lost(device: DeviceId) {
         state(|s| s.phase.device() == Some(device) && !matches!(s.source, None | Some(Source::Call(_))));
     end(device);
     if app {
-        show_message(tr!(
-            "Calls",
-            "The voice chat's sound went back to the phone: the app left the chat, or the phone stopped sending it."
-        ));
+        show_message(tr!("Calls", "The voice chat's sound went back to the phone."));
     } else if crate::calls::active(device).is_some() {
         show_message(tr!(
             "Calls",
-            "The call's sound went back to the phone because the phone stopped sending it. Some phones don't let apps keep a call's sound."
+            "The call's sound went back to the phone. Some phones don't let apps keep it."
         ));
     }
 }

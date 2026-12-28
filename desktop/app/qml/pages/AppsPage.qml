@@ -244,7 +244,7 @@ Item {
             return qsTr("Opening apps in windows needs Android %1 or newer on the phone.").arg(Format.digits(f.reason.slice(8)))
         // Over a cable, Elevated starts only with adb on this PC (#1250).
         if (f.action === "raisePower" && f.target === "elevated")
-            return qsTr("Opening apps in windows needs Elevated running on the phone. Set it up in NectarLink on the phone, or plug the phone into this PC with USB debugging on. A cable also needs adb on this PC: Settings › Install on a phone gets it.")
+            return qsTr("Opening apps in windows needs Elevated on the phone.")
         return f.reason || qsTr("Set up Wireless debugging in NectarLink on the phone to open its apps here.")
     }
     // How many times a tap was turned away since the page opened: the note says why.
@@ -395,7 +395,7 @@ Item {
         title: page.deviceId.length === 0 ? qsTr("Phone apps")
             : qsTr("Open %1's apps here").arg(page.deviceName)
         body: page.deviceId.length === 0
-            ? qsTr("Pair your phone to open its apps in windows on this PC.")
+            ? qsTr("Pair your phone to open its apps here.")
             : page.whyNoWindows
         LockChip {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -463,7 +463,7 @@ Item {
                 selected: page.showAll
                 iconPath: Icons.apps
                 text: qsTr("System apps")
-                description: qsTr("Lists every app on %1, preinstalled ones too").arg(page.deviceName)
+                description: qsTr("Every app on %1, preinstalled ones too").arg(page.deviceName)
                 Accessible.checkable: true
                 Accessible.checked: page.showAll
                 onClicked: page.showAll = !page.showAll
@@ -535,7 +535,7 @@ Item {
                     wrapMode: Text.WordWrap
                     role: "body"
                     text: page.whyNoWindows + " "
-                        + qsTr("Right-click an app, or press and hold it, for what you can do with it.")
+                        + qsTr("Right-click an app for more.")
                 }
                 LockChip {
                     id: noteChip
@@ -1265,7 +1265,7 @@ Item {
                 role: "bodySmall"
                 muted: true
                 wrapMode: Text.WordWrap
-                text: qsTr("Turned off on %1. Turn it on to open it.").arg(page.deviceName)
+                text: qsTr("Turned off on %1.").arg(page.deviceName)
             }
             Txt {
                 objectName: "removedNote"
@@ -1275,8 +1275,8 @@ Item {
                 muted: true
                 wrapMode: Text.WordWrap
                 text: page.actionSystem
-                    ? qsTr("Removed from %1. Restore it to use it again.").arg(page.deviceName)
-                    : qsTr("Uninstalled with its data kept. Install it again to get it back as it was.")
+                    ? qsTr("Removed from %1.").arg(page.deviceName)
+                    : qsTr("Uninstalled, but its data is still on the phone.")
             }
             Button {
                 objectName: "openButton"
@@ -1421,7 +1421,7 @@ Item {
                 role: "bodySmall"
                 muted: true
                 wrapMode: Text.WordWrap
-                text: qsTr("Its accounts, settings and files on the phone go. This can't be undone.")
+                text: qsTr("Deletes its accounts, settings and files on the phone. This can't be undone.")
             }
             Button {
                 objectName: "turnOffButton"
@@ -1440,7 +1440,7 @@ Item {
                 role: "bodySmall"
                 muted: true
                 wrapMode: Text.WordWrap
-                text: qsTr("It stays on the phone but won't run or show up until you turn it on again.")
+                text: qsTr("It won't run or show up until you turn it on again.")
             }
             // Android's own apps and Google's services: a word before they go (#762).
             Txt {
@@ -1503,7 +1503,7 @@ Item {
                 role: "bodySmall"
                 muted: true
                 wrapMode: Text.WordWrap
-                text: qsTr("Android keeps a copy, so you can restore it from System apps.")
+                text: qsTr("You can restore it from System apps.")
             }
             // Uninstalling or removing can leave the app's data on the phone (pm uninstall -k).
             ListRow {
@@ -1512,7 +1512,7 @@ Item {
                 visible: page.canListAll && page.actionManageable
                     && (page.confirming === "uninstall" || page.confirming === "remove")
                 title: qsTr("Keep its data")
-                description: qsTr("Its settings and files stay on the phone, for when it comes back.")
+                description: qsTr("Its settings and files stay on the phone.")
                 Toggle {
                     objectName: "keepDataToggle"
                     checked: page.keepData

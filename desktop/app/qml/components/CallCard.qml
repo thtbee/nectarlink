@@ -419,7 +419,7 @@ Card {
             role: "caption"
             muted: true
             wrapMode: Text.WordWrap
-            text: qsTr("The call's sound stays on the phone: this phone doesn't let apps reach it.")
+            text: qsTr("This phone doesn't let apps reach a call's sound.")
         }
 
         // The output chosen for calls isn't there (#1811): nothing plays aloud unasked.

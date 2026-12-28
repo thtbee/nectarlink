@@ -59,8 +59,8 @@ SettingsSection {
                 description: Preferences.usbDebugging !== Preferences.usbDebuggingAtStart()
                     ? qsTranslate("SettingsPage", "Applies when NectarLink restarts.")
                     : Preferences.usbDebugging
-                        ? qsTranslate("SettingsPage", "Connect, pair, install the app and start Elevated over a USB cable. Your phone asks once to allow USB debugging. Elevated also starts without a cable over Wireless debugging on the phone.")
-                        : qsTranslate("SettingsPage", "Off: NectarLink never asks a phone on a cable for USB debugging. Wi-Fi works as usual, and Elevated can still start over Wireless debugging on the phone.")
+                        ? qsTranslate("SettingsPage", "Connect, pair, install the app and start Elevated over a USB cable. The phone asks once.")
+                        : qsTranslate("SettingsPage", "NectarLink never asks a phone on a cable for USB debugging.")
                 Toggle {
                     label: qsTranslate("SettingsPage", "Use USB debugging")
                     checked: Preferences.usbDebugging
@@ -75,7 +75,7 @@ SettingsSection {
                 iconPath: StrokeIcons.terminal
                 title: qsTranslate("SettingsPage", "adb commands")
                 newKey: "adb-commands"
-                description: qsTranslate("SettingsPage", "Adds a page to the sidebar that runs adb commands on the selected phone, over a cable or Wireless debugging. They run only from this PC.")
+                description: qsTranslate("SettingsPage", "Adds a page for adb commands on the selected phone. They run only from this PC.")
                 reason: AdbCommands.enabled && !Preferences.usbDebugging
                     ? qsTranslate("SettingsPage", "Needs Use USB debugging, which is off.") : ""
                 Row {
@@ -113,7 +113,7 @@ SettingsSection {
                 iconPath: StrokeIcons.bluetooth
                 title: qsTranslate("SettingsPage", "Bluetooth when there's no network")
                 newKey: "bluetooth-link"
-                description: qsTranslate("SettingsPage", "A phone paired with this PC in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard. Turn it on in the phone's Settings too.")
+                description: qsTranslate("SettingsPage", "Notifications, texts, calls and the clipboard work without Wi-Fi or data. Turn it on in the phone's Settings too.")
                 reason: status === "no_adapter" ? qsTranslate("SettingsPage", "This PC has no Bluetooth")
                     : status === "bt_off" ? qsTranslate("SettingsPage", "Bluetooth is off on this PC")
                     : status === "not_paired" ? qsTranslate("SettingsPage", "No phone is paired over Bluetooth yet. Open Bluetooth settings on the phone, then select Pair over Bluetooth.")
@@ -167,7 +167,7 @@ SettingsSection {
                 visible: !platformExcluded
                 iconPath: StrokeIcons.wifi
                 title: qsTranslate("SettingsPage", "Network interface")
-                description: qsTranslate("SettingsPage", "Local connections switch after a restart. Relays switch right away if the app started with an interface selected.")
+                description: qsTranslate("SettingsPage", "Restart NectarLink after you change this.")
                 Button {
                     variant: "tonal"
                     size: "sm"
@@ -185,7 +185,7 @@ SettingsSection {
                 width: parent.width
                 iconPath: StrokeIcons.globe
                 title: qsTranslate("SettingsPage", "Relay servers")
-                description: qsTranslate("SettingsPage", "View active routes, check latency and manage relay servers.")
+                description: qsTranslate("SettingsPage", "See, test and add relays.")
                 Button {
                     variant: "tonal"
                     size: "sm"
@@ -271,7 +271,7 @@ SettingsSection {
                 width: parent.width
                 iconPath: StrokeIcons.terminal
                 title: qsTranslate("SettingsPage", "Detailed log")
-                description: qsTranslate("SettingsPage", "Logs more about the USB cable, the connection and calls' sound, to find what went wrong. Names, numbers and messages are never logged.")
+                description: qsTranslate("SettingsPage", "Logs more about USB, the connection and call sound. Names, numbers and messages are never logged.")
                 Toggle {
                     label: qsTranslate("SettingsPage", "Detailed log")
                     checked: Preferences.detailedLog
@@ -283,7 +283,7 @@ SettingsSection {
                 width: parent.width
                 iconPath: StrokeIcons.code
                 title: qsTranslate("SettingsPage", "View the log")
-                description: qsTranslate("SettingsPage", "The end of this app's log, as it goes. Pick a word to show only the lines with it, such as usb.")
+                description: qsTranslate("SettingsPage", "The newest lines, live. You can show only the lines with a word, such as usb.")
                 Button {
                     variant: "outline"
                     size: "sm"

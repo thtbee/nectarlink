@@ -29,7 +29,7 @@ AskSheet {
         Txt {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: qsTranslate("MainWindow", "%1 wants to use this PC's mouse and keyboard. It can then do anything you can do here. You can change this in Settings.").arg(Prompts.remotePromptDeviceName)
+            text: qsTranslate("MainWindow", "It can use the mouse and keyboard, and do anything you can do here. You can change this in Settings.")
             role: "body"
             muted: true
             wrapMode: Text.WordWrap
