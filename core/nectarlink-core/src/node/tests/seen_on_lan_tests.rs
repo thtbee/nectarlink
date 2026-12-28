@@ -465,3 +465,40 @@ async fn await_dial_with_wake_preserves_non_usb_wake_on_error_and_interrupts_on_
     wake.notify_one();
     assert_eq!(tokio::time::timeout(Duration::from_secs(1), dial_task).await.unwrap().unwrap(), None);
 }
+
+/// A session that replaced another can read the same as it. The apps ask the phone again for
+/// what they show on this event alone.
+#[tokio::test]
+async fn a_new_session_is_said_even_when_its_link_reads_the_same() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let info = DeviceInfo {
+        name: "Test".into(),
+        kind: DeviceKind::Desktop,
+        os: "windows".into(),
+        os_ver: "11".into(),
+        model: None,
+        accent: None,
+        screen: None,
+        install_id: None,
+    };
+    let mut config = NodeConfig::new(dir.path().to_path_buf(), info, "0.0.0-test");
+    config.localsend_port = 0;
+    let node = Node::start(config, Arc::new(crate::config::NoopPlatform)).await.unwrap();
+    let peer = DeviceId([9; 32]);
+    let mut events = node.events();
+    let mut said = || {
+        let mut said = 0;
+        while let Ok(event) = events.try_recv() {
+            said += usize::from(matches!(event, NodeEvent::LinkChanged { device, .. } if device == peer));
+        }
+        said
+    };
+    let online = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 3 };
+
+    node.shared.say_link(peer, online.clone(), true);
+    assert_eq!(said(), 1);
+    node.shared.set_link(peer, online.clone());
+    assert_eq!(said(), 0, "the same session has nothing new to say");
+    node.shared.say_link(peer, online, true);
+    assert_eq!(said(), 1, "another session has");
+}

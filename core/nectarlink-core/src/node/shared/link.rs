@@ -66,8 +66,15 @@ impl Shared {
     }
 
     pub(in crate::node) fn set_link(&self, peer: DeviceId, link: LinkState) {
+        self.say_link(peer, link, false);
+    }
+
+    /// [`Self::set_link`], said even when nothing in it changed if it's a `new_session`'s:
+    /// one that replaced another can have the same path and round trip, and the apps learn
+    /// of it only from this ([`Node::session_epoch`]).
+    pub(in crate::node) fn say_link(&self, peer: DeviceId, link: LinkState, new_session: bool) {
         let before = lock(&self.links).insert(peer, link.clone());
-        if before.as_ref() != Some(&link) {
+        if new_session || before.as_ref() != Some(&link) {
             // The way a device is connected changed, not just its round trip.
             let route = |link: &LinkState| match link {
                 LinkState::Online { path, .. } => Some(*path),
@@ -88,6 +95,15 @@ impl Shared {
     /// Publishes the session's current path and round-trip time, if it's
     /// still the peer's session (a replaced one has nothing to say).
     pub fn publish_online(&self, session: &Session) {
+        self.say_online(session, false);
+    }
+
+    /// [`Self::publish_online`] for a session just registered.
+    pub(in crate::node) fn publish_new_session(&self, session: &Session) {
+        self.say_online(session, true);
+    }
+
+    fn say_online(&self, session: &Session, new_session: bool) {
         // Worked out first: it can read this device's networks, and everything that
         // looks for a session waits for the lock.
         let link = LinkState::Online { path: session.path(), rtt_ms: session.rtt_ms() };
@@ -96,7 +112,7 @@ impl Shared {
             .get(&session.peer)
             .is_some_and(|current| std::ptr::eq(current.as_ref(), session) && current.is_alive())
         {
-            self.set_link(session.peer, link);
+            self.say_link(session.peer, link, new_session);
         }
     }
 

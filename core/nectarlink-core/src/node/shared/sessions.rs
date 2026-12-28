@@ -161,7 +161,7 @@ impl Shared {
         self.refresh_capabilities(&peer);
         // Before anything goes out on it: notifications held while away stay held.
         self.prime_proximity(&session);
-        self.publish_online(&session);
+        self.publish_new_session(&session);
         // Only now: nothing the peer sends is handled before it's online here.
         session.start();
         self.queue_notify.notify_waiters();
