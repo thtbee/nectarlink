@@ -1,114 +1,114 @@
 {
   "schema": 1,
   "channel": "nightly",
-  "version": "0.1.8-nightly.8",
-  "name": "Plum Acacia",
-  "published": "2026-12-27T20:36:46Z",
-  "notes": "https://github.com/thtbee/nectarlink/releases/tag/v0.1.8-nightly.8",
+  "version": "0.1.8-nightly.9",
+  "name": "Violet Sage",
+  "published": "2026-12-28T02:27:12Z",
+  "notes": "https://github.com/thtbee/nectarlink/releases/tag/v0.1.8-nightly.9",
   "files": [
     {
-      "name": "Nectarlink-0.1.8-nightly.8-aarch64.AppImage",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.8/Nectarlink-0.1.8-nightly.8-aarch64.AppImage",
-      "sha256": "e4841f277b460e2ae2c368db9c7951d0b168c21ad63b2af23530fa47ee0dbbde",
-      "size": 69519880
+      "name": "Nectarlink-0.1.8-nightly.9-aarch64.AppImage",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.9/Nectarlink-0.1.8-nightly.9-aarch64.AppImage",
+      "sha256": "5bcef88614b86166da11e6e5dac324500711cc8d74cf5125fa1e37ddae0e3381",
+      "size": 69982728
     },
     {
-      "name": "Nectarlink-0.1.8-nightly.8-android-arm64-v8a.apk",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.8/Nectarlink-0.1.8-nightly.8-android-arm64-v8a.apk",
-      "sha256": "7f2718ae9346bf6aa3eb7ba499e82ba933190c1f01a36e89316a17b65e3f1489",
-      "size": 39862362
+      "name": "Nectarlink-0.1.8-nightly.9-android-arm64-v8a.apk",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.9/Nectarlink-0.1.8-nightly.9-android-arm64-v8a.apk",
+      "sha256": "cf3e6fa7d01e273b7fda629fdcb776a5c9b101b8ed25203a01e398e5a39974ce",
+      "size": 40104026
     },
     {
-      "name": "Nectarlink-0.1.8-nightly.8-android-armeabi-v7a.apk",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.8/Nectarlink-0.1.8-nightly.8-android-armeabi-v7a.apk",
-      "sha256": "bfb9eb2f8477869f5590868efb5ba24fc1848a31c36e708365593364dc0a9352",
-      "size": 30130280
+      "name": "Nectarlink-0.1.8-nightly.9-android-armeabi-v7a.apk",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.9/Nectarlink-0.1.8-nightly.9-android-armeabi-v7a.apk",
+      "sha256": "92cd12e825edb6eec4b2396fd70f899e9f8c29c073edc5963c4e6d093dd36c4c",
+      "size": 30318696
     },
     {
-      "name": "Nectarlink-0.1.8-nightly.8-android.apk",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.8/Nectarlink-0.1.8-nightly.8-android.apk",
-      "sha256": "f441af48d2ca3715766ce715962dba19d5273dfa9f2848e08d669b9c522b66c4",
-      "size": 61571745
+      "name": "Nectarlink-0.1.8-nightly.9-android.apk",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.9/Nectarlink-0.1.8-nightly.9-android.apk",
+      "sha256": "36566bf24c8b6709d4199311d026306b3b9c600d5f82f89fb53f29034796f807",
+      "size": 61989537
     },
     {
-      "name": "Nectarlink-0.1.8-nightly.8-arm64-setup.exe",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.8/Nectarlink-0.1.8-nightly.8-arm64-setup.exe",
-      "sha256": "9ff53d12f1d28c8fa5aef4e8ca6880753a8e45c81d41e1f992ac839293ff5b6a",
-      "size": 32013135
+      "name": "Nectarlink-0.1.8-nightly.9-arm64-setup.exe",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.9/Nectarlink-0.1.8-nightly.9-arm64-setup.exe",
+      "sha256": "ca40de2ed4d9aec6608de59f622622032f984ce03d0dc1ca41e3c0b14cbe8655",
+      "size": 32324179
     },
     {
-      "name": "Nectarlink-0.1.8-nightly.8-linux-aarch64-cli.tar.xz",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.8/Nectarlink-0.1.8-nightly.8-linux-aarch64-cli.tar.xz",
-      "sha256": "a3700793c7af7fc4b90d9a846c710ee90218c0c0ad9cad249f9ca33bb4c39463",
-      "size": 9008140
+      "name": "Nectarlink-0.1.8-nightly.9-linux-aarch64-cli.tar.xz",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.9/Nectarlink-0.1.8-nightly.9-linux-aarch64-cli.tar.xz",
+      "sha256": "459fca297e4f70fb730fbe991b8f4e55c0404b64efe32331eb11d2e3e6e73064",
+      "size": 9083376
     },
     {
-      "name": "Nectarlink-0.1.8-nightly.8-linux-aarch64.tar.gz",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.8/Nectarlink-0.1.8-nightly.8-linux-aarch64.tar.gz",
-      "sha256": "908b18da90b56eccde122e07578702854ae17fe67ad8b1861c5727a4f931f889",
-      "size": 76652978
+      "name": "Nectarlink-0.1.8-nightly.9-linux-aarch64.tar.gz",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.9/Nectarlink-0.1.8-nightly.9-linux-aarch64.tar.gz",
+      "sha256": "f6271a420e226c0b00a0f5d054c34746d277617c190ab4509abbe3e4ca45fa7d",
+      "size": 77119998
     },
     {
-      "name": "Nectarlink-0.1.8-nightly.8-linux-x86_64-cli.tar.xz",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.8/Nectarlink-0.1.8-nightly.8-linux-x86_64-cli.tar.xz",
-      "sha256": "c0d5638493496dc3057b31fae8ccb4119d1c2197b352c2e645ab1656df089a78",
-      "size": 10401816
+      "name": "Nectarlink-0.1.8-nightly.9-linux-x86_64-cli.tar.xz",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.9/Nectarlink-0.1.8-nightly.9-linux-x86_64-cli.tar.xz",
+      "sha256": "d4e03b0a780684d74f20b3bd4196a9cd0fabf222dfec057113e6fb66d7d97409",
+      "size": 10488104
     },
     {
-      "name": "Nectarlink-0.1.8-nightly.8-linux-x86_64.tar.gz",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.8/Nectarlink-0.1.8-nightly.8-linux-x86_64.tar.gz",
-      "sha256": "9c7c5836654f60f0bf7191e4f02812a80a2a080ec9d9357865e485974a8c6100",
-      "size": 79581428
+      "name": "Nectarlink-0.1.8-nightly.9-linux-x86_64.tar.gz",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.9/Nectarlink-0.1.8-nightly.9-linux-x86_64.tar.gz",
+      "sha256": "817456d3059844e9191160b625ab5a44befb35e62ebd4ca08686fee646ad9e70",
+      "size": 80084115
     },
     {
-      "name": "Nectarlink-0.1.8-nightly.8-macos-universal.dmg",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.8/Nectarlink-0.1.8-nightly.8-macos-universal.dmg",
-      "sha256": "6a2dde77193fdf64729acbf518c8f80aa06d0b06a67c76669db49f15d5036c6f",
-      "size": 78800204
+      "name": "Nectarlink-0.1.8-nightly.9-macos-universal.dmg",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.9/Nectarlink-0.1.8-nightly.9-macos-universal.dmg",
+      "sha256": "1f104ef94b8cb072e8f35eee63753efb2416a901130160ce0fae8d442a6b85f9",
+      "size": 81342935
     },
     {
-      "name": "Nectarlink-0.1.8-nightly.8-x64-setup.exe",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.8/Nectarlink-0.1.8-nightly.8-x64-setup.exe",
-      "sha256": "d9fb1e4503a9a2e422d110af56cff995c53c53ad0b0606cdc239359ae5913e93",
-      "size": 37644041
+      "name": "Nectarlink-0.1.8-nightly.9-x64-setup.exe",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.9/Nectarlink-0.1.8-nightly.9-x64-setup.exe",
+      "sha256": "b44bf72f22acda6042e1748cbb9b5ea1015fd75bb05305f25f9cfed91eda7a9e",
+      "size": 38005485
     },
     {
-      "name": "Nectarlink-0.1.8-nightly.8-x86_64.AppImage",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.8/Nectarlink-0.1.8-nightly.8-x86_64.AppImage",
-      "sha256": "55b61acbda7ae94edb720cccccf990d9d91fbb16f6060a5a0d26c2c67c822029",
-      "size": 72276472
+      "name": "Nectarlink-0.1.8-nightly.9-x86_64.AppImage",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.9/Nectarlink-0.1.8-nightly.9-x86_64.AppImage",
+      "sha256": "9a448b832409a3460cb14520a6113f03ffd1423be87979b5497dd0b219ed6485",
+      "size": 72755704
     },
     {
       "name": "install.sh",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.8/install.sh",
-      "sha256": "364d699ff27e0e9039e44fab5cce746ca40b9a36ee9bc393accb74ad179dc8fb",
-      "size": 34038
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.9/install.sh",
+      "sha256": "57eef8b960bd9778b2b02f01997b3f728f434e58fff1b3c0362da5fb7f1f079f",
+      "size": 37876
     },
     {
-      "name": "nectarlink-0.1.8-nightly.8-1.aarch64.rpm",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.8/nectarlink-0.1.8-nightly.8-1.aarch64.rpm",
-      "sha256": "b524112cc7a5db87b370f9a76f104fdd86fb1309867ba4a33d5d91c1e9bc63d1",
-      "size": 56400921
+      "name": "nectarlink-0.1.8-nightly.9-1.aarch64.rpm",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.9/nectarlink-0.1.8-nightly.9-1.aarch64.rpm",
+      "sha256": "dbc59b244364659b9c9a3ca6d3dda05e2017eef108eb8393ac31a4442b590231",
+      "size": 56816857
     },
     {
-      "name": "nectarlink-0.1.8-nightly.8-1.x86_64.rpm",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.8/nectarlink-0.1.8-nightly.8-1.x86_64.rpm",
-      "sha256": "cc92a2672e77f46122a7ac6d0008b2c4d5221ff44ea6302feb8199b70202e41f",
-      "size": 61789481
+      "name": "nectarlink-0.1.8-nightly.9-1.x86_64.rpm",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.9/nectarlink-0.1.8-nightly.9-1.x86_64.rpm",
+      "sha256": "72b2cae31729033a9fc95326b7f196373f5b54176689e3d061a6af2796915e1a",
+      "size": 62220729
     },
     {
-      "name": "nectarlink_0.1.8-nightly.8_amd64.deb",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.8/nectarlink_0.1.8-nightly.8_amd64.deb",
-      "sha256": "6401165e5ed7e383853ca71f47f87c7ac0835a80e3b484409280fef431d1ff2c",
-      "size": 61958756
+      "name": "nectarlink_0.1.8-nightly.9_amd64.deb",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.9/nectarlink_0.1.8-nightly.9_amd64.deb",
+      "sha256": "c91a792c6ca95325e32f3e84e3b8630b948db3036c5bf86bca2f6eb3db251a4b",
+      "size": 62427152
     },
     {
-      "name": "nectarlink_0.1.8-nightly.8_arm64.deb",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.8/nectarlink_0.1.8-nightly.8_arm64.deb",
-      "sha256": "2f73ee667fe326eab6ada1a268fa22d62477c492b1c1d196623e0d214ad81246",
-      "size": 56631884
+      "name": "nectarlink_0.1.8-nightly.9_arm64.deb",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.8-nightly.9/nectarlink_0.1.8-nightly.9_arm64.deb",
+      "sha256": "b56aed8f3f933a155e1f083559f73e619736f62b573611ac42bd7e2692db3a21",
+      "size": 57064732
     }
   ],
-  "seq": 1798403807,
-  "signed_at": 1798403807
+  "seq": 1798424832,
+  "signed_at": 1798424832
 }
