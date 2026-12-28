@@ -6,6 +6,7 @@
 pub mod adb_command;
 pub mod camera_demand;
 pub mod fonts;
+pub mod held_input;
 pub mod home_layout;
 pub mod icons;
 pub mod link_change;

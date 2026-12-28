@@ -43,6 +43,8 @@ pub const MOUSE_BUTTON_CENTER: u32 = 2;
 pub const FIELD_MOUSE_CLICK_STATE: u32 = 1;
 pub const FIELD_MOUSE_DELTA_X: u32 = 4;
 pub const FIELD_MOUSE_DELTA_Y: u32 = 5;
+/// `kCGKeyboardEventAutorepeat`: this press is a repeat of a key that's down.
+pub const FIELD_KEYBOARD_AUTOREPEAT: u32 = 8;
 
 /// `kCGScrollEventUnitLine`: scroll deltas expressed in line units.
 pub const SCROLL_UNIT_LINE: u32 = 1;
@@ -101,6 +103,10 @@ pub const VK_SPACE: u16 = 0x31;
 /// Backspace (labeled Delete on Mac keyboards).
 pub const VK_DELETE: u16 = 0x33;
 pub const VK_ESCAPE: u16 = 0x35;
+pub const VK_COMMAND: u16 = 0x37;
+pub const VK_SHIFT: u16 = 0x38;
+pub const VK_OPTION: u16 = 0x3A;
+pub const VK_CONTROL: u16 = 0x3B;
 pub const VK_VOLUME_UP: u16 = 0x48;
 pub const VK_VOLUME_DOWN: u16 = 0x49;
 pub const VK_MUTE: u16 = 0x4A;
@@ -469,12 +475,93 @@ pub enum KeyAction {
     Key { code: u16, flags: u64 },
 }
 
+/// The media and volume keys (`NX_KEYTYPE_*`, `<IOKit/hidsystem/ev_keymap.h>`),
+/// which aren't key codes: macOS takes them as system events.
+pub fn media_key(name: &str) -> Option<i32> {
+    Some(match name {
+        "volume_up" => 0,
+        "volume_down" => 1,
+        "volume_mute" => 7,
+        "media_play_pause" | "play_pause" => 16,
+        "media_next" | "next_track" => 17,
+        "media_previous" | "prev_track" => 18,
+        _ => return None,
+    })
+}
+
+/// A key that stays down for a phone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MacKey {
+    /// A key code, and the flags it's pressed with (Shift of a French digit).
+    Key { code: u16, flags: u64 },
+    /// Command, Shift, Option or Control, and its flag.
+    Modifier { code: u16, flag: u64 },
+    /// One of [`media_key`].
+    Media(i32),
+}
+
+impl MacKey {
+    const MODIFIER: u32 = 1 << 16;
+    const MEDIA: u32 = 1 << 17;
+
+    /// Which key it is, in one number, to let go of it. Its flags aren't in there.
+    pub fn code(self) -> u32 {
+        match self {
+            Self::Key { code, .. } => u32::from(code),
+            Self::Modifier { code, .. } => u32::from(code) | Self::MODIFIER,
+            Self::Media(key) => key.unsigned_abs() | Self::MEDIA,
+        }
+    }
+
+    pub fn of_code(code: u32) -> Option<Self> {
+        let low = (code & 0xFFFF) as u16;
+        match code & !0xFFFF {
+            0 => Some(Self::Key { code: low, flags: 0 }),
+            Self::MODIFIER => Some(Self::Modifier { code: low, flag: 0 }),
+            Self::MEDIA => Some(Self::Media(i32::from(low))),
+            _ => None,
+        }
+    }
+}
+
+/// The flags of the modifiers among `keys`.
+pub fn held_flags(keys: &[MacKey]) -> u64 {
+    keys.iter().fold(0, |all, key| if let MacKey::Modifier { flag, .. } = key { all | flag } else { all })
+}
+
+/// The key a phone holds down as `name` (`held_keys`), with the modifiers as
+/// [`mod_flag`] has them. `None` for a sign this keyboard has only with Option.
+pub fn resolve_held(name: &str, layout: &KeyLayout) -> Option<MacKey> {
+    let modifier = |code, m| Some(MacKey::Modifier { code, flag: mod_flag(m) });
+    match name {
+        "ctrl" => return modifier(VK_COMMAND, KeyMod::Ctrl),
+        "alt" => return modifier(VK_OPTION, KeyMod::Alt),
+        "shift" => return modifier(VK_SHIFT, KeyMod::Shift),
+        "win" => return modifier(VK_CONTROL, KeyMod::Win),
+        _ => {}
+    }
+    if let Some(key) = media_key(name) {
+        return Some(MacKey::Media(key));
+    }
+    match resolve_key(name, &[], layout)? {
+        // The key a digit is printed on, whatever that types alone.
+        KeyAction::Key { code, .. } if name.as_bytes()[0].is_ascii_digit() => {
+            Some(MacKey::Key { code, flags: 0 })
+        }
+        KeyAction::Key { code, flags } => Some(MacKey::Key { code, flags }),
+        KeyAction::Lock => None,
+    }
+}
+
 /// The keys of the main block, `0x00..=0x32`: every key that types a letter or
 /// a digit on any layout.
 pub const LAYOUT_KEYS: usize = 0x33;
 /// What [`KeyLayout::from_units`] takes for one keyboard layout: each key alone,
 /// with Shift, and with Command.
 pub const LAYOUT_STATES: usize = 3;
+
+/// The letters, digits and signs a [`KeyLayout`] knows the keys of.
+const TYPED: usize = 47;
 
 /// Which key types which letter on this Mac's keyboard layout. A virtual
 /// keycode names a place on the keyboard, and macOS reads it through the
@@ -483,8 +570,8 @@ pub const LAYOUT_STATES: usize = 3;
 /// Keys the layout doesn't tell (or before it's known) are the US ones.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeyLayout {
-    /// The keycode that types `a..=z` then `0..=9`, one table per state.
-    codes: [[Option<u16>; 36]; LAYOUT_STATES],
+    /// The keycode that types `a..=z`, `0..=9`, then the signs, one table per state.
+    codes: [[Option<u16>; TYPED]; LAYOUT_STATES],
 }
 
 const STATE_ALONE: usize = 0;
@@ -500,7 +587,7 @@ impl Default for KeyLayout {
 impl KeyLayout {
     /// Nothing known about the layout: every key is where a US keyboard has it.
     pub const fn us() -> Self {
-        Self { codes: [[None; 36]; LAYOUT_STATES] }
+        Self { codes: [[None; TYPED]; LAYOUT_STATES] }
     }
 
     /// The layout from what each key types, one UTF-16 unit per key (0 for
@@ -511,7 +598,7 @@ impl KeyLayout {
         let mut layout = Self::us();
         for source in units.as_chunks::<{ LAYOUT_STATES * LAYOUT_KEYS }>().0 {
             for (codes, keys) in layout.codes.iter_mut().zip(source.as_chunks::<LAYOUT_KEYS>().0) {
-                let mut found = [None; 36];
+                let mut found = [None; TYPED];
                 for (code, &unit) in keys.iter().enumerate() {
                     if let Some(slot) = u8::try_from(unit).ok().and_then(letter_index) {
                         // The first key wins when two type the same.
@@ -526,7 +613,17 @@ impl KeyLayout {
         layout
     }
 
-    /// The keycode and flags that press `c` (`a..=z`, `0..=9`) with `flags`.
+    /// The keycode and flags for `ch` while the modifiers `held` are down.
+    pub fn typed_with(&self, ch: char, held: u64) -> Option<(u16, u64)> {
+        let lower = ch.to_ascii_lowercase();
+        let shift = if ch.is_ascii_uppercase() { FLAG_SHIFT } else { 0 };
+        if ch == ' ' {
+            return Some((VK_SPACE, held));
+        }
+        self.key(u8::try_from(lower).ok()?, held | shift)
+    }
+
+    /// The keycode and flags that press `c` (`a..=z`, `0..=9`, a sign) with `flags`.
     pub fn key(&self, c: u8, flags: u64) -> Option<(u16, u64)> {
         let slot = letter_index(c)?;
         // Some layouts have other letters while Command is held (Dvorak with
@@ -541,15 +638,23 @@ impl KeyLayout {
             let shortcut = flags & (FLAG_COMMAND | FLAG_CONTROL) != 0;
             return Some((code, if shortcut { flags } else { flags | FLAG_SHIFT }));
         }
+        // A sign that's nowhere on a layout that is known needs Option there.
+        if slot >= SIGNS_FROM && *self != Self::us() {
+            return None;
+        }
         Some((ansi_keycode(c)?, flags))
     }
 }
+
+/// Where the signs start in a table of [`KeyLayout`].
+const SIGNS_FROM: usize = 36;
+const SIGNS: &[u8; TYPED - SIGNS_FROM] = b"-=[];',./\\`";
 
 fn letter_index(c: u8) -> Option<usize> {
     match c {
         b'a'..=b'z' => Some(usize::from(c - b'a')),
         b'0'..=b'9' => Some(26 + usize::from(c - b'0')),
-        _ => None,
+        _ => SIGNS.iter().position(|&sign| sign == c).map(|at| SIGNS_FROM + at),
     }
 }
 
@@ -608,7 +713,7 @@ pub fn resolve_key(key: &str, mods: &[KeyMod], layout: &KeyLayout) -> Option<Key
         "end" => (VK_END, 0),
         "page_up" | "pageup" | "pgup" | "prior" => (VK_PAGE_UP, 0),
         "page_down" | "pagedown" | "pgdn" | "next" => (VK_PAGE_DOWN, 0),
-        "print" | "printscreen" | "sysrq" => (VK_F13, 0),
+        "print" | "print_screen" | "printscreen" | "sysrq" => (VK_F13, 0),
         // Function keys.
         "f1" => (VK_F1, 0),
         "f2" => (VK_F2, 0),
@@ -633,7 +738,7 @@ pub fn resolve_key(key: &str, mods: &[KeyMod], layout: &KeyLayout) -> Option<Key
     Some(KeyAction::Key { code, flags: preset_flags | extra })
 }
 
-/// Where a US keyboard has a letter or digit.
+/// Where a US keyboard has a letter, a digit or a sign.
 fn ansi_keycode(b: u8) -> Option<u16> {
     Some(match b {
         b'a' => VK_ANSI_A,
@@ -672,6 +777,17 @@ fn ansi_keycode(b: u8) -> Option<u16> {
         b'7' => VK_ANSI_7,
         b'8' => VK_ANSI_8,
         b'9' => VK_ANSI_9,
+        b'-' => 0x1B,
+        b'=' => 0x18,
+        b'[' => 0x21,
+        b']' => 0x1E,
+        b';' => 0x29,
+        b'\'' => 0x27,
+        b',' => 0x2B,
+        b'.' => 0x2F,
+        b'/' => 0x2C,
+        b'\\' => 0x2A,
+        b'`' => 0x32,
         _ => return None,
     })
 }
@@ -1056,6 +1172,53 @@ mod tests {
         assert_eq!(resolve_key("  ESC ", &[]), Some(KeyAction::Key { code: VK_ESCAPE, flags: 0 }));
         assert_eq!(resolve_key("unknown_key", &[]), None);
         assert_eq!(resolve_key("", &[]), None);
+    }
+
+    #[test]
+    fn every_key_that_can_be_held_is_one_on_a_mac() {
+        let us = KeyLayout::us();
+        for name in remote_keys::NAMED.iter().chain(remote_keys::NAMED_WITH_HOLD).chain(remote_keys::SIGNS) {
+            let key = resolve_held(name, &us).unwrap_or_else(|| panic!("{name}"));
+            // The second copy lets go of the same one.
+            let again = MacKey::of_code(key.code()).unwrap();
+            assert_eq!(again.code(), key.code(), "{name}");
+            assert_eq!(std::mem::discriminant(&again), std::mem::discriminant(&key), "{name}");
+        }
+        assert_eq!(resolve_held("lock", &us), None);
+        assert_eq!(MacKey::of_code(u32::MAX), None);
+    }
+
+    #[test]
+    fn held_modifiers_are_the_ones_shortcuts_use() {
+        let us = KeyLayout::us();
+        let ctrl = resolve_held("ctrl", &us).unwrap();
+        assert_eq!(ctrl, MacKey::Modifier { code: VK_COMMAND, flag: FLAG_COMMAND });
+        let shift = resolve_held("shift", &us).unwrap();
+        let w = resolve_held("w", &us).unwrap();
+        assert_eq!(held_flags(&[ctrl, w, shift]), FLAG_COMMAND | FLAG_SHIFT);
+        // Held Win is Control: Spotlight is what a tap of it opens.
+        assert_eq!(resolve_held("win", &us), Some(MacKey::Modifier { code: VK_CONTROL, flag: FLAG_CONTROL }));
+    }
+
+    #[test]
+    fn held_letters_digits_and_signs_are_where_the_layout_has_them() {
+        let french = KeyLayout::from_units(&keyboard(AZERTY, &[(VK_ANSI_1, '1'), (0x2B, '.')]));
+        let key = |code, flags| Some(MacKey::Key { code, flags });
+        assert_eq!(resolve_held("a", &french), key(VK_ANSI_Q, 0));
+        assert_eq!(resolve_held("1", &french), key(VK_ANSI_1, 0), "the key it's printed on");
+        assert_eq!(resolve_held(".", &french), key(0x2B, FLAG_SHIFT));
+        // With Option there, which another sign's key would type instead.
+        assert_eq!(resolve_held("[", &french), None);
+        assert_eq!(resolve_held("[", &KeyLayout::us()), key(0x21, 0));
+    }
+
+    #[test]
+    fn typing_with_a_modifier_held_presses_keys() {
+        let us = KeyLayout::us();
+        assert_eq!(us.typed_with('c', FLAG_COMMAND), Some((VK_ANSI_C, FLAG_COMMAND)));
+        assert_eq!(us.typed_with('C', FLAG_COMMAND), Some((VK_ANSI_C, FLAG_COMMAND | FLAG_SHIFT)));
+        assert_eq!(us.typed_with(' ', FLAG_SHIFT), Some((VK_SPACE, FLAG_SHIFT)));
+        assert_eq!(us.typed_with('é', FLAG_COMMAND), None, "goes as text");
     }
 
     #[test]
