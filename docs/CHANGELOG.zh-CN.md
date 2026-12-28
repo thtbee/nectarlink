@@ -273,6 +273,8 @@ missing.
   文件在 Shelf 发送前已不存在时会给出提示，不再把路径当作文本发送
 - A home screen shortcut to a PC you unpaired no longer sends to your other PC
   已取消配对的电脑，其主屏幕快捷方式不再把文件发到另一台电脑
+- A reply that wasn't sent is no longer lost
+  切换手机或关闭窗口后，未发出的回复会保留在对话列表上方
 - A deleted clip stays deleted
   删除的剪贴板内容不会再在重启后重新出现
 - Clear everything on the PC clears more

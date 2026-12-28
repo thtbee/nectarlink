@@ -20,7 +20,7 @@ pub struct View {
     pub compose_to: Option<String>,
     /// A conversation the page may open now (its offer's number), or 0.
     pub arrived: i32,
-    /// Texts to someone new that weren't sent, newest first.
+    /// Texts that weren't sent and have no conversation open here, newest first.
     pub kept: Value,
     /// Text a clicked link starts the message with, or "".
     pub compose_body: String,

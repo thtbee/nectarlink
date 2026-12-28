@@ -486,6 +486,8 @@ change things that need a step from you, and its notes say so.
 - **A file that's gone before the Shelf sends it says so.** Its address went to the phone's clipboard as text
   instead.
 - **A home screen shortcut to a PC you unpaired no longer sends to your other PC.** It says that PC isn't paired.
+- **A reply that wasn't sent is no longer lost** when you pick another phone or close the window. It waits above the
+  conversations as **Not sent**, with its picture.
 - **A deleted clip stays deleted.** If the PC can't save that, it says so and keeps the clip. Before, it was back
   after a restart.
 - **Clear everything on the PC clears more:** photos of callers and contacts, and album art. One thing it can't clear

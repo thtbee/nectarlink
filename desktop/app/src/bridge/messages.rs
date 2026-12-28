@@ -46,7 +46,7 @@ pub mod qobject {
         /// page answers with `openArrived`, or `dropArrived` while something
         /// is being written.
         #[qproperty(i32, arrived)]
-        /// Texts to someone new that weren't sent, newest first (JSON:
+        /// Texts that weren't sent and have no conversation open here, newest first (JSON:
         /// `[{ "id", "to", "name", "body", "attachment", "state" }]`, state
         /// "draft", "failed", or "unsure" when it may have gone out).
         #[qproperty(QString, kept)]

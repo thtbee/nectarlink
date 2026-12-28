@@ -477,12 +477,7 @@ pub fn delete_messages(device: DeviceId, thread: String, ids: Vec<String>, on_ph
 impl State {
     pub(super) fn select_phone(&mut self, device: DeviceId) {
         if self.device != Some(device) {
-            *self = State {
-                device: Some(device),
-                generation: self.generation + 1,
-                seen: load_seen(device),
-                ..State::default()
-            };
+            *self = State { device: Some(device), seen: load_seen(device), ..self.emptied() };
         }
     }
 }
@@ -641,7 +636,7 @@ fn send_text(device: DeviceId, thread: Option<String>, to: Vec<String>, name: St
     if state(|s| !s.shows(device, thread.as_deref())) {
         return not_loaded();
     }
-    let Some((attachments, unsent, sim, started)) = state(|s| {
+    let Some((attachments, mut unsent, sim, started)) = state(|s| {
         // Again, under the lock that sends it.
         if !s.shows(device, thread.as_deref()) {
             return None;
@@ -654,21 +649,26 @@ fn send_text(device: DeviceId, thread: Option<String>, to: Vec<String>, name: St
         if body.trim().is_empty() && valid_att.is_none() {
             return None;
         }
-        // A new conversation has no message to mark "Not sent": if it fails, the recipient,
-        // text and picture are kept together, and come back to the box when it's free.
+        // If it fails, the recipient, text and picture are kept together, and come back to the
+        // box when it's free: a new conversation has no message to mark "Not sent", and one
+        // left for another phone or a closed window no longer does.
         if s.thread.is_none() {
             // Who it's to now counts, not who the message was started with.
             s.moved();
         }
-        let unsent = s.thread.is_none().then(|| Kept {
+        let name = match s.threads.iter().find(|t| Some(&t.id) == s.thread.as_ref()) {
+            Some(t) if t.names.len() == 1 => t.names[0].clone(),
+            _ => name.clone(),
+        };
+        let unsent = Kept {
             id: 0,
             device,
             to: to.join(", "),
-            name: name.clone(),
+            name,
             body: body.clone(),
             attachment: s.staged_attachment.clone(),
             kind: KeptKind::Failed,
-        });
+        };
         let sim = s.sim();
         s.staged_attachment = None;
         s.sending = true;
@@ -708,6 +708,7 @@ fn send_text(device: DeviceId, thread: Option<String>, to: Vec<String>, name: St
         return false;
     };
     changed();
+    let is_new = thread.is_none();
     core_host::spawn(async move {
         let group = to.len() > 1;
         let result = if group {
@@ -715,22 +716,14 @@ fn send_text(device: DeviceId, thread: Option<String>, to: Vec<String>, name: St
         } else {
             node.send_sms_on(device, to.clone(), body, attachments, sim).await
         };
-        let is_new = unsent.is_some();
         // The phone may have sent it: its own list says, once it can be read.
         let unsure = matches!(result, Err(Error::Timeout));
-        if result.is_err()
-            && let Some(mut unsent) = unsent
-        {
-            if unsure {
-                unsent.kind = KeptKind::Unsure { sent: now };
-            }
-            // Never into the box from here: it may have someone else's text by now. The page
-            // takes it when nothing is being written, and lists it as not sent until then.
-            keep(unsent);
+        if unsure {
+            unsent.kind = KeptKind::Unsure { sent: now };
         }
-        state(|s| {
+        let unshown = state(|s| {
             s.sending = false;
-            s.set_status(
+            let shown = s.set_status(
                 &local_id,
                 match &result {
                     Ok(()) => "sent",
@@ -738,7 +731,22 @@ fn send_text(device: DeviceId, thread: Option<String>, to: Vec<String>, name: St
                     Err(_) => "failed",
                 },
             );
+            if result.is_ok() {
+                return None;
+            }
+            if shown {
+                s.unsent.push((local_id, unsent));
+                return None;
+            }
+            // Gone from a conversation still here, it's the phone's own copy that shows, or it
+            // was deleted.
+            (is_new || s.generation != started.0).then_some(unsent)
         });
+        if let Some(unsent) = unshown {
+            // Never into the box from here: it may have someone else's text by now. The page
+            // takes it when nothing is being written, and lists it as not sent until then.
+            keep(unsent);
+        }
         changed();
         match result {
             Ok(()) => {
@@ -777,11 +785,11 @@ impl State {
     }
 
     /// Notes what became of a text sent from here, also when its conversation was left since.
-    pub(super) fn set_status(&mut self, local_id: &str, status: &str) {
+    /// False when it isn't in any conversation here.
+    pub(super) fn set_status(&mut self, local_id: &str, status: &str) -> bool {
         let left = self.recent.iter_mut().flat_map(|(_, messages)| messages.iter_mut());
-        if let Some(m) = self.messages.iter_mut().chain(left).find(|m| m.id == local_id) {
-            m.status = Some(status.into());
-        }
+        let found = self.messages.iter_mut().chain(left).find(|m| m.id == local_id);
+        found.map(|m| m.status = Some(status.into())).is_some()
     }
 }
 
@@ -807,9 +815,9 @@ pub(super) fn is_copy(listed: &SmsMessage, body: &str, date: i64) -> bool {
     listed.outgoing && listed.body.trim() == body.trim() && (listed.date - date).abs() <= SENT_MATCH_MS
 }
 
-// ---- Texts to someone new that wait here ----
+// ---- Texts that wait here ----
 
-/// A text to someone with no conversation open: it didn't go out, or was left unfinished.
+/// A text with no conversation open for it: it didn't go out, or was left unfinished.
 /// Always with who it's for, so it never ends up in front of someone else.
 #[derive(Debug, Clone)]
 pub(super) struct Kept {
@@ -843,7 +851,7 @@ pub(super) fn kept<T>(f: impl FnOnce(&mut Vec<Kept>) -> T) -> T {
 
 /// Numbered as it's kept, so the page sees one that failed now as newer than a draft set
 /// aside while it was on its way.
-fn keep(text: Kept) {
+pub(super) fn keep(text: Kept) {
     kept(|all| all.push(Kept { id: next_id(), ..text }));
 }
 

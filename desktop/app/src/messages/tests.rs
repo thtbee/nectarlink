@@ -471,10 +471,69 @@ fn a_text_that_failed_says_so_in_the_conversation_it_was_for() {
     s.messages = vec![text("local:1:1", "for Sam", 1, true, Some("pending"))];
     s.leave_thread();
     s.thread = Some("ada".into());
-    s.set_status("local:1:1", "failed");
+    assert!(s.set_status("local:1:1", "failed"));
+    assert!(!s.set_status("local:2:2", "failed"), "in no conversation here");
     assert!(s.messages.is_empty());
     assert_eq!(s.recent[0].0, "sam");
     assert_eq!(s.recent[0].1[0].status.as_deref(), Some("failed"));
+}
+
+/// Another phone was picked, or the window closed: what says "Not sent" in a conversation waits
+/// above the list, with its picture, and what was deleted or went out after all doesn't.
+#[test]
+fn a_reply_that_failed_outlives_the_conversation_shown() {
+    let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let phone = DeviceId([33; 32]);
+    let unsent = |body: &str| Kept {
+        id: 0,
+        device: phone,
+        to: "+1 212 555 0100".into(),
+        name: "Sam".into(),
+        body: body.into(),
+        attachment: Some(StagedAttachment::default()),
+        kind: KeptKind::Failed,
+    };
+    let mut s = sam_and_ada(phone);
+    s.thread = Some("sam".into());
+    s.messages = vec![
+        text("local:4:4", "open", 4, true, Some("failed")),
+        text("local:3:3", "deleted", 3, true, Some("failed")),
+    ];
+    s.recent = vec![("ada".into(), vec![text("local:2:2", "left", 2, true, Some("failed"))])];
+    s.unsent = vec![
+        ("local:1:1".into(), unsent("on the phone's list since")),
+        ("local:2:2".into(), unsent("left")),
+        ("local:3:3".into(), unsent("deleted")),
+        ("local:4:4".into(), unsent("open")),
+    ];
+    messages_local::update(phone, |l| l.delete_messages("1", [("local:3:3", 3)], None));
+    let generation = s.generation;
+    state(|shown| *shown = s);
+    state(|s| *s = s.emptied());
+    assert_eq!(state(|s| (s.messages.len(), s.unsent.len(), s.left.len())), (0, 0, 0));
+    assert_ne!(state(|s| s.generation), generation, "an answer still to come knows");
+    let waiting = kept_json(Some(phone));
+    let said: Vec<_> =
+        waiting.as_array().unwrap().iter().map(|k| (k["body"].as_str(), k["state"].as_str())).collect();
+    assert_eq!(said, [(Some("open"), Some("failed")), (Some("left"), Some("failed"))]);
+    assert_eq!(waiting[0]["name"], "Sam");
+    assert_eq!(waiting[0]["attachment"], true);
+
+    forget_kept(phone);
+    messages_local::forget(phone);
+    state(|s| *s = State::default());
+}
+
+/// A conversation with a text that didn't go out isn't the one forgotten for newer ones.
+#[test]
+fn a_recent_conversation_with_an_unsent_text_stays() {
+    let mut s = State::default();
+    remember_recent(&mut s, "unsent".into(), vec![text("local:1:1", "hi", 1, true, Some("failed"))]);
+    for i in 0..RECENT_CONVERSATIONS + 3 {
+        remember_recent(&mut s, i.to_string(), vec![text("1", "hi", 1, false, None)]);
+    }
+    assert_eq!(s.recent.len(), RECENT_CONVERSATIONS);
+    assert_eq!(s.recent[0].0, "unsent");
 }
 
 /// Who a message starts with is handed over once: later it would replace whoever was picked.

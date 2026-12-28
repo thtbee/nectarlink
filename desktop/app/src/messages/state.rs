@@ -131,12 +131,36 @@ pub(super) struct State {
     pub(super) failed_replies: Vec<ChatMessageRecord>,
     /// Those of them the phone got and never answered for: they may have gone out.
     pub(super) unsure_replies: HashSet<i64>,
+    /// Texts of open or recent conversations that didn't go out, by the ID of their bubble:
+    /// kept as the ones to someone new are once the bubble goes with this state.
+    pub(super) unsent: Vec<(String, Kept)>,
+    /// Those whose bubble just went: [`state`] keeps them.
+    pub(super) left: Vec<Kept>,
     /// The text a notification opened this conversation for, to show and
     /// highlight (SMS threads only).
     pub(super) focus_message: Option<String>,
 }
 
 impl State {
+    /// An empty state in place of this one, with what wasn't sent still to be kept.
+    pub(super) fn emptied(&mut self) -> State {
+        State { generation: self.generation.wrapping_add(1), left: self.take_unsent(), ..State::default() }
+    }
+
+    /// The texts that didn't go out and still say so, not those deleted since or found among
+    /// the phone's.
+    fn take_unsent(&mut self) -> Vec<Kept> {
+        let unsent = std::mem::take(&mut self.unsent);
+        let here = |id: &str, device: DeviceId| {
+            let recent = self.recent.iter().flat_map(|(_, messages)| messages);
+            self.messages
+                .iter()
+                .chain(recent)
+                .any(|m| m.id == id && !messages_local::read(device).message_hidden(&m.thread, &m.id, m.date))
+        };
+        unsent.into_iter().filter(|(id, text)| here(id, text.device)).map(|(_, text)| text).collect()
+    }
+
     /// Whether the phone may give its conversations now, after it couldn't last time.
     pub(super) fn list_owed(&self) -> bool {
         self.threads_error.as_ref().is_some_and(|e| !refused(e))
@@ -393,7 +417,15 @@ pub(super) const RECENT_CONVERSATIONS: usize = 16;
 static STATE: Mutex<Option<State>> = Mutex::new(None);
 
 pub(super) fn state<T>(f: impl FnOnce(&mut State) -> T) -> T {
-    f(STATE.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default())
+    let (out, left) = {
+        let mut guard = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        let s = guard.get_or_insert_default();
+        let out = f(s);
+        (out, std::mem::take(&mut s.left))
+    };
+    // Outside this lock, as they have their own.
+    left.into_iter().for_each(keep);
+    out
 }
 
 pub(super) fn changed() {
@@ -412,8 +444,7 @@ pub fn release_idle_resources() {
                 || !s.messages.is_empty()
                 || !s.chat_messages.is_empty())
         {
-            let generation = s.generation.wrapping_add(1);
-            *s = State { generation, ..State::default() };
+            *s = s.emptied();
             released = true;
         }
     });
@@ -502,6 +533,7 @@ pub(super) fn clear_files(dir: &Path, of: Option<DeviceId>) {
 fn clear_shown(seen_too: bool) {
     state(|s| {
         s.generation = s.generation.wrapping_add(1);
+        s.left = s.take_unsent();
         s.threads.clear();
         s.chat_threads.clear();
         s.messages.clear();
@@ -563,7 +595,11 @@ pub(super) fn remember_recent(s: &mut State, thread: String, messages: Vec<SmsMe
         s.recent.push((thread, messages));
     }
     if s.recent.len() > RECENT_CONVERSATIONS {
-        s.recent.remove(0);
+        // Not one with a text from here that the phone doesn't list: it may not have gone out.
+        let listed =
+            |(_, messages): &(String, Vec<SmsMessage>)| !messages.iter().any(|m| m.id.starts_with("local:"));
+        let at = s.recent.iter().position(listed).unwrap_or(0);
+        s.recent.remove(at);
     }
 }
 
