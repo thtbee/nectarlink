@@ -255,7 +255,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
         ) {
             GamepadSurface(
                 description = padDesc,
-                hidden = controlsHidden,
+                hidden = { controlsHidden },
                 pad = { effectivePad },
                 onTouch = ::onTouch,
                 modifier = Modifier.fillMaxSize(),

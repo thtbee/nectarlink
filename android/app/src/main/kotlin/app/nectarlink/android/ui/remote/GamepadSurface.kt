@@ -41,12 +41,13 @@ import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 
 /**
  * The on-screen pad: draws [pad] and calls [onTouch] with what the fingers hold each time that
- * changes, right from the touch. While [hidden] (it fades out) it holds nothing.
+ * changes, right from the touch. While [hidden] it holds nothing and takes no touches: it still
+ * fades out then, and a finger that lands meanwhile would never be seen lifting.
  */
 @Composable
 internal fun GamepadSurface(
     description: String,
-    hidden: Boolean,
+    hidden: () -> Boolean,
     pad: () -> PadSnapshot,
     onTouch: (PadSnapshot) -> Unit,
     modifier: Modifier = Modifier,
@@ -65,8 +66,10 @@ internal fun GamepadSurface(
     val touches = remember(layout) { PadTouches(layout) }
     // Bumped when a finger lands or lifts, so a stick's ring follows the thumb at once.
     var landings by remember { mutableIntStateOf(0) }
-    LaunchedEffect(hidden) {
-        if (hidden) {
+    val isHidden = hidden()
+    val latestHidden by rememberUpdatedState(hidden)
+    LaunchedEffect(isHidden) {
+        if (isHidden) {
             touches.clear()
             landings++
         }
@@ -81,6 +84,11 @@ internal fun GamepadSurface(
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent()
+                        if (latestHidden()) {
+                            touches.clear()
+                            event.changes.forEach { it.consume() }
+                            continue
+                        }
                         val before = touches.snapshot()
                         for (change in event.changes) {
                             val id = change.id.value
