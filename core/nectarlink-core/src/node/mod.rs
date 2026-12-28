@@ -54,6 +54,7 @@ mod queue;
 mod shared;
 
 use dial::*;
+pub(crate) use endpoint::NetworkChange;
 use endpoint::*;
 use lan::*;
 pub(crate) use queue::*;

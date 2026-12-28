@@ -3112,7 +3112,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun reconnectIfOffline() {
         // Not only when a device shows offline: while the phone slept, its own
         // timers stood still, so a PC that already dropped it still shows online
-        // here. networkChanged pings the live sessions (2 s) and redials the rest.
+        // here. networkChanged asks the live sessions whether they are still there, with
+        // time to wake up while the network is the same, and redials the rest.
         val currentNode = node ?: return
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastReconnectCheck < RECONNECT_CHECK_EVERY_MS) return

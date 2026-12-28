@@ -24,7 +24,7 @@ use crate::{
     Error, Result,
     error::Side,
     events::{ConnectionPath, LinkState, NodeEvent},
-    node::Shared,
+    node::{NetworkChange, Shared},
 };
 
 #[path = "wake.rs"]

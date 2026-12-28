@@ -145,8 +145,9 @@ impl Node {
     }
 
     /// Tells the core the network may have changed (Wi-Fi switched, resumed
-    /// from sleep). Paths are re-checked and offline devices are dialed right
-    /// away instead of after their backoff. Harmless when nothing changed.
+    /// from sleep, the screen came on). Paths are re-checked and offline devices
+    /// are dialed right away instead of after their backoff. Harmless when
+    /// nothing changed: a connected device then has as long to answer as ever.
     pub async fn network_changed(&self) {
         self.shared.forget_own_networks();
         // Can take seconds on Windows; everything else goes on meanwhile (#1803).
@@ -156,8 +157,8 @@ impl Node {
         // every working path as it was. Pinging each session with a 2 s
         // deadline then only risked closing healthy links, such as the phone
         // whose Wi-Fi the PC is on when the PC's own hotspot comes up (#1418).
-        let check_sessions = !only_added(seen.as_deref(), &networks);
-        if !check_sessions {
+        let change = network_change(seen.as_deref(), &networks);
+        if change == NetworkChange::Added {
             tracing::info!(
                 "the network change only added addresses; sessions kept without a reachability check"
             );
@@ -195,7 +196,7 @@ impl Node {
         for session in self.shared.live_sessions() {
             let shared = self.shared.clone();
             tokio::spawn(async move {
-                crate::session::probe_after_network_change(&shared, &session, check_sessions).await;
+                crate::session::probe_after_network_change(&shared, &session, change).await;
             });
         }
         self.shared.nudge_reconnect();

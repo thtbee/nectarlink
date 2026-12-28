@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-use super::only_added;
+use super::{NetworkChange, network_change};
 use netdev::ipnet::IpNet;
 
 fn nets(list: &[&str]) -> Vec<IpNet> {
@@ -13,29 +13,32 @@ fn the_pcs_own_hotspot_coming_up_only_adds() {
     // adapter appears.
     let wifi = nets(&["10.111.193.110/24", "fe80::1/64"]);
     let both = nets(&["10.111.193.110/24", "fe80::1/64", "192.168.138.1/24"]);
-    assert!(only_added(Some(&wifi[..]), &both));
+    assert_eq!(network_change(Some(&wifi[..]), &both), NetworkChange::Added);
 }
 
 #[test]
 fn a_change_that_takes_an_address_away_is_checked() {
     let both = nets(&["10.111.193.110/24", "192.168.138.1/24"]);
-    assert!(!only_added(Some(&both[..]), &nets(&["10.111.193.110/24"])), "an interface went away");
-    assert!(
-        !only_added(Some(&both[..]), &nets(&["10.111.193.57/24", "192.168.138.1/24", "192.168.1.20/24"])),
+    let now = |list: &[&str]| network_change(Some(&both[..]), &nets(list));
+    assert_eq!(now(&["10.111.193.110/24"]), NetworkChange::Moved, "an interface went away");
+    assert_eq!(
+        now(&["10.111.193.57/24", "192.168.138.1/24", "192.168.1.20/24"]),
+        NetworkChange::Moved,
         "a new address in place of an old one, even with one more"
     );
-    assert!(!only_added(Some(&both[..]), &[]), "every address gone");
+    assert_eq!(now(&[]), NetworkChange::Moved, "every address gone");
 }
 
 #[test]
-fn the_same_addresses_or_nothing_seen_yet_are_checked() {
+fn the_same_addresses_or_nothing_seen_yet_are_no_change() {
     let wifi = nets(&["192.168.1.20/24"]);
-    assert!(!only_added(Some(&wifi[..]), &wifi), "same addresses, as after a resume from sleep");
-    assert!(!only_added(None, &wifi), "the first change after start");
-    assert!(!only_added(Some(&wifi[..]), &nets(&["192.168.1.20/16"])), "only the prefix changed");
+    let same = NetworkChange::Same;
+    assert_eq!(network_change(Some(&wifi[..]), &wifi), same, "as after a resume from sleep");
+    assert_eq!(network_change(None, &wifi), same, "the first look after start");
+    assert_eq!(network_change(Some(&wifi[..]), &nets(&["192.168.1.20/16"])), same, "only the prefix");
 }
 
 #[test]
 fn coming_back_from_no_network_only_adds() {
-    assert!(only_added(Some(&[][..]), &nets(&["192.168.1.20/24"])));
+    assert_eq!(network_change(Some(&[][..]), &nets(&["192.168.1.20/24"])), NetworkChange::Added);
 }

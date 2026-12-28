@@ -51,6 +51,46 @@ async fn a_network_change_keeps_a_session_whose_packets_still_arrive() {
     with_timeout("ring the phone", pc.node.ring(phone_id, true)).await.expect("still connected");
 }
 
+/// A phone just woken can take a few seconds to answer. When the PC is told to look but its
+/// network is the same as before, it waits as long as it always does, and keeps the session.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_look_with_the_network_unchanged_keeps_a_phone_that_wakes_slowly() {
+    // One thread for all of the phone: while that sleeps, nothing of it answers, not even
+    // its connection.
+    let phone_runtime =
+        tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap();
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = phone_runtime.handle().spawn(device("Pixel", DeviceKind::Phone)).await.unwrap();
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let link = pc.node.pairing_start_qr().await.unwrap().to_uri();
+    let node = phone.node.clone();
+    let joined = phone_runtime.handle().spawn(async move { node.pairing_join(&link).await.map(|_| ()) });
+    with_timeout("join", joined).await.unwrap().expect("pairing succeeds");
+    wait_online(&mut phone, pc_id).await;
+    wait_online(&mut pc, phone_id).await;
+    let session = pc.node.session_epoch(&phone_id).expect("connected");
+    // The first one, after start, compares with nothing.
+    pc.node.network_changed().await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+
+    phone_runtime.handle().spawn(async { std::thread::sleep(Duration::from_millis(2700)) });
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    pc.node.network_changed().await;
+    tokio::time::sleep(Duration::from_secs(4)).await;
+    assert_eq!(pc.node.session_epoch(&phone_id), Some(session), "the session was kept");
+    with_timeout("ring the phone", pc.node.ring(phone_id, true)).await.expect("still connected");
+
+    // Gone for good, it's still noticed.
+    phone_runtime.shutdown_background();
+    let gone = tokio::time::Instant::now();
+    pc.node.network_changed().await;
+    while pc.node.session_epoch(&phone_id).is_some() {
+        assert!(gone.elapsed() < Duration::from_secs(6), "the PC still shows it online");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    pc.node.shutdown().await;
+}
+
 /// A PC whose app hangs keeps its connection alive, but reads no messages any more. The phone
 /// closes that session after a while, and what it has for its other PC still arrives.
 #[tokio::test(flavor = "multi_thread")]
