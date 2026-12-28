@@ -439,6 +439,8 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **Apps you open from the PC no longer pile up in the phone's recent apps** on most phones with Android 14 or
+  newer. Phones that don't allow NectarLink a virtual device, such as some from Xiaomi, keep the cards.
 - **Sharper app icons on the PC.** The Apps page and the list of a phone's apps to open show them at 96 px, and the
   PC keeps them on its disk, so they're there at once the next time. App windows and new shortcuts use them too.
   Both apps need this version. Thanks to [@juanyaferox](https://github.com/juanyaferox)

@@ -204,6 +204,8 @@ missing.
 
 ### Changed
 
+- Apps you open from the PC no longer pile up in the phone's recent apps
+  从电脑打开的应用不再堆积在手机的最近任务中（Android 14 及以上的多数手机）
 - Sharper app icons on the PC
   电脑上的应用图标更清晰
 - nectarlink storage put no longer replaces a file on the phone
