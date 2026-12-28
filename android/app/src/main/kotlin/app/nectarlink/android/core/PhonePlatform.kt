@@ -398,13 +398,16 @@ internal class PhonePlatform(
         // Its keys type on the phone now: with Assist on demand, Assist comes
         // on for them, to hide the phone's keyboard as they type (#892, #921).
         app.nectarlink.android.banking.AssistOnDemand.pointer(context, pcId, true)
+        // Before its first click: one into a text field would show the keyboard for a moment (#1796).
+        app.nectarlink.android.mirror.SoftKeyboardHider.onPointerEntered(pcId)
         return PointerEntry.Entered(PointerScreen(info.width.toUInt(), info.height.toUInt(), info.scale))
     }
 
     override fun pointerMove(pcId: String, dx: Int, dy: Int, buttons: UByte, wheel: Byte) {
         // The screen isn't shared with that PC any more, and it has to ask.
         if (!PcInput.mayControl(context, pcId)) return PcInput.sharingEnded(context, pcId)
-        Elevated.pointerMove(dx, dy, PcInput.buttons(context, pcId, buttons.toInt()), wheel.toInt())
+        val arrived = Elevated.pointerMove(dx, dy, PcInput.buttons(context, pcId, buttons.toInt()), wheel.toInt())
+        app.nectarlink.android.mirror.SoftKeyboardHider.onPointerMoved(pcId, arrived)
     }
 
     override fun pointerWhere(pcId: String): PointerPosition? =

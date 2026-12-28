@@ -674,7 +674,7 @@ class MirrorService : Service() {
         val socket = elevatedSocket
         elevatedSocket = null
         socket?.let { runCatching { it.close() } }
-        stoppedPc?.let { SoftKeyboardHider.onSessionEnded(it) }
+        stoppedPc?.let { SoftKeyboardHider.onMirrorEnded(it) }
         // The PC counts its typing as over with the screen, not with the sound alone.
         stoppedPc?.takeIf { sharesScreen(_session.value, it) }
             ?.let { (application as NectarlinkApplication).core.setKeyboardFromPc(it, false) }
