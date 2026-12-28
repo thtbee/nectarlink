@@ -609,27 +609,25 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
         Elevated.State.Running -> R.string.settings_sum_on to StepMark.ON
         is Elevated.State.Failed -> R.string.settings_elevated_state_stopped to StepMark.WARN
     }
-    val detail = stringResource(
-        when (state) {
-            Elevated.State.NotSetUp -> R.string.elevated_not_set_up
-            Elevated.State.Waiting -> if (Elevated.usesShizuku()) R.string.elevated_shizuku_waiting else R.string.elevated_waiting
-            Elevated.State.Starting -> R.string.elevated_starting
-            Elevated.State.Running -> when {
-                Elevated.rootActive -> R.string.elevated_running_root
-                Elevated.shizukuActive -> R.string.elevated_running_shizuku
-                else -> R.string.elevated_running
-            }
-            is Elevated.State.Failed -> when (state.reason) {
-                Elevated.Reason.NotPaired -> R.string.elevated_not_paired
-                Elevated.Reason.RootDenied -> R.string.elevated_root_failed
-                Elevated.Reason.RootNoGroups -> R.string.elevated_root_no_groups
-                Elevated.Reason.ShizukuNotRunning -> R.string.elevated_shizuku_not_running
-                Elevated.Reason.ShizukuDenied -> R.string.elevated_shizuku_denied
-                Elevated.Reason.ShizukuRoot -> R.string.elevated_shizuku_root
-                else -> R.string.elevated_failed
-            }
-        },
-    )
+    val detail = when (state) {
+        Elevated.State.NotSetUp -> R.string.elevated_not_set_up
+        Elevated.State.Waiting -> if (Elevated.usesShizuku()) R.string.elevated_shizuku_waiting else R.string.elevated_waiting
+        Elevated.State.Starting -> R.string.elevated_starting
+        Elevated.State.Running -> when {
+            Elevated.rootActive -> R.string.elevated_running_root
+            Elevated.shizukuActive -> R.string.elevated_running_shizuku
+            else -> null // The state says On.
+        }
+        is Elevated.State.Failed -> when (state.reason) {
+            Elevated.Reason.NotPaired -> R.string.elevated_not_paired
+            Elevated.Reason.RootDenied -> R.string.elevated_root_failed
+            Elevated.Reason.RootNoGroups -> R.string.elevated_root_no_groups
+            Elevated.Reason.ShizukuNotRunning -> R.string.elevated_shizuku_not_running
+            Elevated.Reason.ShizukuDenied -> R.string.elevated_shizuku_denied
+            Elevated.Reason.ShizukuRoot -> R.string.elevated_shizuku_root
+            else -> R.string.elevated_failed
+        }
+    }?.let { stringResource(it) }
     PowerStep(
         key = SettingRow.POWER_ELEVATED.key,
         number = POWER_STEPS,

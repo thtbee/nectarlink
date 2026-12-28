@@ -1,6 +1,6 @@
 # Wake when PC is nearby
 
-**Wake when PC is nearby (Companion Device)** in the Android app (**Settings › Battery and background**) registers your paired PC with Android's Companion Device Manager so Android wakes NectarLink when your PC comes into Bluetooth range, even if Android put the app to sleep. It is optional and off until you set it up.
+**Wake when PC is nearby** in the Android app (**Settings › Battery and background**) registers your paired PC with Android's Companion Device Manager so Android wakes NectarLink when your PC comes into Bluetooth range, even if Android put the app to sleep. It is optional and off until you set it up.
 
 ## What it does and which apps it wakes
 
@@ -33,7 +33,7 @@ This setting wakes **NectarLink itself**, not other apps on your phone.
 
 1. Turn Bluetooth on on both your PC and your phone, and make sure NectarLink is running on the PC and connected to your phone.
 2. On your phone, open **Settings › Battery and background**.
-3. Next to **Wake when PC is nearby (Companion Device)**, tap **Associate**.
+3. Next to **Wake when PC is nearby**, tap **Turn on**.
 4. Your phone asks your PC to broadcast its beacon for 3 minutes and opens Android's companion device chooser.
 5. Pick your PC when it appears and confirm.
 
@@ -41,7 +41,7 @@ If you have several paired PCs, NectarLink looks for the connected PC first (or 
 
 ## How to confirm it's working
 
-- In **Settings › Battery and background**, the line under **Wake when PC is nearby (Companion Device)** changes to **Associated · Android wakes NectarLink when your PC is nearby**, and the button changes to **Manage**.
+- In **Settings › Battery and background**, the line under **Wake when PC is nearby** changes to **On**, and the button changes to **Manage**.
 - Your PC also appears as a companion device for NectarLink in Android's system settings (exact menu varies by phone maker, typically under **Connected devices** or **Apps › NectarLink**).
 
 If your phone still drops the connection when the screen is off, also allow **Stay reachable in the background** (`Unrestricted` battery) and follow your phone maker's steps in [Troubleshooting](troubleshooting.md#2-phone-disconnects-when-its-screen-is-off-per-oem-battery-guides).
@@ -54,7 +54,7 @@ If your phone still drops the connection when the screen is off, also allow **St
 
 ## How to turn it off
 
-- **Remove the association in Android:** Open Android's system settings and remove NectarLink's companion device association (the exact path depends on your Android version and phone maker, such as **Settings › Connected devices**, **Settings › Apps › NectarLink**, or **Settings › Apps › Special app access**). Once removed, the row in NectarLink switches back to **Associate**, and your phone stops asking the PC for its beacon.
+- **Remove the association in Android:** Open Android's system settings and remove NectarLink's companion device association (the exact path depends on your Android version and phone maker, such as **Settings › Connected devices**, **Settings › Apps › NectarLink**, or **Settings › Apps › Special app access**). Once removed, the row in NectarLink switches back to **Turn on**, and your phone stops asking the PC for its beacon.
 - **Unpair the PC in NectarLink:** Removing a PC in NectarLink automatically stops observing its presence and clears its companion device association (and clears all remaining associations when no paired PCs are left).
 - **Pause waking without removing the association:** Turning off **Run in the background** in **Settings › Battery and background** stops NectarLink from starting on wakeups. Turning off Bluetooth on either device also stops beacon detection.
 
@@ -63,7 +63,7 @@ If your phone still drops the connection when the screen is off, also allow **St
 ### Android's chooser doesn't find your PC
 
 - Check that Bluetooth is turned on on both your PC and your phone and they are within a few metres of each other.
-- Make sure NectarLink is running on the PC and connected to your phone when you tap **Associate**, so the phone can tell the PC to broadcast its beacon for 3 minutes. Wait a few seconds for the beacon to start.
+- Make sure NectarLink is running on the PC and connected to your phone when you tap **Turn on**, so the phone can tell the PC to broadcast its beacon for 3 minutes. Wait a few seconds for the beacon to start.
 - Check that your PC's Bluetooth adapter supports BLE advertising:
   - **Windows:** Some older USB Bluetooth dongles don't support the Bluetooth LE peripheral role and can't broadcast a beacon.
   - **Linux:** Make sure the BlueZ `bluetooth` service is running and your adapter is powered on.

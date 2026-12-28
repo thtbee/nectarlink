@@ -88,9 +88,9 @@ private fun UpdatePanel(updater: AppUpdater, state: AppUpdater.State, update: Ap
                 failure == AppUpdater.Reason.Unverified -> stringResource(R.string.update_unverified)
                 failure == AppUpdater.Reason.Withdrawn -> stringResource(R.string.update_withdrawn)
                 failure != null -> stringResource(R.string.update_offline)
-                else -> stringResource(R.string.update_text)
+                else -> null
             }
-            Text(status, style = MaterialTheme.typography.bodyMedium)
+            status?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             when {
                 state is AppUpdater.State.Downloading && state.total > 0 && !state.waitingForNetwork -> LinearProgressIndicator(
                     progress = { (state.done.toFloat() / state.total).coerceIn(0f, 1f) },

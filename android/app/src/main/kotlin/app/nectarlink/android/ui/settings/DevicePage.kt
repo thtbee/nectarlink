@@ -278,7 +278,6 @@ internal fun DevicePage(
             ActionRow(
                 key = SettingRow.DEV_UNPAIR.key,
                 title = stringResource(R.string.action_unpair),
-                hint = stringResource(R.string.settings_unpair_hint, device.name),
                 button = stringResource(R.string.action_unpair),
                 danger = true,
                 onClick = { env.askUnpair(device) },

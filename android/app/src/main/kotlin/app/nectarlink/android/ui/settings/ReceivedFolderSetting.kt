@@ -98,7 +98,7 @@ internal fun SettingsCardScope.SaveFolderRows(onPick: (Uri?) -> Unit) {
         hint = when {
             !reachable -> stringResource(R.string.settings_save_folder_unreachable, usual)
             picked == null && ownFolder -> stringResource(R.string.settings_save_folder_own)
-            else -> stringResource(R.string.settings_save_folder_hint)
+            else -> null
         },
         value = label ?: usual,
         onClick = { picker.pick(context, picked) },

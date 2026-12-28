@@ -25,7 +25,7 @@ NectarLink checks for what most often keeps devices apart, on Windows, Linux and
 The phone keeps trying for about 25 seconds, by every address in the code and whatever it finds on the network. If nothing answers, it says what that points at, and **Try again** uses the same code, so there's nothing to scan again:
 
 - **This phone isn't on Wi-Fi**, or **on different networks**: tap **Wi-Fi settings** and connect the phone to the PC's network, not its guest network.
-- **This phone can see the PC, but the PC doesn't let it in**: the PC's firewall is in the way. The PC's pairing screen says so too, and **Allow** there fixes it. On Windows this usually means the network is set to **Public**, where NectarLink's firewall rule never lets devices in: if it's your home or work network, **Open settings** there and set it to **Private**.
+- **The PC doesn't let this phone in**: the PC's firewall is in the way. The PC's pairing screen says so too, and **Allow** there fixes it. On Windows this usually means the network is set to **Public**, where NectarLink's firewall rule never lets devices in: if it's your home or work network, **Open settings** there and set it to **Private**.
 - **The PC didn't answer**: check the firewall with the `Connection Doctor`. If it's fine, the router keeps devices apart (AP isolation), or a VPN is in the way. A USB cable works in both cases.
 - **Android asks before an app talks to devices on your network** (Android 17): tap **Allow**.
 
@@ -117,7 +117,7 @@ If the switch doesn't stay on, the phone blocks USB debugging: on a Samsung phon
 
 ### `Elevated` Stops After Turning Developer Options Off
 
-- If you turn the master **Developer options** switch off in Android Settings, Android stops Wireless Debugging and terminates the `Elevated` shell helper. Keep **Developer options** turned on if you use `Elevated` features. When you reboot your phone or reconnect to Wi-Fi with Developer options on, NectarLink turns Wireless debugging back on and restarts `Elevated` by itself, as long as **Turn on Wireless debugging by itself** is on (the default) in **Settings › Power and permissions**. With it off, turn Wireless debugging on yourself in Developer options.
+- If you turn the master **Developer options** switch off in Android Settings, Android stops Wireless Debugging and terminates the `Elevated` shell helper. Keep **Developer options** turned on if you use `Elevated` features. When you reboot your phone or reconnect to Wi-Fi with Developer options on, NectarLink turns Wireless debugging back on and restarts `Elevated` by itself, as long as **Turn Wireless debugging back on** is on (the default) in **Settings › Power and permissions**. With it off, turn Wireless debugging on yourself in Developer options.
 
 ### A Banking App Won't Open
 

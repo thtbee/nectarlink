@@ -60,7 +60,7 @@ That button is Android's accessibility shortcut, not something NectarLink asks f
 
 ### Do I have to re-pair Wireless Debugging (`Elevated`) every time I reboot my phone?
 
-No. You only enter the 6-digit Wireless Debugging pairing code once during initial setup. After that, whenever your phone reboots or reconnects to Wi-Fi, NectarLink automatically turns Wireless Debugging back on and starts the `Elevated` helper in the background by itself. In the Google Play version, first switch on **Turn on Wireless debugging by itself** in Settings.
+No. You only enter the 6-digit Wireless Debugging pairing code once during initial setup. After that, whenever your phone reboots or reconnects to Wi-Fi, NectarLink automatically turns Wireless Debugging back on and starts the `Elevated` helper in the background by itself. In the Google Play version, first switch on **Turn Wireless debugging back on** in Settings.
 
 ### Can I use NectarLink if I do not want to grant SMS, Call, or Photo permissions?
 

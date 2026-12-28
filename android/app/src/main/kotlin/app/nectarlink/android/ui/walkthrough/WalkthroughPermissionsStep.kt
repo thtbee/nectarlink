@@ -90,7 +90,8 @@ private data class WalkthroughPermissionSpec(
     val id: String,
     @StringRes val titleRes: Int,
     @StringRes val whatItDoesRes: Int,
-    @StringRes val whatAndroidRequiresRes: Int,
+    /** What Android's own question or page doesn't say. */
+    @StringRes val whatAndroidRequiresRes: Int? = null,
     val optional: Boolean,
     val granted: Boolean,
     val onGrant: () -> Unit,
@@ -150,7 +151,6 @@ internal fun PermissionsStepContent(
             id = "notifications",
             titleRes = R.string.walkthrough_perm_notif_title,
             whatItDoesRes = R.string.walkthrough_perm_notif_does,
-            whatAndroidRequiresRes = R.string.walkthrough_perm_notif_requires,
             optional = false,
             granted = state.notificationAccess && postNotifGranted,
             onGrant = {
@@ -172,7 +172,6 @@ internal fun PermissionsStepContent(
             id = "battery",
             titleRes = R.string.walkthrough_perm_battery_title,
             whatItDoesRes = R.string.walkthrough_perm_battery_does,
-            whatAndroidRequiresRes = R.string.walkthrough_perm_battery_requires,
             optional = false,
             granted = state.backgroundUnrestricted,
             onGrant = {
@@ -184,7 +183,6 @@ internal fun PermissionsStepContent(
             id = "calls",
             titleRes = R.string.walkthrough_perm_calls_title,
             whatItDoesRes = R.string.walkthrough_perm_calls_does,
-            whatAndroidRequiresRes = R.string.walkthrough_perm_calls_requires,
             optional = false,
             granted = state.callAccess,
             onGrant = {
@@ -211,7 +209,6 @@ internal fun PermissionsStepContent(
             id = "photos",
             titleRes = R.string.walkthrough_perm_photos_title,
             whatItDoesRes = R.string.walkthrough_perm_photos_does,
-            whatAndroidRequiresRes = R.string.walkthrough_perm_photos_requires,
             optional = false,
             granted = state.photoAccess,
             onGrant = {
@@ -225,7 +222,7 @@ internal fun PermissionsStepContent(
             titleRes = R.string.walkthrough_perm_storage_title,
             whatItDoesRes = R.string.walkthrough_perm_storage_does,
             // The Play build, and Android 10, have picked folders only, no All files access.
-            whatAndroidRequiresRes = if (!PhoneStorage.offersAllFiles()) R.string.walkthrough_perm_storage_requires_play else R.string.walkthrough_perm_storage_requires,
+            whatAndroidRequiresRes = if (!PhoneStorage.offersAllFiles()) R.string.walkthrough_perm_storage_requires_play else null,
             optional = true,
             granted = state.storageAllFilesAccess || state.storageSafFolders.isNotEmpty(),
             onGrant = {
@@ -237,7 +234,6 @@ internal fun PermissionsStepContent(
             id = "accessibility",
             titleRes = R.string.walkthrough_perm_access_title,
             whatItDoesRes = R.string.walkthrough_perm_access_does,
-            whatAndroidRequiresRes = R.string.walkthrough_perm_access_requires,
             optional = true,
             granted = state.inputAccess || state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
             onGrant = {
@@ -422,11 +418,13 @@ internal fun PermissionsStepContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Text(
-                    text = stringResource(spec.whatAndroidRequiresRes),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                spec.whatAndroidRequiresRes?.let {
+                    Text(
+                        text = stringResource(it),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (spec.restrictable &&
                     mayBeRestricted &&
                     !spec.granted &&

@@ -305,7 +305,6 @@ private fun FilesPage(env: SettingsEnv) {
             ActionRow(
                 key = SettingRow.FOLDERS.key,
                 title = stringResource(R.string.storage_saf_title),
-                hint = stringResource(R.string.storage_saf_hint),
                 button = stringResource(R.string.storage_add_folder),
                 outlined = true,
                 onClick = { pickFolder.pick(context, null) },
@@ -396,7 +395,7 @@ private fun ScreenPage(env: SettingsEnv) {
         SwitchRow(
             key = SettingRow.GAMEPAD_AUTO_HIDE.key,
             title = stringResource(R.string.settings_gamepad_auto_hide),
-            hint = stringResource(R.string.settings_gamepad_auto_hide_hint),
+            hint = null,
             checked = autoHideGamepad,
             onCheckedChange = { GamepadPrefs.setAutoHideControls(context, it) },
         )
