@@ -106,7 +106,7 @@ internal class PadTouches(private val layout: PadLayout) {
         if (layout.inDpad(at)) return Touch.Dpad(dpadBits(at))
         if (layout.inFaces(at)) return Touch.Face(layout.nearestFace(at))
         // Anywhere else on a side moves that side's stick, from where the thumb lands.
-        val left = at.x < layout.w / 2f
+        val left = at.x < layout.middle
         // A thumb has it already: a finger that just missed a button doesn't take it away.
         if (stickOrigin(left) != null) return null
         val clicked = lastTap[left]?.let { (time, where) ->

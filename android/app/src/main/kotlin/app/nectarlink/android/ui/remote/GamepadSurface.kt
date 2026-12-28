@@ -4,6 +4,10 @@ package app.nectarlink.android.ui.remote
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.captionBar
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -54,7 +59,7 @@ internal fun GamepadSurface(
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
-    val density = LocalDensity.current.density
+    val density = LocalDensity.current
     val colors = MaterialTheme.colorScheme
     // Graphite's fills are close to its page: there the line shows where a control is.
     val line = if (LocalGraphiteTheme.current) colors.outline else colors.outlineVariant
@@ -62,7 +67,15 @@ internal fun GamepadSurface(
     val latestOnTouch by rememberUpdatedState(onTouch)
 
     var size by remember { mutableStateOf(IntSize.Zero) }
-    val layout = remember(size, density) { PadLayout(size, density) }
+    val taken = WindowInsets.displayCutout.union(WindowInsets.captionBar)
+    val direction = LocalLayoutDirection.current
+    val insets = PadInsets(
+        left = taken.getLeft(density, direction).toFloat(),
+        top = taken.getTop(density).toFloat(),
+        right = taken.getRight(density, direction).toFloat(),
+        bottom = taken.getBottom(density).toFloat(),
+    )
+    val layout = remember(size, density.density, insets) { PadLayout(size, density.density, insets) }
     // A new layout (the screen turned): fingers from before don't hold anything.
     val touches = remember(layout) { PadTouches(layout) }
     // Bumped when a finger lands or lifts, so a stick's ring follows the thumb at once.

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -267,6 +268,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
             exit = if (reducedMotion) ExitTransition.None else fadeOut(tween(220)),
             modifier = Modifier
                 .align(Alignment.TopCenter)
+                .displayCutoutPadding()
                 .padding(top = 12.dp),
         ) {
             Column(
@@ -317,7 +319,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
                     autoHidden = false
                     revealedManuallyAtMs = SystemClock.uptimeMillis()
                 },
-                modifier = Modifier.align(Alignment.TopCenter),
+                modifier = Modifier.align(Alignment.TopCenter).displayCutoutPadding(),
             )
         }
 

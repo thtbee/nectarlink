@@ -4,38 +4,90 @@ package app.nectarlink.android.ui.remote
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.IntSize
+import kotlin.math.max
 import kotlin.math.min
 
-/** Where each control sits for a screen of one size, in pixels. */
-internal class PadLayout(size: IntSize, density: Float) {
-    val w = size.width.toFloat()
-    val h = size.height.toFloat()
-    private val unit = min(h, w * 0.5f)
+/** The pad grows with the screen up to these, in dp: then it's as large as thumbs can use. */
+private const val MAX_UNIT = 426f
+private const val MAX_WIDTH = 880f
+
+/** The shoulder buttons' top edge is at most this far from the bottom, in dp, where a hand still reaches. */
+private const val MAX_HEIGHT = 410f
+
+/** Space the controls keep free along each edge, in pixels (a camera cut-out). */
+internal data class PadInsets(
+    val left: Float = 0f,
+    val top: Float = 0f,
+    val right: Float = 0f,
+    val bottom: Float = 0f,
+)
+
+/**
+ * Where each control sits, and the touches it takes, for a screen of [size] in pixels.
+ *
+ * Every place is measured from the side and the bottom edge its thumb comes from, never as a
+ * share of a large screen, so a tablet's controls stay in reach, in portrait too: from Android 16
+ * a large screen may not turn. On a phone in landscape the pad fills the screen. [insets] move the
+ * controls only; touches count up to the edge. [scale] makes the controls larger or smaller around
+ * the same places, within [SCALES].
+ */
+internal class PadLayout(
+    size: IntSize,
+    density: Float,
+    insets: PadInsets = PadInsets(),
+    scale: Float = 1f,
+) {
+    private val left = insets.left
+    private val right = size.width - insets.right
+    private val top = insets.top
+    private val bottom = size.height - insets.bottom
+
+    /** How far the pad reaches in from both sides together, and up from the bottom. */
+    private val across = min(right - left, MAX_WIDTH * density)
+    private val up = min(bottom - top, MAX_UNIT * density)
+    private val unit = min(up, (right - left) * 0.5f) * scale.coerceIn(SCALES)
+
+    /** A touch left of this is for the left stick, right of it for the right one. */
+    val middle = (left + right) / 2f
+
     val stickRadius = unit * 0.15f
-    val leftStick = Offset(w * 0.15f, h * 0.55f)
-    val rightStick = Offset(w * 0.66f, h * 0.78f)
+    val leftStick = Offset(left + across * 0.15f, bottom - up * 0.45f)
+    val rightStick = Offset(right - across * 0.34f, bottom - up * 0.22f)
 
     /** How far a tap on a stick may stray, Android's own measure for a tap. */
     val tapSlop = 8f * density
-    val dpad = Offset(w * 0.34f, h * 0.78f)
+    val dpad = Offset(left + across * 0.34f, bottom - up * 0.22f)
     val dpadRadius = unit * 0.15f
-    val face = Offset(w * 0.85f, h * 0.55f)
+    val dpadReach = dpadRadius * 1.5f
+    val face = Offset(right - across * 0.15f, bottom - up * 0.45f)
     val faceSpread = unit * 0.125f
     val faceRadius = unit * 0.07f
+    val faceReach = faceSpread + faceRadius * 1.6f
+
     private val margin = 16f * density
-    private val shoulderW = w * 0.14f
+    private val shoulderW = across * 0.14f * scale.coerceIn(SCALES)
     private val shoulderH = unit * 0.13f
-    private val top = margin
-    val lt = Rect(margin, top, margin + shoulderW, top + shoulderH)
-    val lb = Rect(lt.right + margin * 0.5f, top, lt.right + margin * 0.5f + shoulderW, top + shoulderH)
-    val rt = Rect(w - margin - shoulderW, top, w - margin, top + shoulderH)
-    val rb = Rect(rt.left - margin * 0.5f - shoulderW, top, rt.left - margin * 0.5f, top + shoulderH)
-    private val small = unit * 0.06f
-    val back = Offset(w * 0.40f, h * 0.36f)
-    val guide = Offset(w * 0.50f, h * 0.36f)
-    val start = Offset(w * 0.60f, h * 0.36f)
-    val smallRadius = small
+    private val shoulderTop = max(top + margin, bottom - MAX_HEIGHT * density)
+    val lt = Rect(Offset(left + margin, shoulderTop), Size(shoulderW, shoulderH))
+    val lb = lt.translate(shoulderW + margin * 0.5f, 0f)
+    val rt = Rect(Offset(right - margin - shoulderW, shoulderTop), Size(shoulderW, shoulderH))
+    val rb = rt.translate(-shoulderW - margin * 0.5f, 0f)
+
+    /** The touches the shoulder buttons take. */
+    val ltTouch = lt.inflate(margin * 0.25f)
+    val lbTouch = lb.inflate(margin * 0.25f)
+    val rtTouch = rt.inflate(margin * 0.25f)
+    val rbTouch = rb.inflate(margin * 0.25f)
+
+    val back = Offset(left + across * 0.40f, bottom - up * 0.64f)
+    val guide = Offset(middle, back.y)
+    val start = Offset(right - across * 0.40f, back.y)
+    val smallRadius = unit * 0.06f
+
+    /** Up to halfway between two of them, so none takes the other's touches. */
+    val smallReach = min(smallRadius * 1.5f, (guide.x - back.x) / 2f)
 
     /** Face buttons, in the Xbox places: Y up, A down, X left, B right. */
     val faces = listOf(
@@ -45,20 +97,25 @@ internal class PadLayout(size: IntSize, density: Float) {
         PadSnapshot.B to Offset(face.x + faceSpread, face.y),
     )
 
-    fun inFaces(p: Offset) = (p - face).getDistance() <= faceSpread + faceRadius * 1.6f
+    fun inFaces(p: Offset) = (p - face).getDistance() <= faceReach
     fun nearestFace(p: Offset) = faces.minBy { (it.second - p).getDistance() }.first
-    fun inDpad(p: Offset) = (p - dpad).getDistance() <= dpadRadius * 1.5f
+    fun inDpad(p: Offset) = (p - dpad).getDistance() <= dpadReach
 
     /** A plain button under `p` (shoulders, triggers, Back, Home, Start), or null. */
     fun buttonAt(p: Offset): PadButton? = when {
-        lt.inflate(margin * 0.25f).contains(p) -> PadButton.LeftTrigger
-        rt.inflate(margin * 0.25f).contains(p) -> PadButton.RightTrigger
-        lb.inflate(margin * 0.25f).contains(p) -> PadButton.Bit(PadSnapshot.LB)
-        rb.inflate(margin * 0.25f).contains(p) -> PadButton.Bit(PadSnapshot.RB)
-        (p - back).getDistance() <= smallRadius * 1.5f -> PadButton.Bit(PadSnapshot.BACK)
-        (p - guide).getDistance() <= smallRadius * 1.5f -> PadButton.Bit(PadSnapshot.GUIDE)
-        (p - start).getDistance() <= smallRadius * 1.5f -> PadButton.Bit(PadSnapshot.START)
+        ltTouch.contains(p) -> PadButton.LeftTrigger
+        rtTouch.contains(p) -> PadButton.RightTrigger
+        lbTouch.contains(p) -> PadButton.Bit(PadSnapshot.LB)
+        rbTouch.contains(p) -> PadButton.Bit(PadSnapshot.RB)
+        (p - back).getDistance() <= smallReach -> PadButton.Bit(PadSnapshot.BACK)
+        (p - guide).getDistance() <= smallReach -> PadButton.Bit(PadSnapshot.GUIDE)
+        (p - start).getDistance() <= smallReach -> PadButton.Bit(PadSnapshot.START)
         else -> null
+    }
+
+    companion object {
+        /** How much smaller or larger the controls can be without touching each other. */
+        val SCALES = 0.8f..1.1f
     }
 }
 
