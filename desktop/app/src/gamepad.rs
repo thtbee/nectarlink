@@ -218,8 +218,10 @@ mod backend {
 
     const BTN_SOUTH: u16 = 0x130; // A
     const BTN_EAST: u16 = 0x131; // B
-    const BTN_NORTH: u16 = 0x133; // Y (evdev's X/Y naming follows positions)
-    const BTN_WEST: u16 = 0x134; // X
+    // By letter, as the kernel's Xbox driver (xpad) sends them and SDL reads them. The
+    // kernel's other names for these two, NORTH and WEST, are the wrong way round for it.
+    const BTN_X: u16 = 0x133;
+    const BTN_Y: u16 = 0x134;
     const BTN_TL: u16 = 0x136;
     const BTN_TR: u16 = 0x137;
     const BTN_SELECT: u16 = 0x13a;
@@ -250,8 +252,8 @@ mod backend {
     const BUTTONS: [(u16, u16); 11] = [
         (PadState::A, BTN_SOUTH),
         (PadState::B, BTN_EAST),
-        (PadState::X, BTN_WEST),
-        (PadState::Y, BTN_NORTH),
+        (PadState::X, BTN_X),
+        (PadState::Y, BTN_Y),
         (PadState::LB, BTN_TL),
         (PadState::RB, BTN_TR),
         (PadState::BACK, BTN_SELECT),
@@ -455,6 +457,17 @@ mod backend {
             assert_eq!(flip(0), 0);
         }
 
+        /// The codes xpad sends for an Xbox 360 controller, which SDL's mapping for
+        /// 045e:028e counts on: with X and Y swapped, a game does Y when X is pressed.
+        #[test]
+        fn face_buttons_have_the_codes_of_a_real_xbox_controller() {
+            let code = |bit| BUTTONS.iter().find(|(b, _)| *b == bit).map(|(_, code)| *code);
+            assert_eq!(code(PadState::A), Some(0x130));
+            assert_eq!(code(PadState::B), Some(0x131));
+            assert_eq!(code(PadState::X), Some(0x133));
+            assert_eq!(code(PadState::Y), Some(0x134));
+        }
+
         /// Reads one `input_event` from an evdev node.
         fn read_event(fd: c_int) -> Option<(u16, u16, i32)> {
             let mut ev = InputEvent { tv_sec: 0, tv_usec: 0, type_: 0, code: 0, value: 0 };
@@ -494,7 +507,7 @@ mod backend {
             assert!(fd >= 0, "open {dev:?}");
 
             pad.update(&PadState {
-                buttons: PadState::A | PadState::UP | PadState::RIGHT | PadState::START,
+                buttons: PadState::A | PadState::X | PadState::UP | PadState::RIGHT | PadState::START,
                 lt: 255,
                 lx: -32768,
                 ly: 32767,
@@ -511,6 +524,7 @@ mod backend {
 
             for expected in [
                 (EV_KEY, BTN_SOUTH, 1),
+                (EV_KEY, 0x133, 1),
                 (EV_KEY, BTN_START, 1),
                 (EV_ABS, ABS_Z, 255),
                 (EV_ABS, ABS_X, -32768),
@@ -523,6 +537,10 @@ mod backend {
                 assert!(seen.contains(&expected), "missing {expected:?} in {seen:?}");
             }
             assert!(!seen.iter().any(|&(t, c, _)| t == EV_KEY && c == BTN_EAST), "B was never pressed");
+            assert!(
+                !seen.iter().any(|&(t, c, v)| t == EV_KEY && c == 0x134 && v == 1),
+                "Y was never pressed"
+            );
         }
     }
 }
