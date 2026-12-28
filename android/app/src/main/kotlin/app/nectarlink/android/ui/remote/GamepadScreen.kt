@@ -121,16 +121,17 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
 
     // Plug the controller in, and keep asking while visible and the PC hasn't allowed it yet.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(device.id, device.online, attempt, lifecycle) {
-        if (!device.online) {
-            access = Core.PadAccess.Offline
+    val blocked = padBlockedBy(device.link)
+    LaunchedEffect(device.id, blocked, attempt, lifecycle) {
+        if (blocked != null) {
+            access = blocked
             return@LaunchedEffect
         }
         access = null
         // Back on screen, the last answer stays up while it plugs in again (no flash).
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             var result = core.remotePadPlugIn(device.id, touchRef.get().merge(physicalRef.get()))
-            while (result == Core.PadAccess.Denied && device.online) {
+            while (result == Core.PadAccess.Denied) {
                 access = result
                 delay(1_500)
                 result = core.remotePadPlugIn(device.id, touchRef.get().merge(physicalRef.get()))
@@ -452,6 +453,7 @@ private fun PadStatus(device: Device, status: Core.PadAccess?, onRetry: () -> Un
                     Core.PadAccess.DriverMissing ->
                         stringResource(R.string.gamepad_driver_title, device.name) to
                             stringResource(R.string.gamepad_driver_text, device.name)
+                    Core.PadAccess.OnlyBluetooth -> stringResource(R.string.gamepad_only_bluetooth, device.name) to null
                     Core.PadAccess.Failed -> stringResource(R.string.gamepad_failed, device.name) to null
                     else -> stringResource(R.string.gamepad_offline, device.name) to null
                 }

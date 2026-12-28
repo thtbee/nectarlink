@@ -570,6 +570,7 @@
     <string name="gamepad_retry">Try again</string>
     <string name="gamepad_connecting">Plugging a controller into %1$s…</string>
     <string name="gamepad_offline">%1$s is offline</string>
+    <string name="gamepad_only_bluetooth">%1$s is connected over Bluetooth only. The Gamepad needs Wi-Fi or a USB cable.</string>
     <string name="gamepad_failed">Couldn\'t plug a controller into %1$s</string>
     <string name="gamepad_driver_title">%1$s needs a controller driver</string>
     <string name="gamepad_driver_text">Install ViGEmBus on %1$s, then try again. Games there will see an Xbox controller.</string>
