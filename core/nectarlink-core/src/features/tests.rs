@@ -341,6 +341,31 @@ fn contacts_backup_is_off_until_turned_on_and_needs_the_contacts_too() {
     }
 }
 
+/// A phone of today without a fingerprint set up doesn't offer unlocking, and has its switch:
+/// "update it" would send its user looking for an update there isn't.
+#[test]
+fn a_phone_that_leaves_something_out_is_not_called_too_old() {
+    let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, BASIC_PHONE);
+    let mut pc_caps = PC.to_vec();
+    pc_caps.extend(["unlock.pc", "backup.show"]);
+    let desk = facts(DeviceKind::Laptop, "windows", "10.0.26200", PowerLevel::NotApplicable, &pc_caps);
+    let inputs = MatrixInputs {
+        local: &desk,
+        peer: &phone,
+        paths: &[ConnectionPath::Lan],
+        toggles: &HashMap::new(),
+        peer_allows: Some(&BTreeSet::new()),
+    };
+    let matrix = compute(DeviceId([7; 32]), inputs);
+    for (feature, switch) in [("device.unlock", "unlock"), ("messages.backup", "backup")] {
+        assert_eq!(
+            matrix.state(feature),
+            Some(locked(UpgradeAction::AllowOnPhone(switch), Effort::Instant)),
+            "{feature}"
+        );
+    }
+}
+
 #[test]
 fn app_management_needs_the_phones_offer_and_mirroring() {
     let mut caps = BASIC_PHONE.to_vec();

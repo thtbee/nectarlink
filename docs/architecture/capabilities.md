@@ -132,8 +132,9 @@ pub enum UnsupportedReason {
 3. Else, if any requirement is impossible: **Unsupported**, with the first
    reason.
 4. Else: **Locked**, with the lowest-effort upgrade among the unmet
-   requirements (declaration order breaks ties). Allowing something on the
-   phone gives way to updating its app: an app too old has no such switch.
+   requirements (declaration order breaks ties). For a switch newer than some
+   apps (`NEWER_THAN_SOME_APPS`), updating the phone's app comes before allowing it
+   there: an older app has no such switch.
 
 A pair that isn't one phone (or tablet) and one desktop (or laptop) has every
 feature Unsupported (`DeviceKinds`). An `Unknown` device kind falls back to

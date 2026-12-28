@@ -41,9 +41,14 @@ async fn capabilities_follow_power_and_toggles() {
         }
         other => other,
     };
-    let from_pc: std::collections::BTreeMap<_, _> =
+    let mut from_pc: std::collections::BTreeMap<_, _> =
         matrix.features.iter().map(|(feature, state)| (*feature, as_on_phone(*state))).collect();
-    assert_eq!(phone.node.capabilities(pc_id).unwrap().features, from_pc);
+    let mut on_phone = phone.node.capabilities(pc_id).unwrap().features;
+    // This phone doesn't offer it, and the PC takes that for an app too old to have the switch.
+    for features in [&mut from_pc, &mut on_phone] {
+        assert!(features.remove("contacts.backup").is_some());
+    }
+    assert_eq!(on_phone, from_pc);
 
     // The phone is raised to Elevated and now offers automatic clipboard.
     phone.node.update_power(PowerLevel::Elevated, vec!["clip.read.auto".into(), "clip.write".into()]).await;
