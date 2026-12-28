@@ -138,6 +138,9 @@ pub(crate) struct RemoteState {
     prompted: HashSet<DeviceId>,
     /// How often each peer may still make this device do something its user notices.
     noticed: HashMap<(DeviceId, Noticed), TokenBucket>,
+    /// Tests only: any number of links may open ([`crate::Node::lift_link_limit`]).
+    #[cfg(feature = "test-support")]
+    pub(crate) any_number_of_links: bool,
 }
 
 /// Things a peer asks for that the user notices each time.
@@ -166,6 +169,10 @@ impl Noticed {
 impl RemoteState {
     /// Whether `peer` may ask for `what` once more now.
     pub fn allow_noticed(&mut self, peer: DeviceId, what: Noticed, now: Instant) -> bool {
+        #[cfg(feature = "test-support")]
+        if self.any_number_of_links && what == Noticed::Link {
+            return true;
+        }
         let (burst, rate) = what.limit();
         self.noticed.entry((peer, what)).or_insert_with(|| TokenBucket::new(burst, rate, now)).take(now)
     }

@@ -680,3 +680,36 @@ async fn a_queued_link_not_yet_written_when_the_session_ends_waits_and_opens_onc
     pc.node.shutdown().await;
     phone.node.shutdown().await;
 }
+
+/// A device opens 30 links from another at once, then one a second. A longer queue waits
+/// for that instead of losing links: each opens once, in order, and what was queued behind
+/// them follows.
+#[tokio::test(flavor = "multi_thread")]
+async fn links_past_the_limit_wait_their_turn_and_each_opens_once() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &["clip.write", "link.open"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    wait_for(&mut pc, "the phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    let urls: Vec<String> = (0..34).map(|i| format!("https://example.com/many/{i}")).collect();
+    for url in &urls {
+        pc.node.open_link(phone_id, url.clone()).await.expect("queued while offline");
+    }
+    pc.node.send_clipboard(phone_id, "behind the links".into()).await.expect("queued while offline");
+
+    let started = tokio::time::Instant::now();
+    phone.node.set_reconnect(pc_id, true).unwrap();
+    eventually("the queue empty", || pc.node.send_queue(Some(phone_id)).unwrap().is_empty()).await;
+    assert!(started.elapsed() >= Duration::from_secs(3), "the last ones waited: {:?}", started.elapsed());
+    assert_eq!(*phone.platform.links.lock().unwrap(), urls);
+    assert_eq!(*phone.platform.clipboard.lock().unwrap(), ["behind the links"]);
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}

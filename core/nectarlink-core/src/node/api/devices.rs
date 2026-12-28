@@ -117,6 +117,13 @@ impl Node {
         self.shared.holds.hold(place)
     }
 
+    /// Tests only (`test-support`): opens every link a device sends at once. Otherwise
+    /// it's 30, then one a second, which a load test is far above.
+    #[cfg(feature = "test-support")]
+    pub fn lift_link_limit(&self) {
+        self.shared.remote.lock().unwrap_or_else(|e| e.into_inner()).any_number_of_links = true;
+    }
+
     /// Tests only (`test-support`): how this node's last session with `peer`
     /// ended (epoch, who closed it, the code and reason), current or replaced.
     #[cfg(feature = "test-support")]
