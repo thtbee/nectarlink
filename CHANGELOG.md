@@ -452,8 +452,9 @@ change things that need a step from you, and its notes say so.
 
 - **Unlock with phone waits until the PC has stayed unlocked for 30 seconds** after a restart. If you lock it
   sooner, use your password or PIN once more.
-- **Apps you open from the PC no longer pile up in the phone's recent apps** on most phones with Android 14 or
-  newer. Phones that don't allow NectarLink a virtual device, such as some from Xiaomi, keep the cards.
+- **Apps you open from the PC no longer pile up in the phone's recent apps** with Android 15 or newer, and on
+  some phones with Android 14. Phones that don't allow NectarLink a virtual device, such as some from Xiaomi, keep
+  the cards.
 - **Sharper app icons on the PC.** The Apps page and the list of a phone's apps to open show them at 96 px, and the
   PC keeps them on its disk, so they're there at once the next time. App windows and new shortcuts use them too.
   Both apps need this version. Thanks to [@juanyaferox](https://github.com/juanyaferox)

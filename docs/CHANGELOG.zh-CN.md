@@ -215,7 +215,7 @@ missing.
 - Unlock with phone waits until the PC has stayed unlocked for 30 seconds
   重启后，电脑需保持解锁 30 秒，之后才能用手机解锁
 - Apps you open from the PC no longer pile up in the phone's recent apps
-  从电脑打开的应用不再堆积在手机的最近任务中（Android 14 及以上的多数手机）
+  从电脑打开的应用不再堆积在手机的最近任务中（Android 15 及以上，以及部分 Android 14 手机）
 - Sharper app icons on the PC
   电脑上的应用图标更清晰
 - nectarlink storage put no longer replaces a file on the phone
