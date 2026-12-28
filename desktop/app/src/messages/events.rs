@@ -222,13 +222,8 @@ pub fn reload() {
 /// Closes the open conversation (for writing a new one).
 pub fn close_thread() {
     // What came in while it was open was read there.
-    let seen = state(|s| {
-        let thread = s.thread.clone()?;
-        let date = s.threads.iter().find(|t| t.id == thread)?.date;
-        note_seen(s, &thread, date)
-    });
-    if let Some((device, seen)) = seen {
-        nectarlink_core::threads::spawn("messages-save-seen", move || save_seen(device, &seen));
+    if on_screen() {
+        save_noted(note_open_seen());
     }
     state(|s| {
         s.moved();
@@ -244,6 +239,16 @@ pub fn close_thread() {
 /// Reads the chats kept here, pictures included, away from where the core's
 /// events are handed out.
 static READS: crate::worker::Worker = crate::worker::Worker::new("messages-read");
+
+/// Reads the open chat, on screen again: what came to it meanwhile is read now.
+pub(super) fn read_open_chat() {
+    if state(|s| s.thread.as_deref().is_some_and(|t| t.starts_with("chat:"))) {
+        READS.run(|| {
+            load_chat_threads();
+            crate::badges::publish();
+        });
+    }
+}
 
 pub fn on_event(event: &NodeEvent) {
     let device = state(|s| s.device);

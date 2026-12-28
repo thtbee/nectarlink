@@ -262,11 +262,23 @@ pub(super) static MARK_READ_ON_PHONE: AtomicBool = AtomicBool::new(false);
 /// closed to the tray or minimized isn't being read.
 static ON_SCREEN: AtomicBool = AtomicBool::new(false);
 
+pub(super) fn on_screen() -> bool {
+    ON_SCREEN.load(Ordering::Relaxed)
+}
+
 /// Messages came on screen or went off it; on, the open conversation counts as read.
 pub fn set_on_screen(on: bool) {
+    // Going off: what came while it was open was read there, and only what comes from now on
+    // counts. Noted before the badges look at it. Off already, it wasn't read.
+    let noted = if on || on_screen() { note_open_seen() } else { None };
     ON_SCREEN.store(on, Ordering::Relaxed);
     if on {
         mark_open_read();
+        read_open_chat();
+    }
+    if core_host::try_host().is_some() {
+        save_noted(noted);
+        crate::badges::publish();
     }
 }
 
@@ -346,7 +358,7 @@ pub(super) fn has_visible_chats(s: &State) -> bool {
 /// on and it has texts the phone calls unread. The phone says no unless it
 /// offers it (Elevated), which is fine: it's asked once per latest message.
 pub(super) fn mark_open_read() {
-    if !MARK_READ_ON_PHONE.load(Ordering::Relaxed) || !ON_SCREEN.load(Ordering::Relaxed) {
+    if !MARK_READ_ON_PHONE.load(Ordering::Relaxed) || !on_screen() {
         return;
     }
     let Some((device, thread, date)) = state(|s| {
@@ -568,9 +580,28 @@ pub(crate) fn seen_for(device: DeviceId) -> HashMap<String, i64> {
         .unwrap_or_else(|| load_seen(device))
 }
 
-/// The conversation open on `device`, if it's the one shown.
+/// The conversation being read on `device`: open, and on screen.
 pub(crate) fn open_thread_of(device: DeviceId) -> Option<String> {
+    if !on_screen() {
+        return None;
+    }
     state(|s| if s.device == Some(device) { s.thread.clone() } else { None })
+}
+
+/// Remembers reading the open conversation up to the latest message listed.
+pub(super) fn note_open_seen() -> Option<(DeviceId, HashMap<String, i64>)> {
+    state(|s| {
+        let thread = s.thread.clone()?;
+        let date = s.threads.iter().find(|t| t.id == thread)?.date;
+        note_seen(s, &thread, date)
+    })
+}
+
+/// Saves what [`note_seen`] noted, away from the interface's thread.
+pub(super) fn save_noted(noted: Option<(DeviceId, HashMap<String, i64>)>) {
+    if let Some((device, seen)) = noted {
+        nectarlink_core::threads::spawn("messages-save-seen", move || save_seen(device, &seen));
+    }
 }
 
 /// Remembers reading `thread`'s messages up to `date`.

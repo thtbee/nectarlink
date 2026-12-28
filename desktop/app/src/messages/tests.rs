@@ -478,6 +478,34 @@ fn a_text_that_failed_says_so_in_the_conversation_it_was_for() {
     assert_eq!(s.recent[0].1[0].status.as_deref(), Some("failed"));
 }
 
+/// Minimized, the open conversation isn't being read: what comes counts on the badge, and what
+/// was read before doesn't.
+#[test]
+fn an_open_conversation_counts_again_while_the_window_is_minimized() {
+    let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let phone = DeviceId([34; 32]);
+    state(|s| *s = State { thread: Some("sam".into()), ..sam_and_ada(phone) });
+    let came = |date| state(|s| s.threads[0].date = date);
+    let seen = || state(|s| s.seen.get("sam").copied());
+
+    set_on_screen(true);
+    assert_eq!(open_thread_of(phone).as_deref(), Some("sam"));
+    assert_eq!(seen(), Some(100));
+    came(300);
+    set_on_screen(false);
+    assert_eq!(open_thread_of(phone), None);
+    assert_eq!(seen(), Some(300), "read before the window was minimized");
+    // Then closed to the tray without being looked at.
+    came(400);
+    set_on_screen(false);
+    assert_eq!(seen(), Some(300));
+    set_on_screen(true);
+    assert_eq!(seen(), Some(400));
+
+    set_on_screen(false);
+    state(|s| *s = State::default());
+}
+
 /// Another phone was picked, or the window closed: what says "Not sent" in a conversation waits
 /// above the list, with its picture, and what was deleted or went out after all doesn't.
 #[test]

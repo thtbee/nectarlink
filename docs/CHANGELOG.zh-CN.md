@@ -277,6 +277,8 @@ missing.
   切换手机或关闭窗口后，未发出的回复会保留在对话列表上方
 - A text on a SIM that's no longer in the phone says it wasn't sent
   手机中已取出或停用的 SIM 卡发短信时，会提示未发送（需更新手机应用）
+- New messages in the open conversation count on the badge while the window is minimized
+  窗口最小化时，已打开对话中的新消息也会计入角标
 - A deleted clip stays deleted
   删除的剪贴板内容不会再在重启后重新出现
 - Clear everything on the PC clears more

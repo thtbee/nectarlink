@@ -113,7 +113,10 @@ pub fn load_chat_threads() {
     });
     let Ok(open_chat) = open_chat else { return };
     if let Some(thread) = open_chat {
-        let _ = node.mark_chat_thread_read(device, &thread);
+        // Not while the window is minimized: then it counts until it's looked at.
+        if on_screen() {
+            let _ = node.mark_chat_thread_read(device, &thread);
+        }
         let msgs = node.chat_messages(device, &thread, PAGE);
         let refreshed = chat_threads_of(&node, device);
         state(|s| {
