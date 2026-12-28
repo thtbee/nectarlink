@@ -531,6 +531,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Scroll phone apps from your PC like with a finger.** With a comment section open, the feed behind it no longer
+  scrolls too, and scrolling to the end of a chat no longer pulls on what's behind it as hard. Needs Elevated. To
+  get the plain mouse wheel back, turn off **Scroll apps like a finger** in the phone's **Settings › Screen and
+  control**. Thanks to Del on Discord.
 - **A file changed on the phone isn't lost when you save it on Linux or a Mac.** If it changed there while you had
   it open on the PC, both versions are kept, as in File Explorer, and a notification says so.
 - **Synced files and downloads go on after a dropped connection.** A large file from the phone in a synced folder,

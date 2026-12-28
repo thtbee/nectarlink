@@ -31,7 +31,7 @@ NectarLink streams your phone's screen to your PC in a dedicated window at up to
 Once `Assist` or `Elevated` is enabled on your phone:
 
 - **Left-click and drag**: Taps or swipes the screen. At `Elevated`, pointer movement streams continuously in real time so you can drag icons, scrub video timelines, or draw without stutter.
-- **Mouse wheel / two-finger trackpad scroll**: Scrolls vertically or horizontally under the cursor.
+- **Mouse wheel / two-finger trackpad scroll**: Scrolls vertically or horizontally under the cursor. At `Elevated` it scrolls the way a finger does, so only the list under the cursor moves. Games in an app window get a plain mouse wheel.
 - **Right-click**: Triggers Android **Back**.
 - **Middle-click**: Triggers Android **Home**.
 - **Keyboard typing and shortcuts**: Type directly into any focused Android field. At `Elevated` (when `/dev/uhid` is permitted by your phone's kernel/SELinux policy), NectarLink registers a virtual gamepad so connected Xbox/XInput controllers work natively inside Android apps and games. The controller drives the phone while its mirror window is in front; with another window in front, it's left to your PC's games.

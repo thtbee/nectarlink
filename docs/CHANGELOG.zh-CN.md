@@ -291,6 +291,8 @@ missing.
 
 ### Fixed
 
+- Scroll phone apps from your PC like with a finger
+  在电脑上像用手指一样滚动手机应用
 - A file changed on the phone isn't lost when you save it on Linux or a Mac
   在 Linux 或 Mac 上保存文件时，不再覆盖手机上的改动
 - Synced files and downloads go on after a dropped connection
