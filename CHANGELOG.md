@@ -8,6 +8,10 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **A speaker of its own for calls:** with **Talk through this PC**, choose what calls play on in **Settings › Calls
+  › Speaker for calls**, such as a headset, while everything else stays where it is. If it isn't there, the call
+  stays on your phone instead of coming out of the loudspeakers. Windows and Mac
+  ([#1811](https://github.com/thtbee/nectarlink/issues/1811)).
 - **Paste files and pictures into Chat.** Copy files or a screenshot on the PC and press `Ctrl+V` in the chat:
   NectarLink shows what it is, how large, and which device it goes to, and sends it when you press Enter. Text still
   goes into the box. Thanks to [@amir1376](https://github.com/amir1376) for the idea
@@ -553,6 +557,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Text in app windows is sharp again on a screen at 100% scaling,** and sharper at 125% and 150%, at the same
+  size. **Smoother** and the relay stay as light as before
+  ([#1832](https://github.com/thtbee/nectarlink/issues/1832)).
+- **Texts no longer show a second time under Google Messages** on the **Messages** page. Chats with RCS messages
+  stay ([#1632](https://github.com/thtbee/nectarlink/issues/1632)).
+- **Settings says to restart the PC for as long as Windows may still use the camera from before an update,** which
+  can't start the phone's camera by itself ([#1665](https://github.com/thtbee/nectarlink/issues/1665)).
 - **A pinned phone app opens when NectarLink wasn't running.** It waits for the phone to connect now, and the main
   window stays closed.
 - **A PC's screen is sharp on your phone.** A 1920 × 1080 screen went out as 1920 × 1072, so all its text was drawn

@@ -15,6 +15,8 @@ missing.
 
 ### New
 
+- A speaker of its own for calls:
+  通话可使用单独的扬声器
 - Paste files and pictures into Chat
   可在聊天中粘贴文件和图片，确认后再发送
 - Pin your phone's screen to the taskbar
@@ -301,6 +303,12 @@ missing.
 
 ### Fixed
 
+- Text in app windows is sharp again on a screen at 100% scaling
+  在 100% 缩放的屏幕上，应用窗口中的文字恢复清晰
+- Texts no longer show a second time under Google Messages
+  短信不再在 Google Messages 下重复显示
+- Settings says to restart the PC for as long as Windows may still use the camera from before an update
+  更新后 Windows 可能仍在使用旧摄像头时，设置会提示重启电脑
 - A pinned phone app opens when NectarLink wasn't running
   NectarLink 未运行时，也能打开固定的手机应用
 - A PC's screen is sharp on your phone
