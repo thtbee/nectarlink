@@ -599,6 +599,7 @@ fn every_core_error_maps_to_the_variant_the_app_acts_on() {
         (E::Denied, N::Denied),
         // The phone being away reads as a denial to the app.
         (E::PhoneAway, N::Denied),
+        (E::PointerBusy, N::Denied),
         (E::Declined, N::Declined),
         (E::Cancelled, N::Declined),
         (E::Timeout, N::Timeout),

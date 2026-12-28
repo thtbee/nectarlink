@@ -26,6 +26,13 @@ use crate::{Result, node::Shared, remote::TokenBucket, session::Session};
 const DATAGRAM_RATE_PER_SEC: f64 = 1000.0;
 const DATAGRAM_BURST: f64 = 500.0;
 
+/// Why a device doesn't take a PC's mouse now: another one is on it, or its own
+/// is on yet another device. What [`Platform::pointer_enter`](crate::Platform::pointer_enter) fails with then.
+pub const POINTER_BUSY: &str = "another mouse is here";
+/// Its error code on the wire. An older PC reads one it doesn't know as any
+/// failure, and keeps its mouse.
+pub const ERR_POINTER_BUSY: &str = "POINTER_BUSY";
+
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
@@ -160,6 +167,29 @@ pub(crate) struct Incoming {
 
 fn incoming(session: &Session) -> Option<Arc<Incoming>> {
     lock(&session.pointer_in).clone()
+}
+
+/// Whose mouse is on this device: that session's, for as long as it lives.
+pub(crate) type Guest = Mutex<Option<std::sync::Weak<Session>>>;
+
+/// Lets the mouse of `session` in, unless another device's is here: the first
+/// one keeps it, rather than lose it without a word.
+pub(crate) fn let_in(shared: &Shared, session: &Arc<Session>) -> bool {
+    let mut guest = lock(&shared.pointer_guest);
+    let here = guest.as_ref().and_then(std::sync::Weak::upgrade).filter(|s| !s.cancel.is_cancelled());
+    if here.is_some_and(|s| s.peer != session.peer) {
+        return false;
+    }
+    *guest = Some(Arc::downgrade(session));
+    true
+}
+
+/// The mouse of `session` went back, or didn't come in after all.
+pub(crate) fn let_out(shared: &Shared, session: &Arc<Session>) {
+    let mut guest = lock(&shared.pointer_guest);
+    if guest.as_ref().is_some_and(|s| std::ptr::eq(s.as_ptr(), Arc::as_ptr(session))) {
+        *guest = None;
+    }
 }
 
 /// The mouse came in, with `visit` when its moves come as datagrams.

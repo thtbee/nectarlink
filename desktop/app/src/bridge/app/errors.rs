@@ -15,6 +15,7 @@ pub(crate) fn describe(error: &Error) -> String {
         Error::AsksFirst => {
             tr!("Errors", "The phone asks before it shares its screen. Mirror it first, then try again.")
         }
+        Error::PointerBusy => tr!("Errors", "Another mouse is there right now."),
         Error::Unsupported => tr!("Errors", "The device's app doesn't support that yet."),
         Error::QueueFull(q) => describe_queue_full(q),
         Error::NoSpace => tr!("Errors", "There isn't enough free space on the device."),

@@ -414,6 +414,16 @@ t = "pointer.leave"          b = {}
   phone as one `mirror.input` `scroll` each, at the pointer, with `page` set
   unless a mouse button is held. The PC leaves 600 ms from one to the next, so
   the app's page settles in between.
+- One mouse at a time. While one PC's mouse is on the device, `pointer.enter`
+  from another one is `POINTER_BUSY`, until the first sends `pointer.leave` or its
+  session ends; the same PC may enter again. A PC whose own mouse is on another
+  device, or on its way there, answers the same, so two PCs that reach for each
+  other never swap theirs, and a PC doesn't send its own mouse anywhere while
+  another one's is on it. Moves that software makes never count as a push. An
+  older PC reads the code as any failure and keeps its mouse. A PC from before
+  this (0.1.7) lets a second mouse take over, and then answers the first one's
+  `pointer.where` with `NOT_FOUND`: from a PC that means its mouse is gone, not that
+  the device can't say.
 - A PC places its cursor rather than nudging it (`scale` 1), so its pointer
   speed doesn't change the distances counted, and lets go of any held button
   on `pointer.leave` or when the session ends. A phone does too, and lifts any

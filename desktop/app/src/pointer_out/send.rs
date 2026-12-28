@@ -51,6 +51,7 @@ pub(super) fn enter(ask: Enter, events: mpsc::Sender<Event>) {
             // At the edge too: the user's own setting keeps the mouse here, so say which.
             // Once a visit: after a refusal the mouse has to leave the edge to try again.
             Err(nectarlink_core::Error::AsksFirst) => crate::beside_shortcuts::tell_asks_first(device),
+            Err(nectarlink_core::Error::PointerBusy) => crate::beside_shortcuts::tell_busy(device),
             Err(e) if by_shortcut => {
                 let too_old = edge.is_level()
                     && node.peer_offers(device, nectarlink_core::MIRROR_POINTER)
@@ -223,6 +224,12 @@ pub(super) fn sender(device: DeviceId, handoff: u32) -> tokio::sync::mpsc::Unbou
                         crate::core_host::spawn(async move {
                             let answer = match node.pointer_where(device).await {
                                 Ok(at) => Answer::At(at),
+                                // A computer always can: another one's mouse took
+                                // over there, on a version that lets it (0.1.7).
+                                Err(nectarlink_core::Error::NotFound) if is_pc(device) => {
+                                    tracing::info!("another mouse is on the other PC now");
+                                    Answer::Failed
+                                }
                                 // "The phone's pointer isn't showing": Android
                                 // 13 and older can't say where it is.
                                 Err(nectarlink_core::Error::NotFound) => Answer::CantSay,

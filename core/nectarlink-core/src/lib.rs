@@ -256,6 +256,7 @@ pub use palette::{
 pub use pen::{PenContact, PenSample, PenTool};
 pub use photos::PhotoPart;
 pub use play_on_phone::PlayOnPhone;
+pub use pointer::{ERR_POINTER_BUSY, POINTER_BUSY};
 pub use proximity::{
     Gates as ProximityGates, Level as ProximityLevel, PcBeacon, Radio as ProximityRadio,
     Reason as ProximityReason, ScanTarget as ProximityScanTarget, Settings as ProximitySettings,

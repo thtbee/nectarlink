@@ -256,9 +256,12 @@ fn looks_at_this_pc(device: DeviceId) -> Option<&'static str> {
 /// the hooks would swallow them until NectarLink quit.
 impl<O: Os> Drop for Flow<O> {
     fn drop(&mut self) {
-        if std::thread::panicking() && self.os.let_go() {
+        if std::thread::panicking() {
+            if self.os.let_go() {
+                crate::input_share::leave_remote();
+            }
             *lock(&ON) = None;
-            crate::input_share::leave_remote();
+            self.os.owner().come_back();
         }
     }
 }
@@ -415,6 +418,7 @@ impl<O: Os> Flow<O> {
             (State::Entering { .. }, Event::Entered(handoff, _, Err(reason))) if handoff == self.handoff => {
                 tracing::info!(reason, "the phone can't take the PC's mouse");
                 self.os.watch_keys(false);
+                self.os.owner().come_back();
                 // Not again on every push: once back from the edge.
                 self.watch_again(false);
             }
@@ -872,6 +876,9 @@ impl<O: Os> Flow<O> {
             tracing::debug!(why, "the mouse stays");
             return;
         }
+        if self.os.owner().has_guest() {
+            return crate::beside_shortcuts::say_another_mouse_is_here();
+        }
         let (at_x, at_y) = edge.nearest(x, y);
         self.go_over(edge, at_x, at_y, Some((x, y)), None);
     }
@@ -895,6 +902,12 @@ impl<O: Os> Flow<O> {
     /// a shortcut asked. Then why it couldn't is said too. `pushed_ms`: how long
     /// it pushed against the edge, when that's what asked.
     fn go_over(&mut self, edge: Edge, x: i32, y: i32, came_from: Option<(i32, i32)>, pushed_ms: Option<u32>) {
+        // Another computer's mouse is on this one: its moves aren't pushes, and
+        // this one's wait until it's gone.
+        if !self.os.owner().go_away() {
+            tracing::debug!("the mouse stays: another computer's is here");
+            return self.watch_again(false);
+        }
         self.edge = edge;
         self.came_from = came_from;
         self.to_pc = is_pc(edge.device);
@@ -960,6 +973,7 @@ impl<O: Os> Flow<O> {
         }
         if !matches!(self.state, State::Watching) {
             self.os.watch_keys(false);
+            self.os.owner().come_back();
         }
         self.watch_again(false);
     }

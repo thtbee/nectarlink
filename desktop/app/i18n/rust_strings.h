@@ -628,6 +628,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Doctor", "an hour ago"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "just now"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Errors", "%1 items already wait to be sent, and %2 is the most. Wait for them or cancel some before sending more."), // desktop/app/src/bridge/app/errors.rs
+    QT_TRANSLATE_NOOP("Errors", "Another mouse is there right now."), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "Something went wrong: %1"), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "That device doesn't encrypt what you send. To send to it anyway, use the LocalSend card on Home."), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "That device isn't paired anymore."), // desktop/app/src/bridge/app/errors.rs
@@ -1260,8 +1261,10 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Setup", "Uninstalling needs your permission. Nothing was changed."), // desktop/app/src/bridge/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Updates here will ask for your permission each time."), // desktop/app/src/bridge/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Waiting for permission"), // desktop/app/src/bridge/setup.rs
-    QT_TRANSLATE_NOOP("Shortcuts", "Beside this PC is off. Pick your phone's side in Settings › Control."), // desktop/app/src/beside_shortcuts.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "Another PC's mouse is on this PC. Bring it back first."), // desktop/app/src/beside_shortcuts.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "Another mouse is there right now. Bring that one back first."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Lock phone"), // desktop/app/src/linux/tray/portal_shortcuts.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "No device is beside this PC. Put one there in Settings › Control."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Open Command Palette"), // desktop/app/src/linux/tray/portal_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Open File Shelf"), // desktop/app/src/linux/tray/portal_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Scan document with phone"), // desktop/app/src/linux/tray/portal_shortcuts.rs
@@ -1270,7 +1273,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Shortcuts", "The phone asks before it shares its screen. Mirror it first, then try again."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "The phone can't take the mouse right now. Check that Elevated is on."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it."), // desktop/app/src/beside_shortcuts.rs
-    QT_TRANSLATE_NOOP("Shortcuts", "Update NectarLink on the other device to use the mouse there from the top edge."), // desktop/app/src/beside_shortcuts.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "Update NectarLink on the other device to use the mouse there from this edge."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Update NectarLink on the phone to lock it from this PC."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Storage", "%1 changed on both devices"), // desktop/app/src/storage/imp/saving.rs
     QT_TRANSLATE_NOOP("Storage", "%1 couldn't be saved on %2"), // desktop/app/src/linux/storage/kept.rs

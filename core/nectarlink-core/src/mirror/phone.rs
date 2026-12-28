@@ -462,13 +462,20 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Envelope::error(code, why)
             } else if !enter.is_valid() {
                 Envelope::error(ErrorCode::BadMessage, "invalid pointer.enter")
+            } else if !crate::pointer::let_in(shared, session) {
+                tracing::info!(reason = crate::pointer::POINTER_BUSY, "the PC's mouse can't come over");
+                pointer_busy()
             } else {
                 crate::pointer::end(session).await;
                 let p = platform.clone();
-                match tokio::task::spawn_blocking(move || p.pointer_enter(&peer, enter.edge, enter.y))
-                    .await
-                    .unwrap_or_else(|e| Err(e.to_string()))
-                {
+                let entered =
+                    tokio::task::spawn_blocking(move || p.pointer_enter(&peer, enter.edge, enter.y))
+                        .await
+                        .unwrap_or_else(|e| Err(e.to_string()));
+                if !entered.as_ref().is_ok_and(PointerScreen::is_valid) {
+                    crate::pointer::let_out(shared, session);
+                }
+                match entered {
                     Ok(screen) if screen.is_valid() => {
                         crate::pointer::begin(shared, session, enter.motion);
                         Envelope::new(types::POINTER_ENTER, &screen)?
@@ -480,6 +487,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                             ErrorCode::Other(crate::remote::ERR_ACCESSIBILITY_REQUIRED.into()),
                             reason,
                         )
+                    }
+                    Err(reason) if reason == crate::pointer::POINTER_BUSY => {
+                        tracing::info!(reason, "the PC's mouse can't come over");
+                        pointer_busy()
                     }
                     // `unsupported` with its own words: a PC from before them reads it as before.
                     Err(reason) if reason == super::ASKS_FIRST => {
@@ -521,6 +532,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             crate::pointer::end(session).await;
             // Awaited, so a leave always finishes before a subsequent pointer.enter.
             let _ = tokio::task::spawn_blocking(move || platform.pointer_leave(&peer)).await;
+            crate::pointer::let_out(shared, session);
         }
         types::MIRROR_APPS => {
             // A phone that looks after its apps lists them for a PC even
@@ -621,6 +633,11 @@ impl Shared {
             }
         }
     }
+}
+
+/// Another mouse is here, or this device's own is on yet another one.
+fn pointer_busy() -> Envelope {
+    Envelope::error(ErrorCode::Other(crate::pointer::ERR_POINTER_BUSY.into()), crate::pointer::POINTER_BUSY)
 }
 
 /// Whether this device takes `peer`'s mouse: a phone with mirroring on for

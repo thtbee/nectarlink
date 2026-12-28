@@ -80,6 +80,10 @@ pub enum Error {
     /// this PC now, so it doesn't take its mouse either.
     #[error("the phone asks before it shares its screen")]
     AsksFirst,
+    /// Another mouse is on the device, or its own is on yet another one, so it
+    /// doesn't take this one.
+    #[error("another mouse is on the device")]
+    PointerBusy,
     /// The phone does as much for this PC as it does at once (a read of a photo or
     /// video, [`Node::photo_read`](crate::Node::photo_read), or of its texts or
     /// calls): asking again in a moment works.
@@ -146,6 +150,7 @@ impl From<ProtocolError> for Error {
                 ErrorCode::NotFound => Error::NotFound,
                 ErrorCode::VersionTooOld => Error::VersionTooOld { side: Side::Local },
                 ErrorCode::Other(code) if code == crate::proximity::PHONE_AWAY => Error::PhoneAway,
+                ErrorCode::Other(code) if code == crate::pointer::ERR_POINTER_BUSY => Error::PointerBusy,
                 // Logged and shown: no more than a line of the other device's own words.
                 other => Error::Protocol(format!("{other}: {msg}").chars().take(200).collect()),
             },

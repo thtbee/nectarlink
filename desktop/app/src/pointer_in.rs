@@ -23,8 +23,11 @@ use nectarlink_core::{
 use crate::{
     platform,
     pointer_desk::{Desk, Point},
-    pointer_flow::{LagLog, Late, ms_since},
+    pointer_flow::{LagLog, Late, MouseOwner, ms_since},
 };
+
+/// Whose mouse is where: this PC's own at home or away, or another PC's here.
+pub static OWNER: MouseOwner = MouseOwner::new();
 
 /// How often the screens are looked at again while the mouse is here: one can
 /// be plugged in, removed or moved.
@@ -131,8 +134,11 @@ fn let_go_when_ready() {
 
 /// The other PC's mouse comes in at `edge`, `along` (0 to 1) of the way along it.
 pub fn enter(from: &DeviceId, edge: PointerEdge, along: f32) -> Result<PointerScreen, String> {
+    if !OWNER.let_in(*from) {
+        return Err(nectarlink_core::POINTER_BUSY.into());
+    }
     crate::remote::forget_caps(*from);
-    enter_with(
+    let entered = enter_with(
         from,
         edge,
         along,
@@ -149,7 +155,11 @@ pub fn enter(from: &DeviceId, edge: PointerEdge, along: f32) -> Result<PointerSc
         desk,
         let_go,
         platform::input::put_pointer_at,
-    )
+    );
+    if entered.is_err() {
+        OWNER.let_out(*from);
+    }
+    entered
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -348,6 +358,7 @@ pub fn clear_held_buttons() {
 /// The other PC's mouse went back: nothing stays held.
 pub fn leave(from: &DeviceId) {
     leave_with(from, let_go);
+    OWNER.let_out(*from);
     crate::remote::forget_pointer_peer(*from);
     crate::remote::forget_caps_soon(*from);
     let late = took().finish();

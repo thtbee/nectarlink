@@ -472,7 +472,9 @@ impl From<core::Error> for NectarlinkError {
         match e {
             core::Error::NotPaired => NectarlinkError::NotPaired,
             core::Error::Offline => NectarlinkError::Offline,
-            core::Error::Denied | core::Error::PhoneAway | core::Error::Busy => NectarlinkError::Denied,
+            core::Error::Denied | core::Error::PhoneAway | core::Error::Busy | core::Error::PointerBusy => {
+                NectarlinkError::Denied
+            }
             core::Error::Declined | core::Error::Cancelled => NectarlinkError::Declined,
             core::Error::Timeout => NectarlinkError::Timeout,
             core::Error::VersionTooOld { side } => {

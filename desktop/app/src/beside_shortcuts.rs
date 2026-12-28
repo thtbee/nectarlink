@@ -182,7 +182,7 @@ pub fn say_cant_go_over(error: &Error, too_old: bool) {
         Error::Unsupported if too_old => {
             tr!(
                 "Shortcuts",
-                "Update NectarLink on the other device to use the mouse there from the top edge."
+                "Update NectarLink on the other device to use the mouse there from this edge."
             )
         }
         Error::Unsupported => {
@@ -203,16 +203,31 @@ pub fn tell_asks_first(device: DeviceId) {
     crate::platform::toast::show(asks_first_toast(device, name));
 }
 
+/// Another mouse is on the device already, or its own is somewhere else.
+pub fn tell_busy(device: DeviceId) {
+    let name = core_host::try_host().and_then(|host| host.hub.read(|s| s.name_of(&device)));
+    let body = tr!("Shortcuts", "Another mouse is there right now. Bring that one back first.");
+    crate::platform::toast::show(cant_go_over_toast(device, name, body));
+}
+
+/// Another computer's mouse is on this one.
+pub fn say_another_mouse_is_here() {
+    say(tr!("Shortcuts", "Another PC's mouse is on this PC. Bring it back first."));
+}
+
 fn asks_first_toast(device: DeviceId, name: Option<String>) -> crate::platform::toast::Toast {
+    let body =
+        tr!("Shortcuts", "The phone asks before it shares its screen. Mirror it first, then try again.");
+    cant_go_over_toast(device, name, body)
+}
+
+fn cant_go_over_toast(device: DeviceId, name: Option<String>, body: String) -> crate::platform::toast::Toast {
     let name = name.unwrap_or_else(|| tr!("App", "Your phone"));
     crate::platform::toast::Toast {
         device: TOAST_GROUP.into(),
         key: device.to_string(),
         title: tr!("Shortcuts", "The mouse can't go over to %1 yet", name),
-        body: tr!(
-            "Shortcuts",
-            "The phone asks before it shares its screen. Mirror it first, then try again."
-        ),
+        body,
         attribution: "NectarLink".into(),
         icon: None,
         image: None,

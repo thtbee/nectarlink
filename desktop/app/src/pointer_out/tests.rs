@@ -17,8 +17,8 @@ use super::{
     send::{Enter, Out},
 };
 use crate::pointer_flow::{
-    self, Answer, AtTop, Bounds, DragScroll, Edge, Edges, Held, Monitor, OnPhone, Paging, Place, Side,
-    Stroke, Typed, vk,
+    self, Answer, AtTop, Bounds, DragScroll, Edge, Edges, Held, Monitor, MouseOwner, OnPhone, Paging, Place,
+    Side, Stroke, Typed, vk,
 };
 
 const SCREEN: Bounds = Bounds { left: 0, top: 0, right: 1920, bottom: 1080 };
@@ -40,6 +40,7 @@ fn edges() -> Arc<Edges> {
 struct Fake {
     held: Cell<bool>,
     cursor: Cell<(i32, i32)>,
+    owner: MouseOwner,
     /// What it asked other devices.
     asked: RefCell<Vec<Enter>>,
     /// What went to which.
@@ -101,6 +102,9 @@ impl Os for Fake {
     }
     fn clipboard(&self) -> Option<String> {
         None
+    }
+    fn owner(&self) -> &MouseOwner {
+        &self.owner
     }
     fn ask(&self, ask: Enter, _: mpsc::Sender<Event>) {
         self.asked.borrow_mut().push(ask);
@@ -301,6 +305,59 @@ fn a_late_answer_of_another_device_leaves_no_pointer_there() {
     let Some((TWO, mut rx)) = to_two else { panic!("told nothing") };
     assert!(matches!(rx.try_recv(), Ok(Out::Leave)));
     assert!(matches!(flow.state, State::OnPhone { .. }), "and the mouse stays where it is");
+}
+
+/// What the other computer says to one that asks it, as `pointer_in` does.
+fn answer(to: &mut Flow<Fake>, me: DeviceId, by: &Fake) -> bool {
+    let lets = by.owner.let_in(me);
+    tell(to, lets);
+    lets
+}
+
+/// The answer to the last one asked.
+fn tell(to: &mut Flow<Fake>, lets: bool) {
+    let ask = to.os.asked.borrow().last().copied().expect("it asked");
+    let screen = PointerScreen { width: 1920, height: 1080, scale: 1.0 };
+    let answer = if lets { Ok(screen) } else { Err(nectarlink_core::POINTER_BUSY.into()) };
+    to.handle(Event::Entered(ask.handoff, ask.device, answer));
+}
+
+/// Two computers beside each other, both of which send their mouse: one's is
+/// on the other or the other way round, never both.
+#[test]
+fn two_computers_that_both_send_their_mouse_never_send_them_past_each_other() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let ((mut left, _a), (mut right, _b)) = (on_phone(), on_phone());
+    for flow in [&mut left, &mut right] {
+        flow.handle(Event::Locked);
+        flow.handle(Event::Moved(900, 500, 900, true));
+    }
+    let on_the_other = |flow: &Flow<Fake>| matches!(flow.state, State::OnPhone { .. });
+    // Both pushed at the same moment: neither gets in, and both mice stay.
+    push(&mut left, 1925, 500);
+    push(&mut right, -1290, 500);
+    assert!(!right.os.owner.let_in(ONE) && !left.os.owner.let_in(TWO));
+    tell(&mut left, false);
+    tell(&mut right, false);
+    assert!(!on_the_other(&left) && !on_the_other(&right));
+
+    // One after the other: the second one's edge and shortcut stay quiet.
+    left.handle(Event::Moved(900, 500, 3000, true));
+    push(&mut left, 1925, 500);
+    assert!(answer(&mut left, ONE, &right.os) && on_the_other(&left));
+    let asked = right.os.asked.borrow().len();
+    right.handle(Event::Moved(900, 500, 3000, true));
+    push(&mut right, -1290, 500);
+    right.handle(Event::Switch);
+    assert!(matches!(right.state, State::Watching));
+    assert_eq!(right.os.asked.borrow().len(), asked, "not even asked");
+
+    // Back home, the other one's can go.
+    left.handle(Event::Locked);
+    right.os.owner.let_out(ONE);
+    right.handle(Event::Moved(900, 500, 3000, true));
+    push(&mut right, -1290, 500);
+    assert!(answer(&mut right, TWO, &left.os) && on_the_other(&right));
 }
 
 /// Moving one device, or another one going, leaves the mouse where it is.

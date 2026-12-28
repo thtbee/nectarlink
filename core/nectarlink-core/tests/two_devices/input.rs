@@ -816,6 +816,56 @@ async fn the_mouse_goes_over_at_a_level_edge_to_a_device_that_takes_it_there() {
     );
 }
 
+/// With a mouse here already another PC's is refused, and says why, rather than
+/// take over from the first without a word. Once the first is gone, on its own
+/// or with its connection, the next one gets in.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_second_pcs_mouse_is_refused_while_the_first_is_here() {
+    use nectarlink_core::{MIRROR_POINTER, MIRROR_VIEW, PointerEdge, PointerMove};
+    let mut shared = device_with("Shared", DeviceKind::Desktop, &[MIRROR_VIEW, MIRROR_POINTER]).await;
+    let mut first = device_with("First", DeviceKind::Desktop, &[MIRROR_VIEW]).await;
+    let mut second = device_with("Second", DeviceKind::Desktop, &[MIRROR_VIEW]).await;
+    pair_qr(&mut first, &mut shared).await;
+    pair_qr(&mut second, &mut shared).await;
+    let id = shared.node.device_id();
+    for pc in [&first, &second] {
+        shared.node.set_device_toggle(pc.node.device_id(), "remote_input", true).unwrap();
+    }
+    first.node.pointer_enter(id, PointerEdge::Left, 0.25).await.unwrap();
+    for _ in 0..2 {
+        let refused = second.node.pointer_enter(id, PointerEdge::Right, 0.5).await;
+        assert!(matches!(refused, Err(Error::PointerBusy)), "{refused:?}");
+    }
+    // A leave of one that isn't in changes nothing, and the first goes on.
+    second.node.pointer_leave(id).await.unwrap();
+    assert!(matches!(second.node.pointer_enter(id, PointerEdge::Right, 0.5).await, Err(Error::PointerBusy)));
+    first.node.pointer_move(id, PointerMove { dx: 7, dy: 3, buttons: 0, wheel: 0 }).await.unwrap();
+    first.node.pointer_where(id).await.unwrap();
+    first.node.pointer_enter(id, PointerEdge::Left, 0.75).await.unwrap();
+
+    first.node.pointer_leave(id).await.unwrap();
+    first.node.pointer_where(id).await.ok();
+    second.node.pointer_enter(id, PointerEdge::Right, 0.5).await.unwrap();
+    assert!(matches!(first.node.pointer_enter(id, PointerEdge::Left, 0.5).await, Err(Error::PointerBusy)));
+
+    // One that couldn't come in for another reason doesn't keep the others out.
+    second.node.pointer_leave(id).await.unwrap();
+    second.node.pointer_where(id).await.ok();
+    *shared.platform.pointer_enter_error.lock().unwrap() = Some(nectarlink_core::POINTER_BUSY.into());
+    assert!(matches!(first.node.pointer_enter(id, PointerEdge::Left, 0.5).await, Err(Error::PointerBusy)));
+    *shared.platform.pointer_enter_error.lock().unwrap() = None;
+    second.node.pointer_enter(id, PointerEdge::Right, 0.5).await.unwrap();
+
+    // Its connection went without a word.
+    second.node.shutdown().await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while let Err(e) = first.node.pointer_enter(id, PointerEdge::Left, 0.5).await {
+        assert!(matches!(e, Error::PointerBusy), "{e:?}");
+        assert!(tokio::time::Instant::now() < deadline, "the first gets in once the second is gone");
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+}
+
 /// Keys by position (#1450) reach a PC that offers it, and one from before it
 /// isn't sent any: typing there goes as text.
 #[tokio::test(flavor = "multi_thread")]

@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex, mpsc};
 
 use nectarlink_core::{DeviceId, PointerScreen};
 
-use crate::pointer_flow::{Answer, AtTop, Bounds, Edge, Edges, Monitor, Stroke, Typed};
+use crate::pointer_flow::{Answer, AtTop, Bounds, Edge, Edges, Monitor, MouseOwner, Stroke, Typed};
 
 #[cfg(windows)]
 mod beside;
@@ -150,6 +150,11 @@ pub(crate) trait Os {
     fn look_again(&self);
     /// Sends files dropped at an edge, for the Share sheet there.
     fn share(&self, _device: DeviceId, _paths: Vec<PathBuf>) {}
+    /// Whose mouse is where.
+    fn owner(&self) -> &MouseOwner {
+        &crate::pointer_in::OWNER
+    }
+
     /// Asks a device to show its pointer: [`Event::Entered`] has the answer.
     fn ask(&self, ask: send::Enter, events: mpsc::Sender<Event>) {
         send::enter(ask, events);

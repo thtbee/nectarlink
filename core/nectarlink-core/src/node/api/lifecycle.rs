@@ -277,6 +277,7 @@ impl Node {
             pc_views: Mutex::new(HashMap::new()),
             pc_camera_sessions: Mutex::new(std::collections::HashSet::new()),
             pc_camera_views: Mutex::new(std::collections::HashSet::new()),
+            pointer_guest: Default::default(),
             watch_offers: Mutex::new(HashMap::new()),
             webcam_stops: Mutex::new(HashMap::new()),
             mic_stops: Mutex::new(HashMap::new()),

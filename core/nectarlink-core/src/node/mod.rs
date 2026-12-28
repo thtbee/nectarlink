@@ -426,6 +426,8 @@ pub(crate) struct Shared {
     /// Phones whose view of this PC (session 0) is its webcam, not its screen,
     /// so stopping or revoking one leaves the other alone.
     pub(crate) pc_camera_views: Mutex<std::collections::HashSet<DeviceId>>,
+    /// Whose mouse is on this device (`pointer.*`).
+    pub(crate) pointer_guest: crate::pointer::Guest,
     /// Play on phone offers this PC made, by phone: the player and when.
     pub(crate) watch_offers: Mutex<HashMap<DeviceId, crate::media::WatchOffer>>,
     /// Stop signals for phone webcam streams arriving here, by phone.
