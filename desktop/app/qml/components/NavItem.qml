@@ -15,6 +15,8 @@ FocusScope {
     property int badge: 0
     // Missed calls: the one badge in red.
     property bool badgeUrgent: false
+    // Something of it goes on in the background: a small dot on the icon.
+    property bool busy: false
     // Tighter height for short windows so the rail stays clear of the pair button.
     property bool compact: false
     // Shorter still: the icon alone, its name in a tip.
@@ -47,7 +49,8 @@ FocusScope {
     activeFocusOnTab: true
 
     Accessible.role: Accessible.PageTab
-    Accessible.name: badge > 0 ? qsTr("%1, %n new", "", badge).arg(text) : text
+    Accessible.name: badge > 0 ? qsTr("%1, %n new", "", badge).arg(text)
+        : busy ? qsTr("%1, running").arg(text) : text
     Accessible.description: !movable ? ""
         : (Qt.platform.os === "osx"
             ? qsTr("Option+Up or Option+Down moves it.")
@@ -197,6 +200,17 @@ FocusScope {
         y: pill.y - (Theme.fluent ? 2 : 1)
         count: item.badge
         urgent: item.badgeUrgent
+    }
+    Rectangle {
+        objectName: "navBusy"
+        visible: item.busy && item.badge === 0
+        readonly property real ltrX: pill.x + pill.width / 2 + 7
+        x: LayoutMirroring.enabled ? parent.width - ltrX - width : ltrX
+        y: pill.y + (Theme.fluent ? 0 : 3)
+        width: 8
+        height: 8
+        radius: 4
+        color: Theme.graphite ? Theme.surfaceContent : Theme.primary
     }
     Txt {
         objectName: "navLabel"

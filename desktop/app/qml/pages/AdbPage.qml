@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import QtQuick
+import QtQuick.Dialogs
 import QtQuick.Window
 import app.nectarlink
 
 // adb commands on the selected phone (#1733): one command at a time, as typed
 // after `adb`, with what it prints as it comes. NectarLink adds the phone
 // itself, once the phone has shown adb that it's this one. There only while
-// adb commands are on in Settings › Connection; leaving the page stops what
-// it started. The command, the output and the saved commands read left to
-// right in every language.
+// adb commands are on in Settings › Connection. A command goes on when the page
+// is left, and the sidebar marks it. The command, the output and the saved
+// commands read left to right in every language.
 Item {
     id: page
     property bool active: false
@@ -34,9 +35,8 @@ Item {
             return
         }
         AdbCommands.watch(deviceId)
-        output.text = AdbCommands.wholeOutput(deviceId)
-        cut = view.cut === true
-        toEnd()
+        readTime()
+        startOver()
         command.forceActiveFocus()
     }
 
@@ -59,10 +59,29 @@ Item {
     // The name of a command being saved is asked for.
     property bool naming: false
 
+    // How far an install or a copy is, once the phone has said; `step` is "" until then.
+    readonly property var far: running && view.progress ? view.progress : ({ step: "" })
+    readonly property bool followed: (far.step || "").length > 0
+    // How long it has been running, or ran.
+    property int seconds: 0
+    function readTime() { seconds = AdbCommands.seconds(deviceId) }
+    Timer {
+        interval: 1000
+        repeat: true
+        running: page.open && page.running
+        onTriggered: page.readTime()
+    }
+
     // How it stands, in a line under the command.
     readonly property string progress: {
-        if (running)
-            return view.started ? qsTr("Running…") : qsTr("Asking the phone if it's %1…").arg(deviceName)
+        if (running) {
+            switch (far.step) {
+            case "toPhone": return qsTr("Copying to the phone…")
+            case "toPc": return qsTr("Copying to this PC…")
+            case "installing": return qsTr("Installing…")
+            default: return view.started ? qsTr("Running…") : qsTr("Asking the phone if it's %1…").arg(deviceName)
+            }
+        }
         switch (ended.kind) {
         case "exit": return ended.code >= 0 ? qsTr("Ended with exit code %1").arg(Format.digits(ended.code)) : qsTr("Ended without an exit code")
         case "stopped": return qsTr("Stopped")
@@ -74,12 +93,38 @@ Item {
         if (open && progress.length > 0 && typeof progressText.Accessible.announce === "function")
             progressText.Accessible.announce(progress)
     }
+    // "56% · 2.2 GB of 3.9 GB · 31 MB/s", with only what's known.
+    readonly property string amount: {
+        if (!followed || far.step === "installing")
+            return ""
+        const parts = far.total > 0
+            ? [Format.percent(Math.floor(far.done * 100 / far.total)),
+               qsTranslate("TransferItem", "%1 of %2").arg(Format.bytes(far.done)).arg(Format.bytes(far.total))]
+            : [Format.bytes(far.done)]
+        if (far.speed > 0)
+            parts.push(qsTranslate("PhotosPage", "%1/s").arg(Format.bytes(far.speed)))
+        return parts.join(" · ")
+    }
+    // What else there is to say about the output, a line each.
+    readonly property string note: {
+        const lines = []
+        if (running && view.started && !view.printed && !followed && seconds >= 10)
+            lines.push(qsTr("Still running, nothing printed yet."))
+        if (paused)
+            lines.push(running ? qsTr("The output is paused. The command goes on.") : qsTr("The output is paused."))
+        if (known && view.saving)
+            lines.push(qsTr("Saving everything it prints to %1").arg(Format.name(view.saving)))
+        if (filterText.length > 0 && output.length === 0 && (running || ended.kind))
+            lines.push(qsTr("No line has “%1”.").arg(filterText))
+        return lines.join("\n")
+    }
     readonly property bool wentWrong: !running && (ended.kind === "failed" || (ended.kind === "exit" && ended.code !== 0))
 
     function run(line) {
         if (running)
             return
         naming = false
+        paused = false
         problem = AdbCommands.run(deviceId, line)
     }
 
@@ -105,13 +150,24 @@ Item {
 
     // ---- The output, read a few times a second while something runs ----
     // And whenever anything changes: a command can start and end before this hears of it.
-    onViewChanged: if (ready && open) readOutput()
+    onViewChanged: {
+        if (!ready || !open)
+            return
+        // Another command: what was being read is gone.
+        if (view.run !== shownRun) {
+            shownRun = view.run
+            paused = false
+        }
+        readTime()
+        readOutput()
+    }
+    property var shownRun
     Timer {
         id: reader
         objectName: "adbReader"
         interval: 200
         repeat: true
-        running: page.open && page.running
+        running: page.open && page.running && !page.paused
         onTriggered: page.readOutput()
     }
     // The end stays in sight, whatever changes the text's height or the view's, until
@@ -123,7 +179,37 @@ Item {
     }
     // The output's beginning is gone.
     property bool cut: false
+    // What it prints waits, so it can be read in peace; the command goes on.
+    property bool paused: false
+    function pause(on) {
+        paused = on
+        if (!on) {
+            readOutput()
+            toEnd()
+        }
+    }
+    // Only the lines with this in them show.
+    property bool filtering: false
+    readonly property string filterText: filtering ? filterField.text.trim() : ""
+    onFilterTextChanged: if (ready && open) startOver()
+    function filter(on) {
+        filtering = on
+        if (on)
+            filterField.forceActiveFocus()
+        else
+            filterField.text = ""
+    }
+    // All of the output that shows, from its start.
+    function startOver() {
+        paused = false
+        AdbCommands.setFilter(deviceId, filterText)
+        output.text = AdbCommands.wholeOutput(deviceId)
+        cut = view.cut === true
+        toEnd()
+    }
     function readOutput() {
+        if (paused)
+            return
         const json = AdbCommands.outputUpdate(deviceId)
         if (json.length === 0) {
             reader.interval = 200
@@ -148,6 +234,25 @@ Item {
         }
         // A flood is laid out once a second, so the window keeps up.
         reader.interval = update.add.length > 32768 ? 1000 : 200
+    }
+
+    OnDemand {
+        id: outputSaver
+        FilePicker {
+            what: "adb_output"
+            title: qsTr("Save output as")
+            fileMode: FileDialog.SaveFile
+            nameFilters: [qsTr("Text files (*.txt)")]
+            defaultSuffix: "txt"
+            onAccepted: AdbCommands.saveOutput(page.deviceId, selectedFile.toString())
+        }
+    }
+    function save() {
+        const picker = outputSaver.load()
+        const path = AdbCommands.folder().replace(/\\/g, "/") + "/adb " + Qt.formatDateTime(new Date(), "yyyy-MM-dd HH-mm") + ".txt"
+        picker.selectedFile = "file://" + (path.startsWith("/") ? "" : "/")
+            + encodeURI(path).replace(/#/g, "%23").replace(/\?/g, "%3F")
+        picker.open()
     }
 
     EmptyState {
@@ -402,12 +507,38 @@ Item {
                     color: page.wentWrong ? Theme.error : Theme.surfaceContentVariant
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
-                    text: page.progress.length > 0 ? page.progress : qsTr("What a command prints shows here.")
+                    text: page.progress.length === 0 ? qsTr("What a command prints shows here.")
+                        : page.seconds > 0 ? page.progress + " · " + Format.clock(page.seconds) : page.progress
                 }
                 Row {
                     id: tools
                     anchors.right: parent.right
                     spacing: 4
+                    IconButton {
+                        objectName: "adbPause"
+                        visible: page.running || page.paused
+                        iconPath: page.paused ? Icons.play : Icons.pause
+                        iconFilled: true
+                        tonal: page.paused
+                        label: page.paused ? qsTr("Show new output") : qsTr("Pause output")
+                        onClicked: page.pause(!page.paused)
+                    }
+                    IconButton {
+                        objectName: "adbFilter"
+                        iconPath: Icons.search
+                        tonal: page.filtering
+                        label: page.filtering ? qsTr("Show all lines") : qsTr("Filter lines")
+                        onClicked: page.filter(!page.filtering)
+                    }
+                    IconButton {
+                        objectName: "adbSaveOutput"
+                        readonly property bool saving: page.known && (page.view.saving || "").length > 0
+                        iconPath: Icons.download
+                        tonal: saving
+                        label: saving ? qsTr("Stop saving") : qsTr("Save output to a file…")
+                        enabled: saving || page.running || output.length > 0
+                        onClicked: saving ? AdbCommands.stopSaving(page.deviceId) : page.save()
+                    }
                     IconButton {
                         objectName: "adbCopy"
                         iconPath: Icons.copy
@@ -422,35 +553,90 @@ Item {
                         enabled: output.length > 0 || (!page.running && page.ended.kind !== "" && page.ended.kind !== undefined)
                         onClicked: {
                             AdbCommands.clearOutput(page.deviceId)
-                            page.readOutput()
+                            page.startOver()
                         }
                     }
-                }
-                Txt {
-                    id: cutNote
-                    objectName: "adbCut"
-                    visible: page.cut && output.length > 0
-                    anchors.left: parent.left
-                    anchors.leftMargin: 4
-                    anchors.right: parent.right
-                    anchors.top: outputTop.bottom
-                    role: "caption"
-                    muted: true
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                    text: qsTr("Only the end is kept: the last 2,000 lines, 256 KB at most.")
                 }
                 Item {
                     id: outputTop
                     width: parent.width
                     height: Math.max(tools.height, progressText.height) + 8
                 }
+                Column {
+                    id: about
+                    anchors.left: parent.left
+                    anchors.leftMargin: 4
+                    anchors.right: parent.right
+                    anchors.rightMargin: 4
+                    anchors.top: outputTop.bottom
+                    spacing: 6
+                    ProgressBar {
+                        objectName: "adbBar"
+                        visible: page.followed
+                        width: parent.width
+                        indeterminate: page.far.step === "installing" || !(page.far.total > 0)
+                        value: page.far.total > 0 ? page.far.done / page.far.total : 0
+                        label: page.progress
+                    }
+                    Txt {
+                        objectName: "adbAmount"
+                        visible: text.length > 0
+                        width: parent.width
+                        role: "caption"
+                        muted: true
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        text: page.amount
+                    }
+                    Rectangle {
+                        objectName: "adbFilterBox"
+                        visible: page.filtering
+                        width: Math.min(320, parent.width)
+                        height: 36
+                        radius: Theme.radiusMd
+                        color: Theme.surfaceContainerHighest
+                        border.width: filterField.activeFocus ? 2 : 1
+                        border.color: filterField.activeFocus ? Theme.primary : Theme.outlineVariant
+                        Field {
+                            id: filterField
+                            objectName: "adbFilterText"
+                            anchors.fill: parent
+                            anchors.margins: 9
+                            maximumLength: 200
+                            hint: qsTr("Show lines with…")
+                            Keys.onEscapePressed: {
+                                page.filter(false)
+                                command.forceActiveFocus()
+                            }
+                        }
+                    }
+                    Txt {
+                        objectName: "adbNote"
+                        visible: text.length > 0
+                        width: parent.width
+                        role: "caption"
+                        muted: true
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        text: page.note
+                    }
+                    Txt {
+                        objectName: "adbCut"
+                        visible: page.cut && output.length > 0
+                        width: parent.width
+                        role: "caption"
+                        muted: true
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        text: qsTr("Only the end is kept: the last 2,000 lines, 256 KB at most.")
+                    }
+                }
                 Item {
                     id: outputArea
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.top: cutNote.visible ? cutNote.bottom : outputTop.bottom
-                    anchors.topMargin: cutNote.visible ? 8 : 0
+                    anchors.top: about.bottom
+                    anchors.topMargin: about.height > 0 ? 8 : 0
                     anchors.bottom: parent.bottom
                     LayoutMirroring.enabled: false
                     LayoutMirroring.childrenInherit: true

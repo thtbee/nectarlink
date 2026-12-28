@@ -5,8 +5,8 @@ import QtQuick.Window
 import QtTest
 import app.nectarlink
 
-// The adb page (#1733): a command runs on the phone chosen and is stopped when the page is
-// left, its output follows in order and within bounds, and what's typed reads left to
+// The adb page (#1733, #1804): a command runs on the phone chosen and goes on when the page
+// is left, it says how long and how far it is, its output follows in order and within bounds, and what's typed reads left to
 // right in every language.
 Item {
     id: root
@@ -232,16 +232,124 @@ Item {
             compare(progress.text, "Ended without an exit code")
         }
 
-        function test_leaving_the_page_stops_it_and_coming_back_looks_again() {
-            AdbCommands.run("phone-1", "logcat")
+        function test_a_command_goes_on_when_the_page_is_left() {
+            AdbCommands.run("phone-1", "install a.apk")
             AdbCommands.write("kept\n")
             const left = AdbCommands.left
             page.active = false
             compare(AdbCommands.left, left + 1)
             compare(AdbCommands.watched, "")
+            compare(AdbCommands.stopped, [])
             page.active = true
             compare(AdbCommands.watched, "phone-1")
             compare(at("adbOutput").text, "kept\n")
+            compare(AdbCommands.stopped, [])
+        }
+
+        function test_the_time_shows_while_it_runs_and_once_its_done() {
+            const progress = at("adbProgress")
+            AdbCommands.run("phone-1", "logcat")
+            compare(progress.text, "Running…", "not in its first second")
+            AdbCommands.ranFor = 65
+            tryCompare(progress, "text", "Running… · 1:05")
+            AdbCommands.ranFor = 134
+            AdbCommands.show({ ended: { kind: "exit", code: 0 } })
+            compare(progress.text, "Ended with exit code 0 · 2:14")
+            compare(page.progress, "Ended with exit code 0", "a screen reader hears it without the time")
+        }
+
+        function test_an_install_says_how_far_it_is_and_then_installs() {
+            const bar = at("adbBar")
+            const amount = at("adbAmount")
+            const far = (progress) => AdbCommands.show({ running: true, started: true, progress: progress })
+            AdbCommands.run("phone-1", "install a.apk")
+            verify(!bar.visible && !amount.visible, "nothing is made up")
+            const total = 4 * 1024 * 1024 * 1024
+            far({ step: "toPhone", done: total / 2, total: total, speed: 0 })
+            verify(bar.visible && !bar.indeterminate)
+            compare(bar.value, 0.5)
+            compare(at("adbProgress").text, "Copying to the phone…")
+            compare(amount.text, "50% · 2.0 GB of 4.0 GB")
+            far({ step: "toPhone", done: total - 1, total: total, speed: 31 * 1024 * 1024 })
+            compare(amount.text, "99% · 4.0 GB of 4.0 GB · 31 MB/s", "all of it only once it's there")
+            far({ step: "installing", done: total, total: total, speed: 0 })
+            compare(at("adbProgress").text, "Installing…")
+            verify(bar.visible && bar.indeterminate)
+            verify(!amount.visible)
+            far({ step: "toPc", done: 2048, total: 0, speed: 0 })
+            verify(bar.indeterminate, "of nobody knows how much")
+            compare(amount.text, "2 KB")
+            AdbCommands.show({ ended: { kind: "exit", code: 0 } })
+            verify(!bar.visible && !amount.visible)
+        }
+
+        function test_a_quiet_command_says_its_still_running() {
+            const note = at("adbNote")
+            AdbCommands.run("phone-1", "shell sleep 60")
+            AdbCommands.ranFor = 9
+            AdbCommands.show({ running: true, started: true })
+            verify(!note.visible)
+            AdbCommands.ranFor = 10
+            tryCompare(note, "text", "Still running, nothing printed yet.")
+            verify(note.visible)
+            AdbCommands.show({ running: true, started: true, progress: { step: "toPhone", done: 1, total: 2, speed: 0 } })
+            verify(!note.visible, "the bar says it")
+            AdbCommands.show({ running: true, started: true, printed: true })
+            verify(!note.visible)
+        }
+
+        function test_paused_output_waits_and_the_command_goes_on() {
+            const output = at("adbOutput")
+            verify(!at("adbPause").visible)
+            AdbCommands.run("phone-1", "logcat")
+            AdbCommands.write("one\n")
+            tryCompare(output, "text", "one\n")
+            click("adbPause")
+            AdbCommands.write("two\n")
+            wait(500)
+            compare(output.text, "one\n")
+            compare(AdbCommands.stopped, [])
+            compare(at("adbNote").text, "The output is paused. The command goes on.")
+            // It ends meanwhile: what waits is still there to look at.
+            AdbCommands.show({ ended: { kind: "exit", code: 0 } })
+            compare(output.text, "one\n")
+            click("adbPause")
+            compare(output.text, "one\ntwo\n")
+            verify(!at("adbPause").visible && !at("adbNote").visible)
+        }
+
+        function test_a_filter_shows_the_lines_that_have_it() {
+            const output = at("adbOutput")
+            AdbCommands.run("phone-1", "logcat")
+            AdbCommands.write("W wifi\nD audio\nI WIFI\n")
+            AdbCommands.show({ running: true, started: true })
+            compare(output.text, "W wifi\nD audio\nI WIFI\n")
+            click("adbFilter")
+            tryCompare(at("adbFilterText"), "activeFocus", true)
+            for (const c of "wifi")
+                keyClick(c)
+            compare(output.text, "W wifi\nI WIFI")
+            keyClick("x")
+            compare(output.text, "")
+            compare(at("adbNote").text, "No line has “wifix”.")
+            keyClick(Qt.Key_Escape)
+            verify(!at("adbFilterBox").visible)
+            compare(AdbCommands.filterText, "")
+            compare(output.text, "W wifi\nD audio\nI WIFI\n")
+            verify(at("adbCommand").activeFocus)
+        }
+
+        function test_saving_says_where_and_can_be_stopped() {
+            const button = at("adbSaveOutput")
+            verify(!button.enabled, "nothing to save")
+            AdbCommands.run("phone-1", "logcat")
+            verify(button.enabled)
+            compare(button.label, "Save output to a file…")
+            AdbCommands.show({ running: true, started: true, saving: "C:/logs/a.txt" })
+            compare(at("adbNote").text, "Saving everything it prints to C:/logs/a.txt")
+            compare(button.label, "Stop saving")
+            click("adbSaveOutput")
+            compare(AdbCommands.savesStopped, 1)
         }
 
         function test_another_phone_is_looked_for_when_its_chosen() {
@@ -364,7 +472,7 @@ Item {
             const command = at("adbCommand").mapToItem(root, 0, 0)
             const run = at("adbRun").mapToItem(root, 0, 0)
             verify(run.y > command.y + 20, "the buttons go under the box")
-            for (const name of ["adbCommand", "adbRun", "adbSave", "adbOutputView", "adbSavedCard", "adbSavedRemove:adb-1"]) {
+            for (const name of ["adbCommand", "adbRun", "adbSave", "adbFilter", "adbClear", "adbProgress", "adbOutputView", "adbSavedCard", "adbSavedRemove:adb-1"]) {
                 const item = at(name)
                 const x = item.mapToItem(root, 0, 0).x
                 verify(item.width > 0 && x >= 0 && x + item.width <= root.width + 0.5, name + " " + x + " " + item.width)
@@ -395,6 +503,16 @@ Item {
             verify(rail.shownPages.indexOf("adb") < 0)
             AdbCommands.enabled = true
             compare(rail.shownPages[1], "adb", "its place is kept")
+        }
+
+        function test_a_running_command_marks_it() {
+            AdbCommands.enabled = true
+            const item = root.find(rail, "navItem_adb")
+            verify(!item.busy)
+            compare(item.Accessible.name, "adb")
+            AdbCommands.busy = true
+            verify(item.busy && !root.find(rail, "navItem_home").busy)
+            compare(item.Accessible.name, "adb, running")
         }
     }
 }
