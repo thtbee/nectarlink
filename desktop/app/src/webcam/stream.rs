@@ -55,7 +55,7 @@ pub(super) fn spawn_remote_stop(remote: Option<RemoteStop>) {
 /// a PC source is chosen, it uses that phone's camera.
 pub fn start(device: Option<DeviceId>) {
     #[cfg(windows)]
-    auto_start::by_hand();
+    auto_start::started_by_hand();
     start_source(device);
 }
 

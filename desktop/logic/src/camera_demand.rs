@@ -51,6 +51,42 @@ pub enum Act {
     Stop,
 }
 
+/// Why the phone's camera doesn't start for an app that waits for it, in words for
+/// the log. Nothing in them says which app or which phone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WhyNot {
+    SwitchOff,
+    OtherSource,
+    NoPhone,
+    ChosenPhoneAway,
+    NotAllowed,
+    BluetoothOnly,
+    /// It was started, stopped or declined since the app opened the camera.
+    Settled,
+}
+
+impl WhyNot {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            WhyNot::SwitchOff => "starting it by itself is off",
+            WhyNot::OtherSource => "the webcam's source isn't the phone's camera",
+            WhyNot::NoPhone => "no phone is connected",
+            WhyNot::ChosenPhoneAway => "the chosen phone isn't connected",
+            WhyNot::NotAllowed => "the phone's camera isn't allowed or available",
+            WhyNot::BluetoothOnly => "the phone is connected over Bluetooth only",
+            WhyNot::Settled => "it was already started, stopped or declined since the app opened the camera",
+        }
+    }
+}
+
+/// Whether Settings says to restart the PC in case Windows still runs the camera file from
+/// before an update. `connected`: the running camera gives this app its frames, which an old
+/// one does too. But one from before 0.1.8 never says that an app uses it, so with the camera
+/// starting by itself (`auto_start`), only having `noticed` an app shows it's the new one.
+pub fn may_be_old_camera(updated: bool, connected: bool, auto_start: bool, noticed: bool) -> bool {
+    updated && (!connected || (auto_start && !noticed))
+}
+
 /// The webcam session started here, if any.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 enum Ours {
@@ -68,6 +104,8 @@ struct Opening {
     /// The camera was started for it, by us or by the user. It isn't started
     /// a second time until the camera is closed and opened again.
     settled: bool,
+    /// Why the camera didn't start for it has been said.
+    explained: bool,
 }
 
 #[derive(Debug, Default)]
@@ -86,7 +124,7 @@ impl CameraDemand {
     pub fn beat(&mut self, now: Instant, webcam: Webcam) -> Act {
         self.note(now, webcam);
         self.last_frame = Some(now);
-        let opening = self.opening.get_or_insert(Opening { since: now, settled: false });
+        let opening = self.opening.get_or_insert(Opening { since: now, settled: false, explained: false });
         if webcam.running {
             // Started by hand, or still on from a moment ago.
             opening.settled = true;
@@ -135,6 +173,14 @@ impl CameraDemand {
     /// An app has the camera open and nobody has started the webcam for it.
     pub fn waiting(&self) -> bool {
         self.opening.is_some_and(|opening| !opening.settled)
+    }
+
+    /// Whether to say now why the app that has the camera open gets no picture from the
+    /// phone: once each time it's opened, and not for a short look.
+    pub fn explain(&mut self, webcam: Webcam) -> bool {
+        let (Some(opening), Some(last)) = (&mut self.opening, self.last_frame) else { return false };
+        let waits = !webcam.running && last.saturating_duration_since(opening.since) >= START_AFTER;
+        waits && !std::mem::replace(&mut opening.explained, true)
     }
 
     /// Whether a webcam started here is still to be stopped or put away.
@@ -344,6 +390,48 @@ mod tests {
         let mut clock = Clock::started_at(0);
         clock.demand.by_hand();
         assert!(!clock.demand.end());
+    }
+
+    #[test]
+    fn why_nothing_starts_is_said_once_for_each_opening() {
+        let mut clock = Clock::new();
+        let explain = |clock: &mut Clock, ms: u64, webcam| {
+            clock.beat(ms, webcam);
+            clock.demand.explain(webcam)
+        };
+        assert!(!explain(&mut clock, 0, NOT_ALLOWED), "maybe only a short look");
+        assert!(!explain(&mut clock, 1000, NOT_ALLOWED));
+        clock.tick(3500, NOT_ALLOWED);
+        assert!(!clock.demand.explain(NOT_ALLOWED), "it was one");
+        clock.tick(4000, NOT_ALLOWED);
+        explain(&mut clock, 10_000, NOT_ALLOWED);
+        explain(&mut clock, 11_000, NOT_ALLOWED);
+        assert!(explain(&mut clock, 12_000, NOT_ALLOWED));
+        for ms in (13_000..20_000).step_by(1000) {
+            assert!(!explain(&mut clock, ms, NOT_ALLOWED));
+        }
+        // Closed, and opened again.
+        clock.tick(30_000, NOT_ALLOWED);
+        assert!(!clock.demand.explain(NOT_ALLOWED));
+        assert!(!explain(&mut clock, 40_000, NOT_ALLOWED));
+        assert!(!explain(&mut clock, 41_000, NOT_ALLOWED));
+        assert!(explain(&mut clock, 42_000, NOT_ALLOWED));
+
+        // Nothing to say while the camera is on; declined, it says that.
+        let mut clock = Clock::started_at(0);
+        assert!(!explain(&mut clock, 3000, ON));
+        assert!(explain(&mut clock, 4000, READY));
+        assert!(!clock.demand.waiting(), "settled");
+    }
+
+    #[test]
+    fn an_old_camera_is_suspected_until_the_new_one_is_noticed() {
+        // It gives this app its frames as the new one does, but nothing starts by itself.
+        assert!(may_be_old_camera(true, true, true, false));
+        assert!(!may_be_old_camera(true, true, true, true), "an app was noticed");
+        assert!(!may_be_old_camera(true, true, false, false), "and works for starting by hand");
+        assert!(may_be_old_camera(true, false, false, false));
+        assert!(!may_be_old_camera(false, false, true, false), "never updated since the PC started");
     }
 
     #[test]

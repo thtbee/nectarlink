@@ -261,9 +261,15 @@ fn camera_was_updated() -> bool {
 pub fn addon_status() -> String {
     // No mapping is normal until another app opens the camera. Offer troubleshooting only.
     #[cfg(windows)]
-    if state(|s| !s.mapping_global && s.vcam_handle.as_ref().and_then(|h| h.channel()).is_some())
-        && camera_was_updated()
-    {
+    if let Some(connected) = state(|s| {
+        s.vcam_handle.as_ref().and_then(|h| h.channel())?;
+        Some(s.mapping_global)
+    }) && crate::camera_demand::may_be_old_camera(
+        camera_was_updated(),
+        connected,
+        auto_start(),
+        auto_start::noticed(),
+    ) {
         return tr!("Webcam", "If other apps only show a still image after updating, restart your PC.");
     }
     #[cfg(any(target_os = "macos", target_os = "linux"))]

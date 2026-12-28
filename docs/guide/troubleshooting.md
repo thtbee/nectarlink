@@ -202,7 +202,7 @@ Windows N and KN editions (for example Windows 11 Pro N or Enterprise N LTSC) co
 
 1. In PC **Settings › Camera**, check that **Start when an app opens the camera** is on, **Source** is **Camera**, and the chosen phone is connected.
 2. Look at the phone: unless you let this PC start its camera without asking, it waits for a tap on the request.
-3. If you just updated NectarLink, restart your PC. Windows can keep the previous version's camera loaded while an app uses it, and one from before 0.1.8 can't tell NectarLink that it's in use.
+3. If you just updated NectarLink, restart your PC. Windows can keep the previous version's camera loaded while an app uses it, and one from before 0.1.8 can't tell NectarLink that it's in use. The camera itself still works when you start it by hand.
 4. After you stop the webcam or decline the request, close the camera in the app and open it again.
 
 ## 8. NectarLink on the PC Says It Can't Open Its Key
