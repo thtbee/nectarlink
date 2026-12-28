@@ -601,6 +601,7 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
             action_arg: String::new(),
             device: Some("abc".into()),
         }],
+        pc_audio_phone: Some("abc".into()),
         pc_audio_phones: vec!["abc".into()],
         obs_password: Some("obs".into()),
         window_screen: Some("DP-1".into()),

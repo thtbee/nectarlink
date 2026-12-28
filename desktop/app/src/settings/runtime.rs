@@ -247,15 +247,46 @@ pub fn set_menu_bar_status(on: bool) {
     change_runtime(|s| s.menu_bar_status = on);
 }
 
-#[allow(dead_code)]
-pub fn stream_pc_audio_to_phone() -> bool {
-    read_runtime(|s| s.stream_pc_audio_to_phone)
+/// Whether Phone as speaker is on for longer than this time, and the phone that
+/// turned it on (`None`: this PC did). What's saved: one allowed only once
+/// plays, and isn't in here.
+pub fn saved_pc_audio() -> (bool, Option<String>) {
+    read_runtime(|s| (s.stream_pc_audio_to_phone, s.pc_audio_phone.clone()))
 }
 
-pub fn set_stream_pc_audio_to_phone(on: bool) {
-    change_runtime(|s| s.stream_pc_audio_to_phone = on);
-    crate::pc_audio_stream::set_enabled(on);
+/// Notes what's saved of Phone as speaker ([`saved_pc_audio`]).
+pub fn set_saved_pc_audio(on: bool, phone: Option<String>) {
+    change_runtime(|s| {
+        s.stream_pc_audio_to_phone = on;
+        s.pc_audio_phone = phone;
+    });
     crate::deck::broadcast_live_state();
+}
+
+/// Phone as speaker, turned on or off on this PC: it plays on the first phone
+/// that's connected, whichever had it before.
+pub fn set_stream_pc_audio_to_phone(on: bool) {
+    crate::pc_audio_stream::set_target(None);
+    crate::pc_audio_stream::set_enabled(on);
+    set_saved_pc_audio(on, None);
+}
+
+/// Whether Phone as speaker starts as it was saved, and for which phone: only
+/// the one that turned it on, also while it's away, and off when that can't be read.
+pub(super) fn pc_audio_at_start(on: bool, phone: Option<&str>) -> (bool, Option<nectarlink_core::DeviceId>) {
+    match phone.map(str::parse) {
+        _ if !on => (false, None),
+        None => (true, None),
+        Some(Ok(phone)) => (true, Some(phone)),
+        Some(Err(_)) => (false, None),
+    }
+}
+
+fn restore_pc_audio(on: bool, phone: Option<&str>) {
+    let (on, target) = pc_audio_at_start(on, phone);
+    crate::pc_audio_stream::set_target(target);
+    crate::pc_audio_stream::set_enabled(on);
+    set_saved_pc_audio(on, target.map(|phone| phone.to_string()));
 }
 
 pub fn share_pc_storage() -> bool {
@@ -1180,7 +1211,7 @@ impl Settings {
         set_menu_bar_status(self.menu_bar_status);
         set_automation_rules(self.automation_rules.clone());
         set_pc_audio_phones(self.pc_audio_phones.clone());
-        set_stream_pc_audio_to_phone(self.stream_pc_audio_to_phone);
+        restore_pc_audio(self.stream_pc_audio_to_phone, self.pc_audio_phone.as_deref());
         set_share_pc_storage(self.share_pc_storage);
         set_forward_pc_notifications_to_phone(self.forward_pc_notifications_to_phone);
         set_away_mode(self.away_mode);

@@ -942,6 +942,10 @@ pub struct Settings {
     /// Stream PC system audio to the connected phone (Phone as Speaker / Headphones).
     #[serde(default, alias = "stream_pc_audio_to_phone")]
     pub stream_pc_audio_to_phone: bool,
+    /// The phone `stream_pc_audio_to_phone` is on for: the one that turned it on,
+    /// if it may without asking. `None` when it was turned on here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pc_audio_phone: Option<String>,
     /// Phones allowed here to start playing this PC's sound on themselves;
     /// any other asks first on the PC.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1264,6 +1268,7 @@ impl Default for Settings {
             menu_bar_status: true,
             automation_rules: Vec::new(),
             stream_pc_audio_to_phone: false,
+            pc_audio_phone: None,
             pc_audio_phones: Vec::new(),
             share_pc_storage: false,
             forward_pc_notifications_to_phone: false,

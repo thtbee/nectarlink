@@ -1232,7 +1232,12 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
             // and saves that on the UI thread: no file work on this one.
             let id = device.to_string();
             let unpinned = crate::settings::unpin_rail_device(&id);
-            if crate::settings::forget_pc_audio_phone(&id) || unpinned {
+            // This PC's sound stops waiting for it, and goes to no other phone.
+            let was_speaker = crate::pc_audio_stream::speaker_phone() == Some(*device);
+            if was_speaker {
+                crate::settings::set_stream_pc_audio_to_phone(false);
+            }
+            if crate::settings::forget_pc_audio_phone(&id) || unpinned || was_speaker {
                 host.hub.changed(crate::state::Changes::PREFS);
             }
             None

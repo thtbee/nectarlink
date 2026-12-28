@@ -208,6 +208,7 @@ const SAVED_WHEN_SET_KEYS: [&str; 37] = [
     "incognitoUntil",
     "keepScreenOff",
     "mediaPlayerCustomOrder",
+    "pcAudioPhone",
     "pcAudioPhones",
     "phoneBeside",
     "phoneBesideLast",

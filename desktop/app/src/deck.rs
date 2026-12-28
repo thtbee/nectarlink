@@ -581,8 +581,19 @@ pub fn handle_set_audio_by_keys(
     handle_set_audio(peer, volume, muted)
 }
 
-/// Plays this PC's sound on `phone`, or stops (`None`), and remembers it.
+/// Plays this PC's sound on `phone`, or stops (`None`), and remembers it, also
+/// for the next start.
 pub fn play_on_phone(phone: Option<DeviceId>) {
+    play_on(phone, phone);
+}
+
+/// Plays this PC's sound on `phone` this time: it isn't on again after a restart.
+pub fn play_on_phone_once(phone: DeviceId) {
+    play_on(Some(phone), None);
+}
+
+/// Plays this PC's sound on `phone`, or stops, and saves it as on for `saved`.
+fn play_on(phone: Option<DeviceId>, saved: Option<DeviceId>) {
     let on = phone.is_some();
     crate::pc_audio_stream::set_target(phone);
     if on {
@@ -591,9 +602,12 @@ pub fn play_on_phone(phone: Option<DeviceId>) {
         // Silent there now, also for a phone that watches with sound.
         crate::pc_audio_stream::stop();
     }
-    let _ =
-        crate::settings::Settings::update(&core_host::host().data_dir, |s| s.stream_pc_audio_to_phone = on);
-    crate::settings::set_stream_pc_audio_to_phone(on);
+    let saved = saved.map(|phone| phone.to_string());
+    let _ = crate::settings::Settings::update(&core_host::host().data_dir, |s| {
+        s.stream_pc_audio_to_phone = saved.is_some();
+        s.pc_audio_phone.clone_from(&saved);
+    });
+    crate::settings::set_saved_pc_audio(saved.is_some(), saved);
     core_host::host().hub.changed(Changes::PREFS);
 }
 

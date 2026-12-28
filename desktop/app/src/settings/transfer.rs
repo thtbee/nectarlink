@@ -212,6 +212,7 @@ pub const EXCLUDED_KEYS: &[(&str, &str)] = &[
     ("sharedHiddenApps", "goes with hiddenApps"),
     ("homeLayouts", "devices"),
     ("keepScreenOff", "devices"),
+    ("pcAudioPhone", "devices"),
     ("pcAudioPhones", "devices"),
     ("phoneBeside", "devices"),
     ("phoneBesideLast", "devices"),

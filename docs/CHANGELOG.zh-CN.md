@@ -307,6 +307,8 @@ missing.
   投屏窗口已打开时，再次点按“投屏”会将其置于最前，不再中断投屏和录制
 - Phone sound on this PC plays again after a mirror window was muted
   投屏窗口曾静音后，“在此电脑上播放手机声音”现在能正常出声
+- After a restart, the PC's sound goes back only to the phone it was on
+  电脑重启后，声音只会回到原来那部手机上播放；“允许一次”在重启后也不再有效
 - Phone sound you turn off stays off, also while it's just starting
   手机声音刚开始传到电脑时将其关闭，现在会保持关闭
 - A mirror recording ends and tells you when the drive is almost full

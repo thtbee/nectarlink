@@ -1136,7 +1136,10 @@ impl qobject::Preferences {
     pub(super) fn connect_pc_and_phone(mut self: Pin<&mut Self>) {
         self.as_mut()
             .on_stream_pc_audio_to_phone_changed(|p| {
-                crate::settings::set_stream_pc_audio_to_phone(p.stream_pc_audio_to_phone);
+                // A phone may have turned it on or off, and this only shows it.
+                if p.stream_pc_audio_to_phone != crate::pc_audio_stream::speaker_on() {
+                    crate::settings::set_stream_pc_audio_to_phone(p.stream_pc_audio_to_phone);
+                }
                 p.save();
             })
             .release();

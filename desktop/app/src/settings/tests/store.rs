@@ -147,6 +147,7 @@ fn every_field_set() -> Settings {
             action_arg: String::new(),
             device: None,
         }],
+        pc_audio_phone: Some("abc".into()),
         pc_audio_phones: vec!["abc".into()],
         obs_password: Some("obs".into()),
         window_screen: Some("DP-1".into()),

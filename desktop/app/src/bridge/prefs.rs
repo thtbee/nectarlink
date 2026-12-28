@@ -2302,6 +2302,7 @@ impl qobject::Preferences {
     fn current_settings(&self) -> Settings {
         let p = self.rust();
         let (win_screen, win_x, win_y, win_w, win_h, win_max) = crate::settings::window_geometry();
+        let (pc_audio_on, pc_audio_phone) = crate::settings::saved_pc_audio();
         Settings {
             theme: Theme::parse(&String::from(&p.theme)),
             seed: String::from(&p.seed),
@@ -2540,7 +2541,9 @@ impl qobject::Preferences {
             nectar_island_size: u16::try_from(p.nectar_island_size).unwrap_or(100),
             menu_bar_status: p.menu_bar_status,
             automation_rules: crate::settings::automation_rules(),
-            stream_pc_audio_to_phone: p.stream_pc_audio_to_phone,
+            // Not what plays now: a phone allowed only once isn't saved.
+            stream_pc_audio_to_phone: pc_audio_on,
+            pc_audio_phone,
             pc_audio_phones: crate::settings::pc_audio_phones(),
             share_pc_storage: p.share_pc_storage,
             forward_pc_notifications_to_phone: p.forward_pc_notifications_to_phone,

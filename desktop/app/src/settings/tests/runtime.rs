@@ -679,6 +679,12 @@ fn every_runtime_value_starts_at_the_default_and_reads_back_what_was_set() {
     assert!(unpin_rail_device("abc"));
     assert!(!unpin_rail_device("abc"));
     assert!(rail_devices().is_empty());
+    let phone = nectarlink_core::DeviceId([7; 32]);
+    let id = phone.to_string();
+    assert_eq!(pc_audio_at_start(true, Some(&id)), (true, Some(phone)), "on the phone that turned it on");
+    assert_eq!(pc_audio_at_start(true, None), (true, None), "turned on here: the first that's connected");
+    assert_eq!(pc_audio_at_start(true, Some("abc")), (false, None), "never on another one instead");
+    assert_eq!(pc_audio_at_start(false, Some(&id)), (false, None));
     set_pc_audio_phones(vec!["abc".into(), "def".into()]);
     assert!(forget_pc_audio_phone("abc"));
     assert!(!forget_pc_audio_phone("abc"));

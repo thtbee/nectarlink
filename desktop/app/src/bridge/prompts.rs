@@ -257,7 +257,7 @@ impl qobject::Prompts {
 
     pub fn allow_pc_audio_once(self: Pin<&mut Self>, device: &QString) {
         if let Some(ask) = allowed(device, AskKind::Sound) {
-            crate::deck::play_on_phone(Some(ask.device));
+            crate::deck::play_on_phone_once(ask.device);
         }
     }
 

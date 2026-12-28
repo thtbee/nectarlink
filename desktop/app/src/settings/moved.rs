@@ -52,6 +52,8 @@ impl Settings {
             new.clone_into(&mut self.phone_beside_last);
             moved = true;
         }
+        // Paired again, it asks before it plays this PC's sound, as it did at first.
+        moved |= self.forget_speaker(old);
         for rule in &mut self.automation_rules {
             if rule.device.as_deref() == Some(old) {
                 rule.device = Some(new.to_owned());
@@ -63,6 +65,16 @@ impl Settings {
 }
 
 impl Settings {
+    /// Phone as speaker was on for `device` and goes off: left on for nobody, it
+    /// would play on another phone at the next start.
+    fn forget_speaker(&mut self, device: &str) -> bool {
+        let was = self.pc_audio_phone.take_if(|d| *d == device).is_some();
+        if was {
+            self.stream_pc_audio_to_phone = false;
+        }
+        was
+    }
+
     /// Drops what's kept for the unpaired `device`. Whether there was anything.
     ///
     /// Rules stay: a synced folder's and an automation's are the user's own work, and do
@@ -85,6 +97,7 @@ impl Settings {
         gone |= self.hidden_apps.remove(device).is_some();
         gone |= self.beside_options.remove(device).is_some();
         gone |= self.home_layouts.forget(device);
+        gone |= self.forget_speaker(device);
         gone |= one(&mut self.shelf_device, device);
         gone |= one(&mut self.webcam_phone, device);
         for beside in [&mut self.phone_beside, &mut self.phone_beside_last] {
@@ -137,6 +150,8 @@ mod tests {
             rail_devices: vec!["other".into(), "old".into()],
             shelf_device: Some("old".into()),
             webcam_phone: Some("old".into()),
+            stream_pc_audio_to_phone: true,
+            pc_audio_phone: Some("old".into()),
             phone_beside: "old".into(),
             phone_beside_last: "old".into(),
             folder_sync_rules: vec![rule("a", "old"), rule("b", "other")],
@@ -165,6 +180,7 @@ mod tests {
         let mut s = Settings { pc_audio_phones: vec!["old".into()], ..with_old_everywhere() };
         assert!(s.forget_device("old"));
         assert!(!s.forget_device("old"), "once");
+        assert!(!s.stream_pc_audio_to_phone, "this PC's sound doesn't go to another phone instead");
         assert_eq!((s.folder_sync_rules.len(), s.automation_rules.len()), (2, 2));
         assert_eq!(s.device_nicknames["other"], "Work", "another device's stay");
         assert_eq!(s.keep_screen_off, ["other"]);
@@ -184,6 +200,7 @@ mod tests {
         assert_eq!((s.shelf_device.as_deref(), s.phone_beside.as_str()), (Some("new"), "new"));
         assert_eq!(s.phone_beside_last, "new");
         assert_eq!(s.webcam_phone.as_deref(), Some("new"));
+        assert_eq!((s.stream_pc_audio_to_phone, s.pc_audio_phone.as_deref()), (false, None), "it asks again");
         assert_eq!(s.device_nicknames["new"], "Mine");
         assert_eq!(s.pinned_apps["new"], ["b"], "chosen since: it stays");
         assert_eq!(s.hidden_apps["new"], ["c"]);

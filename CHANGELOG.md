@@ -521,6 +521,8 @@ change things that need a step from you, and its notes say so.
   It ended the mirroring, and a recording with it.
 - **Phone sound on this PC plays again after a mirror window was muted.** It showed as playing, but neither the phone
   nor the PC made a sound.
+- **After a restart, the PC's sound goes back only to the phone it was on.** With several phones it could play on another
+  one. **Allow once** is over after a restart too.
 - **Phone sound you turn off stays off, also while it's just starting.** Turning a mirror's sound off and on quickly
   could start it anyway.
 - **A mirror recording ends and tells you when the drive is almost full.** It went on showing as recording for as

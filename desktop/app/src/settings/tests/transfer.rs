@@ -41,6 +41,7 @@ fn with_everything() -> Settings {
         phone_beside: "abc".into(),
         phone_beside_side: "left".into(),
         phone_beside_last: "abc".into(),
+        pc_audio_phone: Some("abc".into()),
         pc_audio_phones: vec!["abc".into()],
         obs_password: Some("c2VjcmV0".into()),
         own_name: "Desk".into(),

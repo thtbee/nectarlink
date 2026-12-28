@@ -78,6 +78,12 @@ pub fn target() -> Option<nectarlink_core::DeviceId> {
     wanted().phone()
 }
 
+/// The phone that turned Phone as speaker on, if one did and it's on.
+pub fn speaker_phone() -> Option<nectarlink_core::DeviceId> {
+    let wanted = wanted();
+    wanted.speaker_phone.filter(|_| wanted.speaker)
+}
+
 /// Records which phone asked to be the speaker.
 pub fn set_target(phone: Option<nectarlink_core::DeviceId>) {
     wanted().set_speaker_phone(phone);

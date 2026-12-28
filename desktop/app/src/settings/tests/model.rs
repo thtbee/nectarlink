@@ -141,7 +141,7 @@ fn round_trips_and_defaults() {
     assert!(flow_follow_clipboard());
     assert!(hide_cursor_on_phone(), "the PC's cursor hides while the mouse is on the phone");
     assert!(!nectar_island());
-    assert!(!stream_pc_audio_to_phone());
+    assert_eq!(saved_pc_audio(), (false, None));
 
     let settings = Settings {
         theme: Theme::Graphite,
@@ -370,6 +370,7 @@ fn round_trips_and_defaults() {
         menu_bar_status: false,
         automation_rules: Vec::new(),
         stream_pc_audio_to_phone: true,
+        pc_audio_phone: Some("phone".into()),
         pc_audio_phones: vec!["phone".into()],
         share_pc_storage: true,
         forward_pc_notifications_to_phone: true,
