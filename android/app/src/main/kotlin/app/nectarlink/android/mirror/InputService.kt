@@ -203,6 +203,7 @@ class InputService : AccessibilityService() {
     }
 
     private fun handle(input: MirrorInputEvent) {
+        if (!PcInput.mayPlay(input)) return dropStroke()
         wake()
         when (input) {
             is MirrorInputEvent.Touch -> {
@@ -228,6 +229,16 @@ class InputService : AccessibilityService() {
     }
 
     // ---- Touch ----
+
+    /** Forgets the finger that's down, its long press and what the wheel gathered: none of it is played. */
+    private fun dropStroke() {
+        main.removeCallbacks(longPressRunnable)
+        main.removeCallbacks(flushScroll)
+        stroke.clear()
+        longPressFired = false
+        scrollDx = 0f
+        scrollDy = 0f
+    }
 
     private fun touch(action: TouchPhase, x: Float, y: Float) {
         when (action) {
@@ -313,6 +324,7 @@ class InputService : AccessibilityService() {
     }
 
     private fun gesture(path: Path, durationMs: Long) {
+        if (!PcInput.mayPlay()) return
         val clampedDuration = durationMs.coerceAtLeast(1L)
         val description = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0, clampedDuration))
@@ -436,6 +448,7 @@ class InputService : AccessibilityService() {
      * debugging (Security settings)), Assist pastes it into the field itself (#1509).
      */
     private fun typeOrPaste(typed: String, otherwise: (String) -> Boolean) {
+        if (!PcInput.mayPlay()) return
         wake()
         PcTyping.writeOr({ type(typed) }) {
             Log.i(TAG, "no field took the text; handing it on")
@@ -792,6 +805,7 @@ class InputService : AccessibilityService() {
         fun pressSend(display: Int?, otherwise: () -> Boolean): Boolean {
             val service = instance ?: return false
             return order.queue {
+                if (display == null && !PcInput.mayPlay()) return@queue
                 if (!service.pressAction(display) && !otherwise()) {
                     service.handle(MirrorInputEvent.Key("enter"))
                 }
@@ -809,6 +823,12 @@ class InputService : AccessibilityService() {
                 { if (instance === service && runCatching { service.textBySend(display) }.getOrDefault(false)) found() },
                 AFTER_ENTER_MS,
             )
+        }
+
+        /** One of NectarLink's screens came to the front: a gesture begun before isn't finished on it. */
+        fun dropUnfinished() {
+            val service = instance ?: return
+            service.main.post { service.dropStroke() }
         }
 
         fun handle(input: MirrorInputEvent) {
