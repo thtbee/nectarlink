@@ -277,6 +277,8 @@ missing.
   在 vivo 和 iQOO 手机上，可以正常从电脑输入文字
 - The PC no longer shows the wrong wallpaper for a phone
   电脑不再为手机显示错误的壁纸
+- The PC says why Enter doesn't send
+  按 Enter 无法发送时，电脑会说明原因
 - Appearance's icon in Settings looks like the others
   设置中的“外观”图标与其他图标一致
 - Files over a USB cable go faster

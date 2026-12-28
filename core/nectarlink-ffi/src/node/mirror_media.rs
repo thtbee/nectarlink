@@ -34,6 +34,17 @@ impl NectarlinkNode {
         .await
     }
 
+    /// `pc_id` asked for the app's Send in mirroring `session` and got a plain
+    /// Enter, as Assist is off here: tells it, so it can say what to turn on.
+    pub async fn mirror_send_needs_assist(&self, pc_id: String, session: u32) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.mirror_notice(id, session, core::MIRROR_NOTICE_SEND_NEEDS_ASSIST).await.map_err(Into::into)
+        })
+        .await
+    }
+
     /// This phone lit its own screen, which `pc_id` had turned off while it
     /// mirrors it, on the phone (#1424): tells that PC why, so it shows the
     /// screen on for the rest of this mirroring.

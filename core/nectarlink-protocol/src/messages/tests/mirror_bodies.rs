@@ -315,6 +315,7 @@ mod tests {
         let env = crate::Envelope::new(types::MIRROR_NOTICE, &notice).unwrap();
         let decoded: MirrorNotice = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
         assert_eq!(decoded, notice);
+        assert!(MirrorNotice { session: 0, code: mirror::NOTICE_SEND_NEEDS_ASSIST.into() }.is_valid());
         // The PC's secure desktop (#1110) goes in the same short codes.
         for code in
             [mirror::NOTICE_PC_SECURE_SCREEN, mirror::NOTICE_PC_LOCKED, mirror::NOTICE_PC_DESKTOP_BACK]

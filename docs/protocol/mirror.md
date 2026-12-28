@@ -154,7 +154,9 @@ means 0, so PCs and phones that predate sessions work as before.
   so the phone's consent works as usual; the phone ends it with `mirror.stop`.
 - `mirror.notice` reports a mirroring status to the viewer. A phone sends
   `input_blocked` when it refuses the PC's taps and keys (Xiaomi, Redmi and
-  POCO phones do until **USB debugging (Security settings)** is on). A PC
+  POCO phones do until **USB debugging (Security settings)** is on), and
+  `send_needs_assist` when the PC's `send` key only pressed a plain Enter
+  because Assist is off, at most once in ten minutes for a session. A PC
   sends `pc_capture_failed` for session 0 if it cannot start or continue
   sharing its screen, `pc_secure_screen` when Windows switches to its secure
   desktop (such as a UAC prompt or Ctrl+Alt+Del), `pc_locked` when the lock

@@ -857,6 +857,16 @@ pub fn on_event(event: &NodeEvent) {
                     ),
                     Duration::from_secs(12),
                 );
+            } else if code == nectarlink_core::MIRROR_NOTICE_SEND_NEEDS_ASSIST {
+                // "Enter sends messages" is on here, and the phone can only press Enter.
+                set_notice_for(
+                    Window { device: *device, session: *session },
+                    tr!(
+                        "Mirror",
+                        "Enter can't press Send while Assist is off. On your phone, open NectarLink › Settings › Power and permissions and tap Allow under Assist."
+                    ),
+                    Duration::from_secs(12),
+                );
             } else if let Some(text) = screen_lit_notice(code) {
                 // The phone lit its own screen (#1424): on for the rest of this
                 // mirroring, in every window of it. Keep phone screen off stays

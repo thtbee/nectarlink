@@ -170,6 +170,7 @@ fn only_the_screen_lit_notices_turn_the_screen_on() {
     }
     for code in [
         nectarlink_core::MIRROR_NOTICE_INPUT_BLOCKED,
+        nectarlink_core::MIRROR_NOTICE_SEND_NEEDS_ASSIST,
         nectarlink_core::MIRROR_CONNECTION_LOST,
         nectarlink_core::proximity::NOTICE_PHONE_AWAY,
         "x",

@@ -129,7 +129,10 @@ internal class PhonePlatform(
     private val onClipboardImageReceived: (fileName: String, mime: String) -> Unit = { _, _ -> },
     /** Tells a PC that Elevated's input was already refused for an app window (#1509). */
     private val onAppWindowInputBlocked: (String, UInt) -> Unit = { _, _ -> },
+    /** Tells a PC that its Send was only an Enter, as Assist is off. */
+    private val onSendNeedsAssist: (String, UInt) -> Unit = { _, _ -> },
 ) : Platform {
+    private val sendNeedsAssist = app.nectarlink.android.mirror.SendNeedsAssist()
     private val context = context.applicationContext
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
@@ -455,6 +458,9 @@ internal class PhonePlatform(
                 }
                 if (queued) return
             }
+            val assistComes = app.nectarlink.android.banking.AssistOnDemand.isEnabled(context)
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (sendNeedsAssist.tell(pcId, session, InputService.running, assistComes, now)) onSendNeedsAssist(pcId, session)
             input = enter
         }
         if (session != SCREEN) {

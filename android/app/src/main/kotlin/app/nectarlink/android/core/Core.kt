@@ -242,6 +242,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         onClipboardTextReceived = { clipboard.onClipboardTextReceived() },
         onClipboardImageReceived = { fileName, mime -> clipboard.onClipboardImageReceived(fileName, mime) },
         onAppWindowInputBlocked = { pc, session -> notifyInputBlocked(pc, session) },
+        onSendNeedsAssist = { pc, session ->
+            scope.launch(Dispatchers.IO) { runCatching { node?.mirrorSendNeedsAssist(pc, session) } }
+        },
     )
 
     /**
