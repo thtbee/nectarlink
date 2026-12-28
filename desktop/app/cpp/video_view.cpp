@@ -837,6 +837,16 @@ QRectF VideoView::pictureRect() const
     if (m_fillsNearShape && qAbs(shapes - 1) < 0.02)
         return QRectF(0, 0, width(), height());
     const QSizeF fitted = QSizeF(m_frameSize).scaled(size(), Qt::KeepAspectRatio);
+    // As large as the picture itself, give or take the pixel that a size in whole
+    // logical pixels is off at 125% or 150%: then each of its pixels is one of the
+    // screen's. Stretched by that one, all of a PC's text would go soft.
+    const qreal ratio = window() ? window()->effectiveDevicePixelRatio() : 1;
+    const QSizeF own = QSizeF(m_frameSize) / ratio;
+    if (qAbs(fitted.width() - own.width()) * ratio < 1.5 && qAbs(fitted.height() - own.height()) * ratio < 1.5) {
+        const auto whole = [ratio](qreal at) { return qRound(qMax<qreal>(0, at) * ratio) / ratio; };
+        return QRectF(whole((width() - own.width()) / 2), whole((height() - own.height()) / 2), own.width(),
+                      own.height());
+    }
     return QRectF((width() - fitted.width()) / 2, (height() - fitted.height()) / 2, fitted.width(), fitted.height());
 }
 

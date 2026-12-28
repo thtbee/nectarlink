@@ -1092,17 +1092,88 @@ fn wayland_black_frame_probe_ignores_alpha_and_small_cursor() {
 #[test]
 fn computes_target_dimensions_and_nv12() {
     assert_eq!(target_dimensions(1080, 1920, 1280), (720, 1280));
-    assert_eq!(target_dimensions(2160, 3840, 1920), (1072, 1920));
+    assert_eq!(target_dimensions(2160, 3840, 1920), (1080, 1920));
     assert_eq!(target_dimensions(3840, 2160, 2560), (2560, 1440));
     assert_eq!(target_dimensions(2160, 3840, u32::MAX), (1440, 2560));
     assert_eq!(target_dimensions(1280, 720, 2560), (1280, 720));
     let (w, h) = target_dimensions(1920, 1080, 1280);
-    assert_eq!(w % 16, 0);
-    assert_eq!(h % 16, 0);
     let bgra = vec![128u8; (w as usize) * (h as usize) * 4];
     let mut nv12 = Vec::new();
     bgra_to_nv12(&bgra, w as usize, h as usize, &mut nv12);
     assert_eq!(nv12.len(), (w as usize) * (h as usize) * 3 / 2);
+}
+
+/// Text stays sharp only when each pixel of the screen is one of the video's.
+#[test]
+fn a_screen_within_the_limit_is_sent_pixel_for_pixel() {
+    for screen in [
+        (1920, 1080),
+        (1080, 1920),
+        (1366, 768),
+        (1680, 1050),
+        (1920, 1200),
+        (2256, 1504),
+        (2560, 1080),
+        (2560, 1440),
+        (2560, 1600),
+    ] {
+        assert_eq!(target_dimensions(screen.0, screen.1, 2560), screen);
+    }
+    // 4:2:0 video has even sides, so an odd one (a window, mostly) loses a line.
+    assert_eq!(target_dimensions(1281, 721, 2560), (1280, 720));
+    // Made smaller: in the same shape, never past the limit, odd or not.
+    for (w, h) in [(3840, 2160), (3440, 1440), (5120, 1440), (2736, 1824), (1440, 3440)] {
+        for max in [854, 960, 1280, 1281, 1920, 2560] {
+            let (tw, th) = target_dimensions(w, h, max);
+            assert!(tw % 2 == 0 && th % 2 == 0 && tw.max(th) <= max, "{w}x{h} within {max}: {tw}x{th}");
+            let (shape, sent) = (f64::from(w) / f64::from(h), f64::from(tw) / f64::from(th));
+            assert!((sent / shape - 1.0).abs() < 0.01, "{w}x{h} within {max}: {tw}x{th}");
+        }
+    }
+    // Nothing smaller than an encoder takes.
+    assert_eq!(target_dimensions(1, 1, 1280), (64, 64));
+    assert_eq!(target_dimensions(4000, 10, 1280), (1280, 64));
+}
+
+/// 1080 lines aren't a whole number of the 16-line blocks video is made of: the encoder
+/// pads them, and a viewer that crops to the size in the stream's config gets each line back
+/// where it was.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn every_line_of_a_1080_line_screen_comes_out_where_it_was() {
+    let (w, h) = target_dimensions(1920, 1080, 1920);
+    assert_eq!((w, h), (1920, 1080));
+    let mut enc = new_pc_encoder("h264", w, h, 30, 20_000_000).expect("ScreenEncoder");
+    let mut dec = crate::platform::h264::Decoder::new_for_codec("h264").expect("H264 Decoder");
+    // Bands of 2 lines, the pattern small text breaks up into first. A picture resampled by
+    // 1072/1080 has them out of step by half a band after 135 lines, and grey there.
+    let dark = |row: usize| row % 4 < 2;
+    let mut bgra = vec![255u8; (w as usize) * (h as usize) * 4];
+    for (row, line) in bgra.chunks_exact_mut(w as usize * 4).enumerate() {
+        for px in line.as_chunks_mut::<4>().0 {
+            px[..3].fill(if dark(row) { 20 } else { 235 });
+        }
+    }
+    let mut nv12 = Vec::new();
+    bgra_to_nv12(&bgra, w as usize, h as usize, &mut nv12);
+    let stop = AtomicBool::new(false);
+    let mut last = None;
+    for i in 0..12 {
+        for (_, data) in enc.encode(&nv12, i * 333_333, 333_333, &stop).expect("encode frame") {
+            if let Some(picture) = dec.decode(&data, i as u64 * 33_333).expect("decode packet").pop() {
+                last = Some(picture);
+            }
+        }
+    }
+    let picture = last.expect("a decoded picture");
+    // A decoder may say the padded size; never less than what was sent.
+    assert!(picture.width >= w && picture.height >= h, "{}x{}", picture.width, picture.height);
+    let shown = crate::platform::h264::to_bgrx(&picture, w, h);
+    assert_eq!(shown.len(), bgra.len());
+    for (row, line) in shown.chunks_exact(w as usize * 4).enumerate() {
+        let middle = line[w as usize / 2 * 4];
+        assert!(if dark(row) { middle < 90 } else { middle > 165 }, "line {row} came out at {middle}");
+    }
 }
 
 #[test]
@@ -1163,8 +1234,7 @@ fn hevc_encoder_round_trips_when_available() {
 #[test]
 fn encodes_nv12_frames_and_decodes_back() {
     let (w, h) = target_dimensions(1920, 1080, 1280);
-    assert_eq!(w % 16, 0);
-    assert_eq!(h % 16, 0);
+    assert_eq!((w, h), (1280, 720));
 
     let mut enc = new_pc_encoder("h264", w, h, 30, 4_000_000).expect("ScreenEncoder");
     let mut dec = crate::platform::h264::Decoder::new_for_codec("h264").expect("H264 Decoder");

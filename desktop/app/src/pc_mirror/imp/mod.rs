@@ -721,16 +721,18 @@ pub fn on_event(event: &nectarlink_core::NodeEvent) {
     }
 }
 
-/// Computes target encoder dimensions (multiples of 16) fitting within `max_size`.
+/// The size a `src_w` x `src_h` picture is sent at: its own, pixel for pixel, when
+/// its longer side is within `max_size`; else scaled down to it. Both sides are
+/// even, as the colours of 4:2:0 video need. No coarser than that: a size cut to
+/// 16s turned 1080 lines into 1072, and every line of text was drawn anew.
 pub(crate) fn target_dimensions(src_w: u32, src_h: u32, max_size: u32) -> (u32, u32) {
     let max_edge = max_size.clamp(320, MAX_PC_SCREEN_EDGE) as f64;
     let sw = src_w.max(64) as f64;
     let sh = src_h.max(64) as f64;
     let longest = sw.max(sh);
     let scale = if longest > max_edge { max_edge / longest } else { 1.0 };
-    let w = (((sw * scale).round() as u32) / 16).max(4) * 16;
-    let h = (((sh * scale).round() as u32) / 16).max(4) * 16;
-    (w, h)
+    let even = |side: f64| ((side * scale).round() as u32 & !1).max(64);
+    (even(sw), even(sh))
 }
 
 /// Converts a top-down 32-bit BGRA image (`width * height * 4` bytes) into
