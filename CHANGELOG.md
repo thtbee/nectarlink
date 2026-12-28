@@ -8,6 +8,13 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Pin your phone's screen to the taskbar.** On Windows, open the phone's screen, right-click its taskbar button
+  and pick **Pin to taskbar**: one click opens it from then on, for each phone you pin. It's also in the menu when
+  you right-click NectarLink on the taskbar or in a Linux dock. Thanks to [@jed84](https://github.com/jed84) for the
+  idea ([#1829](https://github.com/thtbee/nectarlink/issues/1829)).
+- **Skip back and forward from the tray icon.** Set a click on the tray icon or the media icon to **Skip back** or
+  **Skip forward**, by 5, 10, 15 or 30 seconds, in what plays on your phone or PC. Thanks to
+  [@jed84](https://github.com/jed84) for the idea ([#1830](https://github.com/thtbee/nectarlink/issues/1830)).
 - **Use a laptop as one more monitor for your PC.** On the laptop, open **See its screen** for that PC and pick
   **Use as a monitor** under **More**. It fills the screen pixel for pixel, comes back by itself after a lost
   connection, and goes black while that PC is locked. On Linux with GNOME or KDE Plasma the system makes a new
@@ -542,6 +549,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A pinned phone app opens when NectarLink wasn't running.** It waits for the phone to connect now, and the main
+  window stays closed.
 - **A PC's screen is sharp on your phone.** A 1920 × 1080 screen went out as 1920 × 1072, so all its text was drawn
   again a little smaller, and softer. Every pixel now goes over as it is, up to 2560 pixels wide. Update the PC
   whose screen you look at.

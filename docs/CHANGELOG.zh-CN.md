@@ -15,6 +15,10 @@ missing.
 
 ### New
 
+- Pin your phone's screen to the taskbar
+  将手机屏幕固定到任务栏
+- Skip back and forward from the tray icon
+  通过托盘图标快退和快进
 - Use a laptop as one more monitor for your PC
   把笔记本电脑用作 PC 的另一台显示器
 - Hold keys down on your PC from the phone
@@ -295,6 +299,8 @@ missing.
 
 ### Fixed
 
+- A pinned phone app opens when NectarLink wasn't running
+  NectarLink 未运行时，也能打开固定的手机应用
 - A PC's screen is sharp on your phone
   在手机上查看电脑屏幕时画面更清晰
 - Scroll phone apps from your PC like with a finger
