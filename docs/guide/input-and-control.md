@@ -165,6 +165,8 @@ The other PC can be on Windows, Linux or a Mac. On a Mac, allow NectarLink to us
 
 If you allowed NectarLink before you updated macOS, it stays allowed.
 
+**If the pointer stutters,** it's mostly the Wi-Fi of the PC the mouse is on. A Mac's Wi-Fi can pause for a moment about twice a second. From NectarLink 0.1.9 on both PCs, the pointer catches up smoothly after such a pause instead of jumping. A network cable avoids the pauses.
+
 **Which key is which on a Mac.** With a Mac beside the PC, its card in **Settings › Control** has **Keys on that Mac**:
 
 | Choice | Ctrl | Win | Alt |

@@ -153,6 +153,10 @@ pub mod types {
     pub const MIRROR_MOUSE: &str = "mirror.mouse";
     pub const POINTER_ENTER: &str = "pointer.enter";
     pub const POINTER_MOVE: &str = "pointer.move";
+    /// The mouse's moves as totals (`crate::pointer`): a `PointerMotion`, where a
+    /// datagram won't do, and a `PointerAct` for a button or the wheel.
+    pub const POINTER_MOTION: &str = "pointer.motion";
+    pub const POINTER_ACT: &str = "pointer.act";
     pub const POINTER_WHERE: &str = "pointer.where";
     pub const POINTER_LEAVE: &str = "pointer.leave";
     pub const REMOTE_CHECK: &str = "remote.check";

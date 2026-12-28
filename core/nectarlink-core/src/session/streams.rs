@@ -171,6 +171,8 @@ pub(super) async fn datagrams(session: &Arc<Session>, shared: &Weak<Shared>) {
                     }
                 } else if bytes.first() == Some(&nectarlink_protocol::pen::DATAGRAM_TAG) {
                     crate::pen::handle_datagram(&shared, session, &bytes);
+                } else if bytes.first() == Some(&nectarlink_protocol::pointer::DATAGRAM_TAG) {
+                    crate::pointer::handle_datagram(session, &bytes);
                 } else {
                     crate::remote::handle_datagram(&shared, session.peer, &bytes);
                 }

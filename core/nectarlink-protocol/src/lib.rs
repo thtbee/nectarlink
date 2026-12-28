@@ -13,6 +13,7 @@ mod id;
 pub mod messages;
 pub mod pairing;
 pub mod pen;
+pub mod pointer;
 mod video;
 mod weight;
 #[cfg(test)]

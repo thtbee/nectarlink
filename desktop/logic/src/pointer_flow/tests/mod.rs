@@ -8,8 +8,10 @@ mod keys;
 mod lag;
 mod mac_keys;
 mod motion;
+mod pace;
 mod paging;
 mod positions;
+mod smooth;
 mod watch;
 mod zone;
 

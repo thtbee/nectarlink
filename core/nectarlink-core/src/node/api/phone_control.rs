@@ -16,6 +16,7 @@ impl Node {
     /// Sends a remote input event to a paired PC.
     pub async fn remote_input(&self, peer: DeviceId, input: crate::RemoteInput) -> Result<()> {
         let session = self.connected(&peer)?;
+        crate::pointer::before_other_input(&session).await?;
         crate::remote::input(&self.shared, &session, input).await
     }
 

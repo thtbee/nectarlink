@@ -2975,7 +2975,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             // Several of the PC's fingers at once, for key mapping in games (#739).
             (if (Elevated.supportsMultiTouch) listOf(CapabilityIds.MIRROR_TOUCH_MULTI) else emptyList()) +
             // The PC's mouse over the edge of its screen, with a pointer of the phone's own (#107).
-            (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_POINTER_FLOW)) listOf(CapabilityIds.MIRROR_POINTER) else emptyList()) +
+            (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_POINTER_FLOW)) {
+                listOf(CapabilityIds.MIRROR_POINTER, CapabilityIds.MIRROR_POINTER_MOTION)
+            } else {
+                emptyList()
+            }) +
             // ...at its bottom edge too, for a PC with this phone above it (#1450).
             (if (Elevated.takesPointerAtAnyEdge) listOf(CapabilityIds.MIRROR_POINTER_EDGES) else emptyList()) +
             // Picking the phone up lights its screen, turned off while mirroring (#1424).

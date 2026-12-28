@@ -114,6 +114,7 @@ impl Node {
         input: crate::MirrorInput,
     ) -> Result<()> {
         let session = self.connected(&peer)?;
+        crate::pointer::before_other_input(&session).await?;
         crate::mirror::input(&self.shared, &session, mirroring, input).await
     }
 

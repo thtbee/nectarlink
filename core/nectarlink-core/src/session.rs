@@ -169,6 +169,9 @@ pub(crate) struct Session {
     /// Phone side: this phone holds its notifications for this PC while it's
     /// away from it (`crate::proximity`), apart from the PC's own hold.
     proximity_held: std::sync::atomic::AtomicBool,
+    /// This PC's mouse on that device, and that PC's on this one.
+    pub(crate) pointer_out: crate::pointer::Outgoing,
+    pub(crate) pointer_in: Mutex<Option<Arc<crate::pointer::Incoming>>>,
     /// What the control stream carried, by message type ([`crate::traffic`]).
     pub(crate) traffic: crate::traffic::Traffic,
     /// Lets the session's task run ([`Session::start`]).
@@ -295,6 +298,8 @@ impl Session {
             sent_art: Default::default(),
             notifications_held: Default::default(),
             proximity_held: Default::default(),
+            pointer_out: Default::default(),
+            pointer_in: Default::default(),
             traffic: Default::default(),
             registered: tokio::sync::Notify::new(),
             cancel: shared.cancel.child_token(),

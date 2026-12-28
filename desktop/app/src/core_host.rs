@@ -243,6 +243,7 @@ const _: () =
 fn append_macos_input_capabilities(caps: &mut Vec<String>, remote_input_enabled: bool) {
     caps.push(cap::MIRROR_POINTER.into());
     caps.push(cap::MIRROR_POINTER_EDGES.into());
+    caps.push(cap::MIRROR_POINTER_MOTION.into());
     if remote_input_enabled {
         caps.push(cap::INPUT_INJECT.into());
     }
@@ -310,6 +311,7 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
         // Another PC's mouse, over the edge of its screen (D432).
         caps.push(cap::MIRROR_POINTER.into());
         caps.push(cap::MIRROR_POINTER_EDGES.into());
+        caps.push(cap::MIRROR_POINTER_MOTION.into());
         caps.push(cap::PC_POWER_SHUTDOWN.into());
         // Restarts the way it shuts down: `shutdown /r`, or `systemctl reboot`.
         caps.push(cap::PC_POWER_RESTART.into());
@@ -1910,7 +1912,7 @@ mod capability_tests {
                 caps.extend(["camera.virtual", "camera.screen"]);
             }
             // No device has remote input on yet, so no input.inject.
-            caps.extend(["mirror.pointer", "mirror.pointer.edges"]);
+            caps.extend(["mirror.pointer", "mirror.pointer.edges", "mirror.pointer.motion"]);
         }
         #[cfg(any(windows, target_os = "linux"))]
         {
@@ -1926,7 +1928,13 @@ mod capability_tests {
             if crate::platform::radios::available() {
                 caps.push("pc.radios");
             }
-            caps.extend(["mirror.pointer", "mirror.pointer.edges", "pc.power.shutdown", "pc.power.restart"]);
+            caps.extend([
+                "mirror.pointer",
+                "mirror.pointer.edges",
+                "mirror.pointer.motion",
+                "pc.power.shutdown",
+                "pc.power.restart",
+            ]);
             if crate::platform::shell::can_hibernate() {
                 caps.push("pc.power.hibernate");
             }
@@ -2019,10 +2027,10 @@ mod capability_tests {
     fn the_macos_input_capabilities_are_pinned() {
         let mut off = Vec::new();
         append_macos_input_capabilities(&mut off, false);
-        assert_eq!(off, ["mirror.pointer", "mirror.pointer.edges"]);
+        assert_eq!(off, ["mirror.pointer", "mirror.pointer.edges", "mirror.pointer.motion"]);
         let mut on = Vec::new();
         append_macos_input_capabilities(&mut on, true);
-        assert_eq!(on, ["mirror.pointer", "mirror.pointer.edges", "input.inject"]);
+        assert_eq!(on, ["mirror.pointer", "mirror.pointer.edges", "mirror.pointer.motion", "input.inject"]);
     }
 
     /// Offered only once a device's switch allows it, which takes a running

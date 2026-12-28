@@ -441,12 +441,16 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else if !enter.is_valid() {
                 Envelope::error(ErrorCode::BadMessage, "invalid pointer.enter")
             } else {
+                crate::pointer::end(session).await;
                 let p = platform.clone();
                 match tokio::task::spawn_blocking(move || p.pointer_enter(&peer, enter.edge, enter.y))
                     .await
                     .unwrap_or_else(|e| Err(e.to_string()))
                 {
-                    Ok(screen) if screen.is_valid() => Envelope::new(types::POINTER_ENTER, &screen)?,
+                    Ok(screen) if screen.is_valid() => {
+                        crate::pointer::begin(shared, session, enter.motion);
+                        Envelope::new(types::POINTER_ENTER, &screen)?
+                    }
                     Ok(_) => Envelope::error(ErrorCode::Internal, "the phone couldn't measure its pointer"),
                     Err(reason) if reason == crate::remote::ACCESSIBILITY_REQUIRED => {
                         tracing::info!(reason, "the PC's mouse can't come over");
@@ -475,10 +479,14 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 let _ = tokio::task::spawn_blocking(move || platform.pointer_move(&peer, moved)).await;
             }
         }
+        types::POINTER_MOTION => crate::pointer::handle_motion(session, env.body()?),
+        // Awaited, so clicks and what comes after them keep their order.
+        types::POINTER_ACT => crate::pointer::handle_act(shared, session, env.body()?).await,
         types::POINTER_WHERE => {
             let reply = if let Err((code, why)) = pointer_taken(shared, &peer, false) {
                 Envelope::error(code, why)
             } else {
+                crate::pointer::settled(shared, session).await;
                 match tokio::task::spawn_blocking(move || platform.pointer_where(&peer)).await.ok().flatten()
                 {
                     Some(at) if at.is_valid() => Envelope::new(types::POINTER_WHERE, &at)?,
@@ -488,6 +496,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             session.send(reply.reply_to(env.id)).await?;
         }
         types::POINTER_LEAVE => {
+            crate::pointer::end(session).await;
             // Awaited, so a leave always finishes before a subsequent pointer.enter.
             let _ = tokio::task::spawn_blocking(move || platform.pointer_leave(&peer)).await;
         }
@@ -560,7 +569,7 @@ impl Shared {
 /// Whether this device takes `peer`'s mouse: a phone with mirroring on for
 /// that PC (#107); a PC, another PC's only with remote input on for it, like
 /// a phone's touchpad, asking once when it's off (`ask`, D432).
-fn pointer_taken(
+pub(crate) fn pointer_taken(
     shared: &Shared,
     peer: &DeviceId,
     ask: bool,
