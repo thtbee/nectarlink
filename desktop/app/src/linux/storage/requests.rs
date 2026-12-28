@@ -23,6 +23,8 @@ pub(super) struct OpenFileHandle {
     /// A close of it saved the file before. Each process that got it from its
     /// parent closes it as well.
     pub(super) flushed: bool,
+    /// The version of the file that was first read through it.
+    pub(super) seen: Option<PhoneVersion>,
     pub(super) read_cache_offset: u64,
     pub(super) read_cache_data: Vec<u8>,
 }
@@ -39,6 +41,15 @@ pub(super) struct Edit {
     pub(super) refused: bool,
     /// When the phone last got it.
     pub(super) saved_at: Option<Instant>,
+    /// What it was made from, so it doesn't replace another version there.
+    pub(super) origin: Origin,
+}
+
+/// A file with writes the phone doesn't have.
+pub(super) struct ToSave {
+    pub(super) rel_path: String,
+    pub(super) spool: PathBuf,
+    pub(super) origin: Origin,
 }
 
 impl OpenFileHandle {
@@ -187,13 +198,25 @@ impl FuseState {
         }
     }
 
+    /// The version of `ino` its folder showed last.
+    fn listed(&self, ino: u64) -> Option<PhoneVersion> {
+        let meta = self.meta_by_ino.get(&ino).filter(|meta| !meta.is_dir)?;
+        Some(PhoneVersion { size: meta.size, modified: meta.modified_ms.max(0) })
+    }
+
+    /// What a program that writes all of the file `ino` anew made it from.
+    pub(super) fn origin_of(&self, ino: u64) -> Origin {
+        let Some(rel_path) = self.ino_to_path.get(&ino) else { return Origin::default() };
+        lock(&self.link.versions).origin(rel_path, self.listed(ino))
+    }
+
     /// `from_phone`: `spool` holds the phone's copy.
-    pub(super) fn start_edit(&mut self, ino: u64, spool: Spool, from_phone: bool) {
+    pub(super) fn start_edit(&mut self, ino: u64, spool: Spool, from_phone: bool, origin: Origin) {
         if let Some(meta) = self.meta_by_ino.get_mut(&ino) {
             meta.size = spool.len;
         }
         self.changes += 1;
-        self.edits.insert(ino, Edit { spool, from_phone, refused: false, saved_at: None });
+        self.edits.insert(ino, Edit { spool, from_phone, refused: false, saved_at: None, origin });
     }
 
     /// Changes what's being written to `ino`, noted as unsaved before.
@@ -228,13 +251,16 @@ impl FuseState {
         live && !handle.wrote && !edit.spool.unsaved()
     }
 
-    /// The place on the phone and the spool of the file `ino`, if it has writes
-    /// to save. A file that's gone (deleted, or replaced by a rename, while
-    /// open) keeps them to itself.
-    pub(super) fn unsaved(&self, ino: u64) -> Option<(String, PathBuf)> {
+    /// The file `ino`, if it has writes to save. One that's gone (deleted, or
+    /// replaced by a rename, while open) keeps them to itself.
+    pub(super) fn unsaved(&self, ino: u64) -> Option<ToSave> {
         let edit = self.edits.get(&ino).filter(|edit| edit.spool.unsaved())?;
         let rel_path = self.ino_to_path.get(&ino)?;
-        Some((rel_path.clone(), edit.spool.path.clone()))
+        Some(ToSave {
+            rel_path: rel_path.clone(),
+            spool: edit.spool.path.clone(),
+            origin: edit.origin.clone(),
+        })
     }
 
     /// Whether a close of `fh` can leave saving to a later one: the phone got the
@@ -247,11 +273,18 @@ impl FuseState {
         again && saved_at.is_some_and(|at| at.elapsed() < SAVE_AGAIN_AFTER)
     }
 
-    /// The phone has what was written to `ino`.
-    fn saved(&mut self, ino: u64, rel_path: &str) {
+    /// The phone has what was written to `ino`: in its place, or `beside` another
+    /// version.
+    pub(super) fn saved(&mut self, ino: u64, rel_path: &str, saved: &Saved) {
+        let whole = self.edits.get(&ino).is_none_or(|edit| !edit.from_phone);
+        lock(&self.link.versions).saved(rel_path, saved, whole);
         if let Some(edit) = self.edits.get_mut(&ino) {
             edit.spool.mark_saved();
             edit.saved_at = Some(Instant::now());
+            match saved {
+                Saved::There(version) => edit.origin = Origin { base: Some(*version), copy: None },
+                Saved::Beside(copy) => edit.origin.copy = Some(copy.clone()),
+            }
         }
         self.invalidate_dir(parent_and_name(rel_path).0);
     }
@@ -270,7 +303,7 @@ impl FuseState {
 
     /// What closing `fh` has to save: its own changes, or anyone's when nobody
     /// else has the file open.
-    fn unsaved_at_close(&self, fh: u64) -> Option<(String, PathBuf)> {
+    fn unsaved_at_close(&self, fh: u64) -> Option<ToSave> {
         let handle = self.handles.get(&fh)?;
         let last = !self.handles.iter().any(|(other, h)| *other != fh && h.nodeid == handle.nodeid);
         if handle.wrote || last { self.unsaved(handle.nodeid) } else { None }
@@ -402,10 +435,13 @@ fn refresh_inode_meta(state: &mut FuseState, ino: u64) -> Result<InodeMeta, i32>
     state.meta_by_ino.get(&ino).cloned().ok_or(-libc::ENOENT)
 }
 
-fn read_remote_slice(link: &Link, rel_path: &str, offset: u64, size: usize) -> Result<Vec<u8>, i32> {
-    if size == 0 {
-        return Ok(Vec::new());
-    }
+/// Bytes of a file on the phone, and which version of it they're from.
+fn read_remote_slice(
+    link: &Link,
+    rel_path: &str,
+    offset: u64,
+    size: usize,
+) -> Result<(Vec<u8>, PhoneVersion), i32> {
     let Some(node) = core_host::node() else {
         return Err(-libc::ENOTCONN);
     };
@@ -427,7 +463,7 @@ fn read_remote_slice(link: &Link, rel_path: &str, offset: u64, size: usize) -> R
         if out.len() > size {
             out.truncate(size);
         }
-        Ok(out)
+        Ok((out, PhoneVersion { size: meta.size, modified: meta.modified.max(0) }))
     })
 }
 
@@ -793,6 +829,7 @@ fn fuse_open(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &FuseInHeader
             rel_path,
             wrote: false,
             flushed: false,
+            seen: None,
             read_cache_offset: 0,
             read_cache_data: Vec::new(),
         },
@@ -848,7 +885,7 @@ fn fuse_read(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &FuseInHeader
 
     let prefetch_len = want.max(256 * 1024);
     match read_remote_slice(&link, &rel_path, offset, prefetch_len) {
-        Ok(data) => {
+        Ok((data, version)) => {
             let ret_len = want.min(data.len());
             let ret_slice = data[..ret_len].to_vec();
             let mut state = lock(state_arc);
@@ -857,6 +894,12 @@ fn fuse_read(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &FuseInHeader
             if let Some(h) = state.handles.get_mut(&read_in.fh).filter(|_| !changed) {
                 h.read_cache_offset = offset;
                 h.read_cache_data = data;
+                // One that changes while it's read stays the version it was at first: what's
+                // made from a mix of both must not replace either.
+                if *h.seen.get_or_insert(version) == version {
+                    let rel_path = h.rel_path.clone();
+                    lock(&link.versions).seen(&rel_path, version);
+                }
             }
             drop(state);
             send_fuse_reply(fuse_fd, hdr.unique, 0, &ret_slice);
@@ -908,6 +951,7 @@ fn fuse_create_or_mknod(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &F
                 rel_path: child_rel,
                 wrote: false,
                 flushed: false,
+                seen: None,
                 read_cache_offset: 0,
                 read_cache_data: Vec::new(),
             },
@@ -935,12 +979,20 @@ fn fuse_create_or_mknod(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &F
         let link = Arc::clone(&state.link);
         state.invalidate_dir(&parent_rel);
         drop(state);
-        let saved = link.new_spool().and_then(|empty| link.upload(&child_rel, &empty.path));
-        if let Err(err) = saved {
-            send_fuse_reply(fuse_fd, hdr.unique, err, &[]);
-            return;
-        }
-        lock(state_arc).looked_up(ino);
+        let nothing = Origin::default();
+        let saved = link.new_spool().and_then(|empty| link.upload(&child_rel, &empty.path, &nothing));
+        let mut state = match saved {
+            Ok(saved) => {
+                let state = lock(state_arc);
+                lock(&link.versions).saved(&child_rel, &saved, true);
+                state
+            }
+            Err(err) => {
+                send_fuse_reply(fuse_fd, hdr.unique, err, &[]);
+                return;
+            }
+        };
+        state.looked_up(ino);
         send_fuse_reply(fuse_fd, hdr.unique, 0, as_bytes(&entry));
     }
 }
@@ -1000,7 +1052,7 @@ fn fuse_flush_or_fsync(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &Fu
             send_fuse_reply(fuse_fd, hdr.unique, 0, &[]);
             return;
         }
-        let unsaved = ino.and_then(|ino| state.unsaved(ino).map(|(rel_path, spool)| (ino, rel_path, spool)));
+        let unsaved = ino.and_then(|ino| state.unsaved(ino).map(|file| (ino, file)));
         // A file deleted, or replaced by a rename, while open: its writes must
         // not bring it back or save over its replacement.
         if unsaved.is_none()
@@ -1013,13 +1065,15 @@ fn fuse_flush_or_fsync(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &Fu
     };
     // Changes to one file are handled one at a time (`FuseMount::dispatch`), so
     // nothing writes to the spool while it uploads.
-    if let Some((ino, rel_path, spool)) = unsaved {
-        if let Err(err) = link.upload(&rel_path, &spool) {
-            lock(state_arc).save_refused(ino, err);
-            send_fuse_reply(fuse_fd, hdr.unique, err, &[]);
-            return;
+    if let Some((ino, file)) = unsaved {
+        match link.upload(&file.rel_path, &file.spool, &file.origin) {
+            Ok(saved) => lock(state_arc).saved(ino, &file.rel_path, &saved),
+            Err(err) => {
+                lock(state_arc).save_refused(ino, err);
+                send_fuse_reply(fuse_fd, hdr.unique, err, &[]);
+                return;
+            }
         }
-        lock(state_arc).saved(ino, &rel_path);
     }
     send_fuse_reply(fuse_fd, hdr.unique, 0, &[]);
 }
@@ -1035,10 +1089,10 @@ fn fuse_release(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &FuseInHea
         let refused = state.edits.get(&hdr.nodeid).is_some_and(|edit| edit.refused);
         (Arc::clone(&state.link), state.unsaved_at_close(rel_in.fh).filter(|_| !refused))
     };
-    if let Some((rel_path, spool)) = unsaved {
+    if let Some(file) = unsaved {
         // Nothing can receive an error by now: the file has been closed.
-        match link.upload(&rel_path, &spool) {
-            Ok(()) => lock(state_arc).saved(hdr.nodeid, &rel_path),
+        match link.upload(&file.rel_path, &file.spool, &file.origin) {
+            Ok(saved) => lock(state_arc).saved(hdr.nodeid, &file.rel_path, &saved),
             Err(err) => tracing::warn!(err, "couldn't save a file to the phone"),
         }
     }
@@ -1153,9 +1207,9 @@ fn fuse_unlink_or_rmdir(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &F
     let deleted = link.ask(End::Over, async {
         let deleted = if folder {
             // The phone checks it's still empty, with what it doesn't list too.
-            node.storage_remove_empty_folder(link.device, child_rel.as_str()).await
+            node.storage_remove_empty_folder(link.device, child_rel.as_str()).await.map(|()| None)
         } else {
-            node.storage_delete(link.device, child_rel.as_str(), true).await
+            crate::storage::delete(&node, link.device, &link.versions, &child_rel).await
         };
         deleted.map_err(|e| {
             // What's in the way isn't listed, or came just now.
@@ -1163,9 +1217,13 @@ fn fuse_unlink_or_rmdir(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &F
             if still_there { -libc::ENOTEMPTY } else { storage_errno(&e) }
         })
     });
-    if let Err(errno) = deleted {
-        send_fuse_reply(fuse_fd, hdr.unique, errno, &[]);
-        return;
+    match deleted {
+        Ok(None) => {}
+        Ok(Some(kept)) => crate::storage::tell_phones_kept(link.device, &kept),
+        Err(errno) => {
+            send_fuse_reply(fuse_fd, hdr.unique, errno, &[]);
+            return;
+        }
     }
     let mut state = lock(state_arc);
     state.invalidate_dir(&parent_rel);
@@ -1246,17 +1304,23 @@ fn fuse_rename(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &FuseInHead
         return;
     };
     let renamed = link.ask(End::Over, async {
-        node.storage_rename(link.device, old_rel.as_str(), new_rel.as_str(), replace)
+        crate::storage::rename(&node, link.device, &link.versions, &old_rel, &new_rel, replace)
             .await
             .map_err(|e| storage_errno(&e))
     });
-    if let Err(errno) = renamed {
-        send_fuse_reply(fuse_fd, hdr.unique, errno, &[]);
-        return;
+    let renamed_to = match renamed {
+        Ok(path) => path,
+        Err(errno) => {
+            send_fuse_reply(fuse_fd, hdr.unique, errno, &[]);
+            return;
+        }
+    };
+    if renamed_to != new_rel {
+        crate::storage::tell_both(link.device, &new_rel, &renamed_to);
     }
     let mut state = lock(state_arc);
     state.invalidate_dir(&old_parent);
     state.invalidate_dir(&new_parent);
-    state.rename_path(&old_rel, &new_rel);
+    state.rename_path(&old_rel, &renamed_to);
     send_fuse_reply(fuse_fd, hdr.unique, 0, &[]);
 }

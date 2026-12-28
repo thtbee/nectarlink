@@ -1268,7 +1268,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Shortcuts", "To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Update NectarLink on the other device to use the mouse there from the top edge."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Update NectarLink on the phone to lock it from this PC."), // desktop/app/src/beside_shortcuts.rs
-    QT_TRANSLATE_NOOP("Storage", "%1 changed on both devices"), // desktop/app/src/storage/imp/win.rs
+    QT_TRANSLATE_NOOP("Storage", "%1 changed on both devices"), // desktop/app/src/storage/imp/saving.rs
     QT_TRANSLATE_NOOP("Storage", "%1 couldn't be saved on %2"), // desktop/app/src/linux/storage/kept.rs
     QT_TRANSLATE_NOOP("Storage", "%1 files are waiting for %2"), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "%1 files never reached %2"), // desktop/app/src/linux/storage/kept.rs
@@ -1276,7 +1276,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Storage", "%1's folders can't be changed from here"), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "1 file is waiting for %1"), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "1 file never reached %1"), // desktop/app/src/storage/imp/win.rs
-    QT_TRANSLATE_NOOP("Storage", "Both versions are kept. The one from this PC is now “%1”."), // desktop/app/src/storage/imp/win.rs
+    QT_TRANSLATE_NOOP("Storage", "Both versions are kept. The one from this PC is now “%1”."), // desktop/app/src/storage/imp/saving.rs
     QT_TRANSLATE_NOOP("Storage", "NectarLink sends what's waiting as soon as the phone can take it."), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "On that PC, open Settings › Files. Turn on “Your PC in your pocket”, and “See this PC's folders” for this one."), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "On the phone, allow All files access for NectarLink."), // desktop/app/src/storage/imp/win.rs

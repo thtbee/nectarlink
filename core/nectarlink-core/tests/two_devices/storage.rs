@@ -463,13 +463,24 @@ async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_se
 
     // Sent as it comes in, with no file on the PC. One that breaks off changes nothing.
     std::fs::write(storage_root.path().join("Projects/live.txt"), b"old").unwrap();
-    let (pieces, arriving) = tokio::sync::mpsc::channel(4);
-    pieces.send(b"new ".to_vec()).await.unwrap();
-    pieces.send(b"text".to_vec()).await.unwrap();
-    drop(pieces);
+    let new_text = async || {
+        let (pieces, arriving) = tokio::sync::mpsc::channel(4);
+        pieces.send(b"new ".to_vec()).await.unwrap();
+        pieces.send(b"text".to_vec()).await.unwrap();
+        arriving
+    };
+    // Nor does one over a version the phone hasn't got.
+    let refused = with_timeout(
+        "write pieces over another version",
+        pc.node.storage_write_pieces(phone_id, "Projects/live.txt", 8, Vec::new(), new_text().await),
+    );
+    assert!(refused.await.unwrap_err().is_another_version());
+    assert_eq!(std::fs::read(storage_root.path().join("Projects/live.txt")).unwrap(), b"old");
+    let (meta, _) = pc.node.storage_read(phone_id, "Projects/live.txt", 0, Some(0)).await.unwrap();
+    let old = vec![nectarlink_core::StorageVersion { size: meta.size, modified: meta.modified }];
     let done = with_timeout(
         "write pieces",
-        pc.node.storage_write_pieces(phone_id, "Projects/live.txt", 8, arriving),
+        pc.node.storage_write_pieces(phone_id, "Projects/live.txt", 8, old, new_text().await),
     )
     .await
     .unwrap();
@@ -478,7 +489,9 @@ async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_se
     let (pieces, arriving) = tokio::sync::mpsc::channel(4);
     pieces.send(b"cut".to_vec()).await.unwrap();
     drop(pieces);
-    assert!(pc.node.storage_write_pieces(phone_id, "Projects/live.txt", 8, arriving).await.is_err());
+    let now = vec![nectarlink_core::StorageVersion { size: done.size, modified: done.modified }];
+    let cut = pc.node.storage_write_pieces(phone_id, "Projects/live.txt", 8, now, arriving).await;
+    assert!(!cut.unwrap_err().is_another_version());
     assert_eq!(std::fs::read(storage_root.path().join("Projects/live.txt")).unwrap(), b"new text");
 
     // Only an empty folder, for a plain `rmdir`: one that got a file since stays.

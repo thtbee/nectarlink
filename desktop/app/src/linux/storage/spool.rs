@@ -224,12 +224,14 @@ pub(super) struct Link {
     pub(super) phone: String,
     /// The folder for [`Spool`]s.
     stage: PathBuf,
+    /// Which versions of the phone's files were read and saved here.
+    pub(super) versions: Mutex<Versions>,
     ending: Ending,
 }
 
 impl Link {
     pub(super) fn new(device: DeviceId, phone: String, stage: PathBuf) -> Self {
-        Self { device, phone, stage, ending: Ending::default() }
+        Self { device, phone, stage, versions: Mutex::default(), ending: Ending::default() }
     }
 
     pub(super) fn reach(&self, end: End) {
@@ -255,14 +257,15 @@ impl Link {
         Spool::create(&self.stage).map_err(|e| io_errno(&e))
     }
 
-    /// Saves `source` as `rel_path` on the phone. The mount's end leaves it time
+    /// Saves `source` as `rel_path` on the phone, or beside it if the phone's file isn't
+    /// what it was made from (`origin`) anymore. The mount's end leaves it time
     /// ([`time_to_save`]).
-    pub(super) fn upload(&self, rel_path: &str, source: &Path) -> Result<(), i32> {
+    pub(super) fn upload(&self, rel_path: &str, source: &Path, origin: &Origin) -> Result<Saved, i32> {
         let Some(node) = core_host::node() else {
             return Err(-libc::ENOTCONN);
         };
-        self.ask(End::Over, async {
-            let saving = node.storage_write(self.device, rel_path, source);
+        let saved = self.ask(End::Over, async {
+            let saving = crate::storage::save(&node, self.device, rel_path, source, origin);
             tokio::pin!(saving);
             let saved = tokio::select! {
                 saved = &mut saving => saved,
@@ -272,18 +275,25 @@ impl Link {
                     saving.await
                 }
             };
-            saved.map(|_| ()).map_err(|e| storage_errno(&e))
-        })
+            saved.map_err(|e| storage_errno(&e))
+        })?;
+        // Once: what's saved there again stays under that name.
+        if let Saved::Beside(copy) = &saved
+            && origin.copy.as_ref().is_none_or(|before| before.path != copy.path)
+        {
+            crate::storage::tell_both(self.device, rel_path, &copy.path);
+        }
+        Ok(saved)
     }
 
-    /// The phone's copy of a file, on disk. A failed read is an error rather than
+    /// The phone's copy of a file, on disk, and which version it is. A failed read is an error rather than
     /// an empty file, which an upload would then save over the real one.
-    fn download(&self, rel_path: &str) -> Result<Spool, i32> {
+    fn download(&self, rel_path: &str) -> Result<(Spool, PhoneVersion), i32> {
         let Some(node) = core_host::node() else {
             return Err(-libc::ENOTCONN);
         };
         let mut spool = self.new_spool()?;
-        self.ask(End::Stopping, async {
+        let version = self.ask(End::Stopping, async {
             let (meta, mut recv) = node
                 .storage_read_stream(self.device, rel_path, 0, None)
                 .await
@@ -296,9 +306,10 @@ impl Link {
                 }
                 spool.write_at(spool.len, &chunk).map_err(|e| io_errno(&e))?;
             }
-            all_arrived(spool.len, meta.length)
+            all_arrived(spool.len, meta.length)?;
+            Ok(PhoneVersion { size: meta.size, modified: meta.modified.max(0) })
         })?;
-        Ok(spool)
+        Ok((spool, version))
     }
 }
 
@@ -501,11 +512,10 @@ impl FuseMount {
         let unsaved: Vec<_> = {
             let state = lock(&self.state);
             let inos = state.edits.keys();
-            inos.filter_map(|ino| state.unsaved(*ino).map(|(rel_path, spool)| (*ino, rel_path, spool)))
-                .collect()
+            inos.filter_map(|ino| state.unsaved(*ino).map(|file| (*ino, file))).collect()
         };
-        for (ino, rel_path, spool) in unsaved {
-            if self.link.upload(&rel_path, &spool).is_ok()
+        for (ino, file) in unsaved {
+            if self.link.upload(&file.rel_path, &file.spool, &file.origin).is_ok()
                 && let Some(edit) = lock(&self.state).edits.get_mut(&ino)
             {
                 edit.spool.mark_saved();
@@ -568,15 +578,17 @@ pub(super) fn load_for_writing(state_arc: &Arc<Mutex<FuseState>>, fh: u64) -> Re
     };
     // Never trust the cached size here: the phone can fill an empty file after
     // the listing was taken. Starting empty then would save over those bytes.
-    let spool = link.download(&rel_path)?;
+    let (spool, version) = link.download(&rel_path)?;
     let mut state = lock(state_arc);
     let Some(h) = state.handles.get_mut(&fh) else {
         return Err(-libc::EBADF);
     };
     h.wrote = true;
+    // Read here before the phone changed it: the program doesn't know the new version.
+    let base = Some(h.seen.unwrap_or(version));
     // One that's there has only what the phone had too (`needs_loading`).
     if !state.edits.get(&ino).is_some_and(|edit| edit.spool.unsaved()) {
-        state.start_edit(ino, spool, true);
+        state.start_edit(ino, spool, true, Origin { base, copy: None });
     }
     Ok(())
 }
@@ -604,10 +616,16 @@ pub(super) fn truncate_file(
         }
         Arc::clone(&state.link)
     };
-    let mut spool = if size == 0 { link.new_spool()? } else { link.download(rel_path)? };
+    let (mut spool, origin) = if size == 0 {
+        (link.new_spool()?, lock(state_arc).origin_of(ino))
+    } else {
+        let (spool, version) = link.download(rel_path)?;
+        (spool, Origin { base: Some(version), copy: None })
+    };
     spool.set_len(size).map_err(|e| io_errno(&e))?;
-    link.upload(rel_path, &spool.path)?;
+    let saved = link.upload(rel_path, &spool.path, &origin)?;
     let mut state = lock(state_arc);
+    lock(&link.versions).saved(rel_path, &saved, size == 0);
     state.forget_read(ino);
     state.invalidate_dir(parent_and_name(rel_path).0);
     Ok(())
@@ -623,7 +641,8 @@ pub(super) fn empty_for_writing(state_arc: &Arc<Mutex<FuseState>>, ino: u64, fh:
         if let Some(rel_path) = state.ino_to_path.get(&ino) {
             spool.mark_unsaved(&state.link.phone, rel_path).map_err(|e| io_errno(&e))?;
         }
-        state.start_edit(ino, spool, false);
+        let origin = state.origin_of(ino);
+        state.start_edit(ino, spool, false, origin);
     }
     // Only once it worked: until then the file is what the phone has.
     if let Some(h) = state.handles.get_mut(&fh) {

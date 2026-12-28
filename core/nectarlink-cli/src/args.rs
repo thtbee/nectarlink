@@ -907,6 +907,9 @@ pub(crate) enum StorageArg {
         local: PathBuf,
         /// Destination relative path on the phone (e.g. `Download/hello.txt`).
         remote: String,
+        /// Replace the file the phone has there.
+        #[arg(long)]
+        force: bool,
     },
     /// Create a folder (and any missing parents) on the phone's storage.
     Mkdir {

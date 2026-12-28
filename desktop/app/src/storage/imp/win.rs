@@ -3126,21 +3126,6 @@ fn on_phone_now(
     }
 }
 
-/// The version of the file `rel` the phone has now, or `None` when it has none.
-#[cfg(windows)]
-async fn phone_version(
-    node: &nectarlink_core::Node,
-    device: DeviceId,
-    rel: &str,
-) -> Result<Option<PhoneVersion>, nectarlink_core::Error> {
-    // Reading nothing of it tells its size and date, without listing its folder.
-    match node.storage_read_stream(device, rel, 0, Some(0)).await {
-        Ok((meta, _)) => Ok(Some(PhoneVersion { size: meta.size, modified: meta.modified.max(0) })),
-        Err(nectarlink_core::Error::NotFound) => Ok(None),
-        Err(e) => Err(e),
-    }
-}
-
 /// A file changed here and on the phone: sends this one beside the phone's
 /// under a name of its own, then shows the phone's version (`now`) in its
 /// place here.
@@ -3157,34 +3142,11 @@ async fn keep_both(
     if in_use(full_path) {
         return Sent::Busy;
     }
-    let host = hostname::get().ok().and_then(|h| h.into_string().ok()).unwrap_or_else(|| "PC".into());
-    let named =
-        crate::folder_sync::conflict_file_name(rel, &crate::folder_sync::current_date_yyyymmdd(), &host);
-    let mut copy = named.clone();
-    let mut sent = false;
-    for number in 2.. {
-        match phone_version(node, root.device, &copy).await {
-            Ok(None) => break,
-            Ok(Some(there)) => {
-                if there.size == before.size && there.size <= MOST_COMPARED {
-                    // This very file, sent there before without getting to the end?
-                    let same = node.storage_same_content(root.device, &copy, full_path).await;
-                    sent = matches!(same, Ok(Some(_)));
-                    if sent {
-                        break;
-                    }
-                }
-                copy = numbered(&named, number);
-            }
-            Err(e) => return not_sent(root, &e),
-        }
-    }
-    if !sent && let Err(e) = node.storage_write_over(root.device, &copy, full_path, Vec::new()).await {
-        return not_sent(root, &e);
-    }
+    let copy = match send_beside(node, root.device, rel, full_path, before.size).await {
+        Ok(copy) => copy,
+        Err(e) => return not_sent(root, &e),
+    };
     lock(&root.uncompared).remove(rel);
-    let name = rel.rsplit('/').next().unwrap_or(rel);
-    let copy_name = copy.rsplit('/').next().unwrap_or(&copy);
     // A placeholder shows the phone's version from now on. A plain file makes
     // way for one, which the reading below adds.
     let shown = show_version(full_path, now, Some(before)).is_ok();
@@ -3203,21 +3165,7 @@ async fn keep_both(
         );
         lock(&root.unmarked).insert(rel.to_owned(), before);
     }
-    platform::toast::show(platform::toast::Toast {
-        device: crate::transfers::TOAST_GROUP.into(),
-        key: format!("storage-both-{}-{rel}", root.device),
-        title: tr!("Storage", "%1 changed on both devices", name),
-        body: tr!("Storage", "Both versions are kept. The one from this PC is now “%1”.", copy_name),
-        attribution: "NectarLink".into(),
-        icon: None,
-        image: None,
-        actions: Vec::new(),
-        reply: None,
-        silent: false,
-        progress: None,
-        call: false,
-        persistent: false,
-    });
+    tell_both(root.device, rel, &copy);
     core_host::spawn(reread_changed(root.clone(), parent_of(rel).to_owned()));
     Sent::Done
 }
@@ -3261,19 +3209,6 @@ fn in_use(path: &Path) -> bool {
     // SAFETY: handle came from CreateFileW.
     let _ = unsafe { CloseHandle(handle) };
     false
-}
-
-/// `rel` with a number before its extension, for a name that's taken.
-#[cfg(windows)]
-fn numbered(rel: &str, number: u32) -> String {
-    let name_at = rel.rfind('/').map_or(0, |slash| slash + 1);
-    match rel[name_at..].rfind('.') {
-        Some(dot) if dot > 0 => {
-            let dot = name_at + dot;
-            format!("{} {number}{}", &rel[..dot], &rel[dot..])
-        }
-        _ => format!("{rel} {number}"),
-    }
 }
 
 /// What a failed send means for the next try.

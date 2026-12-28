@@ -194,16 +194,17 @@ impl Node {
 
     /// Uploads `size` bytes to `path` on a connected phone (`storage.write`) as
     /// they arrive on `pieces`. Closing `pieces` early stops it, with nothing
-    /// changed on the phone.
+    /// changed on the phone. `replaces`: as in [`Node::storage_write_over`].
     pub async fn storage_write_pieces(
         &self,
         peer: DeviceId,
         path: impl Into<String>,
         size: u64,
+        replaces: Vec<crate::StorageVersion>,
         pieces: tokio::sync::mpsc::Receiver<Vec<u8>>,
     ) -> Result<crate::StorageWriteDone> {
         let session = self.connected(&peer)?;
-        crate::storage::write_pieces(&self.shared, &session, path.into(), size, pieces).await
+        crate::storage::write_pieces(&self.shared, &session, path.into(), size, replaces, pieces).await
     }
 
     /// Uploads a local file to `path` on a connected phone (`storage.write`),

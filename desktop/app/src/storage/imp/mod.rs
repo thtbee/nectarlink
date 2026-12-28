@@ -9,6 +9,8 @@ use nectarlink_core::{DeviceId, NodeEvent};
 
 use crate::{core_host, platform};
 
+mod saving;
+pub(crate) use saving::*;
 #[cfg(windows)]
 mod win;
 #[cfg(windows)]
@@ -87,10 +89,9 @@ pub fn find_named<'a>(
 
 /// Which version of a file the phone has: its size and date there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[cfg_attr(not(windows), allow(dead_code))]
-struct PhoneVersion {
-    size: u64,
-    modified: i64,
+pub(crate) struct PhoneVersion {
+    pub(crate) size: u64,
+    pub(crate) modified: i64,
 }
 
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -164,14 +165,13 @@ fn compare_shown(
 /// that saves by putting a new file in its place takes that away, and the new
 /// file is still made from it. Only what a placeholder here showed is noted, or
 /// what this PC sent: never what the phone merely listed, which may be a file
-/// nobody saw here.
+/// nobody saw here. On Linux and the Mac, what a program read counts as shown.
 #[derive(Debug, Default)]
-#[cfg_attr(not(windows), allow(dead_code))]
 struct Known(std::collections::BTreeMap<String, PhoneVersion>);
 
 #[cfg_attr(not(windows), allow(dead_code))]
 impl Known {
-    /// Windows takes names in any letter case for one file. Accents written
+    /// Windows and phones take names in any letter case for one file. Accents written
     /// another way are two files here, so they stay apart.
     fn key(rel: &str) -> String {
         rel.to_lowercase()
@@ -223,12 +223,10 @@ impl Known {
 
 /// The largest file read back from the phone to compare it with the one here.
 /// It costs about what sending it does.
-#[cfg_attr(not(windows), allow(dead_code))]
 const MOST_COMPARED: u64 = 2 << 30;
 
 /// What to do with a file here that the phone may have a file of the same name for.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[cfg_attr(not(windows), allow(dead_code))]
 enum Sending {
     /// Send it, over one of these versions or where nothing is.
     Over(Vec<PhoneVersion>),
@@ -243,7 +241,6 @@ enum Sending {
 /// Only if it was made from that version (`base`), or is it (`ours`: its own
 /// size and date), sent before with the phone's answer lost on the way. A file
 /// without a `base` was put here with nobody seeing what the phone has.
-#[cfg_attr(not(windows), allow(dead_code))]
 fn sending(base: Option<PhoneVersion>, ours: PhoneVersion, there: Option<PhoneVersion>) -> Sending {
     match there {
         None => Sending::Over(Vec::new()),

@@ -1667,21 +1667,21 @@ async fn wait_online_peer(events: &mut tokio::sync::broadcast::Receiver<NodeEven
 }
 
 /// A PC and a phone, paired and connected over real QUIC storage streams.
-struct Two {
-    pc: Node,
+pub(crate) struct Two {
+    pub(crate) pc: Node,
     phone: Node,
-    phone_id: DeviceId,
+    pub(crate) phone_id: DeviceId,
     /// The PC's synced folder.
     pc_sync: tempfile::TempDir,
     /// The phone's shared storage.
-    phone_root: tempfile::TempDir,
+    pub(crate) phone_root: tempfile::TempDir,
     /// Folders the phone can't list right now, and files it can't read or write.
     locked: std::sync::Arc<Mutex<HashSet<String>>>,
     _state: [tempfile::TempDir; 2],
 }
 
 impl Two {
-    async fn start() -> Self {
+    pub(crate) async fn start() -> Self {
         nectarlink_core::stay_on_loopback();
         use nectarlink_core::{
             DeviceInfo, DeviceKind, FolderStorage, NodeConfig, PlainKeyProtector, STORAGE_READ, STORAGE_WRITE,
@@ -1739,7 +1739,7 @@ impl Two {
         Two { pc, phone, phone_id, pc_sync, phone_root, locked, _state: state }
     }
 
-    async fn stop(self) {
+    pub(crate) async fn stop(self) {
         self.pc.shutdown().await;
         self.phone.shutdown().await;
     }

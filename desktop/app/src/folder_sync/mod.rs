@@ -79,4 +79,4 @@ fn show_progress(rule: &FolderSyncRule, phone: &str, done: usize, total: usize, 
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

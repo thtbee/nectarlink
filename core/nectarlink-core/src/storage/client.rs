@@ -908,15 +908,17 @@ async fn end_write(mut send: SendStream, mut recv: RecvStream, size: u64) -> Res
 /// Uploads `size` bytes to `path` on `session` as they come in on `pieces`,
 /// without a file on this side. The phone puts the file in its place only once
 /// all of them are there, so one that breaks off changes nothing.
+/// `replaces`: see [`StorageWriteOffer::replaces`].
 pub(crate) async fn write_pieces(
     shared: &Arc<Shared>,
     session: &Arc<Session>,
     path: String,
     size: u64,
+    replaces: Vec<StorageVersion>,
     mut pieces: tokio::sync::mpsc::Receiver<Vec<u8>>,
 ) -> Result<StorageWriteDone> {
-    let offer =
-        StorageWriteOffer { id: new_upload_id(), path, size, modified: None, blake3: None, replaces: None };
+    let id = new_upload_id();
+    let offer = StorageWriteOffer { id, path, size, modified: None, blake3: None, replaces: Some(replaces) };
     if !offer.is_valid() {
         return Err(Error::Protocol("invalid storage write offer".into()));
     }

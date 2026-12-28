@@ -30,7 +30,9 @@ use nectarlink_core::{DeviceId, LinkState, NodeEvent, StorageEntry};
 use crate::{
     core_host,
     state::{Changes, CoreStatus},
-    storage::{base_sync_dir, find_named, folder_names, sanitize_folder_name},
+    storage::{
+        Origin, PhoneVersion, Versions, base_sync_dir, find_named, folder_names, sanitize_folder_name,
+    },
 };
 
 /// How long a listing is used again. The phone says when a folder it listed
@@ -102,6 +104,8 @@ fn online_changed(device: DeviceId, online: bool) -> bool {
 #[derive(Default)]
 struct DirCache {
     dirs: HashMap<String, (Instant, Arc<Vec<StorageEntry>>)>,
+    /// Which versions of the phone's files were read and saved here. Kept when listings go.
+    versions: Arc<Mutex<Versions>>,
 }
 
 impl DirCache {

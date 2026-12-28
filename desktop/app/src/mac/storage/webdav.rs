@@ -139,11 +139,14 @@ pub(super) fn handle_get_or_head(
     }
 
     let Some(node) = core_host::node() else { return false };
+    let versions = Arc::clone(&lock(cache).versions);
     let res = core_host::host().runtime.block_on(async move {
-        let (_, mut recv) = node
+        let (meta, mut recv) = node
             .storage_read_stream(device, &rel_owned, offset, Some(length))
             .await
             .map_err(|e| core_err_to_http(&e))?;
+        let version = PhoneVersion { size: meta.size, modified: meta.modified.max(0) };
+        lock(&versions).seen(&rel_owned, version);
         let mut remaining = length;
         while remaining > 0 {
             let want = (remaining as usize).min(STREAM_READ_CHUNK_BYTES);
@@ -202,12 +205,11 @@ pub(super) fn handle_put(
         }
     };
 
-    let rel_owned = name_on_phone(device, cache, rel);
-    let src = source_path.to_owned();
-    let res =
-        core_host::host().runtime.block_on(async move { node.storage_write(device, &rel_owned, &src).await });
-    match res {
-        Ok(_) => {
+    let (rel_owned, origin) = made_from(device, cache, rel);
+    let saving = crate::storage::save(&node, device, &rel_owned, source_path, &origin);
+    match core_host::host().runtime.block_on(saving) {
+        Ok(saved) => {
+            note_saved(device, cache, &rel_owned, &origin, &saved);
             lock(cache).invalidate(rel);
             send_empty_status(stream, "201 Created")
         }
@@ -217,6 +219,10 @@ pub(super) fn handle_put(
 
 /// Sends a file of `len` bytes to the phone as Finder writes it, so Finder's
 /// progress is the copy's, and nothing of it has to fit on this Mac.
+///
+/// What comes in can't be sent twice, so its place is settled before: beside the phone's
+/// file if that isn't what this one was made from. If the phone's changes while it comes
+/// in, Finder is told that it failed.
 pub(super) fn handle_put_stream(
     reader: &mut BufReader<impl Read>,
     stream: &mut TcpStream,
@@ -230,21 +236,58 @@ pub(super) fn handle_put_stream(
         let _ = send_empty_status(stream, "503 Service Unavailable");
         return false;
     };
-    let to = name_on_phone(device, cache, rel);
+    let (rel_owned, origin) = made_from(device, cache, rel);
     let (pieces, arriving) = tokio::sync::mpsc::channel(8);
     let runtime = &core_host::host().runtime;
-    let sending = runtime.spawn(async move { node.storage_write_pieces(device, to, len, arriving).await });
+    let (to, from) = (rel_owned.clone(), origin.clone());
+    let sending = runtime.spawn(async move {
+        let (path, replaces, beside) = crate::storage::place_for(&node, device, &to, &from).await?;
+        let done = node.storage_write_pieces(device, path.as_str(), len, replaces, arriving).await?;
+        Ok(crate::storage::placed(&node, device, path, beside, done).await)
+    });
     let all_read = feed_pieces(reader, len, |piece| pieces.blocking_send(piece).is_ok());
     drop(pieces);
     let sent =
         runtime.block_on(sending).unwrap_or_else(|e| Err(nectarlink_core::Error::Internal(e.to_string())));
     match sent {
-        Ok(_) => {
+        Ok(saved) => {
+            note_saved(device, cache, &rel_owned, &origin, &saved);
             lock(cache).invalidate(rel);
             send_empty_status(stream, "201 Created")
         }
         // Finder stopped, or part of the body is still on its way.
         Err(e) => send_empty_status(stream, core_err_to_http(&e)) && all_read,
+    }
+}
+
+/// `rel` as the phone has it, and the version of it that a file saved there was made from.
+fn made_from(device: DeviceId, cache: &Mutex<DirCache>, rel: &str) -> (String, Origin) {
+    let found = fetch_entry(device, cache, rel).ok().flatten();
+    let listed = found
+        .as_ref()
+        .filter(|(_, entry)| !entry.is_dir)
+        .map(|(_, entry)| PhoneVersion { size: entry.size, modified: entry.modified.max(0) });
+    let rel = found.map_or_else(|| rel.to_owned(), |(path, _)| path);
+    let versions = Arc::clone(&lock(cache).versions);
+    let origin = lock(&versions).origin(&rel, listed);
+    (rel, origin)
+}
+
+/// `rel`, made from `origin`, went where `saved` says.
+fn note_saved(
+    device: DeviceId,
+    cache: &Mutex<DirCache>,
+    rel: &str,
+    origin: &Origin,
+    saved: &crate::storage::Saved,
+) {
+    let versions = Arc::clone(&lock(cache).versions);
+    // Finder always sends the whole file.
+    lock(&versions).saved(rel, saved, true);
+    if let crate::storage::Saved::Beside(copy) = saved
+        && origin.copy.as_ref().is_none_or(|before| before.path != copy.path)
+    {
+        crate::storage::tell_both(device, rel, &copy.path);
     }
 }
 
@@ -311,11 +354,14 @@ pub(super) fn handle_delete(
         return send_empty_status(stream, "503 Service Unavailable");
     };
     let rel_owned = found.ok().flatten().map_or_else(|| rel.to_owned(), |(path, _)| path);
-    let res = core_host::host()
-        .runtime
-        .block_on(async move { node.storage_delete(device, &rel_owned, true).await });
-    match res {
-        Ok(()) => {
+    let versions = Arc::clone(&lock(cache).versions);
+    let deleting = crate::storage::delete(&node, device, &versions, &rel_owned);
+    match core_host::host().runtime.block_on(deleting) {
+        Ok(kept) => {
+            if let Some(kept) = kept {
+                crate::storage::tell_phones_kept(device, &kept);
+                lock(cache).invalidate(&kept);
+            }
             lock(cache).invalidate(rel);
             send_empty_status(stream, "204 No Content")
         }
@@ -355,12 +401,13 @@ pub(super) fn handle_move(
     // (RFC 4918 10.6); an app's safe save on the mount relies on it (#948).
     let replace = !req.headers.get("overwrite").is_some_and(|v| v.trim().eq_ignore_ascii_case("f"));
     let old_owned = found.map_or_else(|| rel.to_owned(), |(path, _)| path);
-    let new_owned = dest_rel.clone();
-    let res = core_host::host()
-        .runtime
-        .block_on(async move { node.storage_rename(device, &old_owned, &new_owned, replace).await });
-    match res {
-        Ok(()) => {
+    let versions = Arc::clone(&lock(cache).versions);
+    let renaming = crate::storage::rename(&node, device, &versions, &old_owned, &dest_rel, replace);
+    match core_host::host().runtime.block_on(renaming) {
+        Ok(renamed_to) => {
+            if renamed_to != dest_rel {
+                crate::storage::tell_both(device, &dest_rel, &renamed_to);
+            }
             let mut c = lock(cache);
             c.invalidate(rel);
             c.invalidate(&dest_rel);
@@ -464,11 +511,6 @@ fn fetch_entry(
     };
     let entries = fetch_dir(device, cache, parent)?;
     Ok(find_named(&entries, name).map(|e| (join_rel(parent, e.name.trim_matches('/')), e.clone())))
-}
-
-/// `rel` as the phone has it, when it has that file.
-fn name_on_phone(device: DeviceId, cache: &Mutex<DirCache>, rel: &str) -> String {
-    fetch_entry(device, cache, rel).ok().flatten().map_or_else(|| rel.to_owned(), |(path, _)| path)
 }
 
 fn core_err_to_http(error: &nectarlink_core::Error) -> &'static str {
