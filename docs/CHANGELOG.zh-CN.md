@@ -15,6 +15,10 @@ missing.
 
 ### New
 
+- NectarLink asks once whether Enter should send:
+  首次按 Enter 时会询问是否发送消息
+- Persian and Arabic have a font of their own
+  波斯语和阿拉伯语使用专门的 Vazirmatn 字体
 - A speaker of its own for calls:
   通话可使用单独的扬声器
 - Paste files and pictures into Chat
@@ -204,6 +208,8 @@ missing.
 
 ### Changed
 
+- Unlock with phone waits until the PC has stayed unlocked for 30 seconds
+  重启后，电脑需保持解锁 30 秒，之后才能用手机解锁
 - Apps you open from the PC no longer pile up in the phone's recent apps
   从电脑打开的应用不再堆积在手机的最近任务中（Android 14 及以上的多数手机）
 - Sharper app icons on the PC
@@ -305,6 +311,8 @@ missing.
 
 ### Fixed
 
+- Unlock with phone no longer says that an account isn't set up
+  无法判断电脑是否锁定时，手机解锁不再提示账户未设置
 - Text in app windows is sharp again on a screen at 100% scaling
   在 100% 缩放的屏幕上，应用窗口中的文字恢复清晰
 - Texts no longer show a second time under Google Messages

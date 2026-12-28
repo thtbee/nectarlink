@@ -8,6 +8,10 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **NectarLink asks once whether Enter should send:** when you type in a chat app from a mirroring or app window and
+  Enter leaves your text beside the app's **Send** button, the window asks. You can change it later in **Settings ›
+  Screen**. Needs **Assist** on the phone.
+- **Persian and Arabic have a font of their own,** Vazirmatn, on the PC and on Android 10 and newer.
 - **A speaker of its own for calls:** with **Talk through this PC**, choose what calls play on in **Settings › Calls
   › Speaker for calls**, such as a headset, while everything else stays where it is. If it isn't there, the call
   stays on your phone instead of coming out of the loudspeakers. Windows and Mac
@@ -439,6 +443,8 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **Unlock with phone waits until the PC has stayed unlocked for 30 seconds** after a restart. If you lock it
+  sooner, use your password or PIN once more.
 - **Apps you open from the PC no longer pile up in the phone's recent apps** on most phones with Android 14 or
   newer. Phones that don't allow NectarLink a virtual device, such as some from Xiaomi, keep the cards.
 - **Sharper app icons on the PC.** The Apps page and the list of a phone's apps to open show them at 96 px, and the
@@ -559,6 +565,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Unlock with phone no longer says that an account isn't set up** when Windows couldn't tell whether the PC was
+  locked.
 - **Text in app windows is sharp again on a screen at 100% scaling,** and sharper at 125% and 150%, at the same
   size. **Smoother** and the relay stay as light as before
   ([#1832](https://github.com/thtbee/nectarlink/issues/1832)).
