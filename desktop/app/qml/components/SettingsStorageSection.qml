@@ -20,6 +20,25 @@ SettingsSection {
     prefetch: page.buildRest
     onToggled: page.toggleSection("storage")
 
+    // Empty at each start (#1810). Turning it on asks, as it deletes from then on; it
+    // begins with every kind, and with none left it's off again.
+    readonly property var startEmptyKinds: Preferences.startEmpty.split(",").filter((kind) => kind.length > 0)
+    function pickStartEmpty(on) {
+        if (!on) {
+            Preferences.startEmpty = ""
+            return
+        }
+        clearOneSheet.load().ask(
+            qsTranslate("SettingsPage", "Start empty each time?"),
+            qsTranslate("SettingsPage", "From the next start on, NectarLink deletes this PC's clipboard history, transfer history, chats, notification history and Timeline whenever it starts, also after a restart or a crash. This can't be undone. Pinned clips, files and what hasn't been sent yet stay, and your other devices keep their copies."),
+            () => Preferences.startEmpty = "clipboard,transfers,chats,notifications,timeline",
+            qsTranslate("SettingsPage", "Turn on"))
+    }
+    function flipStartEmpty(kind) {
+        Preferences.startEmpty = (startEmptyKinds.indexOf(kind) >= 0
+            ? startEmptyKinds.filter((k) => k !== kind) : startEmptyKinds.concat([kind])).join(",")
+    }
+
     Card {
         width: parent.width
         Column {
@@ -416,6 +435,58 @@ SettingsSection {
                     label: qsTranslate("SettingsPage", "Clear photo thumbnails when disconnected")
                     checked: Preferences.clearPhotoThumbnailsOnDisconnect
                     onToggled: (on) => Preferences.clearPhotoThumbnailsOnDisconnect = on
+                }
+            }
+
+            Divider { width: parent.width }
+            ListRow {
+                width: parent.width
+                objectName: "startEmpty"
+                iconPath: StrokeIcons.trash
+                title: qsTranslate("SettingsPage", "Start empty")
+                newKey: "start-empty"
+                description: qsTranslate("SettingsPage", "Clear this PC's history each time NectarLink starts.")
+                Toggle {
+                    objectName: "startEmptySwitch"
+                    label: qsTranslate("SettingsPage", "Start empty")
+                    checked: Preferences.startEmpty.length > 0
+                    // It asks first.
+                    confirmTimeout: 0
+                    onToggled: (on) => pickStartEmpty(on)
+                }
+            }
+            ListRow {
+                id: startEmptyRow
+                objectName: "startEmptyKinds"
+                width: parent.width
+                visible: Preferences.startEmpty.length > 0
+                subRow: true
+                stackBelow: true
+                title: qsTranslate("SettingsPage", "What to clear")
+                description: qsTranslate("SettingsPage", "Pinned clips, files and what hasn't been sent yet stay.")
+                Flow {
+                    width: startEmptyRow.fullRoom
+                    spacing: 8
+                    Repeater {
+                        model: [
+                            { key: "clipboard", label: qsTranslate("SettingsPage", "Clipboard history") },
+                            { key: "transfers", label: qsTranslate("SettingsPage", "Transfer history") },
+                            { key: "chats", label: qsTranslate("SettingsPage", "Chats") },
+                            { key: "notifications", label: qsTranslate("SettingsPage", "Notification history") },
+                            { key: "timeline", label: qsTranslate("SettingsPage", "Timeline") }
+                        ]
+                        delegate: Chip {
+                            required property var modelData
+                            objectName: "startEmpty:" + modelData.key
+                            interactive: true
+                            text: modelData.label
+                            selected: startEmptyKinds.indexOf(modelData.key) >= 0
+                            Accessible.role: Accessible.CheckBox
+                            Accessible.checkable: true
+                            Accessible.checked: selected
+                            onClicked: flipStartEmpty(modelData.key)
+                        }
+                    }
                 }
             }
 

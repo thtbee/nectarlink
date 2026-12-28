@@ -868,6 +868,14 @@
     <string name="data_desk_tasks_subtitle">Twoja lista zadań pozostaje tylko na tym telefonie. Nigdy nie jest wysyłana na komputer ani umieszczana w kopii zapasowej.</string>
     <string name="data_desk_tasks_clear_title">Usunąć Twoje zadania?</string>
     <string name="data_desk_tasks_clear_text">Cała lista zadań zegara biurkowego zostanie usunięta, wykonane i niewykonane.</string>
+    <string name="start_empty_title">Zaczynaj bez historii</string>
+    <string name="start_empty_hint">Czyści historię tego telefonu przy każdym uruchomieniu NectarLink.</string>
+    <string name="start_empty_kinds">Co wyczyścić</string>
+    <string name="start_empty_kinds_hint">Przypięte wycinki, pliki i to, czego jeszcze nie wysłano, zostają.</string>
+    <string name="start_empty_transfers">Historia przesyłania</string>
+    <string name="start_empty_chats">Czaty</string>
+    <string name="start_empty_ask_title">Zaczynać za każdym razem bez historii?</string>
+    <string name="start_empty_ask_text">Od następnego uruchomienia NectarLink przy każdym starcie usuwa historię schowka, historię przesyłania, czaty i Timeline tego telefonu: po zamknięciu, ponownym uruchomieniu lub awarii oraz gdy Android zamknie aplikację w tle. Nie można tego cofnąć. Przypięte wycinki, pliki i to, czego jeszcze nie wysłano, zostają, a inne urządzenia zachowują swoje kopie.</string>
     <string name="data_clear_everything_hint">Usuwa historię schowka, Timeline, wiadomości z czatu, zadania zegara biurkowego, rejestr transferów i pamięć podręczną na tym telefonie. Sparowane urządzenia i ustawienia zostają zachowane.</string>
     <string name="data_clear_everything_button">Wyczyść wszystko…</string>
     <string name="data_clear_everything_dialog_title">Wyczyścić wszystkie dane lokalne?</string>

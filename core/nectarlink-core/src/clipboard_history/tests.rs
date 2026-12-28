@@ -835,3 +835,61 @@ fn a_clip_stays_while_its_deletion_cant_be_saved() {
     let reopened = ClipboardHistoryStore::open(dir.path(), Arc::new(PlainKeyProtector));
     assert!(reopened.list(None).is_empty());
 }
+
+#[test]
+fn starting_empty_keeps_pinned_clips_and_choices() {
+    let dir = tempfile::tempdir().unwrap();
+    let open = || ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    let store = open();
+    let (pin, _) = store.record_text_with_id("keep this", "PC", false).unwrap();
+    assert!(store.set_pinned(&pin, true));
+    let (text, _) = store.record_text_with_id("yesterday", "PC", false).unwrap();
+    let (image, _) = store.record_image_with_id("image/png", b"image", "PC", false).unwrap();
+    store.set_move_to_top(false).unwrap();
+    drop(store);
+
+    let store = open();
+    let mut removed = store.start_empty().unwrap();
+    removed.sort();
+    assert_eq!(removed, [text, image.clone()]);
+    assert_eq!(store.list(None).iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), [pin.as_str()]);
+    assert!(!store.image_path(&image).exists());
+    // It goes on as usual from there, and nothing comes back.
+    assert!(store.record_text("today", "PC", false));
+    drop(store);
+    let store = open();
+    assert_eq!(store.list(None).len(), 2);
+    assert!(!store.move_to_top());
+}
+
+#[test]
+fn a_history_locked_at_the_start_is_emptied_once_it_opens() {
+    let dir = tempfile::tempdir().unwrap();
+    let open = || ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    let store = open();
+    let (pin, _) = store.record_text_with_id("keep this", "PC", false).unwrap();
+    assert!(store.set_pinned(&pin, true));
+    assert!(store.record_text("yesterday", "PC", false));
+    drop(store);
+    let path = dir.path().join(INDEX_FILE);
+    let original = fs::read(&path).unwrap();
+    fs::write(&path, b"unreadable").unwrap();
+
+    let store = open();
+    assert!(store.start_empty().unwrap().is_empty());
+    assert_eq!(fs::read(&path).unwrap(), b"unreadable", "left alone: the pins are in it");
+    fs::write(&path, original).unwrap();
+    let retry_now = || {
+        store.state.lock().unwrap().index_read = IndexRead::Failed(
+            Instant::now().checked_sub(READ_RETRY).expect("the clock has run longer than the retry wait"),
+        );
+    };
+    retry_now();
+    assert_eq!(store.list(None).iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), [pin.as_str()]);
+    assert_eq!(open().list(None).len(), 1, "on the disk too");
+
+    // Once only: a later hiccup doesn't take what was copied since.
+    assert!(store.record_text("today", "PC", false));
+    retry_now();
+    assert_eq!(store.list(None).len(), 2);
+}

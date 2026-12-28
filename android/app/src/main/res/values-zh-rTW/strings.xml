@@ -827,6 +827,14 @@
     <string name="data_desk_tasks_subtitle">待辦清單僅保存在此手機上，絕不會傳送到電腦，也不會備份。</string>
     <string name="data_desk_tasks_clear_title">要刪除你的待辦嗎？</string>
     <string name="data_desk_tasks_clear_text">桌面時鐘上的整個待辦清單都會被刪除，無論是否已完成。</string>
+    <string name="start_empty_title">啟動時清空歷史</string>
+    <string name="start_empty_hint">每次 NectarLink 啟動時清除這支手機的歷史紀錄。</string>
+    <string name="start_empty_kinds">清除哪些內容</string>
+    <string name="start_empty_kinds_hint">已釘選的剪貼內容、檔案和尚未傳送的內容會保留。</string>
+    <string name="start_empty_transfers">傳輸歷史紀錄</string>
+    <string name="start_empty_chats">聊天</string>
+    <string name="start_empty_ask_title">每次啟動都清空歷史？</string>
+    <string name="start_empty_ask_text">從下次啟動起，NectarLink 每次啟動時都會刪除這支手機的剪貼簿歷史紀錄、傳輸歷史紀錄、聊天和 Timeline：包括結束、重新開機或當機之後，以及 Android 在背景關閉它之後。此動作無法復原。已釘選的剪貼內容、檔案和尚未傳送的內容會保留，你的其他裝置會保留各自的副本。</string>
     <string name="data_clear_everything_hint">刪除此手機上的剪貼簿歷史紀錄、Timeline、聊天訊息、桌面時鐘待辦、傳輸紀錄和快取。已配對的裝置和設定會保留。</string>
     <string name="data_clear_everything_button">清除全部…</string>
     <string name="data_clear_everything_dialog_title">清除所有本機資料？</string>

@@ -851,6 +851,14 @@
     <string name="data_desk_tasks_subtitle">할 일 목록은 이 휴대폰에만 보관되며 PC로 전송되거나 백업되지 않습니다.</string>
     <string name="data_desk_tasks_clear_title">할 일을 삭제할까요?</string>
     <string name="data_desk_tasks_clear_text">완료 여부와 관계없이 탁상시계의 할 일 목록이 모두 삭제됩니다.</string>
+    <string name="start_empty_title">기록 없이 시작</string>
+    <string name="start_empty_hint">NectarLink가 시작될 때마다 이 휴대폰의 기록을 지웁니다.</string>
+    <string name="start_empty_kinds">지울 항목</string>
+    <string name="start_empty_kinds_hint">고정된 클립, 파일, 아직 보내지 않은 항목은 남습니다.</string>
+    <string name="start_empty_transfers">전송 기록</string>
+    <string name="start_empty_chats">채팅</string>
+    <string name="start_empty_ask_title">매번 기록 없이 시작할까요?</string>
+    <string name="start_empty_ask_text">다음 시작부터 NectarLink는 시작될 때마다 이 휴대폰의 클립보드 기록, 전송 기록, 채팅, Timeline을 삭제합니다. 종료, 다시 시작, 비정상 종료 후와 Android가 백그라운드에서 닫은 경우에도 마찬가지입니다. 되돌릴 수 없습니다. 고정된 클립, 파일, 아직 보내지 않은 항목은 남으며 다른 기기의 사본은 유지됩니다.</string>
     <string name="data_clear_everything_hint">이 휴대폰의 클립보드 기록, Timeline, 채팅 메시지, 탁상시계 할 일, 전송 기록 및 캐시를 삭제합니다. 페어링된 기기와 설정은 유지됩니다.</string>
     <string name="data_clear_everything_button">모두 지우기…</string>
     <string name="data_clear_everything_dialog_title">모든 로컬 데이터를 지울까요?</string>

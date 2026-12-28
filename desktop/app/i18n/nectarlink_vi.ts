@@ -22190,8 +22190,8 @@ Nó cần gì
         <translation>Xem</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="32"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="35"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="51"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="54"/>
         <source>Hide from screen sharing</source>
         <translation>Ẩn khi chia sẻ màn hình</translation>
     </message>
@@ -22200,13 +22200,13 @@ Nó cần gì
         <translation type="vanished">Cửa sổ NectarLink, màn hình phản chiếu và cửa sổ bật lên không xuất hiện khi chia sẻ màn hình hay trong ảnh chụp màn hình.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="413"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="416"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="432"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="435"/>
         <source>Clear photo thumbnails when disconnected</source>
         <translation>Xóa hình thu nhỏ ảnh khi ngắt kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="414"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="433"/>
         <source>Remove cached photo thumbnails from this PC as soon as a phone disconnects.</source>
         <translation>Xóa hình thu nhỏ ảnh đã lưu đệm khỏi PC này ngay khi điện thoại ngắt kết nối.</translation>
     </message>
@@ -22874,7 +22874,7 @@ Nó cần gì
         <location filename="../qml/components/SettingsHelpSection.qml" line="123"/>
         <location filename="../qml/components/SettingsHelpSection.qml" line="137"/>
         <location filename="../qml/components/SettingsPhotosSection.qml" line="79"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="262"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="281"/>
         <location filename="../qml/components/SettingsUpdatesSection.qml" line="71"/>
         <source>Open</source>
         <translation>Mở</translation>
@@ -23043,7 +23043,7 @@ Nó cần gì
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="473"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="413"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="234"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="290"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="309"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1605"/>
         <source>Off</source>
         <translation>Tắt</translation>
@@ -24152,8 +24152,9 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="199"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="106"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="139"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="125"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="158"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="472"/>
         <source>Clipboard history</source>
         <translation>Lịch sử bảng nhớ tạm</translation>
     </message>
@@ -24164,18 +24165,18 @@ Nó cần gì
     <message>
         <location filename="../qml/components/ConfirmSheet.qml" line="48"/>
         <location filename="../qml/components/SettingsCameraSection.qml" line="234"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="128"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="186"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="250"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="327"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="362"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="400"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="147"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="205"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="269"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="346"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="381"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="419"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="47"/>
         <source>Clear</source>
         <translation>Xóa</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="130"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="149"/>
         <source>Clear clipboard history?</source>
         <translation>Xóa lịch sử bảng nhớ tạm?</translation>
     </message>
@@ -24184,8 +24185,9 @@ Nó cần gì
         <translation type="vanished">Xóa các mục được giữ trên PC này. Nội dung đang có trên bảng nhớ tạm vẫn được giữ.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="172"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="194"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="191"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="213"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="475"/>
         <source>Notification history</source>
         <translation>Lịch sử thông báo</translation>
     </message>
@@ -24194,136 +24196,182 @@ Nó cần gì
         <translation type="vanished">%1 cảnh báo · %2 · giữ 24h</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="32"/>
+        <source>Start empty each time?</source>
+        <translation>Khởi động trống mỗi lần?</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="33"/>
+        <source>From the next start on, NectarLink deletes this PC&apos;s clipboard history, transfer history, chats, notification history and Timeline whenever it starts, also after a restart or a crash. This can&apos;t be undone. Pinned clips, files and what hasn&apos;t been sent yet stay, and your other devices keep their copies.</source>
+        <translation>Từ lần khởi động tới, NectarLink xóa lịch sử bảng nhớ tạm, lịch sử chuyển, cuộc trò chuyện, lịch sử thông báo và Timeline của PC này mỗi khi khởi động, kể cả sau khi khởi động lại máy hoặc gặp sự cố. Không thể hoàn tác. Clip đã ghim, tệp và những gì chưa gửi vẫn được giữ, và các thiết bị khác của bạn vẫn giữ bản sao của chúng.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="35"/>
+        <source>Turn on</source>
+        <translation>Bật</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="52"/>
         <source>Keep NectarLink&apos;s windows, mirrored screens and pop-ups out of screen shares and screenshots.</source>
         <translation>Cửa sổ NectarLink, màn hình phản chiếu và thông báo bật lên sẽ không xuất hiện khi chia sẻ màn hình và trong ảnh chụp màn hình.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="67"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="86"/>
         <source>This PC&apos;s key</source>
         <translation>Khóa của PC này</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="88"/>
         <source>Your keyring encrypts it. NectarLink waits at each start until the keyring is unlocked.</source>
         <translation>Chùm chìa khóa của bạn mã hóa khóa này. Mỗi lần khởi động, NectarLink chờ đến khi chùm chìa khóa được mở khóa.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="71"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="90"/>
         <source>Your keyring encrypts it after this PC restarts, once the keyring is unlocked.</source>
         <translation>Chùm chìa khóa sẽ mã hóa khóa này sau khi PC khởi động lại và chùm chìa khóa được mở khóa.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="73"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="92"/>
         <source>It leaves your keyring the next time NectarLink starts.</source>
         <translation>Khóa sẽ rời khỏi chùm chìa khóa vào lần khởi động NectarLink tiếp theo.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="74"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="93"/>
         <source>Encrypt it with your keyring, which then has to be unlocked at each start, also if you sign in without a password. NectarLink 0.1.7 can&apos;t open it.</source>
         <translation>Mã hóa bằng chùm chìa khóa của bạn. Khi đó bạn phải mở khóa chùm chìa khóa mỗi lần khởi động, kể cả khi đăng nhập không cần mật khẩu. NectarLink 0.1.7 không mở được khóa này.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="77"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="96"/>
         <source>Encrypt this PC&apos;s key with your keyring</source>
         <translation>Mã hóa khóa của PC này bằng chùm chìa khóa của bạn</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="110"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="129"/>
         <source>1 clip</source>
         <translation>1 mục</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsStorageSection.qml" line="110"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="129"/>
         <source>%n clips</source>
         <translation>
             <numerusform>%n mục</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="113"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="132"/>
         <source>%1 · %2 · kept until deleted</source>
         <translation>%1 · %2 · giữ đến khi xóa</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsStorageSection.qml" line="117"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="136"/>
         <source>kept %n days</source>
         <translation>
             <numerusform>giữ trong %n ngày</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="119"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="138"/>
         <source>%1 · %2 · %3</source>
         <translation>%1 · %2 · %3</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="176"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="195"/>
         <source>1 alert</source>
         <translation>1 cảnh báo</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsStorageSection.qml" line="176"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="195"/>
         <source>%n alerts</source>
         <translation>
             <numerusform>%n cảnh báo</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="188"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="207"/>
         <source>Clear notification history?</source>
         <translation>Xóa lịch sử thông báo?</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="189"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="208"/>
         <source>Deletes the notifications kept after they went away. Ones still showing stay.</source>
         <translation>Xóa các thông báo được giữ sau khi chúng biến mất. Những thông báo vẫn đang hiển thị sẽ được giữ.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="236"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="255"/>
         <source>Cross-device timeline</source>
         <translation>Timeline liên thiết bị</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="240"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="259"/>
         <source>1 item stored (max 5,000).</source>
         <translation>1 mục đã lưu (tối đa 5,000).</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsStorageSection.qml" line="312"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="331"/>
         <source>%n chats</source>
         <translation>
             <numerusform>%n cuộc trò chuyện</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsStorageSection.qml" line="313"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="332"/>
         <source>%n messages</source>
         <translation>
             <numerusform>%n tin nhắn</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsStorageSection.qml" line="356"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="375"/>
         <source>%n cached · %1 · kept 30 days</source>
         <translation>
             <numerusform>%n đã đệm · %1 · giữ 30 ngày</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="393"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="412"/>
         <source>1 record · kept with timeline</source>
         <translation>1 bản ghi · giữ cùng Timeline</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsStorageSection.qml" line="394"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="413"/>
         <source>%n records · kept with timeline</source>
         <translation>
             <numerusform>%n bản ghi · giữ cùng Timeline</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="427"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="446"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="451"/>
+        <source>Start empty</source>
+        <translation>Khởi động trống</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="448"/>
+        <source>Clear this PC&apos;s history each time NectarLink starts.</source>
+        <translation>Xóa lịch sử của PC này mỗi khi NectarLink khởi động.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="465"/>
+        <source>What to clear</source>
+        <translation>Nội dung cần xóa</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="466"/>
+        <source>Pinned clips, files and what hasn&apos;t been sent yet stay.</source>
+        <translation>Clip đã ghim, tệp và những gì chưa gửi vẫn được giữ.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="474"/>
+        <source>Chats</source>
+        <translation>Cuộc trò chuyện</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="476"/>
+        <source>Timeline</source>
+        <translation>Timeline</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="498"/>
         <source>Clear all local history and caches</source>
         <translation>Xóa toàn bộ lịch sử và bộ nhớ đệm cục bộ</translation>
     </message>
@@ -24332,12 +24380,12 @@ Nó cần gì
         <translation type="vanished">%1 mục đã lưu (tối đa 5,000).</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="252"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="271"/>
         <source>Clear the Timeline?</source>
         <translation>Xóa Timeline?</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="253"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="272"/>
         <source>Deletes the Timeline&apos;s entries on this PC. Files stay where they were saved.</source>
         <translation>Xóa các mục của Timeline trên PC này. Tệp vẫn ở nơi chúng được lưu.</translation>
     </message>
@@ -24354,17 +24402,17 @@ Nó cần gì
         <translation type="vanished">1y</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="270"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="289"/>
         <source>All</source>
         <translation>Tất cả</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="304"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="323"/>
         <source>Cached messages</source>
         <translation>Tin nhắn đã đệm</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="312"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="331"/>
         <source>1 chat</source>
         <translation>1 cuộc trò chuyện</translation>
     </message>
@@ -24373,7 +24421,7 @@ Nó cần gì
         <translation type="vanished">%1 cuộc trò chuyện</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="313"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="332"/>
         <source>1 message</source>
         <translation>1 tin nhắn</translation>
     </message>
@@ -24382,22 +24430,22 @@ Nó cần gì
         <translation type="vanished">%1 tin nhắn</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="314"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="333"/>
         <source>%1 · %2 · %3 · kept 90 days</source>
         <translation>%1 · %2 · %3 · giữ 90 ngày</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="329"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="348"/>
         <source>Clear the messages kept on this PC?</source>
         <translation>Xóa các tin nhắn được lưu trên PC này?</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="330"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="349"/>
         <source>Text messages can be read from the phone again. Chats from apps can&apos;t: they were collected from notifications.</source>
         <translation>Tin nhắn văn bản có thể đọc lại từ điện thoại. Cuộc trò chuyện từ ứng dụng thì không: chúng được thu thập từ thông báo.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="352"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="371"/>
         <source>Photo thumbnails</source>
         <translation>Hình thu nhỏ ảnh</translation>
     </message>
@@ -24406,7 +24454,8 @@ Nó cần gì
         <translation type="vanished">%1 đã đệm · %2 · giữ 30 ngày</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="390"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="409"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="473"/>
         <source>Transfer history</source>
         <translation>Lịch sử chuyển</translation>
     </message>
@@ -24415,12 +24464,12 @@ Nó cần gì
         <translation type="vanished">%1 bản ghi · giữ cùng Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="402"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="421"/>
         <source>Clear transfer history?</source>
         <translation>Xóa lịch sử chuyển?</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="403"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="422"/>
         <source>Deletes the list of past transfers. The files stay where they were saved.</source>
         <translation>Xóa danh sách các lần chuyển trước đây. Các tệp vẫn ở nơi chúng được lưu.</translation>
     </message>
@@ -24429,12 +24478,12 @@ Nó cần gì
         <translation type="vanished">Xóa toàn bộ lịch sử và bộ nhớ đệm cục bộ</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="428"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="499"/>
         <source>Wipes local history and caches; keeps paired devices and settings.</source>
         <translation>Xóa sạch lịch sử và bộ nhớ đệm cục bộ; giữ thiết bị đã ghép nối và cài đặt.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="433"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="504"/>
         <source>Clear everything…</source>
         <translation>Xóa tất cả…</translation>
     </message>
@@ -24520,41 +24569,41 @@ Nó cần gì
         <translation type="vanished">%1 cảnh báo · %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="211"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="230"/>
         <source>Keep notification history for</source>
         <translation>Giữ lịch sử thông báo trong</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="213"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="232"/>
         <source>Notifications that went away stay in the feed&apos;s history this long.</source>
         <translation>Thông báo đã biến mất vẫn ở trong lịch sử trong khoảng thời gian này.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="68"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="259"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="216"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="291"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="235"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="310"/>
         <source>1 day</source>
         <translation>1 ngày</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="217"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="236"/>
         <source>3 days</source>
         <translation>3 ngày</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="69"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="260"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="218"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="292"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="237"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="311"/>
         <source>1 week</source>
         <translation>1 tuần</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="261"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="219"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="267"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="293"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="238"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="286"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="312"/>
         <source>30 days</source>
         <translation>30 ngày</translation>
     </message>
@@ -24619,8 +24668,8 @@ Nó cần gì
         <translation>Không có bộ điều hợp</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="48"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="52"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="67"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="71"/>
         <location filename="../qml/pages/SettingsPage.qml" line="880"/>
         <source>Send a daily count</source>
         <translation>Gửi số đếm hằng ngày</translation>
@@ -26538,7 +26587,7 @@ Nó cần gì
         <translation type="vanished">Sắc nét căn chữ theo điểm ảnh của màn hình. Mượt giữ nguyên hình dạng chữ. Tự động dùng Sắc nét cho tiếng Trung và tiếng Nhật trên Windows khi tỷ lệ dưới 150%.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="50"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
         <translation>Mỗi ngày một lần: phiên bản ứng dụng, nền tảng và mẫu máy, số lần mỗi tính năng hoạt động hoặc lỗi, và một ID ngẫu nhiên chỉ dùng để đếm số lượt cài đặt. Không có gì cá nhân.</translation>
     </message>
@@ -26547,17 +26596,17 @@ Nó cần gì
         <translation type="vanished">%1 mục · %2 · giữ đến khi xóa</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="114"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="133"/>
         <source>kept 1 hour</source>
         <translation>giữ 1 giờ</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="115"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="134"/>
         <source>kept 1 day</source>
         <translation>giữ 1 ngày</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="116"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="135"/>
         <source>kept 30 days</source>
         <translation>giữ 30 ngày</translation>
     </message>
@@ -26566,7 +26615,7 @@ Nó cần gì
         <translation type="vanished">giữ %1 ngày</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="118"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="137"/>
         <source>kept 7 days</source>
         <translation>giữ 7 ngày</translation>
     </message>
@@ -26575,34 +26624,34 @@ Nó cần gì
         <translation type="vanished">%1 mục · %2 · %3</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="131"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="150"/>
         <source>Deletes the clips kept on this PC. Pinned clips and what&apos;s on the clipboard now stay.</source>
         <translation>Xóa các mục được giữ trên PC này. Mục đã ghim và nội dung đang có trên bảng nhớ tạm vẫn được giữ.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsStorageSection.qml" line="241"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="260"/>
         <source>%n items stored (max 5,000).</source>
         <translation>
             <numerusform>%n mục đã lưu (tối đa 5,000).</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="268"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="287"/>
         <source>90 days</source>
         <translation>90 ngày</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="269"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="288"/>
         <source>1 year</source>
         <translation>1 năm</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="286"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="305"/>
         <source>Delete chat notes after</source>
         <translation>Xóa ghi chú trò chuyện sau</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="287"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="306"/>
         <source>Notes in chats on this PC. The Timeline&apos;s limit still applies, and your other devices keep their copies.</source>
         <translation>Ghi chú trong các cuộc trò chuyện trên PC này. Giới hạn của Timeline vẫn áp dụng, và các thiết bị khác vẫn giữ bản của chúng.</translation>
     </message>
@@ -28843,21 +28892,31 @@ Nó cần gì
     </message>
     <message>
         <location filename="rust_strings.h" line="1226"/>
+        <source>Some history couldn&apos;t be cleared</source>
+        <translation>Không xóa được một phần lịch sử</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1227"/>
         <source>Some of them couldn&apos;t be read and were reset.</source>
         <translation>Một số cài đặt không đọc được và đã được đặt lại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1227"/>
+        <location filename="rust_strings.h" line="1228"/>
         <source>The file was damaged, so NectarLink went back to its last copy.</source>
         <translation>Tệp bị hỏng nên NectarLink đã quay về bản sao gần nhất.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1228"/>
+        <location filename="rust_strings.h" line="1229"/>
         <source>The file was damaged, so they were reset, with clipboard sharing off.</source>
         <translation>Tệp bị hỏng nên cài đặt đã được đặt lại, với chia sẻ bảng nhớ tạm đang tắt.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1229"/>
+        <location filename="rust_strings.h" line="1230"/>
+        <source>You can clear it in Settings, under Storage and privacy.</source>
+        <translation>Bạn có thể xóa trong Cài đặt, mục Lưu trữ và quyền riêng tư.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1231"/>
         <source>Your devices are still paired, but some history may be gone.</source>
         <translation>Các thiết bị của bạn vẫn được ghép nối, nhưng một phần lịch sử có thể đã mất.</translation>
     </message>
@@ -28865,102 +28924,102 @@ Nó cần gì
 <context>
     <name>TextsBackup</name>
     <message>
-        <location filename="rust_strings.h" line="1230"/>
+        <location filename="rust_strings.h" line="1232"/>
         <source>%1 picture messages couldn&apos;t be read this time. The next backup tries them again.</source>
         <translation>Lần này không thể đọc %1 MMS. Lần sao lưu tiếp theo sẽ thử lại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1231"/>
+        <location filename="rust_strings.h" line="1233"/>
         <source>A phone no longer paired</source>
         <translation>Một điện thoại không còn ghép nối</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1232"/>
+        <location filename="rust_strings.h" line="1234"/>
         <source>Backing up call history, %1 looked at</source>
         <translation>Đang sao lưu lịch sử cuộc gọi, đã xem %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1233"/>
+        <location filename="rust_strings.h" line="1235"/>
         <source>Backing up picture messages, %1 looked at</source>
         <translation>Đang sao lưu MMS, đã xem %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1234"/>
+        <location filename="rust_strings.h" line="1236"/>
         <source>Backing up texts, %1 looked at</source>
         <translation>Đang sao lưu SMS, đã xem %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1235"/>
+        <location filename="rust_strings.h" line="1237"/>
         <source>Call history was left out: the phone doesn&apos;t let NectarLink read it, or Calls is off for it.</source>
         <translation>Đã bỏ qua lịch sử cuộc gọi: điện thoại không cho NectarLink đọc, hoặc Cuộc gọi đang tắt cho nó.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1236"/>
+        <location filename="rust_strings.h" line="1238"/>
         <source>Couldn&apos;t delete the backup. Try again.</source>
         <translation>Không thể xóa bản sao lưu. Hãy thử lại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1237"/>
+        <location filename="rust_strings.h" line="1239"/>
         <source>Couldn&apos;t save the file there. Try another folder.</source>
         <translation>Không thể lưu tệp ở đó. Hãy thử thư mục khác.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1238"/>
+        <location filename="rust_strings.h" line="1240"/>
         <source>No longer paired. The backup stays on this PC until you delete it.</source>
         <translation>Không còn ghép nối. Bản sao lưu vẫn ở trên PC này cho đến khi bạn xóa nó.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1239"/>
+        <location filename="rust_strings.h" line="1241"/>
         <source>Not backed up yet</source>
         <translation>Chưa sao lưu</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1240"/>
+        <location filename="rust_strings.h" line="1242"/>
         <source>Off. Turn on Back up texts and calls for %1 above.</source>
         <translation>Đang tắt. Hãy bật Sao lưu tin nhắn và cuộc gọi cho %1 ở trên.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1241"/>
+        <location filename="rust_strings.h" line="1243"/>
         <source>Part of the backup couldn&apos;t be read, so the file wasn&apos;t saved.</source>
         <translation>Không thể đọc một phần bản sao lưu, nên tệp chưa được lưu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1242"/>
+        <location filename="rust_strings.h" line="1244"/>
         <source>Part of the last backup didn&apos;t finish. It tries again later.</source>
         <translation>Một phần của lần sao lưu trước chưa xong. Sẽ thử lại sau.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1243"/>
+        <location filename="rust_strings.h" line="1245"/>
         <source>Saved to %1</source>
         <translation>Đã lưu vào %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1244"/>
+        <location filename="rust_strings.h" line="1246"/>
         <source>Saving the file…</source>
         <translation>Đang lưu tệp…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1245"/>
+        <location filename="rust_strings.h" line="1247"/>
         <source>Texts were left out: the phone doesn&apos;t let NectarLink read them, or Messages is off for it.</source>
         <translation>Đã bỏ qua SMS: điện thoại không cho NectarLink đọc, hoặc Tin nhắn đang tắt cho nó.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1246"/>
+        <location filename="rust_strings.h" line="1248"/>
         <source>Texts: %1 · Picture messages: %2 · Calls: %3</source>
         <translation>SMS: %1 · MMS: %2 · Cuộc gọi: %3</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1247"/>
+        <location filename="rust_strings.h" line="1249"/>
         <source>The last backup didn&apos;t finish. It tries again later.</source>
         <translation>Lần sao lưu trước chưa xong. Sẽ thử lại sau.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1248"/>
+        <location filename="rust_strings.h" line="1250"/>
         <source>This backup was made under another account or before the system&apos;s keys were reset, so this PC can&apos;t open it. Delete it to start a new one.</source>
         <translation>Bản sao lưu này được tạo dưới một tài khoản khác hoặc trước khi khóa hệ thống được đặt lại, nên PC này không mở được. Hãy xóa nó để bắt đầu bản mới.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1249"/>
+        <location filename="rust_strings.h" line="1251"/>
         <source>Waiting for %1</source>
         <translation>Đang chờ %1</translation>
     </message>
@@ -28968,202 +29027,202 @@ Nó cần gì
 <context>
     <name>Timeline</name>
     <message>
-        <location filename="rust_strings.h" line="1250"/>
+        <location filename="rust_strings.h" line="1252"/>
         <source>%1h %2m</source>
         <translation>%1 giờ %2 phút</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1251"/>
+        <location filename="rust_strings.h" line="1253"/>
         <source>%1m %2s</source>
         <translation>%1 phút %2 giây</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1252"/>
+        <location filename="rust_strings.h" line="1254"/>
         <source>%1s</source>
         <translation>%1 giây</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1253"/>
+        <location filename="rust_strings.h" line="1255"/>
         <source>App window #%1</source>
         <translation>Cửa sổ ứng dụng #%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1254"/>
+        <location filename="rust_strings.h" line="1256"/>
         <source>Clip (removed from clipboard history)</source>
         <translation>Clip (đã xóa khỏi lịch sử bảng nhớ tạm)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1255"/>
+        <location filename="rust_strings.h" line="1257"/>
         <source>Copied image</source>
         <translation>Ảnh đã sao chép</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1256"/>
+        <location filename="rust_strings.h" line="1258"/>
         <source>Copied link to clipboard.</source>
         <translation>Đã sao chép liên kết vào bảng nhớ tạm.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1257"/>
+        <location filename="rust_strings.h" line="1259"/>
         <source>Copied to clipboard.</source>
         <translation>Đã sao chép vào bảng nhớ tạm.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1258"/>
+        <location filename="rust_strings.h" line="1260"/>
         <source>Document</source>
         <translation>Tài liệu</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1259"/>
+        <location filename="rust_strings.h" line="1261"/>
         <source>File</source>
         <translation>Tệp</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1260"/>
+        <location filename="rust_strings.h" line="1262"/>
         <source>Files: %1</source>
         <translation>Tệp: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1261"/>
+        <location filename="rust_strings.h" line="1263"/>
         <source>Folder</source>
         <translation>Thư mục</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1262"/>
+        <location filename="rust_strings.h" line="1264"/>
         <source>From %1</source>
         <translation>Từ %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1263"/>
+        <location filename="rust_strings.h" line="1265"/>
         <source>In progress</source>
         <translation>Đang tiến hành</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1264"/>
+        <location filename="rust_strings.h" line="1266"/>
         <source>Markers: %1</source>
         <translation>Điểm đánh dấu: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1265"/>
+        <location filename="rust_strings.h" line="1267"/>
         <source>No phone is paired yet.</source>
         <translation>Chưa có điện thoại nào được ghép nối.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1266"/>
+        <location filename="rust_strings.h" line="1268"/>
         <source>Only %1 of %2 files</source>
         <translation>Chỉ %1/%2 tệp</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1267"/>
+        <location filename="rust_strings.h" line="1269"/>
         <source>Opened from %1</source>
         <translation>Đã mở từ %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1268"/>
+        <location filename="rust_strings.h" line="1270"/>
         <source>Opened on %1</source>
         <translation>Đã mở trên %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1269"/>
+        <location filename="rust_strings.h" line="1271"/>
         <source>Phone microphone</source>
         <translation>Micrô điện thoại</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1270"/>
+        <location filename="rust_strings.h" line="1272"/>
         <source>Phone webcam</source>
         <translation>Webcam điện thoại</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1271"/>
+        <location filename="rust_strings.h" line="1273"/>
         <source>Photo</source>
         <translation>Ảnh</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1272"/>
+        <location filename="rust_strings.h" line="1274"/>
         <source>Recorded on %1</source>
         <translation>Đã ghi trên %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1273"/>
+        <location filename="rust_strings.h" line="1275"/>
         <source>Saved from %1</source>
         <translation>Đã lưu từ %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1274"/>
+        <location filename="rust_strings.h" line="1276"/>
         <source>Screen mirroring</source>
         <translation>Phản chiếu màn hình</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1275"/>
+        <location filename="rust_strings.h" line="1277"/>
         <source>Sending to %1…</source>
         <translation>Đang gửi đến %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1276"/>
+        <location filename="rust_strings.h" line="1278"/>
         <source>Sent clip to %1.</source>
         <translation>Đã gửi clip đến %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1278"/>
+        <location filename="rust_strings.h" line="1280"/>
         <source>Sent to %1</source>
         <translation>Đã gửi đến %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1279"/>
+        <location filename="rust_strings.h" line="1281"/>
         <source>Session</source>
         <translation>Phiên</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1280"/>
+        <location filename="rust_strings.h" line="1282"/>
         <source>That clip is no longer in clipboard history.</source>
         <translation>Clip đó không còn trong lịch sử bảng nhớ tạm.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1281"/>
+        <location filename="rust_strings.h" line="1283"/>
         <source>That entry couldn&apos;t be removed. Try again.</source>
         <translation>Không thể xóa mục đó. Hãy thử lại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1282"/>
+        <location filename="rust_strings.h" line="1284"/>
         <source>That file was moved or deleted.</source>
         <translation>Tệp đó đã bị di chuyển hoặc xóa.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1283"/>
+        <location filename="rust_strings.h" line="1285"/>
         <source>That isn&apos;t a web link.</source>
         <translation>Đó không phải là liên kết web.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1284"/>
+        <location filename="rust_strings.h" line="1286"/>
         <source>That photo was moved or deleted.</source>
         <translation>Ảnh đó đã bị di chuyển hoặc xóa.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1285"/>
+        <location filename="rust_strings.h" line="1287"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
         <translation>Không thể xóa dữ liệu Timeline. Hãy thử lại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1286"/>
+        <location filename="rust_strings.h" line="1288"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>Không thể sao chép ảnh vào bảng nhớ tạm.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1287"/>
+        <location filename="rust_strings.h" line="1289"/>
         <source>Voice recording</source>
         <translation>Ghi âm giọng nói</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1288"/>
+        <location filename="rust_strings.h" line="1290"/>
         <source>With %1</source>
         <translation>Với %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1289"/>
+        <location filename="rust_strings.h" line="1291"/>
         <source>device</source>
         <translation>thiết bị</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1277"/>
+        <location filename="rust_strings.h" line="1279"/>
         <source>Sent note to %1.</source>
         <translation>Đã gửi ghi chú đến %1.</translation>
     </message>
@@ -29340,31 +29399,31 @@ Nó cần gì
     <name>TransferItem</name>
     <message>
         <location filename="../qml/Format.qml" line="69"/>
-        <location filename="rust_strings.h" line="1290"/>
+        <location filename="rust_strings.h" line="1292"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="70"/>
-        <location filename="rust_strings.h" line="1292"/>
+        <location filename="rust_strings.h" line="1294"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="70"/>
-        <location filename="rust_strings.h" line="1293"/>
+        <location filename="rust_strings.h" line="1295"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="71"/>
-        <location filename="rust_strings.h" line="1291"/>
+        <location filename="rust_strings.h" line="1293"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="71"/>
-        <location filename="rust_strings.h" line="1294"/>
+        <location filename="rust_strings.h" line="1296"/>
         <source>%1 TB</source>
         <translation>%1 TB</translation>
     </message>
@@ -29544,7 +29603,7 @@ Nó cần gì
         <translation type="vanished">Kiểm tra tính toàn vẹn bằng BLAKE3 thất bại</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1302"/>
+        <location filename="rust_strings.h" line="1304"/>
         <source>Camera request</source>
         <translation>Yêu cầu dùng máy ảnh</translation>
     </message>
@@ -29557,52 +29616,52 @@ Nó cần gì
         <translation type="vanished">Không thể đọc các tệp nguồn</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1303"/>
+        <location filename="rust_strings.h" line="1305"/>
         <source>Clipboard text</source>
         <translation>Văn bản trong bảng nhớ tạm</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1304"/>
+        <location filename="rust_strings.h" line="1306"/>
         <source>Copied image</source>
         <translation>Ảnh đã sao chép</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1305"/>
+        <location filename="rust_strings.h" line="1307"/>
         <source>Couldn&apos;t read the file: %1</source>
         <translation>Không thể đọc tệp: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1306"/>
+        <location filename="rust_strings.h" line="1308"/>
         <source>Couldn&apos;t read the files</source>
         <translation>Không thể đọc các tệp</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1307"/>
+        <location filename="rust_strings.h" line="1309"/>
         <source>Couldn&apos;t send</source>
         <translation>Không gửi được</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1309"/>
+        <location filename="rust_strings.h" line="1311"/>
         <source>Device unreachable</source>
         <translation>Không thể kết nối với thiết bị</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1310"/>
+        <location filename="rust_strings.h" line="1312"/>
         <source>Document handoff</source>
         <translation>Handoff tài liệu</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1311"/>
+        <location filename="rust_strings.h" line="1313"/>
         <source>Expired (camera requests expire after 2 minutes)</source>
         <translation>Hết hạn (yêu cầu dùng máy ảnh hết hạn sau 2 phút)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1312"/>
+        <location filename="rust_strings.h" line="1314"/>
         <source>Expired (waited more than 24 hours)</source>
         <translation>Hết hạn (đã chờ hơn 24 giờ)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1313"/>
+        <location filename="rust_strings.h" line="1315"/>
         <source>Expired (waited more than 7 days)</source>
         <translation>Hết hạn (đã chờ hơn 7 ngày)</translation>
     </message>
@@ -29611,52 +29670,52 @@ Nó cần gì
         <translation type="vanished">Gửi thất bại</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1314"/>
+        <location filename="rust_strings.h" line="1316"/>
         <source>File sharing is disabled for this device</source>
         <translation>Tính năng chia sẻ tệp đã tắt cho thiết bị này</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1315"/>
+        <location filename="rust_strings.h" line="1317"/>
         <source>File was deleted before sending: %1</source>
         <translation>Tệp đã bị xóa trước khi gửi: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1316"/>
+        <location filename="rust_strings.h" line="1318"/>
         <source>File was modified before sending: %1</source>
         <translation>Tệp đã bị sửa trước khi gửi: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1317"/>
+        <location filename="rust_strings.h" line="1319"/>
         <source>Files are turned off for that device.</source>
         <translation>Đã tắt chế độ tệp cho thiết bị đó.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1318"/>
+        <location filename="rust_strings.h" line="1320"/>
         <source>Folder · %1 files</source>
         <translation>Thư mục · %1 tệp</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1319"/>
+        <location filename="rust_strings.h" line="1321"/>
         <source>Folder · 1 file</source>
         <translation>Thư mục · 1 tệp</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1320"/>
+        <location filename="rust_strings.h" line="1322"/>
         <source>From %1, opened from %2</source>
         <translation>Từ %1, đã mở từ %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1321"/>
+        <location filename="rust_strings.h" line="1323"/>
         <source>From %1, saved in %2</source>
         <translation>Từ %1, đã lưu trong %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1322"/>
+        <location filename="rust_strings.h" line="1324"/>
         <source>Interrupted by shutdown</source>
         <translation>Bị gián đoạn do tắt máy</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1323"/>
+        <location filename="rust_strings.h" line="1325"/>
         <source>Nearby device</source>
         <translation>Thiết bị lân cận</translation>
     </message>
@@ -29669,127 +29728,127 @@ Nó cần gì
         <translation type="vanished">Thiết bị nhận đã từ chối</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1329"/>
+        <location filename="rust_strings.h" line="1331"/>
         <source>Scan document with phone</source>
         <translation>Quét tài liệu bằng điện thoại</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1331"/>
+        <location filename="rust_strings.h" line="1333"/>
         <source>Take photo with phone</source>
         <translation>Chụp ảnh bằng điện thoại</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1332"/>
+        <location filename="rust_strings.h" line="1334"/>
         <source>Task finished</source>
         <translation>Tác vụ đã hoàn tất</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1333"/>
+        <location filename="rust_strings.h" line="1335"/>
         <source>Task started</source>
         <translation>Tác vụ đã bắt đầu</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1334"/>
+        <location filename="rust_strings.h" line="1336"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>Quá nhiều tệp để gửi cùng lúc.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1335"/>
+        <location filename="rust_strings.h" line="1337"/>
         <source>The file arrived damaged. Send it again.</source>
         <translation>Tệp bị hỏng khi đến nơi. Hãy gửi lại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1336"/>
+        <location filename="rust_strings.h" line="1338"/>
         <source>The file picker didn&apos;t open. You can drag files onto this window instead.</source>
         <translation>Trình chọn tệp không mở được. Bạn có thể kéo tệp vào cửa sổ này.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1338"/>
+        <location filename="rust_strings.h" line="1340"/>
         <source>The other device refused it</source>
         <translation>Thiết bị kia đã từ chối</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1339"/>
+        <location filename="rust_strings.h" line="1341"/>
         <source>The transfer didn&apos;t go through.</source>
         <translation>Không chuyển được.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1340"/>
+        <location filename="rust_strings.h" line="1342"/>
         <source>There&apos;s no space on this PC to keep a copy for later. Send it again.</source>
         <translation>PC này không còn chỗ để giữ bản sao gửi sau. Hãy gửi lại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1341"/>
+        <location filename="rust_strings.h" line="1343"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>Không có gì để gửi ở đó.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1342"/>
+        <location filename="rust_strings.h" line="1344"/>
         <source>These files are already on their way. Cancel stops them all.</source>
         <translation>Các tệp này đã đang được gửi. Hủy sẽ dừng tất cả.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1343"/>
+        <location filename="rust_strings.h" line="1345"/>
         <source>Voice recording</source>
         <translation>Ghi âm giọng nói</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1344"/>
+        <location filename="rust_strings.h" line="1346"/>
         <source>Voice recording · %1 markers</source>
         <translation>Ghi âm giọng nói · %1 điểm đánh dấu</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1345"/>
+        <location filename="rust_strings.h" line="1347"/>
         <source>Voice recording · 1 marker</source>
         <translation>Ghi âm giọng nói · 1 điểm đánh dấu</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1328"/>
+        <location filename="rust_strings.h" line="1330"/>
         <source>Open</source>
         <translation>Mở</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1295"/>
+        <location filename="rust_strings.h" line="1297"/>
         <source>%1 (+%2 more)</source>
         <translation>%1 (+%2 mục khác)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1296"/>
+        <location filename="rust_strings.h" line="1298"/>
         <source>%1 and %2 more</source>
         <translation>%1 và %2 mục khác</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1300"/>
+        <location filename="rust_strings.h" line="1302"/>
         <source>1 file</source>
         <translation>1 tệp</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1324"/>
+        <location filename="rust_strings.h" line="1326"/>
         <source>NectarLink was closed before this was sent. Send it again.</source>
         <translation>NectarLink đã bị đóng trước khi gửi mục này. Hãy gửi lại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1325"/>
+        <location filename="rust_strings.h" line="1327"/>
         <source>Not a paired device. Accept to save to %1.</source>
         <translation>Không phải thiết bị đã ghép nối. Chấp nhận để lưu vào %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1326"/>
+        <location filename="rust_strings.h" line="1328"/>
         <source>Not enough space on the other device</source>
         <translation>Thiết bị kia không đủ dung lượng</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1327"/>
+        <location filename="rust_strings.h" line="1329"/>
         <source>Not your paired %1: a device nearby uses the same name. Accept only if you expect this. It saves to %2.</source>
         <translation>Không phải %1 đã ghép nối của bạn: một thiết bị ở gần dùng cùng tên. Chỉ chấp nhận nếu bạn đang chờ mục này. Sẽ lưu vào %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1330"/>
+        <location filename="rust_strings.h" line="1332"/>
         <source>Show in folder</source>
         <translation>Hiện trong thư mục</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1337"/>
+        <location filename="rust_strings.h" line="1339"/>
         <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files.</source>
         <oldsource>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</oldsource>
         <translation>Thư mục đã chọn cho tệp nhận được không khả dụng, nên tệp được lưu vào %1. Hãy xem Cài đặt › Tệp.</translation>
@@ -29807,27 +29866,27 @@ Nó cần gì
         <translation type="vanished">Từ %1, đã lưu trong Downloads\Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1297"/>
+        <location filename="rust_strings.h" line="1299"/>
         <source>%1 files</source>
         <translation>%1 tệp</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1298"/>
+        <location filename="rust_strings.h" line="1300"/>
         <source>%1 items</source>
         <translation>%1 mục</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1299"/>
+        <location filename="rust_strings.h" line="1301"/>
         <source>%1 wants to send %2</source>
         <translation>%1 muốn gửi %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1301"/>
+        <location filename="rust_strings.h" line="1303"/>
         <source>Accept</source>
         <translation>Chấp nhận</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1308"/>
+        <location filename="rust_strings.h" line="1310"/>
         <source>Decline</source>
         <translation>Từ chối</translation>
     </message>
@@ -30007,12 +30066,12 @@ Nó cần gì
 <context>
     <name>Unlock</name>
     <message>
-        <location filename="rust_strings.h" line="1346"/>
+        <location filename="rust_strings.h" line="1348"/>
         <source>Set up unlocking with %1 again</source>
         <translation>Thiết lập lại mở khóa bằng %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1347"/>
+        <location filename="rust_strings.h" line="1349"/>
         <source>Windows didn&apos;t accept the password saved for it, so it was probably changed. Set it up again under Unlock this PC with the phone.</source>
         <translation>Windows không chấp nhận mật khẩu đã lưu, có lẽ mật khẩu đã được đổi. Hãy thiết lập lại trong “Mở khóa PC này bằng điện thoại”.</translation>
     </message>
@@ -30020,107 +30079,107 @@ Nó cần gì
 <context>
     <name>Updater</name>
     <message>
-        <location filename="rust_strings.h" line="1349"/>
+        <location filename="rust_strings.h" line="1351"/>
         <source>Couldn&apos;t check for updates. Check your internet connection.</source>
         <translation>Không thể kiểm tra cập nhật. Hãy kiểm tra kết nối internet.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1350"/>
+        <location filename="rust_strings.h" line="1352"/>
         <source>NectarLink %1 is available</source>
         <translation>Đã có NectarLink %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1351"/>
+        <location filename="rust_strings.h" line="1353"/>
         <source>NectarLink %1 is available.</source>
         <translation>Đã có NectarLink %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1352"/>
+        <location filename="rust_strings.h" line="1354"/>
         <source>NectarLink is still on the version you had. Try again from Settings.</source>
         <translation>NectarLink vẫn ở phiên bản bạn đang dùng. Hãy thử lại từ Cài đặt.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1353"/>
+        <location filename="rust_strings.h" line="1355"/>
         <source>NectarLink is up to date.</source>
         <translation>NectarLink đang ở phiên bản mới nhất.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1354"/>
+        <location filename="rust_strings.h" line="1356"/>
         <source>NectarLink is updated to %1</source>
         <translation>NectarLink đã được cập nhật lên %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1355"/>
+        <location filename="rust_strings.h" line="1357"/>
         <source>Nightly %1</source>
         <translation>Nightly %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1356"/>
+        <location filename="rust_strings.h" line="1358"/>
         <source>Nightly %1 (%2)</source>
         <translation>Nightly %1 (%2)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1357"/>
+        <location filename="rust_strings.h" line="1359"/>
         <source>The download was damaged, so it wasn&apos;t installed. Try again.</source>
         <translation>Tệp tải xuống bị hỏng nên không được cài đặt. Hãy thử lại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1358"/>
+        <location filename="rust_strings.h" line="1360"/>
         <source>The update couldn&apos;t be downloaded. Check your internet connection and try again.</source>
         <translation>Không thể tải xuống bản cập nhật. Hãy kiểm tra kết nối internet và thử lại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1359"/>
+        <location filename="rust_strings.h" line="1361"/>
         <source>The update couldn&apos;t be saved. Check that there&apos;s free space and try again.</source>
         <translation>Không thể lưu bản cập nhật. Hãy kiểm tra dung lượng trống và thử lại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1360"/>
+        <location filename="rust_strings.h" line="1362"/>
         <source>The update couldn&apos;t be started. Try again.</source>
         <translation>Không thể bắt đầu cập nhật. Hãy thử lại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1361"/>
+        <location filename="rust_strings.h" line="1363"/>
         <source>The update didn&apos;t install</source>
         <translation>Bản cập nhật không được cài đặt</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1362"/>
+        <location filename="rust_strings.h" line="1364"/>
         <source>The update is installed. Restart NectarLink to use it.</source>
         <translation>Bản cập nhật đã được cài đặt. Khởi động lại NectarLink để sử dụng.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1363"/>
+        <location filename="rust_strings.h" line="1365"/>
         <source>There isn&apos;t enough free space on your drive. Free some up, then try again from Settings.</source>
         <translation>Ổ đĩa không đủ dung lượng trống. Hãy giải phóng bớt rồi thử lại từ Cài đặt.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1366"/>
+        <location filename="rust_strings.h" line="1368"/>
         <source>Update now, or later from Settings.</source>
         <translation>Cập nhật ngay, hoặc sau từ Cài đặt.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1367"/>
+        <location filename="rust_strings.h" line="1369"/>
         <source>Updates for this copy come from your package manager.</source>
         <translation>Bản cập nhật cho bản cài đặt này được cung cấp qua trình quản lý gói của bạn.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1368"/>
+        <location filename="rust_strings.h" line="1370"/>
         <source>Your phone reconnects on its own.</source>
         <translation>Điện thoại của bạn sẽ tự động kết nối lại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1365"/>
+        <location filename="rust_strings.h" line="1367"/>
         <source>Update</source>
         <translation>Cập nhật</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1348"/>
+        <location filename="rust_strings.h" line="1350"/>
         <source>Another program was using NectarLink&apos;s files. Restart your PC, then try again from Settings.</source>
         <translation>Một chương trình khác đang dùng các tệp của NectarLink. Hãy khởi động lại PC rồi thử lại từ Cài đặt.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1364"/>
+        <location filename="rust_strings.h" line="1366"/>
         <source>There&apos;s no update to install.</source>
         <translation>Không có bản cập nhật nào để cài đặt.</translation>
     </message>
@@ -30877,87 +30936,87 @@ Nó cần gì
 <context>
     <name>WebShare</name>
     <message>
-        <location filename="rust_strings.h" line="1369"/>
+        <location filename="rust_strings.h" line="1371"/>
         <source>Choose files</source>
         <translation>Chọn tệp</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1372"/>
+        <location filename="rust_strings.h" line="1374"/>
         <source>Didn&apos;t go through</source>
         <translation>Không thành công</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1373"/>
+        <location filename="rust_strings.h" line="1375"/>
         <source>Download</source>
         <translation>Tải xuống</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1374"/>
+        <location filename="rust_strings.h" line="1376"/>
         <source>Files</source>
         <translation>Tệp</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1375"/>
+        <location filename="rust_strings.h" line="1377"/>
         <source>Files from %1</source>
         <translation>Tệp từ %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1376"/>
+        <location filename="rust_strings.h" line="1378"/>
         <source>Not enough room on %1</source>
         <translation>Không đủ dung lượng trên %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1377"/>
+        <location filename="rust_strings.h" line="1379"/>
         <source>Nothing to download yet.</source>
         <translation>Chưa có gì để tải xuống.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1378"/>
+        <location filename="rust_strings.h" line="1380"/>
         <source>Reconnecting…</source>
         <translation>Đang kết nối lại…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1380"/>
+        <location filename="rust_strings.h" line="1382"/>
         <source>Send files to %1</source>
         <translation>Gửi tệp tới %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1381"/>
+        <location filename="rust_strings.h" line="1383"/>
         <source>Sending…</source>
         <translation>Đang gửi…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1382"/>
+        <location filename="rust_strings.h" line="1384"/>
         <source>Sent</source>
         <translation>Đã gửi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1384"/>
+        <location filename="rust_strings.h" line="1386"/>
         <source>This share has ended. Ask for a new QR code.</source>
         <translation>Lượt chia sẻ này đã kết thúc. Hãy xin mã QR mới.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1385"/>
+        <location filename="rust_strings.h" line="1387"/>
         <source>or drop them here</source>
         <translation>hoặc thả vào đây</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1370"/>
+        <location filename="rust_strings.h" line="1372"/>
         <source>Copied</source>
         <translation>Đã sao chép</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1371"/>
+        <location filename="rust_strings.h" line="1373"/>
         <source>Copy</source>
         <translation>Sao chép</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1379"/>
+        <location filename="rust_strings.h" line="1381"/>
         <source>Selected. Copy it from your browser&apos;s menu.</source>
         <translation>Đã chọn. Hãy sao chép từ menu của trình duyệt.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1383"/>
+        <location filename="rust_strings.h" line="1385"/>
         <source>Text</source>
         <translation>Văn bản</translation>
     </message>
@@ -31260,209 +31319,209 @@ Nó cần gì
 <context>
     <name>Webcam</name>
     <message>
-        <location filename="rust_strings.h" line="1386"/>
+        <location filename="rust_strings.h" line="1388"/>
         <source>%1 is away from this PC. Bring it closer to use its screen.</source>
         <translation>%1 đang ở xa PC này. Hãy đưa lại gần để dùng màn hình của nó.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1387"/>
+        <location filename="rust_strings.h" line="1389"/>
         <source>Allow NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions, then try again.</source>
         <translation>Cho phép NectarLink Webcam trong Cài đặt hệ thống › Cài đặt chung › Mục đăng nhập &amp; Tiện ích mở rộng › Tiện ích mở rộng camera, rồi thử lại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1390"/>
+        <location filename="rust_strings.h" line="1392"/>
         <source>Choose a video file before starting the webcam.</source>
         <translation>Chọn tệp video trước khi bật webcam.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1391"/>
+        <location filename="rust_strings.h" line="1393"/>
         <source>Choose a window before starting the webcam.</source>
         <translation>Chọn cửa sổ trước khi bật webcam.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1393"/>
+        <location filename="rust_strings.h" line="1395"/>
         <source>Couldn&apos;t open that video file. Try an MP4, MOV, or WMV video.</source>
         <oldsource>Couldn&apos;t decode that video file.</oldsource>
         <translation>Không thể mở tệp video đó. Hãy thử video MP4, MOV hoặc WMV.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1395"/>
+        <location filename="rust_strings.h" line="1397"/>
         <source>Couldn&apos;t start that webcam source.</source>
         <oldsource>Couldn&apos;t read frames from ffmpeg.</oldsource>
         <translation>Không thể khởi động nguồn webcam đó.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1394"/>
+        <location filename="rust_strings.h" line="1396"/>
         <source>Couldn&apos;t start capturing that window.</source>
         <translation>Không thể bắt đầu ghi cửa sổ đó.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1388"/>
+        <location filename="rust_strings.h" line="1390"/>
         <source>Another app&apos;s virtual camera is running. NectarLink&apos;s will be removed when you restart your PC.</source>
         <translation>Camera ảo của một ứng dụng khác đang chạy. Camera của NectarLink sẽ được gỡ khi bạn khởi động lại PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1389"/>
+        <location filename="rust_strings.h" line="1391"/>
         <source>Another app&apos;s virtual camera is running. Restart your PC to add NectarLink&apos;s.</source>
         <translation>Camera ảo của ứng dụng khác đang chạy. Hãy khởi động lại PC để thêm camera của NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1392"/>
+        <location filename="rust_strings.h" line="1394"/>
         <source>Couldn&apos;t get administrator rights for this.</source>
         <translation>Không thể lấy quyền quản trị viên cho việc này.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1396"/>
+        <location filename="rust_strings.h" line="1398"/>
         <source>If other apps only show a still image after updating, restart your PC.</source>
         <translation>Nếu các ứng dụng khác chỉ hiển thị ảnh tĩnh sau khi cập nhật, hãy khởi động lại PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1397"/>
+        <location filename="rust_strings.h" line="1399"/>
         <source>Looping %1 · %2 × %3 · %4 fps</source>
         <translation>Đang lặp %1 · %2 × %3 · %4 fps</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1398"/>
+        <location filename="rust_strings.h" line="1400"/>
         <source>Move NectarLink.app to the Applications folder, then try again.</source>
         <translation>Chuyển NectarLink.app vào thư mục Ứng dụng, rồi thử lại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1399"/>
+        <location filename="rust_strings.h" line="1401"/>
         <source>Opening video file…</source>
         <translation>Đang mở tệp video…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1400"/>
+        <location filename="rust_strings.h" line="1402"/>
         <source>PC window</source>
         <translation>Cửa sổ PC</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1401"/>
+        <location filename="rust_strings.h" line="1403"/>
         <source>Phone camera</source>
         <translation>Camera điện thoại</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1402"/>
+        <location filename="rust_strings.h" line="1404"/>
         <source>Phone screen</source>
         <translation>Màn hình điện thoại</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1403"/>
+        <location filename="rust_strings.h" line="1405"/>
         <source>Playing a video file needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>Phát tệp video cần Media Feature Pack của Windows. Thêm trong Cài đặt › Hệ thống › Tính năng tùy chọn.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1404"/>
+        <location filename="rust_strings.h" line="1406"/>
         <source>Screen mirroring is turned off for this phone.</source>
         <translation>Phản chiếu màn hình đang tắt cho điện thoại này.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1405"/>
+        <location filename="rust_strings.h" line="1407"/>
         <source>Starting camera on %1…</source>
         <translation>Đang khởi động máy ảnh trên %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1406"/>
+        <location filename="rust_strings.h" line="1408"/>
         <source>Starting window capture…</source>
         <translation>Đang bắt đầu ghi cửa sổ…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1407"/>
+        <location filename="rust_strings.h" line="1409"/>
         <source>Stopped reading the video file.</source>
         <translation>Đã dừng đọc tệp video.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1408"/>
+        <location filename="rust_strings.h" line="1410"/>
         <source>Streaming %1 · %2 × %3 · %4 fps</source>
         <translation>Đang truyền %1 · %2 × %3 · %4 fps</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1409"/>
+        <location filename="rust_strings.h" line="1411"/>
         <source>Streaming %1 × %2 · %3 fps from %4</source>
         <translation>Đang truyền phát %1 × %2 · %3 fps từ %4</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1410"/>
+        <location filename="rust_strings.h" line="1412"/>
         <source>Streaming %1&apos;s screen · %2 × %3 · %4 fps</source>
         <translation>Đang truyền màn hình của %1 · %2 × %3 · %4 fps</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1411"/>
+        <location filename="rust_strings.h" line="1413"/>
         <source>That file didn&apos;t produce any video frames.</source>
         <translation>Tệp đó không tạo ra khung hình video nào.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1412"/>
+        <location filename="rust_strings.h" line="1414"/>
         <source>That file doesn&apos;t have a video track this PC can read.</source>
         <translation>Tệp đó không có rãnh video mà PC này đọc được.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1413"/>
+        <location filename="rust_strings.h" line="1415"/>
         <source>That window is no longer open.</source>
         <translation>Cửa sổ đó không còn mở.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1414"/>
+        <location filename="rust_strings.h" line="1416"/>
         <source>The camera extension isn&apos;t inside this copy of NectarLink.app.</source>
         <translation>Tiện ích mở rộng camera không có trong bản NectarLink.app này.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1415"/>
+        <location filename="rust_strings.h" line="1417"/>
         <source>The camera extension request failed (%1).</source>
         <translation>Yêu cầu tiện ích mở rộng camera không thành công (%1).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1416"/>
+        <location filename="rust_strings.h" line="1418"/>
         <source>The camera extension request failed: %1</source>
         <translation>Yêu cầu tiện ích mở rộng camera không thành công: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1417"/>
+        <location filename="rust_strings.h" line="1419"/>
         <source>The camera extension request was canceled.</source>
         <translation>Yêu cầu tiện ích mở rộng camera đã bị hủy.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1418"/>
+        <location filename="rust_strings.h" line="1420"/>
         <source>The camera extension wasn&apos;t approved in time. Click Set up again, then turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>Tiện ích mở rộng camera không được cho phép kịp lúc. Bấm Thiết lập lần nữa, rồi bật NectarLink Webcam trong Cài đặt hệ thống › Cài đặt chung › Mục đăng nhập &amp; Tiện ích mở rộng › Tiện ích mở rộng camera.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1419"/>
+        <location filename="rust_strings.h" line="1421"/>
         <source>The camera extension will be ready after you restart your Mac.</source>
         <translation>Tiện ích mở rộng camera sẽ sẵn sàng sau khi bạn khởi động lại máy Mac.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1420"/>
+        <location filename="rust_strings.h" line="1422"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Điện thoại chưa kết nối.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1421"/>
+        <location filename="rust_strings.h" line="1423"/>
         <source>The selected video file couldn&apos;t be found.</source>
         <translation>Không tìm thấy tệp video đã chọn.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1422"/>
+        <location filename="rust_strings.h" line="1424"/>
         <source>The selected window was closed.</source>
         <translation>Cửa sổ đã chọn đã bị đóng.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1423"/>
+        <location filename="rust_strings.h" line="1425"/>
         <source>The v4l2loopback module didn&apos;t load. Install it with your package manager, then try again.</source>
         <translation>Mô-đun v4l2loopback chưa được nạp. Hãy cài đặt bằng trình quản lý gói rồi thử lại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1424"/>
+        <location filename="rust_strings.h" line="1426"/>
         <source>The virtual camera couldn&apos;t be removed. Try again.</source>
         <translation>Không thể gỡ camera ảo. Hãy thử lại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1425"/>
+        <location filename="rust_strings.h" line="1427"/>
         <source>The virtual camera couldn&apos;t be set up. Try again.</source>
         <translation>Không thể thiết lập camera ảo. Hãy thử lại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1426"/>
+        <location filename="rust_strings.h" line="1428"/>
         <source>This PC can&apos;t decode that video file&apos;s format.</source>
         <translation>PC này không thể giải mã định dạng của tệp video đó.</translation>
     </message>
@@ -31471,67 +31530,67 @@ Nó cần gì
         <translation type="vanished">PC này không giải mã được video camera của điện thoại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1427"/>
+        <location filename="rust_strings.h" line="1429"/>
         <source>This copy of NectarLink doesn&apos;t include the camera extension. Install NectarLink from its DMG into the Applications folder.</source>
         <translation>Bản NectarLink này không kèm tiện ích mở rộng camera. Cài NectarLink từ tệp DMG của nó vào thư mục Ứng dụng.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1428"/>
+        <location filename="rust_strings.h" line="1430"/>
         <source>This phone can&apos;t share its screen. Update NectarLink on the phone.</source>
         <translation>Điện thoại này không thể chia sẻ màn hình. Hãy cập nhật NectarLink trên điện thoại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1429"/>
+        <location filename="rust_strings.h" line="1431"/>
         <source>This phone&apos;s app doesn&apos;t support Webcam yet. Update NectarLink on the phone.</source>
         <translation>Ứng dụng trên điện thoại này chưa hỗ trợ Webcam. Hãy cập nhật NectarLink trên điện thoại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1430"/>
+        <location filename="rust_strings.h" line="1432"/>
         <source>To use this phone&apos;s screen as a webcam, turn on Screen mirroring and Webcam for it.</source>
         <translation>Để dùng màn hình điện thoại này làm webcam, hãy bật Phản chiếu màn hình và Webcam cho nó.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1431"/>
+        <location filename="rust_strings.h" line="1433"/>
         <source>Video file</source>
         <translation>Tệp video</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1432"/>
+        <location filename="rust_strings.h" line="1434"/>
         <source>Waiting for %1 to share its screen…</source>
         <translation>Đang chờ %1 chia sẻ màn hình…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1433"/>
+        <location filename="rust_strings.h" line="1435"/>
         <source>Waiting for your approval: turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>Đang chờ bạn cho phép: bật NectarLink Webcam trong Cài đặt hệ thống › Cài đặt chung › Mục đăng nhập &amp; Tiện ích mở rộng › Tiện ích mở rộng camera.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1434"/>
+        <location filename="rust_strings.h" line="1436"/>
         <source>Webcam is turned off for this phone.</source>
         <translation>Webcam đang tắt cho điện thoại này.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1435"/>
+        <location filename="rust_strings.h" line="1437"/>
         <source>Window capture isn&apos;t available on macOS yet.</source>
         <translation>Ghi cửa sổ chưa có trên macOS.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1436"/>
+        <location filename="rust_strings.h" line="1438"/>
         <source>macOS didn&apos;t let this copy of NectarLink install the camera extension: its signature or provisioning profile doesn&apos;t allow system extensions.</source>
         <translation>macOS không cho bản NectarLink này cài tiện ích mở rộng camera: chữ ký hoặc hồ sơ cấp phép của nó không cho phép tiện ích mở rộng hệ thống.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1437"/>
+        <location filename="rust_strings.h" line="1439"/>
         <source>macOS rejected the camera extension: %1</source>
         <translation>macOS đã từ chối tiện ích mở rộng camera: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1438"/>
+        <location filename="rust_strings.h" line="1440"/>
         <source>video file</source>
         <translation>tệp video</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1439"/>
+        <location filename="rust_strings.h" line="1441"/>
         <source>window</source>
         <translation>cửa sổ</translation>
     </message>

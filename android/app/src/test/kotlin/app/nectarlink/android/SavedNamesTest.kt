@@ -296,6 +296,7 @@ class SavedNamesTest {
             Triple("ui.Preferences", "SEED", "seed"),
             Triple("ui.Preferences", "SELECTED_HOME_DEVICE_ID", "selected_home_device_id"),
             Triple("ui.Preferences", "SHOW_NOW_PLAYING", "show_now_playing"),
+            Triple("ui.Preferences", "START_EMPTY", "start_empty"),
             Triple("ui.Preferences", "SUGGEST_CLIPBOARD_ACTIONS", "suggest_clipboard_actions"),
             Triple("ui.Preferences", "THEME", "theme"),
             Triple("ui.Preferences", "TOUCHPAD_SENSITIVITY", "touchpad_sensitivity"),

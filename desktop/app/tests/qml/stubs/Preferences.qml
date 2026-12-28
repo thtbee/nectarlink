@@ -718,6 +718,7 @@ QtObject {
     function testObs() {}
     property int timelineRetentionDays: 30
     property int chatRetentionDays: 0
+    property string startEmpty: ""
     // What chatNotesOlderThan answers, and the days it was last asked about.
     property int chatNotesToDelete: 0
     property int chatNotesAskedDays: -1

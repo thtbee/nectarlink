@@ -543,6 +543,17 @@ pub fn clear_cache() {
     clear_shown(true);
 }
 
+/// Deletes the conversations' pictures and other files before the host is started. Which
+/// texts were read stays: the phone still has the texts, and all of them would be new again.
+pub fn clear_files_at(data_dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(data_dir.join("cache").join("images")) else { return };
+    for entry in entries.flatten() {
+        if entry.file_name().to_str().is_some_and(|n| is_message_cache_file(n) && !is_seen_file(n)) {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
 /// `device` was unpaired. The files don't say which phone they came from, so all of them go and
 /// another open phone fetches its own again; what was read on the other phones stays known.
 pub(super) fn forget_device(device: DeviceId) {

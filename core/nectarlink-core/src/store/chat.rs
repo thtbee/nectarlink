@@ -443,13 +443,19 @@ impl Store {
     pub fn clear_chat_threads(&self) -> Result<usize> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
-            tx.execute("DELETE FROM chat_messages", [])?;
-            let removed = tx.execute("DELETE FROM chat_threads", [])?;
-            tx.execute("DELETE FROM chat_pictures", [])?;
+            let removed = clear_chat_threads_conn(&tx)?;
             tx.commit()?;
             Ok(removed)
         })
     }
+}
+
+/// Deletes every conversation collected from other apps' notifications. Returns how many went.
+pub(super) fn clear_chat_threads_conn(c: &Connection) -> rusqlite::Result<usize> {
+    c.execute("DELETE FROM chat_messages", [])?;
+    let removed = c.execute("DELETE FROM chat_threads", [])?;
+    c.execute("DELETE FROM chat_pictures", [])?;
+    Ok(removed)
 }
 
 /// Whether `n` is a conversation that has a thread: a titled

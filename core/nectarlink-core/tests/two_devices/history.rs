@@ -271,3 +271,88 @@ async fn data_retention_counts_and_clear_all_local_data_preserves_pairing_and_se
     pc.node.shutdown().await;
     phone.node.shutdown().await;
 }
+
+/// #1810: with everything chosen, a start leaves pins, what waits to be sent, devices and
+/// settings, and the session that follows is kept until the next start.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_app_that_starts_empty_keeps_what_isnt_history() {
+    use nectarlink_core::{StartEmpty, TimelineKind, TimelineQuery};
+
+    let mut pc = device_with("pc", DeviceKind::Desktop, &["clip.write"]).await;
+    let mut phone = device_with("phone", DeviceKind::Phone, &["clip.write"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, "clipboard", true).unwrap();
+    for text in ["pinned", "yesterday's"] {
+        with_timeout("send clip", phone.node.send_clipboard(pc_id, text.into())).await.unwrap();
+    }
+    with_timeout("chat", phone.node.send_chat(pc_id, "a note".into())).await.unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while (pc.node.clipboard_history(None).len() < 2 || !pc.node.has_chat_notes(phone_id).unwrap())
+        && tokio::time::Instant::now() < deadline
+    {
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    let clips = pc.node.clipboard_history(None);
+    assert_eq!(clips.len(), 2);
+    let pin = clips.iter().find(|c| c.text == "pinned").unwrap().id.clone();
+    assert!(pc.node.pin_clipboard_history(&pin, true));
+    pc.node
+        .record_timeline(
+            TimelineKind::File,
+            phone_id,
+            true,
+            "report.pdf".into(),
+            String::new(),
+            String::new(),
+            1,
+            0,
+            None,
+        )
+        .unwrap();
+
+    // The phone goes, and what's sent to it from now on waits.
+    phone.node.shutdown().await;
+    wait_for(&mut pc, "phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    let src = tempfile::tempdir().unwrap();
+    pc.node.send_files(phone_id, vec![outgoing(src.path(), "waits.txt", b"waits")]).await.unwrap();
+    pc.node.send_chat(phone_id, "unsent".into()).await.unwrap();
+    let (dir, before) = (pc.dir, pc.node.data_retention_counts());
+    assert!(before.received_file_records >= 1 && before.clipboard_items == 2);
+    pc.node.shutdown().await;
+
+    let everything = StartEmpty { clipboard: true, transfers: true, chats: true, timeline: true };
+    let pc = start_in_emptied(dir, "pc", DeviceKind::Desktop, everything).await;
+    assert!(!pc.node.take_start_empty_failed());
+    let clips = pc.node.clipboard_history(None);
+    assert_eq!(clips.iter().map(|c| c.text.as_str()).collect::<Vec<_>>(), ["pinned"]);
+    let notes = || {
+        let page = pc.node.timeline_page(&TimelineQuery::default()).unwrap();
+        page.entries.into_iter().map(|e| e.detail).collect::<Vec<_>>()
+    };
+    assert_eq!(notes(), ["unsent"], "all that's left of the Timeline and the chats");
+    assert_eq!(pc.node.send_queue(Some(phone_id)).unwrap().len(), 1, "the file still goes");
+    assert_eq!(pc.node.paired_devices().unwrap().len(), 1);
+    assert!(pc.node.device_toggles(phone_id).unwrap().into_iter().any(|(k, v)| k == "clipboard" && v));
+
+    // It's one time at the start: a window opened later finds this session's.
+    let add = |title: &str| {
+        let title = title.to_owned();
+        let none = String::new;
+        pc.node.record_timeline(TimelineKind::Link, phone_id, true, title, "now".into(), none(), 0, 0, None)
+    };
+    add("this session").unwrap();
+    assert_eq!(notes().len(), 2);
+    assert_eq!(pc.node.clipboard_history(None).len(), 1);
+
+    // Turned off again, a start leaves everything.
+    let dir = pc.dir;
+    pc.node.shutdown().await;
+    let pc = start_in(dir, "pc", DeviceKind::Desktop).await;
+    assert_eq!(pc.node.data_retention_counts().timeline_items, 2);
+    pc.node.shutdown().await;
+}

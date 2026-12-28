@@ -1412,6 +1412,16 @@ pub(super) fn init_logging() {
 }
 
 pub(super) async fn start_in(dir: TempDir, name: &'static str, kind: DeviceKind) -> TestDevice {
+    start_in_emptied(dir, name, kind, nectarlink_core::StartEmpty::default()).await
+}
+
+/// [`start_in`] for an app that deletes `start_empty` first.
+pub(super) async fn start_in_emptied(
+    dir: TempDir,
+    name: &'static str,
+    kind: DeviceKind,
+    start_empty: nectarlink_core::StartEmpty,
+) -> TestDevice {
     init_logging();
     let mut config = NodeConfig::new(dir.path(), info(name, kind), "0.0.1-test");
     config.private_clip_lifetime = Duration::from_millis(300);
@@ -1419,6 +1429,7 @@ pub(super) async fn start_in(dir: TempDir, name: &'static str, kind: DeviceKind)
     config.away_mode = false;
     config.key_protector = Some(Arc::new(PlainKeyProtector));
     config.capabilities = vec!["media.control".into()];
+    config.start_empty = start_empty;
     let platform = Arc::new(RecordingPlatform::default());
     let node = Node::start(config, platform.clone()).await.expect("node starts");
     let events = node.events();

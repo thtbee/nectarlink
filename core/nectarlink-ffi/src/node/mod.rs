@@ -40,6 +40,26 @@ pub struct NodeOptions {
     /// Loopback TCP port (`127.0.0.1:<port>`) for the USB tunnel on Android.
     #[uniffi(default = Some(53319))]
     pub usb_port: Option<u16>,
+    /// What to delete first, before anything can read it.
+    #[uniffi(default = None)]
+    pub start_empty: Option<StartEmpty>,
+}
+
+/// What's deleted from this phone as the node starts (#1810). Pinned clips, files and what
+/// still waits to be sent stay.
+#[derive(Debug, Clone, Copy, uniffi::Record)]
+pub struct StartEmpty {
+    pub clipboard: bool,
+    pub transfers: bool,
+    pub chats: bool,
+    pub timeline: bool,
+}
+
+impl From<StartEmpty> for core::StartEmpty {
+    fn from(what: StartEmpty) -> Self {
+        let StartEmpty { clipboard, transfers, chats, timeline } = what;
+        core::StartEmpty { clipboard, transfers, chats, timeline }
+    }
 }
 
 #[derive(Debug, uniffi::Enum)]
@@ -229,6 +249,7 @@ impl NectarlinkNode {
         config.copied_on_from = Some(PathBuf::from(options.copied_on_from));
         config.downloads_dir_picked = options.downloads_dir_picked;
         config.usb_port = options.usb_port;
+        config.start_empty = options.start_empty.map(Into::into).unwrap_or_default();
         config.pair_other_devices_only = true;
         config.key_protector = Some(Arc::new(KeyProtectorAdapter(key_protector)));
         if !config.capabilities.iter().any(|c| c == core::MIRROR_VIEW) {

@@ -880,6 +880,14 @@
     <string name="data_desk_tasks_subtitle">Your to-do list is kept only on this phone, never sent to a PC or backed up.</string>
     <string name="data_desk_tasks_clear_title">Delete your tasks?</string>
     <string name="data_desk_tasks_clear_text">The whole to-do list on the Desk clock is deleted, done or not.</string>
+    <string name="start_empty_title">Start empty</string>
+    <string name="start_empty_hint">Clear this phone\'s history each time NectarLink starts.</string>
+    <string name="start_empty_kinds">What to clear</string>
+    <string name="start_empty_kinds_hint">Pinned clips, files and what hasn\'t been sent yet stay.</string>
+    <string name="start_empty_transfers">Transfer history</string>
+    <string name="start_empty_chats">Chats</string>
+    <string name="start_empty_ask_title">Start empty each time?</string>
+    <string name="start_empty_ask_text">From the next start on, NectarLink deletes this phone\'s clipboard history, transfer history, chats and Timeline whenever it starts: after Quit, a restart or a crash, and when Android closed it in the background. This can\'t be undone. Pinned clips, files and what hasn\'t been sent yet stay, and your other devices keep their copies.</string>
     <string name="data_clear_everything_hint">Deletes clipboard history, Timeline, chat messages, Desk clock tasks, transfer records and caches on this phone. Paired devices and settings are kept.</string>
     <string name="data_clear_everything_button">Clear everything…</string>
     <string name="data_clear_everything_dialog_title">Clear all local data?</string>

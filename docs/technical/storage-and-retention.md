@@ -88,6 +88,16 @@ Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAG
 - **A damaged database** (`SQLITE_CORRUPT` or `SQLITE_NOTADB` while opening it; `peers`, `peer_toggles` and `meta` are read through then) is replaced by a new one, made from the first of these that works: those three tables of the damaged one, all or none, and its Timeline if it reads; the copy; nothing. Unlocking with a phone is never brought back. The new one is made whole as `nectarlink.db.restoring`, renamed to `nectarlink.db.restored`, the damaged one and its log are moved to `nectarlink.db.damaged-<time>`, and it takes its place. A start that finds `nectarlink.db.restored` goes on from there. `Node::take_restored_storage` tells the app once.
 - Any other error (locked, disk full, a newer schema) leaves the file alone and ends the start, as before.
 
+### Starting Empty (`NodeConfig::start_empty`)
+
+What the user wants gone at each start (`StartEmpty`: `clipboard`, `transfers`, `chats`, `timeline`) is deleted in `Node::start`, after the database and the clipboard history are open and before anything can read them, connect or raise an event. The deletes in the database are one transaction (`Store::start_empty`), so a crash leaves them for the next start.
+
+- **transfers**: `timeline` rows of kind `file`. **timeline**: every other row that isn't a chat's note. **chats**: notes with `target = ''` (sent or received) and all of `chat_threads`, `chat_messages` and `chat_pictures`. A note that waits, is on its way or failed stays, and nothing is owed to the other device.
+- **clipboard**: unpinned clips, with their `timeline` rows. When the key store is locked they go as soon as the index can be read (`ClipboardHistoryStore::start_empty`).
+- **notifications**, on the PC only and by the app itself: `notification_store::start_empty_at` removes `notification-history.enc`, a plain one from 0.1.7 and copies set aside, before the core starts. Nothing in it has to stay, so it isn't opened and a locked key store doesn't matter. A file that can't be removed isn't read, and is tried again before each save. `notification-cleared.enc` stays, or what was cleared here would come back.
+- `send_queue`, `cancelled_transfers`, `finished_transfers`, peers and `meta` aren't touched, nor is the copy from before an upgrade.
+- The PC passes it once per process. Android's core also stops in the background and starts again in the same process, so `EmptyStart` passes it only in the first start of a process and the first after **Quit**.
+
 ## Unified Conversations (`chat_threads` & `chat_messages`)
 
 When an Android notification uses `Notification.MessagingStyle` (such as WhatsApp, Signal, Telegram, Messages, Discord, or Slack), `NotificationReader.kt` extracts the conversation metadata, participant messages, and `RemoteInput` reply capability.

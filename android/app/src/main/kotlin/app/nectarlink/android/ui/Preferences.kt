@@ -5,6 +5,7 @@ package app.nectarlink.android.ui
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import app.nectarlink.android.core.StartEmptyKind
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.Tokens
 import app.nectarlink.android.ui.theme.normalizeHomeCardHex
@@ -340,6 +341,7 @@ class Preferences(context: Context) {
         internal const val BACKGROUND_SERVICE_ENABLED = "background_service_enabled"
         private const val SELECTED_HOME_DEVICE_ID = "selected_home_device_id"
         internal const val AWAY_MODE = "away_mode"
+        internal const val START_EMPTY = "start_empty"
         private const val OWN_NAME = "own_name"
 
         /**
@@ -489,6 +491,19 @@ class Preferences(context: Context) {
             context.applicationContext
                 .getSharedPreferences("appearance", Context.MODE_PRIVATE)
                 .getBoolean(HIDE_FROM_RECENTS, false)
+
+        /** What this phone deletes from itself each time NectarLink starts (#1810): nothing by default. */
+        fun startEmpty(context: Context): Set<StartEmptyKind> = StartEmptyKind.read(
+            context.applicationContext
+                .getSharedPreferences("appearance", Context.MODE_PRIVATE)
+                .getString(START_EMPTY, null),
+        )
+
+        fun setStartEmpty(context: Context, kinds: Set<StartEmptyKind>) {
+            context.applicationContext
+                .getSharedPreferences("appearance", Context.MODE_PRIVATE)
+                .edit { putString(START_EMPTY, StartEmptyKind.write(kinds)) }
+        }
 
         fun isAwayModeEnabled(context: Context): Boolean =
             context.applicationContext

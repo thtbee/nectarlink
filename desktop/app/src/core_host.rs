@@ -855,6 +855,8 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     let wake = crate::platform::wol::query_wake_status();
     choose_key_store(&data_dir).await;
     let protector = key_protector().unwrap_or_else(nectarlink_core::default_protector);
+    // Read once, before a window can change it: turned on now, it's for the next start.
+    let start_empty = crate::settings::start_empty(&crate::settings::saved(&data_dir).start_empty);
     let config = || {
         let settings = crate::settings::saved(&data_dir);
         // The core can start before the settings are applied: its name is read here.
@@ -867,6 +869,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         config.downloads_dir = Some(downloads_dir());
         config.adb_server = adb_enabled().then(nectarlink_core::configured_adb_server);
         config.away_mode = settings.away_mode;
+        config.start_empty = start_empty;
         #[cfg(target_os = "linux")]
         {
             config.network_interface = Some(settings.network_interface.clone());
@@ -914,6 +917,9 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     let dir = data_dir.clone();
     host.runtime.spawn_blocking(move || crate::notification_store::key_store_opens(&dir));
     crate::stored_data::tell_about_database(node.clone());
+    if node.take_start_empty_failed() || crate::notification_store::history_left() {
+        crate::stored_data::tell_about_start_empty();
+    }
     let post_start_caps = compute_capabilities(Some(&node));
     #[cfg(windows)]
     let post_start_has_hevc = post_start_caps.iter().any(|c| c == nectarlink_core::WEBCAM_HEVC);

@@ -847,6 +847,14 @@
     <string name="data_desk_tasks_subtitle">ToDo リストはこのスマートフォンにのみ保存され、PC に送信されたりバックアップされたりすることはありません。</string>
     <string name="data_desk_tasks_clear_title">タスクを削除しますか？</string>
     <string name="data_desk_tasks_clear_text">デスク時計の ToDo リストが、完了・未完了を問わずすべて削除されます。</string>
+    <string name="start_empty_title">空の状態で開始</string>
+    <string name="start_empty_hint">NectarLink が起動するたびに、このスマートフォンの履歴を消去します。</string>
+    <string name="start_empty_kinds">消去するもの</string>
+    <string name="start_empty_kinds_hint">ピン留めしたクリップ、ファイル、未送信のものは残ります。</string>
+    <string name="start_empty_transfers">転送履歴</string>
+    <string name="start_empty_chats">チャット</string>
+    <string name="start_empty_ask_title">毎回、空の状態で開始しますか?</string>
+    <string name="start_empty_ask_text">次回の起動から、NectarLink は起動するたびに、このスマートフォンのクリップボード履歴、転送履歴、チャット、Timeline を削除します。終了、再起動、クラッシュの後や、Android がバックグラウンドで閉じた後も同じです。元に戻すことはできません。ピン留めしたクリップ、ファイル、未送信のものは残り、ほかのデバイスのコピーもそのままです。</string>
     <string name="data_clear_everything_hint">このスマートフォン上のクリップボード履歴、Timeline、チャットのメッセージ、デスク時計のタスク、転送記録、およびキャッシュを削除します。ペアリング済みのデバイスと設定は保持されます。</string>
     <string name="data_clear_everything_button">すべてクリア…</string>
     <string name="data_clear_everything_dialog_title">ローカルデータをすべて消去しますか？</string>

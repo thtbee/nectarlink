@@ -534,6 +534,7 @@ internal fun StoragePage(env: SettingsEnv) {
             button = if (state.receivedFileRecords > 0 || state.transfers.isNotEmpty()) clear else null,
             onClick = env.onClearReceivedFileHistory,
         )
+        StartEmptyRows(context)
         ActionRow(
             key = SettingRow.CLEAR_EVERYTHING.key,
             title = stringResource(R.string.data_clear_everything_button),

@@ -179,7 +179,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
             app.nectarlink.android.webcam.WebcamService::class.java,
             app.nectarlink.android.calls.CallAudioService::class.java,
         ).forEach { stopService(Intent(this, it)) }
-        val stopped = core.stop()
+        val stopped = core.stop(closed = true)
         return scope.launch {
             stopped.join()
             Elevated.stop()

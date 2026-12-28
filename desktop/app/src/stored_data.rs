@@ -54,6 +54,18 @@ pub fn tell_about_database(node: Node) {
     });
 }
 
+/// Says that something the user wants gone at each start is still here.
+pub fn tell_about_start_empty() {
+    nectarlink_core::threads::spawn("start-empty-trouble", || {
+        std::thread::sleep(AFTER_START);
+        show(
+            "start-empty",
+            tr!("StoredData", "Some history couldn't be cleared"),
+            tr!("StoredData", "You can clear it in Settings, under Storage and privacy."),
+        );
+    });
+}
+
 fn show(key: &str, title: String, body: String) {
     toast::show(toast::Toast {
         device: TOAST_GROUP.into(),

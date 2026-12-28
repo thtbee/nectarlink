@@ -854,6 +854,14 @@
     <string name="data_desk_tasks_subtitle">Yapılacaklar listeniz yalnızca bu telefonda tutulur; hiçbir zaman bir bilgisayara gönderilmez veya yedeklenmez.</string>
     <string name="data_desk_tasks_clear_title">Görevleriniz silinsin mi?</string>
     <string name="data_desk_tasks_clear_text">Masa saatindeki yapılacaklar listesinin tamamı, tamamlanmış olsun olmasın silinir.</string>
+    <string name="start_empty_title">Boş başla</string>
+    <string name="start_empty_hint">NectarLink her başladığında bu telefonun geçmişini temizler.</string>
+    <string name="start_empty_kinds">Neler temizlensin</string>
+    <string name="start_empty_kinds_hint">Sabitlenen klipler, dosyalar ve henüz gönderilmeyenler kalır.</string>
+    <string name="start_empty_transfers">Aktarım geçmişi</string>
+    <string name="start_empty_chats">Sohbetler</string>
+    <string name="start_empty_ask_title">Her seferinde boş başlasın mı?</string>
+    <string name="start_empty_ask_text">Bir sonraki başlangıçtan itibaren NectarLink her başladığında bu telefonun pano geçmişini, aktarım geçmişini, sohbetlerini ve Timeline\'ını siler: çıkış, yeniden başlatma veya çökme sonrasında ve Android onu arka planda kapattığında. Bu geri alınamaz. Sabitlenen klipler, dosyalar ve henüz gönderilmeyenler kalır, diğer cihazlarınız kendi kopyalarını korur.</string>
     <string name="data_clear_everything_hint">Bu telefondaki pano geçmişini, Timeline\'ı, sohbet mesajlarını, masa saati görevlerini, aktarım kayıtlarını ve önbellekleri siler. Eşleştirilmiş cihazlar ve ayarlar korunur.</string>
     <string name="data_clear_everything_button">Her şeyi temizle…</string>
     <string name="data_clear_everything_dialog_title">Tüm yerel veriler temizlensin mi?</string>

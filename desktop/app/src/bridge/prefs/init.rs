@@ -180,6 +180,7 @@ impl qobject::Preferences {
             .set_timeline_retention_days(i32::try_from(settings.timeline_retention_days).unwrap_or(i32::MAX));
         self.as_mut()
             .set_chat_retention_days(i32::try_from(settings.chat_retention_days).unwrap_or(i32::MAX));
+        self.as_mut().set_start_empty(QString::from(&settings.start_empty));
         self.as_mut().set_continuity_photo_hotkey(QString::from(&settings.continuity_photo_hotkey));
         self.as_mut().set_continuity_scan_hotkey(QString::from(&settings.continuity_scan_hotkey));
         self.as_mut().set_command_palette_hotkey(QString::from(&settings.command_palette_hotkey));
@@ -861,6 +862,8 @@ impl qobject::Preferences {
                 p.save();
             })
             .release();
+        // Only the next start reads it: nothing goes now.
+        self.as_mut().on_start_empty_changed(|p| p.save()).release();
     }
 
     /// Registers the shortcuts for the phone beside the PC as they are now,

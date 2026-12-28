@@ -16,7 +16,7 @@ use nectarlink_protocol::{
 use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::{
-    CameraCaptureMode, Error, QueueFullError, QueueFullKind, RecordingMarker, Result, TaskNotify,
+    CameraCaptureMode, Error, QueueFullError, QueueFullKind, RecordingMarker, Result, StartEmpty, TaskNotify,
     timeline::{
         DEFAULT_TIMELINE_PAGE_LIMIT, MAX_TIMELINE_PAGE_LIMIT, NewTimelineEntry, TimelineEntry, TimelineKind,
         TimelinePage, TimelineQuery, TimelineRetention,

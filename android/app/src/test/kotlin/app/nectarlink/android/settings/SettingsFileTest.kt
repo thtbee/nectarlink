@@ -188,7 +188,7 @@ class SettingsFileTest {
             ),
             "histories, caches and tasks" to listOf(
                 SettingRow.NOTIFICATION_HISTORY, SettingRow.DESK_TASKS, SettingRow.MESSAGE_CACHE, SettingRow.PHOTO_CACHE,
-                SettingRow.RECEIVED_HISTORY, SettingRow.CLEAR_EVERYTHING,
+                SettingRow.RECEIVED_HISTORY, SettingRow.START_EMPTY, SettingRow.CLEAR_EVERYTHING,
             ),
             "a button, page or link, not a setting" to listOf(
                 SettingRow.STYLUS, SettingRow.RESET_HOME, SettingRow.EXPORT_SETTINGS, SettingRow.IMPORT_SETTINGS, SettingRow.PRIVACY_POLICY,

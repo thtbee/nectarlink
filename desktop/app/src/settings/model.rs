@@ -264,6 +264,33 @@ pub fn normalize_phone_picture(value: &str) -> String {
     if PHONE_PICTURES.contains(&value) { value.into() } else { default_phone_picture() }
 }
 
+/// What can go at each start (#1810), by the words `start_empty` is made of.
+pub const START_EMPTY_KINDS: [&str; 5] = ["clipboard", "transfers", "chats", "notifications", "timeline"];
+
+/// The [`START_EMPTY_KINDS`] in `value`, in their order, with commas between them.
+pub fn normalize_start_empty(value: &str) -> String {
+    let chosen: Vec<&str> = value.split(',').map(str::trim).collect();
+    START_EMPTY_KINDS.into_iter().filter(|kind| chosen.contains(kind)).collect::<Vec<_>>().join(",")
+}
+
+/// Whether `kind` goes at each start, for a `start_empty` setting. Nothing does for one
+/// that can't be read: deleting is never a guess.
+pub fn starts_without(value: &str, kind: &str) -> bool {
+    value.split(',').any(|chosen| chosen.trim() == kind)
+}
+
+/// What the core deletes as it starts, for a `start_empty` setting. The notification history
+/// is this app's own (`notification_store::start_empty_at`).
+pub fn start_empty(value: &str) -> nectarlink_core::StartEmpty {
+    let has = |kind: &str| starts_without(value, kind);
+    nectarlink_core::StartEmpty {
+        clipboard: has("clipboard"),
+        transfers: has("transfers"),
+        chats: has("chats"),
+        timeline: has("timeline"),
+    }
+}
+
 /// The longest font family name kept: real ones are far shorter.
 const MAX_FONT_FAMILY_CHARS: usize = 200;
 
@@ -747,6 +774,9 @@ pub struct Settings {
     pub timeline_retention_days: u32,
     /// Days to keep chat notes before auto-purging (`0` disables this age limit).
     pub chat_retention_days: u32,
+    /// What's deleted from this PC each time NectarLink starts, of [`START_EMPTY_KINDS`]
+    /// with commas between them ("": nothing).
+    pub start_empty: String,
     /// Global hotkey to trigger "Take photo with phone" (e.g. `"Ctrl+Alt+C"`, or `""` to disable).
     #[serde(alias = "continuity_photo_hotkey")]
     pub continuity_photo_hotkey: String,
@@ -1207,6 +1237,7 @@ impl Default for Settings {
             call_mic: None,
             timeline_retention_days: 90,
             chat_retention_days: 0,
+            start_empty: String::new(),
             continuity_photo_hotkey: "Ctrl+Alt+C".into(),
             continuity_scan_hotkey: "Ctrl+Alt+D".into(),
             command_palette_hotkey: "Ctrl+Alt+Space".into(),
@@ -1323,6 +1354,7 @@ impl Settings {
         }
         self.reduce_motion = crate::motion::normalize(&self.reduce_motion).into();
         self.phone_picture = normalize_phone_picture(&self.phone_picture);
+        self.start_empty = normalize_start_empty(&self.start_empty);
         if self.settings_layout != SETTINGS_LAYOUT_ONE_PAGE {
             self.settings_layout = SETTINGS_LAYOUT_SIDEBAR.into();
         }
