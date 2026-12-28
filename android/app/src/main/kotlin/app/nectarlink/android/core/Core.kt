@@ -3530,6 +3530,57 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun remoteKey(id: String, key: String, mods: List<String> = emptyList(), onStatus: ((RemoteAccess) -> Unit)? = null) =
         remoteCommand(id, onStatus, typing = true) { it.remoteKey(id, key, mods) }
 
+    private val holds = HoldQueue()
+
+    /**
+     * Tells a PC that offers `input.hold` ([CapabilityIds.INPUT_HOLD]) everything this phone has
+     * down on it now: [keys] by name (`"w"`, `"ctrl"`, `"left"`, at most 8) and [buttons]
+     * (`"left"`, `"right"`, `"middle"`). Call it on every change and again every 100 ms while
+     * anything is down, then once with nothing: the PC lets go of it all a second after the last
+     * call. Never for a PC without the capability; it isn't sent there.
+     *
+     * [onStatus] can be the PC's answer to the call before: this one isn't waited for, or the
+     * pointer would wait too.
+     */
+    fun remoteHold(
+        pcId: String,
+        keys: List<String>,
+        buttons: List<String>,
+        onStatus: ((RemoteAccess) -> Unit)? = null,
+    ) {
+        val hold = holds.add(pcId, keys, buttons) ?: return
+        if (hold.changed) {
+            // What's held counts for the scrolls after it, not for those before.
+            waitingScrolls.settle()
+        }
+        val stamp = inputBacklog.stamp()
+        val queued = enqueueRemoteOp { node ->
+            holds.sending(hold)
+            // A release always goes. A press from before the PC hung doesn't.
+            if (!hold.isEmpty && inputBacklog.isLate(stamp)) {
+                InputDrops.note(pcId, InputDrops.CONTROL, "late")
+                return@enqueueRemoteOp
+            }
+            try {
+                node.remoteHold(pcId, hold.keys, hold.buttons)
+                onStatus?.invoke(RemoteAccess.Allowed)
+            } catch (e: NectarlinkException) {
+                InputDrops.failed(pcId, InputDrops.CONTROL, e)
+                onStatus?.invoke(
+                    when (e) {
+                        is NectarlinkException.Denied -> RemoteAccess.Denied
+                        is NectarlinkException.Unsupported -> RemoteAccess.Unsupported
+                        else -> RemoteAccess.Offline
+                    },
+                )
+            }
+        }
+        if (!queued) {
+            holds.sending(hold)
+            InputDrops.note(pcId, InputDrops.CONTROL, "not_running")
+        }
+    }
+
     /** Sends a touchpad gesture (`"task_view"`, `"switcher_next"`...) to a PC that offers `input.gestures`. */
     fun remoteGesture(id: String, gesture: String, onStatus: ((RemoteAccess) -> Unit)? = null) =
         remoteCommand(id, onStatus) { it.remoteGesture(id, gesture) }
