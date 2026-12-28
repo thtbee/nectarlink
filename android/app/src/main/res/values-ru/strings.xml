@@ -510,6 +510,8 @@
     <string name="settings_assist_always_listed_hint">Пока Assist выключен, NectarLink скрывает его от Android, чтобы банковские приложения его не видели. Включите, если NectarLink пропал из настроек специальных возможностей Android. Банковские приложения тогда тоже будут его видеть.</string>
     <string name="settings_hide_phone_keyboard">Скрывать клавиатуру телефона при вводе с ПК</string>
     <string name="settings_hide_phone_keyboard_hint">Скрывает экранную клавиатуру, пока ПК печатает на этом телефоне, и возвращает её, как только вы перестанете печатать. Требуется Assist.</string>
+    <string name="settings_wheel_finger">Прокручивать приложения как пальцем</string>
+    <string name="settings_wheel_finger_hint">Колесо мыши и тачпад вашего ПК прокручивают приложения на этом телефоне так же, как палец. Выключите, если какому-то приложению нужно настоящее колесо мыши.</string>
     <string name="settings_touchpad_sensitivity">Скорость тачпада</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Стилус</string>

@@ -513,6 +513,8 @@
     <string name="settings_assist_always_listed_hint">Assist kapalıyken NectarLink, bankacılık uygulamaları görmesin diye onu Android\'den gizler. NectarLink, Android\'in Erişilebilirlik ayarlarında görünmüyorsa bunu açın. Bankacılık uygulamaları da onu görebilir.</string>
     <string name="settings_hide_phone_keyboard">Bilgisayardan yazarken telefon klavyesini gizle</string>
     <string name="settings_hide_phone_keyboard_hint">Bir bilgisayar bu telefona yazarken ekran klavyesini gizli tutar ve yazmayı bıraktığınızda geri getirir. Assist gerekir.</string>
+    <string name="settings_wheel_finger">Uygulamaları parmak gibi kaydır</string>
+    <string name="settings_wheel_finger_hint">Bilgisayarınızın fare tekerleği ve dokunmatik yüzeyi, bu telefondaki uygulamaları bir parmak gibi kaydırır. Bir uygulama gerçek fare tekerleği istiyorsa bunu kapatın.</string>
     <string name="settings_touchpad_sensitivity">Dokunmatik yüzey hızı</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Ekran kalemi</string>

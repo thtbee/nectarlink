@@ -492,6 +492,8 @@
     <string name="settings_buffer_low">Thấp</string>
     <string name="settings_buffer_medium">Trung bình</string>
     <string name="settings_buffer_high">Cao</string>
+    <string name="settings_wheel_finger">Cuộn ứng dụng như bằng ngón tay</string>
+    <string name="settings_wheel_finger_hint">Con lăn chuột và bàn di chuột của PC cuộn ứng dụng trên điện thoại này giống như ngón tay. Hãy tắt nếu một ứng dụng cần con lăn chuột thật.</string>
 <string name="settings_quiet_while_using_pc">Im lặng khi bạn dùng PC</string>
 <string name="settings_quiet_while_using_pc_hint">Điện thoại không phát âm thanh hay rung khi có thông báo trong lúc bạn đang dùng PC đã ghép nối hiển thị các thông báo đó.</string>
 <string name="settings_ring_sound">Âm thanh đổ chuông</string>

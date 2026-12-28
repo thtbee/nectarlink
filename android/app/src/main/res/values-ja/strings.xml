@@ -508,6 +508,8 @@
     <string name="settings_assist_always_listed_hint">Assist がオフの間、NectarLink は銀行アプリに見えないよう Android から隠します。Android の「ユーザー補助」の設定に NectarLink が表示されない場合はオンにしてください。銀行アプリからも見えるようになります。</string>
     <string name="settings_hide_phone_keyboard">PCから入力中はスマートフォンのキーボードを隠す</string>
     <string name="settings_hide_phone_keyboard_hint">PCからこのスマートフォンに入力している間は画面キーボードを非表示にし、入力を終えると元に戻します。Assist が必要です。</string>
+    <string name="settings_wheel_finger">指のようにアプリをスクロール</string>
+    <string name="settings_wheel_finger_hint">PCのマウスホイールとタッチパッドで、このスマートフォンのアプリを指と同じようにスクロールします。本物のマウスホイールが必要なアプリがある場合はオフにしてください。</string>
     <string name="settings_touchpad_sensitivity">タッチパッドの速度</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">スタイラス</string>

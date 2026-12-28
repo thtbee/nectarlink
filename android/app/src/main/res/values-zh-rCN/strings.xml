@@ -499,6 +499,8 @@
     <string name="settings_assist_always_listed_hint">Assist 关闭时，NectarLink 会在 Android 中隐藏它，以免银行应用看到。如果 Android 的无障碍设置中找不到 NectarLink，请打开此项。银行应用也会因此看到它。</string>
     <string name="settings_hide_phone_keyboard">从电脑输入时隐藏手机键盘</string>
     <string name="settings_hide_phone_keyboard_hint">当电脑在此手机上输入时保持屏幕键盘隐藏，停止输入后立即恢复。需要 Assist。</string>
+    <string name="settings_wheel_finger">像手指一样滚动应用</string>
+    <string name="settings_wheel_finger_hint">电脑的鼠标滚轮和触控板会像手指一样滚动这部手机上的应用。如果某个应用需要真正的鼠标滚轮，请关闭此项。</string>
     <string name="settings_touchpad_sensitivity">触控板速度</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">手写笔</string>

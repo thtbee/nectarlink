@@ -520,6 +520,8 @@
     <string name="settings_assist_always_listed_hint">Mientras Assist está desactivado, NectarLink lo oculta de Android para que las aplicaciones bancarias no lo vean. Actívalo si NectarLink no aparece en los ajustes de Accesibilidad de Android. Las aplicaciones bancarias también podrán verlo.</string>
     <string name="settings_hide_phone_keyboard">Ocultar el teclado del teléfono al escribir desde el PC</string>
     <string name="settings_hide_phone_keyboard_hint">Mantiene oculto el teclado en pantalla mientras un PC escribe en este teléfono y lo vuelve a mostrar en cuanto dejas de escribir. Requiere Assist.</string>
+    <string name="settings_wheel_finger">Desplazar las apps como con el dedo</string>
+    <string name="settings_wheel_finger_hint">La rueda del ratón y el panel táctil de tu PC desplazan las apps de este teléfono como lo hace un dedo. Desactívalo si una app necesita una rueda de ratón de verdad.</string>
     <string name="settings_touchpad_sensitivity">Velocidad del panel táctil</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Lápiz</string>

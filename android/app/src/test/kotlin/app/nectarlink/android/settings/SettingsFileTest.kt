@@ -121,6 +121,7 @@ class SettingsFileTest {
             SettingRow.TOUCHPAD to "screen.touchpadSpeed",
             SettingRow.GAMEPAD_AUTO_HIDE to "screen.gamepadHidesControls",
             SettingRow.HIDE_KEYBOARD to "screen.hideKeyboard",
+            SettingRow.WHEEL_FINGER to "screen.wheelAsFinger",
             SettingRow.STYLUS_PEN to "stylus.asPen",
             SettingRow.STYLUS_BUTTON to "stylus.sideButton",
             SettingRow.STYLUS_PRESSURE to "stylus.pressure",

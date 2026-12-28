@@ -14,6 +14,7 @@ import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.ReconnectPolicy
 import app.nectarlink.android.diag.Reports
+import app.nectarlink.android.elevated.WheelAsFinger
 import app.nectarlink.android.files.TransferNotifications
 import app.nectarlink.android.links.LinkNotifications
 import app.nectarlink.android.mic.MicService
@@ -325,6 +326,12 @@ internal object CopiedSettings {
                 title = SettingRow.HIDE_KEYBOARD.title,
                 works = { phone, on -> on == false || phone.typesWithKeyboardHidden },
                 after = { app, on -> SoftKeyboardHider.setEnabled(app, on as Boolean) },
+            ),
+        )
+        add(
+            CopiedSetting(
+                "screen.wheelAsFinger", Place.Saved(WheelAsFinger.PREFS, WheelAsFinger.ENABLED), true,
+                after = { app, on -> WheelAsFinger.set(app, on as Boolean) },
             ),
         )
         add(

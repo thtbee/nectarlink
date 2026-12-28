@@ -1902,19 +1902,24 @@ object Elevated {
         if (input == null) return false
         if (Thread.currentThread() === offMain.sender) {
             val (w, h) = screen()
-            return handleOn(null, w, h, event)
+            return handleOn(null, w, h, event, screenFinger())
         }
         return offMain.post(HelperInput("screen", event) {
             val (w, h) = screen()
-            handleOn(null, w, h, it)
+            handleOn(null, w, h, it, screenFinger())
         })
     }
 
+    /** The density the wheel's finger moves by on the phone's screen; null with that off. */
+    private fun screenFinger(): Float? = if (WheelAsFinger.isOn(context)) density() else null
+
     /**
      * The PC's input on display [display] (an app window's, [w] × [h]
-     * pixels), or the screen when null.
+     * pixels), or the screen when null. With [finger], the display's density,
+     * the wheel scrolls as a finger does ([WheelFinger]); not through the
+     * system service, which can't take a finger away without lifting it.
      */
-    fun handleOn(display: Int?, w: Float, h: Float, event: MirrorInputEvent): Boolean {
+    fun handleOn(display: Int?, w: Float, h: Float, event: MirrorInputEvent, finger: Float? = null): Boolean {
         val client = activeService(NectarlinkServiceContract.CAP_INPUT_INJECTION)
         if (client != null) {
             if (Thread.currentThread() === offMain.sender) {
@@ -1937,6 +1942,8 @@ object Elevated {
             }
             is MirrorInputEvent.Scroll -> if (event.page) {
                 PageSwipe.line(event.x * w, event.y * h, w, h, density(), down = event.dy > 0)
+            } else if (finger != null) {
+                WheelFinger.line(WheelFinger.Turn(event.x * w, event.y * h, event.dx, event.dy, w, h, finger))
             } else {
                 "S ${event.x * w} ${event.y * h} ${event.dx} ${event.dy}"
             }

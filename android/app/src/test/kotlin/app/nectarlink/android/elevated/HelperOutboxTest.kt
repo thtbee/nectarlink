@@ -69,6 +69,15 @@ class HelperOutboxTest {
     }
 
     @Test
+    fun theWheelAsAFingerAddsUpPerDisplay() {
+        post("SF 1.0 1.0 0.0 1.0 9.0 9.0 2.0", "SF 1.0 1.0 0.0 1.0 9.0 9.0 2.0", "SF 2.0 3.0 0.5 1.5 9.0 9.0 2.0", "@3 SF 1.0 1.0 0.0 1.0 9.0 9.0 2.0", "K 66", "SF 2.0 3.0 0.0 1.0 9.0 9.0 2.0")
+        assertEquals(
+            listOf("SF 1.0 1.0 0.0 1.0 9.0 9.0 2.0", "SF 2.0 3.0 0.5 2.5 9.0 9.0 2.0", "@3 SF 1.0 1.0 0.0 1.0 9.0 9.0 2.0", "K 66", "SF 2.0 3.0 0.0 1.0 9.0 9.0 2.0"),
+            sent(),
+        )
+    }
+
+    @Test
     fun pressesLiftsAndKeysAreNeverPutTogether() {
         val lines = arrayOf("FM 1 0 0 0", "FM 0 0 1 0", "FM 4 0 1 0", "FM 0 0 0 0", "G 1 0 0 0 0 0 0", "G 0 0 0 0 0 0 0", "K 66", "K 66", "FM 0 0 0 1", "FM 0 0 0 1")
         post(*lines)

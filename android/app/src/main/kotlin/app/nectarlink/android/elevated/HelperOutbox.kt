@@ -133,6 +133,13 @@ internal class HelperLine(val to: Any, val line: String, private val send: (Stri
                         val by = (p[3].toFloatOrNull() ?: return null) to (p[4].toFloatOrNull() ?: return null)
                         Move(display + "S", "", line, by) { dx, dy -> "${display}S ${p[1]} ${p[2]} $dx $dy" }
                     }
+                    // The wheel as a finger: `SF x y dx dy` and the display's size and density.
+                    p[0] == "SF" && p.size == 8 -> {
+                        val by = (p[3].toFloatOrNull() ?: return null) to (p[4].toFloatOrNull() ?: return null)
+                        Move(display + "SF", p.drop(5).joinToString(" "), line, by) { dx, dy ->
+                            "${display}SF ${p[1]} ${p[2]} $dx $dy ${p[5]} ${p[6]} ${p[7]}"
+                        }
+                    }
                     // The PC's mouse in counts. The wheel goes by notches, as they are.
                     p[0] == "FM" && p.size == 5 && p[4] == "0" -> {
                         val by = (p[1].toFloatOrNull() ?: return null) to (p[2].toFloatOrNull() ?: return null)

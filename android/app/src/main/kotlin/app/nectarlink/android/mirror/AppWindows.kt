@@ -24,6 +24,7 @@ import app.nectarlink.android.elevated.AppDisplay
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.elevated.ElevatedDisplayStream
 import app.nectarlink.android.elevated.InputServer
+import app.nectarlink.android.elevated.WheelAsFinger
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.MirrorOptions
 import app.nectarlink.core.MirrorSendResult
@@ -78,7 +79,7 @@ class AppWindows(
 ) {
     private val context = context.applicationContext
 
-    private class Window(
+    private inner class Window(
         val pc: String,
         val session: UInt,
         val socket: ElevatedDisplayStream,
@@ -103,6 +104,8 @@ class AppWindows(
         val notifications = Channel<String>(Channel.BUFFERED)
         /** Whether [notifications] are opened yet: from the first picture ([forward]'s thread only). */
         var opensNotifications = false
+        /** Not a game's: a finger there steers. */
+        val scrollsAsFinger by lazy { !WheelAsFinger.isGame(context, pkg) }
     }
 
     private val windows = ConcurrentHashMap<Pair<String, UInt>, Window>()
@@ -341,7 +344,12 @@ class AppWindows(
             handleTextInput(window, event)
             return
         }
-        Elevated.handleOn(window.display, window.width.toFloat(), window.height.toFloat(), event)
+        val finger = if (event is MirrorInputEvent.Scroll && window.scrollsAsFinger && WheelAsFinger.isOn(context)) {
+            window.currentDpi / 160f
+        } else {
+            null
+        }
+        Elevated.handleOn(window.display, window.width.toFloat(), window.height.toFloat(), event, finger)
         if (event is MirrorInputEvent.Key || (event is MirrorInputEvent.Touch && event.action == TouchPhase.DOWN)) {
             InputService.forgetTyping()
         }

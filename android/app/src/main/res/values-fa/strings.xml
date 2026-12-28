@@ -510,6 +510,8 @@
     <string name="settings_assist_always_listed_hint">وقتی Assist خاموش است، NectarLink آن را از اندروید پنهان می‌کند تا برنامه‌های بانکی نبینندش. اگر از تنظیمات دسترس‌پذیری اندروید گم می‌شود این را روشن کنید. در این صورت برنامه‌های بانکی هم آن را می‌بینند.</string>
     <string name="settings_hide_phone_keyboard">پنهان کردن کیبورد گوشی هنگام تایپ از کامپیوتر</string>
     <string name="settings_hide_phone_keyboard_hint">وقتی کامپیوتری روی این گوشی تایپ می‌کند کیبورد روی صفحه را کنار می‌زند و وقتی تمام کنید برش می‌گرداند. به Assist نیاز دارد.</string>
+    <string name="settings_wheel_finger">پیمایش برنامه‌ها مانند انگشت</string>
+    <string name="settings_wheel_finger_hint">چرخ ماوس و تاچ‌پد رایانه، برنامه‌های این گوشی را همان‌طور پیمایش می‌کنند که انگشت می‌کند. اگر برنامه‌ای به چرخ ماوس واقعی نیاز دارد، این را خاموش کنید.</string>
     <string name="settings_touchpad_sensitivity">سرعت تاچ‌پد</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">قلم</string>

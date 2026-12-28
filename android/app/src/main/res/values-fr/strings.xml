@@ -482,6 +482,8 @@
     <string name="settings_assist_always_listed_hint">Lorsque Assist est désactivé, NectarLink le masque à Android pour que les applis bancaires ne le voient pas. Activez ceci s\'il disparaît des paramètres d\'Accessibilité d\'Android. Les applis bancaires pourront alors aussi le voir.</string>
     <string name="settings_hide_phone_keyboard">Masquer le clavier du téléphone pendant la saisie depuis le PC</string>
     <string name="settings_hide_phone_keyboard_hint">Garde le clavier virtuel hors de vue pendant qu\'un PC saisit sur ce téléphone, et le réaffiche dès que vous arrêtez. Nécessite Assist.</string>
+    <string name="settings_wheel_finger">Faire défiler les applis comme au doigt</string>
+    <string name="settings_wheel_finger_hint">La molette et le pavé tactile de votre PC font défiler les applis de ce téléphone comme le fait un doigt. Désactivez cette option si une appli a besoin d\'une vraie molette.</string>
     <string name="settings_touchpad_sensitivity">Vitesse du pavé tactile</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Stylet</string>

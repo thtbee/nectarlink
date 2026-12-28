@@ -36,6 +36,7 @@ import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.elevated.WheelAsFinger
 import app.nectarlink.android.bluetooth.BluetoothLink
 import app.nectarlink.android.bluetooth.BluetoothLinkFix
 import app.nectarlink.android.bluetooth.BluetoothLinkStatus
@@ -421,6 +422,17 @@ private fun ScreenPage(env: SettingsEnv) {
             onCheckedChange = { SoftKeyboardHider.setEnabled(context, it) },
             needs = Needs.ASSIST,
             needsMet = env.assistOn,
+            onSetUp = env::setUpPower,
+        )
+        val wheelAsFinger by remember(context) { WheelAsFinger.enabled(context) }.collectAsStateWithLifecycle()
+        SwitchRow(
+            key = SettingRow.WHEEL_FINGER.key,
+            title = stringResource(R.string.settings_wheel_finger),
+            hint = stringResource(R.string.settings_wheel_finger_hint),
+            checked = wheelAsFinger,
+            onCheckedChange = { WheelAsFinger.set(context, it) },
+            needs = Needs.ELEVATED,
+            needsMet = env.elevatedRunning,
             onSetUp = env::setUpPower,
         )
         PermissionRow(

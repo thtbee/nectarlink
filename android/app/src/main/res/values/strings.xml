@@ -534,6 +534,8 @@
     <string name="settings_assist_always_listed_hint">While Assist is off, NectarLink hides it from Android so banking apps don\'t see it. Turn this on if it goes missing from Android\'s Accessibility settings. Banking apps can then see it too.</string>
     <string name="settings_hide_phone_keyboard">Hide the phone\'s keyboard while typing from your PC</string>
     <string name="settings_hide_phone_keyboard_hint">Keeps the on-screen keyboard out of the way while a PC types on this phone, and brings it back once you stop. Needs Assist.</string>
+    <string name="settings_wheel_finger">Scroll apps like a finger</string>
+    <string name="settings_wheel_finger_hint">Your PC\'s mouse wheel and touchpad scroll this phone\'s apps the way a finger does. Turn it off if an app needs a real mouse wheel.</string>
     <string name="settings_touchpad_sensitivity">Touchpad speed</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Stylus</string>

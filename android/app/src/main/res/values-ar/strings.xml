@@ -518,6 +518,8 @@
     <string name="settings_assist_on_demand_hint">مع Elevated، تعمل ميزة Assist أثناء عرض الكمبيوتر لهذا الهاتف أو الكتابة عليه، وتتوقف بعد ذلك بقليل. مفيد للتطبيقات التي لا تُفتح أثناء تشغيل خدمة سهولة الاستخدام.</string>
     <string name="settings_hide_phone_keyboard">إخفاء لوحة مفاتيح الهاتف أثناء الكتابة من الكمبيوتر</string>
     <string name="settings_hide_phone_keyboard_hint">يُبعد لوحة المفاتيح على الشاشة أثناء كتابة الكمبيوتر على هذا الهاتف، ويعيدها بمجرد توقفك. يحتاج إلى Assist.</string>
+    <string name="settings_wheel_finger">تمرير التطبيقات كالإصبع</string>
+    <string name="settings_wheel_finger_hint">عجلة الماوس ولوحة اللمس في الكمبيوتر تمرّران تطبيقات هذا الهاتف كما يفعل الإصبع. أوقِف هذا الخيار إذا كان أحد التطبيقات يحتاج إلى عجلة ماوس حقيقية.</string>
     <string name="settings_touchpad_sensitivity">سرعة لوحة اللمس</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">القلم</string>

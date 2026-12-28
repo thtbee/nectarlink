@@ -267,6 +267,7 @@ internal enum class SettingRow(
     ),
     STYLUS("screen.stylus", sec(SettingsSection.SCREEN), R.string.settings_stylus, R.string.settings_stylus_use_as_pen_hint, "S Pen", RowGate.STYLUS),
     HIDE_KEYBOARD("screen.kb", sec(SettingsSection.SCREEN), R.string.settings_hide_phone_keyboard, R.string.settings_hide_phone_keyboard_hint, "IME"),
+    WHEEL_FINGER("screen.wheel", sec(SettingsSection.SCREEN), R.string.settings_wheel_finger, R.string.settings_wheel_finger_hint, "mouse touchpad"),
     PERM_DND("perm.dnd", sec(SettingsSection.SCREEN), R.string.dnd_access_title, words = "DND"),
     PERM_BRIGHTNESS("perm.brightness", sec(SettingsSection.SCREEN), R.string.write_settings_title),
 

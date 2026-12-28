@@ -523,6 +523,8 @@
     <string name="settings_assist_always_listed_hint">Поки Assist вимкнено, NectarLink приховує його від Android, щоб банківські застосунки його не бачили. Увімкніть, якщо NectarLink зник із налаштувань спеціальних можливостей Android. Банківські застосунки тоді теж його бачитимуть.</string>
     <string name="settings_hide_phone_keyboard">Ховати клавіатуру телефону під час друку з ПК</string>
     <string name="settings_hide_phone_keyboard_hint">Приховує екранну клавіатуру, поки ПК друкує на цьому телефоні, і повертає її, щойно ви зупинитесь. Потрібна служба Assist.</string>
+    <string name="settings_wheel_finger">Прокручувати застосунки як пальцем</string>
+    <string name="settings_wheel_finger_hint">Коліщатко миші й тачпад вашого ПК прокручують застосунки на цьому телефоні так само, як палець. Вимкніть, якщо якомусь застосунку потрібне справжнє коліщатко миші.</string>
     <string name="settings_touchpad_sensitivity">Швидкість тачпада</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Стилус</string>

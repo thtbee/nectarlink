@@ -283,7 +283,13 @@ bottom), so they hold at any size and rotation.
   (`mirror.stop`, or the link dropping) and when its helper's connection
   closes.
 - `scroll`: the mouse wheel at a point, in notches (positive: down or
-  right); the phone swipes the other way.
+  right); the phone swipes the other way. A touchpad sends parts of a notch.
+  At Elevated the phone plays it as a finger that goes down at the point,
+  follows the turns 64 dp a notch and is taken away 100 ms after the last one,
+  so it never taps, flings or holds. With **Scroll apps like a finger** off on
+  the phone, in an app that says it's a game, while the PC holds a finger down
+  and through the system service, it is Android's own mouse wheel event. The PC
+  sends the same either way.
 - `page` on a `scroll` (left out for false) is a whole page, down for a
   positive `dy` and up for a negative one (#1633). At Elevated the phone plays
   it as one finger's swipe, start to end, before any input after it: it starts
