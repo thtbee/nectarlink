@@ -60,7 +60,7 @@ SettingsSection {
                 readonly property string pane: AppController.macInputPane()
                 title: qsTranslate("SettingsPage", "Mouse and keyboard permission")
                 description: macAccessibilityCard.granted
-                    ? qsTranslate("SettingsPage", "Allowed. Other devices can move this Mac's pointer and type here.")
+                    ? qsTranslate("SettingsPage", "Allowed. Other devices can move this Mac's pointer and type here, and its mouse can go over to them.")
                     : pane === "protection_override"
                     ? qsTranslate("SettingsPage", "Needed so another PC or phone can move this Mac's pointer and type here. In System Settings › Privacy & Security › System & App Protection Override, add NectarLink with + and choose Override System Protections.")
                     : pane === "device_control"

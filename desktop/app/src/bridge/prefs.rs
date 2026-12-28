@@ -1186,7 +1186,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().rust_mut().saved_base = Some(started);
         super::subscribe(self.qt_thread(), crate::state::Changes::PREFS, Self::refresh_runtime_flags);
         self.as_mut().refresh_local_api_state();
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         {
             *PREFERENCES.lock().unwrap_or_else(|e| e.into_inner()) = Some(self.qt_thread());
         }
@@ -1213,8 +1213,8 @@ fn sync_clash(
     clash.is_some()
 }
 
-/// The Settings object's thread, for a shortcut that changes a setting.
-#[cfg(windows)]
+/// The Settings object's thread, for what changes a setting from elsewhere.
+#[cfg(any(windows, target_os = "macos"))]
 static PREFERENCES: std::sync::Mutex<Option<cxx_qt::CxxQtThread<qobject::Preferences>>> =
     std::sync::Mutex::new(None);
 
@@ -1252,13 +1252,13 @@ impl Reads {
     }
 }
 
-/// Only Windows says when a monitor changes. The page listens for it everywhere.
-#[cfg(not(windows))]
+/// Linux doesn't say when a monitor changes. The page listens for it everywhere.
+#[cfg(not(any(windows, target_os = "macos")))]
 const _: fn(Pin<&mut qobject::Preferences>, QString) = qobject::Preferences::beside_layout_read;
 
 /// Hands **Around your monitors** the monitors as they are now. Not for the window's thread:
 /// Windows can take seconds to say.
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 pub(crate) fn read_beside_layout() {
     let number = LAYOUTS.next();
     let of = || (crate::settings::beside_places(), crate::settings::beside_left_out());

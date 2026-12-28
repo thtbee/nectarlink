@@ -46,7 +46,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("own-name", "devices"),
     ("pin-to-sidebar", "devices"),
     ("share-wifi", "devices"),
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     ("beside-this-pc", "control"),
     #[cfg(any(windows, target_os = "linux"))]
     ("unlock-pc", "lock_wake"),
@@ -123,7 +123,7 @@ mod tests {
     #[test]
     fn upgrade_marks_only_available_device_settings() {
         let left = unseen(&[DECIDED.to_owned()]);
-        assert_eq!(left.iter().any(|u| u.key == "beside-this-pc"), cfg!(windows));
+        assert_eq!(left.iter().any(|u| u.key == "beside-this-pc"), cfg!(any(windows, target_os = "macos")));
         assert_eq!(left.iter().any(|u| u.key == "unlock-pc"), cfg!(any(windows, target_os = "linux")));
     }
 

@@ -16,6 +16,7 @@ pub mod icons;
 pub mod link_change;
 pub mod mac_input;
 pub mod mac_permission;
+pub mod mac_tap;
 pub mod menu_bar_island;
 pub mod motion;
 pub mod new_settings;

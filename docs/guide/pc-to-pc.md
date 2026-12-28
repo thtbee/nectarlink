@@ -81,7 +81,7 @@ With a switch off, what the other PC sends for it is refused and that PC is told
 
 ## Limits
 
-- Moving the mouse out over the screen edge starts from Windows only; a Mac or Linux PC can receive it, not send it yet. On a Mac, allow NectarLink to use the mouse and keyboard the first time ([where to do that](input-and-control.md#allow-it-on-a-mac)).
+- Moving the mouse out over the screen edge starts from Windows, or from a Mac (new in 0.1.8); a Linux PC can receive it, not send it yet. On a Mac, allow NectarLink to use the mouse and keyboard the first time ([where to do that](input-and-control.md#allow-it-on-a-mac)).
 - Phone features such as messages, calls, notifications, photos and app windows are between a phone and a PC only.
 - Every pairing is between two devices. Pairing three PCs means pairing each pair, and nothing is passed on from one to another.
 - A computer without a screen joins as a server instead: see [NectarLink on a Server](headless.md).

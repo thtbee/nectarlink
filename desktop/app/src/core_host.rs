@@ -1210,7 +1210,7 @@ const FOLLOWERS: &[Follower] = &[
 /// Told after the link changes.
 const LATE_FOLLOWERS: &[Follower] = &[
     ("agents", crate::agents::on_event),
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     ("pointer_out", crate::pointer_out::on_event),
     #[cfg(windows)]
     ("edge_drop", crate::platform::edge_drop::on_event),

@@ -237,15 +237,15 @@ pub(super) const SETTINGS: &[Setting] = &[
         .words(noop!("SettingsSearch", "touchpad, remote control")),
     row("control", "Run Deck shell commands").on(PC).with_device().english("terminal, script"),
     row("control", "Phone controls").with_device(),
-    row("control", "Beside this PC").on(WINDOWS).with_device().words(noop!(
+    row("control", "Beside this PC").on(WINDOWS | MAC).with_device().words(noop!(
         "SettingsSearch",
         "share mouse, second screen, Universal Control, monitors, crossing zone"
     )),
-    row("control", "Zone height").on(WINDOWS).with_device(),
-    row("control", "Zone width").on(WINDOWS).with_device(),
-    row("control", "Edge delay").on(WINDOWS).with_device(),
+    row("control", "Zone height").on(WINDOWS | MAC).with_device(),
+    row("control", "Zone width").on(WINDOWS | MAC).with_device(),
+    row("control", "Edge delay").on(WINDOWS | MAC).with_device(),
     row("control", "Keys on that Mac").on(WINDOWS).with_device(),
-    row("control", "Drag with left button to scroll").on(WINDOWS).with_device(),
+    row("control", "Drag with left button to scroll").on(WINDOWS | MAC).with_device(),
     row("control", "Hide the PC pointer while it's on the phone").on(WINDOWS).with_device(),
     row("control", "Hide this PC's pointer while it's on that PC").on(WINDOWS).with_device(),
     row("control", "Mouse and keyboard permission").on(MAC).english("Accessibility"),

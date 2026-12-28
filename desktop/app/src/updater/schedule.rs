@@ -213,9 +213,9 @@ pub(super) fn quiet() -> bool {
     if in_use {
         return false;
     }
-    // The mouse may be at work on a device beside this PC, and Windows needn't count that as input.
+    // The mouse may be at work on a device beside this PC, and the system needn't count that as input.
     // Not `input_share`: a phone that used Control PC once stays the one there until it disconnects.
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     if crate::platform::pointer_hooks::has_the_mouse() {
         return false;
     }
