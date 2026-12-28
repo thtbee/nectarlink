@@ -569,7 +569,7 @@ async fn settle_initiator(
 ) -> Result<()> {
     match result {
         // The host has stored it already; it's told when it connects.
-        Ok(_) if is_this_device(shared, conn) => Err(fail(shared, Error::Denied)),
+        Ok(_) if is_this_device(shared, conn).await => Err(fail(shared, Error::Denied)),
         Ok(Paired { device, account }) => {
             shared.complete_pairing(peer, device, account.as_deref()).await.map_err(|e| {
                 tracing::warn!(error = %e, "failed to store pairing");
@@ -666,7 +666,7 @@ pub(crate) async fn accept(shared: Arc<Shared>, conn: Connection) {
             return;
         }
     };
-    if is_this_device(&shared, &conn) {
+    if is_this_device(&shared, &conn).await {
         tracing::info!(peer = %peer.short(), "refusing to pair with an app on this device");
         conn.close(VarInt::from_u32(CLOSE_FAILED), b"same device");
         return;
@@ -727,7 +727,7 @@ pub(crate) async fn accept(shared: Arc<Shared>, conn: Connection) {
         {
             return Err(Error::NotPairing);
         }
-        if is_this_device(&shared, &conn) {
+        if is_this_device(&shared, &conn).await {
             return Err(fail(&shared, Error::Denied));
         }
         shared.pairing.end_host_if(claim.as_ref().map(|qr| qr.generation).or(host_generation));
@@ -967,10 +967,11 @@ fn with_confirmed(mut device: DeviceInfo, confirmed: PairConfirmed) -> Paired {
 /// the USB cable comes in over loopback too, through a tunnel adb opened. A tunnel
 /// adb didn't vouch for (a PC on 0.1.6 can't show it did) proves nothing either way:
 /// then the other end has to be reached over the network as well.
-fn is_this_device(shared: &Shared, conn: &Connection) -> bool {
+async fn is_this_device(shared: &Shared, conn: &Connection) -> bool {
     if !shared.pairing.other_devices_only || shared.may_pair_over_usb(conn) {
         return false;
     }
+    let own = shared.local_nets.settled().await;
     let peer = crate::device_id(&conn.remote_id());
     let paths: Vec<(IpAddr, bool)> = conn
         .paths()
@@ -980,7 +981,7 @@ fn is_this_device(shared: &Shared, conn: &Connection) -> bool {
             _ => None,
         })
         .collect();
-    leads_here(&paths, &shared.own_networks())
+    leads_here(&paths, &own.ips)
 }
 
 /// Whether a connection's `paths`, each with whether it's the peer's tunnel, lead to this
@@ -1003,7 +1004,7 @@ fn uses_tunnel(shared: &Shared, conn: &Connection) -> bool {
 /// over the network ([`NETWORK_PATH_WAIT`]).
 async fn stays_on_this_device(shared: &Shared, conn: &Connection) -> bool {
     let started = tokio::time::Instant::now();
-    while is_this_device(shared, conn) {
+    while is_this_device(shared, conn).await {
         if !uses_tunnel(shared, conn)
             || started.elapsed() >= NETWORK_PATH_WAIT
             || conn.close_reason().is_some()

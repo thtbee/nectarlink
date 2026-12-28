@@ -61,9 +61,10 @@ pub(crate) struct Reading {
 }
 
 /// This device's interfaces, one cache for every caller: one read of the OS refreshes
-/// everything. Sessions ask on every heartbeat and every time they say how they're
-/// connected ([`Self::recent`]), so those cost a lock and an `Arc` clone: a read can take
-/// seconds on Windows, while it asks a router that's gone for its hardware address.
+/// everything. A read can take seconds on Windows, which asks a router that doesn't answer
+/// (a VPN's or proxy's) for its hardware address, so none may run on a thread of the
+/// runtime: what carries a connection stood still meanwhile (#1803). There, [`Self::recent`]
+/// never waits, and [`Self::settled`] and [`Self::within`] wait without holding a thread.
 #[derive(Debug)]
 pub(crate) struct LocalNetworks {
     state: Mutex<State>,
@@ -72,11 +73,27 @@ pub(crate) struct LocalNetworks {
 
 #[derive(Debug, Default)]
 struct State {
-    cached: Option<(Instant, Arc<Reading>)>,
-    /// Counts the network changes, so a read begun before one isn't kept after it.
+    cached: Option<Cached>,
+    /// Counts the network changes.
     changes: u64,
     /// A read for [`LocalNetworks::recent`] is under way.
     refreshing: bool,
+}
+
+#[derive(Debug)]
+struct Cached {
+    at: Instant,
+    /// [`State::changes`] as the read began: the network changed since if it's behind.
+    changes: u64,
+    reading: Arc<Reading>,
+}
+
+impl State {
+    /// The last reading, unless the network changed since or it's `fresh` old.
+    fn known(&self, fresh: Duration) -> Option<Arc<Reading>> {
+        let cached = self.cached.as_ref()?;
+        (cached.changes == self.changes && cached.at.elapsed() < fresh).then(|| cached.reading.clone())
+    }
 }
 
 impl Default for LocalNetworks {
@@ -90,60 +107,96 @@ impl LocalNetworks {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// The interfaces as last read, read again from the OS once older than
-    /// `fresh`.
+    /// The interfaces as last read, read again from the OS once older than `fresh` or
+    /// from before a network change. Can take seconds: never on a thread of the runtime.
     pub(crate) fn get(&self, fresh: Duration) -> Arc<Reading> {
         let changes = {
             let state = self.state();
-            if let Some((at, reading)) = state.cached.as_ref()
-                && at.elapsed() < fresh
-            {
-                return reading.clone();
+            if let Some(reading) = state.known(fresh) {
+                return reading;
             }
             state.changes
         };
         self.read_now(changes)
     }
 
-    /// The interfaces as last read. Once that's half a minute ago the OS is read again in
-    /// the background, and this one is still given meanwhile.
+    /// [`Self::get`] for async code: the read runs on a thread for that.
+    pub(crate) async fn within(self: &Arc<Self>, fresh: Duration) -> Arc<Reading> {
+        if let Some(reading) = self.state().known(fresh) {
+            return reading;
+        }
+        let networks = self.clone();
+        // Fails only as the runtime shuts down.
+        tokio::task::spawn_blocking(move || networks.get(fresh)).await.unwrap_or_else(|_| {
+            Arc::new(Reading { nets: Vec::new(), ips: Arc::new([]), gateways: Vec::new() })
+        })
+    }
+
+    /// Waits for a reading from after the last network change. Before anything that
+    /// decides who may connect or unlock, which then goes by [`Self::recent`] or
+    /// [`Self::unchanged`].
+    pub(crate) async fn settled(self: &Arc<Self>) -> Arc<Reading> {
+        self.within(Duration::MAX).await
+    }
+
+    /// The last reading, if the network didn't change since.
+    pub(crate) fn unchanged(&self) -> Option<Arc<Reading>> {
+        self.state().known(Duration::MAX)
+    }
+
+    /// The interfaces as last read. Once that's half a minute ago, or the network changed,
+    /// the OS is read again in the background, and this one is still given meanwhile. Only
+    /// the very first read is waited for, which [`crate::Node`] does as it starts.
     pub(crate) fn recent(self: &Arc<Self>) -> Arc<Reading> {
         let mut state = self.state();
         let changes = state.changes;
-        let Some((at, reading)) = state.cached.clone() else {
+        let Some(last) = state.cached.as_ref().map(|c| c.reading.clone()) else {
             drop(state);
             return self.read_now(changes);
         };
-        if at.elapsed() >= NETS_FRESH && !state.refreshing {
-            state.refreshing = true;
+        if state.known(NETS_FRESH).is_none() && !state.refreshing {
             let networks = self.clone();
             // A thread of its own: callers aren't always on the runtime.
             let started = std::thread::Builder::new().name("networks".into()).spawn(move || {
-                networks.read_now(changes);
-                networks.state().refreshing = false;
+                let mut reading = changes;
+                loop {
+                    networks.read_now(reading);
+                    let mut state = networks.state();
+                    if state.changes == reading {
+                        state.refreshing = false;
+                        return;
+                    }
+                    // It changed again meanwhile.
+                    reading = state.changes;
+                }
             });
             state.refreshing = started.is_ok();
         }
-        reading
+        last
     }
 
-    /// Reads the OS, without holding anyone else up, and keeps the result unless the
-    /// network changed since `changes`.
+    /// Reads the OS, without holding anyone else up, and keeps the result unless one from
+    /// after a later change is there already.
     fn read_now(&self, changes: u64) -> Arc<Reading> {
         let reading = Arc::new((self.source)());
         let mut state = self.state();
-        if state.changes == changes {
-            state.cached = Some((Instant::now(), reading.clone()));
+        if state.cached.as_ref().is_none_or(|c| c.changes <= changes) {
+            state.cached = Some(Cached { at: Instant::now(), changes, reading: reading.clone() });
         }
         reading
     }
 
-    /// Drops the reading, so the next caller reads the OS: the platform said
-    /// the network changed (`Node::network_changed`).
+    /// The platform said the network changed (`Node::network_changed`): the reading is
+    /// out of date, and only [`Self::recent`] still gives it, until the next is there.
     pub(crate) fn forget(&self) {
-        let mut state = self.state();
-        state.cached = None;
-        state.changes += 1;
+        self.state().changes += 1;
+    }
+
+    /// One that reads from `source`, having read `last` before.
+    #[cfg(test)]
+    pub(crate) fn reading_from(source: fn() -> Reading, last: Reading) -> Arc<Self> {
+        let cached = Some(Cached { at: Instant::now(), changes: 0, reading: Arc::new(last) });
+        Arc::new(Self { state: Mutex::new(State { cached, ..State::default() }), source })
     }
 
     /// Whether `addr`, a direct path's remote address, is reached through
@@ -310,29 +363,60 @@ mod tests {
         ]
     }
 
+    fn reading(nets: Vec<LocalNet>) -> Reading {
+        Reading { nets, ips: Arc::new([]), gateways: Vec::new() }
+    }
+
     /// Windows waits whole seconds for the hardware address of a router that doesn't answer.
-    /// The heartbeat read the networks on the connection's thread, and nothing was sent
-    /// meanwhile: the PC's sound stopped for 1 to 3 s (#1803).
-    #[test]
-    fn a_slow_read_of_the_networks_holds_no_heartbeat_up() {
-        fn slow() -> Reading {
-            std::thread::sleep(Duration::from_secs(2));
-            Reading { nets: vec![net("192.168.42.17/24", 9, true)], ips: Arc::new([]), gateways: Vec::new() }
-        }
-        let old = Reading { nets: Vec::new(), ips: Arc::new([]), gateways: Vec::new() };
-        let state = State { cached: Some((Instant::now() - NETS_FRESH, Arc::new(old))), ..State::default() };
-        let networks = Arc::new(LocalNetworks { state: Mutex::new(state), source: slow });
+    fn slow() -> Reading {
+        std::thread::sleep(Duration::from_secs(2));
+        reading(vec![net("192.168.42.17/24", 9, true)])
+    }
+
+    /// The heartbeat, and after a network change every caller, read the networks on the
+    /// connection's thread, and nothing was sent meanwhile: the PC's sound stopped for 1 to
+    /// 3 s (#1803).
+    #[tokio::test]
+    async fn a_slow_read_of_the_networks_holds_nothing_up() {
+        let networks = LocalNetworks::reading_from(slow, reading(Vec::new()));
         let phone = addr("192.168.42.129:41641");
+        // Stands for the connection, on the runtime's only thread.
+        let longest = Arc::new(Mutex::new(Duration::ZERO));
+        let ticks = longest.clone();
+        let connection = tokio::spawn(async move {
+            loop {
+                let slept = Instant::now();
+                tokio::time::sleep(Duration::from_millis(10)).await;
+                let mut longest = ticks.lock().unwrap();
+                *longest = longest.max(slept.elapsed());
+            }
+        });
+        tokio::time::sleep(Duration::from_millis(50)).await;
 
-        let asked = Instant::now();
+        networks.forget();
         assert!(!networks.on_usb_network(phone), "the last reading, meanwhile");
-        assert!(!networks.on_usb_network(phone), "also while it's being read");
-        assert!(asked.elapsed() < Duration::from_secs(1), "waited {:?}", asked.elapsed());
+        assert!(networks.unchanged().is_none(), "but not for what decides");
+        let (settled, live) = tokio::join!(networks.settled(), networks.within(LIVE_FRESH));
+        assert_eq!((settled.nets.len(), live.nets.len()), (1, 1), "waited for the new one");
+        assert!(networks.on_usb_network(phone));
+        assert!(networks.unchanged().is_some());
 
-        while !networks.on_usb_network(phone) {
-            assert!(asked.elapsed() < Duration::from_secs(20), "the new reading never came");
-            std::thread::sleep(Duration::from_millis(20));
-        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        connection.abort();
+        let longest = *longest.lock().unwrap();
+        assert!(longest < Duration::from_secs(1), "the connection stood still for {longest:?}");
+    }
+
+    #[test]
+    fn a_read_from_before_a_change_never_replaces_a_later_one() {
+        let networks = LocalNetworks::reading_from(|| reading(pc()), reading(Vec::new()));
+        networks.forget();
+        networks.read_now(0);
+        assert!(networks.unchanged().is_none(), "it began before the change");
+        networks.read_now(1);
+        let kept = networks.unchanged().expect("from after the change");
+        networks.read_now(0);
+        assert!(Arc::ptr_eq(&kept, &networks.unchanged().unwrap()), "one that took longer");
     }
 
     #[test]
@@ -406,7 +490,7 @@ mod tests {
         }
         let long_ago = Instant::now().checked_sub(NETS_FRESH + LIVE_FRESH);
         let Some(long_ago) = long_ago else { return };
-        networks.state().cached.as_mut().unwrap().0 = long_ago;
+        networks.state().cached.as_mut().unwrap().at = long_ago;
         assert_eq!(networks.recent().nets[0].index, 1, "the old one meanwhile");
         let deadline = Instant::now() + Duration::from_secs(10);
         while networks.recent().nets[0].index != 2 {
@@ -414,7 +498,9 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         networks.forget();
-        assert_eq!(networks.recent().nets[0].index, 3, "the network changed");
+        assert_eq!(networks.recent().nets[0].index, 2, "the network changed: the old one meanwhile");
+        assert!(networks.get(Duration::MAX).nets[0].index >= 3, "what waits gets the new one");
+        assert!(networks.recent().nets[0].index >= 3, "and then everyone");
     }
 
     #[test]

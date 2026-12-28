@@ -149,7 +149,8 @@ impl Node {
     /// away instead of after their backoff. Harmless when nothing changed.
     pub async fn network_changed(&self) {
         self.shared.forget_own_networks();
-        let networks = self.shared.own_networks();
+        // Can take seconds on Windows; everything else goes on meanwhile (#1803).
+        let networks = self.shared.local_nets.settled().await.ips.clone();
         let seen = lock(&self.shared.networks_seen).replace(networks.clone());
         // An interface that only came up (the PC's own hotspot, a VPN) leaves
         // every working path as it was. Pinging each session with a 2 s

@@ -65,7 +65,7 @@ impl Shared {
         // The phone's USB tethering is the same cable (#726).
         if session.path().is_cable() {
             Path::Usb
-        } else if crate::unlock::on_local_network(self, session) {
+        } else if crate::unlock::seems_on_local_network(self, session) {
             Path::Local
         } else {
             Path::Remote

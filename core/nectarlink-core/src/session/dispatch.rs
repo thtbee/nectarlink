@@ -84,6 +84,10 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
                 }
                 continue;
             };
+            if matches!(env.t.as_str(), types::LINUX_UNLOCK_ENROLL | types::LINUX_UNLOCK_SIGN) {
+                // Whether the other device is on this network goes by the networks as they are now.
+                shared.local_nets.settled().await;
+            }
             let unlock = match crate::linux_unlock::prepare_background(&shared, session, &env) {
                 Ok(unlock) => unlock,
                 Err(reply) => {

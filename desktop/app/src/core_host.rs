@@ -1536,7 +1536,8 @@ mod account_tests {
 /// Re-reads physical network adapters and their Wake-on-LAN settings, updates
 /// the UI state, and sends updated `pc.wake_info` to connected phones if changed.
 pub async fn refresh_wake() {
-    let wake = crate::platform::wol::query_wake_status();
+    // Asks the system about each adapter: not on a thread the connections need (#1803).
+    let Ok(wake) = tokio::task::spawn_blocking(crate::platform::wol::query_wake_status).await else { return };
     let info = wake.info.clone();
     // With no adapter up (Wi-Fi dropping as the PC goes to sleep, a network
     // change in progress) there's nothing to read, not a PC that can't be

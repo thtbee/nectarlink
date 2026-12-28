@@ -199,7 +199,7 @@ pub(crate) async fn probe_after_network_change(
     if !session.is_alive() {
         return;
     }
-    if !shared.is_connection_allowed(&session.conn) {
+    if !shared.is_connection_allowed(&session.conn).await {
         tracing::info!(
             peer = %session.peer.short(),
             paths = %shared.path_kinds(&session.conn),
@@ -320,7 +320,7 @@ pub(super) async fn heartbeat(session: &Arc<Session>, shared: &Weak<Shared>) {
         // Every look: a session that moved off the LAN while that isn't
         // allowed closes, whether or not anything is sent.
         if let Some(shared_arc) = shared.upgrade()
-            && !shared_arc.is_connection_allowed(&session.conn)
+            && !shared_arc.is_connection_allowed(&session.conn).await
         {
             tracing::info!(
                 peer = %session.peer.short(),

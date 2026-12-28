@@ -792,6 +792,8 @@ impl ProtocolHandler for SessionProtocol {
         let hello = session::local_hello(&shared, &peer);
         match session::handshake_listener(&conn, &hello).await {
             Ok((send, recv, remote)) => {
+                // Asked anew, as the greeting took a while; `register_session` refuses it.
+                shared.is_connection_allowed(&conn).await;
                 shared.register_session(conn, peer, (send, recv), remote);
                 Ok(())
             }

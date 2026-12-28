@@ -22,7 +22,7 @@ impl Shared {
             {
                 return false;
             }
-            if session.path().is_cable() || !crate::unlock::on_local_network(self, &session) {
+            if session.path().is_cable() || !crate::unlock::seems_on_local_network(self, &session) {
                 return false;
             }
             let asked = walk_away || calibrating == Some(peer);

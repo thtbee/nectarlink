@@ -496,6 +496,15 @@ pub(crate) fn on_local_network(shared: &Shared, session: &Session) -> bool {
     session.selected_direct_addr().is_some_and(|addr| shared.is_unlock_local_ip(&session.peer, addr.ip()))
 }
 
+/// [`on_local_network`] by the networks as last read, for judging how near the other
+/// device is: a network change doesn't make it look away until they're read again.
+pub(crate) fn seems_on_local_network(shared: &Shared, session: &Session) -> bool {
+    if session.path().is_cable() {
+        return true;
+    }
+    session.selected_direct_addr().is_some_and(|addr| shared.seems_local_ip(&session.peer, addr.ip()))
+}
+
 fn binding(pc: DeviceId, phone: DeviceId, user: &str) -> Binding {
     Binding { pc, phone, user: user.to_owned() }
 }

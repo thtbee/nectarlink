@@ -540,6 +540,8 @@ impl Session {
             }
         })
         .await;
+        // Which addresses are on this network is part of the same check.
+        self.local_nets.settled().await;
     }
 
     /// The selected direct address and whether it belongs to this peer's USB bridge.

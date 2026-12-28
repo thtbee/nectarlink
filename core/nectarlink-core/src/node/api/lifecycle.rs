@@ -92,6 +92,10 @@ impl Node {
         #[cfg(feature = "test-support")]
         let localsend = if config.localsend_multicast { localsend } else { localsend.without_multicast() };
 
+        // Read once here, off the runtime's threads: later callers are given the last
+        // reading while the next is under way.
+        let local_nets = Arc::<crate::usb_net::LocalNetworks>::default();
+        local_nets.settled().await;
         // A stable port lets paired devices reconnect to the addresses they
         // remember even where local discovery is blocked (guest Wi-Fi, some
         // routers and VPNs). Reuse the last one; take any free port if it's
@@ -212,7 +216,7 @@ impl Node {
             usb_only: path_choice.usb_only,
             local_network: std::sync::atomic::AtomicBool::new(true),
             mdns_addresses: Arc::default(),
-            local_nets: Default::default(),
+            local_nets,
             router_peers: Mutex::new(HashMap::new()),
             relay_settings: Mutex::new(relay_settings),
             relay_map,
@@ -611,12 +615,8 @@ impl Node {
             }
         }
         if !enabled {
-            for session in self.shared.live_sessions() {
-                if !self.shared.is_connection_allowed(&session.conn) {
-                    tracing::info!(peer = %session.peer.short(), "closing non-LAN session after disabling away_mode");
-                    session.close(CLOSE_NORMAL, b"away mode disabled");
-                }
-            }
+            self.shared
+                .close_disallowed(b"away mode disabled", "closing non-LAN session after disabling away_mode");
             // Only what's dialled changes (remember_addrs keeps LAN addresses
             // now); the stored list keeps the others for turning it back on.
             if let Ok(peers) = self.shared.store.list_peers() {
@@ -650,12 +650,7 @@ impl Node {
             return;
         }
         if enabled {
-            for session in self.shared.live_sessions() {
-                if !self.shared.is_connection_allowed(&session.conn) {
-                    tracing::info!(peer = %session.peer.short(), "closing session after turning on USB only");
-                    session.close(CLOSE_NORMAL, USB_ONLY);
-                }
-            }
+            self.shared.close_disallowed(USB_ONLY, "closing session after turning on USB only");
             // A LAN-only server and announcer, which the cable doesn't need.
             self.shared.localsend.stop(&self.shared);
         } else if self.shared.localsend.enabled() {
