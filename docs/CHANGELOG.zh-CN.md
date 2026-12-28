@@ -279,8 +279,6 @@ missing.
   手机中已取出或停用的 SIM 卡发短信时，会提示未发送（需更新手机应用）
 - New messages in the open conversation count on the badge while the window is minimized
   窗口最小化时，已打开对话中的新消息也会计入角标
-- What you deleted or archived on the PC stays so with Hide notifications while I'm away
-  开启离开时隐藏通知后，电脑上已删除或归档的对话不再重新出现（需更新手机应用）
 - The Connection Doctor no longer gives a phone's advice for another PC
   连接诊断检查另一台电脑时，不再给出手机的建议
 - A deleted clip stays deleted

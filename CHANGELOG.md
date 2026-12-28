@@ -491,8 +491,6 @@ change things that need a step from you, and its notes say so.
 - **A text on a SIM that's no longer in the phone says it wasn't sent.** It looked sent, and never went out. Update the
   phone.
 - **New messages in the open conversation count on the badge while the window is minimized.** They counted as read.
-- **What you deleted or archived on the PC stays so with Hide notifications while I'm away.** With many conversations,
-  one from a new number could bring them back. Update the phone.
 - **The Connection Doctor no longer gives a phone's advice for another PC.** It told you to open NectarLink on the phone
   and change its battery settings.
 - **A deleted clip stays deleted.** If the PC can't save that, it says so and keeps the clip. Before, it was back
