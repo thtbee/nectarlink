@@ -2,7 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Global Command Palette (`PLAN.md` §3.9): instant fuzzy search over local
 //! actions, contacts, conversations, mirrorable apps, quick settings toggles,
-//! navigation pages, clipboard history, and recent files.
+//! navigation pages, settings, clipboard history, and recent files.
 //!
 //! Designed so that:
 //! - Opening builds candidates synchronously from in-memory state and local
@@ -52,6 +52,10 @@ pub enum PaletteUiAction {
     OpenPairing,
     OpenWalkthrough,
     CustomizeHome,
+    /// A section of Settings, or a row in one (`settings_index`).
+    OpenSetting {
+        link: String,
+    },
 }
 
 #[derive(Debug, Clone)]

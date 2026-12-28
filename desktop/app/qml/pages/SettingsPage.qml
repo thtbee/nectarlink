@@ -246,18 +246,58 @@ Item {
     // ---- Search (#522): every row's title and description, in every section, folded or not ----
     property string searchQuery: ""
     property var searchResults: []
-    onSearchQueryChanged: searchResults = findSettings(searchQuery)
+    // The first ones, or all once asked for.
+    readonly property int firstResults: 12
+    property bool allResults: false
+    readonly property var shownResults: allResults ? searchResults : searchResults.slice(0, firstResults)
+    // Every row, read once for a search rather than for each letter; null without one.
+    property var searchRows: null
+    onSearchQueryChanged: {
+        allResults = false
+        if (searchQuery.trim().length === 0) {
+            searchRows = null
+            searchResults = []
+            // Lets go of its copy of the rows.
+            AppController.findSettings("[]", "")
+            return
+        }
+        if (searchRows === null)
+            searchRows = readSearchRows()
+        searchResults = searchIn(searchRows, searchQuery)
+    }
+    // A device came or went, and its rows with it.
+    Connections {
+        target: settingsLogic
+        function onDeviceIdsChanged() {
+            page.searchRows = null
+            if (page.searchQuery.trim().length > 0)
+                Qt.callLater(page.searchAgain)
+        }
+    }
+    function searchAgain() {
+        if (searchQuery.trim().length === 0)
+            return
+        searchRows = readSearchRows()
+        searchResults = searchIn(searchRows, searchQuery)
+    }
 
     // Rows are anything with a title and a description (ListRow, SwitchBar...).
-    function collectRows(item, section, into) {
+    // `row` is the row `item` is in: what it offers to pick is the row's too.
+    function collectRows(item, section, into, row) {
         // A folded section is invisible too, so only skip platform exclusions.
         if (!item || item.platformExcluded === true) return
-        if (typeof item.title === "string" && typeof item.description === "string" && item.title.length > 0)
-            into.push({ section: section, title: item.title, description: item.description, item: item,
-                        keywords: typeof item.searchKeywords === "string" ? item.searchKeywords : "" })
+        if (typeof item.title === "string" && typeof item.description === "string" && item.title.length > 0) {
+            row = { section: section, title: item.title, description: item.description, item: item,
+                    keywords: typeof item.searchKeywords === "string" ? item.searchKeywords : "", choices: [] }
+            into.push(row)
+        } else if (row && item.options && typeof item.options.length === "number") {
+            for (let i = 0; i < item.options.length; i++)
+                if (item.options[i] && item.options[i].label)
+                    row.choices.push(String(item.options[i].label))
+        }
         const kids = item.children
         for (let i = 0; i < kids.length; i++)
-            collectRows(kids[i], section, into)
+            collectRows(kids[i], section, into, row)
     }
 
     function sectionItem(id) {
@@ -317,9 +357,13 @@ Item {
         return findNamed(loadSection("general"), "quitFooter")
     }
 
+    // The rows and sections `query` finds, best first.
     function findSettings(query) {
-        const words = query.toLowerCase().split(/\s+/).filter(w => w.length > 0)
-        if (words.length === 0) return []
+        return query.trim().length > 0 ? searchIn(readSearchRows(), query) : []
+    }
+
+    // Every row a search looks at: { rows, json }, the same rows for the Rust side.
+    function readSearchRows() {
         loadAllSections()
         const rows = []
         const kids = column.children
@@ -335,20 +379,23 @@ Item {
         rows.push({ section: "general", title: qsTr("Quit NectarLink"),
                     description: qsTr("Stop running on this PC until you open it again"), item: quitRow(),
                     keywords: "quit exit close stop shut down " + qsTr("quit exit close stop shut down") })
-        const matches = (row) => {
-            const text = (row.title + " " + row.description + " " + (row.keywords || "") + " "
-                          + sectionTitle(row.section)).toLowerCase()
-            return words.every(w => text.indexOf(w) >= 0)
-        }
+        const json = JSON.stringify(rows.map((r) => ({
+            section: r.section, title: r.title, description: r.description, words: r.keywords || "",
+            choices: (r.choices || []).join(", "), isSection: r.item === null
+        })))
+        return { rows: rows, json: json }
+    }
+
+    // Ranked in Rust (settings_index), as the Command palette ranks them. A
+    // row each device has shows once.
+    function searchIn(all, query) {
         const seen = {}
-        const found = []
-        for (let i = 0; i < rows.length && found.length < 12; i++) {
-            const key = rows[i].section + "|" + rows[i].title
-            if (seen[key] || !matches(rows[i])) continue
+        return JSON.parse(AppController.findSettings(all.json, query)).map((i) => all.rows[i]).filter((r) => {
+            const key = [r.section, r.item === null, r.title, r.description].join("|")
+            if (seen[key]) return false
             seen[key] = true
-            found.push(rows[i])
-        }
-        return found
+            return true
+        })
     }
 
     // Opens a result's section (without folding others), scrolls to its row and flashes it.
@@ -413,8 +460,8 @@ Item {
         showSection(to.section, to.row.length > 0 ? findRow(to.section, to.row) : null)
     }
 
-    // A row in a section by its New key, object name, or (for rows links
-    // name) its title.
+    // A row in a section by its New key, object name or title, or by the
+    // name links have for it.
     function findRow(section, key) {
         const titles = {
             island: qsTr("Nectar Island"), speaker: qsTr("Stream PC audio to phone"),
@@ -427,7 +474,8 @@ Item {
         }
         const rows = []
         collectRows(loadSection(section), section, rows)
-        const hit = rows.find((r) => r.item.newKey === key || r.item.objectName === key || r.title === titles[key])
+        const hit = rows.find((r) => r.item.newKey === key || r.item.objectName === key || r.title === key
+                              || r.title === titles[key])
         return hit ? hit.item : null
     }
 
@@ -439,6 +487,7 @@ Item {
         onTriggered: {
             const row = page.pendingRow
             page.pendingRow = null
+            // Not there as things are set now (Backdrop outside Fluent): its section is open.
             if (!row || !row.visible) return
             page.scrollToFound(row)
             if (row.objectName === "quitFooter") {
@@ -1241,7 +1290,7 @@ Item {
                         text: qsTr("No setting matches \"%1\".").arg(page.searchQuery.trim())
                     }
                     Repeater {
-                        model: page.searchResults
+                        model: page.shownResults
                         delegate: Rectangle {
                             id: resultRow
                             required property var modelData
@@ -1289,6 +1338,14 @@ Item {
                                 onClicked: page.openResult(resultRow.modelData)
                             }
                         }
+                    }
+                    Button {
+                        objectName: "moreSettingsFound"
+                        visible: page.searchResults.length > page.shownResults.length
+                        variant: "text"
+                        size: "sm"
+                        text: qsTranslate("HomePage", "+%n more", "", page.searchResults.length - page.shownResults.length)
+                        onClicked: page.allResults = true
                     }
                 }
             }

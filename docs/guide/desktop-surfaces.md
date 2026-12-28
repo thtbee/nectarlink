@@ -146,6 +146,8 @@ Press **`Ctrl+Alt+Space`** from anywhere in Windows to open NectarLink's `Comman
    - **Go to Notifications** / **Browse phone storage in File Explorer**
    - **Setup walkthrough** / **Features guide**
    - **Connection Doctor**
+   - Any setting, by its name or another word for it (*dark mode*, *autostart*): it opens on its row in Settings
+   - **Go to Chat**
    Chinese app names, contacts and conversations also match their pinyin, in full or by initials (`wx` finds **Mirror 微信**).
 2. You can also type or paste a web URL or text directly into the `Command Palette` to send it to your phone immediately.
 3. Use the **Up** and **Down** arrow keys and press **Enter** to run the highlighted command, or press **Escape** to close the palette.

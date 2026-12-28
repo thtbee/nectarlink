@@ -248,6 +248,10 @@ pub mod qobject {
         /// as typed, or in its `names`, Chinese ones also by pinyin (search.rs).
         #[qinvokable]
         fn text_matches(self: &AppController, query: &QString, plain: &QString, names: &QString) -> bool;
+        /// Which of the Settings page's rows `query` finds, best first, as a
+        /// JSON list of their places in `rows` (JSON; settings_index).
+        #[qinvokable]
+        fn find_settings(self: &AppController, rows: &QString, query: &QString) -> QString;
         /// `[{ name, on }]`: what the user allows this device to do.
         #[qinvokable]
         fn device_toggles(self: &AppController, device: &QString) -> QList_QVariant;
@@ -983,6 +987,10 @@ impl qobject::AppController {
                 self.as_mut().activate_requested();
                 self.open_pairing_requested();
             }
+            PaletteUiAction::OpenSetting { link } => {
+                self.as_mut().trigger_highlight(&QString::from(&link));
+                self.activate_requested();
+            }
             PaletteUiAction::OpenWalkthrough => {
                 self.as_mut().set_current_page(QString::from("home"));
                 self.activate_requested();
@@ -1046,6 +1054,11 @@ impl qobject::AppController {
 
     pub fn text_matches(&self, query: &QString, plain: &QString, names: &QString) -> bool {
         crate::search::matches(&String::from(query), &String::from(plain), &String::from(names))
+    }
+
+    pub fn find_settings(&self, rows: &QString, query: &QString) -> QString {
+        let found = crate::settings_index::find(&String::from(rows), &String::from(query));
+        QString::from(&serde_json::to_string(&found).unwrap_or_else(|_| "[]".into()))
     }
 
     pub fn feature_state(&self, device: &QString, feature: &QString) -> QMap<QMapPair_QString_QVariant> {

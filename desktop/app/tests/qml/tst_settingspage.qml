@@ -104,6 +104,7 @@ Item {
         }
 
         function cleanup() {
+            AppController.foundSettings = null
             DeviceList.clear()
             DeviceList.revision += 1
             Preferences.settingsLayout = "sidebar"
@@ -293,6 +294,75 @@ Item {
                    "a section is found by its name")
             page.searchQuery = ""
             compare(page.searchResults.length, 0)
+        }
+
+        // The app ranks: the page shows what it's told, in that order.
+        function test_results_keep_the_order_they_are_found_in() {
+            const page = make()
+            const all = page.readSearchRows()
+            const place = (title) => all.rows.findIndex((r) => r.title === title)
+            const wanted = [place("Theme"), place("Nectar Island"), place("Mode")]
+            verify(wanted.every((i) => i >= 0))
+            AppController.foundSettings = wanted
+            page.searchQuery = "anything"
+            compare(page.searchResults.map((r) => r.title), ["Theme", "Nectar Island", "Mode"])
+            AppController.foundSettings = null
+            page.searchQuery = ""
+            compare(page.searchRows, null, "the rows are let go")
+        }
+
+        function test_what_a_row_offers_is_searched_too() {
+            const page = make()
+            const rows = JSON.parse(page.readSearchRows().json)
+            const mode = rows.find((r) => r.section === "appearance" && r.title === "Mode")
+            compare(mode.choices, "System, Light, Dark")
+            // A row takes only its own.
+            compare(rows.find((r) => r.section === "appearance" && r.title === "Color").choices, "")
+            const sections = rows.filter((r) => r.isSection).map((r) => r.section)
+            compare(sections, sectionIds)
+        }
+
+        function test_more_than_a_dozen_results_are_a_click_away() {
+            const page = make()
+            page.searchQuery = "e"
+            verify(page.searchResults.length > page.firstResults)
+            compare(page.shownResults.length, page.firstResults)
+            const more = findChild(page, "moreSettingsFound")
+            verify(more.visible)
+            more.clicked()
+            compare(page.shownResults.length, page.searchResults.length)
+            verify(!more.visible)
+            page.searchQuery = "a"
+            compare(page.shownResults.length, page.firstResults, "a new search starts short")
+        }
+
+        // The Command palette links to a row by its title, or by its object
+        // name when another row has the same one.
+        function test_a_link_opens_a_row_by_its_title() {
+            const page = make()
+            waitForSections(page)
+            const links = [["settings:appearance:Mode", "appearance", "Mode"],
+                           ["settings:storage:Clipboard history", "storage", "Clipboard history"]]
+            if (Qt.platform.os !== "osx")
+                links.push(["settings:screen:pc-screen-frame-rate", "screen", "Frame rate"])
+            for (const [link, section, title] of links) {
+                const row = page.findRow(section, link.split(":").slice(2).join(":"))
+                verify(row !== null, link)
+                compare(row.title, title)
+                page.openTarget(link)
+                compare(page.currentSection, section)
+                tryVerify(() => flashOnRow(page, row), 3000, link + ": its row is shown")
+                verify(rowInView(page, row), link + ": in view")
+            }
+        }
+
+        function test_a_link_to_a_row_that_is_hidden_opens_its_section() {
+            Preferences.theme = "graphite"
+            const page = make()
+            page.openTarget("settings:appearance:Color")
+            compare(page.currentSection, "appearance")
+            wait(300)
+            compare(page.flashRow, null)
         }
 
         function test_findRow_finds_rows_by_key_object_name_and_title() {

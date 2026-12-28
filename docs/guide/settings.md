@@ -8,7 +8,9 @@ This page explains every setting in the PC app (Windows, Linux and macOS) and th
 
 ## PC App Settings
 
-Settings lists 22 sections in three groups: **Your devices**, **Features** and **App**. By default a sidebar shows one section at a time. **Appearance › Settings layout** switches to **One page**, which lists every section with a header that folds it open where it is; several can be open at once, and **Fold all** closes them. Windows narrower than 680 pixels always show one page. In a short window the sidebar scrolls, with a scrollbar beside it, and keeps the section you open, or move to with `Tab`, in view. Search, at the top, finds a setting in any section, folded or not, shows it as *Section › Setting*, and opens that section on it.
+Settings lists 22 sections in three groups: **Your devices**, **Features** and **App**. By default a sidebar shows one section at a time. **Appearance › Settings layout** switches to **One page**, which lists every section with a header that folds it open where it is; several can be open at once, and **Fold all** closes them. Windows narrower than 680 pixels always show one page. In a short window the sidebar scrolls, with a scrollbar beside it, and keeps the section you open, or move to with `Tab`, in view.
+
+**Search**, at the top, finds a setting in any section, folded or not, and shows it as *Section › Setting*. The best match comes first and `Enter` opens it: its section opens, and the row is outlined for a moment. Search looks at names, choices and descriptions, and knows other words for many settings: *dark mode* finds **Mode**, *download folder* finds **Save received files in**. English words work in every language, Chinese also by its pinyin, and small typing mistakes are forgiven when nothing else fits. After the first 12 results, **+5 more** shows the rest. The Command Palette (`Ctrl+K`) finds the same settings.
 
 After the update that brought One page, Settings asks once whether to try it. **Try** switches; **Not now**, Escape or a click outside keeps the sidebar, and it doesn't ask again. A new install doesn't ask.
 

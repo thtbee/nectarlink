@@ -287,6 +287,69 @@ fn search_across_500_candidates_stays_fast() {
     );
 }
 
+/// The sample commands, the pages the tests name, and Settings.
+fn with_settings() -> Vec<PaletteCandidate> {
+    let mut all = sample_candidates();
+    let send = all[0].clone();
+    for (page, title) in [("notifications", "Go to Notifications"), ("settings", "Go to Settings")] {
+        all.push(PaletteCandidate {
+            id: format!("nav:{page}"),
+            title: title.into(),
+            subtitle: String::new(),
+            category: "Navigation".into(),
+            badge: "Page".into(),
+            keywords: format!("navigate go to open page {page} {title}"),
+            base_boost: 50,
+            ..send.clone()
+        });
+    }
+    all.push(quit_candidate());
+    all.extend(setting_candidates(crate::settings_index::targets(true)));
+    all
+}
+
+#[test]
+fn settings_are_found_and_open_on_their_row() {
+    let all = with_settings();
+    let top = |q: &str| filter_and_rank(&all, q).first().map(|c| c.id.clone()).unwrap_or_default();
+    assert_eq!(top("dark mode"), "settings:appearance:Mode");
+    assert_eq!(top("download folder"), "settings:files:Save received files in");
+    assert_eq!(top("clipboard history"), "settings:storage:Clipboard history");
+    assert_eq!(top("appearance"), "settings:appearance");
+    assert_eq!(top("telemetry"), "settings:storage:Send a daily count");
+    let found = filter_and_rank(&all, "dark mode");
+    assert_eq!((found[0].subtitle.as_str(), found[0].category.as_str()), ("Appearance", "Settings"));
+    assert_eq!(
+        execute("settings:appearance:Mode"),
+        Some(PaletteUiAction::OpenSetting { link: "settings:appearance:Mode".into() })
+    );
+}
+
+#[test]
+fn what_the_palette_does_comes_before_a_setting_that_fits_as_well() {
+    let all = with_settings();
+    let top = |q: &str| filter_and_rank(&all, q).first().map(|c| c.title.clone()).unwrap_or_default();
+    for (query, title) in [
+        ("notifications", "Go to Notifications"),
+        ("settings", "Go to Settings"),
+        ("send clipboard", "Send clipboard"),
+        ("find phone", "Find phone"),
+        ("wake pc", "Wake PC"),
+        ("mirror whatsapp", "Mirror WhatsApp"),
+        ("quit", "Quit NectarLink"),
+    ] {
+        let expected = all.iter().any(|c| c.title == title);
+        assert!(expected, "{title} is there to be found");
+        assert_eq!(top(query), title, "{query}");
+    }
+}
+
+#[test]
+fn settings_stay_out_of_the_list_the_palette_opens_with() {
+    let shown = filter_and_rank(&with_settings(), "");
+    assert!(!shown.is_empty() && shown.iter().all(|c| !c.id.starts_with(SETTING_PREFIX)));
+}
+
 /// The candidates for a given state, built by the same providers the open
 /// palette uses (`build_candidates` itself needs the running app).
 mod built {
@@ -527,6 +590,7 @@ mod built {
         for (page, title) in [
             ("home", "Go to Home"),
             ("notifications", "Go to Notifications"),
+            ("chat", "Go to Chat"),
             ("messages", "Go to Messages"),
             ("calls", "Go to Calls"),
             ("photos", "Go to Photos"),
@@ -665,6 +729,7 @@ mod built {
         for page in [
             "home",
             "notifications",
+            "chat",
             "messages",
             "calls",
             "photos",
