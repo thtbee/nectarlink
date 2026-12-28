@@ -6,6 +6,7 @@ import android.app.Application
 import android.content.Context
 import app.nectarlink.android.clipboard.ClipboardPeers
 import app.nectarlink.android.mirror.MirrorAsk
+import app.nectarlink.android.mirror.PcInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -169,6 +170,25 @@ class NewPcSwitchesTest {
         NewPcSwitches.settle(context, listOf("new"), emptyMap()) { _, _ -> error("the core stopped") }
         assertTrue(settle("new"))
         assertEquals(setOf("new" to "photos", "new" to "mic"), turnedOff.toSet())
+    }
+
+    @Test
+    fun `Always allow stays when a new PC's switches need another try`() {
+        settle()
+        bringIn()
+        NewPcSwitches.settle(context, listOf("new"), emptyMap()) { _, _ -> error("the core stopped") }
+        assertTrue(MirrorAsk.isOn(context, "new"))
+        MirrorAsk.set(context, "new", false)
+        assertFalse(MirrorAsk.mustAsk(context, "new"))
+        assertTrue(settle("new"))
+        assertFalse(MirrorAsk.isOn(context, "new"))
+    }
+
+    @Test
+    fun `a new PC's mouse waits from its first moment too`() {
+        settle("paired")
+        assertFalse(PcInput.mayControl(context, "new"))
+        assertTrue(PcInput.mayControl(context, "paired"))
     }
 
     @Test

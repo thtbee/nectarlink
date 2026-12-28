@@ -2,6 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.mirror
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -24,6 +25,7 @@ import android.text.format.DateUtils
 import android.util.Log
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.IntentCompat
 import app.nectarlink.android.NectarlinkApplication
@@ -136,7 +138,7 @@ class MirrorService : Service() {
         if (isElevated) {
             val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
             val startedFg = runCatching {
-                ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(name, pc), type)
+                ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(name), type)
             }.onFailure {
                 Log.w(TAG, "can't enter mirror foreground service", it)
             }.isSuccess
@@ -171,7 +173,7 @@ class MirrorService : Service() {
         // The screen capture needs the service in the foreground first.
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0
         val startedFg = runCatching {
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(name, pc), type)
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(name), type)
         }.onFailure {
             Log.w(TAG, "can't enter mirror foreground service", it)
         }.isSuccess
@@ -237,7 +239,7 @@ class MirrorService : Service() {
                     stream.end()
                     return@post
                 }
-                encoder = ScreenEncoder(this@MirrorService, running, stream, maxSize, fps, bitrate, preferredCodec) {
+                encoder = ScreenEncoder(this@MirrorService, running, stream, maxSize, fps, bitrate, preferredCodec, onSent = { pictureSent(pc) }) {
                     main.post { stopSharing() }
                 }.also { it.start() }
                 applyPower()
@@ -410,7 +412,10 @@ class MirrorService : Service() {
                     }
                     app.nectarlink.core.MirrorSendResult.NEED_KEYFRAME,
                     app.nectarlink.core.MirrorSendResult.DROPPED -> requestElevatedKeyframe()
-                    app.nectarlink.core.MirrorSendResult.QUEUED -> StreamPower.used(this@MirrorService)
+                    app.nectarlink.core.MirrorSendResult.QUEUED -> {
+                        StreamPower.used(this@MirrorService)
+                        if (kind != AppDisplay.KIND_CONFIG) pictureSent(pc)
+                    }
                 }
             }
         } catch (_: java.io.EOFException) {
@@ -645,14 +650,36 @@ class MirrorService : Service() {
         MirrorRequests.show(this, request, "")
     }
 
-    /** Who is shown the screen or sent the sound, since when, with Stop. [pc] when it starts now. */
-    private fun notification(pcName: String, pc: String? = null): Notification {
+    /** Whether this session's first picture went to the PC, and since when it runs (the clock's time). */
+    @Volatile private var pictured = false
+    private var since = 0L
+
+    /** From its first picture on [pc] sees the screen, which people here should notice ([ScreenNotice]). */
+    @SuppressLint("MissingPermission") // [ScreenNotice.firstToday] looked.
+    private fun pictureSent(pc: String) {
+        if (pictured) return
+        pictured = true
+        main.post {
+            if (pcId != pc || current !== this || stoppedFor != null) return@post
+            ScreenYes.sees(pc, ScreenYes.Sight.SCREEN)
+            if (!ScreenNotice.firstToday(this, listOf(pc))) return@post
+            val name = (application as NectarlinkApplication).core.state.value.nameOf(pc).orEmpty()
+            runCatching { NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, notification(name, loud = true)) }
+                .onFailure { Log.w(TAG, "can't say that the screen is seen", it) }
+        }
+    }
+
+    /** Who is shown the screen or sent the sound, since when, with Stop. */
+    private fun notification(pcName: String, loud: Boolean = false): Notification {
         val stop = PendingIntent.getService(
             this, 0, Intent(this, MirrorService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val since = System.currentTimeMillis()
-        val loud = pc != null && !soundOnly && ScreenNotice.firstToday(this, listOf(pc))
+        if (!loud) {
+            // A session starts.
+            since = System.currentTimeMillis()
+            pictured = false
+        }
         return ScreenNotice.builder(this, loud, since)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(
@@ -676,13 +703,8 @@ class MirrorService : Service() {
     private fun stopSharing(reason: MirrorEndReason = MirrorEndReason.STOPPED) {
         if (stoppedFor == null) stoppedFor = reason
         val stoppedPc = pcId
-        // Stopped here, the PC asks again. Otherwise the yes lasts a little longer ([ScreenYes]).
-        stoppedPc?.let {
-            when (stoppedFor) {
-                MirrorEndReason.STOPPED_HERE, MirrorEndReason.CAPTURE_ENDED -> ScreenYes.takeBack(it)
-                else -> ScreenYes.ended(it)
-            }
-        }
+        // Not for the sound alone, which no yes to the screen is about.
+        stoppedPc?.takeIf { sharesScreen(_session.value, it) }?.let { viewEnds(it, stoppedFor ?: reason) }
         // Cleared and closed before the slow cleanup below, so the reader knows at
         // once the end came from here. pcId and current stay set until the end:
         // a start that arrives meanwhile still queues behind this session (#893).
@@ -908,6 +930,18 @@ class MirrorService : Service() {
             return ForegroundServiceStart.start(context, intent).onFailure {
                 Log.w(TAG, "can't start elevated mirror service", it)
             }.isSuccess
+        }
+
+        /** [pcId] stops seeing the screen, because of [why]: what that means for its yes and its app windows. */
+        internal fun viewEnds(pcId: String, why: MirrorEndReason) = when (why) {
+            // Stop means all that this PC sees, and it asks again.
+            MirrorEndReason.STOPPED_HERE -> {
+                ScreenYes.takeBack(pcId)
+                AppWindows.closeFor(pcId)
+            }
+            // Android's own Stop, or the phone was locked, which app windows go on through.
+            MirrorEndReason.CAPTURE_ENDED -> ScreenYes.takeBack(pcId)
+            else -> ScreenYes.ended(pcId, ScreenYes.Sight.SCREEN)
         }
 
         /** Whether this phone shares anything with [pcId] now: its screen, or only its sound. */

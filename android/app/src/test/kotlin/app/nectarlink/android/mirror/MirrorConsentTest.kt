@@ -91,6 +91,11 @@ class MirrorConsentTest {
             Step.Ask,
             MirrorRequests.firstStep(audio = false, openedUnasked = false, byHelper = false, askOn = true, promptWaived = true),
         )
+        // Nor in the Play build while Elevated runs: the screen goes through that.
+        assertEquals(
+            Step.Ask,
+            MirrorRequests.firstStep(audio = false, openedUnasked = false, byHelper = false, askOn = true, play = true, elevated = true),
+        )
     }
 
     @Test

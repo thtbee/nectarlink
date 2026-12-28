@@ -141,6 +141,10 @@ internal class PhonePlatform(
     private val context = context.applicationContext
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
+    init {
+        PcInput.phone = this.context
+    }
+
     override fun startRinging() = ringer.startRinging()
 
     override fun stopRinging() = ringer.stopRinging()
@@ -339,9 +343,10 @@ internal class PhonePlatform(
         }.getOrDefault(pkg)
         // The PC waits for a picture: it's told when there won't be one, and why.
         val refused = { reason: String? -> onAppWindowRefused(pcId, options.session, reason) }
-        return AppWindowRequests.ask(context, pcId, options.session, nameOf(pcId), label, refused) {
+        AppWindowRequests.ask(context, pcId, options.session, nameOf(pcId), label, refused) {
             if (!appWindows.open(pcId, options)) refused(null)
         }
+        return true
     }
 
     /**
@@ -431,8 +436,11 @@ internal class PhonePlatform(
 
     // Another phone using this tablet as its touchpad and keyboard target (#651);
     // the core lets in only a device this one allowed.
-    override fun deviceInput(peer: String, input: app.nectarlink.core.DeviceInput): Boolean =
-        app.nectarlink.android.elevated.DeviceControl.handle(context, input)
+    override fun deviceInput(peer: String, input: app.nectarlink.core.DeviceInput): Boolean {
+        // Its click isn't this device's owner answering one of NectarLink's questions.
+        if (input !is app.nectarlink.core.DeviceInput.Move && input !is app.nectarlink.core.DeviceInput.Scroll) PcInput.tappedFromTouchpad(peer)
+        return app.nectarlink.android.elevated.DeviceControl.handle(context, input)
+    }
 
     // Real events when Elevated runs; gestures through the accessibility service otherwise.
     override fun mirrorInput(pcId: String, session: UInt, requested: MirrorInputEvent) {

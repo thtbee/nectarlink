@@ -218,6 +218,7 @@
     <string name="app_windows_text">Shown on %1$s. They run here, beside what\'s on your screen.</string>
     <string name="app_window_ask_title">%1$s wants to open %2$s</string>
     <string name="app_window_no_answer">The phone asks first. Tap Allow in its notification there, then open the app again.</string>
+    <string name="app_window_cant_ask">The phone couldn\'t ask. Turn on NectarLink\'s notifications there, or open NectarLink on it, then open the app again.</string>
     <string name="app_window_allowed_late">Allowed. Open the app again on %1$s.</string>
     <string name="pc_input_own_screen">Only the phone, or a PC with USB debugging access to it, can tap here.</string>
     <string name="pc_input_answer_here">Tap this on the phone, or from a PC with USB debugging access to it.</string>

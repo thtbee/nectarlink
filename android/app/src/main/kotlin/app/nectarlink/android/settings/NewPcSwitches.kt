@@ -3,6 +3,7 @@
 package app.nectarlink.android.settings
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.util.Log
 import androidx.core.content.edit
 import app.nectarlink.android.clipboard.ClipboardPeers
@@ -41,8 +42,15 @@ internal object NewPcSwitches {
     internal const val KEEP_MS = 7 * 24 * 60 * 60 * 1000L
 
     /** Whether [pcId] was paired just now and hasn't its starting switches yet. */
-    fun isNew(context: Context, pcId: String): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(KNOWN, null)?.contains(pcId) == false
+    fun isNew(context: Context, pcId: String): Boolean {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return prefs.getStringSet(KNOWN, null)?.contains(pcId) == false && pcId !in left(prefs, System.currentTimeMillis())
+    }
+
+    /** The PCs whose choice about the screen is kept, each with since when. */
+    private fun left(prefs: SharedPreferences, now: Long): Map<String, Long> = prefs.getStringSet(LEFT, null).orEmpty()
+        .associate { it.substringBefore(' ') to (it.substringAfter(' ').toLongOrNull() ?: 0L) }
+        .filterValues { now - it in 0..KEEP_MS }
 
     /** Whether [pc] has the switch [name] on its careful side. */
     fun isTight(context: Context, pc: Device, name: String): Boolean = when (name) {
@@ -74,8 +82,7 @@ internal object NewPcSwitches {
         val before = if (saved == null) pcs.toSet() else movedIds(saved, replaced)
         val known = before intersect pcs.toSet()
         val savedLeft = prefs.getStringSet(LEFT, null).orEmpty().toSet()
-        val left = savedLeft.associate { it.substringBefore(' ') to (it.substringAfter(' ').toLongOrNull() ?: 0L) }
-            .filterValues { now - it in 0..KEEP_MS } + (before - known).associateWith { now }
+        val left = left(prefs, now) + (before - known).associateWith { now }
         (before - known).forEach(ScreenYes::takeBack)
         val fresh = pcs.filter { it !in known }
         val tight = if (fresh.isEmpty()) emptyList() else tight(context) - ASK_FOR_SCREEN
@@ -95,7 +102,9 @@ internal object NewPcSwitches {
             }.onFailure { Log.w(TAG, "a new PC didn't get its starting switches", it) }.isSuccess
             if (done) settled += pc
         }
-        val nowLeft = (left - settled).mapTo(mutableSetOf()) { (pc, at) -> "$pc $at" }
+        // One that needs another try asks already, or its user has said Always allow since.
+        val again = (fresh - settled).associateWith { now }
+        val nowLeft = (left - settled + again).mapTo(mutableSetOf()) { (pc, at) -> "$pc $at" }
         if (settled != saved || nowLeft != savedLeft) {
             prefs.edit(commit = true) {
                 putStringSet(KNOWN, settled)

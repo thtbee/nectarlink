@@ -42,6 +42,8 @@ internal class ScreenEncoder(
     private val fps: Int,
     private val bitrate: Int,
     preferredCodec: String = "h264",
+    /** A picture is on its way to the PC. */
+    private val onSent: () -> Unit = {},
     private val onEnded: () -> Unit,
 ) {
     private val context = context.applicationContext
@@ -231,6 +233,7 @@ internal class ScreenEncoder(
                 MirrorSendResult.QUEUED -> {
                     if (key) keyframeWanted = false
                     StreamPower.used(context)
+                    onSent()
                 }
             }
         }

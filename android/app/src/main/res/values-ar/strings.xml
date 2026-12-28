@@ -204,6 +204,7 @@
     <string name="app_windows_text">تظهر على %1$s. وتعمل هنا، بجانب ما يظهر على شاشتك.</string>
     <string name="app_window_ask_title">يريد %1$s فتح %2$s</string>
     <string name="app_window_no_answer">يسأل الهاتف أولاً. انقر على «السماح» في الإشعار الظاهر عليه، ثم افتح التطبيق مرة أخرى.</string>
+    <string name="app_window_cant_ask">تعذّر على الهاتف أن يسأل. فعّل إشعارات NectarLink عليه، أو افتح NectarLink عليه، ثم افتح التطبيق مرة أخرى.</string>
     <string name="app_window_allowed_late">تم السماح. افتح التطبيق مرة أخرى على %1$s.</string>
     <string name="pc_input_own_screen">لا يُقبل النقر هنا إلا من الهاتف أو من كمبيوتر يُسمح له بتصحيح أخطاء USB.</string>
     <string name="pc_input_answer_here">انقر على هذا من الهاتف، أو من كمبيوتر يُسمح له بتصحيح أخطاء USB.</string>

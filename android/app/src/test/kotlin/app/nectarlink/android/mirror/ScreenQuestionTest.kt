@@ -4,17 +4,28 @@ package app.nectarlink.android.mirror
 
 import android.Manifest
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.AlertDialog
 import android.app.Application
+import android.app.KeyguardManager
 import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Intent
 import android.os.Looper
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
+import androidx.core.app.NotificationCompat
 import app.nectarlink.android.R
+import app.nectarlink.android.elevated.DeviceControl
+import app.nectarlink.android.elevated.ElevatedDisplayStream
 import app.nectarlink.android.mirror.AppWindowRequests.AppWindowAskActivity
+import app.nectarlink.android.mirror.ScreenYes.Sight
+import app.nectarlink.core.DeviceInput
+import app.nectarlink.core.MirrorEndReason
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -65,6 +76,11 @@ class ScreenQuestionTest {
         AppWindowRequests.refuse(app, PC)
         MirrorAsk.set(app, PC, false)
         manager.cancelAll()
+        lock(false)
+        PcInput.answeredByPc(app)
+        PcInput.phone = null
+        // The next test's clock starts over: this one's last tap would look recent to it.
+        PcInput::class.java.getDeclaredField("lastTapMs").apply { isAccessible = true }.setLong(PcInput, 0L)
     }
 
     private fun request(soundOnly: Boolean = false, audio: Boolean = soundOnly) =
@@ -72,12 +88,12 @@ class ScreenQuestionTest {
 
     private fun askForScreen(request: MirrorRequest = request()): Notification {
         assertTrue(MirrorRequests.ask(app, request, "Studio", open = false))
-        return shadowOf(manager).allNotifications.single()
+        return shadowOf(manager).allNotifications.single { it.group == null }
     }
 
     private fun askForApp(session: UInt = 1u, label: String = "Maps") {
         val refused = { reason: String? -> ended += session to reason }
-        assertTrue(AppWindowRequests.ask(app, PC, session, "Studio", label, refused) { opened += session })
+        AppWindowRequests.ask(app, PC, session, "Studio", label, refused) { opened += session }
     }
 
     private fun Notification.says(key: String) = extras.getCharSequence(key).toString()
@@ -264,32 +280,315 @@ class ScreenQuestionTest {
 
     @Test
     fun `a yes lasts while the PC sees anything, and a minute more`() {
-        val now = SystemClock.elapsedRealtime()
-        ScreenYes.give(PC, now)
-        val later = now + 3 * 3_600_000L
-        assertTrue(ScreenYes.covers(PC, seen = true, now = later))
-        ScreenYes.ended(PC, later)
-        assertTrue(ScreenYes.covers(PC, seen = false, now = later + ScreenYes.AFTER_MS - 1))
-        assertFalse(ScreenYes.covers(PC, seen = false, now = later + ScreenYes.AFTER_MS))
-        // Stopped on the phone.
-        ScreenYes.give(PC, later)
+        val hour = 3_600_000L
+        ScreenYes.give(PC, now = 0)
+        ScreenYes.sees(PC, Sight.SCREEN, now = 5_000)
+        ScreenYes.sees(PC, Sight.APP_WINDOWS, now = hour)
+        ScreenYes.ended(PC, Sight.SCREEN, now = 2 * hour)
+        assertTrue("an app window is still open", ScreenYes.covers(PC, now = 3 * hour))
+        ScreenYes.ended(PC, Sight.APP_WINDOWS, now = 3 * hour)
+        assertTrue(ScreenYes.covers(PC, now = 3 * hour + ScreenYes.AFTER_MS - 1))
+        assertFalse(ScreenYes.covers(PC, now = 3 * hour + ScreenYes.AFTER_MS))
+        assertFalse("a PC of its own", ScreenYes.covers("other", now = 3 * hour))
+    }
+
+    /** What the phone's sound does to a yes: nothing, whenever it ends. */
+    @Test
+    fun `a yes that's over stays over`() {
+        val hour = 3_600_000L
+        // Mirrored in the morning. In the evening only the sound plays, and the PC ends it.
+        ScreenYes.give(PC, now = 0)
+        ScreenYes.sees(PC, Sight.SCREEN, now = 1_000)
+        ScreenYes.ended(PC, Sight.SCREEN, now = 10_000)
+        for (sight in Sight.entries) ScreenYes.ended(PC, sight, now = 2 * hour)
+        ScreenYes.sees(PC, Sight.SCREEN, now = 2 * hour)
+        assertFalse(ScreenYes.covers(PC, now = 2 * hour))
+
+        // Sound started within the minute, and running for hours.
+        ScreenYes.give(PC, now = 0)
+        ScreenYes.sees(PC, Sight.SCREEN, now = 1_000)
+        ScreenYes.ended(PC, Sight.SCREEN, now = 10_000)
+        assertTrue(ScreenYes.covers(PC, now = 40_000))
+        ScreenYes.ended(PC, Sight.SCREEN, now = 50_000)
+        assertFalse("the sound's end in that minute adds nothing", ScreenYes.covers(PC, now = 10_000 + ScreenYes.AFTER_MS))
+        ScreenYes.ended(PC, Sight.SCREEN, now = 5 * hour)
+        assertFalse(ScreenYes.covers(PC, now = 5 * hour))
+    }
+
+    @Test
+    fun `Stop ends the yes, and an end gives none`() {
+        ScreenYes.give(PC, now = 0)
+        ScreenYes.sees(PC, Sight.SCREEN, now = 1)
         ScreenYes.takeBack(PC)
-        assertFalse(ScreenYes.covers(PC, seen = false, now = later))
-        ScreenYes.ended(PC, later)
-        assertFalse("an end gives no yes", ScreenYes.covers(PC, seen = true, now = later))
+        ScreenYes.ended(PC, Sight.SCREEN, now = 2)
+        assertFalse(ScreenYes.covers(PC, now = 2))
     }
 
     @Test
     fun `the switch changed during a view counts from the next request`() {
         ScreenYes.give(PC)
+        ScreenYes.sees(PC, Sight.SCREEN)
         assertFalse(MirrorAsk.mustAsk(app, PC))
         // Turned on by hand: the yes from before is over, and nothing brings it back.
         MirrorAsk.set(app, PC, true)
         assertTrue(MirrorAsk.mustAsk(app, PC))
-        ScreenYes.ended(PC)
+        ScreenYes.ended(PC, Sight.SCREEN)
         assertTrue(MirrorAsk.mustAsk(app, PC))
         MirrorAsk.set(app, PC, false)
         assertFalse(MirrorAsk.mustAsk(app, PC))
+    }
+
+    /** Both questions of the PC are up; [answer] is given to the screen's, or to the app window's. */
+    private fun answerOne(toScreen: Boolean, answer: Int) {
+        manager.cancelAll()
+        MirrorAsk.set(app, PC, true)
+        val screen = askForScreen()
+        askForApp()
+        val window = shadowOf(manager).allNotifications.single { it.says(Notification.EXTRA_TITLE).endsWith("Maps") }
+        val action = (if (toScreen) screen else window).answer(answer)
+        when {
+            answer == R.string.action_not_now -> notNow(action)
+            toScreen -> tap<MirrorConsentActivity>(action)
+            else -> tap<AppWindowAskActivity>(action)
+        }
+        ShadowLooper.idleMainLooper()
+    }
+
+    @Test
+    fun `one answer settles both questions`() {
+        for (toScreen in listOf(true, false)) {
+            opened.clear()
+            answerOne(toScreen, R.string.action_always_allow_pc)
+            waitForOpened(1u)
+            assertTrue("the app window's went", shadowOf(manager).allNotifications.none { it.says(Notification.EXTRA_TITLE).endsWith("Maps") })
+            assertTrue("no question is left", shadowOf(manager).allNotifications.none { !it.actions.isNullOrEmpty() })
+
+            refused.clear()
+            ended.clear()
+            answerOne(toScreen, R.string.action_not_now)
+            assertTrue(shadowOf(manager).allNotifications.isEmpty())
+            assertEquals(listOf(PC), refused)
+            assertEquals(listOf<Pair<UInt, String?>>(1u to null), ended)
+            assertTrue(MirrorAsk.mustAsk(app, PC))
+        }
+    }
+
+    @Test
+    fun `a yes to the sound takes the app window's question away and doesn't answer it`() {
+        val sound = askForScreen(request(soundOnly = true))
+        askForApp()
+        tap<MirrorConsentActivity>(sound.answer(R.string.action_allow))
+        assertTrue(shadowOf(manager).allNotifications.isEmpty())
+        assertTrue(opened.isEmpty())
+        assertEquals(listOf<Pair<UInt, String?>>(1u to app.getString(R.string.app_window_no_answer)), ended)
+    }
+
+    /** What's on the screen goes with an answer in the notification, with the PC's giving up, and after two minutes. */
+    @Test
+    fun `a question on the screen doesn't outlive its answer`() {
+        fun shown(at: Long = SystemClock.elapsedRealtime()) = Robolectric.buildActivity(
+            MirrorConsentActivity::class.java,
+            MirrorRequests.consentIntent(app, request(), "Studio").putExtra(MirrorRequests.OPENED_UNASKED, true).putExtra("askedAt", at),
+        ).setup().get()
+
+        var question = shown()
+        assertFalse(question.isFinishing)
+        notNow(askForScreen().answer(R.string.action_not_now))
+        ShadowLooper.idleMainLooper()
+        assertTrue("answered in the notification", question.isFinishing)
+        assertEquals("once", listOf(PC), refused)
+
+        question = shown()
+        MirrorRequests.dismiss(app, PC)
+        ShadowLooper.idleMainLooper()
+        assertTrue("the PC gave up", question.isFinishing)
+
+        question = shown()
+        pass(OpenQuestions.STAYS_MS)
+        assertTrue("nobody waits any more", question.isFinishing)
+        assertTrue("nor for one that opens late", shown(at = SystemClock.elapsedRealtime() - OpenQuestions.STAYS_MS).isFinishing)
+        assertTrue("only a real no counts as one", refused.size == 1 && !ScreenYes.covers(PC))
+    }
+
+    @Test
+    fun `an app window's question on the screen goes with it`() {
+        askForApp()
+        val content = shadowOf(shadowOf(manager).allNotifications.single().contentIntent).savedIntent
+        val question = Robolectric.buildActivity(AppWindowAskActivity::class.java, content).setup().get()
+        assertFalse(question.isFinishing)
+        AppWindowRequests.forget(app, PC, 1u)
+        ShadowLooper.idleMainLooper()
+        assertTrue(question.isFinishing)
+        assertTrue(ended.isEmpty())
+    }
+
+    @Test
+    fun `Not now for an app window ends a yes from before`() {
+        ScreenYes.give(PC)
+        AppWindowRequests.refuse(app, PC)
+        assertTrue(MirrorAsk.mustAsk(app, PC))
+    }
+
+    @Test
+    fun `with notifications off the PC hears to turn them on`() {
+        fun cantAsk() {
+            ended.clear()
+            askForApp()
+            assertTrue("after the PC knows its request came", ended.isEmpty())
+            pass(AppWindowRequests.CANT_ASK_MS)
+            assertEquals(listOf<Pair<UInt, String?>>(1u to app.getString(R.string.app_window_cant_ask)), ended)
+        }
+        shadowOf(manager).setNotificationsEnabled(false)
+        // With NectarLink open the question comes up in it all the same.
+        assertTrue(MirrorRequests.inForeground(app))
+        shadowOf(app).clearNextStartedActivities()
+        askForApp()
+        assertEquals(AppWindowAskActivity::class.java.name, shadowOf(app).nextStartedActivity.component?.className)
+        pass(AppWindowRequests.CANT_ASK_MS)
+        assertTrue(ended.isEmpty())
+        AppWindowRequests.refuse(app, PC)
+
+        val activities = shadowOf(app.getSystemService(ActivityManager::class.java))
+        val processes = app.getSystemService(ActivityManager::class.java).runningAppProcesses
+        activities.setProcesses(emptyList())
+        cantAsk()
+        shadowOf(manager).setNotificationsEnabled(true)
+        // Only these turned off.
+        manager.deleteNotificationChannel("mirror_requests")
+        manager.createNotificationChannel(NotificationChannel("mirror_requests", "off", NotificationManager.IMPORTANCE_NONE))
+        cantAsk()
+        assertFalse("the same for the screen", MirrorRequests.ask(app, request(), "Studio", open = false))
+        manager.deleteNotificationChannel("mirror_requests")
+        activities.setProcesses(processes)
+    }
+
+    private fun lock(locked: Boolean) = shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(locked)
+
+    /** Whoever tapped on the lock screen: the question opens only after the unlock. */
+    @Test
+    fun `a PC's tap on a locked phone stays its tap until after the unlock`() {
+        PcInput.phone = app
+        for (tapper in listOf(PC, "another-pc")) for (told in listOf(true, false)) {
+            val asked = askForScreen()
+            lock(true)
+            PcInput.pointerEntered(tapper)
+            PcInput.buttons(app, tapper, 1)
+            PcInput.buttons(app, tapper, 0)
+            PcInput.pointerLeft(tapper)
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(30))
+            assertTrue("still locked", PcInput.answeredByPc(app))
+            lock(false)
+            if (told) {
+                app.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
+                ShadowLooper.idleMainLooper()
+            }
+            assertTrue(tap<MirrorConsentActivity>(asked.answer(R.string.action_always_allow_pc)).isFinishing)
+            assertTrue("$tapper, unlock told: $told", MirrorAsk.isOn(app, PC) && MirrorAsk.mustAsk(app, PC))
+            // The owner's own tap, later.
+            ShadowSystemClock.advanceBy(Duration.ofMillis(PcInput.PC_TAP_MS))
+            assertFalse(PcInput.answeredByPc(app))
+        }
+        // An unlock long ago that nobody tapped before changes nothing.
+        lock(true)
+        lock(false)
+        assertFalse(PcInput.answeredByPc(app))
+    }
+
+    @Test
+    fun `another phone's touchpad doesn't answer either`() {
+        val asked = askForScreen()
+        PcInput.tappedFromTouchpad("tablet")
+        assertTrue(tap<MirrorConsentActivity>(asked.answer(R.string.action_always_allow_pc)).isFinishing)
+        assertTrue(MirrorAsk.isOn(app, PC))
+    }
+
+    @Test
+    fun `another phone's touchpad presses nothing on NectarLink's own screens`() {
+        val own = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val presses = listOf(DeviceInput.Button("left", "click"), DeviceInput.Key("enter", emptyList()), DeviceInput.Text("1"))
+        presses.forEach { assertTrue("$it elsewhere", PcInput.takesFromTouchpad(app, it)) }
+        PcInput.Screens.onActivityResumed(own)
+        presses.forEach { assertFalse("$it", PcInput.takesFromTouchpad(app, it)) }
+        assertTrue("taken, and dropped", DeviceControl.handle(app, presses.first()))
+        for (harmless in listOf(DeviceInput.Move(1f, 1f), DeviceInput.Button("left", "up"), DeviceInput.Key("win", emptyList()))) {
+            assertTrue("$harmless", PcInput.takesFromTouchpad(app, harmless))
+        }
+        PcInput.Screens.onActivityPaused(own)
+    }
+
+    // ---- App windows that are open ----
+
+    private class Still : ElevatedDisplayStream {
+        var closed = false
+        override val inputStream = java.io.ByteArrayInputStream(ByteArray(0))
+        override fun requestKeyframe() = Unit
+        override fun resize(width: Int, height: Int, dpi: Int) = Unit
+        override fun close() {
+            closed = true
+        }
+    }
+
+    private val appWindows by lazy {
+        AppWindows(app, CoroutineScope(Dispatchers.Unconfined), open = { error("not here") }, ended = { _, _, _ -> }, nameOf = { "Studio" })
+    }
+
+    /** Opens window [session] of [pc] as if the helper had, with its first picture gone to the PC. */
+    private fun openWindow(session: UInt, pc: String = PC): Still {
+        val stream = Still()
+        val type = Class.forName(AppWindows::class.java.name + "\$Window")
+        val window = type.declaredConstructors.first { it.parameterCount == 10 }
+            .apply { isAccessible = true }.newInstance(appWindows, pc, session.toInt(), stream, 100, 200, 300, 200, "maps", 0)
+        @Suppress("UNCHECKED_CAST")
+        val windows = AppWindows::class.java.getDeclaredField("windows").apply { isAccessible = true }.get(appWindows) as MutableMap<Any, Any>
+        windows[pc to session] = window
+        AppWindows::class.java.getDeclaredMethod("shown", type).apply { isAccessible = true }.invoke(appWindows, window)
+        return stream
+    }
+
+    @Test
+    fun `Stop and Close all each end all that the PC sees`() {
+        ScreenYes.give(PC)
+        val window = openWindow(1u)
+        val others = openWindow(1u, pc = "other")
+        ScreenYes.sees(PC, Sight.SCREEN)
+        MirrorService.viewEnds(PC, MirrorEndReason.STOPPED_HERE)
+        assertTrue("Stop on the mirror closes its app windows", window.closed)
+        assertFalse("not another PC's", others.closed)
+        assertTrue(MirrorAsk.mustAsk(app, PC))
+
+        ScreenYes.give(PC)
+        val again = openWindow(2u)
+        AppWindows.CloseReceiver().onReceive(app, Intent())
+        assertTrue(again.closed && others.closed)
+        assertTrue(MirrorAsk.mustAsk(app, PC))
+    }
+
+    @Test
+    fun `an end that nobody here asked for leaves the app windows and the yes`() {
+        ScreenYes.give(PC)
+        ScreenYes.sees(PC, Sight.SCREEN)
+        val window = openWindow(1u)
+        MirrorService.viewEnds(PC, MirrorEndReason.STOPPED_BY_VIEWER)
+        assertFalse(window.closed)
+        assertFalse(MirrorAsk.mustAsk(app, PC))
+        // The phone was locked: app windows go on.
+        MirrorService.viewEnds(PC, MirrorEndReason.CAPTURE_ENDED)
+        assertFalse(window.closed)
+        appWindows.closeAll()
+    }
+
+    @Test
+    fun `swiped away, the app windows' sign comes back quietly`() {
+        fun sign() = shadowOf(manager).allNotifications.single()
+        openWindow(1u, pc = "first-today")
+        assertFalse("the day's first", sign().group == NotificationCompat.GROUP_KEY_SILENT)
+        for (session in 2u..4u) {
+            manager.cancelAll()
+            openWindow(session, pc = "first-today")
+            assertEquals(NotificationCompat.GROUP_KEY_SILENT, sign().group)
+        }
+        appWindows.closeAll()
+        assertTrue(shadowOf(manager).allNotifications.isEmpty())
     }
 
     @Test

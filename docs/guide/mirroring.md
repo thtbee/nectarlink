@@ -31,10 +31,10 @@ NectarLink streams your phone's screen to your PC in a dedicated window at up to
 A PC you pair with 0.1.8 or newer has to ask before it sees the phone's screen or opens an app in a window. The phone says which PC it is and offers:
 
 - **Always allow this PC**: it isn't asked about again. For your own PC, tap this once. It then connects again, opens its pinned app windows and works with the phone locked in a pocket, and its mouse and keyboard can come over without mirroring. Without `Elevated`, Android still shows its own prompt.
-- **Allow**: covers the screen and app windows alike, while the PC shows either and for a minute after, so changing from one to the other doesn't ask again. **Stop** or **Close all** on the phone ends it at once. If only the phone's sound was asked for, it covers only that.
+- **Allow**: covers the screen and app windows alike, while the PC shows either and for a minute after, so changing from one to the other doesn't ask again. **Stop** or **Close all** on the phone ends it at once, and closes all that the PC still sees, screen and app windows. If only the phone's sound was asked for, it covers only that.
 - **Not now**: the PC stops waiting.
 
-If nobody answers, the PC says to tap **Allow** in the notification on the phone. A PC gives an app window 15 seconds, but its question stays on the phone for two minutes: tap **Allow**, then open the app again.
+If nobody answers, the PC says to tap **Allow** in the notification on the phone. A PC gives an app window 15 seconds, but its question stays on the phone for two minutes: tap **Allow**, then open the app again. With NectarLink's notifications off, the phone can only ask while NectarLink is open on it.
 
 PCs paired before 0.1.8 stay as they were. So does a PC you unpair and pair again within 7 days. Change it anytime under **Settings › `<PC>` › Ask before sharing my screen** on the phone.
 

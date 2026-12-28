@@ -204,6 +204,7 @@
     <string name="app_windows_text">%1$s cihazında gösteriliyor. Burada, ekranınızdakilerin yanında çalışırlar.</string>
     <string name="app_window_ask_title">%1$s, %2$s uygulamasını açmak istiyor</string>
     <string name="app_window_no_answer">Telefon önce soruyor. Telefondaki bildirimde İzin ver\'e dokunun, ardından uygulamayı yeniden açın.</string>
+    <string name="app_window_cant_ask">Telefon soramadı. Telefonda NectarLink bildirimlerini açın veya NectarLink\'i açın, ardından uygulamayı yeniden açın.</string>
     <string name="app_window_allowed_late">İzin verildi. Uygulamayı %1$s cihazında yeniden açın.</string>
     <string name="pc_input_own_screen">Yalnızca telefondan ya da USB hata ayıklamalı bilgisayardan dokunulur.</string>
     <string name="pc_input_answer_here">Buna telefondan veya USB hata ayıklama erişimi olan bir bilgisayardan dokunun.</string>

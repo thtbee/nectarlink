@@ -18,6 +18,7 @@ import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
+import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -84,6 +85,19 @@ data class MirrorRequest(
 object MirrorRequests {
     private const val CHANNEL = "mirror_requests"
     private const val TAG = "mirror"
+    private const val EXTRA_ASKED_AT = "askedAt"
+
+    /** What each PC that has to ask waits for, and since when (elapsed realtime). */
+    private val waiting = java.util.concurrent.ConcurrentHashMap<String, Pair<MirrorRequest, Long>>()
+
+    private fun question(pcId: String) = "screen $pcId"
+
+    /** Whether a question's notification would show: not with NectarLink's, or these, turned off. */
+    internal fun canNotify(context: Context): Boolean =
+        NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+            // Not made yet: it will be, as [createChannel] makes it.
+            context.getSystemService(NotificationManager::class.java)?.getNotificationChannel(CHANNEL)?.importance !=
+            NotificationManager.IMPORTANCE_NONE
 
     fun createChannel(context: Context) {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
@@ -118,7 +132,7 @@ object MirrorRequests {
      */
     internal fun ask(context: Context, request: MirrorRequest, pcName: String, open: Boolean = true): Boolean {
         val notifications = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
+            PackageManager.PERMISSION_GRANTED && canNotify(context)
         val name = pcName.ifEmpty { context.getString(R.string.your_pc) }
         val activityIntent = consentIntent(context, request, name)
         val pending = PendingIntent.getActivity(
@@ -128,6 +142,7 @@ object MirrorRequests {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val asks = MirrorAsk.mustAsk(context, request.pcId)
+        if (asks) waiting[request.pcId] = request to SystemClock.elapsedRealtime()
         val text = context.getString(requestText(request.soundOnly, asks))
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
@@ -144,7 +159,7 @@ object MirrorRequests {
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(pending)
-            .setTimeoutAfter(REQUEST_TIMEOUT_MS)
+            .setTimeoutAfter(OpenQuestions.STAYS_MS)
             // Not a call: a request the user answers (calls are the only CATEGORY_CALL).
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -214,9 +229,21 @@ object MirrorRequests {
     class NotNowReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val request = MirrorRequest.of(intent) ?: return
-            dismiss(context, request.pcId)
-            if (!request.soundOnly) MirrorConsentActivity.onRefused(context, request.pcId)
+            refuse(context, request)
         }
+    }
+
+    /** This phone's user said no to [request], and with it to all this PC waits for. */
+    internal fun refuse(context: Context, request: MirrorRequest, from: Activity? = null) {
+        dismiss(context, request.pcId, except = from)
+        AppWindowRequests.turnDown(context, request.pcId, null)
+        ScreenYes.takeBack(request.pcId)
+        if (!request.soundOnly) MirrorConsentActivity.onRefused(context, request.pcId)
+    }
+
+    /** Starts [request], which a yes to its PC's app window covers. */
+    internal fun start(context: Context, request: MirrorRequest, pcName: String) {
+        if (request.soundOnly || !Elevated.running || !MirrorService.startElevated(context, request)) show(context, request, pcName)
     }
 
     /**
@@ -235,6 +262,7 @@ object MirrorRequests {
     internal fun consentIntent(context: Context, request: MirrorRequest, pcName: String): Intent =
         request.toIntent(Intent(context, MirrorConsentActivity::class.java))
             .putExtra("pcName", pcName)
+            .putExtra(EXTRA_ASKED_AT, SystemClock.elapsedRealtime())
             .addFlags(CONSENT_INTENT_FLAGS)
 
     internal fun inForeground(context: Context): Boolean {
@@ -300,7 +328,8 @@ object MirrorRequests {
      * itself ([openedUnasked]) or sound can already be captured ([canCaptureSound], #1435,
      * #1478). Otherwise the sound is explained first, and a request that opened by itself
      * asks first only for a PC that has to ask ([askOn], #1420): with asking off it
-     * shares. A tap on the request asks too where Android's prompt, which would, is waived.
+     * shares. A tap on the request asks too where Android's prompt, which would, is waived,
+     * or not needed with Elevated running ([elevated]).
      * One that's [answered] already isn't asked again: only a missing sound permission, or
      * the Play build, still explains the sound.
      */
@@ -313,20 +342,28 @@ object MirrorRequests {
         canCaptureSound: Boolean = true,
         play: Boolean = false,
         answered: Boolean = false,
+        elevated: Boolean = false,
     ): Step = when {
         answered && (!audio || (canCaptureSound && !play)) -> Step.Share
         !play && !askOn && (byHelper || (promptWaived && (openedUnasked || canCaptureSound))) -> Step.Share
         audio -> Step.ExplainSound
-        (openedUnasked || byHelper || promptWaived) && askOn && !answered -> Step.Ask
+        (openedUnasked || byHelper || promptWaived || elevated) && askOn && !answered -> Step.Ask
         else -> Step.Share
     }
 
-    fun dismiss(context: Context, pcId: String) {
+    /** Takes the request of [pcId] away wherever it shows ([except] there), and says what it was if it had to ask and still waits. */
+    fun dismiss(context: Context, pcId: String, except: Activity? = null): MirrorRequest? {
         NotificationManagerCompat.from(context).cancel(TAG, pcId.hashCode())
+        OpenQuestions.close(question(pcId), except)
+        val (request, askedAt) = waiting.remove(pcId) ?: return null
+        return request.takeIf { SystemClock.elapsedRealtime() - askedAt < OpenQuestions.STAYS_MS }
     }
 
-    /** A request nobody answered goes away after a while. */
-    private const val REQUEST_TIMEOUT_MS = 2 * 60 * 1000L
+    /** [activity] has the request of [pcId] on the screen; false when its PC doesn't wait any more. */
+    internal fun opened(activity: MirrorConsentActivity, pcId: String): Boolean =
+        OpenQuestions.opened(question(pcId), activity, activity.intent.getLongExtra(EXTRA_ASKED_AT, SystemClock.elapsedRealtime()))
+
+    internal fun gone(activity: MirrorConsentActivity, pcId: String) = OpenQuestions.gone(question(pcId), activity)
 
     /** Set when the request opened by itself because NectarLink was on screen, not from a tap. */
     internal const val OPENED_UNASKED = "openedUnasked"
@@ -359,11 +396,7 @@ class MirrorConsentActivity : ComponentActivity() {
 
     /** The screen isn't shared: the PC stops waiting for it. For the sound alone it waits only so long. */
     private fun refuse() {
-        request?.let { MirrorRequests.dismiss(this, it.pcId) }
-        request?.takeUnless { it.soundOnly }?.let {
-            ScreenYes.takeBack(it.pcId)
-            onRefused(this, it.pcId)
-        }
+        request?.let { MirrorRequests.refuse(this, it, from = this) }
         finishOverlay()
     }
 
@@ -382,6 +415,7 @@ class MirrorConsentActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         request = MirrorRequest.of(intent)
         val asked = request ?: return finishOverlay()
+        if (!MirrorRequests.opened(this, asked.pcId)) return finishOverlay()
         prompting = savedInstanceState?.getBoolean("prompting") == true
         if (prompting) return
         val byHelper = intent.getBooleanExtra(MirrorRequests.OPENED_BY_HELPER, false)
@@ -401,6 +435,7 @@ class MirrorConsentActivity : ComponentActivity() {
             canCaptureSound = SoundCapture.canCapture(this),
             play = BuildConfig.PLAY,
             answered = answered,
+            elevated = Elevated.running,
         )
         val name = intent.getStringExtra("pcName") ?: getString(R.string.your_pc)
         when (step) {
@@ -445,13 +480,19 @@ class MirrorConsentActivity : ComponentActivity() {
      * takes over from the phone's sound, which Android's own capture can't.
      */
     private fun agree(asked: MirrorRequest, always: Boolean): Boolean {
+        MirrorRequests.dismiss(this, asked.pcId, except = this)
         if (always) {
             MirrorAsk.set(this, asked.pcId, false)
         } else if (!asked.soundOnly) {
             ScreenYes.give(asked.pcId)
         }
+        // The app windows it asked for meanwhile go with it, or have to be asked for again.
+        if (always || !asked.soundOnly) {
+            AppWindowRequests.openWaiting(this, asked.pcId)
+        } else {
+            AppWindowRequests.turnDown(this, asked.pcId, getString(R.string.app_window_no_answer))
+        }
         if (asked.soundOnly || !Elevated.running || !MirrorService.startElevated(this, asked)) return false
-        MirrorRequests.dismiss(this, asked.pcId)
         finishOverlay()
         return true
     }
@@ -462,6 +503,7 @@ class MirrorConsentActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        request?.let { MirrorRequests.gone(this, it.pcId) }
         explanation?.dismiss()
         super.onDestroy()
     }
@@ -473,7 +515,7 @@ class MirrorConsentActivity : ComponentActivity() {
      */
     private fun begin(asked: MirrorRequest, quiet: Boolean = false) {
         prompting = true
-        MirrorRequests.dismiss(this, asked.pcId)
+        MirrorRequests.dismiss(this, asked.pcId, except = this)
         val wantsSound = asked.audio && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
             !SoundCapture.canCapture(this)
         when {

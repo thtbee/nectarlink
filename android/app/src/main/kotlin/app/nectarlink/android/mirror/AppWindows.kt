@@ -216,12 +216,12 @@ class AppWindows(
                         stream.send(VideoPacketKind.CONFIG, 0u, mirrorConfig(w.toUInt(), h.toUInt(), window.session))
                     }
                     AppDisplay.KIND_KEYFRAME -> {
-                        window.shown = true
+                        if (!window.shown) shown(window)
                         openNotifications(window)
                         stream.send(VideoPacketKind.KEYFRAME, time, data)
                     }
                     AppDisplay.KIND_FRAME -> {
-                        window.shown = true
+                        if (!window.shown) shown(window)
                         openNotifications(window)
                         stream.send(VideoPacketKind.FRAME, time, data)
                     }
@@ -294,18 +294,26 @@ class AppWindows(
         windows[pc to session]?.let(::close)
     }
 
+    /** Its first picture is there: from now on [window]'s PC sees it. */
+    private fun shown(window: Window) {
+        window.shown = true
+        synchronized(powerLock) {
+            if (windows[window.pc to window.session] !== window) return
+            ScreenYes.sees(window.pc, ScreenYes.Sight.APP_WINDOWS)
+        }
+        updateNotification()
+    }
+
     private fun close(window: Window) {
         window.notifications.cancel()
         runCatching { window.socket.close() }
         val removed = synchronized(powerLock) {
             if (!windows.remove(window.pc to window.session, window)) return@synchronized false
             applyPower()
+            if (!hasOpen(window.pc)) ScreenYes.ended(window.pc, ScreenYes.Sight.APP_WINDOWS)
             true
         }
-        if (removed) {
-            if (!hasOpen(window.pc)) ScreenYes.ended(window.pc)
-            updateNotification()
-        }
+        if (removed) updateNotification()
     }
 
     fun closeAll() {
@@ -523,7 +531,7 @@ class AppWindows(
         if (!allowed) return
         MirrorService.createChannel(context)
         val ids = windows.values.map { it.pc }.distinct()
-        val first = ScreenNotice.firstToday(context, ids)
+        val first = ScreenNotice.firstToday(context, windows.values.filter { it.shown }.map { it.pc })
         loud = loud || first
         val pcs = ids.map(nameOf).filter { it.isNotEmpty() }
         val closeAll = PendingIntent.getBroadcast(
@@ -531,8 +539,8 @@ class AppWindows(
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = ScreenNotice.builder(context, loud, openSince)
-            // Another window of a PC that was noticed already isn't news.
-            .setOnlyAlertOnce(!first)
+            // Another window of a PC that was noticed already isn't news, also after a swipe.
+            .setSilent(!first)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(
                 context.resources.getQuantityString(R.plurals.app_windows_title, windows.size, windows.size),
@@ -554,9 +562,11 @@ class AppWindows(
     /** The notification's Close all. */
     class CloseReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            // Ended here: the PC asks again.
-            instance?.windows?.keys?.forEach { ScreenYes.takeBack(it.first) }
+            // It means all that these PCs see, and they ask again.
+            val pcs = instance?.windows?.keys?.map { it.first }.orEmpty().toSet()
+            pcs.forEach(ScreenYes::takeBack)
             instance?.closeAll()
+            if (MirrorService.sharesScreenWith() in pcs) MirrorService.stopCurrent()
         }
     }
 
@@ -584,8 +594,10 @@ class AppWindows(
         fun isWindowDisplay(display: Int): Boolean =
             display > 0 && instance?.windows?.values?.any { it.display == display } == true
 
-        /** Whether [pc] has an app window open. */
-        fun openFor(pc: String): Boolean = instance?.hasOpen(pc) == true
+        /** Closes the app windows of [pc]. */
+        fun closeFor(pc: String) {
+            instance?.let { it.windows.values.filter { window -> window.pc == pc }.forEach(it::close) }
+        }
 
         /** Whether any PC has an app window open. */
         fun anyOpen(): Boolean = instance?.windows?.isNotEmpty() == true

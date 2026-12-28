@@ -196,6 +196,7 @@
     <string name="app_windows_text">Affichées sur %1$s. Elles tournent ici, à côté de ce qui est sur votre écran.</string>
     <string name="app_window_ask_title">%1$s souhaite ouvrir %2$s</string>
     <string name="app_window_no_answer">Le téléphone demande d\'abord. Touchez Autoriser dans sa notification, puis rouvrez l\'application.</string>
+    <string name="app_window_cant_ask">Le téléphone n\'a pas pu demander. Activez-y les notifications de NectarLink ou ouvrez-y NectarLink, puis rouvrez l\'application.</string>
     <string name="app_window_allowed_late">Autorisé. Rouvrez l\'application sur %1$s.</string>
     <string name="pc_input_own_screen">Ici, seuls le téléphone ou un PC autorisé pour le débogage USB peuvent toucher.</string>
     <string name="pc_input_answer_here">Touchez ceci sur le téléphone, ou depuis un PC autorisé pour le débogage USB.</string>

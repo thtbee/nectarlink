@@ -2,18 +2,26 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.mirror
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Application
+import android.app.KeyguardManager
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.Display
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import app.nectarlink.android.R
 import app.nectarlink.android.banking.AssistOnDemand
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.settings.NewPcSwitches
+import app.nectarlink.core.DeviceInput
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.TouchPhase
 
@@ -33,6 +41,7 @@ import app.nectarlink.core.TouchPhase
  * debugging access to this phone ([PcAdbAccess], #1699): it can do all of that anyway, and
  * a phone whose screen is broken has no other way in.
  */
+@SuppressLint("StaticFieldLeak") // [phone] is the app's own context.
 internal object PcInput {
     internal enum class Verdict { TAKE, NOT_SHARED, OWN_SCREEN }
 
@@ -55,6 +64,20 @@ internal object PcInput {
     @Volatile private var lastTapFrom: String? = null
     @Volatile private var lastToastMs = 0L
 
+    /** The app's own context, for what a tap means while the phone is locked; set once the core runs. */
+    @Volatile var phone: Context? = null
+
+    /**
+     * A device tapped here while the phone was locked. What it tapped opens only after the
+     * unlock, so until 2 s after that an answer counts as its tap.
+     */
+    @Volatile private var tappedLocked = false
+    private val unlocks by lazy {
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = unlocked()
+        }
+    }
+
     /** The fingers PCs have down on the phone's screen, each with its PC. */
     private val fingersDown: MutableMap<UByte, String> = java.util.concurrent.ConcurrentHashMap()
 
@@ -67,7 +90,7 @@ internal object PcInput {
 
     /** Whether [pcId] may use its mouse and keyboard here now, going by "Ask before sharing my screen". */
     fun mayControl(context: Context, pcId: String): Boolean =
-        mayControl(asks = MirrorAsk.isOn(context, pcId), shared = MirrorService.sharesScreenWith(pcId))
+        mayControl(asks = MirrorAsk.isOn(context, pcId) || NewPcSwitches.isNew(context, pcId), shared = MirrorService.sharesScreenWith(pcId))
 
     internal fun mayControl(asks: Boolean, shared: Boolean): Boolean = !asks || shared
 
@@ -154,6 +177,26 @@ internal object PcInput {
     }
 
     /**
+     * Whether [input] from another phone's touchpad page goes to this one now: as for a PC's
+     * mouse, no click, key or text on NectarLink's own screens. The pointer moves there, a held
+     * button is let go, and its Home key leaves them.
+     */
+    fun takesFromTouchpad(context: Context, input: DeviceInput): Boolean {
+        val harmless = when (input) {
+            is DeviceInput.Move, is DeviceInput.Scroll -> true
+            is DeviceInput.Button -> input.action == "up"
+            is DeviceInput.Key -> input.key == "win" && input.mods.isEmpty()
+            is DeviceInput.Text -> false
+        }
+        if (harmless || !ownScreenInFront()) return true
+        sayOwnScreen(context)
+        return false
+    }
+
+    /** Another phone clicked or typed here with its touchpad page. */
+    fun tappedFromTouchpad(peerId: String) = noteTap(peerId)
+
+    /**
      * The mouse [buttons] the pointer of [pcId] may press now: none on NectarLink's own screens,
      * unless that PC has USB debugging access to this phone. Letting a button go counts as a
      * press too, however long it was held: that's when Android clicks.
@@ -183,6 +226,7 @@ internal object PcInput {
     }
 
     private fun noteTap(pcId: String) {
+        keepWhileLocked()
         lastTapMs = SystemClock.elapsedRealtime()
         lastTapFrom = pcId
     }
@@ -241,6 +285,26 @@ internal object PcInput {
         else -> false
     }
 
+    /** Remembers that a device taps here while the phone is locked, until the unlock. */
+    private fun keepWhileLocked() {
+        val phone = phone ?: return
+        if (tappedLocked || !locked(phone)) return
+        tappedLocked = true
+        ContextCompat.registerReceiver(phone, unlocks, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
+    private fun locked(context: Context): Boolean =
+        context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+
+    /** The phone was unlocked: a tap from before that counts as one of now. */
+    @Synchronized
+    private fun unlocked() {
+        if (!tappedLocked) return
+        tappedLocked = false
+        lastTapMs = SystemClock.elapsedRealtime()
+        runCatching { phone?.unregisterReceiver(unlocks) }
+    }
+
     /**
      * Whether the yes just given to one of the phone's questions may be a PC's own tap. It
      * then doesn't count, and the phone says to tap it here. For the answers themselves:
@@ -248,7 +312,9 @@ internal object PcInput {
      * the owner's.
      */
     fun answeredByPc(context: Context): Boolean {
-        if (!isPcTap(lastTapMs, SystemClock.elapsedRealtime())) return false
+        // Android may say only later that the phone was unlocked.
+        if (tappedLocked && !locked(context)) unlocked()
+        if (!tappedLocked && !isPcTap(lastTapMs, SystemClock.elapsedRealtime())) return false
         // It may have the access and only not have shown it yet: its next tap counts then.
         lastTapFrom?.let { PcAdbAccess.refresh(context, it, blocked = true) }
         toast(context, R.string.pc_input_answer_here)

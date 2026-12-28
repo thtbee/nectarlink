@@ -204,6 +204,7 @@
     <string name="app_windows_text">روی %1$s نمایش داده می‌شوند. اجرایشان همین‌جاست، کنار چیزی که روی صفحه‌تان است.</string>
     <string name="app_window_ask_title">‏%1$s می‌خواهد %2$s را باز کند</string>
     <string name="app_window_no_answer">گوشی اول می‌پرسد. در اعلان روی گوشی «اجازه دادن» را بزنید، بعد دوباره برنامه را باز کنید.</string>
+    <string name="app_window_cant_ask">گوشی نتوانست بپرسد. اعلان‌های NectarLink را روی گوشی روشن کنید یا NectarLink را روی آن باز کنید، بعد دوباره برنامه را باز کنید.</string>
     <string name="app_window_allowed_late">اجازه داده شد. برنامه را دوباره روی %1$s باز کنید.</string>
     <string name="pc_input_own_screen">فقط از خود گوشی یا کامپیوتر دارای اشکال‌زدایی USB می‌شود لمس کرد.</string>
     <string name="pc_input_answer_here">این را روی گوشی بزنید، یا از کامپیوتری که به آن دسترسی اشکال‌زدایی USB دارد.</string>

@@ -201,6 +201,7 @@
 <string name="app_windows_text">Được hiển thị trên %1$s. Chúng chạy ở đây, bên cạnh những gì trên màn hình của bạn.</string>
     <string name="app_window_ask_title">%1$s muốn mở %2$s</string>
     <string name="app_window_no_answer">Điện thoại sẽ hỏi trước. Hãy nhấn Cho phép trong thông báo trên điện thoại, rồi mở lại ứng dụng.</string>
+    <string name="app_window_cant_ask">Điện thoại không hỏi được. Hãy bật thông báo của NectarLink trên điện thoại hoặc mở NectarLink trên đó, rồi mở lại ứng dụng.</string>
     <string name="app_window_allowed_late">Đã cho phép. Hãy mở lại ứng dụng trên %1$s.</string>
     <string name="pc_input_own_screen">Chỉ điện thoại, hoặc PC có quyền gỡ lỗi USB, mới chạm được ở đây.</string>
     <string name="pc_input_answer_here">Hãy chạm vào đây trên điện thoại hoặc từ PC có quyền gỡ lỗi USB.</string>

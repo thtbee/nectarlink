@@ -117,8 +117,8 @@ class ScreenQuestionPicturesTest {
             save(shade(shows, shadowOf(manager).allNotifications.single(), night), "$name-notification-question")
             val service = Robolectric.buildService(MirrorService::class.java).create().get()
             MirrorService.createChannel(app)
-            val sign = MirrorService::class.java.getDeclaredMethod("notification", String::class.java, String::class.java)
-                .apply { isAccessible = true }.invoke(service, "Studio", "pc") as Notification
+            val sign = MirrorService::class.java.getDeclaredMethod("notification", String::class.java, Boolean::class.javaPrimitiveType)
+                .apply { isAccessible = true }.invoke(service, "Studio", false) as Notification
             save(shade(shows, sign, night), "$name-notification-sign")
         }
         MirrorAsk.set(app, "pc", false)
