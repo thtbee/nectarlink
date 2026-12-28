@@ -85,4 +85,24 @@ class PadTouchesTest {
         touches.down(3, onRight, 601)
         assertEquals(0, touches.snapshot().buttons)
     }
+
+    @Test
+    fun `a near miss on a shoulder button presses it and moves no stick`() {
+        for ((at, pressed) in listOf(
+            // In the corner, above it, just under it, and between the two.
+            Offset(1f, 1f) to PadSnapshot(lt = 255),
+            Offset(layout.lt.center.x, 2f) to PadSnapshot(lt = 255),
+            Offset(layout.lt.center.x, layout.lt.bottom + 10f) to PadSnapshot(lt = 255),
+            Offset(layout.lb.left - 3f, layout.lb.center.y) to PadSnapshot(buttons = PadSnapshot.LB),
+            Offset(layout.lb.center.x, layout.lb.bottom + 10f) to PadSnapshot(buttons = PadSnapshot.LB),
+            Offset(872f, 1f) to PadSnapshot(rt = 255),
+            Offset(layout.rb.right + 3f, layout.rb.center.y) to PadSnapshot(buttons = PadSnapshot.RB),
+        )) {
+            touches.down(1, at, 0)
+            assertEquals("at $at", pressed, touches.snapshot())
+            assertNull("at $at", touches.stickOrigin(left = true))
+            assertNull("at $at", touches.stickOrigin(left = false))
+            touches.up(1, at, 100)
+        }
+    }
 }

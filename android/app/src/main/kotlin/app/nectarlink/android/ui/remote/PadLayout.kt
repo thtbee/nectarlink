@@ -75,11 +75,17 @@ internal class PadLayout(
     val rt = Rect(Offset(right - margin - shoulderW, shoulderTop), Size(shoulderW, shoulderH))
     val rb = rt.translate(-shoulderW - margin * 0.5f, 0f)
 
-    /** The touches the shoulder buttons take. */
-    val ltTouch = lt.inflate(margin * 0.25f)
-    val lbTouch = lb.inflate(margin * 0.25f)
-    val rtTouch = rt.inflate(margin * 0.25f)
-    val rbTouch = rb.inflate(margin * 0.25f)
+    /**
+     * The touches the shoulder buttons take: up to the screen's side and top (on a tablet a finger's
+     * width above them), a little below, and no gap between the two. A finger that just misses one
+     * would push a stick instead.
+     */
+    private val touchTop = if (shoulderTop > top + margin) shoulderTop - 48f * density else 0f
+    private val touchBottom = lt.bottom + 12f * density
+    val ltTouch = Rect(0f, touchTop, lt.right + margin * 0.25f, touchBottom)
+    val lbTouch = Rect(ltTouch.right, touchTop, lb.right + margin * 0.5f, touchBottom)
+    val rtTouch = Rect(rt.left - margin * 0.25f, touchTop, size.width.toFloat(), touchBottom)
+    val rbTouch = Rect(rb.left - margin * 0.5f, touchTop, rtTouch.left, touchBottom)
 
     val back = Offset(left + across * 0.40f, bottom - up * 0.64f)
     val guide = Offset(middle, back.y)
