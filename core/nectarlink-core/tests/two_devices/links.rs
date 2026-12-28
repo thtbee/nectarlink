@@ -1142,7 +1142,17 @@ async fn usb_only_on_the_phone_alone_keeps_the_pc_on_a_cable_slower_than_wifi() 
         now.is_some() && now != before && phone.node.session_epoch(&pc_id).is_some()
     })
     .await;
-    let settled = pc.node.session_epoch(&phone_id);
+    // Both may have dialled: where the two cross, one side's session is replaced just after.
+    let both = || (pc.node.session_epoch(&phone_id), phone.node.session_epoch(&pc_id));
+    let mut now = both();
+    loop {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        let before = std::mem::replace(&mut now, both());
+        if before == now {
+            break;
+        }
+    }
+    let settled = now.0;
     // Past the phone's next look at the path (every 7 s).
     tokio::time::sleep(Duration::from_secs(9)).await;
     assert_eq!(pc.node.session_epoch(&phone_id), settled, "still the same session");
