@@ -133,7 +133,7 @@ With `Assist` running on the phone (including with **Assist only while a PC uses
 
 #### Your PC's mouse on the phone, over the screen edge (Windows)
 
-With the phone on a stand beside your monitor, on Windows, the PC's mouse can go over the edge of the screen onto it, like a second screen, with a pointer of the phone's own.
+With the phone on a stand beside your monitor, on Windows (or [a Mac](#from-a-mac)), the PC's mouse can go over the edge of the screen onto it, like a second screen, with a pointer of the phone's own.
 
 1. Turn on Elevated on the phone (Settings › Power and permissions on the phone).
 2. On the PC, open **Settings › Control** and click **Arrange…** next to **Beside this PC** on the phone's card. **Around your monitors** shows your monitors as they're arranged: drag the phone to the edge it sits at ([more about that page](#around-your-monitors)). The edge lights up for a moment.
@@ -175,7 +175,7 @@ While a mouse button is held, or the move comes from a pen or touch screen, the 
 
 The same works between two paired PCs, with no phone needed: your mouse goes over the edge of the screen onto the other PC, and the keyboard types there.
 
-1. On the PC whose mouse and keyboard you'll use (Windows), open **Settings › Control**, click **Arrange…** on the other PC's card and drag it to the edge it sits at.
+1. On the PC whose mouse and keyboard you'll use (Windows, or [a Mac](#from-a-mac)), open **Settings › Control**, click **Arrange…** on the other PC's card and drag it to the edge it sits at.
 2. Push the mouse past that edge. The first time, the other PC asks whether to allow it; you can also turn on **Remote mouse, keyboard and Deck** (**Remote mouse and keyboard** on a Mac) for this PC in its **Settings › Control**.
 3. The mouse moves, clicks, drags and scrolls on the other PC. Shift+arrows, Ctrl+C and other shortcuts, Alt+F4 and the function keys work, and the Windows key on its own opens Start there. A mouse's back button is Alt+Left.
 4. Move the mouse back past the other PC's edge facing this one to return, or press **Ctrl+Alt+Esc**.
@@ -185,6 +185,16 @@ The same works between two paired PCs, with no phone needed: your mouse goes ove
 With several monitors on the other PC, the mouse reaches all of them. It comes in on the outermost monitor at that height and goes from one to the next as they're arranged in that PC's display settings, about as fast on each whatever its scaling. It comes back only where no other monitor is further out at that height. Plug in, remove or rearrange a monitor meanwhile, and the mouse goes on from the nearest one. Only the other PC needs NectarLink 0.1.8 or later for this. On Linux it needs X11: in Steam's Game Mode, and on GNOME and KDE Plasma with Wayland, the mouse stays on the main screen. To other Wayland desktops it [doesn't go over](known-limitations.md#on-linux).
 
 The other PC can be on Windows, Linux or a Mac. On a Mac, allow NectarLink to use the mouse and keyboard the first time (NectarLink notifies you with a button to open the right settings, or click **Allow…** under **Settings › Control**; [where it is on your macOS](#allow-it-on-a-mac)). Both PCs can send their mouse to each other, but only one mouse is on a PC at a time: while another PC's mouse is there, a second one stays where it is and NectarLink says why (both need NectarLink 0.1.8 or later for that). This PC's cursor is out of sight while the mouse is over there, as with a phone. Keys are sent as they're pressed, not held, so it's for working across two PCs rather than for games.
+
+<a id="from-a-mac"></a>**From a Mac.** A Mac's mouse and keyboard can go over to a Windows or Linux PC, another Mac or a phone the same way. This is new and not tried on many Macs yet.
+
+- macOS has to [let NectarLink use the mouse and keyboard](#allow-it-on-a-mac). **Around your monitors** shows a button for it.
+- Command is Ctrl there, Control is the Windows key and Option is Alt, so Command+C copies on a PC too. On another Mac each key is itself. On a phone, Option types its characters as on the Mac. An accent you type as a key of its own (Option+E, then E) doesn't reach the letter on a phone, a Mac or an older NectarLink.
+- **Control+Option+Esc** brings the mouse back from anywhere. The Mac also takes its mouse and keyboard back by itself if NectarLink hangs or closes, the permission is taken away, or the screen locks.
+- The Mac's cursor stays at the edge while the mouse is away. Gestures with three or more fingers still work on the Mac.
+- While a password field is active on the Mac, macOS gives the keys to nobody else, so what you type stays on the Mac. If typing doesn't reach the other device, check for one, also in Terminal (**Secure Keyboard Entry**).
+- The menu bar and the Dock get their push first, as the taskbar does on Windows.
+- macOS doesn't recognise NectarLink after an update yet, so you may have to allow it again each time.
 
 <a id="allow-it-on-a-mac"></a>**Where a Mac allows it.** Apple renamed this permission twice. It's in **System Settings › Privacy & Security**:
 
@@ -374,7 +384,7 @@ If you use Android's `adb`, a page in the PC app runs one command at a time on t
 - **Run Deck shell commands** (`Settings › Control` on PC, default: **Off**): Allows the selected phone to trigger `Deck` tiles that execute custom shell commands on the PC. It guards against a wrong press; it doesn't limit a device that may use the mouse and keyboard.
 - **Phone controls** (`Settings › Control` on PC, default: **On**): Allows the PC to view and change the phone's volumes, ringer, DND, flashlight, brightness, Wi-Fi, and Bluetooth.
 - **Lock, sleep and wake PC** (`Settings › Lock, unlock and wake` on PC, default: **On**): Allows the selected phone to lock or sleep the PC and learn its MAC address for Wake-on-LAN.
-- **Beside this PC** (`Settings › Control` on PC, Windows, default: **Off**): **Arrange…** opens [Around your monitors](#around-your-monitors), where you drag each device to the edge of the monitor it sits at, for the mouse to go over that edge onto it.
+- **Beside this PC** (`Settings › Control` on PC, Windows and macOS, default: **Off**): **Arrange…** opens [Around your monitors](#around-your-monitors), where you drag each device to the edge of the monitor it sits at, for the mouse to go over that edge onto it.
 - **Where the mouse crosses** (on **Around your monitors**, default: **Whole edge**) and **Zone height** (`Settings › Control` on PC, on the device's card): Which part of the edge (**Whole edge**, **Top**, **Middle**, **Bottom**, or a part you drag) and how much of it (15% to 75%) sends the mouse over, saved per device. Along a top or bottom edge it's **Left**, **Middle** or **Right**, and **Zone width**. The corners of the screen never do. Changing the setting briefly highlights the zone on that edge.
 - **Edge delay** (`Settings › Control` on PC, on the card of the device beside it, default: **0.2 s**): How long you push against the edge before the mouse moves over, from **Instant** (0 s, requiring a deliberate move into the edge or brief push) up to **2.0 s**, saved per device. At the top and bottom edges, a little longer over a maximized window or the taskbar.
 - **Drag with left button to scroll** (`Settings › Control` on PC, on the card of the phone beside it, default: **Off**): While the mouse is on the phone's real screen, holding the left button and dragging injects a finger swipe so you can scroll lists and pages instead of mouse-dragging. Short clicks still click normally. Saved per phone.
@@ -395,6 +405,6 @@ If you use Android's `adb`, a page in the PC app runs one command at a time on t
 
 - **Gamepad on macOS**: a Mac only lets an app add a game controller with permission Apple grants, so the Gamepad isn't there on a Mac yet. The phone doesn't rumble when a game asks the controller to.
 
-- **The mouse over the screen edge** starts from Windows only for now, and needs Elevated on the phone. On Android 14 and older, the phone's pointer still speeds up with fast moves, so it can take a little more push at the edge to come back.
+- **The mouse over the screen edge** starts from Windows or a Mac for now, not from Linux, and needs Elevated on the phone. On Android 14 and older, the phone's pointer still speeds up with fast moves, so it can take a little more push at the edge to come back.
 - **Wake-on-LAN Hardware Requirements**: Waking a sleeping or powered-off PC over the network requires Wake-on-LAN to be enabled in your PC's BIOS/UEFI and in your network adapter's Windows Device Manager properties (**Power Management › Allow this device to wake the computer**). Most desktop Ethernet adapters support waking from both sleep (`S3`) and shutdown (`S5`), whereas many laptop Wi-Fi cards only support waking from low-power standby (`S0ix`) or sleep, not full shutdown.
 - **Wi-Fi and Bluetooth Toggles on Android 10+**: Starting in Android 10, regular apps cannot toggle Wi-Fi or Bluetooth directly. Those two toggles on PC Home require the `Elevated` power level on your phone.

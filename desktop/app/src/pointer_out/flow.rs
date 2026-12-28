@@ -5,13 +5,13 @@
 //! [`Os`]'s.
 
 use std::collections::HashSet;
-use std::sync::{Arc, mpsc};
+use std::sync::{Arc, atomic::Ordering, mpsc};
 use std::time::Instant;
 
 use nectarlink_core::{DeviceId, MirrorInput, PointerEdge, PointerMove, PointerScreen};
 
 use super::{
-    Event, ON, Os, Stays, gone_to, lock,
+    AT_IT_SINCE, Event, ON, Os, Stays, clock, gone_to, lock,
     send::{Enter, Out, moves_waited, send_drag_events},
 };
 use crate::pointer_flow::{
@@ -199,6 +199,8 @@ pub(super) struct Flow<O: Os> {
     /// Where the cursor was when the shortcut took the mouse over (#1411):
     /// the shortcuts bring it back there. `None` when it went over the edge.
     pub(super) came_from: Option<(i32, i32)>,
+    /// What the key being handled types, where the system said so ([`Event::Typed`]).
+    pub(super) typed: Option<String>,
     /// Where it left the PC's screen, to come back there.
     pub(super) left_at: (i32, i32),
     /// How long the mouse's moves wait here before they go on (#1450).
@@ -297,6 +299,7 @@ impl<O: Os> Flow<O> {
             owed: HashSet::new(),
             cant_say_where: HashSet::new(),
             came_from: None,
+            typed: None,
             left_at: (0, 0),
             waited: LagLog::default(),
         }
@@ -318,7 +321,9 @@ impl<O: Os> Flow<O> {
             if matches!(event, Event::Stop) {
                 break;
             }
+            AT_IT_SINCE.store(clock(), Ordering::Release);
             self.handle(event);
+            AT_IT_SINCE.store(0, Ordering::Release);
         }
         self.come_back(None, "stopped");
         // An answer that's in already; one that comes later finds nobody
@@ -389,7 +394,12 @@ impl<O: Os> Flow<O> {
                 let ((x, py), fraction) = (*at, *along);
                 let (pushed_ms, answered_ms) = (*pushed_ms, pointer_flow::ms_since(*since));
                 self.left_at = (x, py);
-                let (cx, cy) = self.os.hold(self.edge.screen);
+                let Some((cx, cy)) = self.os.hold(self.edge.screen) else {
+                    tracing::warn!("the system doesn't let this app hold the mouse");
+                    let _ = self.os.way_to(self.edge.device, self.handoff).send(Out::Leave);
+                    self.come_back(None, "not allowed to hold it");
+                    return;
+                };
                 let caps = self.os.caps_on();
                 let edge: PointerEdge = self.edge.side.phone_edge();
                 let out = self.os.way_to(self.edge.device, self.handoff);
@@ -554,8 +564,11 @@ impl<O: Os> Flow<O> {
                 let _ = out.send(back);
             }
             (State::OnPhone { .. }, Event::Key { code, scan, extended, down }) => {
-                self.key(code, scan, extended, down)
+                self.key(code, scan, extended, down);
+                self.typed = None;
             }
+            (_, Event::Typed(text)) => self.typed = Some(text),
+            (State::OnPhone { .. }, Event::LetGo(why)) => self.come_back(None, why),
             (_, Event::Fired) => {
                 self.mods.win_alone = false;
                 self.lone.spoil();
@@ -709,7 +722,14 @@ impl<O: Os> Flow<O> {
             return;
         }
         let (ctrl, alt, shift) = (self.mods.ctrl, self.mods.alt, self.mods.shift);
-        let action = pointer_flow::phone_key_action(code, ctrl, alt, shift, crate::settings::enter_sends());
+        let mut action =
+            pointer_flow::phone_key_action(code, ctrl, alt, shift, crate::settings::enter_sends());
+        if matches!(code, vk::LWIN | vk::RWIN) && !self.os.win_is_home() {
+            action = KeyAction::Ignore;
+        }
+        if action == KeyAction::Ignore && alt && !ctrl && self.typed.is_some() && self.os.alt_types() {
+            action = KeyAction::Text;
+        }
         if action != KeyAction::Text && !vk::is_modifier(code) {
             self.mods.accents.forget();
         }
@@ -743,6 +763,9 @@ impl<O: Os> Flow<O> {
 
     /// What the key types on this PC's keyboard, as the window being typed into has it.
     fn text(&mut self, code: u16, scan: u16) -> Option<String> {
+        if self.typed.is_some() {
+            return self.typed.take();
+        }
         let layout = self.os.layout();
         self.mods.text(layout, code, scan, |strokes| self.os.typed_on(layout, strokes))
     }

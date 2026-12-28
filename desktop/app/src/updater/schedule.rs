@@ -498,10 +498,10 @@ pub(super) fn quiet_here() -> bool {
 }
 
 /// Whether somebody uses this PC: with its own input (`active`), or with its mouse on a device
-/// beside it, which Windows needn't count as input. Not by `input_share`: a phone that used
+/// beside it, which the system needn't count as input. Not by `input_share`: a phone that used
 /// Control PC once stays the one there until it disconnects.
 pub(crate) fn in_use(active: impl FnOnce() -> bool) -> bool {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     if crate::platform::pointer_hooks::has_the_mouse() {
         return true;
     }

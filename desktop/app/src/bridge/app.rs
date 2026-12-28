@@ -1285,7 +1285,7 @@ impl qobject::AppController {
     }
 
     pub fn sends_mouse(&self) -> bool {
-        cfg!(windows)
+        cfg!(any(windows, target_os = "macos"))
     }
 
     pub fn mac_input_pane(&self) -> QString {

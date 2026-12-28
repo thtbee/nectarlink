@@ -247,7 +247,7 @@ impl Os for Windows {
         }
     }
 
-    fn hold(&self, screen: Bounds) -> (i32, i32) {
+    fn hold(&self, screen: Bounds) -> Option<(i32, i32)> {
         let (x, y) = ((screen.left + screen.right) / 2, (screen.top + screen.bottom) / 2);
         PARK_X.store(x, Ordering::Relaxed);
         PARK_Y.store(y, Ordering::Relaxed);
@@ -256,7 +256,7 @@ impl Os for Windows {
         ON_PHONE.store(true, Ordering::Release);
         // A touchpad's scrolling goes to the window under the cursor.
         catch_scroll(Some((x, y)));
-        (x, y)
+        Some((x, y))
     }
 
     fn hold_again(&self) -> Option<(i32, i32)> {

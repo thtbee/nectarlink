@@ -128,10 +128,10 @@ mod photos;
 mod play_on_phone;
 pub(crate) use nectarlink_desktop_logic::pointer_desk;
 mod pointer_in;
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 mod pointer_out;
-/// Only Windows takes the mouse to another device so far: elsewhere it's always here.
-#[cfg(not(any(windows, test)))]
+/// Linux has no hooks for it yet: there the mouse is always here.
+#[cfg(not(any(windows, target_os = "macos", test)))]
 mod pointer_out {
     pub(crate) fn asked_back() -> bool {
         false
@@ -139,8 +139,8 @@ mod pointer_out {
 
     pub(crate) fn bring_back() {}
 }
-// The arithmetic builds and is tested everywhere; only Windows takes the mouse so far.
-#[cfg_attr(not(windows), allow(dead_code))]
+// The arithmetic builds and is tested everywhere; Linux has no hooks for it yet.
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 pub(crate) use nectarlink_desktop_logic::pointer_flow;
 #[cfg(test)]
 mod qml_hints;

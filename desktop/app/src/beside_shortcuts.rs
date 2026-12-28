@@ -93,13 +93,13 @@ pub fn device_to_put_beside() -> Option<DeviceId> {
 /// Locks the phone the mouse is on, or the one beside the PC, or else the one
 /// the app shows.
 fn lock_phone() {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     if crate::pointer_out::lock_phone_there() {
         return;
     }
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     let beside = crate::pointer_out::beside();
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos")))]
     let beside: Vec<DeviceId> = Vec::new();
     let selected = selected();
     let phone = core_host::try_host().and_then(|host| {
