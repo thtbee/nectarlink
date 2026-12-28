@@ -207,9 +207,32 @@ pub fn tell_busy(device: DeviceId) {
     crate::platform::toast::show(cant_go_over_toast(device, name, body));
 }
 
+/// The device the shortcut takes the mouse to can't have it now: it's offline,
+/// or it's `connected` and its monitor is away, say.
+pub fn say_not_there(connected: bool) {
+    say(if connected {
+        tr!(
+            "Shortcuts",
+            "That device has no place at the monitors connected now. Put it at one in Settings › Control."
+        )
+    } else {
+        crate::bridge::app::describe(&Error::Offline)
+    });
+}
+
 /// Another computer's mouse is on this one.
 pub fn say_another_mouse_is_here() {
-    say(tr!("Shortcuts", "Another PC's mouse is on this PC. Bring it back first."));
+    say(another_mouse_is_here());
+}
+
+/// The same for a push at the edge of `device`, when the window is seldom open.
+pub fn tell_another_mouse_is_here(device: DeviceId) {
+    let name = core_host::try_host().and_then(|host| host.hub.read(|s| s.name_of(&device)));
+    crate::platform::toast::show(cant_go_over_toast(device, name, another_mouse_is_here()));
+}
+
+fn another_mouse_is_here() -> String {
+    tr!("Shortcuts", "Another PC's mouse is on this PC. Bring it back first.")
 }
 
 fn asks_first_toast(device: DeviceId, name: Option<String>) -> crate::platform::toast::Toast {

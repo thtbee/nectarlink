@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 use std::sync::{
     Arc, Mutex,
-    atomic::{AtomicU32, Ordering},
+    atomic::{AtomicBool, Ordering},
     mpsc,
 };
 use std::time::Duration;
@@ -14,7 +14,9 @@ use std::time::Duration;
 use nectarlink_core::DeviceId;
 
 use super::{
-    EVENTS, Event, ON, Os, device_is_there,
+    EVENTS, Event, ON, Os,
+    around::Around,
+    device_is_there,
     flow::{Flow, is_pc},
     lock, queue,
 };
@@ -23,13 +25,8 @@ use crate::{
     pointer_flow::{Edge, Edges, Monitor, Place},
 };
 
-/// The devices around the monitors. Held while [`EDGES`] is worked out, so the
-/// last change always counts.
-static PLACES: Mutex<Vec<Place>> = Mutex::new(Vec::new());
-/// The edges that send the mouse over now, worked out from them.
-static EDGES: Mutex<Option<Arc<Edges>>> = Mutex::new(None);
-/// Counts their changes, for the hook to know its copy is old.
-static CHANGES: AtomicU32 = AtomicU32::new(0);
+/// The devices around the monitors, and their edges.
+static AROUND: Around = Around::new();
 /// The hooks while they run, to stop them. Held while they start.
 static HOOKS: Mutex<Option<hooks::Running>> = Mutex::new(None);
 
@@ -39,7 +36,7 @@ const SETTLE: Duration = Duration::from_secs(1);
 
 /// The edges that send the mouse over now.
 fn edges() -> Arc<Edges> {
-    lock(&EDGES).clone().unwrap_or_default()
+    AROUND.edges()
 }
 
 /// How far a move to (`x`, `y`) is from the nearest edge that sends the mouse
@@ -62,7 +59,7 @@ fn with_edges<T>(ask: impl FnOnce(&Edges) -> T) -> T {
         static COPY: std::cell::RefCell<(u32, Arc<Edges>)> = std::cell::RefCell::default();
     }
     COPY.with_borrow_mut(|(of, copy)| {
-        let now = CHANGES.load(Ordering::Acquire);
+        let now = AROUND.changes();
         if *of != now {
             (*of, *copy) = (now, edges());
         }
@@ -72,12 +69,12 @@ fn with_edges<T>(ask: impl FnOnce(&Edges) -> T) -> T {
 
 /// Whether a device is around the monitors, and on (the edge-drop worker runs for it).
 pub(crate) fn is_configured() -> bool {
-    lock(&PLACES).iter().any(|place| place.on)
+    AROUND.places().iter().any(|place| place.on)
 }
 
 /// The devices around the monitors, connected or not.
 pub fn beside() -> Vec<DeviceId> {
-    lock(&PLACES).iter().filter(|place| place.on).map(|place| place.device).collect()
+    AROUND.places().iter().filter(|place| place.on).map(|place| place.device).collect()
 }
 
 /// The monitors as they are now, and which the user left out.
@@ -131,18 +128,25 @@ pub(crate) fn queue_file_drop(edge: Edge, x: i32, y: i32, paths: Vec<PathBuf>) -
         && lock(&EVENTS).as_ref().is_some_and(|tx| tx.send(Event::FilesDropped { edge, x, y, paths }).is_ok())
 }
 
+/// Whether the flow behind `events` is there. After a crash it isn't, and a
+/// new one has to take over.
+fn is_heard(events: Option<&mpsc::Sender<Event>>) -> bool {
+    events.is_some_and(|tx| tx.send(Event::StillThere).is_ok())
+}
+
 /// Sets where the devices around the monitors are: starts or stops watching
 /// the mouse. Setting what's already set does nothing.
 pub fn configure(places: Vec<Place>) {
+    /// One after the other, so the flow and the places are of the same change.
+    static SETTING: Mutex<()> = Mutex::new(());
     {
-        let mut current = lock(&PLACES);
-        if *current == places {
+        let _one = lock(&SETTING);
+        let (count, on) = (places.len(), places.iter().any(|place| place.on));
+        if !AROUND.set(places) {
             return;
         }
-        *current = places;
-        let on = current.iter().any(|place| place.on);
         let mut events = lock(&EVENTS);
-        if on && events.is_none() {
+        if on && !is_heard(events.as_ref()) {
             let (tx, rx) = mpsc::channel();
             *events = Some(tx.clone());
             std::thread::Builder::new()
@@ -153,11 +157,12 @@ pub fn configure(places: Vec<Place>) {
             // The flow ends, giving the mouse back.
             let _ = tx.send(Event::Stop);
         }
+        drop(events);
         // A new flow has to hear of the edges, the same or not.
         if on {
-            *lock(&EDGES) = None;
+            AROUND.forget_edges();
         }
-        tracing::debug!(places = current.len(), on, "the devices around the monitors changed");
+        tracing::debug!(places = count, on, "the devices around the monitors changed");
     }
     refresh();
     #[cfg(windows)]
@@ -167,37 +172,59 @@ pub fn configure(places: Vec<Place>) {
 /// Works out the edges again, and has the hooks in while there are any, and
 /// only then: every move of the mouse waits for them, in games too. Blocks a moment.
 fn refresh() {
-    let places = lock(&PLACES);
-    let there = places.iter().any(|place| place.on && device_is_there(place.device));
-    let now = if there { Edges::of(&places, &monitors(), device_is_there) } else { Edges::default() };
-    let wanted = !now.list.is_empty();
-    let news = {
-        let mut edges = lock(&EDGES);
-        let news = edges.as_deref() != Some(&now);
-        if news {
-            let now = Arc::new(now);
-            *edges = Some(now.clone());
-            CHANGES.fetch_add(1, Ordering::Release);
+    AROUND.work_out(
+        |places| {
+            // Nobody there: the system isn't asked.
+            let there = places.iter().any(|place| place.on && device_is_there(place.device));
+            let monitors = if there { monitors() } else { Vec::new() };
+            if there && hooks::os().monitors_unknown() {
+                look_until_known();
+            }
+            Edges::of(places, &monitors, device_is_there).with_zones(crate::settings::beside_edge_zone)
+        },
+        |now| {
+            tracing::debug!(wanted = !now.list.is_empty(), "the edges that send the mouse over changed");
             queue(Event::Edges(now));
-        }
-        news
-    };
-    if news {
-        tracing::debug!(wanted, "the edges that send the mouse over changed");
+        },
+        |wanted| {
+            let mut running = lock(&HOOKS);
+            match (wanted, *running) {
+                (true, None) => {
+                    *running = hooks::start_hooks();
+                    tracing::debug!(
+                        hooks = running.is_some(),
+                        "watching the mouse for the devices beside the PC"
+                    );
+                }
+                (false, Some(hooks)) => {
+                    *running = None;
+                    hooks::stop_hooks(hooks);
+                    tracing::debug!("not watching the mouse any more");
+                }
+                _ => {}
+            }
+        },
+    );
+}
+
+/// The system doesn't say which monitor is which while it asks for permission
+/// (UAC), which it does for two minutes at most. After the lock screen
+/// [`screens_changed`] looks again.
+fn look_until_known() {
+    static LOOKING: AtomicBool = AtomicBool::new(false);
+    if LOOKING.swap(true, Ordering::AcqRel) {
+        return;
     }
-    let mut running = lock(&HOOKS);
-    match (wanted, *running) {
-        (true, None) => {
-            *running = hooks::start_hooks();
-            tracing::debug!(hooks = running.is_some(), "watching the mouse for the devices beside the PC");
+    nectarlink_core::threads::spawn("pointer-hooks-later", || {
+        for wait in [1, 2, 4, 8, 16, 32, 64] {
+            std::thread::sleep(Duration::from_secs(wait));
+            refresh();
+            if !hooks::os().monitors_unknown() {
+                break;
+            }
         }
-        (false, Some(hooks)) => {
-            *running = None;
-            hooks::stop_hooks(hooks);
-            tracing::debug!("not watching the mouse any more");
-        }
-        _ => {}
-    }
+        LOOKING.store(false, Ordering::Release);
+    });
 }
 
 /// [`refresh`], not on this thread: it may be one that others wait for.
@@ -205,7 +232,8 @@ pub(crate) fn look_again() {
     nectarlink_core::threads::spawn("pointer-hooks-sync", refresh);
 }
 
-/// The system says a monitor was plugged in, removed, moved or scaled.
+/// The system says a monitor was plugged in, removed, moved or scaled, or the
+/// computer was unlocked: only then does Windows say again which is which.
 pub fn screens_changed() {
     if is_configured() {
         nectarlink_core::threads::spawn("pointer-hooks-sync", || {
@@ -231,7 +259,7 @@ pub fn on_event(event: &nectarlink_core::NodeEvent) {
         NodeEvent::DeviceRemoved(device) => (device, false),
         _ => return,
     };
-    if !lock(&PLACES).iter().any(|place| place.device == *device) {
+    if !AROUND.places().iter().any(|place| place.device == *device) {
         return;
     }
     if !online {
@@ -240,4 +268,18 @@ pub fn on_event(event: &nectarlink_core::NodeEvent) {
     // Not on the thread every event waits for. It finds out itself whether
     // there's anything to do.
     look_again();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_flow_that_crashed_isnt_heard_any_more() {
+        assert!(!is_heard(None));
+        let (tx, rx) = mpsc::channel();
+        assert!(is_heard(Some(&tx)));
+        drop(rx);
+        assert!(!is_heard(Some(&tx)));
+    }
 }

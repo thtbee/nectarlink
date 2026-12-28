@@ -1146,6 +1146,12 @@ fn the_one_device_beside_the_pc_becomes_a_place_and_older_versions_still_find_it
     let mut file = serde_json::to_value(&new).unwrap();
     file.as_object_mut().unwrap().remove("besidePlaces");
     assert_eq!(read(&file.to_string()).beside_places, [beside("b", "right", "", false)]);
+
+    // They don't know the bottom edge.
+    let below = vec![beside("a", "bottom", "m1", false), beside("b", "left", "m2", false)];
+    let new = Settings { beside_places: below.clone(), ..Settings::default() }.sanitized();
+    assert_eq!((new.phone_beside.as_str(), new.phone_beside_side.as_str()), ("b", "left"));
+    assert_eq!(new.beside_places, below);
 }
 
 #[test]

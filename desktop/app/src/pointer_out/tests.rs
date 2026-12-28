@@ -11,7 +11,7 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use nectarlink_core::{DeviceId, MirrorInput, PointerEdge, PointerMove, PointerScreen};
 
 use super::{
-    Event, Os,
+    Event, Os, Stays,
     flow::{Flow, Mods, State},
     lock,
     send::{Enter, Out},
@@ -45,6 +45,8 @@ struct Fake {
     asked: RefCell<Vec<Enter>>,
     /// What went to which.
     sent: RefCell<Vec<(DeviceId, UnboundedReceiver<Out>)>>,
+    /// Why it said the mouse stays.
+    said: RefCell<Vec<(DeviceId, Stays)>>,
 }
 
 impl Os for Fake {
@@ -106,6 +108,9 @@ impl Os for Fake {
     }
     fn owner(&self) -> &MouseOwner {
         &self.owner
+    }
+    fn say_it_stays(&self, device: DeviceId, why: Stays) {
+        self.said.borrow_mut().push((device, why));
     }
     fn ask(&self, ask: Enter, _: mpsc::Sender<Event>) {
         self.asked.borrow_mut().push(ask);
@@ -306,6 +311,85 @@ fn a_late_answer_of_another_device_leaves_no_pointer_there() {
     let Some((TWO, mut rx)) = to_two else { panic!("told nothing") };
     assert!(matches!(rx.try_recv(), Ok(Out::Leave)));
     assert!(matches!(flow.state, State::OnPhone { .. }), "and the mouse stays where it is");
+}
+
+/// One that didn't answer in time may have let the mouse in, and would keep
+/// every other one out until it heard of it again.
+#[test]
+fn a_device_that_didnt_answer_in_time_is_told_the_mouse_left() {
+    let told = |flow: &Flow<Fake>| {
+        flow.os
+            .sent
+            .borrow_mut()
+            .drain(..)
+            .map(|(to, mut rx)| (to, sent_to(&mut rx).len()))
+            .collect::<Vec<_>>()
+    };
+    let (mut flow, _sent) = on_phone();
+    flow.state = entering(Some(300));
+    flow.os.owner.go_away();
+    flow.handle(Event::NoAnswer(1, ONE));
+    assert!(matches!(flow.state, State::Watching));
+    assert!(flow.os.owner.let_in(TWO), "this one's mouse is at home");
+    assert_eq!(told(&flow), [(ONE, 1)]);
+
+    // It had moved on by then, to nobody or to another device.
+    flow.handle(Event::NoAnswer(1, ONE));
+    assert_eq!(told(&flow), [(ONE, 1)]);
+    (flow.handoff, flow.state) = (2, entering(Some(300)));
+    flow.handle(Event::NoAnswer(1, TWO));
+    assert!(matches!(flow.state, State::Entering { .. }));
+    assert_eq!(told(&flow), [(TWO, 1)]);
+    // Asked again meanwhile, the mouse may be there by now: nothing takes it away.
+    flow.handle(Event::NoAnswer(1, ONE));
+    assert!(matches!(flow.state, State::Entering { .. }));
+    assert_eq!(told(&flow), []);
+}
+
+/// What's typed after the shortcut is for the device the mouse was on last.
+#[test]
+fn the_shortcut_goes_to_no_other_device_than_the_last() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let (mut flow, _sent) = on_phone();
+    flow.state = State::Watching;
+    let with = |flow: &mut Flow<Fake>, there: &[DeviceId], away: &[DeviceId]| {
+        let mut now = Edges::clone(&edges());
+        now.list.retain(|edge| there.contains(&edge.device));
+        now.away = away.to_vec();
+        flow.handle(Event::Edges(Arc::new(now)));
+        flow.handle(Event::Switch);
+        let went = matches!(flow.state, State::Entering { .. }).then_some(flow.edge.device);
+        flow.state = State::Watching;
+        flow.os.owner.come_back();
+        (went, flow.os.said.take())
+    };
+    crate::settings::set_phone_beside_last(&ONE.to_string());
+    assert_eq!(with(&mut flow, &[ONE, TWO], &[]), (Some(ONE), vec![]));
+    assert_eq!(with(&mut flow, &[TWO], &[ONE]), (None, vec![(ONE, Stays::NotThere)]));
+    // Taken away, or turned off: the other one is meant.
+    assert_eq!(with(&mut flow, &[TWO], &[]), (Some(TWO), vec![]));
+    assert_eq!(with(&mut flow, &[], &[TWO]), (None, vec![(TWO, Stays::NotThere)]));
+    crate::settings::set_phone_beside_last("");
+}
+
+/// Someone at this PC while another one's mouse is on it.
+#[test]
+fn a_push_while_another_mouse_is_here_says_so_once() {
+    let (mut flow, _sent) = on_phone();
+    flow.state = State::Watching;
+    assert!(flow.os.owner.let_in(TWO));
+    for _ in 0..3 {
+        flow.handle(Event::Moved(900, 500, 900, true));
+        push(&mut flow, 1925, 500);
+    }
+    assert!(matches!(flow.state, State::Watching));
+    assert_eq!(flow.os.said.take(), [(ONE, Stays::Guest)]);
+    // The next visit counts anew.
+    flow.os.owner.let_out(TWO);
+    assert!(flow.os.owner.let_in(TWO));
+    flow.handle(Event::Moved(900, 500, 900, true));
+    push(&mut flow, 1925, 500);
+    assert_eq!(flow.os.said.take(), [(ONE, Stays::Guest)]);
 }
 
 /// What the other computer says to one that asks it, as `pointer_in` does.

@@ -46,3 +46,17 @@ fn two_that_reach_for_each_other_never_swap_their_mice() {
         assert!(!(a && b));
     }
 }
+
+#[test]
+fn the_user_hears_of_a_guest_once_a_visit() {
+    let owner = MouseOwner::new();
+    assert!(!owner.tell_of_guest());
+    for _ in 0..2 {
+        assert!(owner.let_in(LEFT));
+        assert!(owner.tell_of_guest());
+        assert!(owner.let_in(LEFT), "it moves on over there, and comes in anew");
+        assert!(!owner.tell_of_guest());
+        owner.let_out(LEFT);
+    }
+    assert!(owner.go_away() && !owner.tell_of_guest());
+}

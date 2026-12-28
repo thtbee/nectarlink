@@ -122,10 +122,24 @@ struct Effort {
     slope: i64,
 }
 
+/// `dip` in the pixels of a screen with this DPI.
+fn scaled(dip: i32, dpi: u32) -> i32 {
+    let dpi = if dpi == 0 { 96 } else { dpi };
+    i32::try_from(i64::from(dip) * i64::from(dpi) / 96).unwrap_or(i32::MAX)
+}
+
+/// From where to where the mouse crosses, along an edge that's `free` from
+/// where to where: its zone without the screen's corners. Less of it over a
+/// window or a taskbar ([`FacingEdge::in_corner`]).
+pub fn crossing_part(free: (i32, i32), zone: EdgeZone, dpi: u32) -> (i32, i32) {
+    let (start, end) = zone.span(free.0, free.1);
+    let corner = scaled(CORNER_DIP, dpi).min((end - start) / 4);
+    (start.max(free.0 + corner), end.min(free.1 - corner))
+}
+
 impl FacingEdge {
     fn scaled(&self, dip: i32) -> i32 {
-        let dpi = if self.dpi == 0 { 96 } else { self.dpi };
-        i32::try_from(i64::from(dip) * i64::from(dpi) / 96).unwrap_or(i32::MAX)
+        scaled(dip, self.dpi)
     }
 
     /// How far (`x`, `y`) is from the edge on `side`: 0 on it, below 0 past it.

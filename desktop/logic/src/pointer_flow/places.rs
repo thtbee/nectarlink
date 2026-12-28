@@ -9,7 +9,7 @@
 
 use nectarlink_core::DeviceId;
 
-use super::{Bounds, Side, faces_down, faces_up, watch::NEAR};
+use super::{Bounds, EdgeZone, Side, crossing_part, faces_down, faces_up, watch::NEAR};
 
 /// One monitor, as the system arranges it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -49,6 +49,8 @@ pub struct Edge {
     pub screen: Bounds,
     /// From where to where along it no other monitor is against it.
     pub free: (i32, i32),
+    /// The part of that where the mouse crosses ([`Edges::with_zones`]).
+    pub crosses: (i32, i32),
     pub dpi: u32,
 }
 
@@ -66,6 +68,9 @@ impl Edge {
 pub struct Edges {
     pub list: Vec<Edge>,
     pub screens: Vec<Bounds>,
+    /// The devices with a place that can't take the mouse now: they aren't
+    /// connected, or their edge isn't there.
+    pub away: Vec<DeviceId>,
 }
 
 /// The longest part of `screen`'s edge on `side` with none of `screens` against
@@ -157,12 +162,17 @@ pub fn whereabouts(places: &[Place], monitors: &[Monitor]) -> Vec<(usize, usize,
 
 /// Puts `device` at that edge of `monitors[at]`. The device that has it takes
 /// the place this one had, or none: one device an edge, one edge a device.
+///
+/// With only one monitor there nobody picked one: the device is at the outermost
+/// then, whichever it is, so a laptop's stays on its side in the dock and with the
+/// lid closed.
 pub fn put(places: &mut Vec<Place>, monitors: &[Monitor], device: DeviceId, at: usize, side: Side) {
     let Some(monitor) = monitors.get(at) else { return };
     let before = places.iter().position(|p| p.device == device);
     let old = before.map(|p| places.remove(p));
     let there = |p: &Place| p.is_at(monitors, at, side);
-    let new = Place { device, side, monitor: Some(monitor.id.clone()), on: true };
+    let picked = (monitors.len() > 1).then(|| monitor.id.clone());
+    let new = Place { device, side, monitor: picked, on: true };
     if let Some(other) = places.iter().position(there) {
         // One at every outermost monitor may still have another of them.
         let elsewhere = places[other].monitor.is_none()
@@ -185,7 +195,7 @@ pub fn put(places: &mut Vec<Place>, monitors: &[Monitor], device: DeviceId, at: 
 impl Edges {
     /// Those of `places` that are on, for the devices `is_there` says can take the mouse.
     pub fn of(places: &[Place], monitors: &[Monitor], is_there: impl Fn(DeviceId) -> bool) -> Self {
-        let list = whereabouts(places, monitors)
+        let list: Vec<Edge> = whereabouts(places, monitors)
             .into_iter()
             .filter(|&(p, ..)| places[p].on && is_there(places[p].device))
             .map(|(p, m, free)| Edge {
@@ -193,10 +203,21 @@ impl Edges {
                 side: places[p].side,
                 screen: monitors[m].bounds,
                 free,
+                crosses: free,
                 dpi: monitors[m].dpi,
             })
             .collect();
-        Edges { list, screens: monitors.iter().map(|m| m.bounds).collect() }
+        let has_edge = |place: &&Place| list.iter().any(|edge| edge.device == place.device);
+        let away = places.iter().filter(|p| p.on && !has_edge(p)).map(|p| p.device).collect();
+        Edges { list, screens: monitors.iter().map(|m| m.bounds).collect(), away }
+    }
+
+    /// With the part of each edge that crosses as `zone` has it for the device there.
+    pub fn with_zones(mut self, zone: impl Fn(&DeviceId) -> EdgeZone) -> Self {
+        for edge in &mut self.list {
+            edge.crosses = crossing_part(edge.free, zone(&edge.device), edge.dpi);
+        }
+        self
     }
 
     /// Whether a move to (`x`, `y`) stays on `edge`'s monitor. The hook sees
@@ -228,13 +249,14 @@ impl Edges {
     /// to count as a push against an edge with a device. Windows 11 eases a
     /// cursor that can't go on over to another monitor past that edge
     /// ("Ease cursor movement between displays"), and no push would last. With
-    /// no monitor further out the edge holds it by itself, and this is `None`.
+    /// no monitor further out the edge holds it by itself, and where the mouse
+    /// doesn't cross it's Windows' to decide: this is `None`.
     pub fn held_at(&self, from: (i32, i32), x: i32, y: i32) -> Option<(i32, i32)> {
         let edge = self.list.iter().find(|edge| {
             let (side, screen) = (edge.side, edge.screen);
             (screen.left..screen.right).contains(&from.0)
                 && (screen.top..screen.bottom).contains(&from.1)
-                && (edge.free.0..edge.free.1).contains(&side.along(x, y))
+                && (edge.crosses.0..edge.crosses.1).contains(&side.along(x, y))
                 && self.distance(edge, x, y) < 0
                 && self.screens.iter().any(|&other| side.reaches_past(screen, other))
         })?;

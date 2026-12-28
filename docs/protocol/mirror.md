@@ -423,7 +423,8 @@ t = "pointer.leave"          b = {}
   older PC reads the code as any failure and keeps its mouse. A PC from before
   this (0.1.7) lets a second mouse take over, and then answers the first one's
   `pointer.where` with `NOT_FOUND`: from a PC that means its mouse is gone, not that
-  the device can't say.
+  the device can't say. A PC that gets no answer to `pointer.enter` in time sends
+  `pointer.leave`, as the mouse may have been let in.
 - A PC places its cursor rather than nudging it (`scale` 1), so its pointer
   speed doesn't change the distances counted, and lets go of any held button
   on `pointer.leave` or when the session ends. A phone does too, and lifts any

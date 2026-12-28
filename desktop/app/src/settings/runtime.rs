@@ -383,9 +383,11 @@ pub fn normalize_beside_places(places: Vec<BesidePlace>) -> Vec<BesidePlace> {
     kept
 }
 
-/// The device and side that 0.1.7 and older take from `places`: the first that's on.
+/// The device and side that 0.1.7 and older take from `places`: the first that's
+/// on, at a side they know if there is one.
 pub fn place_for_older(places: &[BesidePlace]) -> (String, String) {
-    let first = places.iter().find(|p| !p.off);
+    let on = || places.iter().filter(|p| !p.off);
+    let first = on().find(|p| p.side != "bottom").or_else(|| on().next());
     first.map(|p| (p.device.clone(), p.side.clone())).unwrap_or_default()
 }
 
@@ -408,6 +410,9 @@ pub fn beside_options_all() -> std::collections::HashMap<String, BesideDeviceOpt
 pub fn set_beside_options_all(options: std::collections::HashMap<String, BesideDeviceOptions>) {
     let options = normalize_beside_options(options);
     change_runtime(|s| s.beside_options = options);
+    // The hook has the part of the edge that crosses.
+    #[cfg(windows)]
+    crate::pointer_out::look_again();
 }
 
 pub fn set_beside_options_for(device_id: &str, mut options: BesideDeviceOptions) {
@@ -423,6 +428,8 @@ pub fn set_beside_options_for(device_id: &str, mut options: BesideDeviceOptions)
             s.beside_options.insert(id.to_owned(), options);
         }
     });
+    #[cfg(windows)]
+    crate::pointer_out::look_again();
 }
 
 #[cfg_attr(not(windows), allow(dead_code))]

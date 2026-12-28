@@ -18,6 +18,7 @@ use nectarlink_core::{DeviceId, PointerScreen};
 
 use crate::pointer_flow::{Answer, AtEdge, Bounds, Edge, Edges, Monitor, MouseOwner, Stroke, Typed};
 
+mod around;
 #[cfg(windows)]
 mod beside;
 mod flow;
@@ -60,6 +61,8 @@ pub(crate) enum Event {
     },
     /// The phone's answer to the handoff with this number.
     Entered(u32, DeviceId, Result<PointerScreen, String>),
+    /// The device didn't answer in time during the handoff with this number.
+    NoAnswer(u32, DeviceId),
     /// What the phone said about where its pointer is, asked during the
     /// handoff with this number.
     Where(u32, Answer),
@@ -80,6 +83,8 @@ pub(crate) enum Event {
     Switch,
     /// The shortcut that locks the phone, while the mouse is on it (#1633).
     LockPhone,
+    /// Asks nothing: whether there's a flow to hear it.
+    StillThere,
     Stop,
 }
 
@@ -113,6 +118,15 @@ fn device_is_there(device: DeviceId) -> bool {
     })
 }
 
+/// Why the mouse stays, for the user to read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Stays {
+    /// The device a shortcut asked for isn't connected, or its edge isn't there.
+    NotThere,
+    /// Another computer's mouse is on this one.
+    Guest,
+}
+
 /// What only the system can tell or do. Everything is in the pixels its hooks
 /// see, and the clock is theirs.
 pub(crate) trait Os {
@@ -122,6 +136,10 @@ pub(crate) trait Os {
     fn cursor(&self) -> Option<(i32, i32)>;
     /// The monitors, the main one first. Not at every move: it can take a moment.
     fn monitors(&self) -> Vec<Monitor>;
+    /// Whether the system didn't say which one is which the last time.
+    fn monitors_unknown(&self) -> bool {
+        false
+    }
     /// Where they are, quicker, in the same order.
     fn screens(&self) -> Vec<Bounds>;
     /// What's at `edge`, a top or bottom one, at the column `x`, that a push
@@ -153,6 +171,14 @@ pub(crate) trait Os {
     /// Whose mouse is where.
     fn owner(&self) -> &MouseOwner {
         &crate::pointer_in::OWNER
+    }
+
+    /// Tells the user that the mouse can't go over to `device`.
+    fn say_it_stays(&self, device: DeviceId, why: Stays) {
+        match why {
+            Stays::NotThere => crate::beside_shortcuts::say_not_there(device_is_there(device)),
+            Stays::Guest => crate::beside_shortcuts::tell_another_mouse_is_here(device),
+        }
     }
 
     /// Asks a device to show its pointer: [`Event::Entered`] has the answer.

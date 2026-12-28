@@ -18,8 +18,9 @@ enum Whose {
     Home,
     /// On another device, or on its way there.
     Away,
-    /// This computer's mouse is here.
-    Guest(DeviceId),
+    /// This computer's mouse is here. Whether the user was told, when they
+    /// pushed this one's own against an edge.
+    Guest(DeviceId, bool),
 }
 
 impl MouseOwner {
@@ -35,7 +36,7 @@ impl MouseOwner {
     /// another one's is here.
     pub fn go_away(&self) -> bool {
         let mut whose = self.whose();
-        let may = !matches!(*whose, Whose::Guest(_));
+        let may = !matches!(*whose, Whose::Guest(..));
         if may {
             *whose = Whose::Away;
         }
@@ -54,23 +55,33 @@ impl MouseOwner {
     /// while a third one's is here.
     pub fn let_in(&self, from: DeviceId) -> bool {
         let mut whose = self.whose();
-        let may = *whose == Whose::Home || *whose == Whose::Guest(from);
-        if may {
-            *whose = Whose::Guest(from);
+        let now = *whose;
+        match now {
+            Whose::Home => *whose = Whose::Guest(from, false),
+            Whose::Guest(guest, _) if guest == from => {}
+            Whose::Guest(..) | Whose::Away => return false,
         }
-        may
+        true
     }
 
     /// The mouse of `from` went back.
     pub fn let_out(&self, from: DeviceId) {
         let mut whose = self.whose();
-        if *whose == Whose::Guest(from) {
+        if matches!(*whose, Whose::Guest(guest, _) if guest == from) {
             *whose = Whose::Home;
         }
     }
 
     /// Whether another computer's mouse is here.
     pub fn has_guest(&self) -> bool {
-        matches!(*self.whose(), Whose::Guest(_))
+        matches!(*self.whose(), Whose::Guest(..))
+    }
+
+    /// Whether to tell the user that another computer's mouse is here: once a visit.
+    pub fn tell_of_guest(&self) -> bool {
+        match &mut *self.whose() {
+            Whose::Guest(_, told) => !std::mem::replace(told, true),
+            Whose::Home | Whose::Away => false,
+        }
     }
 }

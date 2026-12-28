@@ -6,6 +6,11 @@
 
 #![allow(unsafe_code)]
 
+use std::sync::{
+    Mutex,
+    atomic::{AtomicBool, Ordering},
+};
+
 use nectarlink_core::MirrorDisplay;
 use windows::{
     Win32::{
@@ -28,7 +33,7 @@ use windows::{
     core::{BOOL, PCWSTR},
 };
 
-use crate::pointer_flow::{Bounds, Monitor};
+use crate::pointer_flow::{Bounds, KnownMonitors, Monitor};
 
 /// One screen: where it is on the desktop, in pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -194,19 +199,29 @@ pub fn labels(displays: &[Display]) -> Vec<Label> {
     label_all(&devices, &active_paths().unwrap_or_default())
 }
 
+/// Whether Windows didn't say which monitor is which the last time [`monitors`]
+/// asked, for one that isn't known from before.
+static UNKNOWN: AtomicBool = AtomicBool::new(false);
+
+pub fn monitors_unknown() -> bool {
+    UNKNOWN.load(Ordering::Acquire)
+}
+
 /// The monitors for the devices around them (#1807), in [`list`]'s order: each
-/// with its device path, which stays when it's unplugged and comes back.
+/// with its device path, which stays when it's unplugged and comes back. While
+/// the PC is locked Windows doesn't say it: then as it last did.
 pub fn monitors() -> Vec<Monitor> {
+    static KNOWN: Mutex<KnownMonitors> = Mutex::new(KnownMonitors::new());
     let displays = list();
     let devices: Vec<String> = displays.iter().map(|d| device_name(d.monitor).unwrap_or_default()).collect();
     let paths = active_paths().unwrap_or_default();
     let labels = label_all(&devices, &paths);
-    let mut monitors = Vec::with_capacity(displays.len());
+    let mut now = Vec::with_capacity(displays.len());
     for (at, ((display, device), label)) in displays.into_iter().zip(devices).zip(labels).enumerate() {
         let path = paths.iter().find(|path| !device.is_empty() && path.device == device);
         let r = display.rect;
-        monitors.push(Monitor {
-            id: path.map(|path| path.monitor.clone()).filter(|id| !id.is_empty()).unwrap_or(device),
+        let monitor = Monitor {
+            id: path.map(|path| path.monitor.clone()).unwrap_or_default(),
             name: label.name.unwrap_or_default(),
             // All have Windows' number, or none has.
             number: label.number.unwrap_or(at as u32 + 1),
@@ -214,8 +229,11 @@ pub fn monitors() -> Vec<Monitor> {
             dpi: super::pointer_hooks::dpi_of(display.monitor),
             main: display.primary,
             left_out: false,
-        });
+        };
+        now.push((device, monitor));
     }
+    let (monitors, all_known) = KNOWN.lock().unwrap_or_else(|e| e.into_inner()).complete(now);
+    UNKNOWN.store(!all_known, Ordering::Release);
     monitors
 }
 

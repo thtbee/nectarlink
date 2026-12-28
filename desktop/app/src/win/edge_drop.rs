@@ -1598,7 +1598,8 @@ mod tests {
         let screen =
             pointer_flow::Bounds { left: mon.left, top: mon.top, right: mon.right, bottom: mon.bottom };
         let device = nectarlink_core::DeviceId([1; 32]);
-        Edge { device, side, screen, free: side.span(screen), dpi: 96 }
+        let free = side.span(screen);
+        Edge { device, side, screen, free, crosses: free, dpi: 96 }
     }
 
     #[test]

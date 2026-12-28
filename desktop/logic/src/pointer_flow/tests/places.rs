@@ -303,3 +303,61 @@ fn the_cursor_is_held_only_where_a_device_is_and_windows_could_ease_it_away() {
     let corner = [monitor("2", 0, 0, 3840, 2160), monitor("1", 3840, 2160, 800, 600)];
     assert_eq!(held(&bottom, &corner, (3000, 2159), 3000, 2170), Some((3000, 2159)));
 }
+
+/// Only where the mouse crosses: in the corners, and where the user left the
+/// edge to the PC, Windows eases the cursor over as before.
+#[test]
+fn the_cursor_is_held_only_where_the_mouse_crosses() {
+    let monitors = [monitor("2", 0, 0, 3440, 1440), monitor("3", 1720, -1080, 1920, 1080)];
+    let top = [at(PHONE, Some("2"), Side::Top)];
+    let held = |zone: EdgeZone, x| {
+        let edges = Edges::of(&top, &monitors, |_| true).with_zones(|_| zone);
+        edges.held_at((x, 0), x, -9).is_some()
+    };
+    let whole = EdgeZone::default();
+    assert!(held(whole, 860) && held(whole, 40) && held(whole, 1680));
+    assert!(!held(whole, 10) && !held(whole, 1710), "a corner never crosses");
+    let left = EdgeZone { position: ZonePosition::Top, height_percent: 25, ..whole };
+    assert!(held(left, 200) && !held(left, 440) && !held(left, 860));
+    let own = EdgeZone { position: ZonePosition::Own, own: (40, 60), ..whole };
+    assert!(held(own, 860) && !held(own, 600) && !held(own, 1100));
+}
+
+/// A phone put on the right of a laptop is there with and without the dock.
+#[test]
+fn a_device_put_at_the_only_monitor_stays_on_that_side() {
+    let laptop = monitor("2", 0, 0, 1920, 1200);
+    let external = monitor("ext", 1920, 0, 2560, 1440);
+    let docked = [laptop.clone(), external.clone()];
+    let mut places = Vec::new();
+    put(&mut places, std::slice::from_ref(&laptop), PHONE, 0, Side::Right);
+    assert_eq!(places, [at(PHONE, None, Side::Right)]);
+    assert_eq!(edges(&places, std::slice::from_ref(&laptop)), [(PHONE, "2".into(), Side::Right)]);
+    assert_eq!(edges(&places, &docked), [(PHONE, "ext".into(), Side::Right)]);
+    // The lid closed: the other one is the only one, wherever Windows puts it.
+    let lid_closed = [monitor("ext", 0, 0, 2560, 1440)];
+    assert_eq!(edges(&places, &lid_closed), [(PHONE, "ext".into(), Side::Right)]);
+
+    // Moved in the dock, it's with that monitor, and waits for it on the road.
+    put(&mut places, &docked, PHONE, 1, Side::Top);
+    assert_eq!(places, [at(PHONE, Some("ext"), Side::Top)]);
+    assert_eq!(edges(&places, std::slice::from_ref(&laptop)), []);
+    // Put at the laptop alone again, it's on that side everywhere again.
+    put(&mut places, std::slice::from_ref(&laptop), PHONE, 0, Side::Right);
+    assert_eq!(places, [at(PHONE, None, Side::Right)]);
+    assert_eq!(edges(&places, &docked), [(PHONE, "ext".into(), Side::Right)]);
+    // Two at the laptop alone swap as ever.
+    put(&mut places, std::slice::from_ref(&laptop), MAC, 0, Side::Left);
+    put(&mut places, std::slice::from_ref(&laptop), MAC, 0, Side::Right);
+    assert_eq!(places, [at(PHONE, None, Side::Left), at(MAC, None, Side::Right)]);
+}
+
+#[test]
+fn the_devices_that_cant_take_the_mouse_now_are_known() {
+    let mut places = vec![at(MAC, Some("1"), Side::Left), at(PHONE, Some("gone"), Side::Top)];
+    let away = |places: &[Place], there: bool| Edges::of(places, &three(), |_| there).away;
+    assert_eq!(away(&places, true), [PHONE], "its monitor is away");
+    assert_eq!(away(&places, false), [MAC, PHONE], "nobody is connected");
+    places[1].on = false;
+    assert_eq!(away(&places, true), [], "turned off it has no say");
+}

@@ -9,7 +9,7 @@ use std::sync::{
 };
 use std::time::Instant;
 
-use nectarlink_core::{DeviceId, MirrorInput, PointerEdge, PointerMove};
+use nectarlink_core::{DeviceId, MirrorInput, PointerEdge, PointerMove, PointerScreen};
 
 use super::{Event, flow::is_pc, lock, queue};
 use crate::pointer_flow::{self, Answer, DragEvent, LagLog, Late, Pace};
@@ -60,13 +60,22 @@ pub(super) fn enter(ask: Enter, events: mpsc::Sender<Event>) {
             }
             _ => {}
         }
-        let result = result.map_err(|e| e.to_string());
-        let entered = result.is_ok();
-        if events.send(Event::Entered(handoff, device, result)).is_err() && entered {
+        let news = news_of(handoff, device, result);
+        let may_be_in = !matches!(news, Event::Entered(.., Err(_)));
+        if events.send(news).is_err() && may_be_in {
             // Turned off meanwhile: the phone would keep its pointer up.
             let _ = node.pointer_leave(device).await;
         }
     });
+}
+
+/// What the flow hears of a device's answer. One that comes too late may have
+/// let the mouse in.
+fn news_of(handoff: u32, device: DeviceId, answer: nectarlink_core::Result<PointerScreen>) -> Event {
+    match answer {
+        Err(nectarlink_core::Error::Timeout) => Event::NoAnswer(handoff, device),
+        answer => Event::Entered(handoff, device, answer.map_err(|e| e.to_string())),
+    }
 }
 
 /// Moves of the mouse got here late: Windows, or this app, was held up.
@@ -278,5 +287,21 @@ pub(super) fn send_drag_events(
                 let _ = out.send(Out::Move(PointerMove { dx: 0, dy: 0, buttons, wheel: 0 }));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_answer_that_didnt_come_in_time_is_no_refusal() {
+        let device = DeviceId([1; 32]);
+        let late = news_of(3, device, Err(nectarlink_core::Error::Timeout));
+        assert!(matches!(late, Event::NoAnswer(3, to) if to == device));
+        let refused = news_of(3, device, Err(nectarlink_core::Error::PointerBusy));
+        assert!(matches!(refused, Event::Entered(3, _, Err(_))));
+        let screen = PointerScreen { width: 1920, height: 1080, scale: 1.0 };
+        assert!(matches!(news_of(3, device, Ok(screen)), Event::Entered(3, _, Ok(_))));
     }
 }

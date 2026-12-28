@@ -5,6 +5,7 @@ use super::*;
 
 mod accents;
 mod keys;
+mod known;
 mod lag;
 mod mac_keys;
 mod motion;

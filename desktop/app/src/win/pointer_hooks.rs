@@ -185,6 +185,10 @@ impl Os for Windows {
         monitors
     }
 
+    fn monitors_unknown(&self) -> bool {
+        super::displays::monitors_unknown()
+    }
+
     fn screens(&self) -> Vec<Bounds> {
         screens()
     }

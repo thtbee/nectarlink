@@ -11,7 +11,7 @@ use std::time::Instant;
 use nectarlink_core::{DeviceId, MirrorInput, PointerEdge, PointerMove, PointerScreen};
 
 use super::{
-    Event, ON, Os, lock,
+    Event, ON, Os, Stays, lock,
     send::{Enter, Out, moves_waited, send_drag_events},
 };
 use crate::pointer_flow::{
@@ -277,6 +277,7 @@ impl<O: Os> Flow<O> {
                 side: Side::Right,
                 screen: nowhere,
                 free: (0, 0),
+                crosses: (0, 0),
                 dpi: 96,
             },
             state: State::Watching,
@@ -316,7 +317,7 @@ impl<O: Os> Flow<O> {
         // An answer that's in already; one that comes later finds nobody
         // listening, and `go_over` takes care of it.
         for event in rx.try_iter() {
-            if matches!(event, Event::Entered(..)) {
+            if matches!(event, Event::Entered(..) | Event::NoAnswer(..)) {
                 self.handle(event);
             }
         }
@@ -416,10 +417,20 @@ impl<O: Os> Flow<O> {
             }
             (State::Entering { .. }, Event::Entered(handoff, _, Err(reason))) if handoff == self.handoff => {
                 tracing::info!(reason, "the phone can't take the PC's mouse");
-                self.os.watch_keys(false);
-                self.os.owner().come_back();
-                // Not again on every push: once back from the edge.
-                self.watch_again(false);
+                self.stay();
+            }
+            // It may have let the mouse in all the same, and would keep others
+            // out for it. Once it's asked anew that's what counts.
+            (state, Event::NoAnswer(handoff, device)) => {
+                let waiting = handoff == self.handoff && matches!(state, State::Entering { .. });
+                let asked_anew = device == self.edge.device && !matches!(state, State::Watching);
+                if waiting || !asked_anew {
+                    let _ = self.os.way_to(device, handoff).send(Out::Leave);
+                }
+                if waiting {
+                    tracing::info!("the phone didn't answer in time");
+                    self.stay();
+                }
             }
             (
                 State::OnPhone { track, out, buttons, drag, asked_where, held_again, entry_edge, .. },
@@ -610,6 +621,14 @@ impl<O: Os> Flow<O> {
         if !self.os.buttons_held() {
             self.go_over(edge, x, y, None, Some(pushed_ms));
         }
+    }
+
+    /// The device didn't take the mouse. Not again on every push: once back
+    /// from the edge.
+    fn stay(&mut self) {
+        self.os.watch_keys(false);
+        self.os.owner().come_back();
+        self.watch_again(false);
     }
 
     /// The mouse is on the PC again. `armed`: an edge can send it over at once,
@@ -859,17 +878,21 @@ impl<O: Os> Flow<O> {
     }
 
     /// The shortcut takes the mouse over, wherever the cursor is: to the device
-    /// it was on last, or the first that's there, at the nearest of its edges
-    /// and as far along it as the cursor.
+    /// it was on last, at the nearest of its edges and as far along it as the
+    /// cursor. If that one can't take it now it stays: what's typed next isn't
+    /// meant for another. The first that's there only if that one has no place
+    /// any more.
     fn go_over_from_here(&mut self) {
         let Some((x, y)) = self.os.cursor().filter(|_| !self.os.buttons_held()) else { return };
         let last = crate::settings::phone_beside_last().parse().ok();
-        let edge = last
-            .and_then(|device| self.edges.way_to(device, x, y))
-            .or_else(|| self.edges.way_to(self.edges.list.first()?.device, x, y));
-        let Some(&edge) = edge else {
-            let offline = crate::bridge::app::describe(&nectarlink_core::Error::Offline);
-            return crate::bridge::app::show_message(offline);
+        let (list, away) = (&self.edges.list, &self.edges.away);
+        let to = last
+            .filter(|device| list.iter().any(|edge| edge.device == *device) || away.contains(device))
+            .or_else(|| list.first().map(|edge| edge.device))
+            .or_else(|| away.first().copied());
+        let Some(device) = to else { return };
+        let Some(&edge) = self.edges.way_to(device, x, y) else {
+            return self.os.say_it_stays(device, Stays::NotThere);
         };
         if let Some(why) = looks_at_this_pc(edge.device) {
             tracing::debug!(why, "the mouse stays");
@@ -905,6 +928,9 @@ impl<O: Os> Flow<O> {
         // this one's wait until it's gone.
         if !self.os.owner().go_away() {
             tracing::debug!("the mouse stays: another computer's is here");
+            if pushed_ms.is_some() && self.os.owner().tell_of_guest() {
+                self.os.say_it_stays(edge.device, Stays::Guest);
+            }
             return self.watch_again(false);
         }
         self.edge = edge;
