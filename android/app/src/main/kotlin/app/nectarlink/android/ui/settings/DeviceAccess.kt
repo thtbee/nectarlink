@@ -12,6 +12,9 @@ import app.nectarlink.android.ui.icons.NectarIcons
 /** The core's switch for taking what a device copied; it refuses that device's clipboard when off. */
 internal const val CLIPBOARD_RECEIVE_TOGGLE = "clipboard_receive"
 
+/** The core's switch for a phone or tablet asking for this one's screen; its question is refused when off. */
+internal const val PHONE_SCREEN_TOGGLE = "phone_screen"
+
 /**
  * What of this phone a paired device may use, each with its own switch for that device.
  * [toggle] is the core's name for it; the core refuses what's off and tells the PC, so

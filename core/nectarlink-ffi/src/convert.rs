@@ -679,6 +679,12 @@ impl Event {
                     locked: code == core::MIRROR_NOTICE_PC_LOCKED,
                 }
             }
+            NodeEvent::PhoneScreenOver { device, why } => {
+                Event::PhoneScreenOver { id: device.to_string(), why: why.into() }
+            }
+            NodeEvent::PhoneScreenTouchBlocked { device } => {
+                Event::PhoneScreenTouchBlocked { id: device.to_string() }
+            }
             NodeEvent::Webcam { device, on } => Event::Webcam { id: device.to_string(), on },
             NodeEvent::CameraCaptureRequested { .. }
             | NodeEvent::CameraCaptureReceived { .. }
@@ -687,8 +693,6 @@ impl Event {
             // Shown on PCs only.
             | NodeEvent::MirrorNotice { .. }
             | NodeEvent::MirrorEnded { .. }
-            | NodeEvent::PhoneScreenOver { .. }
-            | NodeEvent::PhoneScreenTouchBlocked { .. }
             // A phone's microphone arrives on PCs only.
             | NodeEvent::Mic { .. } => return None,
             NodeEvent::RemoteInputRequested { device } => {

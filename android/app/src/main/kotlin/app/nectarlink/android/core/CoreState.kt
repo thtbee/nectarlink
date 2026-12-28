@@ -641,6 +641,8 @@ data class CoreState(
         is Event.PcMirrorEnded,
         is Event.PcMirrorCaptureFailed,
         is Event.PcMirrorSecureScreen,
+        is Event.PhoneScreenOver,
+        is Event.PhoneScreenTouchBlocked,
         -> this
     }
 
@@ -739,6 +741,8 @@ internal fun Event.affectsCoreState(): Boolean = when (this) {
     is Event.PcMirrorEnded,
     is Event.PcMirrorCaptureFailed,
     is Event.PcMirrorSecureScreen,
+    is Event.PhoneScreenOver,
+    is Event.PhoneScreenTouchBlocked,
     is Event.ProximityAsked,
     -> false
     else -> true

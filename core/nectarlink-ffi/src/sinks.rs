@@ -196,6 +196,28 @@ impl core::Platform for PlatformAdapter {
             Err("the phone couldn't".into())
         }
     }
+    fn phone_screen_locked(&self) -> bool {
+        self.0.phone_screen_locked()
+    }
+    fn phone_screen_asked(
+        &self,
+        peer: &DeviceId,
+        question: core::PhoneScreenQuestion,
+    ) -> core::PhoneScreenAsk {
+        let core::PhoneScreenQuestion { ask, max_size, fps, bitrate } = question;
+        let question = PhoneScreenQuestion { ask, max_size, fps, bitrate };
+        match self.0.phone_screen_asked(peer.to_string(), question) {
+            PhoneScreenAsk::Asking => core::PhoneScreenAsk::Asking,
+            PhoneScreenAsk::Busy => core::PhoneScreenAsk::Busy,
+            PhoneScreenAsk::CantAsk => core::PhoneScreenAsk::CantAsk,
+        }
+    }
+    fn phone_screen_over(&self, peer: &DeviceId, ask: u64, why: core::PhoneScreenEnd) {
+        self.0.phone_screen_over(peer.to_string(), ask, why.into());
+    }
+    fn phone_screen_input(&self, peer: &DeviceId, input: core::MirrorInput) {
+        self.0.phone_screen_input(peer.to_string(), input.into());
+    }
     fn mirror_stop_requested(&self, peer: &DeviceId, session: u32) {
         self.0.mirror_stop_requested(peer.to_string(), session);
     }

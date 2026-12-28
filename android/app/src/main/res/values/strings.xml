@@ -202,6 +202,22 @@
     <string name="mirror_request_text_sound">Tap to share it. Android asks to share your screen; only the sound goes to the PC.</string>
     <string name="mirror_sharing">Sharing your screen with %1$s</string>
     <string name="mirror_sharing_sound">Sharing your phone\'s sound with %1$s</string>
+    <!-- One phone's or tablet's screen on another. %1$s is the other device, "Tab S9". -->
+    <string name="channel_phone_screen_asks">Your screen on another phone: questions</string>
+    <string name="channel_phone_screen">Your screen on another phone</string>
+    <string name="phone_screen_a_device">Another device</string>
+    <string name="phone_screen_ask_use">%1$s wants to see and use your screen</string>
+    <string name="phone_screen_ask_see">%1$s wants to see your screen</string>
+    <string name="phone_screen_ask_text">Everything on it shows there, until you stop it or lock this phone.</string>
+    <string name="phone_screen_no_prompt">This phone\'s own screen sharing is missing or turned off, so its screen can\'t be shown.</string>
+    <string name="phone_screen_shown_use">%1$s sees and uses your screen</string>
+    <string name="phone_screen_shown_see">%1$s sees your screen</string>
+    <string name="phone_screen_shown_text">Locking this phone stops it too.</string>
+    <!-- On a small sign over the phone's screen; a tap stops it. -->
+    <string name="phone_screen_sign">%1$s sees this · Stop</string>
+    <string name="phone_screen_sign_stop">%1$s sees this screen. Stop</string>
+    <string name="phone_screen_toggle">Can ask to see this screen</string>
+    <string name="phone_screen_toggle_hint">You\'re asked each time, on this phone. Turn it off and it can\'t ask.</string>
     <string name="mirror_start_failed">Couldn\'t start screen sharing. Try again.</string>
     <string name="mirror_no_prompt">This phone\'s own screen sharing is missing or turned off, so a PC can\'t show its screen.</string>
     <string name="no_file_picker">Android\'s own Files app is missing or turned off on this phone, so files and folders can\'t be picked.</string>

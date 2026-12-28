@@ -285,7 +285,7 @@ pub const MIRROR_CAPTURE: &str = "mirror.capture";
 pub const MIRROR_CAPTURE_PC: &str = "mirror.capture.pc";
 
 /// Can be asked to show its screen on another phone or tablet: its user answers each time. Sent by
-/// nobody yet. Needed by pair.screen: peer.
+/// phone/android. Needed by pair.screen: peer.
 pub const MIRROR_CAPTURE_PHONE: &str = "mirror.capture.phone";
 
 /// Sends its sound with its screen to a phone that views it and asks (Sound on phone). Sent by

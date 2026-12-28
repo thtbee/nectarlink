@@ -394,6 +394,7 @@ object BankingPause {
     private fun stopMirroring() {
         app.nectarlink.android.mirror.MirrorService.stopCurrent(app.nectarlink.core.MirrorEndReason.BANKING_PAUSE)
         app.nectarlink.android.mirror.AppWindows.closeAllCurrent()
+        app.nectarlink.android.mirror.PhoneScreenService.stopCurrent()
     }
 
     private fun global(context: Context, name: String): Boolean =

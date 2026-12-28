@@ -414,7 +414,7 @@
     {
       "id": "mirror.capture.phone",
       "doc": "Can be asked to show its screen on another phone or tablet: its user answers each time",
-      "sent_by": [],
+      "sent_by": ["phone/android"],
       "needed_by": ["pair.screen: peer"]
     },
     {

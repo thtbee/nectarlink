@@ -55,6 +55,7 @@ import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.toggles.PhoneToggles
 import app.nectarlink.android.ui.settings.CLIPBOARD_RECEIVE_TOGGLE
 import app.nectarlink.android.ui.settings.DeviceAccess
+import app.nectarlink.android.ui.settings.PHONE_SCREEN_TOGGLE
 import app.nectarlink.android.webcam.WebcamRequests
 import app.nectarlink.android.webcam.WebcamService
 import app.nectarlink.android.wifi.CopiedPassword
@@ -497,7 +498,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             s.transfers.any { !it.isFinished() } ||
                 s.sendQueue.any { it.status is FfiQueueStatus.Sending || it.status is FfiQueueStatus.Waiting }
         }.distinctUntilChanged(),
-        MirrorService.session.map { it.active }.distinctUntilChanged(),
+        combine(MirrorService.session, app.nectarlink.android.mirror.PhoneScreenShare.state) { pc, phone -> pc.active || phone.shown != null }
+            .distinctUntilChanged(),
         WebcamService.session.map { it.active || it.connecting }.distinctUntilChanged(),
         MicService.streaming.map { it != null }.distinctUntilChanged(),
         // Phone as speaker: frames arriving, or the PC still has it on
@@ -1023,6 +1025,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 proximityMonitor?.stop()
                 proximityMonitor = null
                 MirrorService.stopCurrent(app.nectarlink.core.MirrorEndReason.STOPPED)
+                app.nectarlink.android.mirror.PhoneScreenShare.nodeStops(context)
                 activeNode?.let { shutdownAndCloseNode(it) }
                 storage.stopWatching()
                 _state.value.devices.forEach { pcMedia.update(it.id, "", emptyList()) }
@@ -1730,6 +1733,28 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         return node.mirrorOpen(pcId)
     }
 
+    /** Someone here answered another phone's question about this screen: whether a yes counts. */
+    suspend fun phoneScreenAnswer(ask: Long, yes: Boolean): Boolean {
+        startJob?.join()
+        return runCatching { node?.phoneScreenAnswer(ask.toULong(), yes) }.getOrNull() == true
+    }
+
+    /** Opens this phone's screen stream for question [ask], after its yes and Android's. */
+    suspend fun phoneScreenOpen(ask: Long): MirrorStream {
+        startJob?.join()
+        val node = checkNotNull(node) { "the core isn't running" }
+        return node.phoneScreenOpen(ask.toULong())
+    }
+
+    /** Ends showing this phone's screen to another one, or its question [ask] (null: whichever there is). */
+    fun phoneScreenEnd(ask: Long?, why: app.nectarlink.core.PhoneScreenStop) {
+        runCatching { node?.phoneScreenEnd(ask?.toULong(), why) }
+            .onFailure { Log.w(TAG, "can't end showing the screen", it) }
+    }
+
+    /** Whether [deviceId], another phone, may ask for this one's screen (on by default). */
+    fun setScreenAsksAllowed(deviceId: String, allowed: Boolean) = setDeviceAccess(deviceId, PHONE_SCREEN_TOGGLE, allowed)
+
     /** Whether [pcId] plays this phone's sound sent as Opus (#1043), from what it offered when it last connected. */
     fun pcPlaysOpus(pcId: String): Boolean =
         runCatching { node?.peerOffers(pcId, MIRROR_AUDIO_OPUS) }.getOrNull() == true
@@ -2057,7 +2082,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             if (StoreCapabilities.backup() && toggles.any { it.name == BACKUP_TOGGLE && it.enabled }) backup += id
             if (StoreCapabilities.backup() && toggles.any { it.name == CONTACTS_BACKUP_TOGGLE && it.enabled }) contactsBackup += id
             accessOff[id] = toggles
-                .filter { !it.enabled && (it.name in DeviceAccess.toggles || it.name == CLIPBOARD_RECEIVE_TOGGLE || it.name == WIFI_SHARE_TOGGLE) }
+                .filter { !it.enabled && (it.name in DeviceAccess.toggles || it.name == CLIPBOARD_RECEIVE_TOGGLE || it.name == WIFI_SHARE_TOGGLE || it.name == PHONE_SCREEN_TOGGLE) }
                 .mapTo(mutableSetOf()) { it.name }
         }
         return PerPcToggles(storage, micOff, unlock, control, linksOff, backup, contactsBackup, accessOff)
@@ -2947,6 +2972,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             listOf(CapabilityIds.WIFI_JOIN) +
             // Play on phone: shows a PC's playback, streamed from the PC.
             listOf(CapabilityIds.MEDIA_WATCH) +
+            // Another phone or tablet can ask for this one's screen (#1775); someone here answers each time.
+            listOf(CapabilityIds.MIRROR_CAPTURE_PHONE) +
             // Shows a paired phone's or tablet's notifications.
             listOf(CapabilityIds.NOTIFY_SHOW) +
             // Sends its home-screen wallpaper to a PC that shows it, or says why it can't.

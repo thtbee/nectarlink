@@ -320,6 +320,16 @@ pub enum Event {
         on: bool,
         locked: bool,
     },
+    /// Another phone's screen isn't shown here any more, or won't be: once
+    /// for each `phone_screen_ask` that gave no reason itself.
+    PhoneScreenOver {
+        id: String,
+        why: PhoneScreenEnd,
+    },
+    /// The phone shown here refuses the taps and keys sent to it.
+    PhoneScreenTouchBlocked {
+        id: String,
+    },
     /// The persistent outgoing send queue changed.
     QueueChanged,
     /// Pending outgoing queue items were dropped because the peer was unpaired.

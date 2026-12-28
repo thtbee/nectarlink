@@ -413,7 +413,7 @@ object CapabilityIds {
 
     /**
      * Can be asked to show its screen on another phone or tablet: its user answers each time. Sent
-     * by nobody yet. Needed by pair.screen: peer.
+     * by phone/android. Needed by pair.screen: peer.
      */
     const val MIRROR_CAPTURE_PHONE = "mirror.capture.phone"
 

@@ -174,6 +174,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         ConnectionService.stop(this)
         listOf(
             app.nectarlink.android.mirror.MirrorService::class.java,
+            app.nectarlink.android.mirror.PhoneScreenService::class.java,
             app.nectarlink.android.recorder.RecorderService::class.java,
             app.nectarlink.android.mic.MicService::class.java,
             app.nectarlink.android.webcam.WebcamService::class.java,

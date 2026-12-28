@@ -35,6 +35,8 @@ internal object ChannelNames {
         "peer_notifications" to R.string.channel_peer_notifications,
         "permission_asks" to R.string.channel_permission_asks,
         "phone_battery_limits" to R.string.channel_battery_limits,
+        "phone_screen" to R.string.channel_phone_screen,
+        "phone_screen_asks" to R.string.channel_phone_screen_asks,
         "project" to R.string.star_channel,
         "proximity_asks" to R.string.channel_proximity_asks,
         "proximity_requests" to R.string.channel_proximity_requests,

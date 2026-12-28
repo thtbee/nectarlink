@@ -31,6 +31,8 @@ import app.nectarlink.android.mirror.InputService
 import app.nectarlink.android.mirror.MirrorRequest
 import app.nectarlink.android.mirror.MirrorRequests
 import app.nectarlink.android.mirror.MirrorService
+import app.nectarlink.android.mirror.PhoneScreenService
+import app.nectarlink.android.mirror.PhoneScreenShare
 import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.mirror.PcTyping
 import app.nectarlink.android.mirror.SoundFallback
@@ -68,6 +70,7 @@ import app.nectarlink.core.StorageWriteDone
 import app.nectarlink.core.TaskNotify
 import app.nectarlink.core.TouchPhase
 import app.nectarlink.core.WebcamOptions
+import app.nectarlink.services.client.NectarlinkServiceContract
 
 /** How long the owner has to agree to enrolling, and to an unlock (inside the core's 90 s and 30 s). */
 private const val ENROLL_WAIT_MS = 85_000L
@@ -338,6 +341,31 @@ internal class PhonePlatform(
         }
     }
 
+    // ---- This phone's screen on another phone or tablet (#1775) ----
+
+    override fun phoneScreenLocked(): Boolean = PhoneScreenShare.locked(context)
+
+    override fun phoneScreenAsked(peerId: String, question: app.nectarlink.core.PhoneScreenQuestion): app.nectarlink.core.PhoneScreenAsk =
+        PhoneScreenShare.ask(
+            context,
+            peerId,
+            nameOf(peerId),
+            question,
+            // As this phone offers `mirror.input`.
+            canUse = InputService.running || Elevated.hasCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
+        )
+
+    override fun phoneScreenOver(peerId: String, ask: ULong, why: app.nectarlink.core.PhoneScreenEnd) =
+        PhoneScreenShare.over(context, ask.toLong())
+
+    // Real events when Elevated runs, gestures through Assist otherwise: they only do the touching.
+    override fun phoneScreenInput(peerId: String, input: MirrorInputEvent) {
+        if (!PcInput.takesFromViewer(context, peerId, input)) return
+        // Who hears it when the phone refuses the helper's taps ([Core.onElevatedInputBlocked]).
+        lastMirrorInput = peerId to SCREEN
+        typeOrTouch(input)
+    }
+
     /**
      * The phone's screen was lit on the phone (#1424): the mirror and app
      * windows of [only] (every PC when null) stop turning it off, for the rest
@@ -375,7 +403,12 @@ internal class PhonePlatform(
     }
 
     override fun mirrorKeyframeRequested(pcId: String, session: UInt) =
-        if (session == SCREEN) MirrorService.keyframe(pcId) else appWindows.keyframe(pcId, session)
+        if (session == SCREEN) {
+            MirrorService.keyframe(pcId)
+            PhoneScreenService.keyframe(pcId)
+        } else {
+            appWindows.keyframe(pcId, session)
+        }
 
     override fun mirrorOpenNotification(pcId: String, session: UInt, key: String) {
         appWindows.openNotification(pcId, session, key)
@@ -425,8 +458,11 @@ internal class PhonePlatform(
 
     // Another phone using this tablet as its touchpad and keyboard target (#651);
     // the core lets in only a device this one allowed.
-    override fun deviceInput(peer: String, input: app.nectarlink.core.DeviceInput): Boolean =
-        app.nectarlink.android.elevated.DeviceControl.handle(context, input)
+    override fun deviceInput(peer: String, input: app.nectarlink.core.DeviceInput): Boolean {
+        // Its click isn't this device's owner answering one of NectarLink's questions.
+        if (input !is app.nectarlink.core.DeviceInput.Move && input !is app.nectarlink.core.DeviceInput.Scroll) PcInput.tappedFromTouchpad(peer)
+        return app.nectarlink.android.elevated.DeviceControl.handle(context, input)
+    }
 
     // Real events when Elevated runs; gestures through the accessibility service otherwise.
     override fun mirrorInput(pcId: String, session: UInt, requested: MirrorInputEvent) {
@@ -486,6 +522,11 @@ internal class PhonePlatform(
                 }
             }
         }
+        typeOrTouch(input)
+    }
+
+    /** Text by Assist where it writes it better, everything else in order after it. */
+    private fun typeOrTouch(input: MirrorInputEvent) {
         if (input is MirrorInputEvent.Text && PcTyping.assistFirst(input.text, InputService.running)) {
             // A word from the PC's input method, an emoji, an accented letter: Assist writes it
             // into the field. Where it can't, the helper pastes it, as with Assist off (#1249), or

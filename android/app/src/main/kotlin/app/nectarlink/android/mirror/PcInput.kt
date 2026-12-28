@@ -184,6 +184,40 @@ internal object PcInput {
     }
 
     /**
+     * Whether [input] from [peerId], a phone or tablet that sees this phone's screen, goes to it
+     * now. As for a PC without USB debugging access: never on NectarLink's own screens, and a
+     * question answered right after its tap isn't answered.
+     */
+    fun takesFromViewer(context: Context, peerId: String, input: MirrorInputEvent): Boolean {
+        val touch = input as? MirrorInputEvent.Touch
+        val verdict = verdict(
+            input,
+            shared = PhoneScreenShare.shownTo(peerId),
+            pointer = false,
+            typing = false,
+            ownScreen = ownScreenInFront(),
+            fingerDown = touch != null && touch.pointer in fingersDown,
+        )
+        if (touch?.action == TouchPhase.UP) {
+            fingersDown -= touch.pointer
+        } else if (touch?.action == TouchPhase.DOWN && verdict == Verdict.TAKE) {
+            fingersDown[touch.pointer] = peerId
+        }
+        if (verdict == Verdict.TAKE) playsFor = peerId
+        if (verdict == Verdict.TAKE && presses(input)) noteTap(peerId)
+        if (verdict == Verdict.OWN_SCREEN) sayOwnScreen(context)
+        return verdict == Verdict.TAKE
+    }
+
+    /** Nobody sees this phone's screen any more: no finger from there stays down. */
+    fun viewerGone() {
+        if (fingersDown.isNotEmpty()) liftFingers()
+    }
+
+    /** Another phone clicked or typed here with its touchpad page. */
+    fun tappedFromTouchpad(peerId: String) = noteTap(peerId)
+
+    /**
      * The mouse [buttons] the pointer of [pcId] may press now: none on NectarLink's own screens,
      * unless that PC has USB debugging access to this phone. Letting a button go counts as a
      * press too, however long it was held: that's when Android clicks.
