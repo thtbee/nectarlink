@@ -847,7 +847,8 @@ size of that monitor in its own pixels (each side 320 to 16384):
   its monitor asks for that one by its `display` ID, once `mirror.displays` says
   that it's there. It never shows another in its place: it waits, or has its
   user pick, also when the screen goes away during the view (`pc_capture_failed`,
-  and a list without it). A PC lists its screens only to one that may see them
+  and a list without it; with no list, as
+  after a yes given once, the view ends). A PC lists its screens only to one that may see them
   now, and offers `mirror.displays` only while it shares or a switch for it is on
   for any device; no offer means the same as `DENIED`. After a yes the viewer
   asks for the list, and shows no picture until the `display` in the stream's
