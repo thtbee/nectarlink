@@ -308,12 +308,12 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
         types::SMS_THREADS => {
             let SmsThreadsGet { limit } = env.body()?;
             blocking(Box::new(move || {
-                let mut threads = platform.sms_threads(limit.clamp(1, sms::MAX_PAGE))?;
-                if let Some(since) = away_since {
-                    threads = threads_before(threads, since, |thread, before| {
-                        platform.sms_messages(thread, before, 1)
-                    })?;
-                }
+                let mut threads = threads_page(
+                    limit.clamp(1, sms::MAX_PAGE),
+                    away_since,
+                    |limit| platform.sms_threads(limit),
+                    |thread, before| platform.sms_messages(thread, before, 1),
+                )?;
                 for t in &mut threads {
                     if t.photo
                         .as_ref()
@@ -445,6 +445,21 @@ fn messages_page(
     messages.extend(read(Some(since))?);
     messages.truncate(limit as usize);
     Ok(messages)
+}
+
+/// The latest conversations, at most `limit`. With `away_since`, as they were then: more are read,
+/// so that leaving some out doesn't make the list shorter than asked for, which a PC takes for
+/// all there are.
+fn threads_page(
+    limit: u32,
+    away_since: Option<i64>,
+    list: impl Fn(u32) -> std::result::Result<Vec<SmsThread>, String>,
+    newest: impl Fn(&str, Option<i64>) -> std::result::Result<Vec<SmsMessage>, String>,
+) -> std::result::Result<Vec<SmsThread>, String> {
+    let Some(since) = away_since else { return list(limit) };
+    let mut threads = threads_before(list(sms::MAX_PAGE)?, since, newest)?;
+    threads.truncate(limit as usize);
+    Ok(threads)
 }
 
 /// `threads` as they were before the texts that came in from `since` on. One
@@ -587,6 +602,36 @@ mod tests {
         let shown: Vec<_> =
             shown.iter().map(|t| (t.id.as_str(), t.snippet.as_str(), t.date, t.unread)).collect();
         assert_eq!(shown, [("own", "newest", 55, 0), ("old", "newest", 30, 2), ("in", "at 20", 20, 0)]);
+    }
+
+    /// A list shorter than asked for says there are no others, and the PC then forgets what was
+    /// deleted or archived there.
+    #[test]
+    fn leaving_out_a_new_conversation_doesnt_shorten_the_list() {
+        let all: Vec<SmsThread> = (0..80)
+            .map(|i| SmsThread {
+                id: i.to_string(),
+                addresses: vec!["+1555".into()],
+                names: Vec::new(),
+                snippet: String::new(),
+                date: 100 - i,
+                unread: 0,
+                fresh: None,
+                photo: None,
+            })
+            .collect();
+        let page = |limit, since| {
+            let list = |limit: u32| Ok(all.iter().take(limit as usize).cloned().collect());
+            // Nothing older in the ones that wrote since.
+            let newest = |_: &str, before: Option<i64>| {
+                Ok(if before.is_none() { vec![text(100, false)] } else { Vec::new() })
+            };
+            let shown = threads_page(limit, since, list, newest).unwrap();
+            (shown.len(), shown[0].id.clone())
+        };
+        assert_eq!(page(60, None), (60, "0".into()));
+        assert_eq!(page(60, Some(98)), (60, "3".into()));
+        assert_eq!(page(100, Some(98)), (77, "3".into()), "all there are");
     }
 
     #[test]
