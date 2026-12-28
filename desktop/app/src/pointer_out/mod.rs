@@ -9,33 +9,36 @@
 //! `pointer_flow`.
 
 // Built everywhere for its tests; only the systems with hooks use it.
-#![cfg_attr(not(windows), allow(dead_code))]
+#![cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 
 use std::path::PathBuf;
 use std::sync::{
-    Arc, Mutex,
-    atomic::{AtomicBool, Ordering},
+    Arc, LazyLock, Mutex,
+    atomic::{AtomicBool, AtomicU32, Ordering},
     mpsc,
 };
+use std::time::{Duration, Instant};
 
 use nectarlink_core::{DeviceId, PointerScreen};
 
 use crate::pointer_flow::{Answer, AtEdge, Bounds, Edge, Edges, Monitor, MouseOwner, Stroke, Typed};
 
 mod around;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 mod beside;
 mod flow;
 mod send;
 #[cfg(test)]
 mod tests;
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 pub use beside::*;
 #[cfg(all(test, windows))]
 pub(crate) use flow::Mods;
 
 /// What the hooks saw, and what came back from the phone.
+// A Mac has no shortcuts of ours, nor file drops at the edge.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub(crate) enum Event {
     /// The PC's mouse moved (while it's on the PC), at `ms` (hook clock).
     Moved(i32, i32, u32, bool),
@@ -63,6 +66,12 @@ pub(crate) enum Event {
         extended: bool,
         down: bool,
     },
+    /// What the next [`Event::Key`] types, where the system says so with the key (a Mac).
+    #[cfg_attr(windows, allow(dead_code))]
+    Typed(String),
+    /// The hooks let go of the mouse and keyboard by themselves, for this reason.
+    #[cfg_attr(windows, allow(dead_code))]
+    LetGo(&'static str),
     /// The phone's answer to the handoff with this number.
     Entered(u32, DeviceId, Result<PointerScreen, String>),
     /// The device didn't answer in time during the handoff with this number.
@@ -100,6 +109,24 @@ pub(crate) enum Event {
 static EVENTS: Mutex<Option<mpsc::Sender<Event>>> = Mutex::new(None);
 /// The device the mouse is on.
 static ON: Mutex<Option<DeviceId>> = Mutex::new(None);
+
+/// Since when the flow is at the same event ([`clock`]), 0 while it waits for one.
+static AT_IT_SINCE: AtomicU32 = AtomicU32::new(0);
+
+/// Milliseconds of a steady clock, never 0.
+fn clock() -> u32 {
+    static START: LazyLock<Instant> = LazyLock::new(Instant::now);
+    (START.elapsed().as_millis() as u32).max(1)
+}
+
+/// How long the flow has been at the same event: it hangs when that's long.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) fn stuck_for() -> Duration {
+    match AT_IT_SINCE.load(Ordering::Acquire) {
+        0 => Duration::ZERO,
+        since => Duration::from_millis(clock().wrapping_sub(since).into()),
+    }
+}
 
 /// Tells the flow, if there is one.
 pub(crate) fn queue(event: Event) {
@@ -253,10 +280,19 @@ pub(crate) trait Os {
         send::sender(device, handoff)
     }
 
+    /// Whether Alt alone types characters too, as Option does on a Mac.
+    fn alt_types(&self) -> bool {
+        false
+    }
+    /// Whether the Windows key is Home on a phone.
+    fn win_is_home(&self) -> bool {
+        true
+    }
+
     /// Takes the mouse and keyboard: nothing here sees them until
-    /// [`Os::give_back`]. Where on `screen` the cursor is held: moves are
-    /// measured from there.
-    fn hold(&self, screen: Bounds) -> (i32, i32);
+    /// [`Os::give_back`]. Where the cursor is held, on `screen` where the system
+    /// measures moves from there. `None` when the system doesn't allow it.
+    fn hold(&self, screen: Bounds) -> Option<(i32, i32)>;
     /// Puts the cursor back where it's held, if it isn't there: how far off it was.
     fn hold_again(&self) -> Option<(i32, i32)>;
     /// Gives them back, with the cursor at `at`.

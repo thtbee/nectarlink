@@ -60,11 +60,11 @@ struct Crossing<'a> {
 
 /// The monitors as they are now; none where this computer's mouse can't go to another device.
 fn monitors() -> Vec<Monitor> {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     {
         crate::pointer_out::monitors()
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         Vec::new()
     }

@@ -41,6 +41,8 @@ struct Fake {
     held: Cell<bool>,
     cursor: Cell<(i32, i32)>,
     owner: MouseOwner,
+    is_a_mac: bool,
+    not_allowed: bool,
     /// What it asked other devices.
     asked: RefCell<Vec<Enter>>,
     /// What went to which.
@@ -125,10 +127,19 @@ impl Os for Fake {
         self.sent.borrow_mut().push((device, rx));
         tx
     }
-    fn hold(&self, screen: Bounds) -> (i32, i32) {
+    fn alt_types(&self) -> bool {
+        self.is_a_mac
+    }
+    fn win_is_home(&self) -> bool {
+        !self.is_a_mac
+    }
+    fn hold(&self, screen: Bounds) -> Option<(i32, i32)> {
+        if self.not_allowed {
+            return None;
+        }
         self.held.set(true);
         self.cursor.set(((screen.left + screen.right) / 2, (screen.top + screen.bottom) / 2));
-        self.cursor.get()
+        Some(self.cursor.get())
     }
     fn hold_again(&self) -> Option<(i32, i32)> {
         None
@@ -548,6 +559,61 @@ fn the_mouse_is_asked_back_once_a_visit_and_nothing_waits_for_it_again() {
     }
     *lock(&super::ON) = None;
     *lock(&super::EVENTS) = None;
+}
+
+/// The hooks let go by themselves: the other device's pointer goes away, and
+/// nothing stays held there.
+#[test]
+fn hooks_that_let_go_bring_the_mouse_back() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let (mut flow, mut sent) = on_phone();
+    assert!(flow.os.owner.go_away());
+    flow.handle(Event::Button(1, true));
+    flow.os.held.set(false);
+    flow.handle(Event::LetGo("the tap hangs"));
+    assert!(matches!(flow.state, State::Watching));
+    assert!(flow.os.owner.let_in(TWO), "others' mice may come in again");
+    assert!(matches!(sent_to(&mut sent)[..], [.., Out::Move(PointerMove { buttons: 0, .. }), Out::Leave]));
+    // Late, once it's back anyway.
+    flow.handle(Event::LetGo("the tap hangs"));
+    assert!(matches!(flow.state, State::Watching));
+}
+
+#[test]
+fn a_system_that_doesnt_let_go_of_its_mouse_keeps_it() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let (mut flow, _sent) = on_phone();
+    flow.handle(Event::Locked);
+    flow.handle(Event::Moved(900, 500, 900, true));
+    flow.os.not_allowed = true;
+    push(&mut flow, 1925, 500);
+    let other = Fake::default();
+    assert!(answer(&mut flow, ONE, &other));
+    assert!(matches!(flow.state, State::Watching));
+    let (device, mut rx) = flow.os.sent.borrow_mut().pop().expect("it's told");
+    assert_eq!(device, ONE);
+    assert!(matches!(rx.try_recv(), Ok(Out::Leave)));
+}
+
+/// What a Mac's keys do: Option types, and Control isn't Home.
+#[test]
+fn a_macs_option_types_on_the_phone_and_control_isnt_home() {
+    let there = |is_a_mac| {
+        let (mut flow, mut sent) = on_phone();
+        flow.os.is_a_mac = is_a_mac;
+        let key = |code, down| Event::Key { code, scan: 0x26, extended: false, down };
+        flow.handle(key(vk::LMENU, true));
+        flow.handle(Event::Typed("@".into()));
+        flow.handle(key(0x4C, true));
+        flow.handle(key(0x4C, false));
+        flow.handle(key(vk::LMENU, false));
+        flow.handle(key(vk::LWIN, true));
+        flow.handle(key(vk::LWIN, false));
+        assert_eq!(flow.typed, None, "nothing's left for the next key");
+        sent_to(&mut sent)
+    };
+    assert!(matches!(&there(true)[..], [Out::Input(MirrorInput::Text { text })] if text == "@"));
+    assert!(matches!(&there(false)[..], [Out::Input(MirrorInput::Key { .. })]), "Home, and Alt is Windows'");
 }
 
 /// Moving one device, or another one going, leaves the mouse where it is.

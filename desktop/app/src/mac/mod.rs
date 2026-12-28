@@ -26,6 +26,7 @@ pub mod media_sessions;
 #[path = "../linux/mp4.rs"]
 pub mod mp4;
 pub mod net;
+pub mod pointer_hooks;
 pub mod programs;
 pub mod radios;
 pub mod share;

@@ -144,9 +144,9 @@ pub fn set_open_shared_files(on: bool) {
 }
 
 /// "Enter sends messages": Enter presses the app's Send wherever this PC
-/// types on the phone, the phone beside it too (#1191). Only Windows has
-/// the phone beside it so far.
-#[cfg_attr(not(windows), allow(dead_code))]
+/// types on the phone, the phone beside it too (#1191). Linux has no phone
+/// beside it yet.
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 pub fn enter_sends() -> bool {
     read_runtime(|s| s.enter_sends)
 }
@@ -342,20 +342,20 @@ pub fn set_hide_cursor_on_phone(on: bool) {
 /// over to each at its edge. Ones that can't be read are left out.
 pub fn set_beside_places(places: Vec<BesidePlace>) {
     let places = normalize_beside_places(places);
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     let on: Vec<crate::pointer_flow::Place> = places.iter().filter_map(BesidePlace::place).collect();
     change_runtime(|s| {
         s.beside_places = places;
         s.keep_places_in_step();
     });
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     crate::pointer_out::configure(on);
 }
 
 /// Leaves the monitors with these IDs out, and puts the others back in.
 pub fn set_beside_left_out(monitors: Vec<String>) {
     change_runtime(|s| s.beside_left_out = monitors);
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     crate::pointer_out::look_again();
 }
 
@@ -413,7 +413,7 @@ pub fn set_beside_options_all(options: std::collections::HashMap<String, BesideD
     let options = normalize_beside_options(options);
     change_runtime(|s| s.beside_options = options);
     // The hook has the part of the edge that crosses.
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     crate::pointer_out::look_again();
 }
 
@@ -430,7 +430,7 @@ pub fn set_beside_options_for(device_id: &str, mut options: BesideDeviceOptions)
             s.beside_options.insert(id.to_owned(), options);
         }
     });
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     crate::pointer_out::look_again();
 }
 
