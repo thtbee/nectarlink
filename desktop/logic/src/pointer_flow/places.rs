@@ -224,6 +224,23 @@ impl Edges {
         self.list.iter().map(|edge| self.distance(edge, x, y)).min().unwrap_or(i32::MAX)
     }
 
+    /// Where the cursor, now at `from`, has to be held for a move to (`x`, `y`)
+    /// to count as a push against an edge with a device. Windows 11 eases a
+    /// cursor that can't go on over to another monitor past that edge
+    /// ("Ease cursor movement between displays"), and no push would last. With
+    /// no monitor further out the edge holds it by itself, and this is `None`.
+    pub fn held_at(&self, from: (i32, i32), x: i32, y: i32) -> Option<(i32, i32)> {
+        let edge = self.list.iter().find(|edge| {
+            let (side, screen) = (edge.side, edge.screen);
+            (screen.left..screen.right).contains(&from.0)
+                && (screen.top..screen.bottom).contains(&from.1)
+                && (edge.free.0..edge.free.1).contains(&side.along(x, y))
+                && self.distance(edge, x, y) < 0
+                && self.screens.iter().any(|&other| side.reaches_past(screen, other))
+        })?;
+        Some(edge.nearest(x, y))
+    }
+
     /// The edge to `device` nearest to (`x`, `y`).
     pub fn way_to(&self, device: DeviceId, x: i32, y: i32) -> Option<&Edge> {
         self.list.iter().filter(|edge| edge.device == device).min_by_key(|edge| {

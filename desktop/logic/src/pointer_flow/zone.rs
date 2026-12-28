@@ -76,6 +76,16 @@ impl Side {
         }
     }
 
+    /// Whether any of `other` is further out than that edge, against it or not.
+    pub(super) fn reaches_past(self, screen: Bounds, other: Bounds) -> bool {
+        match self {
+            Side::Left => other.left < screen.left,
+            Side::Right => other.right > screen.right,
+            Side::Top => other.top < screen.top,
+            Side::Bottom => other.bottom > screen.bottom,
+        }
+    }
+
     /// How far (`x`, `y`) is from it: 0 on it, below 0 past it.
     pub(super) fn distance(self, screen: Bounds, x: i32, y: i32) -> i32 {
         match self {

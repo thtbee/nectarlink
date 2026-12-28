@@ -277,3 +277,29 @@ fn a_monitor_left_out_has_no_edges_and_doesnt_count_as_the_outermost() {
     beside[1].left_out = true;
     assert!(!free_edges(&beside).contains(&(0, Side::Right)));
 }
+
+/// Windows 11 eases a stuck cursor over to a monitor further out: at an edge
+/// with a device it stays, everywhere else it's Windows' to decide.
+#[test]
+fn the_cursor_is_held_only_where_a_device_is_and_windows_could_ease_it_away() {
+    // Another one covers the right half of 2's top edge.
+    let monitors = [monitor("2", 0, 0, 3440, 1440), monitor("3", 1720, -1080, 1920, 1080)];
+    let held = |places: &[Place], monitors: &[Monitor], from, x, y| {
+        Edges::of(places, monitors, |_| true).held_at(from, x, y)
+    };
+    let top = [at(PHONE, Some("2"), Side::Top)];
+    assert_eq!(held(&top, &monitors, (800, 4), 803, -9), Some((803, 0)), "along with the mouse");
+    assert_eq!(held(&top, &monitors, (803, 0), 803, -40), Some((803, 0)));
+    assert_eq!(held(&top, &monitors, (803, 0), 803, 0), None, "on the edge, not past it");
+    assert_eq!(held(&top, &monitors, (1715, 0), 1730, -9), None, "over to the other monitor");
+    assert_eq!(held(&top, &monitors, (2000, 5), 2000, -9), None);
+    assert_eq!(held(&top, &monitors, (1800, -5), 1710, -9), None, "from the other monitor");
+    assert_eq!(held(&top, &monitors, (3435, 700), 3450, 700), None, "no device at that edge");
+    assert_eq!(held(&[at(PHONE, Some("2"), Side::Right)], &monitors, (800, 4), 800, -9), None);
+    // Nothing further out: the edge holds it by itself.
+    let bottom = [at(PHONE, Some("2"), Side::Bottom)];
+    assert_eq!(held(&bottom, &monitors, (800, 1439), 800, 1450), None);
+    // One that only touches the corner is further out too.
+    let corner = [monitor("2", 0, 0, 3840, 2160), monitor("1", 3840, 2160, 800, 600)];
+    assert_eq!(held(&bottom, &corner, (3000, 2159), 3000, 2170), Some((3000, 2159)));
+}

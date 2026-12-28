@@ -46,6 +46,18 @@ fn edges() -> Arc<Edges> {
 /// over. Every move of the mouse waits for this: it compares with a copy of the
 /// list, and nothing is asked of the system.
 pub(crate) fn from_nearest_edge(x: i32, y: i32) -> i32 {
+    with_edges(|edges| edges.nearest(x, y))
+}
+
+/// Where the cursor has to be held for this move to count as a push
+/// ([`Edges::held_at`]).
+#[cfg(windows)]
+pub(crate) fn held_at(from: (i32, i32), x: i32, y: i32) -> Option<(i32, i32)> {
+    with_edges(|edges| edges.held_at(from, x, y))
+}
+
+/// Asks this thread's copy of the list, taken again when it's old.
+fn with_edges<T>(ask: impl FnOnce(&Edges) -> T) -> T {
     thread_local! {
         static COPY: std::cell::RefCell<(u32, Arc<Edges>)> = std::cell::RefCell::default();
     }
@@ -54,7 +66,7 @@ pub(crate) fn from_nearest_edge(x: i32, y: i32) -> i32 {
         if *of != now {
             (*of, *copy) = (now, edges());
         }
-        copy.nearest(x, y)
+        ask(copy)
     })
 }
 

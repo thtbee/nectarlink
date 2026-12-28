@@ -606,8 +606,13 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
                 let made_up = info.flags & LLMHF_INJECTED != 0;
                 let can_push = HELD_BUTTONS.load(Ordering::Relaxed) == 0 && !from_pen_or_touch && !made_up;
                 let seen = Seen { x: info.pt.x, y: info.pt.y, ms: info.time, can_push };
+                // First: the flow may take the cursor elsewhere for this move.
+                let held = can_push && hold_at_the_edge(info.pt.x, info.pt.y);
                 for near in near_the_edge(seen).into_iter().flatten() {
                     queue(Event::Moved(near.x, near.y, near.ms, near.can_push));
+                }
+                if held {
+                    return LRESULT(1);
                 }
             }
         }
@@ -627,6 +632,21 @@ fn near_the_edge(seen: Seen) -> [Option<Seen>; 2] {
     }
     let from_edge = crate::pointer_out::from_nearest_edge(seen.x, seen.y);
     NEAR.with_borrow_mut(|near| near.pass(from_edge, seen))
+}
+
+/// Holds the cursor at an edge with a device where Windows 11 would ease it
+/// over to another monitor ("Ease cursor movement between displays") before a
+/// push has lasted long enough. The setting itself is the user's. True when
+/// this move has to be swallowed: Windows moves the cursor only after the hook.
+fn hold_at_the_edge(x: i32, y: i32) -> bool {
+    if crate::pointer_out::from_nearest_edge(x, y) >= 0 {
+        return false;
+    }
+    // A game that hid the cursor gets every move.
+    let Some(from) = cursor().filter(|_| !cursor_is_hidden()) else { return false };
+    let Some((x, y)) = crate::pointer_out::held_at(from, x, y) else { return false };
+    // SAFETY: SetCursorPos has no preconditions.
+    from == (x, y) || unsafe { SetCursorPos(x, y) }.is_ok()
 }
 
 /// Whether a move to (`x`, `y`), just after the mouse came back from the
@@ -950,9 +970,7 @@ fn hold_cursor() -> Option<(i32, i32)> {
 /// cursor against the edge isn't the user reaching for the phone, and once
 /// over, the mouse and keyboard would have left the game.
 pub(crate) fn pc_has_the_mouse() -> Option<&'static str> {
-    let mut info = CURSORINFO { cbSize: std::mem::size_of::<CURSORINFO>() as u32, ..Default::default() };
-    // SAFETY: GetCursorInfo fills the struct whose size it's given.
-    if unsafe { GetCursorInfo(&mut info) }.is_ok() && info.flags.0 & CURSOR_SHOWING.0 == 0 {
+    if cursor_is_hidden() {
         return Some("the cursor is hidden");
     }
     let mut clip = RECT::default();
@@ -974,6 +992,12 @@ pub(crate) fn pc_has_the_mouse() -> Option<&'static str> {
         }
         _ => None,
     }
+}
+
+fn cursor_is_hidden() -> bool {
+    let mut info = CURSORINFO { cbSize: std::mem::size_of::<CURSORINFO>() as u32, ..Default::default() };
+    // SAFETY: GetCursorInfo fills the struct whose size it's given.
+    unsafe { GetCursorInfo(&mut info) }.is_ok() && info.flags.0 & CURSOR_SHOWING.0 == 0
 }
 
 /// The cursor's current position, in the calling thread's screen coordinates.
