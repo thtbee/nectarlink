@@ -1724,6 +1724,21 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /**
+     * The user said no to showing [pcId] this phone's screen: the PC stops waiting. The stop it's
+     * told with ends whatever is on between the two as session 0, so with anything else there it
+     * isn't sent, and the PC gives up by itself.
+     */
+    fun mirrorNotStarted(pcId: String) {
+        val busy = MirrorService.runsFor(pcId) || pcId in _state.value.keyboardFromPc ||
+            _pcMirrorConfig.value?.pcId == pcId
+        if (busy) return
+        scope.launch(Dispatchers.IO) {
+            startJob?.join()
+            runCatching { node?.mirrorStop(pcId, 0u) }
+        }
+    }
+
+    /**
      * The camera doesn't start for [pcId], or its user said no: a PC that asked stops waiting.
      * A webcam that ran ends with its stream, so it needs no word of its own.
      */

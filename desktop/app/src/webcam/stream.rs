@@ -103,7 +103,7 @@ pub(super) fn start_source(device: Option<DeviceId>) {
     }
 }
 
-/// Counts asks for a phone's camera, so a timeout only ends the ask it was set for.
+/// Counts asks for a phone's camera or screen, so a timeout only ends the ask it was set for.
 static ASKS: AtomicU64 = AtomicU64::new(0);
 /// A phone shows the request for two minutes. One before 0.1.7 doesn't say when it's over.
 const ASK_TIMEOUT: Duration = Duration::from_secs(130);
@@ -162,21 +162,29 @@ fn start_phone_camera(device: Option<DeviceId>, before: Option<RemoteStop>) {
         if already_on {
             return;
         }
-        tokio::time::sleep(ASK_TIMEOUT).await;
-        let gave_up = state(|s| {
-            let waiting = ASKS.load(Ordering::Relaxed) == ask
-                && matches!(s.phase, Phase::Asking { source: Source::Camera, device: Some(d) } if d == device);
-            if waiting {
-                s.phase = Phase::Ended { reason: describe(&Error::Timeout) };
-                sync_mirror_tap(s);
-            }
-            waiting
-        });
-        if gave_up {
-            refresh_idle_frame();
-            core_host::host().hub.changed(Changes::WEBCAM);
-        }
+        give_up_unanswered(ask, Source::Camera, device).await;
     });
+}
+
+/// Ends the ask for `device`'s `source` once nobody can answer it any more, if it
+/// still waits. A screen that a mirror window asks for by now is that window's.
+async fn give_up_unanswered(ask: u64, source: Source, device: DeviceId) {
+    tokio::time::sleep(ASK_TIMEOUT).await;
+    let gave_up = state(|s| {
+        let waiting = ASKS.load(Ordering::Relaxed) == ask
+            && s.phase == (Phase::Asking { source, device: Some(device) })
+            && (source != Source::PhoneScreen || s.owns_mirror);
+        if waiting {
+            s.phase = Phase::Ended { reason: describe(&Error::Timeout) };
+            s.owns_mirror = false;
+            sync_mirror_tap(s);
+        }
+        waiting
+    });
+    if gave_up {
+        refresh_idle_frame();
+        core_host::host().hub.changed(Changes::WEBCAM);
+    }
 }
 
 fn start_phone_screen(device: Option<DeviceId>, before: Option<RemoteStop>) {
@@ -223,6 +231,7 @@ fn start_phone_screen(device: Option<DeviceId>, before: Option<RemoteStop>) {
         s.owns_mirror = true;
         sync_mirror_tap(s);
     });
+    let ask = ASKS.fetch_add(1, Ordering::Relaxed) + 1;
     core_host::host().hub.changed(Changes::WEBCAM);
 
     let Some(node) = core_host::node() else { return };
@@ -265,7 +274,9 @@ fn start_phone_screen(device: Option<DeviceId>, before: Option<RemoteStop>) {
             });
             refresh_idle_frame();
             core_host::host().hub.changed(Changes::WEBCAM);
+            return;
         }
+        give_up_unanswered(ask, Source::PhoneScreen, device).await;
     });
 }
 

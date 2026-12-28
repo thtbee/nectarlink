@@ -523,6 +523,8 @@ change things that need a step from you, and its notes say so.
   nor the PC made a sound.
 - **After a restart, the PC's sound goes back only to the phone it was on.** With several phones it could play on another
   one. **Allow once** is over after a restart too.
+- **A no on the phone ends the wait on the PC.** After **Cancel**, or two minutes without an answer, the mirror window
+  went on saying "Allow it on your phone". It now offers **Try again**.
 - **Phone sound you turn off stays off, also while it's just starting.** Turning a mirror's sound off and on quickly
   could start it anyway.
 - **A mirror recording ends and tells you when the drive is almost full.** It went on showing as recording for as

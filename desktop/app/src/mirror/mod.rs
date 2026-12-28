@@ -680,8 +680,25 @@ fn request(window: Window, mut options: MirrorStart) {
                 );
                 state(|s| s.window_ended(&window.device));
             }
+            return;
+        }
+        // Its user is asked, and the phone takes the request away after two
+        // minutes: nobody can say yes any more, so the window offers to try again.
+        tokio::time::sleep(ANSWER_TIMEOUT).await;
+        let unanswered = is_latest_attempt(window, attempt)
+            && state(|s| s.windows.get(&window).is_some_and(waits_for_a_yes));
+        if unanswered {
+            set_phase(window, Phase::Ended(Some(describe(&Error::Timeout))));
+            state(|s| s.window_ended(&window.device));
+            crate::webcam::on_mirror_stream_ended(window.device);
         }
     });
+}
+
+/// Whether a screen's window still waits for the phone's user: not one that only
+/// starts over, which asks anew.
+fn waits_for_a_yes(shown: &Shown) -> bool {
+    shown.phase == Phase::Asking && !shown.restarting
 }
 
 #[cfg(test)]
@@ -689,6 +706,10 @@ mod screen_off_tests;
 
 #[cfg(test)]
 mod quality_tests;
+
+/// How long the phone's user has to share the screen: a little longer than the
+/// phone shows the request.
+const ANSWER_TIMEOUT: Duration = Duration::from_secs(130);
 
 /// How long an app window may take to show its first frame.
 const APP_START_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);

@@ -26,6 +26,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.BuildConfig
+import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.finishOverlay
 import app.nectarlink.android.ui.systemDialog
@@ -284,13 +285,21 @@ class MirrorConsentActivity : ComponentActivity() {
         if (!granted && request?.soundOnly == true) finishOverlay() else askForScreen()
     }
 
+    /** The screen isn't shared: the PC stops waiting for it. For the sound alone it waits only so long. */
+    private fun refuse() {
+        request?.takeUnless { it.soundOnly }?.let { onRefused(this, it.pcId) }
+        finishOverlay()
+    }
+
     private val prompt = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val data = result.data
         val asked = request
         if (result.resultCode == Activity.RESULT_OK && data != null && asked != null) {
             MirrorService.start(this, asked, result.resultCode, data)
+            finishOverlay()
+        } else {
+            refuse()
         }
-        finishOverlay()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -320,16 +329,16 @@ class MirrorConsentActivity : ComponentActivity() {
                 .setTitle(getString(if (asked.soundOnly) R.string.mirror_request_title_sound else R.string.mirror_request_title_both, name))
                 .setMessage(if (asked.soundOnly) R.string.mirror_request_explain_sound else R.string.mirror_request_text_both)
                 .setPositiveButton(R.string.disclosure_continue) { _, _ -> begin(asked) }
-                .setNegativeButton(R.string.action_cancel) { _, _ -> finishOverlay() }
-                .setOnCancelListener { finishOverlay() }
+                .setNegativeButton(R.string.action_cancel) { _, _ -> refuse() }
+                .setOnCancelListener { refuse() }
                 .show()
             // With Elevated, Android may share the screen without its own prompt, so
             // a request that opened by itself asks here instead of starting at once.
             MirrorRequests.Step.Ask -> explanation = systemDialog()
                 .setTitle(getString(R.string.mirror_request_title, name))
                 .setPositiveButton(R.string.action_allow) { _, _ -> begin(asked) }
-                .setNegativeButton(R.string.action_cancel) { _, _ -> finishOverlay() }
-                .setOnCancelListener { finishOverlay() }
+                .setNegativeButton(R.string.action_cancel) { _, _ -> refuse() }
+                .setOnCancelListener { refuse() }
                 .show()
             MirrorRequests.Step.Share -> begin(asked, quiet = byHelper || (openedUnasked && promptWaived))
         }
@@ -369,11 +378,16 @@ class MirrorConsentActivity : ComponentActivity() {
             // Some phones come without Android's prompt, or have it turned off (#1711).
             Log.w(TAG, "this phone has no screen capture prompt", e)
             Toast.makeText(applicationContext, R.string.mirror_no_prompt, Toast.LENGTH_LONG).show()
-            finishOverlay()
+            refuse()
         }
     }
 
-    private companion object {
-        const val TAG = "MirrorConsent"
+    internal companion object {
+        private const val TAG = "MirrorConsent"
+
+        /** Tells a PC that the screen it asked for isn't shared. Tests put their own here. */
+        internal var onRefused: (Context, String) -> Unit = { context, pc ->
+            (context.applicationContext as? NectarlinkApplication)?.core?.mirrorNotStarted(pc)
+        }
     }
 }

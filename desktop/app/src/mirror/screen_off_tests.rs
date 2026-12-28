@@ -28,6 +28,17 @@ fn open(s: &mut State, window: Window, phase: Phase) {
 }
 
 #[test]
+fn only_a_window_that_waits_for_a_yes_gives_up() {
+    let shown =
+        |phase, restarting| Shown { phase, app: None, pkg: None, restarting, pending_notification: None };
+    assert!(waits_for_a_yes(&shown(Phase::Asking, false)));
+    // Starting over at another quality, it's about to ask again.
+    assert!(!waits_for_a_yes(&shown(Phase::Asking, true)));
+    assert!(!waits_for_a_yes(&shown(Phase::Showing, false)));
+    assert!(!waits_for_a_yes(&shown(Phase::Ended(None), false)));
+}
+
+#[test]
 fn mirror_clicked_again_brings_the_open_window_to_the_front() {
     let phone = DeviceId([7; 32]);
     let window = Window::screen(phone);

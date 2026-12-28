@@ -894,6 +894,9 @@ class MirrorService : Service() {
             }.isSuccess
         }
 
+        /** Whether this phone shares anything with [pcId] now: its screen, or only its sound. */
+        fun runsFor(pcId: String): Boolean = current?.pcId == pcId
+
         /** Whether [pcId] is being shown this phone's screen now, not only its sound. */
         fun sharesScreenWith(pcId: String): Boolean = sharesScreen(_session.value, pcId)
 

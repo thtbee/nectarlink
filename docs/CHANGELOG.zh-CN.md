@@ -309,6 +309,8 @@ missing.
   投屏窗口曾静音后，“在此电脑上播放手机声音”现在能正常出声
 - After a restart, the PC's sound goes back only to the phone it was on
   电脑重启后，声音只会回到原来那部手机上播放；“允许一次”在重启后也不再有效
+- A no on the phone ends the wait on the PC
+  在手机上拒绝投屏，或两分钟内无人应答后，电脑不再一直等待，并可重试
 - Phone sound you turn off stays off, also while it's just starting
   手机声音刚开始传到电脑时将其关闭，现在会保持关闭
 - A mirror recording ends and tells you when the drive is almost full
