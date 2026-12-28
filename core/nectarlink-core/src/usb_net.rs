@@ -139,6 +139,18 @@ impl LocalNetworks {
         self.within(Duration::MAX).await
     }
 
+    /// [`Self::settled`] before anything that goes by [`Self::unchanged`], as unlocking does:
+    /// waits again when the network changed during the read, which would refuse someone at
+    /// home. Not for ever: with a network that never rests it's refused.
+    pub(crate) async fn settled_for_unlock(self: &Arc<Self>) {
+        for _ in 0..3 {
+            self.settled().await;
+            if self.unchanged().is_some() {
+                return;
+            }
+        }
+    }
+
     /// The last reading, if the network didn't change since.
     pub(crate) fn unchanged(&self) -> Option<Arc<Reading>> {
         self.state().known(Duration::MAX)
@@ -405,6 +417,32 @@ mod tests {
         connection.abort();
         let longest = *longest.lock().unwrap();
         assert!(longest < Duration::from_secs(1), "the connection stood still for {longest:?}");
+    }
+
+    #[tokio::test]
+    async fn unlocking_waits_again_when_the_network_changes_meanwhile() {
+        use std::sync::{
+            OnceLock,
+            atomic::{AtomicU32, Ordering},
+        };
+        static NETWORKS: OnceLock<Arc<LocalNetworks>> = OnceLock::new();
+        static READS: AtomicU32 = AtomicU32::new(0);
+        /// The network changes during the first read.
+        fn changing() -> Reading {
+            if READS.fetch_add(1, Ordering::SeqCst) == 0 {
+                NETWORKS.get().unwrap().forget();
+            }
+            reading(pc())
+        }
+        let networks = NETWORKS.get_or_init(|| LocalNetworks::reading_from(changing, reading(Vec::new())));
+        networks.forget();
+        networks.settled().await;
+        assert!(networks.unchanged().is_none(), "overtaken: unlocking would be refused");
+
+        READS.store(0, Ordering::SeqCst);
+        networks.settled_for_unlock().await;
+        assert!(networks.unchanged().is_some());
+        assert_eq!(READS.load(Ordering::SeqCst), 2);
     }
 
     #[test]

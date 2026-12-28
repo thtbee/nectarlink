@@ -135,7 +135,7 @@ async fn local_path_lost(shared: &Shared, session: &Session, mut events: PathEve
     while let Some(event) = events.next().await {
         match event {
             PathEvent::Selected { remote_addr, .. } => {
-                shared.local_nets.settled().await;
+                shared.local_nets.settled_for_unlock().await;
                 if !matches!(remote_addr, TransportAddr::Ip(addr)
                     if session.is_usb_addr(&addr) || shared.is_unlock_local_ip(&session.peer, addr.ip()))
                 {
@@ -143,7 +143,7 @@ async fn local_path_lost(shared: &Shared, session: &Session, mut events: PathEve
                 }
             }
             PathEvent::Closed { .. } => {
-                shared.local_nets.settled().await;
+                shared.local_nets.settled_for_unlock().await;
                 if !has_local_path(shared, session) {
                     return;
                 }
@@ -207,7 +207,7 @@ async fn prompt(
 ) -> Result<Vec<u8>, Envelope> {
     let prompts = &shared.linux_unlock_activity;
     let cancel_on_exit = current.cancellation.clone().drop_guard();
-    shared.local_nets.settled().await;
+    shared.local_nets.settled_for_unlock().await;
     check(shared, session, KEY, PC).map_err(gate_reply)?;
     if prompts
         .failures
@@ -254,7 +254,7 @@ async fn prompt(
         }
         return Err(gate_reply(Error::Denied));
     }
-    shared.local_nets.settled().await;
+    shared.local_nets.settled_for_unlock().await;
     check(shared, session, KEY, PC).map_err(gate_reply)?;
 
     let mut failures = prompts.failures.lock().unwrap_or_else(|e| e.into_inner());
@@ -336,7 +336,7 @@ async fn respond(
         }
     };
 
-    shared.local_nets.settled().await;
+    shared.local_nets.settled_for_unlock().await;
     check(shared, session, KEY, PC).map_err(gate_reply)?;
     let invalid = || Envelope::error(ErrorCode::BadMessage, "invalid Linux phone unlock request");
     let encode_error = |_| Envelope::error(ErrorCode::Internal, "failed to encode Linux phone unlock reply");
@@ -419,7 +419,7 @@ pub(crate) async fn handle(
 async fn request(shared: &Shared, session: &Session, env: Envelope, timeout: Duration) -> Result<Envelope> {
     let current = shared.linux_unlock_activity.try_begin(session.peer, None).ok_or(Error::Denied)?;
     let paths = session.path_events();
-    shared.local_nets.settled().await;
+    shared.local_nets.settled_for_unlock().await;
     check(shared, session, PC, KEY)?;
     let reply = tokio::select! {
         biased;
@@ -430,7 +430,7 @@ async fn request(shared: &Shared, session: &Session, env: Envelope, timeout: Dur
     if current.cancellation.is_cancelled() {
         return Err(Error::Denied);
     }
-    shared.local_nets.settled().await;
+    shared.local_nets.settled_for_unlock().await;
     check(shared, session, PC, KEY)?;
     Ok(reply)
 }

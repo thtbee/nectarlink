@@ -394,12 +394,15 @@ pub(crate) async fn start_host(shared: &Arc<Shared>) -> Result<PairingUri> {
     });
 
     let name = local_device(shared).name;
+    // The code stays on screen, so by the networks as they are now. Can take a moment.
+    let reading = shared.local_nets.settled().await;
     let addrs = shared.direct_addrs().await;
-    // The first read of the interfaces can take a moment.
-    let networks = shared.local_nets.clone();
-    let reading = tokio::task::spawn_blocking(move || networks.recent()).await.ok();
-    let nets = reading.as_ref().map_or(&[][..], |r| r.nets.as_slice());
-    Ok(PairingUri { id: shared.id, secret, name, addrs: link_addrs(addrs, default_route_ip(), nets) })
+    Ok(PairingUri {
+        id: shared.id,
+        secret,
+        name,
+        addrs: link_addrs(addrs, default_route_ip(), &reading.nets),
+    })
 }
 
 /// Most addresses a pairing link carries; more only make the QR code denser.

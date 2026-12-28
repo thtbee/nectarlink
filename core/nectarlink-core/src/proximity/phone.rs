@@ -443,6 +443,8 @@ async fn evaluate(shared: &Arc<Shared>, pc: DeviceId) {
         shared.proximity.lock().pcs.remove(&pc);
         return;
     }
+    // Near lets the PC do more without asking, so not by the network the phone just left.
+    shared.local_nets.settled().await;
     let session = shared.session(&pc);
     let path = session.as_ref().map_or(Path::Remote, |s| shared.proximity_path(s));
     let (outcome, control, before, after) = {

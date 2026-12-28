@@ -107,11 +107,16 @@ pub fn gather() -> Facts {
         .unwrap_or_default();
     let firewall = std::env::current_exe().ok().and_then(|exe| windows_checks::firewall(&exe).ok());
     let node = core_host::node();
+    // Asked before the lock below: it can take seconds, and the core waits for that lock.
+    let ids: Vec<_> = core_host::host().hub.read(|s| s.devices.iter().map(|d| d.id).collect());
+    let mut diagnostics: std::collections::HashMap<_, _> = node
+        .map(|node| ids.into_iter().map(|id| (id, node.peer_diagnostics(&id))).collect())
+        .unwrap_or_default();
     let devices = core_host::host().hub.read(|s| {
         s.devices
             .iter()
             .map(|d| {
-                let diag = node.as_ref().map(|n| n.peer_diagnostics(&d.id)).unwrap_or_default();
+                let diag = diagnostics.remove(&d.id).unwrap_or_default();
                 DeviceFact {
                     name: s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone()),
                     is_pc: d.is_pc(),
