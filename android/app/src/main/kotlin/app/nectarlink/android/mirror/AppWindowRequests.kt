@@ -199,17 +199,16 @@ internal object AppWindowRequests {
             val pc = intent.getStringExtra(EXTRA_PC) ?: return finishOverlay()
             val name = intent.getStringExtra(EXTRA_NAME).orEmpty()
             val askedAt = intent.getLongExtra(EXTRA_ASKED_AT, SystemClock.elapsedRealtime())
-            if (!OpenQuestions.opened(questionOf(pc), this, askedAt)) return finishOverlay()
             fun yes(always: Boolean) {
                 allow(this, pc, name, always)
                 finishOverlay()
             }
             val answer = intent.action
-            if (answer == MirrorRequests.ALLOW || answer == MirrorRequests.ALWAYS) {
-                // The question stays up when it wasn't this phone's user who tapped.
-                if (PcInput.answeredByPc(this)) finishOverlay() else yes(answer == MirrorRequests.ALWAYS)
-                return
-            }
+            val answered = answer == MirrorRequests.ALLOW || answer == MirrorRequests.ALWAYS
+            // The question stays up when it wasn't this phone's user who tapped.
+            if (answered && PcInput.answeredByPc(this)) return finishOverlay()
+            if (!OpenQuestions.opened(questionOf(pc), this, askedAt)) return finishOverlay()
+            if (answered) return yes(answer == MirrorRequests.ALWAYS)
             dialog = MirrorRequests.askDialog(
                 this,
                 title(this, name, intent.getStringExtra(EXTRA_APP).orEmpty()),

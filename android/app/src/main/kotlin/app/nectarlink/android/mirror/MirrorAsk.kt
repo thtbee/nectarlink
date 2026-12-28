@@ -31,12 +31,15 @@ object MirrorAsk {
 
     fun isOn(context: Context, pcId: String): Boolean = pcId in pcs(context).value
 
+    /** Whether [pcId] asks each time; also one so new that it has no switches yet. */
+    fun asks(context: Context, pcId: String): Boolean = isOn(context, pcId) || NewPcSwitches.isNew(context, pcId)
+
     /**
      * Whether a request of [pcId] for the screen or an app window waits for a tap now: it
-     * asks each time (also one so new that it has no switches yet), and no yes covers it.
+     * asks each time, and no yes covers it.
      */
     fun mustAsk(context: Context, pcId: String): Boolean =
-        (isOn(context, pcId) || NewPcSwitches.isNew(context, pcId)) && !ScreenYes.covers(pcId)
+        asks(context, pcId) && !ScreenYes.covers(pcId)
 
     @Synchronized
     fun set(context: Context, pcId: String, on: Boolean) {

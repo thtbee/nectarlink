@@ -20,7 +20,6 @@ import androidx.core.content.ContextCompat
 import app.nectarlink.android.R
 import app.nectarlink.android.banking.AssistOnDemand
 import app.nectarlink.android.elevated.Elevated
-import app.nectarlink.android.settings.NewPcSwitches
 import app.nectarlink.core.DeviceInput
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.TouchPhase
@@ -69,7 +68,7 @@ internal object PcInput {
 
     /**
      * A device tapped here while the phone was locked. What it tapped opens only after the
-     * unlock, so until 2 s after that an answer counts as its tap.
+     * unlock, so until 2 s after that an answer that opens a screen counts as its tap.
      */
     @Volatile private var tappedLocked = false
     private val unlocks by lazy {
@@ -84,13 +83,16 @@ internal object PcInput {
     /** The PC whose mouse holds a button down here, and the one whose controller isn't at rest. */
     @Volatile private var mouseHeldBy: String? = null
     @Volatile private var padHeldBy: String? = null
+    /** Their buttons that are down, to tell a press from a move. */
+    @Volatile private var mouseButtons = 0
+    @Volatile private var padButtons = 0
 
     /** NectarLink's screens in front on the phone's own display. */
     private val ownScreens = java.util.Collections.newSetFromMap(java.util.WeakHashMap<Activity, Boolean>())
 
     /** Whether [pcId] may use its mouse and keyboard here now, going by "Ask before sharing my screen". */
     fun mayControl(context: Context, pcId: String): Boolean =
-        mayControl(asks = MirrorAsk.isOn(context, pcId) || NewPcSwitches.isNew(context, pcId), shared = MirrorService.sharesScreenWith(pcId))
+        mayControl(asks = MirrorAsk.asks(context, pcId), shared = MirrorService.sharesScreenWith(pcId))
 
     internal fun mayControl(asks: Boolean, shared: Boolean): Boolean = !asks || shared
 
@@ -143,6 +145,7 @@ internal object PcInput {
     fun stopPointer() {
         mouseHeldBy?.let(::tapped)
         mouseHeldBy = null
+        mouseButtons = 0
         Elevated.pointerStop()
     }
 
@@ -167,9 +170,14 @@ internal object PcInput {
         }
         // A button of a controller acts as it's let go.
         val letGo = isAtRest(input) && padHeldBy != null
+        val pad = (input as? MirrorInputEvent.Gamepad)?.buttons?.toInt()
+        val padMoves = pad != null && pad == padButtons && padHeldBy != null && !letGo
+        if (pad != null) padButtons = pad
         if (input is MirrorInputEvent.Gamepad && verdict == Verdict.TAKE) padHeldBy = pcId.takeUnless { isAtRest(input) }
         when (verdict) {
-            Verdict.TAKE -> if (presses(input) || letGo) pressed(context, pcId, hasAdb, moving = touch?.action == TouchPhase.MOVE)
+            Verdict.TAKE -> if (presses(input) || letGo) {
+                pressed(context, pcId, hasAdb, moving = touch?.action == TouchPhase.MOVE, held = padMoves)
+            }
             Verdict.OWN_SCREEN -> heldBack(context, pcId)
             Verdict.NOT_SHARED -> Unit
         }
@@ -205,7 +213,8 @@ internal object PcInput {
         val hasAdb = PcAdbAccess.holds(pcId)
         val refused = buttons != 0 && ownScreenInFront() && !hasAdb
         val taken = if (refused) 0 else buttons
-        if (taken != 0 || mouseHeldBy != null) pressed(context, pcId, hasAdb)
+        if (taken != 0 || mouseHeldBy != null) pressed(context, pcId, hasAdb, held = taken == mouseButtons)
+        mouseButtons = taken
         mouseHeldBy = pcId.takeIf { taken != 0 }
         if (refused) heldBack(context, pcId)
         return taken
@@ -214,9 +223,10 @@ internal object PcInput {
     /**
      * [pcId] pressed something here. An answer right after it counts as that PC's ([answeredByPc]),
      * unless the PC [hasAdb]. That is asked again while the PC goes on, [moving] a finger aside.
+     * [held]: only what it pressed before goes on.
      */
-    private fun pressed(context: Context, pcId: String, hasAdb: Boolean, moving: Boolean = false) {
-        if (!hasAdb) noteTap(pcId)
+    private fun pressed(context: Context, pcId: String, hasAdb: Boolean, moving: Boolean = false, held: Boolean = false) {
+        if (!hasAdb) noteTap(pcId, goesOn = moving || held)
         if (!moving) PcAdbAccess.refresh(context, pcId)
     }
 
@@ -225,8 +235,9 @@ internal object PcInput {
         if (!PcAdbAccess.holds(pcId)) noteTap(pcId)
     }
 
-    private fun noteTap(pcId: String) {
-        keepWhileLocked()
+    /** [goesOn]: neither a press nor its end, and too often to ask Android each time whether it's locked. */
+    private fun noteTap(pcId: String, goesOn: Boolean = false) {
+        if (!goesOn) keepWhileLocked()
         lastTapMs = SystemClock.elapsedRealtime()
         lastTapFrom = pcId
     }
@@ -309,12 +320,14 @@ internal object PcInput {
      * Whether the yes just given to one of the phone's questions may be a PC's own tap. It
      * then doesn't count, and the phone says to tap it here. For the answers themselves:
      * call it as the answer arrives. The tap of a PC with USB debugging access counts as
-     * the owner's.
+     * the owner's. An answer that opens a screen waited for the unlock, so a tap from before that
+     * counts there. One that a button of a notification gives on the lock screen came at once.
      */
     fun answeredByPc(context: Context): Boolean {
         // Android may say only later that the phone was unlocked.
         if (tappedLocked && !locked(context)) unlocked()
-        if (!tappedLocked && !isPcTap(lastTapMs, SystemClock.elapsedRealtime())) return false
+        val waited = tappedLocked && context is Activity
+        if (!waited && !isPcTap(lastTapMs, SystemClock.elapsedRealtime())) return false
         // It may have the access and only not have shown it yet: its next tap counts then.
         lastTapFrom?.let { PcAdbAccess.refresh(context, it, blocked = true) }
         toast(context, R.string.pc_input_answer_here)

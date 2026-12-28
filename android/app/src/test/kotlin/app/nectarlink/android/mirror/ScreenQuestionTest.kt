@@ -12,11 +12,14 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Looper
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import app.nectarlink.android.R
 import app.nectarlink.android.elevated.DeviceControl
 import app.nectarlink.android.elevated.ElevatedDisplayStream
@@ -24,8 +27,10 @@ import app.nectarlink.android.mirror.AppWindowRequests.AppWindowAskActivity
 import app.nectarlink.android.mirror.ScreenYes.Sight
 import app.nectarlink.core.DeviceInput
 import app.nectarlink.core.MirrorEndReason
+import app.nectarlink.core.MirrorInputEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -468,6 +473,7 @@ class ScreenQuestionTest {
     @Test
     fun `a PC's tap on a locked phone stays its tap until after the unlock`() {
         PcInput.phone = app
+        val owner = Robolectric.buildActivity(Activity::class.java).get()
         for (tapper in listOf(PC, "another-pc")) for (told in listOf(true, false)) {
             val asked = askForScreen()
             lock(true)
@@ -476,7 +482,8 @@ class ScreenQuestionTest {
             PcInput.buttons(app, tapper, 0)
             PcInput.pointerLeft(tapper)
             ShadowSystemClock.advanceBy(Duration.ofSeconds(30))
-            assertTrue("still locked", PcInput.answeredByPc(app))
+            assertTrue("a screen it opens, even if Android still says locked", PcInput.answeredByPc(owner))
+            assertFalse("the owner's tap on a button there", answeredInReceiver())
             lock(false)
             if (told) {
                 app.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
@@ -492,6 +499,104 @@ class ScreenQuestionTest {
         lock(true)
         lock(false)
         assertFalse(PcInput.answeredByPc(app))
+    }
+
+    /** Whether an answer that a notification's button gives to a receiver counts as a PC's. */
+    private fun answeredInReceiver(): Boolean {
+        var byPc: Boolean? = null
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                byPc = PcInput.answeredByPc(context)
+            }
+        }
+        ContextCompat.registerReceiver(app, receiver, IntentFilter("test.ANSWER"), ContextCompat.RECEIVER_NOT_EXPORTED)
+        app.sendBroadcast(Intent("test.ANSWER").setPackage(app.packageName))
+        ShadowLooper.idleMainLooper()
+        app.unregisterReceiver(receiver)
+        return checkNotNull(byPc)
+    }
+
+    @Test
+    fun `an answer on the lock screen itself goes by the two seconds`() {
+        PcInput.phone = app
+        lock(true)
+        pcTaps()
+        assertTrue("right after the PC's tap", answeredInReceiver())
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(30))
+        assertFalse(answeredInReceiver())
+    }
+
+    /** A finger that moves, or a button held, doesn't ask Android each time; its press and its end do. */
+    @Test
+    fun `a press that began before the lock counts as it ends`() {
+        PcInput.phone = app
+        val owner = Robolectric.buildActivity(Activity::class.java).get()
+        PcInput.pointerEntered(PC)
+        MirrorAsk.set(app, PC, false)
+        fun late() = ShadowSystemClock.advanceBy(Duration.ofSeconds(30))
+        PcInput.buttons(app, PC, 1)
+        lock(true)
+        PcInput.buttons(app, PC, 1)
+        late()
+        assertFalse("only held", PcInput.answeredByPc(owner))
+        PcInput.buttons(app, PC, 0)
+        late()
+        assertTrue("let go on the locked phone", PcInput.answeredByPc(owner))
+        lock(false)
+        assertTrue(PcInput.answeredByPc(owner))
+        late()
+
+        fun pad(buttons: Int, stick: Int) =
+            PcInput.takes(app, PC, MirrorInputEvent.Gamepad(buttons.toUShort(), stick.toShort(), 0, 0, 0, 0u.toUByte(), 0u.toUByte()), typing = false)
+        pad(0, 9_000)
+        lock(true)
+        pad(0, 12_000)
+        late()
+        assertFalse("only the stick", PcInput.answeredByPc(owner))
+        pad(1, 12_000)
+        late()
+        assertTrue("a button", PcInput.answeredByPc(owner))
+        pad(0, 0)
+        PcInput.pointerLeft(PC)
+    }
+
+    /** The question on the screen closes for the owner's answers, not for a tap a PC made. */
+    @Test
+    fun `a PC's refused tap leaves the question on the screen`() {
+        val asked = askForScreen()
+        val question = Robolectric.buildActivity(
+            MirrorConsentActivity::class.java,
+            MirrorRequests.consentIntent(app, request(), "Studio").putExtra(MirrorRequests.OPENED_UNASKED, true),
+        ).setup().get()
+        pcTaps()
+        assertTrue(tap<MirrorConsentActivity>(asked.answer(R.string.action_allow)).isFinishing)
+        ShadowLooper.idleMainLooper()
+        assertFalse(question.isFinishing)
+    }
+
+    @Test
+    fun `a slow answer to Android's own question keeps the yes`() {
+        val screen = tap<MirrorConsentActivity>(askForScreen().answer(R.string.action_allow))
+        ShadowSystemClock.advanceBy(Duration.ofMillis(ScreenYes.AFTER_MS + 5_000))
+        assertTrue(MirrorAsk.mustAsk(app, PC))
+        val android = shadowOf(screen).nextStartedActivityForResult
+        shadowOf(screen).receiveResult(android.intent, Activity.RESULT_OK, Intent())
+        assertFalse(MirrorAsk.mustAsk(app, PC))
+    }
+
+    @Test
+    fun `a stop for the sound isn't one for the question`() {
+        val session = MirrorService::class.java.getDeclaredField("_session").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        val state = session.get(null) as MutableStateFlow<MirrorSession>
+        MirrorRequests.show(app, request(), "Studio")
+        assertFalse("no sound plays: the PC gave up", MirrorRequests.isLateStop(PC))
+        state.value = MirrorSession(active = true, pcId = PC, soundOnly = true)
+        assertTrue(MirrorRequests.isLateStop(PC))
+        assertFalse(MirrorRequests.isLateStop("other"))
+        ShadowSystemClock.advanceBy(Duration.ofMillis(MirrorService.LATE_STOP_MS))
+        assertFalse("later it's meant", MirrorRequests.isLateStop(PC))
+        state.value = MirrorSession()
     }
 
     @Test
@@ -551,7 +656,7 @@ class ScreenQuestionTest {
         val window = openWindow(1u)
         val others = openWindow(1u, pc = "other")
         ScreenYes.sees(PC, Sight.SCREEN)
-        MirrorService.viewEnds(PC, MirrorEndReason.STOPPED_HERE)
+        MirrorService.viewEnds(app, PC, MirrorEndReason.STOPPED_HERE)
         assertTrue("Stop on the mirror closes its app windows", window.closed)
         assertFalse("not another PC's", others.closed)
         assertTrue(MirrorAsk.mustAsk(app, PC))
@@ -563,16 +668,27 @@ class ScreenQuestionTest {
         assertTrue(MirrorAsk.mustAsk(app, PC))
     }
 
+    /** Each button ends its own for a PC that needn't ask, as it always has. */
+    @Test
+    fun `Stop leaves the app windows of a PC that needn't ask`() {
+        MirrorAsk.set(app, PC, false)
+        val window = openWindow(1u)
+        MirrorService.viewEnds(app, PC, MirrorEndReason.STOPPED_HERE)
+        assertFalse(window.closed)
+        AppWindows.CloseReceiver().onReceive(app, Intent())
+        assertTrue(window.closed)
+    }
+
     @Test
     fun `an end that nobody here asked for leaves the app windows and the yes`() {
         ScreenYes.give(PC)
         ScreenYes.sees(PC, Sight.SCREEN)
         val window = openWindow(1u)
-        MirrorService.viewEnds(PC, MirrorEndReason.STOPPED_BY_VIEWER)
+        MirrorService.viewEnds(app, PC, MirrorEndReason.STOPPED_BY_VIEWER)
         assertFalse(window.closed)
         assertFalse(MirrorAsk.mustAsk(app, PC))
         // The phone was locked: app windows go on.
-        MirrorService.viewEnds(PC, MirrorEndReason.CAPTURE_ENDED)
+        MirrorService.viewEnds(app, PC, MirrorEndReason.CAPTURE_ENDED)
         assertFalse(window.closed)
         appWindows.closeAll()
     }

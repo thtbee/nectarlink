@@ -562,11 +562,11 @@ class AppWindows(
     /** The notification's Close all. */
     class CloseReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            // It means all that these PCs see, and they ask again.
+            // For a PC that asks, one Allow was for both, so this ends its mirror too.
             val pcs = instance?.windows?.keys?.map { it.first }.orEmpty().toSet()
             pcs.forEach(ScreenYes::takeBack)
             instance?.closeAll()
-            if (MirrorService.sharesScreenWith() in pcs) MirrorService.stopCurrent()
+            if (MirrorService.sharesScreenWith()?.let { it in pcs && MirrorAsk.asks(context, it) } == true) MirrorService.stopCurrent()
         }
     }
 

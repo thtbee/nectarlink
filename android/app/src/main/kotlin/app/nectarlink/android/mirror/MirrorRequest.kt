@@ -90,6 +90,18 @@ object MirrorRequests {
     /** What each PC that has to ask waits for, and since when (elapsed realtime). */
     private val waiting = java.util.concurrent.ConcurrentHashMap<String, Pair<MirrorRequest, Long>>()
 
+    /** When each PC last asked, whether or not it had to (elapsed realtime). */
+    private val lastAsked = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /**
+     * Whether a stop from [pcId] is for the phone's sound, which it ends as it asks for the screen:
+     * from a PC on 0.1.6 it can come after that request (#893).
+     */
+    internal fun isLateStop(pcId: String): Boolean {
+        val asked = lastAsked[pcId] ?: return false
+        return MirrorService.soundOnlyFor(pcId) && SystemClock.elapsedRealtime() - asked < MirrorService.LATE_STOP_MS
+    }
+
     private fun question(pcId: String) = "screen $pcId"
 
     /** Whether a question's notification would show: not with NectarLink's, or these, turned off. */
@@ -114,6 +126,7 @@ object MirrorRequests {
      * no tap where the helper couldn't capture the screen itself (#1435).
      */
     fun show(context: Context, request: MirrorRequest, pcName: String): Boolean {
+        if (!request.soundOnly) lastAsked[request.pcId] = SystemClock.elapsedRealtime()
         val name = pcName.ifEmpty { context.getString(R.string.your_pc) }
         val byHelper = openByHelper(
             available = app.nectarlink.android.service.PcAutoStart.available,
@@ -387,6 +400,8 @@ object MirrorRequests {
 class MirrorConsentActivity : ComponentActivity() {
     private var request: MirrorRequest? = null
     private var prompting = false
+    /** An Allow for the screen was given here, and Android asks now. */
+    private var agreed = false
     private var explanation: AlertDialog? = null
 
     private val sound = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -404,6 +419,8 @@ class MirrorConsentActivity : ComponentActivity() {
         val data = result.data
         val asked = request
         if (result.resultCode == Activity.RESULT_OK && data != null && asked != null) {
+            // Android's own question may have taken longer than a yes lasts by itself.
+            if (agreed) ScreenYes.give(asked.pcId)
             MirrorService.start(this, asked, result.resultCode, data)
             finishOverlay()
         } else {
@@ -415,13 +432,14 @@ class MirrorConsentActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         request = MirrorRequest.of(intent)
         val asked = request ?: return finishOverlay()
-        if (!MirrorRequests.opened(this, asked.pcId)) return finishOverlay()
         prompting = savedInstanceState?.getBoolean("prompting") == true
-        if (prompting) return
+        agreed = savedInstanceState?.getBoolean("agreed") == true
         val byHelper = intent.getBooleanExtra(MirrorRequests.OPENED_BY_HELPER, false)
         val openedUnasked = intent.getBooleanExtra(MirrorRequests.OPENED_UNASKED, false)
         // Opened by a tap: it has to be this phone's owner's. The request stays for that one.
-        if (!byHelper && !openedUnasked && PcInput.answeredByPc(this)) return finishOverlay()
+        if (!prompting && !byHelper && !openedUnasked && PcInput.answeredByPc(this)) return finishOverlay()
+        if (!MirrorRequests.opened(this, asked.pcId)) return finishOverlay()
+        if (prompting) return
         val answered = intent.action == MirrorRequests.ALLOW || intent.action == MirrorRequests.ALWAYS
         if (answered && agree(asked, always = intent.action == MirrorRequests.ALWAYS)) return
         val asks = !answered && MirrorAsk.mustAsk(this, asked.pcId)
@@ -485,6 +503,7 @@ class MirrorConsentActivity : ComponentActivity() {
             MirrorAsk.set(this, asked.pcId, false)
         } else if (!asked.soundOnly) {
             ScreenYes.give(asked.pcId)
+            agreed = true
         }
         // The app windows it asked for meanwhile go with it, or have to be asked for again.
         if (always || !asked.soundOnly) {
@@ -499,6 +518,7 @@ class MirrorConsentActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("prompting", prompting)
+        outState.putBoolean("agreed", agreed)
         super.onSaveInstanceState(outState)
     }
 

@@ -704,7 +704,7 @@ class MirrorService : Service() {
         if (stoppedFor == null) stoppedFor = reason
         val stoppedPc = pcId
         // Not for the sound alone, which no yes to the screen is about.
-        stoppedPc?.takeIf { sharesScreen(_session.value, it) }?.let { viewEnds(it, stoppedFor ?: reason) }
+        stoppedPc?.takeIf { sharesScreen(_session.value, it) }?.let { viewEnds(this, it, stoppedFor ?: reason) }
         // Cleared and closed before the slow cleanup below, so the reader knows at
         // once the end came from here. pcId and current stay set until the end:
         // a start that arrives meanwhile still queues behind this session (#893).
@@ -933,19 +933,24 @@ class MirrorService : Service() {
         }
 
         /** [pcId] stops seeing the screen, because of [why]: what that means for its yes and its app windows. */
-        internal fun viewEnds(pcId: String, why: MirrorEndReason) = when (why) {
-            // Stop means all that this PC sees, and it asks again.
-            MirrorEndReason.STOPPED_HERE -> {
-                ScreenYes.takeBack(pcId)
-                AppWindows.closeFor(pcId)
+        internal fun viewEnds(context: Context, pcId: String, why: MirrorEndReason) {
+            when (why) {
+                // One Allow was for both, so one Stop is too. A PC that needn't ask keeps its app windows.
+                MirrorEndReason.STOPPED_HERE -> {
+                    ScreenYes.takeBack(pcId)
+                    if (MirrorAsk.asks(context, pcId)) AppWindows.closeFor(pcId)
+                }
+                // Android's own Stop, or the phone was locked, which app windows go on through.
+                MirrorEndReason.CAPTURE_ENDED -> ScreenYes.takeBack(pcId)
+                else -> ScreenYes.ended(pcId, ScreenYes.Sight.SCREEN)
             }
-            // Android's own Stop, or the phone was locked, which app windows go on through.
-            MirrorEndReason.CAPTURE_ENDED -> ScreenYes.takeBack(pcId)
-            else -> ScreenYes.ended(pcId, ScreenYes.Sight.SCREEN)
         }
 
         /** Whether this phone shares anything with [pcId] now: its screen, or only its sound. */
         fun runsFor(pcId: String): Boolean = current?.pcId == pcId
+
+        /** Whether [pcId] gets only this phone's sound now. */
+        fun soundOnlyFor(pcId: String): Boolean = _session.value.let { it.active && it.soundOnly && it.pcId == pcId }
 
         /** Whether [pcId] is being shown this phone's screen now, not only its sound. */
         fun sharesScreenWith(pcId: String): Boolean = sharesScreen(_session.value, pcId)
