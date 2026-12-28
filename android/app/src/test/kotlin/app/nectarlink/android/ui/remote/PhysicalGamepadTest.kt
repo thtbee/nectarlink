@@ -157,7 +157,7 @@ class PhysicalGamepadTest {
             val down = tracker.onKeyEvent(keyEvent(KeyEvent.ACTION_DOWN, keyCode))
             assertTrue("keyCode=$keyCode should be consumed", down.consumed)
             assertTrue("keyCode=$keyCode should change snapshot", down.changed)
-            assertTrue("keyCode=$keyCode should mark buttons changed", down.buttonsOrTriggersChanged)
+            assertTrue("keyCode=$keyCode should mark buttons changed", down.urgent)
             assertEquals(bit, down.snapshot.buttons)
 
             // Key repeat is consumed without triggering a redundant state change.

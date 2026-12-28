@@ -179,7 +179,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
                 autoHidden = true
             }
         },
-        onSnapshotChanged = { nextPhysical, buttonsOrTriggersChanged, _ ->
+        onSnapshotChanged = { nextPhysical, urgent, _ ->
             val prevMerged = touchRef.get().merge(physicalRef.get())
             physicalRef.set(nextPhysical)
             if (!currentControlsHidden) {
@@ -187,11 +187,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
             }
             val nextMerged = touchRef.get().merge(nextPhysical)
             if (sending && nextMerged != prevMerged) {
-                val urgent = buttonsOrTriggersChanged ||
-                    nextMerged.buttons != prevMerged.buttons ||
-                    nextMerged.lt != prevMerged.lt ||
-                    nextMerged.rt != prevMerged.rt
-                core.remotePad(device.id, nextMerged, coalesce = !urgent)
+                core.remotePad(device.id, nextMerged, coalesce = !(urgent || nextMerged.isUrgentAfter(prevMerged)))
             }
         },
     )
@@ -246,8 +242,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
         touchPad = next
         val after = next.merge(physicalRef.get())
         if (sending && after != before) {
-            val buttonsChanged = after.buttons != before.buttons || after.lt != before.lt || after.rt != before.rt
-            core.remotePad(device.id, after, coalesce = !buttonsChanged)
+            core.remotePad(device.id, after, coalesce = !after.isUrgentAfter(before))
         }
     }
 

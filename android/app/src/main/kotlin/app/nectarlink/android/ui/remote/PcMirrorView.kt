@@ -340,10 +340,10 @@ internal fun PcMirrorView(
                 autoHiddenControls = true
             }
         },
-        onSnapshotChanged = { snap, buttonsOrTriggersChanged, _ ->
+        onSnapshotChanged = { snap, urgent, _ ->
             padRef.set(snap)
             if (padSending) {
-                core.remotePad(pcId, snap, coalesce = !buttonsOrTriggersChanged)
+                core.remotePad(pcId, snap, coalesce = !urgent)
             }
         },
     )

@@ -34,6 +34,14 @@ data class PadSnapshot(
         ry = if (other.rx != 0 || other.ry != 0) other.ry else ry,
     )
 
+    /**
+     * Whether the way from [before] to this one has to reach the PC as it is: a button, or a trigger
+     * pressed or let go. A stick or a trigger on its way is only worth its newest place, so the ones
+     * waiting to be sent give way to it.
+     */
+    fun isUrgentAfter(before: PadSnapshot): Boolean =
+        buttons != before.buttons || (lt == 0) != (before.lt == 0) || (rt == 0) != (before.rt == 0)
+
     companion object {
         const val UP = 0x0001
         const val DOWN = 0x0002
@@ -75,6 +83,23 @@ internal object GamepadMath {
         val uy = -dy / distance
         return (ux * scaled * 32767f).roundToInt().coerceIn(-32767, 32767) to
             (uy * scaled * 32767f).roundToInt().coerceIn(-32767, 32767)
+    }
+
+    /** The lightest a held trigger is: games ignore about the first 30 of 255 (XInput's own threshold). */
+    const val TRIGGER_LIGHTEST = 40
+
+    /** This share of a trigger's travel already presses it fully, so the thumb doesn't have to reach the end. */
+    const val TRIGGER_FULL_AT = 0.8f
+
+    /**
+     * An on-screen trigger held and pulled `pulled` pixels of its `travel`, for a trigger that can be
+     * pressed partway: [TRIGGER_LIGHTEST] where the finger lands, 255 from [TRIGGER_FULL_AT] on. The
+     * pad presses its triggers fully at once and doesn't use this yet.
+     */
+    fun trigger(pulled: Float, travel: Float): Int {
+        if (!(travel > 0f)) return 255
+        val share = (pulled / (travel * TRIGGER_FULL_AT)).coerceIn(0f, 1f)
+        return (TRIGGER_LIGHTEST + share * (255 - TRIGGER_LIGHTEST)).roundToInt()
     }
 
     /**

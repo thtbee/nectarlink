@@ -302,8 +302,8 @@ internal data class PhysicalGamepadResult(
     val snapshot: PadSnapshot,
     /** True when [snapshot] changed compared to before this event. */
     val changed: Boolean,
-    /** True when digital buttons or triggers changed (sent without coalescing). */
-    val buttonsOrTriggersChanged: Boolean,
+    /** True when the change is sent without coalescing ([PadSnapshot.isUrgentAfter]). */
+    val urgent: Boolean,
     /** True when the event carries real controller activity (not just neutral noise). */
     val activeInput: Boolean,
 )
@@ -497,7 +497,7 @@ internal class PhysicalGamepadTracker(
                 consumed = false,
                 snapshot = snapshot,
                 changed = false,
-                buttonsOrTriggersChanged = false,
+                urgent = false,
                 activeInput = false,
             )
         }
@@ -507,7 +507,7 @@ internal class PhysicalGamepadTracker(
                 consumed = true,
                 snapshot = snapshot,
                 changed = false,
-                buttonsOrTriggersChanged = false,
+                urgent = false,
                 activeInput = false,
             )
         }
@@ -517,7 +517,7 @@ internal class PhysicalGamepadTracker(
                 consumed = true,
                 snapshot = snapshot,
                 changed = false,
-                buttonsOrTriggersChanged = false,
+                urgent = false,
                 activeInput = true,
             )
         }
@@ -526,7 +526,7 @@ internal class PhysicalGamepadTracker(
             consumed = true,
             snapshot = snapshot,
             changed = false,
-            buttonsOrTriggersChanged = false,
+            urgent = false,
             activeInput = false,
         )
         val before = snapshot
@@ -549,7 +549,7 @@ internal class PhysicalGamepadTracker(
             consumed = true,
             snapshot = after,
             changed = changed,
-            buttonsOrTriggersChanged = changed,
+            urgent = changed,
             activeInput = pressed || !after.isNeutral,
         )
     }
@@ -560,7 +560,7 @@ internal class PhysicalGamepadTracker(
                 consumed = false,
                 snapshot = snapshot,
                 changed = false,
-                buttonsOrTriggersChanged = false,
+                urgent = false,
                 activeInput = false,
             )
         }
@@ -620,7 +620,7 @@ internal class PhysicalGamepadTracker(
             consumed = true,
             snapshot = snapshot,
             changed = false,
-            buttonsOrTriggersChanged = false,
+            urgent = false,
             activeInput = false,
         )
 
@@ -638,12 +638,11 @@ internal class PhysicalGamepadTracker(
         val after = state.toSnapshot()
         snapshot = after
         val changed = after != before
-        val buttonsOrTriggersChanged = after.buttons != before.buttons || after.lt != before.lt || after.rt != before.rt
         return PhysicalGamepadResult(
             consumed = true,
             snapshot = after,
             changed = changed,
-            buttonsOrTriggersChanged = buttonsOrTriggersChanged,
+            urgent = after.isUrgentAfter(before),
             activeInput = candidateHasInput,
         )
     }
@@ -675,7 +674,7 @@ internal fun rememberPhysicalGamepadBridge(
     enabled: Boolean,
     trackSnapshotState: Boolean = true,
     onActiveInput: (nowMs: Long) -> Unit = {},
-    onSnapshotChanged: (snapshot: PadSnapshot, buttonsOrTriggersChanged: Boolean, activeInput: Boolean) -> Unit,
+    onSnapshotChanged: (snapshot: PadSnapshot, urgent: Boolean, activeInput: Boolean) -> Unit,
 ): PhysicalGamepadBridgeState {
     val context = LocalContext.current
     val host = LocalPhysicalGamepadHost.current
@@ -780,7 +779,7 @@ internal fun rememberPhysicalGamepadBridge(
                 }
                 if (result.changed) {
                     if (latestTrackSnapshot) snapshot = result.snapshot
-                    latestCallback(result.snapshot, result.buttonsOrTriggersChanged, result.activeInput)
+                    latestCallback(result.snapshot, result.urgent, result.activeInput)
                 }
             }
 

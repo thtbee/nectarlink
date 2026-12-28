@@ -3,6 +3,7 @@
 package app.nectarlink.android.ui.remote
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -45,6 +46,28 @@ class GamepadMathTest {
         assertEquals(PadSnapshot.DOWN, GamepadMath.dpad(0f, 50f, 10f))
         assertEquals(PadSnapshot.UP or PadSnapshot.RIGHT, GamepadMath.dpad(40f, -40f, 10f))
         assertEquals(PadSnapshot.DOWN or PadSnapshot.LEFT, GamepadMath.dpad(-40f, 40f, 10f))
+    }
+
+    @Test
+    fun aHeldTriggerIsNeverTooLightAndFullWellBeforeTheEnd() {
+        assertEquals(40, GamepadMath.trigger(0f, 100f))
+        assertEquals(40, GamepadMath.trigger(-30f, 100f))
+        assertEquals(148, GamepadMath.trigger(40f, 100f), 1)
+        assertEquals(255, GamepadMath.trigger(80f, 100f))
+        assertEquals(255, GamepadMath.trigger(500f, 100f))
+        assertEquals("no travel to pull it over", 255, GamepadMath.trigger(0f, 0f))
+    }
+
+    @Test
+    fun onlyButtonsAndATriggersPressOrReleaseAreUrgent() {
+        val driving = PadSnapshot(rt = 120, lx = 9000)
+        assertTrue(driving.isUrgentAfter(PadSnapshot(lx = 9000)))
+        assertTrue(PadSnapshot(lx = 9000).isUrgentAfter(driving))
+        assertTrue(driving.copy(buttons = PadSnapshot.A).isUrgentAfter(driving))
+        assertTrue(driving.copy(lt = 255).isUrgentAfter(driving))
+        // Partway from one place to the next: the newest is enough.
+        assertFalse(driving.copy(rt = 180).isUrgentAfter(driving))
+        assertFalse(driving.copy(rt = 255, lx = -500).isUrgentAfter(driving))
     }
 
     @Test
