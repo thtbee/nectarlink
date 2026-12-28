@@ -603,6 +603,7 @@ impl qobject::Diagnostics {
             crate::photos::clear_cache();
             crate::calls::clear_photos();
             crate::media::clear_art();
+            crate::chat_paste::sweep(std::time::Duration::ZERO);
             if failed {
                 show_message(tr!("App", "Some history couldn't be cleared. Try again."));
             } else {

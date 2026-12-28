@@ -3763,6 +3763,7 @@
     </message>
     <message>
         <location filename="../qml/components/ChatAttachment.qml" line="410"/>
+        <location filename="../qml/components/ChatPasteSheet.qml" line="90"/>
         <source>and %1 more</source>
         <translation>и ещё %1</translation>
     </message>
@@ -3804,6 +3805,7 @@
     </message>
     <message>
         <location filename="../qml/components/ChatAttachment.qml" line="166"/>
+        <location filename="../qml/components/ChatPasteSheet.qml" line="70"/>
         <source>Picture</source>
         <translation>Изображение</translation>
     </message>
@@ -3872,7 +3874,7 @@
 <context>
     <name>ChatPage</name>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="460"/>
+        <location filename="../qml/pages/ChatPage.qml" line="461"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 не подключён</translation>
     </message>
@@ -3890,161 +3892,176 @@
         <translation type="vanished">Вчера</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="150"/>
+        <location filename="../qml/pages/ChatPage.qml" line="151"/>
         <source>Copy text</source>
         <translation>Копировать текст</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="153"/>
-        <location filename="../qml/pages/ChatPage.qml" line="177"/>
+        <location filename="../qml/pages/ChatPage.qml" line="154"/>
+        <location filename="../qml/pages/ChatPage.qml" line="178"/>
         <source>Try again</source>
         <translation>Повторить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="155"/>
+        <location filename="../qml/pages/ChatPage.qml" line="156"/>
         <source>Edit</source>
         <translation>Изменить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="164"/>
+        <location filename="../qml/pages/ChatPage.qml" line="165"/>
         <source>Open</source>
         <translation>Открыть</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="166"/>
+        <location filename="../qml/pages/ChatPage.qml" line="167"/>
         <source>Show in folder</source>
         <translation>Показать в папке</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="169"/>
-        <location filename="../qml/pages/ChatPage.qml" line="183"/>
+        <location filename="../qml/pages/ChatPage.qml" line="170"/>
+        <location filename="../qml/pages/ChatPage.qml" line="184"/>
         <source>Remove from chat</source>
         <translation>Убрать из чата</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="179"/>
+        <location filename="../qml/pages/ChatPage.qml" line="180"/>
         <source>Resume</source>
         <translation>Продолжить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="184"/>
+        <location filename="../qml/pages/ChatPage.qml" line="185"/>
         <source>Cancel all</source>
         <translation>Отменить все</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="249"/>
+        <location filename="../qml/pages/ChatPage.qml" line="250"/>
         <source>No notes yet</source>
         <translation>Заметок пока нет</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="250"/>
+        <location filename="../qml/pages/ChatPage.qml" line="251"/>
         <source>What you write here shows on %1, and the other way round.</source>
         <translation>Что вы напишете здесь, появится на %1, и наоборот.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="459"/>
+        <location filename="../qml/pages/ChatPage.qml" line="460"/>
         <source>Notes wait here and go out when %1 connects.</source>
         <translation>Заметки ждут здесь и отправятся, когда подключится %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="488"/>
-        <location filename="../qml/pages/ChatPage.qml" line="551"/>
+        <location filename="../qml/pages/ChatPage.qml" line="489"/>
+        <location filename="../qml/pages/ChatPage.qml" line="552"/>
         <source>Editing note</source>
         <translation>Изменение заметки</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="495"/>
+        <location filename="../qml/pages/ChatPage.qml" line="496"/>
         <source>Cancel editing</source>
         <translation>Отменить изменение</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="551"/>
-        <location filename="../qml/pages/ChatPage.qml" line="569"/>
+        <location filename="../qml/pages/ChatPage.qml" line="552"/>
+        <location filename="../qml/pages/ChatPage.qml" line="573"/>
         <source>Note to %1</source>
         <translation>Заметка для %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="579"/>
+        <location filename="../qml/pages/ChatPage.qml" line="583"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="579"/>
+        <location filename="../qml/components/ChatPasteSheet.qml" line="133"/>
+        <location filename="../qml/pages/ChatPage.qml" line="583"/>
         <source>Send</source>
         <translation>Отправить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="698"/>
+        <location filename="../qml/pages/ChatPage.qml" line="728"/>
         <source>Clear chat with %1?</source>
         <translation>Очистить чат с %1?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="706"/>
+        <location filename="../qml/pages/ChatPage.qml" line="736"/>
         <source>Deletes the notes on this PC. Files you sent each other stay, and %1 keeps its copy.</source>
         <translation>Удаляет заметки на этом ПК. Отправленные файлы останутся, а у %1 останется своя копия.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="707"/>
+        <location filename="../qml/pages/ChatPage.qml" line="737"/>
         <source>Notes still waiting won&apos;t be sent.</source>
         <translation>Заметки, которые ещё ждут, не будут отправлены.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="725"/>
+        <location filename="../qml/pages/ChatPage.qml" line="755"/>
         <source>Clear chat</source>
         <translation>Очистить чат</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="758"/>
+        <location filename="../qml/pages/ChatPage.qml" line="788"/>
         <source>Delete note?</source>
         <translation>Удалить заметку?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="766"/>
+        <location filename="../qml/pages/ChatPage.qml" line="796"/>
         <source>%1 doesn&apos;t have it yet, and won&apos;t get it.</source>
         <translation>На %1 её ещё нет, и она туда не попадёт.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="768"/>
+        <location filename="../qml/pages/ChatPage.qml" line="798"/>
         <source>It&apos;s deleted on this PC and on %1.</source>
         <translation>Она будет удалена на этом ПК и на %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="769"/>
+        <location filename="../qml/pages/ChatPage.qml" line="799"/>
         <source>It&apos;s deleted on this PC. %1 isn&apos;t connected, so it keeps its copy.</source>
         <translation>Она будет удалена на этом ПК. %1 не подключён, поэтому у него останется копия.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="184"/>
-        <location filename="../qml/pages/ChatPage.qml" line="716"/>
-        <location filename="../qml/pages/ChatPage.qml" line="778"/>
+        <location filename="../qml/components/ChatPasteSheet.qml" line="127"/>
+        <location filename="../qml/pages/ChatPage.qml" line="185"/>
+        <location filename="../qml/pages/ChatPage.qml" line="746"/>
+        <location filename="../qml/pages/ChatPage.qml" line="808"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="157"/>
-        <location filename="../qml/pages/ChatPage.qml" line="788"/>
+        <location filename="../qml/pages/ChatPage.qml" line="158"/>
+        <location filename="../qml/pages/ChatPage.qml" line="818"/>
         <source>Delete</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="527"/>
+        <location filename="../qml/pages/ChatPage.qml" line="528"/>
         <source>Send files</source>
         <translation>Отправить файлы</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="640"/>
+        <location filename="../qml/pages/ChatPage.qml" line="670"/>
         <source>Send files to %1</source>
         <translation>Отправить файлы на %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="681"/>
+        <location filename="../qml/pages/ChatPage.qml" line="711"/>
         <source>Drop to send to %1</source>
         <translation>Отпустите, чтобы отправить на %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="631"/>
+        <location filename="../qml/pages/ChatPage.qml" line="661"/>
         <source>Save picture as</source>
         <translation>Сохранить изображение как</translation>
+    </message>
+</context>
+<context>
+    <name>ChatPasteSheet</name>
+    <message>
+        <location filename="../qml/components/ChatPasteSheet.qml" line="53"/>
+        <source>Send to %1?</source>
+        <translation>Отправить на %1?</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ChatPasteSheet.qml" line="113"/>
+        <source>Goes out when %1 connects.</source>
+        <translation>Отправится, когда подключится %1.</translation>
     </message>
 </context>
 <context>

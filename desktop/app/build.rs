@@ -53,6 +53,7 @@ const QML: &[&str] = &[
     "qml/components/ChargeTargetPicker.qml",
     "qml/components/ChatAttachment.qml",
     "qml/components/ChatNote.qml",
+    "qml/components/ChatPasteSheet.qml",
     "qml/components/PictureViewer.qml",
     "qml/components/ZoomImage.qml",
     "qml/components/CaptionButtons.qml",

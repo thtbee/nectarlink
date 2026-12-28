@@ -978,6 +978,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         max_entries: nectarlink_core::DEFAULT_TIMELINE_MAX_ENTRIES,
     });
     let _ = host.node.set(node);
+    host.runtime.spawn_blocking(|| crate::chat_paste::sweep(std::time::Duration::ZERO));
     use_received_folder();
     spawn(watch_received_folder());
     spawn(async {

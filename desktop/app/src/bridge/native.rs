@@ -359,6 +359,15 @@ pub mod ffi {
             png: Pin<&mut ImageBytes>,
         ) -> bool;
 
+        /// The clipboard's types, as Qt has them. It sees another app's clipboard on Wayland
+        /// only while one of our windows has the focus.
+        #[allow(dead_code)]
+        fn linux_clipboard_formats() -> Vec<String>;
+
+        /// The clipboard's data of one type; empty without any.
+        #[allow(dead_code)]
+        fn linux_clipboard_data(format: &str) -> Vec<u8>;
+
         #[allow(dead_code)]
         fn linux_clipboard_read_files() -> Vec<String>;
 

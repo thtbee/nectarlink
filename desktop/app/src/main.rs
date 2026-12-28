@@ -35,6 +35,7 @@ mod calls;
 pub(crate) use nectarlink_desktop_logic::camera_demand;
 mod camera_window;
 mod chat;
+mod chat_paste;
 mod clipboard;
 mod command_palette;
 mod contacts_backup;

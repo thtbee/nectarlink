@@ -84,7 +84,7 @@ pub fn format_attachment_size(bytes: usize) -> String {
     }
 }
 
-pub(super) fn url_to_path(raw: &str) -> PathBuf {
+pub(crate) fn url_to_path(raw: &str) -> PathBuf {
     let trimmed = raw.trim();
     let Some(rest) = trimmed.strip_prefix("file://") else {
         return PathBuf::from(trimmed);

@@ -498,6 +498,11 @@ impl Content {
     }
 }
 
+/// Why a copied picture can't be sent.
+pub fn unreadable_image() -> String {
+    tr!("Clipboard", "That image can't be read.")
+}
+
 /// "Send clipboard": sends what's copied to one device, and says how it went.
 pub fn send_now(device: DeviceId) {
     let Some(node) = core_host::node() else { return };
@@ -551,7 +556,7 @@ pub fn send_now(device: DeviceId) {
     let skip_history = node.clipboard_history_policy().0;
     core_host::spawn(async move {
         let Some(content) = Content::from_clip(clip).await else {
-            return show_message(tr!("Clipboard", "That image can't be read."));
+            return show_message(unreadable_image());
         };
         match content.send(&node, device, skip_history, no_history).await {
             Ok(()) => {

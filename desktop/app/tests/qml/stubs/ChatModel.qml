@@ -15,6 +15,9 @@ ListModel {
     property bool sending: false
     property bool loading: false
     property int revision: 0
+    property string pasted: ""
+    // What's copied for `offerPaste`: `pasted` as an object, or null for text.
+    property var copied: null
 
     // Backing rows so `remove(noteId)` doesn't rely on ListModel.remove(index).
     property var _rows: []
@@ -44,6 +47,8 @@ ListModel {
         hasMore = false
         sending = false
         loading = false
+        pasted = ""
+        copied = null
         asked = []
     }
 
@@ -69,6 +74,21 @@ ListModel {
             append(_rows[i])
         hasNotes = false
         return true
+    }
+    function offerPaste() {
+        if (copied === null)
+            return false
+        pasted = JSON.stringify(Object.assign({ picture: false, names: [], more: 0, summary: "", preview: "",
+                                                problem: "", ready: true }, copied))
+        return true
+    }
+    function sendPasted() {
+        ask("sendPasted", device)
+        pasted = ""
+    }
+    function dropPasted() {
+        ask("dropPasted")
+        pasted = ""
     }
     function loadMore() { ask("loadMore") }
     function openAttachment(entryId) { ask("openAttachment", entryId) }

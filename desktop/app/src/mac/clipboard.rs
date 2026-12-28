@@ -15,7 +15,7 @@ use std::{
 
 use nectarlink_core::CLIP_MAX_IMAGE_BYTES;
 
-use crate::{qt_image::MAX_PIXELS, same_copy::Reported};
+use crate::{chat_paste::Copied, qt_image::MAX_PIXELS, same_copy::Reported};
 
 /// The most that's read of a copied picture, in bytes. A larger one reads as
 /// [`Clip::Empty`].
@@ -313,6 +313,40 @@ pub fn read_image_for_paste() -> Option<Image> {
     }
 }
 
+/// The files or the picture that's copied, for a paste into Chat (#1828). `None` with text
+/// that says more than the files' names, and for a copy marked private.
+pub fn read_for_chat() -> Option<Copied> {
+    let files = copied_files(None);
+    if files.is_empty() {
+        return read_image_for_paste().map(Copied::Picture);
+    }
+    let text = match read() {
+        Clip::Text { text, .. } => text,
+        Clip::Private => return None,
+        _ => String::new(),
+    };
+    (!crate::chat_paste::text_wins(&text, &files)).then_some(Copied::Files(files))
+}
+
+/// The files on the pasteboard `name` (the one everyone copies to for `None`), none when
+/// it's marked private.
+#[allow(unsafe_code)]
+fn copied_files(name: Option<&CStr>) -> Vec<PathBuf> {
+    use std::os::unix::ffi::OsStringExt;
+    let mut bytes = Vec::new();
+    // SAFETY: the name is NULL or NUL-terminated and outlives the call, and
+    // `collect` gets the Vec it expects, only during the call.
+    unsafe {
+        nl_mac_clipboard_files(name.map_or(std::ptr::null(), CStr::as_ptr), (&raw mut bytes).cast(), collect);
+    }
+    // Each path ends with a NUL.
+    bytes
+        .split(|&b| b == 0)
+        .filter(|path| !path.is_empty())
+        .map(|path| PathBuf::from(std::ffi::OsString::from_vec(path.to_vec())))
+        .collect()
+}
+
 /// Takes the bytes the calls below give.
 type TakeBytes = unsafe extern "C" fn(context: *mut c_void, bytes: *const u8, size: usize);
 
@@ -335,6 +369,8 @@ unsafe extern "C" {
         context: *mut c_void,
         take: TakeBytes,
     ) -> i32;
+    /// Gives each copied file's path with a NUL after it, unless the clipboard is private.
+    fn nl_mac_clipboard_files(name: *const c_char, context: *mut c_void, take: TakeBytes);
     /// The change count of this copy, or -1.
     fn nl_mac_clipboard_put(name: *const c_char, parts: *const Part, count: usize) -> i64;
     fn nl_mac_picture_png(
@@ -701,6 +737,18 @@ mod tests {
         board.copy(&[(TIFF_TYPE, &large)]);
         assert!(board.read() == Clip::Empty);
         assert!(read_picture(Some(&board.0), Limits::ASKED) == Clip::Image(Image::Bitmap(large)));
+    }
+
+    #[test]
+    fn copied_files_are_read_unless_private() {
+        let board = Board::new("files");
+        let url: (&CStr, &[u8]) = (c"public.file-url", b"file:///tmp/a%20b.pdf");
+        board.copy(&[url]);
+        assert_eq!(copied_files(Some(&board.0)), [PathBuf::from("/tmp/a b.pdf")]);
+        board.copy(&[url, (c"org.nspasteboard.ConcealedType", b"")]);
+        assert!(copied_files(Some(&board.0)).is_empty());
+        board.copy(&[(c"public.url", b"https://nectarlink.org")]);
+        assert!(copied_files(Some(&board.0)).is_empty(), "a web address is no file");
     }
 
     #[test]

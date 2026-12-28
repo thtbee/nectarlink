@@ -267,14 +267,19 @@ pub fn read_files() -> Option<Vec<PathBuf>> {
         return None;
     }
     let _open = Opened::open(None)?;
-    // SAFETY: the clipboard is open; `GetClipboardData(CF_HDROP)` returns an HDROP
+    let paths: Vec<_> = dropped_files().into_iter().filter(|path| path.exists()).collect();
+    (!paths.is_empty()).then_some(paths)
+}
+
+/// The copied files (`CF_HDROP`), there or not. The clipboard must be open.
+pub(super) fn dropped_files() -> Vec<PathBuf> {
+    // SAFETY: the caller opened the clipboard; `GetClipboardData(CF_HDROP)` returns an HDROP
     // handle (`HGLOBAL`) directly, which `DragQueryFileW` locks and unlocks itself
     // and which stays valid until `CloseClipboard`.
     unsafe {
-        let handle = GetClipboardData(CF_HDROP).ok()?;
-        if handle.0.is_null() {
-            return None;
-        }
+        let Some(handle) = GetClipboardData(CF_HDROP).ok().filter(|handle| !handle.0.is_null()) else {
+            return Vec::new();
+        };
         let hdrop = HDROP(handle.0);
         let count = DragQueryFileW(hdrop, 0xFFFF_FFFF, None);
         let mut paths = Vec::with_capacity(count as usize);
@@ -286,13 +291,10 @@ pub fn read_files() -> Option<Vec<PathBuf>> {
             let mut buf = vec![0u16; (len as usize) + 1];
             let copied = DragQueryFileW(hdrop, i, Some(&mut buf));
             if copied > 0 {
-                let p = PathBuf::from(OsString::from_wide(&buf[..copied as usize]));
-                if p.exists() {
-                    paths.push(p);
-                }
+                paths.push(PathBuf::from(OsString::from_wide(&buf[..copied as usize])));
             }
         }
-        (!paths.is_empty()).then_some(paths)
+        paths
     }
 }
 

@@ -2,6 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
 use super::*;
+use crate::chat_paste::Copied;
 
 /// What's on the clipboard now, for watching it: content marked private
 /// (password managers, or kept out of clipboard history) reads as
@@ -166,15 +167,51 @@ pub fn read_image_for_paste() -> Option<Image> {
     if let Some(0) = read_dword(format("CanIncludeInClipboardHistory")) {
         return None;
     }
-    let image = [(png, true), (CF_DIBV5, false), (CF_DIB, false)]
-        .into_iter()
-        .filter(|&(format, _)| has(format))
-        .find_map(|(format, is_png)| {
-            let bytes = read_block(format)?;
-            Some(if is_png { Image::Png(bytes) } else { Image::Bitmap(bytes) })
-        })?;
-    drop(_open);
-    Some(image)
+    copied_image()
+}
+
+/// The copied picture. The clipboard must be open.
+fn copied_image() -> Option<Image> {
+    [(format("PNG"), true), (CF_DIBV5, false), (CF_DIB, false)].into_iter().find_map(|(format, is_png)| {
+        // SAFETY: format availability checks have no preconditions.
+        if format == 0 || unsafe { IsClipboardFormatAvailable(format) }.is_err() {
+            return None;
+        }
+        let bytes = read_block(format)?;
+        Some(if is_png { Image::Png(bytes) } else { Image::Bitmap(bytes) })
+    })
+}
+
+/// The files or the picture that's copied, for a paste into Chat (#1828). `None` with text
+/// that says more than the files' names, and for a copy marked private or from an app the
+/// user excluded.
+pub fn read_for_chat() -> Option<Copied> {
+    // SAFETY: format availability checks need no open clipboard.
+    let has = |format: u32| format != 0 && unsafe { IsClipboardFormatAvailable(format) }.is_ok();
+    if ![CF_HDROP, format("PNG"), CF_DIBV5, CF_DIB].into_iter().any(has) {
+        return None;
+    }
+    if is_owner_excluded()
+        || has(format("ExcludeClipboardContentFromMonitorProcessing"))
+        || has(format("Clipboard Viewer Ignore"))
+    {
+        return None;
+    }
+    let _open = Opened::open(window())?;
+    // As the watcher has it: what Windows may not sync is private, unless NectarLink wrote it.
+    // SAFETY: GetClipboardOwner has no preconditions.
+    let ours = || unsafe { GetClipboardOwner() }.is_ok_and(|by| Some(by) == window());
+    if read_dword(format("CanIncludeInClipboardHistory")) == Some(0)
+        || (read_dword(format("CanUploadToCloudClipboard")) == Some(0) && !ours())
+    {
+        return None;
+    }
+    let files = if has(CF_HDROP) { dropped_files() } else { Vec::new() };
+    let text = if has(CF_UNICODETEXT) { read_unicode_text(usize::MAX) } else { None };
+    if crate::chat_paste::text_wins(&text.unwrap_or_default(), &files) {
+        return None;
+    }
+    if files.is_empty() { copied_image().map(Copied::Picture) } else { Some(Copied::Files(files)) }
 }
 
 /// Puts text on the clipboard (owned by the watcher window, so it isn't

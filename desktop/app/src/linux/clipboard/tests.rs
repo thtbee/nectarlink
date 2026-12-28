@@ -468,3 +468,68 @@ fn clipboard_helper_reads_large_output_and_bounds_hanging_tools() {
     assert_eq!(err.kind(), std::io::ErrorKind::TimedOut);
     assert!(started.elapsed() < Duration::from_secs(2));
 }
+
+/// What a paste into Chat offers of a clipboard with these types and data.
+fn offered(clipboard: &[(&str, &[u8])]) -> Option<crate::chat_paste::Copied> {
+    let targets: Vec<_> = clipboard.iter().map(|(mime, _)| *mime).collect();
+    copied_in(&targets.join("\n"), |mime| {
+        clipboard.iter().find(|(m, _)| *m == mime).map(|(_, data)| data.to_vec()).unwrap_or_default()
+    })
+}
+
+#[test]
+fn chat_offers_copied_files_and_not_their_names() {
+    use crate::chat_paste::Copied;
+    let files = Some(Copied::Files(vec!["/home/bee/a b.pdf".into(), "/home/bee/trip".into()]));
+    let uris: &[u8] = b"file:///home/bee/a%20b.pdf\r\nfile:///home/bee/trip\r\n";
+    // Dolphin, and Nautilus with the paths as text.
+    assert_eq!(offered(&[("text/uri-list", uris), ("application/x-kde-cutselection", b"0")]), files);
+    let paths: &[u8] = b"/home/bee/a b.pdf\n/home/bee/trip";
+    assert_eq!(offered(&[("text/plain;charset=utf-8", paths), ("text/uri-list", uris)]), files);
+    let gnome: &[u8] = b"copy\nfile:///home/bee/a%20b.pdf\nfile:///home/bee/trip";
+    assert_eq!(offered(&[("x-special/gnome-copied-files", gnome)]), files);
+    // A picture's file goes as the file it is.
+    assert_eq!(offered(&[("image/png", b"small"), ("text/uri-list", uris)]), files);
+    // A web address is text.
+    assert_eq!(offered(&[("text/uri-list", b"https://nectarlink.org"), ("text/plain", b"NectarLink")]), None);
+}
+
+#[test]
+fn chat_offers_a_copied_picture_unless_theres_text() {
+    use crate::chat_paste::Copied;
+    let bitmap = Bitmap { width: 2, height: 1, bgra: vec![0, 0, 255, 255, 255, 0, 0, 255] };
+    let png = image::encode_png(&bitmap).unwrap();
+    let picture = Some(Copied::Picture(Image::Png(png.clone())));
+    assert_eq!(offered(&[("image/png", &png)]), picture);
+    assert_eq!(offered(&[("text/html", b"<img src='x'>"), ("image/png", &png)]), picture);
+    assert_eq!(offered(&[("text/plain", b" \n"), ("image/png", &png)]), picture);
+    assert_eq!(offered(&[("text/plain", b"A1\tB1"), ("image/png", &png)]), None);
+    let jpeg = image::encode_jpeg(&bitmap, 90).unwrap();
+    assert!(matches!(offered(&[("image/jpeg", &jpeg)]), Some(Copied::Picture(Image::Png(_)))));
+    assert_eq!(offered(&[("image/jpeg", b"broken")]), None);
+    assert_eq!(offered(&[("text/plain", b"hello")]), None);
+    assert_eq!(offered(&[]), None);
+}
+
+#[test]
+fn chat_never_offers_a_private_copy() {
+    let read_only_the_mark = |targets: &str, mark: &'static [u8]| {
+        copied_in(targets, |mime| {
+            assert_eq!(mime, "x-kde-passwordManagerHint", "nothing else is read");
+            mark.to_vec()
+        })
+    };
+    for kind in ["text/uri-list", "image/png"] {
+        for mark in [
+            "x-gnome-privacy-hint",
+            "ExcludeClipboardContentFromMonitorProcessing",
+            "Clipboard Viewer Ignore",
+        ] {
+            assert_eq!(read_only_the_mark(&format!("{kind}\n{mark}"), b""), None);
+        }
+        for mark in [b"secret".as_slice(), b"", b"secret\0"] {
+            assert_eq!(read_only_the_mark(&format!("{kind}\nx-kde-passwordManagerHint"), mark), None);
+        }
+    }
+    assert!(offered(&[("text/uri-list", b"file:///a"), ("x-kde-passwordManagerHint", b"public")]).is_some());
+}

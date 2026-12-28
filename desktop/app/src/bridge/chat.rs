@@ -28,7 +28,7 @@ use super::{
 };
 use crate::{
     bridge::app::show_message,
-    chat, core_host,
+    chat, chat_paste, core_host,
     i18n::tr,
     state::{AppState, Changes},
     transfers,
@@ -88,6 +88,9 @@ pub mod qobject {
         #[qproperty(bool, sending)]
         /// The chat was just opened and isn't read yet.
         #[qproperty(bool, loading)]
+        /// The copied files or picture to ask about, as JSON (`{ picture, names, more, summary,
+        /// preview, problem, ready }`, see `crate::chat_paste`), "" for none.
+        #[qproperty(QString, pasted)]
         /// Goes up whenever any chat changes, for what shows a chat's latest note.
         #[qproperty(i32, revision)]
         type ChatModel = super::ChatModelRust;
@@ -175,6 +178,16 @@ pub mod qobject {
         /// Takes an attachment out of the chat (and this PC's timeline).
         #[qinvokable]
         fn remove_attachment(self: &ChatModel, entry_id: &QString);
+        /// Takes copied files or a copied picture to ask about them: `pasted` says what they
+        /// are. False when a paste means text.
+        #[qinvokable]
+        fn offer_paste(self: Pin<&mut ChatModel>) -> bool;
+        /// Sends what `pasted` says to the device shown.
+        #[qinvokable]
+        fn send_pasted(self: Pin<&mut ChatModel>);
+        /// Lets go of what `pasted` says, unsent.
+        #[qinvokable]
+        fn drop_pasted(self: Pin<&mut ChatModel>);
         /// Whether the chat shown is in front (its page in the active window),
         /// so a note that comes in needs no notification.
         #[qinvokable]
@@ -268,6 +281,7 @@ pub struct ChatModelRust {
     has_more: bool,
     sending: bool,
     loading: bool,
+    pasted: QString,
     revision: i32,
     rows: Vec<Row>,
     /// How many of the latest notes are read.
@@ -289,6 +303,7 @@ impl Default for ChatModelRust {
             has_more: false,
             sending: false,
             loading: false,
+            pasted: QString::default(),
             revision: 0,
             rows: Vec::new(),
             limit: PAGE_SIZE,
@@ -810,7 +825,38 @@ impl qobject::ChatModel {
         // One still in the queue isn't on the timeline: it's cancelled there.
         if let Some((row, _)) = self.find_attachment(entry_id).filter(|(row, _)| row.queued.is_none()) {
             timeline::remove(row.entry.id);
+            chat_paste::removed(&row.entry.target);
         }
+    }
+
+    pub fn offer_paste(mut self: Pin<&mut Self>) -> bool {
+        if self.peer().is_none() {
+            return false;
+        }
+        let qt = self.qt_thread();
+        let looked = move |json: String| {
+            let _ = qt.queue(move |mut model| {
+                // Not once it was answered.
+                if !model.pasted.is_empty() {
+                    model.as_mut().set_pasted(QString::from(&json));
+                }
+            });
+        };
+        let Some(json) = chat_paste::offer(looked) else { return false };
+        self.as_mut().set_pasted(QString::from(&json));
+        true
+    }
+
+    pub fn send_pasted(mut self: Pin<&mut Self>) {
+        if let Some(peer) = self.peer() {
+            chat_paste::send(peer);
+        }
+        self.as_mut().set_pasted(QString::default());
+    }
+
+    pub fn drop_pasted(mut self: Pin<&mut Self>) {
+        chat_paste::forget();
+        self.as_mut().set_pasted(QString::default());
     }
 
     fn find_attachment(&self, entry_id: &QString) -> Option<(&Row, &Attachment)> {

@@ -31,8 +31,24 @@ pub const ACTION_DECLINE: &str = "decline";
 pub fn title(t: &Transfer) -> String {
     match t.names.as_slice() {
         [one] => one.clone(),
-        names if names.len() == t.files => tr!("Transfers", "%1 files", names.len()),
+        names if names.len() == t.files => file_count(names.len()),
         names => tr!("Transfers", "%1 items", names.len()),
+    }
+}
+
+/// "5 files".
+pub fn file_count(count: usize) -> String {
+    tr!("Transfers", "%1 files", count)
+}
+
+/// The files to send for `paths`, folders with everything in them, or why they can't be
+/// sent. Reads the disk.
+pub fn outgoing(paths: &[PathBuf]) -> Result<Vec<nectarlink_core::OutgoingFile>, String> {
+    match nectarlink_core::outgoing_paths(paths) {
+        Ok(files) if !files.is_empty() => Ok(files),
+        Ok(_) => Err(tr!("Transfers", "There's nothing to send in there.")),
+        Err(Error::TooLarge) => Err(tr!("Transfers", "That's too many files to send at once.")),
+        Err(e) => Err(describe(&e)),
     }
 }
 
@@ -69,13 +85,9 @@ enum Arrival {
 fn send_with_mode(device: DeviceId, paths: Vec<PathBuf>, arrival: Arrival, sent: Option<String>) {
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
-        let files = match tokio::task::spawn_blocking(move || nectarlink_core::outgoing_paths(&paths)).await {
-            Ok(Ok(files)) if !files.is_empty() => files,
-            Ok(Ok(_)) => return show_message(tr!("Transfers", "There's nothing to send in there.")),
-            Ok(Err(Error::TooLarge)) => {
-                return show_message(tr!("Transfers", "That's too many files to send at once."));
-            }
-            Ok(Err(e)) => return show_message(describe(&e)),
+        let files = match tokio::task::spawn_blocking(move || outgoing(&paths)).await {
+            Ok(Ok(files)) => files,
+            Ok(Err(why)) => return show_message(why),
             Err(_) => return,
         };
         let res = match arrival {

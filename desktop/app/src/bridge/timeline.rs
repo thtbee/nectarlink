@@ -657,7 +657,7 @@ pub(super) fn can_copy_image(path: &str) -> bool {
 
 /// What the chat can show of a file in place (#766): "image" for a picture
 /// it can draw, "video" for a video, or "" for anything else.
-pub(super) fn media_kind(path: &str) -> &'static str {
+pub(crate) fn media_kind(path: &str) -> &'static str {
     let ext = Path::new(path).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
     match ext.as_deref() {
         Some("jpg" | "jpeg" | "png" | "webp" | "gif" | "bmp") => "image",
@@ -949,7 +949,7 @@ fn describe_entry(
     }
 }
 
-fn format_bytes(bytes: u64) -> String {
+pub(crate) fn format_bytes(bytes: u64) -> String {
     const KB: f64 = 1024.0;
     const MB: f64 = KB * 1024.0;
     const GB: f64 = MB * 1024.0;

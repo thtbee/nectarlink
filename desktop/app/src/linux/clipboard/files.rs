@@ -2,6 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
 use super::*;
+use crate::chat_paste::Copied;
 
 /// Converts a filesystem path into a percent-encoded `file:///...` URI suitable
 /// for `text/uri-list`.
@@ -114,6 +115,66 @@ pub fn read_files() -> Option<Vec<PathBuf>> {
         }
     }
     LAST_FILES.lock().unwrap_or_else(|e| e.into_inner()).clone().filter(|v| !v.is_empty())
+}
+
+/// The files or the picture that's copied, for a paste into Chat (#1828). Read through Qt,
+/// also on Wayland: one of our windows has the focus then, and what's copied may be our own,
+/// which a helper program would wait for in vain while this thread does.
+pub fn read_for_chat() -> Option<Copied> {
+    use crate::bridge::native::ffi::{linux_clipboard_data, linux_clipboard_formats};
+    if !has_display_server() {
+        return None;
+    }
+    copied_in(&linux_clipboard_formats().join("\n"), linux_clipboard_data)
+}
+
+/// What to offer of a clipboard with these types, one a line, that gives `read` its data.
+/// Nothing is read of one with text alone, and nothing but the mark of a private one.
+pub(crate) fn copied_in(targets: &str, read: impl Fn(&str) -> Vec<u8>) -> Option<Copied> {
+    const FILES: [&str; 3] = ["text/uri-list", "x-special/gnome-copied-files", "x-special/mate-copied-files"];
+    const PICTURES: [&str; 6] =
+        ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/bmp", "image/x-bmp"];
+    let there = |mime: &&str| has_mime_target(targets, mime);
+    if !FILES.iter().chain(&PICTURES).any(there) || has_gnome_privacy_hint(targets) {
+        return None;
+    }
+    if has_kde_password_hint(targets) {
+        let mark = read("x-kde-passwordManagerHint");
+        if mark.trim_ascii().is_empty() || is_kde_secret_value(&mark) {
+            return None;
+        }
+    }
+    let files = FILES
+        .into_iter()
+        .filter(there)
+        .map(|mime| parse_uri_list(&String::from_utf8_lossy(&read(mime))))
+        .find(|files| !files.is_empty())
+        .unwrap_or_default();
+    let text = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"]
+        .into_iter()
+        .filter(there)
+        .map(read_text(&read))
+        .find(|text| !text.is_empty())
+        .unwrap_or_default();
+    if crate::chat_paste::text_wins(&text, &files) {
+        return None;
+    }
+    if !files.is_empty() {
+        return Some(Copied::Files(files));
+    }
+    PICTURES.into_iter().filter(there).find_map(|mime| {
+        let bytes = read(mime);
+        if bytes.is_empty() {
+            return None;
+        }
+        let png =
+            if mime == "image/png" { bytes } else { image::encode_png(&image::decode(&bytes).ok()?).ok()? };
+        Some(Copied::Picture(Image::Png(png)))
+    })
+}
+
+fn read_text(read: &impl Fn(&str) -> Vec<u8>) -> impl Fn(&str) -> String {
+    move |mime| String::from_utf8_lossy(&read(mime)).into_owned()
 }
 
 pub fn write_files(paths: &[PathBuf]) -> bool {

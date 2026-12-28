@@ -267,6 +267,9 @@ bool linux_clipboard_read(
     rust::String &html,
     rust::String &rtf,
     ImageBytes &png);
+// The clipboard's types, and its data of one of them, as Qt has them.
+rust::Vec<rust::String> linux_clipboard_formats();
+rust::Vec<uint8_t> linux_clipboard_data(rust::Str format);
 rust::Vec<rust::String> linux_clipboard_read_files();
 bool linux_clipboard_write_text(rust::Str text, rust::Str html, rust::Str rtf, bool is_private);
 bool linux_clipboard_write_image_png(rust::Slice<const uint8_t> png, rust::Slice<const uint8_t> jpeg);
