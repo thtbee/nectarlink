@@ -301,6 +301,8 @@ missing.
   电脑无法解码手机画面时，手机会停止共享屏幕
 - A second phone no longer takes over the webcam or microphone
   第二部手机不再直接顶替正在使用的摄像头或麦克风，电脑会先询问你
+- Type on phone goes on when the phone's sound stops on the PC
+  手机声音停止在电脑上播放，或手机应用重启后，“在手机上输入”会继续工作
 - Phone sound you turn off stays off, also while it's just starting
   手机声音刚开始传到电脑时将其关闭，现在会保持关闭
 - A mirror recording ends and tells you when the drive is almost full

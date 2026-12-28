@@ -778,6 +778,7 @@ pub fn on_event(event: &NodeEvent) {
     if pc::on_event(event) {
         return;
     }
+    keyboard_again(event);
     match event {
         NodeEvent::MirrorNotice { device, session, code } => {
             // The phone moved away (#862); its stop, with no reason, follows.

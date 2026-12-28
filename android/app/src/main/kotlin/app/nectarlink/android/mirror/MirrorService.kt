@@ -675,6 +675,9 @@ class MirrorService : Service() {
         elevatedSocket = null
         socket?.let { runCatching { it.close() } }
         stoppedPc?.let { SoftKeyboardHider.onSessionEnded(it) }
+        // The PC counts its typing as over with the screen, not with the sound alone.
+        stoppedPc?.takeIf { sharesScreen(_session.value, it) }
+            ?.let { (application as NectarlinkApplication).core.setKeyboardFromPc(it, false) }
         releaseRotation()
         stayAwake = false
         screenOff = false
@@ -892,7 +895,10 @@ class MirrorService : Service() {
         }
 
         /** Whether [pcId] is being shown this phone's screen now, not only its sound. */
-        fun sharesScreenWith(pcId: String): Boolean = sharesScreenWith() == pcId
+        fun sharesScreenWith(pcId: String): Boolean = sharesScreen(_session.value, pcId)
+
+        internal fun sharesScreen(session: MirrorSession, pcId: String): Boolean =
+            session.active && !session.soundOnly && session.pcId == pcId
 
         /** The PC that is being shown this phone's screen now, not only its sound. */
         fun sharesScreenWith(): String? = _session.value.takeIf { it.active && !it.soundOnly }?.pcId

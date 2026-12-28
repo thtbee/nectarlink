@@ -42,9 +42,45 @@ pub fn set_remote_keyboard(device: Option<DeviceId>) {
         input(Window::screen(old), nectarlink_core::MirrorInput::Key { key: "keyboard_off".into() });
     }
     if let Some(new) = device {
+        TAKES_KEYS.store(true, Ordering::Relaxed);
         input(Window::screen(new), nectarlink_core::MirrorInput::Key { key: "keyboard_on".into() });
     }
     core_host::host().hub.changed(Changes::MIRROR);
+}
+
+/// Whether the phone this PC types on took its keys when it last said what it can do.
+static TAKES_KEYS: AtomicBool = AtomicBool::new(true);
+
+/// Says again that this PC types on the phone, when `event` means the phone may
+/// not know it any more ([`must_say_again`]).
+pub(super) fn keyboard_again(event: &NodeEvent) {
+    let news = |device: &DeviceId| core_host::link_is_news(device);
+    if let Some(device) = keyboard_device()
+        && must_say_again(device, &TAKES_KEYS, event, news)
+    {
+        input(Window::screen(device), nectarlink_core::MirrorInput::Key { key: "keyboard_on".into() });
+    }
+}
+
+/// Whether the phone `typing` has to hear again that this PC types on it: it's
+/// connected through a new session, as its app may have restarted and forgotten,
+/// or only now takes keys, after such a restart, and dropped the first word of it.
+pub(super) fn must_say_again(
+    typing: DeviceId,
+    took_keys: &AtomicBool,
+    event: &NodeEvent,
+    news: impl Fn(&DeviceId) -> bool,
+) -> bool {
+    match event {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } => {
+            *device == typing && news(device)
+        }
+        NodeEvent::Capabilities(matrix) if matrix.device == typing => {
+            let takes = matrix.state("mirroring.control") == Some(nectarlink_core::FeatureState::Available);
+            !took_keys.swap(takes, Ordering::Relaxed) && takes
+        }
+        _ => false,
+    }
 }
 
 /// Toggles remote keyboard typing on `device` without screen mirroring.

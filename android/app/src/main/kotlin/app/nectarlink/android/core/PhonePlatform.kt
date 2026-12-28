@@ -365,7 +365,8 @@ internal class PhonePlatform(
             return appWindows.close(pcId, session)
         }
         PcInput.liftFingers()
-        onKeyboardFromPc(pcId, false)
+        // Its typing ends with the screen, if it's shown that (MirrorService). This stop can also be
+        // for the phone's sound alone, and the PC types on then.
         MirrorRequests.dismiss(context, pcId)
         MirrorService.stop(pcId)
     }

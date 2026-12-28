@@ -515,6 +515,8 @@ change things that need a step from you, and its notes say so.
   sending its picture and sound until you closed it.
 - **A second phone no longer takes over the webcam or microphone.** When one phone is your PC's webcam or microphone
   and another one starts too, the first stays, and a notification on the PC offers **Switch**.
+- **Type on phone goes on when the phone's sound stops on the PC,** or the phone's app restarts. The PC still said
+  "Sent", but nothing arrived.
 - **Phone sound you turn off stays off, also while it's just starting.** Turning a mirror's sound off and on quickly
   could start it anyway.
 - **A mirror recording ends and tells you when the drive is almost full.** It went on showing as recording for as

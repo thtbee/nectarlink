@@ -57,6 +57,34 @@ fn a_phone_that_cant_run_assist_is_view_only() {
 }
 
 #[test]
+fn a_phone_that_forgot_the_typing_hears_of_it_again() {
+    use super::must_say_again;
+    use nectarlink_core::{CapabilityMatrix, ConnectionPath, DeviceId, FeatureState, LinkState, NodeEvent};
+    use std::sync::atomic::AtomicBool;
+    let phone = DeviceId([5; 32]);
+    let took = AtomicBool::new(true);
+    let online = |device| NodeEvent::LinkChanged {
+        device,
+        link: LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 },
+    };
+    // Its app restarted and connected again, with no "offline" between.
+    assert!(must_say_again(phone, &took, &online(phone), |_| true));
+    // Only another path or round trip, or another phone.
+    assert!(!must_say_again(phone, &took, &online(phone), |_| false));
+    assert!(!must_say_again(phone, &took, &online(DeviceId([6; 32])), |_| true));
+    let takes = |keys: bool| {
+        let control = keys.then_some(("mirroring.control", FeatureState::Available));
+        NodeEvent::Capabilities(CapabilityMatrix { device: phone, features: control.into_iter().collect() })
+    };
+    // Something else about it changed: it has known all along.
+    assert!(!must_say_again(phone, &took, &takes(true), |_| true));
+    // Restarted, it takes keys only once Assist or Elevated is back: once, then.
+    assert!(!must_say_again(phone, &took, &takes(false), |_| true));
+    assert!(must_say_again(phone, &took, &takes(true), |_| true));
+    assert!(!must_say_again(phone, &took, &takes(true), |_| true));
+}
+
+#[test]
 fn a_notification_for_an_open_app_window_opens_in_it() {
     use super::{Phase, Shown, Window, open_app_window};
     use nectarlink_core::DeviceId;
