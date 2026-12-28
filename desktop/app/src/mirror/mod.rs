@@ -128,6 +128,12 @@ fn on_relay(device: &DeviceId) -> bool {
     })
 }
 
+/// Whether a screen that ends now was only asked for: its user said no, and the
+/// phone never stopped sharing anything.
+fn never_shared(window: &Window, phase: Option<&Phase>) -> bool {
+    window.session == MIRROR_SCREEN && matches!(phase, Some(Phase::Asking))
+}
+
 /// Whether a stream that ended should be asked for again at Balanced: Sharper or
 /// Smoother was asked for, the phone started, and no picture ever came, which is
 /// how a phone's encoder refusing that size looks from here.
@@ -966,7 +972,9 @@ pub fn on_event(event: &NodeEvent) {
                 request(window, MirrorStart { stay_awake, screen_off, ..with_frame_rate(OPTIONS, relayed) });
                 return;
             }
-            let reason = state(|s| s.end_reasons.remove(&window));
+            let refused = never_shared(&window, phase(&window).as_ref());
+            let reason = state(|s| s.end_reasons.remove(&window))
+                .or_else(|| refused.then(|| describe(&Error::Declined)));
             if phase(&window).is_some() {
                 set_phase(window, Phase::Ended(reason));
             }

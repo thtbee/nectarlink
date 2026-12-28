@@ -39,6 +39,17 @@ fn only_a_window_that_waits_for_a_yes_gives_up() {
 }
 
 #[test]
+fn only_a_screen_still_waited_for_was_refused() {
+    let phone = DeviceId([7; 32]);
+    let screen = Window::screen(phone);
+    assert!(never_shared(&screen, Some(&Phase::Asking)));
+    assert!(!never_shared(&screen, Some(&Phase::Showing)), "it stopped sharing");
+    assert!(!never_shared(&screen, None));
+    // An app that never opened says so in its own words.
+    assert!(!never_shared(&Window { device: phone, session: 4 }, Some(&Phase::Asking)));
+}
+
+#[test]
 fn mirror_clicked_again_brings_the_open_window_to_the_front() {
     let phone = DeviceId([7; 32]);
     let window = Window::screen(phone);

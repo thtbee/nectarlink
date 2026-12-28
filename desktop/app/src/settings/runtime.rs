@@ -269,6 +269,14 @@ pub fn set_stream_pc_audio_to_phone(on: bool) {
     crate::pc_audio_stream::set_target(None);
     crate::pc_audio_stream::set_enabled(on);
     set_saved_pc_audio(on, None);
+    // Settings saves only what changed since it last did, and doesn't know of a phone that took
+    // over while the sound was on already.
+    if let Some(host) = crate::core_host::try_host() {
+        super::save_in_background(&host.data_dir, |s| {
+            s.stream_pc_audio_to_phone = on;
+            s.pc_audio_phone = None;
+        });
+    }
 }
 
 /// Whether Phone as speaker starts as it was saved, and for which phone: only
