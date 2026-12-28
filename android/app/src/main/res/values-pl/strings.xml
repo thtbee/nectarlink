@@ -791,7 +791,7 @@
     <string name="storage_pc_toggle">Przeglądaj pamięć tego telefonu</string>
     <string name="storage_pc_toggle_hint">Domyślnie wyłączone. Pozwala temu komputerowi wyświetlać listę udostępnionych plików, otwierać je, przesyłać nowe, zmieniać ich nazwy i je usuwać.</string>
     <string name="storage_request_title">%1$s chce przeglądać pamięć tego telefonu</string>
-    <string name="storage_request_text">Zezwolić urządzeniu %1$s na przeglądanie pamięci współdzielonej (lub wybranych folderów)?</string>
+    <string name="storage_request_text">Zezwolić urządzeniu %1$s na przeglądanie pamięci współdzielonej (lub wybranych folderów)? Będzie też można przesyłać tam pliki, zmieniać ich nazwy i je usuwać.</string>
     <string name="action_not_now">Nie teraz</string>
 
     <!-- Phone as webcam to PC -->

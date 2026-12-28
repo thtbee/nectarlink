@@ -275,6 +275,8 @@ missing.
   Tecno、Infinix 和 itel 手机熄屏后也能保持连接
 - Files over a USB cable go faster
   通过 USB 线传输文件更快，减少了丢包
+- The phone says all of what a PC may do with its files
+  电脑请求访问手机文件时，会说明它还可以上传、重命名和删除文件
 - Dropping a file with Shift held never moves it
   按住 Shift 拖入文件时始终为复制，不会移走原文件
 - A file that's gone before the Shelf sends it says so

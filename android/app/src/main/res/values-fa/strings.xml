@@ -769,7 +769,7 @@
     <string name="storage_pc_toggle">مرور حافظه این گوشی</string>
     <string name="storage_pc_toggle_hint">به‌طور پیش‌فرض خاموش است. به این کامپیوتر اجازه می‌دهد فایل‌های مشترکتان را ببیند، باز کند، آپلود کند، تغییر نام بدهد و حذف کند.</string>
     <string name="storage_request_title">‏%1$s می‌خواهد حافظه این گوشی را مرور کند</string>
-    <string name="storage_request_text">به %1$s اجازه می‌دهید حافظه مشترکتان (یا پوشه‌هایی را که انتخاب کرده‌اید) مرور کند؟</string>
+    <string name="storage_request_text">به %1$s اجازه می‌دهید حافظه مشترکتان (یا پوشه‌هایی را که انتخاب کرده‌اید) مرور کند؟ همچنین می‌تواند در آنجا فایل آپلود کند، نام فایل‌ها را تغییر دهد و آن‌ها را حذف کند.</string>
     <string name="action_not_now">الان نه</string>
     <string name="action_webcam_pc">وب‌کم</string>
     <string name="channel_webcam">وب‌کم</string>

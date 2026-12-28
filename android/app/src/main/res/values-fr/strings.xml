@@ -732,7 +732,7 @@
     <string name="storage_pc_toggle">Parcourir le stockage de ce téléphone</string>
     <string name="storage_pc_toggle_hint">Désactivé par défaut. Permet à ce PC de lister, ouvrir, envoyer, renommer et supprimer vos fichiers partagés.</string>
     <string name="storage_request_title">%1$s souhaite parcourir le stockage de ce téléphone</string>
-    <string name="storage_request_text">Autoriser %1$s à parcourir votre stockage partagé (ou les dossiers choisis) ?</string>
+    <string name="storage_request_text">Autoriser %1$s à parcourir votre stockage partagé (ou les dossiers choisis) ? Il pourra aussi y envoyer, renommer et supprimer des fichiers.</string>
     <string name="action_not_now">Pas maintenant</string>
     <string name="action_webcam_pc">Webcam</string>
     <string name="channel_webcam">Webcam</string>

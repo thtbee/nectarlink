@@ -770,7 +770,7 @@
     <string name="storage_pc_toggle">Duyệt bộ nhớ của điện thoại này</string>
 <string name="storage_pc_toggle_hint">Tắt theo mặc định. Cho phép PC này liệt kê, mở, tải lên, đổi tên và xóa các tệp bạn đã chia sẻ.</string>
 <string name="storage_request_title">%1$s muốn duyệt bộ nhớ của điện thoại này</string>
-    <string name="storage_request_text">Cho phép %1$s duyệt bộ nhớ dùng chung (hoặc các thư mục bạn đã chọn)?</string>
+    <string name="storage_request_text">Cho phép %1$s duyệt bộ nhớ dùng chung (hoặc các thư mục bạn đã chọn)? PC này cũng có thể tải tệp lên, đổi tên và xóa tệp ở đó.</string>
 <string name="action_not_now">Để sau</string>
 <!-- Phone as webcam to PC -->
 <string name="action_webcam_pc">Webcam</string>

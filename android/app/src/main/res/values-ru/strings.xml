@@ -771,7 +771,7 @@
     <string name="storage_pc_toggle">Просматривать память этого телефона</string>
     <string name="storage_pc_toggle_hint">Выключено по умолчанию. Позволяет этому ПК просматривать, открывать, загружать, переименовывать и удалять ваши общие файлы.</string>
     <string name="storage_request_title">%1$s хочет просматривать хранилище этого телефона</string>
-    <string name="storage_request_text">Разрешить %1$s просматривать общее хранилище (или выбранные вами папки)?</string>
+    <string name="storage_request_text">Разрешить %1$s просматривать общее хранилище (или выбранные вами папки)? Он также сможет загружать, переименовывать и удалять там файлы.</string>
     <string name="action_not_now">Не сейчас</string>
     <string name="action_webcam_pc">Веб-камера</string>
     <string name="channel_webcam">Веб-камера</string>

@@ -791,7 +791,7 @@
     <string name="storage_pc_toggle">Переглядати пам\'ять цього телефона</string>
     <string name="storage_pc_toggle_hint">Вимкнено за замовчуванням. Дозволяє цьому ПК переглядати, відкривати, завантажувати, перейменовувати й видаляти ваші спільні файли.</string>
     <string name="storage_request_title">%1$s хоче переглядати сховище цього телефона</string>
-    <string name="storage_request_text">Дозволити %1$s переглядати спільне сховище (або вибрані вами папки)?</string>
+    <string name="storage_request_text">Дозволити %1$s переглядати спільне сховище (або вибрані вами папки)? Він також зможе завантажувати, перейменовувати й видаляти там файли.</string>
     <string name="action_not_now">Не зараз</string>
 
     <!-- Phone as webcam to PC -->

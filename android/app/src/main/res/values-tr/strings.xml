@@ -779,7 +779,7 @@
     <string name="storage_pc_toggle">Bu telefonun depolama alanına göz at</string>
     <string name="storage_pc_toggle_hint">Varsayılan olarak kapalı. Bu bilgisayarın paylaşılan dosyalarınızı listelemesine, açmasına, yüklemesine, yeniden adlandırmasına ve silmesine olanak tanır.</string>
     <string name="storage_request_title">%1$s bu telefonun depolama alanına göz atmak istiyor</string>
-    <string name="storage_request_text">%1$s cihazının paylaşılan depolama alanınıza (veya seçtiğiniz klasörlere) göz atmasına izin verilsin mi?</string>
+    <string name="storage_request_text">%1$s cihazının paylaşılan depolama alanınıza (veya seçtiğiniz klasörlere) göz atmasına izin verilsin mi? Orada dosya yükleyebilir, yeniden adlandırabilir ve silebilir de.</string>
     <string name="action_not_now">Şimdi değil</string>
 
     <!-- Phone as webcam to PC -->

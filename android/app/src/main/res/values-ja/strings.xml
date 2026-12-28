@@ -773,7 +773,7 @@
     <string name="storage_pc_toggle">このスマートフォンのストレージを参照する</string>
     <string name="storage_pc_toggle_hint">デフォルトではオフです。このPCで、共有ファイルの一覧表示、開く、アップロード、名前変更、削除が行えます。</string>
     <string name="storage_request_title">%1$s がこのスマートフォンのストレージを参照しようとしています</string>
-    <string name="storage_request_text">%1$s に共有ストレージ（または選択したフォルダー）の参照を許可しますか？</string>
+    <string name="storage_request_text">%1$s に共有ストレージ（または選択したフォルダー）の参照を許可しますか？ファイルのアップロード、名前変更、削除もできるようになります。</string>
     <string name="action_not_now">今はしない</string>
 
     <!-- Phone as webcam to PC -->

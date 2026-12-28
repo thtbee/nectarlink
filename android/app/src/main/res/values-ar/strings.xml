@@ -781,7 +781,7 @@
     <string name="storage_pc_toggle">تصفّح مساحة تخزين هذا الهاتف</string>
     <string name="storage_pc_toggle_hint">متوقف افتراضيًا. يتيح لهذا الكمبيوتر عرض ملفاتك المشتركة وفتحها ورفعها وإعادة تسميتها وحذفها.</string>
     <string name="storage_request_title">يريد %1$s تصفح مساحة تخزين هذا الهاتف</string>
-    <string name="storage_request_text">هل تسمح لـ %1$s بتصفّح مساحة التخزين المشتركة (أو المجلدات التي اخترتها)؟</string>
+    <string name="storage_request_text">هل تسمح لـ %1$s بتصفّح مساحة التخزين المشتركة (أو المجلدات التي اخترتها)؟ يمكنه أيضًا رفع الملفات هناك وإعادة تسميتها وحذفها.</string>
     <string name="action_not_now">ليس الآن</string>
     <string name="action_webcam_pc">كاميرا ويب</string>
     <string name="channel_webcam">كاميرا ويب</string>

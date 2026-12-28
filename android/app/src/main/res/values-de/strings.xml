@@ -779,7 +779,7 @@
     <string name="storage_pc_toggle">Speicher dieses Telefons durchsuchen</string>
     <string name="storage_pc_toggle_hint">Standardmäßig aus. Erlaubt diesem PC, deine freigegebenen Dateien aufzulisten, zu öffnen, hochzuladen, umzubenennen und zu löschen.</string>
     <string name="storage_request_title">%1$s möchte den Speicher dieses Telefons durchsuchen</string>
-    <string name="storage_request_text">Darf %1$s deinen gemeinsamen Speicher (oder die ausgewählten Ordner) durchsuchen?</string>
+    <string name="storage_request_text">Darf %1$s deinen gemeinsamen Speicher (oder die ausgewählten Ordner) durchsuchen? Der PC kann dort auch Dateien hochladen, umbenennen und löschen.</string>
     <string name="action_not_now">Jetzt nicht</string>
 
     <!-- Phone as webcam to PC -->

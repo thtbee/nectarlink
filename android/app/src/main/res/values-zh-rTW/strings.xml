@@ -758,7 +758,7 @@
     <string name="storage_pc_toggle">瀏覽此手機的儲存空間</string>
     <string name="storage_pc_toggle_hint">預設關閉。允許此電腦列出、開啟、上傳、重新命名和刪除你分享的檔案。</string>
     <string name="storage_request_title">%1$s 想要瀏覽此手機的儲存</string>
-    <string name="storage_request_text">要允許 %1$s 瀏覽你的共用儲存空間（或你選擇的資料夾）嗎？</string>
+    <string name="storage_request_text">要允許 %1$s 瀏覽你的共用儲存空間（或你選擇的資料夾）嗎？它也可以在其中上傳、重新命名和刪除檔案。</string>
     <string name="action_not_now">暫不</string>
     <string name="action_webcam_pc">攝影機</string>
     <string name="channel_webcam">攝影機</string>

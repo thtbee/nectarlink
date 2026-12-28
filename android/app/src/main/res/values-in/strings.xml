@@ -127,7 +127,7 @@
     <string name="storage_pc_toggle">Telusuri penyimpanan ponsel ini</string>
     <string name="storage_pc_toggle_hint">Nonaktif secara default. Memungkinkan PC ini mencantumkan, membuka, mengunggah, mengganti nama, dan menghapus berkas yang Anda bagikan.</string>
     <string name="storage_request_title">%1$s ingin menelusuri penyimpanan ponsel ini</string>
-    <string name="storage_request_text">Izinkan %1$s menelusuri penyimpanan bersama Anda (atau folder yang Anda pilih)?</string>
+    <string name="storage_request_text">Izinkan %1$s menelusuri penyimpanan bersama Anda (atau folder yang Anda pilih)? PC ini juga dapat mengunggah, mengganti nama, dan menghapus berkas di sana.</string>
     <string name="localsend_card_title">LocalSend di sekitar</string>
     <string name="localsend_card_empty">Belum ada perangkat LocalSend di jaringan Wi-Fi ini.</string>
     <string name="localsend_card_paired_note">Perangkat yang dipasangkan mengirim lewat NectarLink dan tidak ditampilkan di sini.</string>

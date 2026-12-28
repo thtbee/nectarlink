@@ -493,6 +493,8 @@ change things that need a step from you, and its notes say so.
   [@fiksofficial](https://github.com/fiksofficial), who tested it (#1784).
 - **Files over a USB cable go faster.** NectarLink lost packets when a fast cable brought more than it could hold for a
   moment, and slowed down. Thanks to [@lxf1992521](https://github.com/lxf1992521), who measured it (#1805).
+- **The phone says all of what a PC may do with its files.** The question on Home only said "browse", but **Allow** also
+  lets the PC upload, rename and delete files, as Settings says.
 - **Dropping a file with Shift held never moves it.** The Shelf and Messages now always take a copy. Before, they told
   Windows the file had been moved, and Explorer may then delete the original.
 - **A file that's gone before the Shelf sends it says so.** Its address went to the phone's clipboard as text

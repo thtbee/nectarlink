@@ -780,7 +780,7 @@
     <string name="storage_pc_toggle">Explorar o armazenamento deste celular</string>
     <string name="storage_pc_toggle_hint">Desativado por padrão. Permite que este PC liste, abra, envie, renomeie e exclua os arquivos compartilhados.</string>
     <string name="storage_request_title">%1$s quer acessar o armazenamento deste celular</string>
-    <string name="storage_request_text">Permitir que %1$s explore seu armazenamento compartilhado (ou as pastas que você escolheu)?</string>
+    <string name="storage_request_text">Permitir que %1$s explore seu armazenamento compartilhado (ou as pastas que você escolheu)? Ele também poderá enviar, renomear e excluir arquivos ali.</string>
     <string name="action_not_now">Agora não</string>
 
     <!-- Phone as webcam to PC -->
