@@ -1580,7 +1580,7 @@
         <translation>一部のメッセージをクリアできませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="84"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="102"/>
         <location filename="rust_strings.h" line="115"/>
         <source>Stop sharing</source>
         <translation>共有を停止</translation>
@@ -11932,7 +11932,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="328"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="110"/>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="35"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="75"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="93"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="42"/>
         <location filename="../qml/components/ShelfEditSheet.qml" line="59"/>
         <source>Cancel</source>
@@ -16065,7 +16065,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="126"/>
-        <location filename="../qml/PcScreenWindow.qml" line="51"/>
+        <location filename="../qml/PcScreenWindow.qml" line="52"/>
         <source>%1 · NectarLink</source>
         <translation>%1 · NectarLink</translation>
     </message>
@@ -16179,7 +16179,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="127"/>
-        <location filename="../qml/PcScreenWindow.qml" line="52"/>
+        <location filename="../qml/PcScreenWindow.qml" line="53"/>
         <source>Recording</source>
         <translation>録画中</translation>
     </message>
@@ -16422,8 +16422,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="46"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="44"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="47"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="48"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="52"/>
         <source>Starting…</source>
         <translation>開始中…</translation>
     </message>
@@ -16449,7 +16449,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="65"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="92"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="110"/>
         <source>Try again</source>
         <translation>もう一度お試しください</translation>
     </message>
@@ -17648,6 +17648,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <name>PcScreenWindow</name>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="89"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="83"/>
         <source>Screen %1</source>
         <translation>画面 %1</translation>
     </message>
@@ -17687,64 +17688,74 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>モニターとして使う</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="46"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="51"/>
         <source>Allow it on %1</source>
         <translation>%1 で許可してください</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="48"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="53"/>
         <source>Not allowed on %1</source>
         <translation>%1 で許可されませんでした</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="49"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="54"/>
         <source>%1 is looking at this PC</source>
         <translation>%1 がこの PC を見ています</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="50"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="55"/>
         <source>%1&apos;s screen has stopped</source>
         <translation>%1 の画面の表示が停止しました</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="62"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="67"/>
+        <source>%1 doesn&apos;t have that monitor right now. It shows here once it&apos;s back. You can also pick another one.</source>
+        <translation>%1 には今そのモニターがありません。戻るとここに表示されます。別のモニターを選ぶこともできます。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="68"/>
         <source>The connection was lost. The monitor comes back by itself.</source>
         <translation>接続が切れました。モニターは自動的に戻ります。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="63"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="69"/>
         <source>%1 asks whether this PC may see its screen.</source>
         <translation>この PC に画面を表示してよいか、%1 で確認しています。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="65"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="71"/>
         <source>You can ask again in a minute.</source>
         <translation>1 分後にもう一度リクエストできます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="66"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="72"/>
         <source>Try again asks on %1. Choose Allow for this device there, and it comes back by itself next time.</source>
         <translation>「もう一度お試しください」を押すと %1 で確認が表示されます。そこで「このデバイスに対して許可」を選ぶと、次回から自動的に戻ります。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="67"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="73"/>
         <source>Stop that first, then you can see its screen.</source>
         <translation>先にそれを停止すると、その PC の画面を見られます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="60"/>
-        <location filename="../qml/PcScreenWindow.qml" line="39"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="65"/>
+        <location filename="../qml/PcScreenWindow.qml" line="40"/>
         <source>%1 is locked. Unlock it there to go on.</source>
         <translation>%1 はロックされています。続けるには、その PC でロックを解除してください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="45"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="49"/>
+        <source>The monitor isn&apos;t there</source>
+        <translation>モニターが見つかりません</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="50"/>
         <source>Waiting for %1</source>
         <translation>%1 を待機中</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="61"/>
-        <location filename="../qml/PcScreenWindow.qml" line="40"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="66"/>
+        <location filename="../qml/PcScreenWindow.qml" line="41"/>
         <source>Windows is asking for permission on %1. Answer it there to go on.</source>
         <translation>%1 で Windows が許可を求めています。続けるには、その PC で応答してください。</translation>
     </message>
@@ -17759,7 +17770,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>設定方法</translation>
     </message>
     <message>
-        <location filename="../qml/PcScreenWindow.qml" line="165"/>
+        <location filename="../qml/PcScreenWindow.qml" line="166"/>
         <source>Esc leaves full screen</source>
         <translation>Esc で全画面表示を終了</translation>
     </message>

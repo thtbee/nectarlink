@@ -1512,7 +1512,7 @@
         <translation>일부 메시지를 지울 수 없습니다. 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="84"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="102"/>
         <location filename="rust_strings.h" line="115"/>
         <source>Stop sharing</source>
         <translation>공유 중지</translation>
@@ -11798,7 +11798,7 @@ What it needs
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="328"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="110"/>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="35"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="75"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="93"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="42"/>
         <location filename="../qml/components/ShelfEditSheet.qml" line="59"/>
         <source>Cancel</source>
@@ -15795,7 +15795,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="126"/>
-        <location filename="../qml/PcScreenWindow.qml" line="51"/>
+        <location filename="../qml/PcScreenWindow.qml" line="52"/>
         <source>%1 · NectarLink</source>
         <translation>%1 · NectarLink</translation>
     </message>
@@ -15909,7 +15909,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="127"/>
-        <location filename="../qml/PcScreenWindow.qml" line="52"/>
+        <location filename="../qml/PcScreenWindow.qml" line="53"/>
         <source>Recording</source>
         <translation>녹음</translation>
     </message>
@@ -16152,8 +16152,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="46"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="44"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="47"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="48"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="52"/>
         <source>Starting…</source>
         <translation>시작 중…</translation>
     </message>
@@ -16179,7 +16179,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="65"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="92"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="110"/>
         <source>Try again</source>
         <translation>다시 시도</translation>
     </message>
@@ -17378,6 +17378,7 @@ What it needs
     <name>PcScreenWindow</name>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="89"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="83"/>
         <source>Screen %1</source>
         <translation>화면 %1</translation>
     </message>
@@ -17417,64 +17418,74 @@ What it needs
         <translation>모니터로 사용</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="46"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="51"/>
         <source>Allow it on %1</source>
         <translation>%1에서 허용하세요</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="48"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="53"/>
         <source>Not allowed on %1</source>
         <translation>%1에서 허용되지 않음</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="49"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="54"/>
         <source>%1 is looking at this PC</source>
         <translation>%1에서 이 PC를 보고 있습니다</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="50"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="55"/>
         <source>%1&apos;s screen has stopped</source>
         <translation>%1 화면 보기가 중지됨</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="62"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="67"/>
+        <source>%1 doesn&apos;t have that monitor right now. It shows here once it&apos;s back. You can also pick another one.</source>
+        <translation>지금 %1에 그 모니터가 없습니다. 다시 연결되면 여기에 표시됩니다. 다른 모니터를 선택할 수도 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="68"/>
         <source>The connection was lost. The monitor comes back by itself.</source>
         <translation>연결이 끊어졌습니다. 모니터가 자동으로 돌아옵니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="63"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="69"/>
         <source>%1 asks whether this PC may see its screen.</source>
         <translation>%1에서 이 PC가 화면을 봐도 되는지 묻고 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="65"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="71"/>
         <source>You can ask again in a minute.</source>
         <translation>1분 후에 다시 요청할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="66"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="72"/>
         <source>Try again asks on %1. Choose Allow for this device there, and it comes back by itself next time.</source>
         <translation>&apos;다시 시도&apos;를 누르면 %1에서 묻습니다. 거기서 &apos;이 기기에 허용&apos;을 선택하면 다음부터 자동으로 돌아옵니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="67"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="73"/>
         <source>Stop that first, then you can see its screen.</source>
         <translation>먼저 중지하면 그 PC의 화면을 볼 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="60"/>
-        <location filename="../qml/PcScreenWindow.qml" line="39"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="65"/>
+        <location filename="../qml/PcScreenWindow.qml" line="40"/>
         <source>%1 is locked. Unlock it there to go on.</source>
         <translation>%1이(가) 잠겨 있습니다. 계속하려면 그 PC에서 잠금을 해제하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="45"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="49"/>
+        <source>The monitor isn&apos;t there</source>
+        <translation>모니터가 없습니다</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="50"/>
         <source>Waiting for %1</source>
         <translation>%1 기다리는 중</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="61"/>
-        <location filename="../qml/PcScreenWindow.qml" line="40"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="66"/>
+        <location filename="../qml/PcScreenWindow.qml" line="41"/>
         <source>Windows is asking for permission on %1. Answer it there to go on.</source>
         <translation>%1에서 Windows가 권한을 요청하고 있습니다. 계속하려면 그 PC에서 응답하세요.</translation>
     </message>
@@ -17489,7 +17500,7 @@ What it needs
         <translation>설정 방법</translation>
     </message>
     <message>
-        <location filename="../qml/PcScreenWindow.qml" line="165"/>
+        <location filename="../qml/PcScreenWindow.qml" line="166"/>
         <source>Esc leaves full screen</source>
         <translation>Esc를 누르면 전체 화면이 종료됩니다</translation>
     </message>

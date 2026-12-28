@@ -1580,7 +1580,7 @@
         <translation>部分訊息無法清除，請重試。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="84"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="102"/>
         <location filename="rust_strings.h" line="115"/>
         <source>Stop sharing</source>
         <translation>停止分享</translation>
@@ -11988,7 +11988,7 @@ What it needs
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="328"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="110"/>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="35"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="75"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="93"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="42"/>
         <location filename="../qml/components/ShelfEditSheet.qml" line="59"/>
         <source>Cancel</source>
@@ -16101,7 +16101,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="126"/>
-        <location filename="../qml/PcScreenWindow.qml" line="51"/>
+        <location filename="../qml/PcScreenWindow.qml" line="52"/>
         <source>%1 · NectarLink</source>
         <translation>%1 · NectarLink</translation>
     </message>
@@ -16112,7 +16112,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="127"/>
-        <location filename="../qml/PcScreenWindow.qml" line="52"/>
+        <location filename="../qml/PcScreenWindow.qml" line="53"/>
         <source>Recording</source>
         <translation>正在錄製</translation>
     </message>
@@ -16424,8 +16424,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="46"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="44"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="47"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="48"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="52"/>
         <source>Starting…</source>
         <translation>正在啟動…</translation>
     </message>
@@ -16451,7 +16451,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="65"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="92"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="110"/>
         <source>Try again</source>
         <translation>重試</translation>
     </message>
@@ -17692,6 +17692,7 @@ What it needs
     <name>PcScreenWindow</name>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="89"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="83"/>
         <source>Screen %1</source>
         <translation>螢幕 %1</translation>
     </message>
@@ -17731,64 +17732,74 @@ What it needs
         <translation>當作螢幕使用</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="46"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="51"/>
         <source>Allow it on %1</source>
         <translation>請在 %1 上允許</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="48"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="53"/>
         <source>Not allowed on %1</source>
         <translation>%1 未允許</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="49"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="54"/>
         <source>%1 is looking at this PC</source>
         <translation>%1 正在檢視本機</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="50"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="55"/>
         <source>%1&apos;s screen has stopped</source>
         <translation>%1 的螢幕已停止顯示</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="62"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="67"/>
+        <source>%1 doesn&apos;t have that monitor right now. It shows here once it&apos;s back. You can also pick another one.</source>
+        <translation>%1 目前沒有這個顯示器。它恢復後會顯示在這裡，你也可以選擇其他顯示器。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="68"/>
         <source>The connection was lost. The monitor comes back by itself.</source>
         <translation>連線已中斷。螢幕會自動恢復。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="63"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="69"/>
         <source>%1 asks whether this PC may see its screen.</source>
         <translation>%1 正在詢問是否允許本機檢視它的螢幕。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="65"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="71"/>
         <source>You can ask again in a minute.</source>
         <translation>一分鐘後可以再次要求。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="66"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="72"/>
         <source>Try again asks on %1. Choose Allow for this device there, and it comes back by itself next time.</source>
         <translation>按「重試」後，%1 上會詢問。在那裡選擇「允許此裝置」，下次就會自動恢復。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="67"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="73"/>
         <source>Stop that first, then you can see its screen.</source>
         <translation>請先停止，然後你就能檢視它的螢幕。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="60"/>
-        <location filename="../qml/PcScreenWindow.qml" line="39"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="65"/>
+        <location filename="../qml/PcScreenWindow.qml" line="40"/>
         <source>%1 is locked. Unlock it there to go on.</source>
         <translation>%1 已鎖定。請在那台電腦上解鎖後繼續。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="45"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="49"/>
+        <source>The monitor isn&apos;t there</source>
+        <translation>找不到該顯示器</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="50"/>
         <source>Waiting for %1</source>
         <translation>正在等待 %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="61"/>
-        <location filename="../qml/PcScreenWindow.qml" line="40"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="66"/>
+        <location filename="../qml/PcScreenWindow.qml" line="41"/>
         <source>Windows is asking for permission on %1. Answer it there to go on.</source>
         <translation>%1 上的 Windows 正在要求權限。請在那台電腦上處理後繼續。</translation>
     </message>
@@ -17803,7 +17814,7 @@ What it needs
         <translation>如何設定</translation>
     </message>
     <message>
-        <location filename="../qml/PcScreenWindow.qml" line="165"/>
+        <location filename="../qml/PcScreenWindow.qml" line="166"/>
         <source>Esc leaves full screen</source>
         <translation>按 Esc 結束全螢幕</translation>
     </message>

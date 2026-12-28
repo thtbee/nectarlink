@@ -1580,7 +1580,7 @@
         <translation>Einige Nachrichten konnten nicht gelöscht werden. Versuche es erneut.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="84"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="102"/>
         <location filename="rust_strings.h" line="115"/>
         <source>Stop sharing</source>
         <translation>Teilen beenden</translation>
@@ -12004,7 +12004,7 @@ Voraussetzungen
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="328"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="110"/>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="35"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="75"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="93"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="42"/>
         <location filename="../qml/components/ShelfEditSheet.qml" line="59"/>
         <source>Cancel</source>
@@ -16146,7 +16146,7 @@ Voraussetzungen
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="126"/>
-        <location filename="../qml/PcScreenWindow.qml" line="51"/>
+        <location filename="../qml/PcScreenWindow.qml" line="52"/>
         <source>%1 · NectarLink</source>
         <translation>%1 · NectarLink</translation>
     </message>
@@ -16157,7 +16157,7 @@ Voraussetzungen
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="127"/>
-        <location filename="../qml/PcScreenWindow.qml" line="52"/>
+        <location filename="../qml/PcScreenWindow.qml" line="53"/>
         <source>Recording</source>
         <translation>Aufnahme</translation>
     </message>
@@ -16469,8 +16469,8 @@ Voraussetzungen
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="46"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="44"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="47"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="48"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="52"/>
         <source>Starting…</source>
         <translation>Wird gestartet…</translation>
     </message>
@@ -16496,7 +16496,7 @@ Voraussetzungen
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="65"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="92"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="110"/>
         <source>Try again</source>
         <translation>Erneut versuchen</translation>
     </message>
@@ -17741,6 +17741,7 @@ Voraussetzungen
     <name>PcScreenWindow</name>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="89"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="83"/>
         <source>Screen %1</source>
         <translation>Bildschirm %1</translation>
     </message>
@@ -17780,64 +17781,74 @@ Voraussetzungen
         <translation>Als Monitor verwenden</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="46"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="51"/>
         <source>Allow it on %1</source>
         <translation>Auf %1 erlauben</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="48"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="53"/>
         <source>Not allowed on %1</source>
         <translation>Auf %1 nicht erlaubt</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="49"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="54"/>
         <source>%1 is looking at this PC</source>
         <translation>%1 sieht gerade diesen PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="50"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="55"/>
         <source>%1&apos;s screen has stopped</source>
         <translation>Bildschirm von %1 wird nicht mehr gezeigt</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="62"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="67"/>
+        <source>%1 doesn&apos;t have that monitor right now. It shows here once it&apos;s back. You can also pick another one.</source>
+        <translation>%1 hat diesen Monitor gerade nicht. Er erscheint hier, sobald er wieder da ist. Du kannst auch einen anderen wählen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="68"/>
         <source>The connection was lost. The monitor comes back by itself.</source>
         <translation>Die Verbindung wurde unterbrochen. Der Monitor kommt von selbst zurück.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="63"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="69"/>
         <source>%1 asks whether this PC may see its screen.</source>
         <translation>%1 fragt, ob dieser PC den Bildschirm sehen darf.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="65"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="71"/>
         <source>You can ask again in a minute.</source>
         <translation>Du kannst in einer Minute erneut fragen.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="66"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="72"/>
         <source>Try again asks on %1. Choose Allow for this device there, and it comes back by itself next time.</source>
         <translation>„Erneut versuchen“ fragt auf %1 nach. Wähle dort „Für dieses Gerät erlauben“, dann kommt er beim nächsten Mal von selbst zurück.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="67"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="73"/>
         <source>Stop that first, then you can see its screen.</source>
         <translation>Beende das zuerst, dann kannst du den Bildschirm sehen.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="60"/>
-        <location filename="../qml/PcScreenWindow.qml" line="39"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="65"/>
+        <location filename="../qml/PcScreenWindow.qml" line="40"/>
         <source>%1 is locked. Unlock it there to go on.</source>
         <translation>%1 ist gesperrt. Entsperre den PC dort, um fortzufahren.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="45"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="49"/>
+        <source>The monitor isn&apos;t there</source>
+        <translation>Der Monitor ist nicht da</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="50"/>
         <source>Waiting for %1</source>
         <translation>Wartet auf %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="61"/>
-        <location filename="../qml/PcScreenWindow.qml" line="40"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="66"/>
+        <location filename="../qml/PcScreenWindow.qml" line="41"/>
         <source>Windows is asking for permission on %1. Answer it there to go on.</source>
         <translation>Windows fragt auf %1 nach einer Berechtigung. Antworte dort, um fortzufahren.</translation>
     </message>
@@ -17852,7 +17863,7 @@ Voraussetzungen
         <translation>So richtest du es ein</translation>
     </message>
     <message>
-        <location filename="../qml/PcScreenWindow.qml" line="165"/>
+        <location filename="../qml/PcScreenWindow.qml" line="166"/>
         <source>Esc leaves full screen</source>
         <translation>Esc beendet das Vollbild</translation>
     </message>
