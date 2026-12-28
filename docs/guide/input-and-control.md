@@ -316,8 +316,14 @@ If you use Android's `adb`, a page in the PC app runs one command at a time on t
 
 1. Turn on **adb commands** in **Settings › Connection** on the PC. **adb** appears in the sidebar.
 2. Pick the phone at the top, if you have more than one. The line under it says whether `adb` reaches it, by USB or by Wi-Fi, or what's missing: `adb` isn't on this PC, debugging is off, or the phone hasn't allowed this PC.
-3. Type what comes after `adb`, such as `shell getprop ro.product.model`, `logcat`, `install C:\Downloads\app.apk` or `pull /sdcard/DCIM/photo.jpg`, and press **Enter** or **Run**. The output shows as it comes, with the exit code at the end. **Stop** ends the command, and so does leaving the page.
+3. Type what comes after `adb`, such as `shell getprop ro.product.model`, `logcat`, `install C:\Downloads\app.apk` or `pull /sdcard/DCIM/photo.jpg`, and press **Enter** or **Run**. The output shows as it comes, with the exit code at the end. **Stop** ends the command and everything it started.
 4. **Save…** keeps a command under a name, to run with one click. The up arrow brings back what you ran since NectarLink started; that isn't kept.
+
+**While it runs.** The page says how long a command has been running, and how long it took once it ends. For `install`, `install-multiple`, `push` and `pull` a bar shows how much has been copied and how fast, and for an install when the phone goes on to install it. These numbers are what has really arrived: NectarLink asks the phone for them about once a second, or looks at the files on the PC for a pull. When the phone doesn't say, there's no bar, and neither for `push --sync`, `pull -a`, `install --fastdeploy`, `install-multi-package` or a push of more than 1,000 files and folders.
+
+**Leaving the page.** The command goes on, also with the window closed to the tray, and **adb** in the sidebar has a small dot while one runs on any phone. If NectarLink's window isn't the one in front when a command you started on the page ends, a notification says which one it was (only its first word, such as `install`) and how long it took. Quitting NectarLink stops it, and asks first.
+
+**Reading the output.** The buttons above the output pause it (the command goes on, and what it prints waits), show only the lines with a text in them, copy what's shown, and save it to a file. A file saved while a command runs also gets everything it still prints, up to 1 GB, whatever the filter: the page itself keeps only the end.
 
 **The right phone.** Before each command, NectarLink asks its own app on the phone, through `adb`, which phone it is, and runs nothing unless it's the one you picked. The phone signs its answer with its own key, so a device that only claims to be it is passed by. The phone needs NectarLink 0.1.8 or newer, and has to have been unlocked once since it started. The PC needs `adb` 1.0.40 or newer.
 
@@ -349,7 +355,7 @@ If you use Android's `adb`, a page in the PC app runs one command at a time on t
 
 - **Consent before remote input**: Incoming mouse, keyboard, and `Deck` input from a phone is **off by default** on the PC and prompts for your approval the first time a paired phone requests control. Once allowed, the phone can do anything you can do at the PC. Custom shell command tiles have their own toggle (**Run Deck shell commands**) in PC Settings, so one can't be pressed by accident.
 - **Visible banner when typing on phone**: Whenever your PC keyboard is typing into your phone via **Type on phone**, your phone shows an active banner (**Typing from `<PC>`**) with a one-tap **Stop typing** button.
-- **adb commands**: They run only when someone at the PC runs them, or from a rule made there. A phone, another PC, the Deck, AI agents, the local API and the command line can't run, save or turn them on, and a settings file never brings any. The output stays in memory, the last 2,000 lines and at most 256 KB of it, and is gone when you quit. Neither the commands nor their output are logged or go into a problem report. A device you let use this PC's mouse and keyboard can use this page too, like everything else on the PC.
+- **adb commands**: They run only when someone at the PC runs them, or from a rule made there. A phone, another PC, the Deck, AI agents, the local API and the command line can't run, save or turn them on, and a settings file never brings any. The output stays in memory, the last 2,000 lines and at most 256 KB of it, and is gone when you quit; only **Save output to a file…** writes it to the disk. Neither the commands nor their output are logged or go into a problem report. A device you let use this PC's mouse and keyboard can use this page too, like everything else on the PC.
 - **Voice dictation**: Voice typing uses Android's system `SpeechRecognizer` (preferring on-device recognition when installed on your phone) and sends only the recognized text strings over your encrypted QUIC connection to the PC.
 
 ## Limits

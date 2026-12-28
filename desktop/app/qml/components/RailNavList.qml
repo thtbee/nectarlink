@@ -420,6 +420,7 @@ Item {
             text: list.labelFor(modelData)
             badge: list.badgeFor(modelData)
             badgeUrgent: modelData === "calls"
+            busy: modelData === "adb" && AdbCommands.busy
             selected: list.isSelected(modelData)
             movable: list.isMovable(modelData)
             contextMenuEnabled: true

@@ -46,39 +46,72 @@ impl Update {
     }
 }
 
+/// Text of which only the end is kept, and what a view of it has.
 #[derive(Debug, Default)]
-pub struct Output {
+struct Kept {
     text: String,
     /// The line breaks in `text`.
     lines: usize,
-    /// Characters since the last one.
-    line_chars: usize,
     /// The bytes at the end of `text` the view doesn't have yet.
     unseen: usize,
     /// What went since from the start of what it has, in UTF-16 units.
     dropped: usize,
-    /// Older output is gone.
+    /// Older text is gone.
     cut: bool,
+}
+
+/// The lines that have a text, kept apart: they last longer than the output around them.
+#[derive(Debug)]
+struct Filter {
+    /// In small letters.
+    needle: String,
+    kept: Kept,
+}
+
+impl Filter {
+    fn take(&mut self, line: &str) {
+        if line.to_lowercase().contains(&self.needle) {
+            line.chars().for_each(|c| self.kept.push(c));
+        }
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct Output {
+    kept: Kept,
+    /// Only what this lets through is shown.
+    filter: Option<Filter>,
+    /// What came since it was last taken, for a file that gets all of it.
+    record: Option<String>,
+    /// Characters since the last line break.
+    line_chars: usize,
     /// The start of a character whose rest hasn't come.
     partial: Vec<u8>,
     code: Code,
     /// A carriage return, which a line feed may follow.
     returned: bool,
+    /// The program ended: a last line without a line break is whole.
+    ended: bool,
 }
 
 impl Output {
     /// Adds what a program wrote, wherever it was cut.
     pub fn push(&mut self, bytes: &[u8]) {
+        self.ended = false;
         let mut data = std::mem::take(&mut self.partial);
         data.extend_from_slice(bytes);
         let whole = data.len() - unfinished(&data);
         self.partial = data.split_off(whole);
-        let before = self.text.len();
         for c in String::from_utf8_lossy(&data).chars() {
             self.take(c);
         }
-        self.unseen += self.text.len() - before;
-        self.trim();
+        self.kept.trim();
+        if self.kept.text.is_empty() {
+            self.line_chars = 0;
+        }
+        if let Some(filter) = &mut self.filter {
+            filter.kept.trim();
+        }
     }
 
     /// The program ended: what it left unfinished doesn't join what comes after.
@@ -86,36 +119,90 @@ impl Output {
         self.partial.clear();
         self.code = Code::None;
         self.returned = false;
+        self.ended = true;
+        if let Some(filter) = &mut self.filter
+            && !self.kept.text.ends_with('\n')
+        {
+            filter.take(self.kept.last_line());
+        }
     }
 
-    /// All of it that's kept.
+    /// What's shown: all that's kept, or the lines the filter lets through.
     pub fn text(&self) -> &str {
-        &self.text
+        &self.shown().text
     }
 
     /// Whether older output went to make room.
     pub fn is_cut(&self) -> bool {
-        self.cut
+        self.shown().cut
     }
 
     /// Removes all of it.
     pub fn clear(&mut self) {
-        self.remove(self.text.len());
-        self.cut = false;
+        self.kept.clear();
+        if let Some(filter) = &mut self.filter {
+            filter.kept.clear();
+        }
+        self.line_chars = 0;
+        self.ended = false;
+    }
+
+    /// Shows only the lines with `needle` in them, in large or small letters; all of them
+    /// again when it's empty. A line shows once it's whole. The view starts over with
+    /// [`Output::whole`].
+    pub fn set_filter(&mut self, needle: &str) {
+        if needle.is_empty() {
+            self.filter = None;
+            return;
+        }
+        let mut filter = Filter { needle: needle.to_lowercase(), kept: Kept::default() };
+        for line in self.kept.text.split_inclusive('\n') {
+            if line.ends_with('\n') || self.ended {
+                filter.take(line);
+            }
+        }
+        self.filter = Some(filter);
+    }
+
+    /// From here on, all that comes is there for [`Output::take_record`] too. Returns what's
+    /// kept until now, whatever the filter.
+    pub fn start_record(&mut self) -> &str {
+        self.record = Some(String::new());
+        &self.kept.text
+    }
+
+    pub fn stop_record(&mut self) {
+        self.record = None;
+    }
+
+    /// What came since this was last called. Has to be called after each [`Output::push`]
+    /// while it records: nothing else bounds it.
+    pub fn take_record(&mut self) -> Option<String> {
+        self.record.as_mut().map(std::mem::take)
     }
 
     /// What's new since this or [`Output::whole`] was last called.
     pub fn update(&mut self) -> Update {
-        let add = self.text[self.text.len() - self.unseen..].to_owned();
-        self.unseen = 0;
-        Update { drop: std::mem::take(&mut self.dropped), add }
+        let shown = self.shown_mut();
+        let add = shown.text[shown.text.len() - shown.unseen..].to_owned();
+        shown.unseen = 0;
+        Update { drop: std::mem::take(&mut shown.dropped), add }
     }
 
     /// All of it, for a view that starts empty. The next [`Output::update`] goes on from here.
     pub fn whole(&mut self) -> String {
-        self.unseen = 0;
-        self.dropped = 0;
-        self.text.clone()
+        let shown = self.shown_mut();
+        shown.unseen = 0;
+        shown.dropped = 0;
+        shown.text.clone()
+    }
+
+    fn shown(&self) -> &Kept {
+        self.filter.as_ref().map_or(&self.kept, |filter| &filter.kept)
+    }
+
+    fn shown_mut(&mut self) -> &mut Kept {
+        self.filter.as_mut().map_or(&mut self.kept, |filter| &mut filter.kept)
     }
 
     fn take(&mut self, c: char) {
@@ -178,14 +265,42 @@ impl Output {
             self.new_line();
         }
         // Qt's text documents use these for themselves.
-        self.text.push(if ('\u{fdd0}'..='\u{fdef}').contains(&c) { '\u{fffd}' } else { c });
+        self.add(if ('\u{fdd0}'..='\u{fdef}').contains(&c) { '\u{fffd}' } else { c });
         self.line_chars += 1;
     }
 
     fn new_line(&mut self) {
-        self.text.push('\n');
-        self.lines += 1;
+        self.add('\n');
         self.line_chars = 0;
+        if let Some(filter) = &mut self.filter {
+            filter.take(self.kept.last_line());
+        }
+    }
+
+    fn add(&mut self, c: char) {
+        self.kept.push(c);
+        if let Some(record) = &mut self.record {
+            record.push(c);
+        }
+    }
+}
+
+impl Kept {
+    fn push(&mut self, c: char) {
+        self.text.push(c);
+        self.unseen += c.len_utf8();
+        self.lines += usize::from(c == '\n');
+    }
+
+    /// The last line, with its line break if it has one.
+    fn last_line(&self) -> &str {
+        let body = self.text.strip_suffix('\n').unwrap_or(&self.text);
+        &self.text[body.rfind('\n').map_or(0, |i| i + 1)..]
+    }
+
+    fn clear(&mut self) {
+        self.remove(self.text.len());
+        self.cut = false;
     }
 
     /// Drops the oldest lines once there are too many.
@@ -218,9 +333,6 @@ impl Output {
         self.lines -= self.text.as_bytes()[..cut].iter().filter(|b| **b == b'\n').count();
         self.text.drain(..cut);
         self.unseen = self.unseen.min(self.text.len());
-        if self.text.is_empty() {
-            self.line_chars = 0;
-        }
     }
 }
 
@@ -325,7 +437,7 @@ mod tests {
             }
             out.push(chunk.as_bytes());
             assert!(out.text().len() <= MAX_BYTES + SPARE_BYTES, "{}", out.text().len());
-            assert!(out.lines <= MAX_LINES + SPARE_LINES);
+            assert!(out.kept.lines <= MAX_LINES + SPARE_LINES);
             // The view looks now and then, and may have missed whole rounds.
             if round % 7 == 0 {
                 view.apply(&out.update());
@@ -380,5 +492,75 @@ mod tests {
         out.end();
         out.push(b"1m\n");
         assert_eq!(out.text(), "\u{fffd}1m\n");
+    }
+
+    #[test]
+    fn a_filter_shows_the_lines_that_have_it_and_the_view_follows() {
+        let mut out = Output::default();
+        let mut view = View::default();
+        out.push("W Wifi: ÄRGER\nD Audio: ok\nW wi".as_bytes());
+        out.set_filter("ärger");
+        assert_eq!(out.whole(), "W Wifi: ÄRGER\n");
+        out.set_filter("WIFI");
+        view.apply(&Update { drop: 0, add: out.whole() });
+        assert_eq!(view.text(), "W Wifi: ÄRGER\n", "the last line isn't whole yet");
+        out.push(b"fi: slow\nD Audio: ok\nI Wifi");
+        view.apply(&out.update());
+        assert_eq!(view.text(), "W Wifi: ÄRGER\nW wifi: slow\n");
+        out.end();
+        view.apply(&out.update());
+        assert!(out.update().is_empty());
+        assert_eq!(view.text(), "W Wifi: ÄRGER\nW wifi: slow\nI Wifi");
+        // The same, asked for once it has ended.
+        out.set_filter("i wifi");
+        assert_eq!(out.whole(), "I Wifi");
+        out.set_filter("");
+        assert!(out.whole().contains("Audio") && out.text().ends_with("I Wifi"));
+
+        out.set_filter("wifi");
+        out.clear();
+        assert_eq!(out.text(), "");
+        out.push(b"wifi again\nno\n");
+        assert_eq!(out.text(), "wifi again\n", "it stays for the next command");
+    }
+
+    #[test]
+    fn lines_a_filter_found_outlast_the_output_around_them() {
+        let mut out = Output::default();
+        out.set_filter("rare");
+        out.push(b"rare one\n");
+        for _ in 0..50 {
+            out.push("something else\n".repeat(200).as_bytes());
+        }
+        assert_eq!(out.text(), "rare one\n");
+        assert!(!out.is_cut());
+        for _ in 0..50 {
+            out.push("rare\n".repeat(200).as_bytes());
+            assert!(out.text().lines().count() <= MAX_LINES + SPARE_LINES);
+        }
+        assert!(out.is_cut());
+        out.set_filter("");
+        assert!(!out.text().contains("one"));
+    }
+
+    /// A file gets every line, though the page keeps only the last ones.
+    #[test]
+    fn a_record_has_all_of_it() {
+        let mut out = Output::default();
+        out.push(b"\x1b[31mbefore\x1b[0m\n");
+        assert_eq!(out.take_record(), None);
+        out.set_filter("nothing like it");
+        let mut file = out.start_record().to_owned();
+        let mut expected = String::from("before\n");
+        for i in 0..200 {
+            let chunk = format!("\x1b[32m{i}\x1b[0m\n").repeat(100);
+            out.push(chunk.as_bytes());
+            file.push_str(&out.take_record().unwrap());
+            expected.push_str(&format!("{i}\n").repeat(100));
+        }
+        assert_eq!(file, expected);
+        out.stop_record();
+        out.push(b"after");
+        assert_eq!(out.take_record(), None);
     }
 }

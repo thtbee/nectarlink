@@ -282,6 +282,14 @@ fn decimal_in_digits(number: &str, zero: char) -> String {
         .collect()
 }
 
+/// A time such as "1:05" in the language's own digits, as the QML writes them (`Format.digits`).
+pub fn digits(text: &str) -> String {
+    match char::from_u32(ZERO.load(Ordering::Relaxed)) {
+        Some(zero) if zero != '0' => decimal_in_digits(text, zero),
+        _ => text.to_owned(),
+    }
+}
+
 /// Whether the app's language is written from right to left.
 static RIGHT_TO_LEFT: AtomicBool = AtomicBool::new(false);
 

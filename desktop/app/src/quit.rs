@@ -54,6 +54,10 @@ pub enum Live {
     PcSound {
         device: String,
     },
+    /// An adb command on a phone, such as an install.
+    AdbCommand {
+        device: String,
+    },
     /// An update downloading or installing.
     Update,
 }
@@ -193,6 +197,9 @@ pub fn gather(update_busy: bool) -> Vec<Live> {
         )
     });
     live.extend(live_sound(mic, phone_sound, pc_sound, name_of));
+    live.extend(
+        crate::adb_commands::running_on().iter().map(|phone| Live::AdbCommand { device: name_of(phone) }),
+    );
     if update_busy {
         live.push(Live::Update);
     }
@@ -312,12 +319,13 @@ mod tests {
             Live::Sending { device: "Pixel 9".into(), files: 2 },
             Live::CallAudio,
             Live::SharingScreen { device: "Pixel 9".into() },
+            Live::AdbCommand { device: "Pixel 9".into() },
             Live::Update,
         ])
         .unwrap();
         assert_eq!(
             json,
-            r#"[{"kind":"sending","device":"Pixel 9","files":2},{"kind":"callAudio"},{"kind":"sharingScreen","device":"Pixel 9"},{"kind":"update"}]"#
+            r#"[{"kind":"sending","device":"Pixel 9","files":2},{"kind":"callAudio"},{"kind":"sharingScreen","device":"Pixel 9"},{"kind":"adbCommand","device":"Pixel 9"},{"kind":"update"}]"#
         );
     }
 }

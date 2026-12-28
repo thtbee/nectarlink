@@ -7,6 +7,7 @@ import QtQuick
 // `refusal` is what `run` and `save` answer.
 QtObject {
     property bool enabled: false
+    property bool busy: false
     property string state: "{}"
     property string saved: "[]"
     property string history: "[]"
@@ -24,9 +25,15 @@ QtObject {
     property bool cut: false
     property string added: ""
     property int runs: 0
+    // What `seconds` answers.
+    property int ranFor: 0
+    property string filterText: ""
+    // Each file asked for, as [phone, url], and how often saving was stopped.
+    property var savedTo: []
+    property int savesStopped: 0
 
     function reset() {
-        runs = 0
+        runs = 0; ranFor = 0; filterText = ""; savedTo = []; savesStopped = 0; busy = false
         enabled = false; state = "{}"; saved = "[]"; history = "[]"; refusal = ""
         watched = ""; left = 0; ran = []; stopped = []; copied = []
         text = ""; dropped = 0; added = ""; cut = false
@@ -35,7 +42,8 @@ QtObject {
     function show(fields) {
         state = JSON.stringify(Object.assign({
             phone: watched, status: { kind: "ready", text: "Pixel is connected to adb by USB", action: "" },
-            run: runs, running: false, started: false, cut: false, ended: { kind: "" }
+            run: runs, running: false, started: false, printed: text.length > 0, cut: false,
+            saving: "", progress: { step: "" }, ended: { kind: "" }
         }, fields))
     }
     // Not `print`: QML has a function of that name, and takes no other.
@@ -99,8 +107,14 @@ QtObject {
     function wholeOutput(phone) {
         dropped = 0
         added = ""
-        return text
+        return filterText.length === 0 ? text
+            : text.split("\n").filter(l => l.toLowerCase().includes(filterText.toLowerCase())).join("\n")
     }
+    function setFilter(phone, needle) { filterText = needle }
+    function saveOutput(phone, url) { savedTo = savedTo.concat([[phone, url]]) }
+    function stopSaving(phone) { savesStopped += 1 }
+    function seconds(phone) { return ranFor }
+    function setInFront(on) {}
     function outputUpdate(phone) {
         if (dropped === 0 && added.length === 0)
             return ""

@@ -23,6 +23,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("AdbCommands", "NectarLink on %1 is too old to show adb which phone it is. Update it."), // desktop/app/src/adb_commands.rs
     QT_TRANSLATE_NOOP("AdbCommands", "NectarLink on the phone uses that port for the cable. Choose another."), // desktop/app/src/adb_commands.rs
     QT_TRANSLATE_NOOP("AdbCommands", "NectarLink's own cable connection uses that port. Choose another."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "Not all of the output could be saved."), // desktop/app/src/adb_commands.rs
     QT_TRANSLATE_NOOP("AdbCommands", "Start with the command, not %1. NectarLink chooses the phone and the adb server itself."), // desktop/app/src/adb_commands.rs
     QT_TRANSLATE_NOOP("AdbCommands", "That command is too long."), // desktop/app/src/adb_commands.rs
     QT_TRANSLATE_NOOP("AdbCommands", "That port is forwarded to another device. Choose another."), // desktop/app/src/adb_commands.rs
@@ -36,6 +37,10 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("AdbCommands", "This would remove every device's forwards, NectarLink's cable connection too. Remove one by its port."), // desktop/app/src/adb_commands.rs
     QT_TRANSLATE_NOOP("AdbCommands", "Type a command, such as shell getprop."), // desktop/app/src/adb_commands.rs
     QT_TRANSLATE_NOOP("AdbCommands", "Wireless debugging is on, but adb on this PC isn't paired with %1. Pair them once with adb pair in a terminal, or use a cable."), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "adb %1 didn't run"), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "adb %1 ended with exit code %2"), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "adb %1 ended without an exit code"), // desktop/app/src/adb_commands.rs
+    QT_TRANSLATE_NOOP("AdbCommands", "adb %1 is done"), // desktop/app/src/adb_commands.rs
     QT_TRANSLATE_NOOP("AdbCommands", "adb commands are for Android phones."), // desktop/app/src/bridge/adb_commands.rs
     QT_TRANSLATE_NOOP("AdbCommands", "adb commands are off in Settings."), // desktop/app/src/adb_commands.rs
     QT_TRANSLATE_NOOP("AdbCommands", "adb doesn't see %1. In its Developer options, turn on USB debugging and plug it in, or turn on Wireless debugging."), // desktop/app/src/adb_commands.rs
@@ -1243,7 +1248,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("TextsBackup", "Off. Turn on Back up texts and calls for %1 above."), // desktop/app/src/bridge/texts_backup.rs
     QT_TRANSLATE_NOOP("TextsBackup", "Part of the backup couldn't be read, so the file wasn't saved."), // desktop/app/src/texts_backup.rs
     QT_TRANSLATE_NOOP("TextsBackup", "Part of the last backup didn't finish. It tries again later."), // desktop/app/src/bridge/texts_backup.rs
-    QT_TRANSLATE_NOOP("TextsBackup", "Saved to %1"), // desktop/app/src/bridge/texts_backup.rs
+    QT_TRANSLATE_NOOP("TextsBackup", "Saved to %1"), // desktop/app/src/adb_commands.rs
     QT_TRANSLATE_NOOP("TextsBackup", "Saving the file…"), // desktop/app/src/bridge/texts_backup.rs
     QT_TRANSLATE_NOOP("TextsBackup", "Texts were left out: the phone doesn't let NectarLink read them, or Messages is off for it."), // desktop/app/src/bridge/texts_backup.rs
     QT_TRANSLATE_NOOP("TextsBackup", "Texts: %1 · Picture messages: %2 · Calls: %3"), // desktop/app/src/bridge/texts_backup.rs
