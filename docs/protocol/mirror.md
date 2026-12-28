@@ -810,7 +810,7 @@ service are refused with `DENIED`, but for these:
 | `VIEWS_YOU` | It sees, or asked for, the screen of the phone that asks |
 | `BUSY` | It shows its screen to another device, or sees another one's |
 | `ASK_LATER` | A pause runs |
-| `CANT_ASK` | It can't put a question up: notifications are off and the app isn't open |
+| `CANT_ASK` | It can't put a question up, or couldn't say who sees its screen: notifications are off, or the one that says so is silent |
 | `UNSUPPORTED` | One of the two capabilities is missing |
 
 - **The question** waits a minute, and Android's own question another minute
@@ -820,16 +820,19 @@ service are refused with `DENIED`, but for these:
 - **A pause after each no:** 1 minute, then 5, then 30 for each further one. No
   answer counts as a no, and so does every third question in a row that the
   other side took back, that a lost connection ended or that locking the phone
-  did. A yes starts the count over.
+  did. A yes starts the count over. **Stop** on the phone counts as a no too.
 - **It's over** when either side says so, and by itself when the phone is
-  locked or its screen goes off, when the link isn't local any more, and when
-  the connection it was allowed on ends. The phone checks this twice a second.
+  locked, its screen goes off or another of its users has it, when it can't say
+  who sees its screen any more, when only the viewer touched it for as long as
+  its screen stays on, after 30 minutes, when the link isn't local any more, and
+  when the connection it was allowed on ends. The phone checks this twice a
+  second, and does nothing to stay awake.
   Coming back means asking again. The phone sends `mirror.notice` for session 0
   with why:
 
 ```
 phone_refused | phone_no_answer | phone_locked | phone_stopped
-             | phone_not_local | phone_capture_failed
+             | phone_time_up | phone_not_local | phone_capture_failed
 ```
 
   The viewer leaves with `mirror.stop`.
@@ -840,3 +843,7 @@ phone_refused | phone_no_answer | phone_locked | phone_stopped
   `enter`, `backspace`, `delete`, `left`, `right`, `up`, `down` and `tab`. At
   most 800 a second; the viewer merges a finger's moves. A finger other than the
   first needs `mirror.touch.multi`, as from a PC.
+- Whether the phone takes `mirror.input` at all is what its question said, for
+  the whole view. It isn't applied on NectarLink's own screens, nor where Android
+  installs an app or gives one a permission; `back`, `home` and `recents` are.
+  While a phone sees another one's screen, its `remote.input` does nothing there.

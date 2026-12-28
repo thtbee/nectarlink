@@ -276,14 +276,17 @@ One of your phones or tablets can show the screen of another one, and use it. Bo
 It's for your own devices, so it's never quiet or automatic:
 
 - **Someone taps Allow each time**, on the device that is shown, while it's unlocked. There's no setting that skips the question, and Elevated doesn't either.
-- **The shown device says who sees it**, with **Stop**: in a notification, on Home, and in Android's own sign. Where NectarLink may show over other apps, a small sign at the top and a line around the screen say so too.
-- **It ends when the shown device is locked** or its screen goes off, when either one leaves the network, and when you leave the picture for another app. Coming back asks again.
+- **The shown device says who sees it**, with **Stop**: in a notification that buzzes and comes up again after a minute and then every ten, on Home, and in Android's own sign. Where NectarLink may show over other apps, a small sign at the top and a line around the screen say so too; before Android 15, the question offers that with **Show a sign on the screen**. With that notification off or silent, the view ends.
+- **Afterwards it says so too**: a notification with who saw the screen, whether they used it, and from when to when, with **Don't let it ask again**. The Timeline keeps it as **Your screen on another device**.
+- **It ends when the shown device is locked** or its screen goes off, when either one leaves the network, and when you leave the picture for another app. After half an hour it ends by itself. Coming back asks again.
+- **The shown device locks as it always does.** Nothing keeps it awake, and only touches on that device itself count, not yours from here. So it can end while you're helping someone: ask them to touch their screen now and then, or to choose a longer **Screen timeout** in Android's display settings while you do. To go on, tap **Ask again**, and they tap **Allow**.
+- **Some screens are for the person there**: from here you can't tap in NectarLink itself, where Android installs an app, or where it gives an app a permission.
 - **One device looks at a time**, and never both ways.
-- After **Not now**, the next question from that device waits a minute, then five, then half an hour. To stop its questions altogether, turn off **Can ask to see this screen** on its page in **Settings › Your devices** on the shown device.
+- After **Not now**, the next question from that device waits a minute, then five, then half an hour. **Stop** counts as a no: a minute's wait. To stop its questions altogether, turn off **Can ask to see this screen** on its page in **Settings › Your devices** on the shown device.
 
-What you can do in the picture depends on the shown device: with `Elevated`, several fingers, live; with `Assist`, a tap or a swipe plays once your finger lifts; with neither, you only see it. Apps that hide their screen, such as banking apps, are black. Sound stays on the shown device, and there are no screenshots or recordings.
+What you can do in the picture depends on the shown device when it asked, and stays that way until the end: with `Elevated`, several fingers, live; with `Assist`, a tap or a swipe plays once your finger lifts; with neither, you only see it. Apps that hide their screen, such as banking apps, are black. Sound stays on the shown device, and there are no screenshots or recordings.
 
-If **See screen** says the other device can't ask, turn on NectarLink's notifications there: without them it couldn't say who sees the screen.
+If **See screen** says the other device can't ask, turn on NectarLink's notifications there, and don't set **Your screen on another phone** to silent: without them it couldn't say who sees the screen.
 
 To move a pointer on a tablet you're looking at anyway, use [Touchpad](input-and-control.md#the-phone-as-a-touchpad-and-keyboard-for-a-tablet) instead.
 
