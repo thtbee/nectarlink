@@ -2,7 +2,7 @@
 
 This is [netwatch](https://crates.io/crates/netwatch) 0.19.3 by the n0 team (MIT OR
 Apache-2.0, see `LICENSE-MIT` and `LICENSE-APACHE`), the crate iroh's UDP sockets come
-from, with two changes, marked "NectarLink patch" in `src/udp.rs`. Its tests and what
+from, with three changes, marked "NectarLink patch" in `src/udp.rs`. Its tests and what
 only they need are left out.
 
 ## Sending while busy
@@ -36,9 +36,22 @@ meanwhile, as before. `UdpSocket::second_handle` is for the tests, which are in 
 
 Upstream: n0-computer/net-tools issue 200, with fixes proposed in 201, 235 and 270.
 
+## Asking no router for its hardware address
+
+On Windows `netdev` 0.45 calls `SendARP` for the router of every adapter each time it lists
+them, though netwatch uses none of that. The router of a VPN or proxy in TUN mode (Clash,
+Mihomo) never answers, which takes up to 3 seconds, and netwatch lists the adapters on a
+thread of the runtime after every change of an address or route. With the same wait elsewhere
+that stopped the PC's sound for seconds, every minute or two (#1803).
+
+Here `netdev` is built without its `gateway` feature on Windows, `State::new` lists the
+adapters on a blocking thread, and `HomeRouter` asks the routing table (`GetBestRoute2`).
+Unlike before it also names a router that has no hardware address, so the port mapper may ask
+a VPN's router for a port, and gets no answer.
+
 ## Updating
 
 When `iroh` moves to another `netwatch`, copy that version here and make the changes
 again, without those upstream has by then. Remove this directory and its line in the
-workspace's `[patch.crates-io]` once it has both. `cargo tree -i netwatch` shows whether
+workspace's `[patch.crates-io]` once it has all three. `cargo tree -i netwatch` shows whether
 the copy is in use; cargo warns when a patch isn't.
