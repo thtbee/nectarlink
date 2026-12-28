@@ -60,11 +60,15 @@ import java.util.concurrent.atomic.AtomicBoolean
 private const val LINK_PREFIX = "nectarlink://pair?"
 
 /**
- * A camera preview that reports the first NectarLink pairing link it sees.
- * Asks for the camera permission if needed.
+ * A camera preview that reports the first QR code [accepts] takes: a NectarLink pairing
+ * link, unless told otherwise. Asks for the camera permission if needed.
  */
 @Composable
-fun QrScanner(onLink: (String) -> Unit, modifier: Modifier = Modifier) {
+fun QrScanner(
+    onLink: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    accepts: (String) -> Boolean = { it.startsWith(LINK_PREFIX) },
+) {
     val context = LocalContext.current
     var granted by remember {
         mutableStateOf(
@@ -80,7 +84,7 @@ fun QrScanner(onLink: (String) -> Unit, modifier: Modifier = Modifier) {
     }
 
     if (granted) {
-        WithFreeCamera(modifier) { CameraPreview(onLink, modifier) }
+        WithFreeCamera(modifier) { CameraPreview(onLink, accepts, modifier) }
     } else {
         Column(
             modifier = modifier
@@ -102,10 +106,11 @@ fun QrScanner(onLink: (String) -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CameraPreview(onLink: (String) -> Unit, modifier: Modifier) {
+private fun CameraPreview(onLink: (String) -> Unit, accepts: (String) -> Boolean, modifier: Modifier) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnLink by rememberUpdatedState(onLink)
+    val currentAccepts by rememberUpdatedState(accepts)
     val previewView = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
 
     var failed by remember { mutableStateOf(false) }
@@ -139,7 +144,7 @@ private fun CameraPreview(onLink: (String) -> Unit, modifier: Modifier) {
                 image.use {
                     if (disposed.get() || found.get()) return@use
                     val text = decode(reader, planeBuffer, it)
-                    if (text != null && text.startsWith(LINK_PREFIX) && !disposed.get() && found.compareAndSet(false, true)) {
+                    if (text != null && currentAccepts(text) && !disposed.get() && found.compareAndSet(false, true)) {
                         ContextCompat.getMainExecutor(context).execute {
                             if (!disposed.get()) currentOnLink(text)
                         }

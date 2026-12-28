@@ -240,6 +240,11 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
         return super.dispatchGenericMotionEvent(ev)
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) (application as NectarlinkApplication).core.onWindowFocused()
+    }
+
     override fun onResume() {
         super.onResume()
         Preferences.applyHideFromRecents(this, Preferences.isHideFromRecents(this))

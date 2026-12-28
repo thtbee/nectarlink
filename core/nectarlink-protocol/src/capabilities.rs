@@ -606,6 +606,11 @@ pub const UPDATE_HINT: &str = "update.hint";
 /// phone/android.
 pub const WALLPAPER_SEND: &str = "wallpaper.send";
 
+/// Shows its user a Wi-Fi network another device sends, and adds it when they agree. Sent by
+/// phone/android, pc/windows, pc/linux, pc/macos. Needed by device.wifi_share: phone,
+/// device.wifi_share: desktop.
+pub const WIFI_JOIN: &str = "wifi.join";
+
 /// Every ID above, sorted.
 pub const ALL: &[&str] = &[
     ADB_PROOF,
@@ -760,4 +765,5 @@ pub const ALL: &[&str] = &[
     UNLOCK_PC_FROM_PHONE,
     UPDATE_HINT,
     WALLPAPER_SEND,
+    WIFI_JOIN,
 ];

@@ -23,6 +23,7 @@ mod tasks_bodies;
 mod toggles_bodies;
 mod unlock_bodies;
 mod wallpaper_bodies;
+mod wifi_bodies;
 
 pub use calls_bodies::*;
 pub use camera_bodies::*;
@@ -46,6 +47,7 @@ pub use tasks_bodies::*;
 pub use toggles_bodies::*;
 pub use unlock_bodies::*;
 pub use wallpaper_bodies::*;
+pub use wifi_bodies::*;
 
 /// Width and height from a JPEG's first start-of-frame header, without decoding
 /// its pixels. Compressed size alone does not bound what a decoder allocates.

@@ -77,6 +77,7 @@ pub(crate) mod video_source;
 pub mod wallpaper;
 pub mod widget;
 pub mod wifi;
+pub mod wifi_share;
 pub mod window_capture;
 pub mod wol;
 

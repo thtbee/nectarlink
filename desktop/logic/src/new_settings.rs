@@ -45,6 +45,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("media-player-order", "sound"),
     ("own-name", "devices"),
     ("pin-to-sidebar", "devices"),
+    ("share-wifi", "devices"),
     #[cfg(windows)]
     ("beside-this-pc", "control"),
     #[cfg(any(windows, target_os = "linux"))]

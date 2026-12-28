@@ -1075,6 +1075,15 @@ pub fn on_toast(event: ToastEvent) {
         {
             return;
         }
+        // A phone shares a Wi-Fi network: the question is in the window.
+        ToastEvent::Opened { device, .. }
+        | ToastEvent::Action { device, .. }
+        | ToastEvent::Reply { device, .. }
+        | ToastEvent::Dismissed { device, .. }
+            if device == crate::wifi_share::TOAST_GROUP =>
+        {
+            return crate::wifi_share::on_toast(&event);
+        }
         // A note in the chat with a device: opening shows the chat.
         ToastEvent::Opened { device, .. }
         | ToastEvent::Action { device, .. }

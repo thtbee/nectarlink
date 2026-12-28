@@ -878,6 +878,13 @@ object CapabilityIds {
      */
     const val WALLPAPER_SEND = "wallpaper.send"
 
+    /**
+     * Shows its user a Wi-Fi network another device sends, and adds it when they agree. Sent by
+     * phone/android, pc/windows, pc/linux, pc/macos. Needed by device.wifi_share: phone,
+     * device.wifi_share: desktop.
+     */
+    const val WIFI_JOIN = "wifi.join"
+
     /** Every ID above, sorted. */
     val ALL: List<String> = listOf(
         ADB_PROOF,
@@ -1032,5 +1039,6 @@ object CapabilityIds {
         UNLOCK_PC_FROM_PHONE,
         UPDATE_HINT,
         WALLPAPER_SEND,
+        WIFI_JOIN,
     )
 }

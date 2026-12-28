@@ -1500,6 +1500,7 @@ Device
   device.pc_screen_off           🔒 update the app on the PC · ~2 min
   device.links_to_pc             ✓ available
   device.links_to_phone          ✓ available
+  device.wifi_share              🔒 update the app on the phone · ~2 min
   toggles.dnd                    ✓ available
   toggles.ringer                 ✓ available
   toggles.flashlight             ✓ available
@@ -1615,6 +1616,7 @@ pc_folders       off
 unlock           off
 backup           off
 contacts_backup  off
+wifi_share       on
 --- stderr
 
 ==> [pc] nectarlink toggle "Test Phone" storage on <==

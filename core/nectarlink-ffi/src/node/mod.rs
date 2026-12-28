@@ -11,6 +11,7 @@ mod mirror_media;
 mod pairing;
 mod remote_deck;
 mod storage;
+mod wifi_share;
 
 // ---- The node ----
 

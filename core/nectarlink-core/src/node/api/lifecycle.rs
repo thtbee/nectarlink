@@ -292,6 +292,7 @@ impl Node {
             unlock_requests: Mutex::new(crate::unlock::Requests::new()),
             unlock_prompts: Mutex::new(HashMap::new()),
             linux_unlock_activity: crate::linux_unlock::Activity::default(),
+            wifi_offers: Mutex::new(Default::default()),
             storage: Mutex::new(Default::default()),
             clipboard_history,
             start_empty_failed: std::sync::atomic::AtomicBool::new(start_empty_failed),

@@ -29,6 +29,7 @@ import app.nectarlink.android.ui.settings.CrashSend
 import app.nectarlink.android.ui.settings.awayLinkFor
 import app.nectarlink.android.ui.settings.importLink
 import app.nectarlink.android.ui.settings.updateLink
+import app.nectarlink.android.ui.settings.wifiLinkFor
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.walkthrough.resolveStartupWalkthrough
 import kotlinx.coroutines.CoroutineScope
@@ -242,6 +243,15 @@ private fun AskedScreens(
             nav.settingsLink = awayLinkFor(it)
             app.nectarlink.android.proximity.ProximitySettingsAsks.opened()
             app.nectarlink.android.proximity.ProximitySettingsAsks.dismiss(appContext, it)
+        }
+    }
+    val wifiAsked by app.nectarlink.android.wifi.WifiSharing.open.collectAsStateWithLifecycle()
+    LaunchedEffect(wifiAsked) {
+        wifiAsked?.let {
+            nav.clearSubScreens(core)
+            nav.tab = Tab.Settings
+            nav.settingsLink = wifiLinkFor(it)
+            app.nectarlink.android.wifi.WifiSharing.opened()
         }
     }
     // A settings file opened with NectarLink: Settings reads it and asks (SettingsFileGroup).

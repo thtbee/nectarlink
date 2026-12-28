@@ -30,6 +30,7 @@ const PC_TO_PHONE: &[&str] = &[
     "deck.",
     types::PC_OUTPUTS,
     "unlock.",
+    "wifi.",
 ];
 
 /// What a PC takes from a phone or tablet only.
@@ -43,6 +44,7 @@ const PHONE_TO_PC: &[&str] = &[
     types::DECK_PRESS,
     types::DECK_IMAGE,
     types::ADB_PROVE,
+    types::WIFI_OFFER,
 ];
 
 /// The services a phone opens streams for with a PC only.
@@ -107,6 +109,7 @@ mod tests {
             types::PC_OUTPUTS,
             types::UNLOCK_REQUEST,
             types::LINUX_UNLOCK_SIGN,
+            types::WIFI_OFFER,
         ] {
             assert!(takes_message(PHONE, PC, t), "{t} from a PC");
             assert!(!takes_message(PHONE, PHONE, t), "{t} from a phone");

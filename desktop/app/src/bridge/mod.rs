@@ -103,6 +103,8 @@ pub mod video_player;
 pub mod web_share;
 #[allow(unsafe_code)]
 pub mod webcam;
+#[allow(unsafe_code)]
+pub mod wifi_share;
 
 pub(crate) use rows::{Edit, diff};
 

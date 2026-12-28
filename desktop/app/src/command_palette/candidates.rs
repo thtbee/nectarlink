@@ -284,6 +284,17 @@ fn push_primary_quick_actions(out: &mut Vec<PaletteCandidate>, primary: &Palette
         keywords: format!("record voice audio memo note microphone recordings {dev_name}"),
         base_boost: 84,
     });
+    out.push(PaletteCandidate {
+        id: format!("action:wifi_share:{dev_id}"),
+        title: tr!("CommandPalette", "Share a Wi-Fi network"),
+        subtitle: tr!("CommandPalette", "Give %1 a network this PC knows", dev_name),
+        category: tr!("CommandPalette", "Actions"),
+        icon: "wifi".into(),
+        badge: status_badge.clone(),
+        shortcut: String::new(),
+        keywords: format!("share send wifi wi-fi wlan network password {dev_name}"),
+        base_boost: 61,
+    });
 }
 
 /// Shelf & Continuity Camera actions (global hotkeys shown as badges/shortcuts).

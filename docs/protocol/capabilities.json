@@ -870,6 +870,12 @@
       "id": "wallpaper.send",
       "doc": "Sends its home-screen wallpaper to a PC that shows it on Home, or why it can't",
       "sent_by": ["phone/android"]
+    },
+    {
+      "id": "wifi.join",
+      "doc": "Shows its user a Wi-Fi network another device sends, and adds it when they agree",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["device.wifi_share: phone", "device.wifi_share: desktop"]
     }
   ]
 }

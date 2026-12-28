@@ -316,6 +316,10 @@ impl AppState {
             | NodeEvent::PhoneWalked { .. }
             // Only a phone gets it.
             | NodeEvent::ProximityAsked { .. }
+            // crate::wifi_share
+            | NodeEvent::WifiOffered { .. }
+            | NodeEvent::WifiOfferEnded { .. }
+            | NodeEvent::WifiShareEnded { .. }
             // crate::phone_picture keeps it.
             | NodeEvent::Wallpaper { .. } => Changes::NONE,
             NodeEvent::CameraCaptureReceived { .. } => Changes::TIMELINE,

@@ -127,6 +127,9 @@ impl Node {
         if toggle == crate::toggles::TOGGLE {
             self.shared.toggles_toggled(peer, enabled);
         }
+        if toggle == crate::wifi_share::TOGGLE && !enabled {
+            crate::wifi_share::turned_off(&self.shared, peer);
+        }
         if toggle == crate::wallpaper::TOGGLE {
             self.shared.wallpaper_toggled(peer);
         }

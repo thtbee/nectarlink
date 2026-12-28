@@ -119,6 +119,7 @@ impl Shared {
         // (#1613). Before `start`: nothing from the new session is recorded yet.
         if replaced {
             self.stop_outgoing_mirrors(peer);
+            crate::wifi_share::session_over(self, &peer);
             // The same for the list of outputs: a phone with it open asks again
             // over each new session, and one whose app restarted doesn't look.
             self.deck.outputs.stop_looking(&peer);
@@ -243,6 +244,7 @@ impl Shared {
         self.toggles.remove_peer(peer);
         self.deck.remove_peer(peer);
         self.proximity_session_ended(peer);
+        crate::wifi_share::session_over(self, peer);
     }
 
     /// The other half of [`Self::forget_session_state`]: ends what ran over

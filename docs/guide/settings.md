@@ -24,7 +24,7 @@ Preferences are stored atomically in `%LOCALAPPDATA%\Nectarlink\desktop-settings
 
 ### 1. Devices
 
-Every paired device in its own card, with its connection, **Unpair**, **Pin to the sidebar** (keeps it in the sidebar, in the order you choose, for switching in one click; see [Several Devices](getting-started.md#several-devices)), and for a phone **Join this phone's hotspot** (the saved Wi-Fi network this PC joins when Instant Hotspot turns it on). When a phone allows mirroring and control only while it's near this PC, its card says so, with **Ask on phone** to change it there (see [Holding Notifications While You're Away](notifications.md#holding-notifications-while-youre-away-from-the-pc)). Below them: **Pair a new device** and **This PC's name**, how this PC shows on your phones and other PCs (empty uses the computer's name). With nothing paired, the card offers **Pair a device** and **Install on a phone**.
+Every paired device in its own card, with its connection, **Unpair**, **Pin to the sidebar** (keeps it in the sidebar, in the order you choose, for switching in one click; see [Several Devices](getting-started.md#several-devices)), and for a phone **Join this phone's hotspot** (the saved Wi-Fi network this PC joins when Instant Hotspot turns it on) and **Share Wi-Fi** (`wifi_share`, on until you turn it off): give the phone one network this PC knows, and take ones it shares, after asking you each time (see [Sharing a Wi-Fi Network](wifi.md)). When a phone allows mirroring and control only while it's near this PC, its card says so, with **Ask on phone** to change it there (see [Holding Notifications While You're Away](notifications.md#holding-notifications-while-youre-away-from-the-pc)). Below them: **Pair a new device** and **This PC's name**, how this PC shows on your phones and other PCs (empty uses the computer's name). With nothing paired, the card offers **Pair a device** and **Install on a phone**.
 
 ---
 
@@ -534,6 +534,7 @@ A switch that needs Elevated or Assist says so (*Needs Elevated* with **Set up**
 | **Microphone and camera › Start the camera and microphone without asking** *(PC, not Play)* | **Off** | When this PC asks, they turn on with no tap on the phone. Needs Elevated. |
 | **Clipboard and links › Share my clipboard with it** | **On** | What you copy goes there by itself while Elevated is on. Sending it by hand works without. Off stays off for a device you pair again. |
 | **Clipboard and links › Accept its clipboard** | **On** | What it copies lands here. |
+| **Wi-Fi › Wi-Fi sharing with this PC** *(PCs)* | **On** | Either side can share one Wi-Fi network at a time, and you confirm each one. **Share a Wi-Fi network** under it gives the PC one: scan its QR code or type it. See [Sharing a Wi-Fi Network](wifi.md). |
 | **Clipboard and links › Open its links here** | **On** | Links it sends open in this phone's browser. Turned off, it hears that links are off for it. |
 | **Backup › Back up texts and calls on this PC** *(PC, GitHub build)* | **Off** | Lets this PC keep an encrypted copy of your texts, picture messages and call history. It only reads them. The PC must turn it on too. |
 | **Backup › Back up contacts on this PC** *(PC, GitHub build)* | **Off** | Lets this PC keep your contacts as a vCard file, not encrypted. It only reads them. The PC must turn it on too. |

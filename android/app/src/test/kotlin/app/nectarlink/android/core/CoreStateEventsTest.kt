@@ -118,6 +118,10 @@ class CoreStateEventsTest {
         Event.CallLogChanged(PC),
         Event.ContactsChanged(PC),
         Event.DiagLogAsked(PC),
+        // Kept by WifiSharing, not in the state.
+        Event.WifiOffered(PC, app.nectarlink.core.WifiOffer("a1", "Cafe", app.nectarlink.core.WifiSecurity.PSK, false)),
+        Event.WifiOfferEnded(PC, "a1"),
+        Event.WifiShareEnded(PC, "a1", app.nectarlink.core.WifiShareEnd.NoAnswer),
         Event.PermissionAsked(PC, "sms"),
         Event.ReportLogArrived(PC, true),
         Event.SmsChanged(PC, "t1"),
@@ -191,7 +195,7 @@ class CoreStateEventsTest {
         val covered = (quiet + shown).map { it.javaClass.simpleName }
         assertEquals("each kind once", covered.size, covered.toSet().size)
         assertEquals(kinds, covered.toSet())
-        assertEquals(59, kinds.size)
+        assertEquals(62, kinds.size)
     }
 
     @Test

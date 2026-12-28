@@ -214,6 +214,18 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[phone(cap::LINK_OPEN, UPDATE), Requirement::PhoneAllows("links")],
         partial: None,
     },
+    // One Wi-Fi network from either to the other (#1781).
+    FeatureDef {
+        id: "device.wifi_share",
+        group: FeatureGroup::Device,
+        requires: &[
+            phone(cap::WIFI_JOIN, UPDATE),
+            desktop(cap::WIFI_JOIN, UPDATE),
+            Requirement::PhoneAllows(crate::wifi_share::TOGGLE),
+            DeviceToggle(crate::wifi_share::TOGGLE),
+        ],
+        partial: None,
+    },
     FeatureDef {
         id: "toggles.dnd",
         group: FeatureGroup::Device,

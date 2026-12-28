@@ -27,6 +27,7 @@ Each page covers one area: what it does, what it needs, how to use it, where you
 - [Calls](calls.md): Incoming call banners on your PC, answering or declining calls, placing calls from the PC dialer or contacts, call history, `Elevated` in-call controls, and talking through the PC.
 - [Clipboard](clipboard.md): Sharing plain text, HTML, images, and copied files between PC and phone, Quick Settings tile and share sheet sending, `Elevated` automatic background sync, smart context chips, encrypted 50-item history, and automatic exclusion of passwords and one-time codes.
 - [Files and Transfers](files-and-transfers.md): Sending files and folders both ways, drag and drop, File Explorer `Send to` integration, pause and resume, BLAKE3 integrity verification, what waits to be sent while a device is offline, mounting phone storage in File Explorer, looking through the PC's folders from your phone (off until you turn it on for each device, read only), folder sync, and LocalSend compatibility.
+- [Sharing a Wi-Fi Network](wifi.md): Giving a paired phone or PC one Wi-Fi network without typing its password again, what each system asks, and what happens to the password.
 - [Photos](photos.md): Browsing the phone camera roll, screenshots, and albums on your PC, full-resolution inspection, dragging photos directly into File Explorer or desktop apps, and new photo alerts.
 
 ### Screen, Camera, Audio, and Input

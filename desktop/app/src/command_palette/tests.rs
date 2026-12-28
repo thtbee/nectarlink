@@ -529,6 +529,7 @@ mod built {
             format!("action:ring:{a} | Find phone | Actions | Pixel 9 | 92"),
             format!("action:open_last_photo:{a} | Open last photo | Actions | Pixel 9 | 90"),
             format!("action:record_voice:{a} | Open voice recordings | Actions | Pixel 9 | 84"),
+            format!("action:wifi_share:{a} | Share a Wi-Fi network | Actions | Pixel 9 | 61"),
             "action:toggle_shelf | Open Shelf | Actions | Shelf | 91".to_owned(),
             "action:continuity_photo | Take photo with phone | Actions | Camera | 88".to_owned(),
             "action:continuity_scan | Scan document with phone | Actions | Camera | 86".to_owned(),

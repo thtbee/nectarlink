@@ -198,6 +198,43 @@ SettingsSection {
                             }
                         }
                     }
+                    // One Wi-Fi network for the phone (#1781). The switch is about both ways.
+                    ListRow {
+                        id: wifiRow
+                        objectName: "wifiShareRow:" + deviceCard.deviceId
+                        readonly property var sharing: {
+                            try { return JSON.parse(WifiShare.phones || "{}")[deviceCard.deviceId] || ({}) } catch (e) { return ({}) }
+                        }
+                        readonly property bool open: Boolean(sharing.allowed) && sharing.blocked === ""
+                        width: parent.width
+                        visible: !deviceCard.isPc
+                        iconPath: StrokeIcons.wifi
+                        newKey: "share-wifi"
+                        title: qsTranslate("SettingsPage", "Share Wi-Fi")
+                        description: sharing.allowed && sharing.blocked
+                            ? sharing.blocked
+                            : qsTranslate("SettingsPage", "One network at a time, either way. You're asked each time.")
+                        Row {
+                            spacing: 12
+                            Button {
+                                objectName: "wifiShareOpen"
+                                anchors.verticalCenter: parent.verticalCenter
+                                variant: wifiRow.open ? "tonal" : "outline"
+                                size: "sm"
+                                enabled: wifiRow.open
+                                text: qsTranslate("SettingsPage", "Share a network")
+                                Accessible.name: qsTranslate("SettingsPage", "Share a Wi-Fi network with %1").arg(deviceCard.name)
+                                onClicked: WifiShare.open(deviceCard.deviceId)
+                            }
+                            Toggle {
+                                objectName: "wifiShareSwitch"
+                                anchors.verticalCenter: parent.verticalCenter
+                                label: qsTranslate("SettingsPage", "Wi-Fi sharing with %1").arg(deviceCard.name)
+                                checked: Boolean(wifiRow.sharing.allowed)
+                                onToggled: (on) => AppController.setDeviceToggle(deviceCard.deviceId, "wifi_share", on)
+                            }
+                        }
+                    }
                 }
             }
         }

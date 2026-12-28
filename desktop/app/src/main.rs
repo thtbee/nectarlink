@@ -167,6 +167,7 @@ mod volume_keys;
 mod web_share;
 mod webcam;
 mod webcam_sources;
+mod wifi_share;
 mod worker;
 // The platform layer: one module per OS with the same API, so the rest of
 // the app names it once (`platform::shell::lock()`, ...).
@@ -337,6 +338,13 @@ fn main() -> ExitCode {
     #[cfg(windows)]
     if std::env::args_os().skip(1).eq([std::ffi::OsString::from(platform::doctor::FIX_FIREWALL)]) {
         return if platform::doctor::allow_this_copy() { ExitCode::SUCCESS } else { ExitCode::FAILURE };
+    }
+    #[cfg(windows)]
+    if let [arg, instance] = std::env::args_os().skip(1).collect::<Vec<_>>().as_slice()
+        && arg == platform::wifi_share::READ_ARG
+    {
+        let answered = instance.to_str().is_some_and(platform::wifi_share::answer_one);
+        return if answered { ExitCode::SUCCESS } else { ExitCode::FAILURE };
     }
     // Before any thread uses WinRT, so a cached factory never outlives its
     // apartment (#1099).
@@ -970,6 +978,7 @@ fn main() -> ExitCode {
     disconnect_alerts::shutdown();
     // What the user runs through adb ends with the app.
     adb_commands::shutdown();
+    wifi_share::shutdown();
     // Before the deadline below: a recording that isn't finished doesn't play.
     let saving = if core_stop::stopped() { core_stop::RECORDINGS_WITHIN } else { mirror::SAVE_WAIT };
     mirror::finish_recordings(saving);

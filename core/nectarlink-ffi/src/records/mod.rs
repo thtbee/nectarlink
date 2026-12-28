@@ -6,11 +6,13 @@ mod comms;
 mod device;
 mod files_deck;
 mod media;
+mod wifi_share;
 
 pub use comms::*;
 pub use device::*;
 pub use files_deck::*;
 pub use media::*;
+pub use wifi_share::*;
 
 // ---- Records and enums ----
 
@@ -46,6 +48,23 @@ pub enum Event {
     PermissionAsked {
         id: String,
         what: String,
+    },
+    /// A paired PC offers a Wi-Fi network: ask the user, then `wifi_accept`, or
+    /// `wifi_finish` with a no.
+    WifiOffered {
+        id: String,
+        offer: WifiOffer,
+    },
+    /// An offer that wasn't answered is over: take the question away.
+    WifiOfferEnded {
+        id: String,
+        offer: String,
+    },
+    /// How a network this phone offered ended.
+    WifiShareEnded {
+        id: String,
+        offer: String,
+        end: WifiShareEnd,
     },
     Battery {
         id: String,

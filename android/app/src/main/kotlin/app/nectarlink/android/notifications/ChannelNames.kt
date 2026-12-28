@@ -47,6 +47,7 @@ internal object ChannelNames {
         "unlock_requests" to R.string.channel_unlock_requests,
         "webcam" to R.string.channel_webcam,
         "webcam_requests" to R.string.channel_webcam_requests,
+        "wifi_share" to R.string.channel_wifi_share,
     )
 
     /** Names the channels there are in the language in use. What the user set on them stays. */

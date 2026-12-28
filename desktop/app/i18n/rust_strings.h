@@ -276,6 +276,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CommandPalette", "Flashlight turned off"), // desktop/app/src/command_palette/execute.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Flashlight turned on"), // desktop/app/src/command_palette/execute.rs
     QT_TRANSLATE_NOOP("CommandPalette", "From %1"), // desktop/app/src/command_palette/candidates.rs
+    QT_TRANSLATE_NOOP("CommandPalette", "Give %1 a network this PC knows"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Go to Apps and Mirroring"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Go to Calls"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Go to Chat"), // desktop/app/src/command_palette/candidates.rs
@@ -362,6 +363,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CommandPalette", "Set %1's ringer mode to vibrate"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Setup"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Setup walkthrough"), // desktop/app/src/command_palette/candidates.rs
+    QT_TRANSLATE_NOOP("CommandPalette", "Share a Wi-Fi network"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Share by QR code"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Share files with a phone or computer nearby through its browser"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Shelf"), // desktop/app/src/command_palette/candidates.rs
@@ -1506,4 +1508,42 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Webcam", "macOS rejected the camera extension: %1"), // desktop/app/src/mac/vcam.rs
     QT_TRANSLATE_NOOP("Webcam", "video file"), // desktop/app/src/bridge/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "window"), // desktop/app/src/bridge/webcam.rs
+    QT_TRANSLATE_NOOP("WifiShare", "%1 already has %2"), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "%1 can't take a network now. Try again later."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "%1 couldn't save it"), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "%1 didn't save it"), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "%1 had already got the password."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "%1 has %2 now"), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "%1 is on this PC already."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "%1 is saved."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "%1 is sharing a Wi-Fi network"), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "%1 isn't connected any more"), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "%1 isn't connected."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "A work or school network can't be shared."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "Can't be shared. Add it by hand."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "Connected"), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "Couldn't copy the password."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "Couldn't reach %1. Try again."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "Couldn't read the password. Type it instead."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "Enter the name, and a password of 8 to 63 letters, digits or signs."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "It got the password, but says it didn't save it."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "It hasn't said whether it saved it."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "It stays there until someone removes it."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "Joined %1."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "No answer from %1"), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "No password"), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "Nothing was changed."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "Open NectarLink to answer."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "Password copied. It leaves the clipboard in a minute."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "Saved %1, but couldn't join it: it's out of reach, or the password is wrong."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "Sent to %1"), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "That didn't work. Share it again from %1."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "The password wasn't sent."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "This PC can't save it. Pick %1 in its Wi-Fi list."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "This PC can't use WPA3, which %1 needs."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "This PC kept its own %1, which has other security. If the new one is right, remove the old one first."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "To share %1 with %2"), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "Turned off on %1."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "Turned off on this PC."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "Update NectarLink on %1."), // desktop/app/src/wifi_share.rs
 };

@@ -10,6 +10,7 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import android.util.Log
 import android.net.Uri
@@ -56,6 +57,15 @@ import app.nectarlink.android.ui.settings.CLIPBOARD_RECEIVE_TOGGLE
 import app.nectarlink.android.ui.settings.DeviceAccess
 import app.nectarlink.android.webcam.WebcamRequests
 import app.nectarlink.android.webcam.WebcamService
+import app.nectarlink.android.wifi.CopiedPassword
+import app.nectarlink.android.wifi.WIFI_SHARE_TOGGLE
+import app.nectarlink.android.wifi.WifiOffers
+import app.nectarlink.android.wifi.WifiSharing
+import app.nectarlink.android.wifi.apart
+import app.nectarlink.core.WifiNetwork
+import app.nectarlink.core.WifiOfferFailure
+import app.nectarlink.core.WifiOutcome
+import app.nectarlink.core.wifiNewOffer
 import app.nectarlink.services.client.NectarlinkServiceContract
 import app.nectarlink.core.AdbProbeAnswer
 import app.nectarlink.core.DeviceInfo
@@ -1620,6 +1630,18 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 // Maybe allowed already, from Android's own settings: settled on this pass.
                 refreshNotificationAccess()
             }
+            is Event.WifiOffered -> {
+                WifiSharing.offered(event.id, event.offer)
+                // Nowhere else to ask here, so the PC needn't wait.
+                if (!WifiOffers.show(context, event.id, _state.value.distinctName(event.id), event.offer) &&
+                    WifiSharing.takeOffer(event.id, event.offer.id) != null
+                ) {
+                    finishWifi(event.id, event.offer.id, WifiOutcome.FAILED)
+                }
+            }
+            is Event.WifiOfferEnded ->
+                if (WifiSharing.takeOffer(event.id, event.offer) != null) WifiOffers.dismiss(context, event.id)
+            is Event.WifiShareEnded -> WifiSharing.ended(event.id, event.offer, event.end)
             is Event.DiagLogAsked ->
                 app.nectarlink.android.diag.LogRequests.show(context, event.id, _state.value.distinctName(event.id))
             is Event.ReportLogArrived -> _reportLogs.tryEmit(event.id)
@@ -1630,6 +1652,57 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             }
             else -> {}
         }
+    }
+
+    /** Offers PC [pcId] a network the user just picked; [WifiSharing.sends] says how it goes. */
+    fun offerWifi(pcId: String, network: WifiNetwork) {
+        val offer = wifiNewOffer()
+        WifiSharing.offering(pcId, network, offer)
+        scope.launch(Dispatchers.IO) {
+            try {
+                (node ?: throw WifiOfferFailure.Offline()).wifiOffer(pcId, offer, network)
+            } catch (e: WifiOfferFailure) {
+                WifiSharing.refused(pcId, offer, e)
+            }
+        }
+    }
+
+    /** The user is done with what goes to [pcId], or takes it back; says so when the password had left by then. */
+    fun closeWifi(pcId: String) {
+        val offer = WifiSharing.clear(pcId) ?: return
+        scope.launch(Dispatchers.IO) {
+            if (runCatching { node?.wifiCancel(pcId, offer) }.getOrNull() == true) {
+                _messages.tryEmit(context.getString(R.string.wifi_cancel_late, apart(_state.value.distinctName(pcId))))
+            }
+        }
+    }
+
+    /** Fetches the network [pcId] offers, once its user here agreed; null when that's over. */
+    internal suspend fun acceptWifi(pcId: String, offer: String): WifiNetwork? = withContext(Dispatchers.IO) {
+        runCatching { node?.wifiAccept(pcId, offer) }.getOrNull()
+    }
+
+    /** Tells [pcId] what became of the network it offered. */
+    internal fun finishWifi(pcId: String, offer: String, outcome: WifiOutcome) {
+        scope.launch(Dispatchers.IO) { runCatching { node?.wifiFinish(pcId, offer, outcome) } }
+    }
+
+    private val copiedPassword = CopiedPassword()
+
+    /** Takes a copied Wi-Fi password off the clipboard after a minute with Elevated, else when NectarLink is in front again. */
+    internal fun clearCopiedLater(password: String) {
+        val copiedAt = SystemClock.elapsedRealtime()
+        copiedPassword.put(password, copiedAt)
+        if (!Elevated.running) return
+        scope.launch(Dispatchers.IO) {
+            delay(COPIED_PASSWORD_MS)
+            copiedPassword.takeAfter(copiedAt)?.let { PhoneClipboard.clearSensitive(context, it) }
+        }
+    }
+
+    /** NectarLink's window has the focus, so Android lets it look at the clipboard. */
+    internal fun onWindowFocused() {
+        copiedPassword.takeOnReturn(SystemClock.elapsedRealtime())?.let { PhoneClipboard.clearSensitive(context, it) }
     }
 
     /** Executes the action for a smart clipboard suggestion. */
@@ -1984,7 +2057,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             if (StoreCapabilities.backup() && toggles.any { it.name == BACKUP_TOGGLE && it.enabled }) backup += id
             if (StoreCapabilities.backup() && toggles.any { it.name == CONTACTS_BACKUP_TOGGLE && it.enabled }) contactsBackup += id
             accessOff[id] = toggles
-                .filter { !it.enabled && (it.name in DeviceAccess.toggles || it.name == CLIPBOARD_RECEIVE_TOGGLE) }
+                .filter { !it.enabled && (it.name in DeviceAccess.toggles || it.name == CLIPBOARD_RECEIVE_TOGGLE || it.name == WIFI_SHARE_TOGGLE) }
                 .mapTo(mutableSetOf()) { it.name }
         }
         return PerPcToggles(storage, micOff, unlock, control, linksOff, backup, contactsBackup, accessOff)
@@ -2870,6 +2943,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         CLIPBOARD_CAPABILITIES +
             // A PC can ask the user to allow something here (perm.ask).
             listOf(app.nectarlink.android.notifications.PermissionAsks.CAPABILITY) +
+            // Asks here about a Wi-Fi network a PC shares (#1781).
+            listOf(CapabilityIds.WIFI_JOIN) +
             // Play on phone: shows a PC's playback, streamed from the PC.
             listOf(CapabilityIds.MEDIA_WATCH) +
             // Shows a paired phone's or tablet's notifications.
@@ -4151,6 +4226,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         const val BACKUP_TOGGLE = "backup"
         /** The per-PC switch for a backup of contacts on that PC (#1591, off by default). */
         const val CONTACTS_BACKUP_TOGGLE = "contacts_backup"
+        const val COPIED_PASSWORD_MS = 60_000L
         /** Offered so a PC can back up texts and calls once it's allowed (docs/protocol/backup.md). */
         const val BACKUP_CAPABILITY = CapabilityIds.BACKUP_READ
 

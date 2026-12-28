@@ -23,6 +23,7 @@ import app.nectarlink.android.files.ANY_FILE
 import app.nectarlink.android.files.pick
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.glassModalContainerColor
+import app.nectarlink.android.wifi.WifiSharing
 
 /** What Home's cards can do with a PC. Made once, so a card never sees a new lambda. */
 @Immutable
@@ -94,6 +95,7 @@ internal fun PcTiles(
             HomeCardItemIds.SEND_CLIPBOARD -> SendActivity.sendClipboardNow(context, device.id)
             HomeCardItemIds.BROWSE_PC_FILES -> actions.onBrowseFiles(device.id)
             HomeCardItemIds.CHAT -> actions.onChat(device.id)
+            HomeCardItemIds.SHARE_WIFI -> WifiSharing.requestOpen(device.id)
             HomeCardItemIds.RING -> actions.onRing(device.id, !ringing)
             HomeCardItemIds.UNLOCK -> actions.onUnlock(device.id)
             HomeCardItemIds.LOCK -> actions.onPower(device.id, false)
@@ -151,6 +153,7 @@ private val PC_ITEMS: List<String> = listOf(
     HomeCardItemIds.SEND_CLIPBOARD,
     HomeCardItemIds.BROWSE_PC_FILES,
     HomeCardItemIds.CHAT,
+    HomeCardItemIds.SHARE_WIFI,
     HomeCardItemIds.RING,
     HomeCardItemIds.UNLOCK,
     HomeCardItemIds.LOCK,
@@ -186,6 +189,7 @@ private fun pcActionIcon(id: String, ringing: Boolean): Int = when (id) {
     HomeCardItemIds.SEND_CLIPBOARD -> NectarIcons.Clipboard
     HomeCardItemIds.BROWSE_PC_FILES -> NectarIcons.FolderOpen
     HomeCardItemIds.CHAT -> NectarIcons.Chat
+    HomeCardItemIds.SHARE_WIFI -> NectarIcons.Wifi
     HomeCardItemIds.RING -> NectarIcons.forRing(ringing)
     HomeCardItemIds.UNLOCK -> NectarIcons.LockOpen
     HomeCardItemIds.LOCK -> NectarIcons.Lock

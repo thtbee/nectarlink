@@ -94,7 +94,7 @@ The arrows, **Backspace**, **Del**, **Page up**, **Page down**, scrolling, zoomi
 
 The pages are the same for every PC, and each PC opens on the page you last used there. A few things always stay: **Back**, the pencil, one page, the way out of full screen, and one **Left click** on a page that moves the pointer.
 
-A button the PC can't do is faint and says why. Keys that really stay down, for drawing and games, need a PC with a NectarLink newer than 0.1.8. On an older one **While held** repeats the key and **Stays on** presses it once. Mouse buttons stay down on every PC.
+A button the PC can't do is faint and says why. Keys that really stay down, for drawing and games, need NectarLink 0.1.8 or later on the PC. On an older one **While held** repeats the key and **Stays on** presses it once. Mouse buttons stay down on every PC.
 
 **Restart** and **Shut down** always ask first. Texts are kept on this phone as you write them, so don't put a password there. **Export settings** takes your pages along to your next phone, without Deck buttons, which belong to one PC. Buttons that type or do several steps come turned off there: tap one, see what it does, and turn it on. Android's own backup and phone-to-phone transfer leave the pages out.
 
@@ -183,7 +183,7 @@ The other PC can be on Windows, Linux or a Mac. On a Mac, allow NectarLink to us
 
 If you allowed NectarLink before you updated macOS, it stays allowed.
 
-**If the pointer stutters,** it's mostly the Wi-Fi of the PC the mouse is on. A Mac's Wi-Fi can pause for a moment about twice a second. From NectarLink 0.1.9 on both PCs, the pointer catches up smoothly after such a pause instead of jumping. A network cable avoids the pauses.
+**If the pointer stutters,** it's mostly the Wi-Fi of the PC the mouse is on. A Mac's Wi-Fi can pause for a moment about twice a second. From NectarLink 0.1.8 on both PCs, the pointer catches up smoothly after such a pause instead of jumping. A network cable avoids the pauses.
 
 **Which key is which on a Mac.** With a Mac beside the PC, its card in **Settings › Control** has **Keys on that Mac**:
 

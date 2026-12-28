@@ -203,9 +203,10 @@ impl Rng {
         }
     }
 
-    /// Half of all byte strings are 32 bytes long: device IDs and nonces need it.
+    /// Half of all byte strings are 32 bytes long: device IDs and nonces need it. 16 is an
+    /// offer's ID.
     fn bytes(&mut self) -> Vec<u8> {
-        let len = if self.one_in(2) { 32 } else { self.pick(&[0usize, 1, 3, 6, 23, 24, 255, 256]) };
+        let len = if self.one_in(2) { 32 } else { self.pick(&[0usize, 1, 3, 6, 16, 23, 24, 255, 256]) };
         (0..len).map(|_| self.byte()).collect()
     }
 }
@@ -746,7 +747,7 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         DiagPart, DiagLog, UnlockEnroll, UnlockWrapped, UnlockRequest, UnlockRelease, UnlockForget,
         LinuxUnlockEnroll, LinuxUnlockEnrolled, LinuxUnlockChallenge, LinuxUnlockSigned, LinuxUnlockForget,
         ProximityGates, ProximityState, ProximityWatch, PcBeaconState, LinkTestAsk, LinkTestDone, LinkRest,
-        WallpaperWatch, Wallpaper,
+        WallpaperWatch, Wallpaper, WifiOffer, WifiOfferId, WifiKey, WifiResult,
     ]
 }
 

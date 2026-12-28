@@ -309,6 +309,11 @@ fn enroll_denied(refusal: nectarlink_core::Result<Option<Refusal>>) -> String {
     }
 }
 
+/// The name of the account this runs as.
+pub(super) fn own_account_name() -> io::Result<String> {
+    account_name(uid())
+}
+
 fn account_name(uid: u32) -> io::Result<String> {
     let mut entry = std::mem::MaybeUninit::<libc::passwd>::uninit();
     let mut name = std::ptr::null_mut();

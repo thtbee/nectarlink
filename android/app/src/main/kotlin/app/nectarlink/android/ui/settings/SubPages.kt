@@ -49,6 +49,7 @@ internal fun SubPage(
             SettingsSub.STYLUS -> StylusPage()
             // A long list, so it scrolls by itself: SettingsPageContent shows LicensesPage.
             SettingsSub.LICENSES -> Unit
+            SettingsSub.WIFI -> if (device != null) WifiSharePage(device)
             SettingsSub.AWAY -> if (device != null) {
                 PageNote(stringResource(R.string.settings_away_intro, device.name), Modifier.padding(top = 2.dp))
                 SettingsGroup(null) {

@@ -53,5 +53,6 @@ mod status;
 mod storage;
 mod unlock;
 mod usb;
+mod wifi;
 
 use harness::*;

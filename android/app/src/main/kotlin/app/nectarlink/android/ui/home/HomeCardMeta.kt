@@ -82,6 +82,7 @@ internal fun pcActionLabel(itemId: String): Int = when (itemId) {
     HomeCardItemIds.SEND_CLIPBOARD -> R.string.action_send_clipboard
     HomeCardItemIds.BROWSE_PC_FILES -> R.string.action_browse_pc_files
     HomeCardItemIds.CHAT -> R.string.action_chat
+    HomeCardItemIds.SHARE_WIFI -> R.string.action_share_wifi
     HomeCardItemIds.RADIOS -> R.string.home_item_radios
     HomeCardItemIds.RING -> R.string.action_ring_pc
     HomeCardItemIds.UNLOCK -> R.string.action_unlock_pc

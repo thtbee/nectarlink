@@ -49,6 +49,7 @@ import app.nectarlink.android.ui.settings.SettingRow
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.Tokens
 import app.nectarlink.android.ui.theme.normalizeHomeCardHex
+import app.nectarlink.android.wifi.WIFI_SHARE_TOGGLE
 import org.json.JSONObject
 
 /** Where a copied setting is kept on the phone. */
@@ -494,6 +495,7 @@ internal object CopiedSettings {
         switch(MicService.TOGGLE_NAME, SettingRow.DEV_MIC)
         switch(NewPcSwitches.LINKS, SettingRow.DEV_LINKS)
         switch(CLIPBOARD_RECEIVE_TOGGLE, SettingRow.DEV_CLIP_ACCEPT)
+        switch(WIFI_SHARE_TOGGLE, SettingRow.DEV_WIFI)
         switch(NewPcSwitches.SHARE_CLIPBOARD, SettingRow.DEV_CLIP_SHARE)
         // On is the careful side of this one: the phone asks each time.
         add(

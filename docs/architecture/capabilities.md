@@ -119,7 +119,8 @@ pub enum UnsupportedReason {
   the phone, whether it's on or off. `files.browse_phone` has no `DeviceToggle`:
   the PC's `storage` switch is about the mount. Used by `files.storage`,
   `files.browse_phone` (`storage`), `media.phone_mic` (`mic`),
-  `device.unlock` and `device.unlock_from_phone` (`unlock`), the clipboard
+  `device.unlock` and `device.unlock_from_phone` (`unlock`),
+  `device.wifi_share` (`wifi_share`), the clipboard
   features (`clipboard`, and `clipboard_receive` for `clipboard.pc_to_phone`)
   and `device.links_to_phone` (`links`).
 
@@ -181,11 +182,11 @@ a message of its own. A core test keeps the list in step with `FEATURES`.
 
 ## Per-device toggles
 
-`DEVICE_TOGGLES` (`core/nectarlink-core/src/features/mod.rs`) defines 28 per-device
-policy toggles — 17 on by default (`notifications`, `messages`, `calls`,
+`DEVICE_TOGGLES` (`core/nectarlink-core/src/features/mod.rs`) defines 29 per-device
+policy toggles — 18 on by default (`notifications`, `messages`, `calls`,
 `call_audio`, `contacts`, `clipboard`, `clipboard_receive`, `files`, `links`,
 `media`, `photos`, `recordings`, `toggles`, `pc_actions`, `mirroring`,
-`webcam`, `mic`) and 11 off by default (`storage`, `pc_mirror`, `pc_camera`, `pc_screen`,
+`webcam`, `mic`, `wifi_share`) and 11 off by default (`storage`, `pc_mirror`, `pc_camera`, `pc_screen`,
 `remote_input`, `commands`, `remote_files`, `pc_folders`, `unlock`, `backup`,
 `contacts_backup`). Toggles are this device's
 local policy settings for a peer (distinct from wire capabilities in

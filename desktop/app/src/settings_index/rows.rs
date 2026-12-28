@@ -61,6 +61,7 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("devices", "Join this phone's hotspot")
         .with_device()
         .words(noop!("SettingsSearch", "tethering, mobile hotspot, share internet")),
+    row("devices", "Share Wi-Fi").with_device().english("WLAN, WPA, password"),
     row("devices", "Mirroring and control: only while near").with_device(),
     row("devices", "Pair a new device")
         .words(noop!("SettingsSearch", "add phone, connect phone, QR code, new device")),
@@ -240,7 +241,7 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("control", "Drag with left button to scroll").on(WINDOWS).with_device(),
     row("control", "Hide the PC pointer while it's on the phone").on(WINDOWS).with_device(),
     row("control", "Hide this PC's pointer while it's on that PC").on(WINDOWS).with_device(),
-    row("control", "Accessibility").on(MAC),
+    row("control", "Mouse and keyboard permission").on(MAC).english("Accessibility"),
     row("control", "OBS Studio").english("streaming, recording"),
     // ---- Lock, unlock and wake ----
     row("lock_wake", "Lock, sleep and wake PC").with_device(),
@@ -337,6 +338,8 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("storage", "Send a daily count")
         .words(noop!("SettingsSearch", "telemetry, analytics, tracking, usage data")),
     row("storage", "This PC's key").english("encryption, keyring"),
+    row("storage", "Start empty").english("clear history, delete history, wipe"),
+    row("storage", "What to clear"),
     row("storage", "Clipboard history"),
     row("storage", "Notification history"),
     row("storage", "Keep notification history for"),

@@ -416,6 +416,9 @@ pub const DEVICE_TOGGLES: &[(&str, bool)] = &[
     ("backup", false),
     // Backing up a phone's contacts on a PC is opt-in on both sides (#1591).
     ("contacts_backup", false),
+    // Giving that device one Wi-Fi network, or taking one from it (#1781): each needs a
+    // tap on both devices.
+    ("wifi_share", true),
 ];
 
 /// The default for a toggle, or `None` if no such toggle exists.
@@ -665,7 +668,7 @@ struct Summary {
 /// Switches that came in the same version as what they're for, after 0.1.7. Only for these does
 /// a phone that doesn't offer it have no switch either: any other may leave something out for
 /// its own reasons, as unlocking without a fingerprint set up, and still has the switch.
-const NEWER_THAN_SOME_APPS: &[&str] = &[crate::backup::CONTACTS_TOGGLE];
+const NEWER_THAN_SOME_APPS: &[&str] = &[crate::backup::CONTACTS_TOGGLE, crate::wifi_share::TOGGLE];
 
 fn summarize(requires: &[Requirement], ctx: &Context<'_>) -> Summary {
     let mut summary = Summary { met: true, upgrade: None, impossible: None };

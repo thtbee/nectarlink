@@ -89,7 +89,7 @@ class SettingsFileTest {
         }
         // What a new PC may do is only ever narrowed.
         val newPc = CopiedSettings.all.filter { it.key.startsWith("newPc.") }
-        assertEquals(14, newPc.size)
+        assertEquals(15, newPc.size)
         for (setting in newPc) {
             val open = setting.never as Boolean
             assertEquals("the app's own start is the open side", open, setting.default)
@@ -168,6 +168,7 @@ class SettingsFileTest {
             SettingRow.DEV_MIC to "newPc.mic",
             SettingRow.DEV_LINKS to "newPc.links",
             SettingRow.DEV_CLIP_ACCEPT to "newPc.clipboard_receive",
+            SettingRow.DEV_WIFI to "newPc.wifi_share",
             SettingRow.DEV_CLIP_SHARE to "newPc.clipboard_share",
             SettingRow.DEV_MIRROR_ASK to "newPc.ask_for_screen",
         )
@@ -199,7 +200,7 @@ class SettingsFileTest {
             "a button, page or link, not a setting" to listOf(
                 SettingRow.STYLUS, SettingRow.RESET_HOME, SettingRow.EXPORT_SETTINGS, SettingRow.IMPORT_SETTINGS, SettingRow.PRIVACY_POLICY,
                 SettingRow.REPORT, SettingRow.YOUR_REPORTS, SettingRow.GUIDE, SettingRow.WALKTHROUGH, SettingRow.UPDATE_CHECK,
-                SettingRow.LICENSES,
+                SettingRow.LICENSES, SettingRow.DEV_WIFI_SHARE,
                 SettingRow.DISCORD, SettingRow.X, SettingRow.GITHUB, SettingRow.SUPPORT, SettingRow.QUIT,
             ),
         ).flatMap { it.second }

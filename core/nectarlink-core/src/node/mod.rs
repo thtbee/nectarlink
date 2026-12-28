@@ -458,6 +458,8 @@ pub(crate) struct Shared {
     /// keep asking this phone's owner.
     pub(crate) unlock_prompts: Mutex<HashMap<DeviceId, crate::unlock::Requests>>,
     pub(crate) linux_unlock_activity: crate::linux_unlock::Activity,
+    /// Wi-Fi networks on their way to and from peers (`crate::wifi_share`).
+    pub(crate) wifi_offers: Mutex<crate::wifi_share::Offers>,
     /// Per-peer prompt state and open folders for the storage service.
     pub(crate) storage: Mutex<crate::storage::StorageState>,
     /// Encrypted-at-rest history of the last 50 clips exchanged with peers.

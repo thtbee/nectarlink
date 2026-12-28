@@ -42,6 +42,7 @@ pub(crate) mod video_source;
 pub mod wallpaper;
 pub mod widget;
 pub mod wifi;
+pub mod wifi_share;
 pub mod wol;
 
 /// Spawns `cmd` with null stdio and reaps the child in a background thread so

@@ -152,6 +152,25 @@ pub enum NodeEvent {
         device: DeviceId,
         what: String,
     },
+    /// `device` offers a Wi-Fi network: ask the user, then
+    /// [`Node::wifi_accept`](crate::Node::wifi_accept) or
+    /// [`Node::wifi_finish`](crate::Node::wifi_finish) with a no.
+    WifiOffered {
+        device: DeviceId,
+        offer: crate::WifiOffered,
+    },
+    /// An offer that wasn't answered here is over: taken back, too old, or the connection
+    /// ended.
+    WifiOfferEnded {
+        device: DeviceId,
+        offer: crate::WifiOfferId,
+    },
+    /// How a network this device offered `device` ended.
+    WifiShareEnded {
+        device: DeviceId,
+        offer: crate::WifiOfferId,
+        end: crate::WifiShareEnd,
+    },
     Battery {
         device: DeviceId,
         battery: Battery,

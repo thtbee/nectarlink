@@ -79,8 +79,11 @@ pub mod wallpaper;
 pub mod web_share;
 pub mod webcam;
 pub mod whats_new;
+mod wifi_share;
 
 pub use actions::{PC_WAKE, PowerAction};
+/// Text or bytes wiped from memory once they go: a Wi-Fi password, on its way through an app.
+pub use zeroize::Zeroizing;
 /// Offered by PCs that can hibernate right now.
 pub const PC_HIBERNATE: &str = nectarlink_protocol::messages::pc_power::HIBERNATE;
 /// Offered by PCs a phone may shut down.
@@ -289,6 +292,10 @@ pub use usb::{
 };
 pub use wallpaper::Wallpaper;
 pub use webcam::{TOGGLE as WEBCAM_TOGGLE, WebcamSink};
+pub use wifi_share::{
+    JOIN as WIFI_JOIN, OFFER_TTL as WIFI_OFFER_TTL, TOGGLE as WIFI_SHARE_TOGGLE, WifiNetwork, WifiOfferId,
+    WifiOffered, WifiOutcome, WifiRefusal, WifiSecurity, WifiShareEnd, shown_ssid,
+};
 
 pub(crate) fn device_id(key: &iroh::PublicKey) -> DeviceId {
     DeviceId(*key.as_bytes())

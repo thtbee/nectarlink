@@ -42,6 +42,7 @@ object HomeCardItemIds {
     const val SEND_CLIPBOARD = "sendClipboard"
     const val BROWSE_PC_FILES = "browsePcFiles"
     const val CHAT = "chat"
+    const val SHARE_WIFI = "shareWifi"
 
     // System & power card
     const val RADIOS = "radios"
@@ -216,6 +217,8 @@ object HomeLayoutRules {
                 HomeCardItemIds.BROWSE_PC_FILES,
                 HomeCardItemIds.CHAT,
             ),
+            // For a few times a year: only once it's picked.
+            optionalItems = listOf(HomeCardItemIds.SHARE_WIFI),
         ),
         CardSpec(
             id = HomeCardIds.SOUND,

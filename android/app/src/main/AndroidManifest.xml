@@ -163,6 +163,10 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="content" android:mimeType="inode/directory" />
         </intent>
+        <!-- Android's own window that saves a Wi-Fi network (wifi/WifiSaving.kt). -->
+        <intent>
+            <action android:name="android.settings.WIFI_ADD_NETWORKS" />
+        </intent>
         <!-- Samsung's Air command, which takes a stylus's side button: the
              first-use pen hint says how to free it, only when it's there
              (ui/remote/PcPen.kt). -->
@@ -298,6 +302,10 @@
 
         <receiver
             android:name=".chat.ChatNotifications$CopyReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".wifi.WifiNoReceiver"
             android:exported="false" />
 
         <receiver
@@ -525,6 +533,16 @@
             android:name=".unlock.UnlockPromptActivity"
             android:exported="false"
             android:noHistory="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Nectarlink.Overlay" />
+
+        <!-- Saves a Wi-Fi network a PC shares, in Android's own window (#1781). Turning the
+             phone mustn't start it again: the offer is good for one answer. -->
+        <activity
+            android:name=".wifi.WifiSaveActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
+            android:excludeFromRecents="true"
+            android:exported="false"
             android:taskAffinity=""
             android:theme="@style/Theme.Nectarlink.Overlay" />
 

@@ -18,9 +18,9 @@ use windows::{
         },
         System::Com::{COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoInitializeEx, CoUninitialize},
         System::Threading::{
-            CreateProcessWithTokenW, GetCurrentProcess, GetExitCodeProcess, LOGON_WITH_PROFILE, OpenProcess,
-            OpenProcessToken, PROCESS_CREATION_FLAGS, PROCESS_INFORMATION, PROCESS_QUERY_LIMITED_INFORMATION,
-            STARTUPINFOW, WaitForSingleObject,
+            CreateProcessWithTokenW, GetCurrentProcess, GetExitCodeProcess, GetProcessId, LOGON_WITH_PROFILE,
+            OpenProcess, OpenProcessToken, PROCESS_CREATION_FLAGS, PROCESS_INFORMATION,
+            PROCESS_QUERY_LIMITED_INFORMATION, STARTUPINFOW, WaitForSingleObject,
         },
         UI::{
             Shell::{
@@ -44,6 +44,12 @@ pub struct Process(HANDLE);
 unsafe impl Send for Process {}
 
 impl Process {
+    /// Its process ID, while it's known.
+    pub fn id(&self) -> Option<u32> {
+        // SAFETY: a handle this owns; an invalid one gives 0.
+        Some(unsafe { GetProcessId(self.0) }).filter(|id| *id != 0)
+    }
+
     /// The exit code once it has exited.
     pub fn exit_code(&self) -> Option<u32> {
         self.wait(Duration::ZERO)

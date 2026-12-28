@@ -41,7 +41,7 @@ internal enum class SettingsSection(
 
 /**
  * The heavier flows that get a page of their own. [parent] is the section they open
- * from; a device's own pages ([AWAY]) open from that device instead.
+ * from; a device's own pages ([AWAY], [WIFI]) open from that device instead.
  */
 internal enum class SettingsSub(val key: String, @StringRes val title: Int, val parent: SettingsSection?) {
     BANKING("banking", R.string.banking_title, SettingsSection.POWER),
@@ -51,7 +51,11 @@ internal enum class SettingsSub(val key: String, @StringRes val title: Int, val 
     STYLUS("stylus", R.string.settings_stylus, SettingsSection.SCREEN),
     LICENSES("licenses", R.string.licenses_title, SettingsSection.HELP),
     AWAY("away", R.string.settings_away_page_title, null),
+    WIFI("wifi", R.string.wifi_share_row, null),
     ;
+
+    /** A device's own page, which needs its device; the others never have one. */
+    val ofDevice: Boolean get() = parent == null
 
     companion object {
         fun byKey(key: String): SettingsSub? = entries.firstOrNull { it.key == key }
@@ -79,7 +83,7 @@ internal sealed interface SettingsPage {
         override val token get() = "dev:$id"
     }
 
-    /** A page of its own; [deviceId] for a device's ([SettingsSub.AWAY]). */
+    /** A page of its own; [deviceId] for a device's ([SettingsSub.ofDevice]). */
     data class Sub(val sub: SettingsSub, val deviceId: String? = null) : SettingsPage {
         override val token get() = if (deviceId == null) "sub:${sub.key}" else "sub:${sub.key}:$deviceId"
     }
@@ -100,8 +104,7 @@ internal sealed interface SettingsPage {
                 "dev" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let(::Device)
                 "sub" -> parts.getOrNull(1)?.let(SettingsSub::byKey)?.let { sub ->
                     val device = parts.getOrNull(2)?.takeIf { it.isNotEmpty() }
-                    // A device's page needs its device; the others never have one.
-                    if ((sub == SettingsSub.AWAY) != (device != null)) null else Sub(sub, device)
+                    if (sub.ofDevice != (device != null)) null else Sub(sub, device)
                 }
                 "lic" -> parts.getOrNull(2)?.takeIf { it.isNotEmpty() }?.let { License(it, parts[1]) }
                 else -> null
@@ -351,6 +354,8 @@ internal enum class SettingRow(
     DEV_MANAGE_APPS("dev.manage", dev(DeviceKinds.PC), R.string.manage_apps_toggle, R.string.manage_apps_hint, gate = RowGate.NOT_PLAY),
     DEV_MIC("dev.mic", dev(DeviceKinds.PC), R.string.mic_pc_toggle, R.string.mic_pc_toggle_hint),
     DEV_AUTO_START("dev.auto", dev(DeviceKinds.PC), R.string.start_without_asking_toggle, R.string.start_without_asking_hint, gate = RowGate.NOT_PLAY),
+    DEV_WIFI("dev.wifi", dev(DeviceKinds.PC), R.string.wifi_toggle, R.string.wifi_toggle_hint, "Wi-Fi WLAN"),
+    DEV_WIFI_SHARE("dev.wifiShare", dev(DeviceKinds.PC), R.string.wifi_share_row, R.string.wifi_share_row_hint, "Wi-Fi WLAN WPA QR"),
     DEV_CLIP_SHARE("dev.share", dev(DeviceKinds.ANY), R.string.clip_share_toggle, R.string.clip_share_hint),
     DEV_CLIP_ACCEPT("dev.accept", dev(DeviceKinds.ANY), R.string.clip_accept_toggle, R.string.clip_accept_hint),
     DEV_LINKS("dev.links", dev(DeviceKinds.ANY), R.string.links_device_toggle),

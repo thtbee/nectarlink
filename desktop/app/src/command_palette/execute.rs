@@ -129,6 +129,12 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
         open_voice_recordings(dev);
         return None;
     }
+    if let Some(dev_str) = id.strip_prefix("action:wifi_share:")
+        && let Ok(dev) = dev_str.parse::<DeviceId>()
+    {
+        crate::wifi_share::open(dev);
+        return None;
+    }
     if let Some(dev_str) = id.strip_prefix("action:mirror_screen:")
         && let Ok(dev) = dev_str.parse::<DeviceId>()
     {

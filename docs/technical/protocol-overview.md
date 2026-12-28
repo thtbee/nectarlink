@@ -35,6 +35,7 @@ The 28 protocol documents (normative v0/v1 service specs alongside drafts and tr
 | [`toggles.md`](../protocol/toggles.md) | `toggles.read`, `toggles.show`, `toggles.ringer`, `toggles.volume`, `toggles.volumes`, `toggles.flashlight`, `toggles.dnd`, `toggles.brightness`, `toggles.auto_brightness`, `toggles.wifi`, `toggles.bluetooth`, `toggles.location` | Live phone status telemetry (battery, Wi-Fi, Bluetooth, DND, ringer mode, flashlight, hotspot, cellular signal) and quick-toggle actions |
 | [`unlock.md`](../protocol/unlock.md) | `unlock.key`, `unlock.pc`, `unlock.pc.from-phone` | Biometric-gated Windows session unlock key enrollment and release (`unlock.enroll`, `unlock.request`, `unlock.release`, `unlock.forget`, `unlock.from-phone`) |
 | [`wallpaper.md`](../protocol/wallpaper.md) | `wallpaper.send` | Streaming the phone's home-screen wallpaper to a paired PC (`wallpaper.watch`, `wallpaper.image`) |
+| [`wifi.md`](../protocol/wifi.md) | `wifi.join` | One Wi-Fi network its user picked, for the other device to save once its user agrees (`wifi.offer`, `wifi.key`, `wifi.result`, `wifi.cancel`) |
 | [`webcam.md`](../protocol/webcam.md) | `camera.stream`, `camera.virtual`, `camera.screen`, `addon.vcam` | Phone-as-webcam video streaming into the virtual camera (`nectarlink_vcam.dll` on Windows) with camera switching, resolution/FPS selection, and torch control |
 
 ## Wire Framing (`core/nectarlink-protocol/src/frame.rs`)

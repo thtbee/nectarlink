@@ -211,6 +211,16 @@ pub mod types {
     pub const FILES_CANCEL: &str = "files.cancel";
     pub const FILES_PAUSED: &str = "files.paused";
     pub const WAKE_RELAY: &str = "wake.relay";
+    /// One Wi-Fi network for the other device, without its password (docs/protocol/wifi.md).
+    /// Sent only to a device offering `wifi.join`.
+    pub const WIFI_OFFER: &str = "wifi.offer";
+    /// The password of a network offered to this device, once its user agreed; answered with
+    /// the same type.
+    pub const WIFI_KEY: &str = "wifi.key";
+    /// What became of an offered network; not answered.
+    pub const WIFI_RESULT: &str = "wifi.result";
+    /// The offer is taken back; not answered.
+    pub const WIFI_CANCEL: &str = "wifi.cancel";
     pub const AUDIO_PCM: &str = "audio.pcm";
     /// Asks a phone to send its home-screen wallpaper now and again whenever
     /// it changes, or to stop (`docs/protocol/wallpaper.md`). Sent only to a

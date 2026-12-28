@@ -267,6 +267,8 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
         cap::BACKUP_SHOW.into(),
         // And a file of its contacts, with a switch of its own (#1591).
         cap::BACKUP_CONTACTS_SHOW.into(),
+        // Asks here about a Wi-Fi network a phone shares (#1781).
+        cap::WIFI_JOIN.into(),
         cap::TOGGLES_SHOW.into(),
         cap::MIRROR_VIEW.into(),
         cap::MIRROR_APP_PROFILES.into(),
@@ -1187,6 +1189,7 @@ const FOLLOWERS: &[Follower] = &[
     ("webcam", crate::webcam::on_event),
     ("phone_mic", crate::phone_mic::on_event),
     ("report_requests", crate::report_requests::on_event),
+    ("wifi_share", crate::wifi_share::on_event),
     ("automations", crate::automations::on_event),
     ("adb_commands", crate::adb_commands::on_event),
 ];
@@ -1879,7 +1882,7 @@ mod capability_tests {
     use super::*;
 
     /// Advertised first, in this order, on every OS.
-    const EVERY_OS: [&str; 19] = [
+    const EVERY_OS: [&str; 20] = [
         "pc.power",
         "clip.write",
         "photos.show",
@@ -1890,6 +1893,7 @@ mod capability_tests {
         "sms.show",
         "backup.show",
         "backup.contacts.show",
+        "wifi.join",
         "toggles.show",
         "mirror.view",
         "mirror.app_profiles",
