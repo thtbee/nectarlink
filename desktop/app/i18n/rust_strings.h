@@ -1227,7 +1227,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("SettingsSearch", "resolution, bitrate, blurry"), // desktop/app/src/settings_index/rows.rs
     QT_TRANSLATE_NOOP("SettingsSearch", "right-click menu, context menu"), // desktop/app/src/settings_index/rows.rs
     QT_TRANSLATE_NOOP("SettingsSearch", "ringtone, find phone"), // desktop/app/src/settings_index/rows.rs
-    QT_TRANSLATE_NOOP("SettingsSearch", "share mouse, second screen, Universal Control"), // desktop/app/src/settings_index/rows.rs
+    QT_TRANSLATE_NOOP("SettingsSearch", "share mouse, second screen, Universal Control, monitors, crossing zone"), // desktop/app/src/settings_index/rows.rs
     QT_TRANSLATE_NOOP("SettingsSearch", "skin, style, look"), // desktop/app/src/settings_index/rows.rs
     QT_TRANSLATE_NOOP("SettingsSearch", "telemetry, analytics, tracking, usage data"), // desktop/app/src/settings_index/rows.rs
     QT_TRANSLATE_NOOP("SettingsSearch", "tethering, mobile hotspot, share internet"), // desktop/app/src/settings_index/rows.rs

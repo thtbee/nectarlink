@@ -4,18 +4,19 @@
 //! the decisions, the same on every system. What only the system can do is
 //! [`Os`]'s.
 
-use std::sync::mpsc;
+use std::collections::HashSet;
+use std::sync::{Arc, mpsc};
 use std::time::Instant;
 
 use nectarlink_core::{DeviceId, MirrorInput, PointerEdge, PointerMove, PointerScreen};
 
 use super::{
-    Event, Os, device_is_there,
-    send::{Out, moves_waited, send_drag_events, sender},
+    Event, ON, Os, lock,
+    send::{Enter, Out, moves_waited, send_drag_events},
 };
 use crate::pointer_flow::{
-    self, Accents, Answer, AtTop, Bounds, DragScroll, EdgeWatch, FacingEdge, Held, KeyAction, LagLog, Lone,
-    MacKeys, OnPhone, Paging, PcKey, Report, Side, Stroke, Typed, vk,
+    self, Accents, Answer, AtTop, Bounds, DragScroll, Edge, EdgeWatch, Edges, FacingEdge, Held, KeyAction,
+    LagLog, Lone, MacKeys, OnPhone, Paging, PcKey, Report, Side, Stroke, Typed, vk,
 };
 
 /// Modifier keys held, as the hooks saw them (they're swallowed, so Windows'
@@ -134,13 +135,12 @@ impl Mods {
 }
 
 pub(super) enum State {
-    Watching(EdgeWatch),
+    /// On the PC: the [`Flow::watches`] look out for a push.
+    Watching,
     /// Asked the phone to show its pointer; the reply's on its way.
     Entering {
-        /// Where it left the PC: on the edge, on `screen`, `along` (0 to 1) of
-        /// the way along that.
+        /// Where it left the PC: on the edge, `along` (0 to 1) of the way along its screen.
         at: (i32, i32),
-        screen: Bounds,
         along: f32,
         /// When it was asked.
         since: Instant,
@@ -166,8 +166,12 @@ pub(super) enum State {
 
 pub(super) struct Flow<O: Os> {
     pub(super) os: O,
-    pub(super) device: DeviceId,
-    pub(super) side: Side,
+    /// Every edge that sends the mouse over now, and a watch for each.
+    pub(super) edges: Arc<Edges>,
+    pub(super) watches: Vec<EdgeWatch>,
+    /// The edge it went over, or did last: where it comes back, and to which
+    /// device what's here is about.
+    pub(super) edge: Edge,
     pub(super) state: State,
     pub(super) mods: Mods,
     pub(super) events: mpsc::Sender<Event>,
@@ -184,10 +188,9 @@ pub(super) struct Flow<O: Os> {
     /// Counts the times the mouse went over, so an answer or a failed send
     /// from an earlier time doesn't act on this one.
     pub(super) handoff: u32,
-    /// The phone said it can't report where its pointer is during this
-    /// connection: skip `pointer.where` on later handoffs until the phone
-    /// disconnects (or the configured target changes) (#1455).
-    pub(super) cant_say_where: bool,
+    /// The phones that said they can't report where their pointer is: skip
+    /// `pointer.where` on later handoffs until they disconnect (#1455).
+    pub(super) cant_say_where: HashSet<DeviceId>,
     /// Where the cursor was when the shortcut took the mouse over (#1411):
     /// the shortcuts bring it back there. `None` when it went over the edge.
     pub(super) came_from: Option<(i32, i32)>,
@@ -197,37 +200,23 @@ pub(super) struct Flow<O: Os> {
     pub(super) waited: LagLog,
 }
 
-/// Where a move to (`x`, `y`), which may be past an edge, leaves the cursor,
-/// and the screen it's on then.
-fn on_screen(os: &impl Os, side: Side, screens: &[Bounds], x: i32, y: i32) -> ((i32, i32), Bounds) {
-    let within = |b: Bounds| (x.clamp(b.left, b.right - 1), y.clamp(b.top, b.bottom - 1));
-    match pointer_flow::screen_of(screens, x, y).filter(|_| side.is_level()) {
-        Some(screen) => (within(screen), screen),
-        None => {
-            let at = within(os.desktop());
-            (at, os.screen_at(at.0, at.1))
-        }
-    }
-}
-
-/// The edge facing `device` on `side`, for the mouse at (`x`, `y`), which may
-/// be past it.
-fn facing_edge(os: &impl Os, device: &DeviceId, side: Side, x: i32, y: i32) -> FacingEdge {
-    let screens = if side.is_level() { os.screens() } else { Vec::new() };
-    let ((cx, cy), screen) = on_screen(os, side, &screens, x, y);
-    let at_top = match side {
-        Side::Left | Side::Right => AtTop::Nothing,
-        Side::Top if !pointer_flow::faces_up(&screens, screen) => AtTop::Screen,
-        // Only asked at the edge itself.
-        Side::Top if y > screen.top => AtTop::Nothing,
-        Side::Top => os.at_the_top(screen, cx, screen.top),
+/// `edge` as it is for the mouse at (`x`, `y`), which may be past it.
+fn facing(os: &impl Os, edges: &Edges, edge: &Edge, x: i32, y: i32) -> FacingEdge {
+    let distance = edges.distance(edge, x, y);
+    // Only asked at the edge itself.
+    let at_top = if edge.side.is_level() && distance <= 0 {
+        let (x, y) = edge.nearest(x, y);
+        os.at_the_top(edge.screen, x, y)
+    } else {
+        AtTop::Nothing
     };
     FacingEdge {
-        desk: os.desktop(),
-        screen,
-        dpi: os.dpi_at(cx, cy),
-        zone: crate::settings::beside_edge_zone(device),
-        dwell_ms: crate::settings::beside_dwell_ms(device),
+        screen: edge.screen,
+        dpi: edge.dpi,
+        here: distance != i32::MAX,
+        free: edge.free,
+        zone: crate::settings::beside_edge_zone(&edge.device),
+        dwell_ms: crate::settings::beside_dwell_ms(&edge.device),
         at_top,
     }
 }
@@ -268,18 +257,27 @@ fn looks_at_this_pc(device: DeviceId) -> Option<&'static str> {
 impl<O: Os> Drop for Flow<O> {
     fn drop(&mut self) {
         if std::thread::panicking() && self.os.let_go() {
+            *lock(&ON) = None;
             crate::input_share::leave_remote();
         }
     }
 }
 
 impl<O: Os> Flow<O> {
-    pub(super) fn new(device: DeviceId, side: Side, os: O, events: mpsc::Sender<Event>) -> Self {
+    pub(super) fn new(os: O, events: mpsc::Sender<Event>) -> Self {
+        let nowhere = Bounds { left: 0, top: 0, right: 0, bottom: 0 };
         Flow {
             os,
-            device,
-            side,
-            state: State::Watching(EdgeWatch::new(side)),
+            edges: Arc::default(),
+            watches: Vec::new(),
+            edge: Edge {
+                device: DeviceId([0; 32]),
+                side: Side::Right,
+                screen: nowhere,
+                free: (0, 0),
+                dpi: 96,
+            },
+            state: State::Watching,
             mods: Mods::default(),
             events,
             to_pc: false,
@@ -287,7 +285,7 @@ impl<O: Os> Flow<O> {
             by_position: false,
             lone: Lone::default(),
             handoff: 0,
-            cant_say_where: false,
+            cant_say_where: HashSet::new(),
             came_from: None,
             left_at: (0, 0),
             waited: LagLog::default(),
@@ -301,7 +299,7 @@ impl<O: Os> Flow<O> {
         fraction: f32,
     ) -> OnPhone {
         let track = OnPhone::new(screen, edge, fraction);
-        if self.cant_say_where { track.with_count_only() } else { track }
+        if self.cant_say_where.contains(&self.edge.device) { track.with_count_only() } else { track }
     }
 
     pub(super) fn run(mut self, rx: mpsc::Receiver<Event>) {
@@ -347,64 +345,44 @@ impl<O: Os> Flow<O> {
 
     pub(super) fn handle(&mut self, event: Event) {
         match (&mut self.state, event) {
-            (State::Watching(watch), Event::Moved(x, y, ms, can_push)) => {
-                if !can_push {
-                    watch.clear_push();
-                    // Clears a release the hooks missed, for the next move.
-                    if self.os.buttons_held() {
-                        watch.pressed();
-                    }
-                    return;
-                }
-                if watch.moved(x, y, ms, &facing_edge(&self.os, &self.device, self.side, x, y)) {
-                    if let Some(why) = self.os.has_the_mouse().or_else(|| looks_at_this_pc(self.device)) {
-                        tracing::debug!(why, "the mouse stays: an app here has it");
-                        watch.disarm();
-                        return;
-                    }
-                    tracing::debug!(x, y, "the mouse pushed against the edge facing the phone");
-                    let pushed_ms = watch.pushed_ms();
-                    if !self.os.buttons_held() {
-                        self.go_over(x, y, None, Some(pushed_ms));
-                    }
-                }
-            }
-            (State::Watching(watch), Event::Pressed) => watch.pressed(),
+            (State::Watching, Event::Moved(x, y, ms, can_push)) => self.moved_here(x, y, ms, can_push),
+            (State::Watching, Event::Pressed) => self.watches.iter_mut().for_each(EdgeWatch::pressed),
+            (_, Event::Edges(edges)) => self.edges_changed(edges),
             // The phone takes a moment to show its pointer. The mouse that has
             // moved on by then stays here (#1411), whoever moved it.
             (State::Entering { pushed_ms: Some(_), .. }, Event::Moved(x, y, ..)) => {
-                if facing_edge(&self.os, &self.device, self.side, x, y).left_by(self.side, x, y) {
+                let edge = facing(&self.os, &self.edges, &self.edge, x, y);
+                if edge.left_by(self.edge.side, x, y) {
                     self.call_off("it left the edge");
                 }
             }
             (State::Entering { pushed_ms: Some(_), .. }, Event::Pressed) => {
                 self.call_off("a button went down")
             }
-            (state, Event::FilesDropped { x, y, paths }) => {
-                let watching = matches!(state, State::Watching(_));
+            (state, Event::FilesDropped { edge, x, y, paths }) => {
+                let watching = matches!(state, State::Watching);
                 if watching {
-                    self.go_over(x, y, None, None);
+                    self.go_over(edge, x, y, None, None);
                 }
-                self.os.share(self.device, paths);
+                self.os.share(edge.device, paths);
             }
-            (
-                State::Entering { at, screen: monitor, along, since, pushed_ms },
-                Event::Entered(handoff, Ok(screen)),
-            ) if handoff == self.handoff => {
+            (State::Entering { at, along, since, pushed_ms }, Event::Entered(handoff, _, Ok(screen)))
+                if handoff == self.handoff =>
+            {
                 // A new local gesture can begin while the phone answers.
                 // An app here keeps the mouse from the edge, not from the shortcut.
                 if self.os.buttons_held() || (self.came_from.is_none() && self.os.has_the_mouse().is_some()) {
-                    let _ = sender(self.device, self.handoff).send(Out::Leave);
+                    let _ = self.os.way_to(self.edge.device, self.handoff).send(Out::Leave);
                     self.come_back(None, "a local drag began");
                     return;
                 }
-                let ((x, py), fraction, monitor) = (*at, *along, *monitor);
+                let ((x, py), fraction) = (*at, *along);
                 let (pushed_ms, answered_ms) = (*pushed_ms, pointer_flow::ms_since(*since));
                 self.left_at = (x, py);
-                let (cx, cy) = self.os.hold(monitor);
+                let (cx, cy) = self.os.hold(self.edge.screen);
                 let caps = self.os.caps_on();
-                let edge: PointerEdge = self.side.phone_edge();
-                let out = sender(self.device, self.handoff);
+                let edge: PointerEdge = self.edge.side.phone_edge();
+                let out = self.os.way_to(self.edge.device, self.handoff);
                 let track = self.track_for_handoff(screen, edge, fraction);
                 self.state = State::OnPhone {
                     track,
@@ -420,8 +398,10 @@ impl<O: Os> Flow<O> {
                 // Asked once the hook sends releases here too, so none is missed.
                 self.mods = Mods::already_held(self.os.mods(), caps, self.os.right_alt_held());
                 self.lone = Lone::default();
-                self.by_position = self.to_pc && takes_positions(self.device);
-                crate::input_share::enter_remote(self.device);
+                self.by_position = self.to_pc && takes_positions(self.edge.device);
+                *lock(&ON) = Some(self.edge.device);
+                crate::settings::set_phone_beside_last(&self.edge.device.to_string());
+                crate::input_share::enter_remote(self.edge.device);
                 tracing::info!(
                     handoff = self.handoff,
                     width = screen.width,
@@ -432,13 +412,11 @@ impl<O: Os> Flow<O> {
                     "the PC's mouse is on the phone"
                 );
             }
-            (State::Entering { .. }, Event::Entered(handoff, Err(reason))) if handoff == self.handoff => {
+            (State::Entering { .. }, Event::Entered(handoff, _, Err(reason))) if handoff == self.handoff => {
                 tracing::info!(reason, "the phone can't take the PC's mouse");
                 self.os.watch_keys(false);
-                let mut watch = EdgeWatch::new(self.side);
                 // Not again on every push: once back from the edge.
-                watch.disarm();
-                self.state = State::Watching(watch);
+                self.watch_again(false);
             }
             (
                 State::OnPhone { track, out, buttons, drag, asked_where, held_again, entry_edge, .. },
@@ -494,7 +472,7 @@ impl<O: Os> Flow<O> {
             {
                 *asked_where = false;
                 if answer == Answer::CantSay {
-                    self.cant_say_where = true;
+                    self.cant_say_where.insert(self.edge.device);
                     if !track.count_only() {
                         tracing::info!(
                             "the phone can't say where its pointer is; the PC follows its own count, allowing for Android speeding it up"
@@ -524,7 +502,7 @@ impl<O: Os> Flow<O> {
                     self.lone.spoil();
                 }
                 if bit == 1 && !self.to_pc {
-                    if down && *buttons == 0 && crate::settings::beside_drag_to_scroll(&self.device) {
+                    if down && *buttons == 0 && crate::settings::beside_drag_to_scroll(&self.edge.device) {
                         drag.left_down(track.position());
                         return;
                     }
@@ -562,7 +540,7 @@ impl<O: Os> Flow<O> {
                 self.lone.spoil();
                 self.mods.accents.forget();
             }
-            (State::Watching(_), Event::Switch) => self.go_over_from_here(),
+            (State::Watching, Event::Switch) => self.go_over_from_here(),
             (State::OnPhone { .. }, Event::Switch) => self.come_back_from_shortcut("shortcut"),
             // Pressed again before the phone answered: it stays.
             (State::Entering { .. }, Event::Switch) => self.come_back(None, "shortcut"),
@@ -572,24 +550,92 @@ impl<O: Os> Flow<O> {
                 self.come_back_from_shortcut("the phone was locked");
             }
             // The mouse came back in the meantime.
-            (_, Event::LockPhone) => crate::beside_shortcuts::lock(self.device),
-            // Nobody waits for this one any more: the phone's pointer goes away again.
-            (State::Watching(_), Event::Entered(_, Ok(_))) => {
-                let _ = sender(self.device, self.handoff).send(Out::Leave);
+            (_, Event::LockPhone) => crate::beside_shortcuts::lock(self.edge.device),
+            // Nobody waits for this one any more: its pointer goes away again.
+            (State::Watching, Event::Entered(_, device, Ok(_))) => {
+                let _ = self.os.way_to(device, self.handoff).send(Out::Leave);
+            }
+            // The mouse went to another device meanwhile.
+            (_, Event::Entered(handoff, device, Ok(_)))
+                if handoff != self.handoff && device != self.edge.device =>
+            {
+                let _ = self.os.way_to(device, handoff).send(Out::Leave);
             }
             (State::OnPhone { .. } | State::Entering { .. }, Event::Locked) => {
                 self.come_back(None, "locked");
             }
-            (_, Event::Lost(None)) => {
-                self.cant_say_where = false;
-                if matches!(self.state, State::OnPhone { .. }) {
+            (state, Event::Gone(device)) => {
+                self.cant_say_where.remove(&device);
+                if device == self.edge.device && matches!(state, State::OnPhone { .. }) {
                     self.come_back(None, "phone lost");
                 }
             }
-            (State::OnPhone { .. }, Event::Lost(Some(handoff))) if handoff == self.handoff => {
+            (State::OnPhone { .. }, Event::Lost(handoff)) if handoff == self.handoff => {
                 self.come_back(None, "phone lost")
             }
             _ => {}
+        }
+    }
+
+    /// The mouse moved on the PC, near one of the edges.
+    fn moved_here(&mut self, x: i32, y: i32, ms: u32, can_push: bool) {
+        if !can_push {
+            self.watches.iter_mut().for_each(EdgeWatch::clear_push);
+            // Clears a release the hooks missed, for the next move.
+            if self.os.buttons_held() {
+                self.watches.iter_mut().for_each(EdgeWatch::pressed);
+            }
+            return;
+        }
+        let mut over = None;
+        for (edge, watch) in self.edges.list.iter().zip(&mut self.watches) {
+            if watch.moved(x, y, ms, &facing(&self.os, &self.edges, edge, x, y)) {
+                over = over.or(Some((*edge, watch.pushed_ms())));
+            }
+        }
+        let Some((edge, pushed_ms)) = over else { return };
+        if let Some(why) = self.os.has_the_mouse().or_else(|| looks_at_this_pc(edge.device)) {
+            tracing::debug!(why, "the mouse stays: an app here has it");
+            self.watches.iter_mut().for_each(EdgeWatch::disarm);
+            return;
+        }
+        if self.os.screens() != self.edges.screens {
+            tracing::debug!("the mouse stays: the monitors changed");
+            return self.os.look_again();
+        }
+        tracing::debug!(x, y, "the mouse pushed against an edge facing a device");
+        if !self.os.buttons_held() {
+            self.go_over(edge, x, y, None, Some(pushed_ms));
+        }
+    }
+
+    /// The mouse is on the PC again. `armed`: an edge can send it over at once,
+    /// without it going back a little first.
+    fn watch_again(&mut self, armed: bool) {
+        self.watches = self.edges.list.iter().map(|edge| EdgeWatch::new(edge.side)).collect();
+        if !armed {
+            self.watches.iter_mut().for_each(EdgeWatch::disarm);
+        }
+        self.state = State::Watching;
+    }
+
+    /// Other edges send the mouse over now. One that stays keeps its watch, and
+    /// the mouse stays where it is unless that edge went.
+    fn edges_changed(&mut self, edges: Arc<Edges>) {
+        let mut before: Vec<_> = self.edges.list.iter().copied().zip(self.watches.drain(..)).collect();
+        self.watches = edges
+            .list
+            .iter()
+            .map(|edge| match before.iter().position(|(old, _)| old == edge) {
+                Some(at) => before.swap_remove(at).1,
+                None => EdgeWatch::new(edge.side),
+            })
+            .collect();
+        self.edges = edges;
+        let same =
+            |e: &Edge| (e.device, e.side, e.screen) == (self.edge.device, self.edge.side, self.edge.screen);
+        if !matches!(self.state, State::Watching) && !self.edges.list.iter().any(same) {
+            self.come_back(None, "its place changed");
         }
     }
 
@@ -603,7 +649,7 @@ impl<O: Os> Flow<O> {
                 return self.mac_key(code, scan, down, win_alone, keys);
             }
             // News of it can come after the mouse: only then was this PC allowed there.
-            self.by_position |= down && takes_positions(self.device);
+            self.by_position |= down && takes_positions(self.edge.device);
             if self.by_position && !caps_repeats && self.press(code, scan, extended, down) {
                 return;
             }
@@ -701,7 +747,7 @@ impl<O: Os> Flow<O> {
     /// new choice counts from the next one and leaves none held.
     fn mac_keys(&self) -> Option<MacKeys> {
         self.to_mac
-            .then(|| crate::settings::beside_mac_keys(&self.device))
+            .then(|| crate::settings::beside_mac_keys(&self.edge.device))
             .filter(|&keys| keys != MacKeys::AS_ON_WINDOWS)
     }
 
@@ -809,33 +855,25 @@ impl<O: Os> Flow<O> {
         let _ = out.send(Out::Input(track.page(down, *buttons == 0)));
     }
 
-    /// The shortcut takes the mouse over, wherever the cursor is: at the edge
-    /// facing the phone, as far along it as the cursor.
+    /// The shortcut takes the mouse over, wherever the cursor is: to the device
+    /// it was on last, or the first that's there, at the nearest of its edges
+    /// and as far along it as the cursor.
     fn go_over_from_here(&mut self) {
-        if !device_is_there(self.device) {
+        let Some((x, y)) = self.os.cursor().filter(|_| !self.os.buttons_held()) else { return };
+        let last = crate::settings::phone_beside_last().parse().ok();
+        let edge = last
+            .and_then(|device| self.edges.way_to(device, x, y))
+            .or_else(|| self.edges.way_to(self.edges.list.first()?.device, x, y));
+        let Some(&edge) = edge else {
             let offline = crate::bridge::app::describe(&nectarlink_core::Error::Offline);
             return crate::bridge::app::show_message(offline);
-        }
-        if let Some(why) = looks_at_this_pc(self.device) {
+        };
+        if let Some(why) = looks_at_this_pc(edge.device) {
             tracing::debug!(why, "the mouse stays");
             return;
         }
-        let Some((x, y)) = self.os.cursor().filter(|_| !self.os.buttons_held()) else { return };
-        let desk = self.os.desktop();
-        // The screens needn't all be as tall, or start at the same height.
-        let beside = |edge: i32| {
-            let screen = self.os.screen_at(edge, y);
-            (edge, y.clamp(screen.top, screen.bottom - 1))
-        };
-        let edge = match self.side {
-            Side::Left => beside(desk.left),
-            Side::Right => beside(desk.right - 1),
-            Side::Top => match pointer_flow::top_screen(&self.os.screens(), x) {
-                Some(screen) => (x.clamp(screen.left, screen.right - 1), screen.top),
-                None => (x, desk.top),
-            },
-        };
-        self.go_over(edge.0, edge.1, Some((x, y)), None);
+        let (at_x, at_y) = edge.nearest(x, y);
+        self.go_over(edge, at_x, at_y, Some((x, y)), None);
     }
 
     /// Back where the shortcut took the mouse from, or else at the edge it
@@ -852,51 +890,30 @@ impl<O: Os> Flow<O> {
         self.come_back(fraction, why);
     }
 
-    /// Asks the phone to show its pointer, from the PC's mouse at (`x`, `y`).
-    /// `came_from`: where the cursor was, when a shortcut asked. Then why it
-    /// couldn't is said too. `pushed_ms`: how long it pushed against the edge,
-    /// when that's what asked.
-    fn go_over(&mut self, x: i32, y: i32, came_from: Option<(i32, i32)>, pushed_ms: Option<u32>) {
+    /// Asks the device at `edge` to show its pointer, from the PC's mouse at
+    /// (`x`, `y`), which may be past it. `came_from`: where the cursor was, when
+    /// a shortcut asked. Then why it couldn't is said too. `pushed_ms`: how long
+    /// it pushed against the edge, when that's what asked.
+    fn go_over(&mut self, edge: Edge, x: i32, y: i32, came_from: Option<(i32, i32)>, pushed_ms: Option<u32>) {
+        self.edge = edge;
         self.came_from = came_from;
-        self.to_pc = is_pc(self.device);
-        self.to_mac = self.to_pc && is_mac(self.device);
-        // The hook sees where a push would have gone, past the edge.
-        let (at, screen) = on_screen(&self.os, self.side, &self.os.screens(), x, y);
-        let (from, to) = self.side.span(screen);
-        let fraction = pointer_flow::fraction(self.side.along(at.0, at.1), from, to);
+        self.to_pc = is_pc(edge.device);
+        self.to_mac = self.to_pc && is_mac(edge.device);
+        let at = edge.nearest(x, y);
+        let (from, to) = edge.side.span(edge.screen);
+        let fraction = pointer_flow::fraction(edge.side.along(at.0, at.1), from, to);
         self.handoff = self.handoff.wrapping_add(1);
-        self.state = State::Entering { at, screen, along: fraction, since: Instant::now(), pushed_ms };
+        self.state = State::Entering { at, along: fraction, since: Instant::now(), pushed_ms };
         // In before the first key goes over.
         self.os.watch_keys(true);
-        let (device, edge) = (self.device, self.side.phone_edge());
-        let (events, handoff) = (self.events.clone(), self.handoff);
-        crate::core_host::spawn(async move {
-            let Some(node) = crate::core_host::node() else {
-                let _ = events.send(Event::Entered(handoff, Err("not started".into())));
-                return;
-            };
-            let result = node.pointer_enter(device, edge, fraction).await;
-            match (&result, came_from) {
-                // At the edge too: the user's own setting keeps the mouse here, so say which.
-                // Once a visit: after a refusal the mouse has to leave the edge to try again.
-                (Err(nectarlink_core::Error::AsksFirst), _) => {
-                    crate::beside_shortcuts::tell_asks_first(device)
-                }
-                (Err(e), Some(_)) => {
-                    let too_old = edge.is_level()
-                        && node.peer_offers(device, nectarlink_core::MIRROR_POINTER)
-                        && !node.peer_offers(device, nectarlink_core::MIRROR_POINTER_EDGES);
-                    crate::beside_shortcuts::say_cant_go_over(e, too_old)
-                }
-                _ => {}
-            }
-            let result = result.map_err(|e| e.to_string());
-            let entered = result.is_ok();
-            if events.send(Event::Entered(handoff, result)).is_err() && entered {
-                // Turned off meanwhile: the phone would keep its pointer up.
-                let _ = node.pointer_leave(device).await;
-            }
-        });
+        let ask = Enter {
+            device: edge.device,
+            edge: edge.side.phone_edge(),
+            along: fraction,
+            handoff: self.handoff,
+            by_shortcut: came_from.is_some(),
+        };
+        self.os.ask(ask, self.events.clone());
     }
 
     /// The mouse moved on before the phone answered its push: it stays here,
@@ -908,7 +925,7 @@ impl<O: Os> Flow<O> {
             tracing::info!(why, handoff = self.handoff, after_ms, "the PC's mouse stays: called off");
         }
         self.come_back(None, why);
-        self.state = State::Watching(EdgeWatch::new(self.side));
+        self.watch_again(true);
     }
 
     /// The mouse comes back to the PC, at the edge facing the phone,
@@ -932,19 +949,18 @@ impl<O: Os> Flow<O> {
             let _ = out.send(Out::Leave);
         }
         if was_on_phone {
-            let screen = self.os.screen_at(self.left_at.0, self.left_at.1);
-            self.os.give_back(pointer_flow::return_point(self.side, self.left_at, fraction, screen));
+            let Edge { side, screen, .. } = self.edge;
+            self.os.give_back(pointer_flow::return_point(side, self.left_at, fraction, screen));
+            *lock(&ON) = None;
             crate::input_share::leave_remote();
             if let Some(late) = self.waited.finish() {
                 moves_waited(late);
             }
             tracing::info!(why, handoff = self.handoff, held_again, at_exit_ms, "the PC's mouse is back");
         }
-        if !matches!(self.state, State::Watching(_)) {
+        if !matches!(self.state, State::Watching) {
             self.os.watch_keys(false);
         }
-        let mut watch = EdgeWatch::new(self.side);
-        watch.disarm();
-        self.state = State::Watching(watch);
+        self.watch_again(false);
     }
 }

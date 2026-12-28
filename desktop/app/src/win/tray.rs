@@ -676,6 +676,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
         // window is never shown, so it takes no suggested size.
         WM_DPICHANGED | WM_DISPLAYCHANGE => {
             refresh_icon();
+            crate::pointer_out::screens_changed();
             LRESULT(0)
         }
         // Explorer restarted: the tray is new and our icon must be re-added,

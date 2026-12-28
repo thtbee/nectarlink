@@ -19,7 +19,8 @@ mod app_shortcuts;
 mod automations;
 mod badges;
 mod battery;
-// Only Windows moves its mouse to a phone, and the Mac has no global shortcuts yet.
+mod beside_layout;
+// Only Windows has these shortcuts, and Linux the one that locks the phone.
 #[cfg_attr(not(windows), allow(dead_code))]
 mod beside_shortcuts;
 // The Mac carries no Bluetooth link yet: only Settings' buttons use it there.

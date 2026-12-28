@@ -232,11 +232,10 @@ pub(super) const SETTINGS: &[Setting] = &[
         .words(noop!("SettingsSearch", "touchpad, remote control")),
     row("control", "Run Deck shell commands").on(PC).with_device().english("terminal, script"),
     row("control", "Phone controls").with_device(),
-    row("control", "Beside this PC")
-        .on(WINDOWS)
-        .with_device()
-        .words(noop!("SettingsSearch", "share mouse, second screen, Universal Control")),
-    row("control", "Crossing zone").on(WINDOWS).with_device(),
+    row("control", "Beside this PC").on(WINDOWS).with_device().words(noop!(
+        "SettingsSearch",
+        "share mouse, second screen, Universal Control, monitors, crossing zone"
+    )),
     row("control", "Zone height").on(WINDOWS).with_device(),
     row("control", "Zone width").on(WINDOWS).with_device(),
     row("control", "Edge delay").on(WINDOWS).with_device(),

@@ -906,14 +906,19 @@ pub struct Settings {
     /// enters the phone's window, or a remote control session starts.
     #[serde(default = "default_true", alias = "flow_follow_clipboard")]
     pub flow_follow_clipboard: bool,
-    /// The phone beside this PC, for its mouse to go over the edge of the
-    /// screen to (#107): its device ID. Empty: none.
+    /// The devices around this PC's monitors, for its mouse to go over an edge
+    /// to (#107, #1807).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub beside_places: Vec<BesidePlace>,
+    /// The first of them as 0.1.7 and older know it, which have only one:
+    /// its device ID. Empty: none. Kept in step by [`Settings::sanitized`].
     #[serde(default, skip_serializing_if = "String::is_empty", alias = "phone_beside")]
     pub phone_beside: String,
-    /// Which side of the PC it's on: "left", "right" or "top".
+    /// Its side: "left", "right" or "top".
     #[serde(default, skip_serializing_if = "String::is_empty", alias = "phone_beside_side")]
     pub phone_beside_side: String,
-    /// The last phone beside it, for the shortcuts that turn that on again.
+    /// The device the mouse went to last, or that was put beside the PC last,
+    /// for the shortcuts.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub phone_beside_last: String,
     /// Hide the PC's cursor while its mouse is on the phone (or PC) beside it (#1329).
@@ -1290,6 +1295,7 @@ impl Default for Settings {
             mirror_quality: String::new(),
             mirror_fps: 60,
             flow_follow_clipboard: true,
+            beside_places: Vec::new(),
             phone_beside: String::new(),
             phone_beside_side: String::new(),
             phone_beside_last: String::new(),
@@ -1428,6 +1434,7 @@ impl Settings {
         self.shared_hidden_apps = self.shared_hidden_apps.take().map(normalize_app_keys);
         self.apps_hide_off = normalize_device_list(std::mem::take(&mut self.apps_hide_off));
         self.shelf_controls.normalize();
+        self.keep_places_in_step();
         self.beside_options = normalize_beside_options(std::mem::take(&mut self.beside_options));
         self.offline_clipboard_retry =
             normalize_offline_clipboard_retry(&self.offline_clipboard_retry).into();
@@ -1439,6 +1446,21 @@ impl Settings {
             self.window_y = None;
         }
         self
+    }
+
+    /// The devices around the monitors, each at one place, and the first of
+    /// them in the fields older versions read. A file from before there could
+    /// be several has only those.
+    pub(super) fn keep_places_in_step(&mut self) {
+        if self.beside_places.is_empty() && !self.phone_beside.is_empty() {
+            self.beside_places = vec![BesidePlace {
+                device: self.phone_beside.clone(),
+                side: self.phone_beside_side.clone(),
+                ..BesidePlace::default()
+            }];
+        }
+        self.beside_places = normalize_beside_places(std::mem::take(&mut self.beside_places));
+        (self.phone_beside, self.phone_beside_side) = place_for_older(&self.beside_places);
     }
 
     /// Auto-completes the first-run walkthrough when upgrading from an earlier build

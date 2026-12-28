@@ -5,9 +5,10 @@ use super::*;
 
 const SCREEN: Bounds = Bounds { left: -1920, top: 0, right: 2560, bottom: 1440 };
 
-/// The edge of [`SCREEN`] at 100 %.
+/// The left or right edge of [`SCREEN`] at 100 %.
 fn at(zone: EdgeZone, dwell_ms: u32) -> FacingEdge {
-    FacingEdge { desk: SCREEN, screen: SCREEN, dpi: 96, zone, dwell_ms, at_top: AtTop::Nothing }
+    let free = (SCREEN.top, SCREEN.bottom);
+    FacingEdge { screen: SCREEN, dpi: 96, here: true, free, zone, dwell_ms, at_top: AtTop::Nothing }
 }
 
 #[test]
@@ -78,7 +79,7 @@ fn edge_watch_only_crosses_inside_the_configured_zone() {
     // zone is measured on that monitor's own vertical bounds.
     let left_monitor = Bounds { left: -1920, top: 0, right: 0, bottom: 1080 };
     let mid50 = EdgeZone { position: ZonePosition::Middle, height_percent: 50 };
-    let edge = FacingEdge { screen: left_monitor, ..at(mid50, 200) };
+    let edge = FacingEdge { screen: left_monitor, free: (0, 1080), ..at(mid50, 200) };
     let mut watch = EdgeWatch::new(Side::Left);
     // Pushes outside the middle 50% (270..810) never cross.
     for i in 0..5 {
@@ -441,7 +442,7 @@ fn the_corners_stay_on_the_pc() {
     // The smallest zone on a small screen still crosses below its corner.
     let small = Bounds { bottom: 300, ..SCREEN };
     let top = EdgeZone { position: ZonePosition::Top, height_percent: MIN_ZONE_HEIGHT };
-    let edge = FacingEdge { screen: small, ..at(top, 0) };
+    let edge = FacingEdge { screen: small, free: (0, 300), ..at(top, 0) };
     assert!(!over(5, edge));
     assert!(over(20, edge));
     assert!(!over(60, edge), "below the zone");
@@ -487,7 +488,12 @@ const TURNED: Bounds = Bounds { left: SCREEN.top, top: 0, right: SCREEN.bottom, 
 
 /// The top edge of [`TURNED`] at 100 %.
 fn over(at_top: AtTop, dwell_ms: u32) -> FacingEdge {
-    FacingEdge { desk: TURNED, screen: TURNED, at_top, ..at(EdgeZone::default(), dwell_ms) }
+    FacingEdge {
+        screen: TURNED,
+        free: (TURNED.left, TURNED.right),
+        at_top,
+        ..at(EdgeZone::default(), dwell_ms)
+    }
 }
 
 impl Path {
@@ -624,30 +630,27 @@ fn a_crossing_at_the_top_is_called_off_like_any_other() {
     assert!(edge.left_by(Side::Top, 700, 8));
     assert!(edge.left_by(Side::Top, 5, 0), "into the corner");
     assert!(over(AtTop::Window, 0).left_by(Side::Top, 1400, 0), "on to the X");
-    assert!(over(AtTop::Screen, 0).left_by(Side::Top, 700, 0), "on another screen");
+    assert!(FacingEdge { here: false, ..edge }.left_by(Side::Top, 700, 0), "on another screen");
 }
 
 #[test]
-fn the_top_edge_is_that_of_a_screen_with_none_above_it() {
-    let b = |left, top, width, height| Bounds { left, top, right: left + width, bottom: top + height };
-    // A laptop, and a monitor beside it that starts lower.
-    let (laptop, lower) = (b(0, 0, 1920, 1200), b(1920, 200, 2560, 1440));
-    let beside = [laptop, lower];
-    assert!(faces_up(&beside, laptop) && faces_up(&beside, lower));
-    // A move past the lower one's top edge is that one's, near the laptop too.
-    assert_eq!(screen_of(&beside, 1950, 140), Some(lower));
-    assert_eq!(screen_of(&beside, 1900, -40), Some(laptop));
-    assert_eq!(screen_of(&beside, 3000, 900), Some(lower));
-    assert_eq!(top_screen(&beside, 2000), Some(lower));
-    // One above the laptop, not as wide: only its own top edge counts.
-    let above = b(300, -1080, 1000, 1080);
-    let stacked = [laptop, above];
-    assert!(!faces_up(&stacked, laptop) && faces_up(&stacked, above));
-    assert_eq!(top_screen(&stacked, 100), Some(above), "the nearest there is");
-    assert_eq!(top_screen(&[], 100), None);
-    assert_eq!(screen_of(&[], 1, 1), None);
-    let covered =
-        FacingEdge { desk: laptop, screen: laptop, at_top: AtTop::Screen, ..over(AtTop::Screen, 0) };
+fn another_screen_is_not_on_the_way_to_the_edge() {
+    let elsewhere = FacingEdge { here: false, ..over(AtTop::Nothing, 0) };
     let push = Path::from(2300, 100).go(12, 0, 8, 100);
-    assert_eq!(push.crosses_up(&mut EdgeWatch::new(Side::Top), &covered), None);
+    assert_eq!(push.crosses_up(&mut EdgeWatch::new(Side::Top), &elsewhere), None);
+    // From there straight to the edge isn't a sweep from far away.
+    let mut watch = EdgeWatch::new(Side::Right);
+    let edge = at(EdgeZone::default(), 0);
+    assert!(!watch.moved(-3000, 700, 1000, &FacingEdge { here: false, ..edge }));
+    assert!(!watch.moved(EDGE, 700, 1008, &edge));
+    assert!(!watch.moved(EDGE + 2, 700, 1016, &edge));
+}
+
+#[test]
+fn only_the_free_part_of_an_edge_crosses() {
+    // Another screen is against the top 400 px of it.
+    let edge = FacingEdge { free: (400, 1440), ..at(EdgeZone::default(), 200) };
+    let over = |y| Path::from(2400, y).go(12, 0, 8, 140).crosses(&mut EdgeWatch::new(Side::Right), &edge);
+    assert!(over(300).is_none() && over(410).is_none(), "and its corner");
+    assert!(over(440).is_some() && over(1400).is_some());
 }

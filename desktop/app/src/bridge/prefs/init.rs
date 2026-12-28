@@ -251,8 +251,9 @@ impl qobject::Preferences {
         self.as_mut().set_stream_pc_audio_to_phone(settings.stream_pc_audio_to_phone);
         self.as_mut().set_share_pc_storage(settings.share_pc_storage);
         self.as_mut().set_forward_pc_notifications_to_phone(settings.forward_pc_notifications_to_phone);
-        self.as_mut().set_phone_beside(QString::from(&settings.phone_beside));
-        self.as_mut().set_phone_beside_side(QString::from(&settings.phone_beside_side));
+        self.as_mut().set_beside_places(QString::from(
+            &serde_json::to_string(&settings.beside_places).unwrap_or_else(|_| "[]".into()),
+        ));
         self.as_mut().set_hide_cursor_on_phone(settings.hide_cursor_on_phone);
         self.as_mut().set_beside_options(QString::from(
             &serde_json::to_string(&settings.beside_options).unwrap_or_else(|_| "{}".into()),
@@ -1170,21 +1171,11 @@ impl qobject::Preferences {
             })
             .release();
         self.as_mut()
-            .on_phone_beside_changed(|p| {
-                crate::settings::set_phone_beside(
-                    &p.phone_beside.to_string(),
-                    &p.phone_beside_side.to_string(),
-                );
-                p.save();
-            })
-            .release();
-        self.as_mut()
-            .on_phone_beside_side_changed(|p| {
-                crate::settings::set_phone_beside(
-                    &p.phone_beside.to_string(),
-                    &p.phone_beside_side.to_string(),
-                );
-                p.save();
+            .on_beside_places_changed(|p| {
+                if let Ok(places) = serde_json::from_str(&p.beside_places.to_string()) {
+                    crate::settings::set_beside_places(places);
+                    p.save();
+                }
             })
             .release();
         self.as_mut()

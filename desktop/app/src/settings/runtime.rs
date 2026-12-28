@@ -338,22 +338,53 @@ pub fn set_hide_cursor_on_phone(on: bool) {
     change_runtime(|s| s.hide_cursor_on_phone = on);
 }
 
-/// Sets the phone beside the PC (#107): the mouse goes over to it at that
-/// side. An unknown device or side, or an empty one, turns it off.
-pub fn set_phone_beside(device: &str, side: &str) {
-    let device = device.parse::<nectarlink_core::DeviceId>().ok();
-    if let Some(device) = device {
-        change_runtime(|s| s.phone_beside_last = device.to_string());
-    }
-    let target = device.zip(crate::pointer_flow::Side::parse(side));
+/// Sets the devices around the PC's monitors (#107, #1807): the mouse goes
+/// over to each at its edge. Ones that can't be read are left out.
+pub fn set_beside_places(places: Vec<BesidePlace>) {
+    let places = normalize_beside_places(places);
     #[cfg(windows)]
-    crate::pointer_out::configure(target);
-    #[cfg(not(windows))]
-    let _ = target;
+    let on: Vec<crate::pointer_flow::Place> = places.iter().filter_map(BesidePlace::place).collect();
+    change_runtime(|s| {
+        s.beside_places = places;
+        s.keep_places_in_step();
+    });
+    #[cfg(windows)]
+    crate::pointer_out::configure(on);
 }
 
-/// The last phone set beside the PC, for the shortcuts that turn that on
-/// again; empty when there never was one.
+pub fn beside_places() -> Vec<BesidePlace> {
+    read_runtime(|s| s.beside_places.clone())
+}
+
+/// The places as they can be used, one device a place and one place a device.
+pub fn normalize_beside_places(places: Vec<BesidePlace>) -> Vec<BesidePlace> {
+    let mut kept: Vec<BesidePlace> = Vec::new();
+    for mut place in places {
+        place.device = place.device.trim().to_owned();
+        let taken = |p: &BesidePlace| {
+            p.device == place.device || (p.side == place.side && p.monitor == place.monitor)
+        };
+        let known = crate::pointer_flow::Side::parse(&place.side).is_some() && !place.device.is_empty();
+        if known && !kept.iter().any(taken) {
+            kept.push(place);
+        }
+    }
+    kept
+}
+
+/// The device and side that 0.1.7 and older take from `places`: the first that's on.
+pub fn place_for_older(places: &[BesidePlace]) -> (String, String) {
+    let first = places.iter().find(|p| !p.off);
+    first.map(|p| (p.device.clone(), p.side.clone())).unwrap_or_default()
+}
+
+/// The mouse went to `device`, or it was put beside the PC: the shortcuts go there next.
+pub fn set_phone_beside_last(device: &str) {
+    change_runtime(|s| device.clone_into(&mut s.phone_beside_last));
+}
+
+/// The device the shortcuts go to: the one the mouse was on last, or that was
+/// put beside the PC last. Empty when there never was one.
 pub fn phone_beside_last() -> String {
     read_runtime(|s| s.phone_beside_last.clone())
 }
@@ -1208,7 +1239,7 @@ impl Settings {
         set_hide_cursor_on_phone(self.hide_cursor_on_phone);
         set_beside_options_all(self.beside_options.clone());
         change_runtime(|s| s.phone_beside_last.clone_from(&self.phone_beside_last));
-        set_phone_beside(&self.phone_beside, &self.phone_beside_side);
+        set_beside_places(self.beside_places.clone());
         set_folder_sync_rules(self.folder_sync_rules.clone());
         set_folder_sync_interval_secs(self.folder_sync_interval_secs);
         set_obs_settings(

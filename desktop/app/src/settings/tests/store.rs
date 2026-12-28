@@ -109,6 +109,12 @@ fn every_field_set() -> Settings {
         received_folder: Some(PathBuf::from("received")),
         clipboard_excluded_apps: vec!["KeePassXC.exe".into()],
         clipboard_history_excluded_apps: vec!["Signal.exe".into()],
+        beside_places: vec![BesidePlace {
+            device: "abc".into(),
+            side: "left".into(),
+            monitor: "monitor-1".into(),
+            off: false,
+        }],
         phone_beside: "abc".into(),
         phone_beside_side: "left".into(),
         phone_beside_last: "abc".into(),

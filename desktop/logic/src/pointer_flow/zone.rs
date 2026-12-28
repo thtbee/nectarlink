@@ -13,6 +13,16 @@ pub enum Side {
 }
 
 impl Side {
+    pub const ALL: [Side; 3] = [Side::Left, Side::Right, Side::Top];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Side::Left => "left",
+            Side::Right => "right",
+            Side::Top => "top",
+        }
+    }
+
     pub fn parse(s: &str) -> Option<Side> {
         match s {
             "left" => Some(Side::Left),
@@ -39,6 +49,38 @@ impl Side {
     /// How far along that edge (`x`, `y`) is: its row, or its column at the top.
     pub fn along(self, x: i32, y: i32) -> i32 {
         if self.is_level() { x } else { y }
+    }
+
+    /// The last column or row of `screen` before that edge.
+    pub fn line(self, screen: Bounds) -> i32 {
+        match self {
+            Side::Left => screen.left,
+            Side::Right => screen.right - 1,
+            Side::Top => screen.top,
+        }
+    }
+
+    /// The first column or row past it.
+    pub(super) fn past(self, screen: Bounds) -> i32 {
+        match self {
+            Side::Left => screen.left - 1,
+            Side::Right => screen.right,
+            Side::Top => screen.top - 1,
+        }
+    }
+
+    /// How far (`x`, `y`) is from it: 0 on it, below 0 past it.
+    pub(super) fn distance(self, screen: Bounds, x: i32, y: i32) -> i32 {
+        match self {
+            Side::Left => x - screen.left,
+            Side::Right => screen.right - 1 - x,
+            Side::Top => y - screen.top,
+        }
+    }
+
+    /// From where to where `screen` is the way the mouse crosses.
+    pub(super) fn across(self, screen: Bounds) -> (i32, i32) {
+        if self.is_level() { (screen.top, screen.bottom) } else { (screen.left, screen.right) }
     }
 
     /// From where to where that edge runs on `screen`.
@@ -136,7 +178,7 @@ impl EdgeZone {
     }
 }
 
-/// The PC's screens together, in pixels: `right` and `bottom` are one past
+/// A screen, or the PC's screens together, in pixels: `right` and `bottom` are one past
 /// the last pixel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Bounds {
@@ -146,24 +188,9 @@ pub struct Bounds {
     pub bottom: i32,
 }
 
-/// The one of `screens` a move to (`x`, `y`) stays on. A low-level hook sees
-/// where it would have gone, past an edge that holds the cursor, so another
-/// screen may be nearer than the one below it.
-pub fn screen_of(screens: &[Bounds], x: i32, y: i32) -> Option<Bounds> {
-    let off = |at: i32, from: i32, to: i32| i64::from(at.clamp(from, (to - 1).max(from)).abs_diff(at));
-    screens.iter().copied().min_by_key(|s| (off(x, s.left, s.right), off(y, s.top, s.bottom)))
-}
-
 /// Whether `screen`'s top edge faces a device above the PC: no other one of
 /// `screens` is over any part of it. Next to one that is, the mouse is on its
 /// way there, not past it.
 pub fn faces_up(screens: &[Bounds], screen: Bounds) -> bool {
     !screens.iter().any(|s| s.bottom <= screen.top && s.left < screen.right && screen.left < s.right)
-}
-
-/// The one of `screens` whose top edge faces a device above the PC, nearest to
-/// the column `x`.
-pub fn top_screen(screens: &[Bounds], x: i32) -> Option<Bounds> {
-    let up = screens.iter().copied().filter(|&s| faces_up(screens, s));
-    up.min_by_key(|s| (x.clamp(s.left, (s.right - 1).max(s.left)).abs_diff(x), s.top))
 }

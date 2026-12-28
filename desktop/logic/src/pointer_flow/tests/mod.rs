@@ -10,6 +10,7 @@ mod mac_keys;
 mod motion;
 mod pace;
 mod paging;
+mod places;
 mod positions;
 mod smooth;
 mod watch;

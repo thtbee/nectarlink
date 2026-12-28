@@ -89,18 +89,18 @@ pub enum AtTop {
     Window,
     /// A taskbar that hides there.
     HiddenBar,
-    /// Another screen, so it isn't the edge facing the device.
-    Screen,
 }
 
 /// The edge the mouse is watched at, as it is at the move seen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FacingEdge {
-    /// The PC's screens together.
-    pub desk: Bounds,
-    /// The screen the cursor is on, and its DPI (96 at 100 %).
+    /// The screen it's on, and its DPI (96 at 100 %).
     pub screen: Bounds,
     pub dpi: u32,
+    /// Whether the cursor is on that screen, or past this edge of it.
+    pub here: bool,
+    /// From where to where along it no other screen is against it.
+    pub free: (i32, i32),
     /// The part of the edge that sends the mouse over (#1462).
     pub zone: EdgeZone,
     /// How long it's pushed first (#1411).
@@ -129,13 +129,7 @@ impl FacingEdge {
 
     /// How far (`x`, `y`) is from the edge on `side`: 0 on it, below 0 past it.
     fn distance(&self, side: Side, x: i32, y: i32) -> i32 {
-        match side {
-            Side::Left => x - self.desk.left,
-            Side::Right => self.desk.right - 1 - x,
-            Side::Top if self.at_top == AtTop::Screen => i32::MAX,
-            // Two side by side needn't start at the same height.
-            Side::Top => y - self.screen.top,
-        }
+        if self.here { side.distance(self.screen, x, y) } else { i32::MAX }
     }
 
     /// Whether a push against the edge on `side` could be for what's along it.
@@ -146,7 +140,7 @@ impl FacingEdge {
     /// Whether `along` is in one of the screen's corners. Never so much of a
     /// small zone next to one that it couldn't be crossed.
     fn in_corner(&self, side: Side, along: i32) -> bool {
-        let (from, to) = side.span(self.screen);
+        let (from, to) = self.free;
         let (start, end) = self.zone.span(from, to);
         let corner = if self.in_use(side) {
             self.scaled(BUTTONS_DIP).min((end - start) / 4 * 3)
@@ -158,8 +152,8 @@ impl FacingEdge {
 
     /// Whether the edge sends the mouse over at `along`.
     fn crosses_at(&self, side: Side, along: i32) -> bool {
-        let (from, to) = side.span(self.screen);
-        self.zone.contains(along, from, to) && !self.in_corner(side, along)
+        let (from, to) = self.free;
+        (from..to).contains(&along) && self.zone.contains(along, from, to) && !self.in_corner(side, along)
     }
 
     fn effort(&self, side: Side) -> Effort {
@@ -274,6 +268,11 @@ impl EdgeWatch {
         if !self.armed && distance >= REARM {
             self.armed = true;
         }
+        if distance == i32::MAX {
+            // On another screen: not on the way here.
+            self.clear_push();
+            return false;
+        }
         if distance > 0 {
             self.contact = None;
             self.push = None;
@@ -364,7 +363,7 @@ impl EdgeWatch {
 
 /// How near the edge (in pixels) a move matters to [`EdgeWatch`]: a push, and
 /// the way back to where another one counts ([`REARM`]).
-const NEAR: i32 = 2 * REARM;
+pub(super) const NEAR: i32 = 2 * REARM;
 
 /// A move of the PC's mouse as the hook sees it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -389,7 +388,7 @@ pub struct NearEdge {
 
 impl NearEdge {
     /// The moves to pass on now that `seen` happened, `from_edge` pixels from
-    /// the edge facing the phone, in order: it, when it's near that edge or
+    /// the nearest edge facing a device, in order: it, when it's near that edge or
     /// just left it, and before it the one it came from, which says how fast
     /// it got there.
     pub fn pass(&mut self, from_edge: i32, seen: Seen) -> [Option<Seen>; 2] {

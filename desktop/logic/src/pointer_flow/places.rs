@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+//! Devices around the monitors (#1807): each sits at one edge of one monitor.
+//! Only an edge with no other monitor against it can have one: where two
+//! touch, the cursor goes across and there's nothing to push against.
+//!
+//! [`Edges`] is worked out when a place, a monitor or a connection changes, so
+//! the hook only compares each move with a ready list.
+
+use nectarlink_core::DeviceId;
+
+use super::{Bounds, Side, faces_up, watch::NEAR};
+
+/// One monitor, as the system arranges it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Monitor {
+    /// Stays the same when it's unplugged and comes back, or others do.
+    pub id: String,
+    /// Its own name, if it says one.
+    pub name: String,
+    /// What the system calls it, to tell it from the others.
+    pub number: u32,
+    pub bounds: Bounds,
+    /// 96 at 100 %.
+    pub dpi: u32,
+    pub main: bool,
+}
+
+/// Where a device is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Place {
+    pub device: DeviceId,
+    pub side: Side,
+    /// The monitor's `id`. `None` for the outermost ones on that side,
+    /// whichever they are: what there was before a monitor could be picked.
+    pub monitor: Option<String>,
+    /// Turned off with a shortcut it keeps its place.
+    pub on: bool,
+}
+
+/// An edge that sends the mouse over to `device`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Edge {
+    pub device: DeviceId,
+    pub side: Side,
+    pub screen: Bounds,
+    /// From where to where along it no other monitor is against it.
+    pub free: (i32, i32),
+    pub dpi: u32,
+}
+
+impl Edge {
+    /// The point on it nearest to (`x`, `y`).
+    pub fn nearest(&self, x: i32, y: i32) -> (i32, i32) {
+        let along = self.side.along(x, y).clamp(self.free.0, (self.free.1 - 1).max(self.free.0));
+        let line = self.side.line(self.screen);
+        if self.side.is_level() { (along, line) } else { (line, along) }
+    }
+}
+
+/// Every edge that sends the mouse over now.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Edges {
+    pub list: Vec<Edge>,
+    pub screens: Vec<Bounds>,
+}
+
+/// The longest part of `screen`'s edge on `side` with none of `screens` against
+/// it. `None` when that's less than half of it: too little to aim for, and
+/// Windows 11 helps the cursor across to a monitor right next to it.
+pub fn free_part(screens: &[Bounds], screen: Bounds, side: Side) -> Option<(i32, i32)> {
+    let (from, to) = side.span(screen);
+    let mut taken: Vec<(i32, i32)> = screens
+        .iter()
+        .filter(|other| {
+            let (near, far) = side.across(**other);
+            let past = side.past(screen);
+            near <= past && past < far
+        })
+        .map(|other| side.span(*other))
+        .map(|(start, end)| (start.max(from), end.min(to)))
+        .filter(|(start, end)| start < end)
+        .collect();
+    taken.sort_unstable();
+    let mut best = (from, from);
+    let mut at = from;
+    for (start, end) in taken.into_iter().chain([(to, to)]) {
+        if start - at > best.1 - best.0 {
+            best = (at, start);
+        }
+        at = at.max(end);
+    }
+    let long = |(start, end): (i32, i32)| i64::from(end) - i64::from(start);
+    (long(best) > 0 && long(best) * 2 >= long((from, to))).then_some(best)
+}
+
+/// The edges a device can be put at: the monitor's place in `monitors`, and the side.
+pub fn free_edges(monitors: &[Monitor]) -> Vec<(usize, Side)> {
+    let screens: Vec<Bounds> = monitors.iter().map(|m| m.bounds).collect();
+    (0..monitors.len())
+        .flat_map(|at| Side::ALL.map(|side| (at, side)))
+        .filter(|&(at, side)| free_part(&screens, screens[at], side).is_some())
+        .collect()
+}
+
+/// Whether `screen` is one of the outermost on `side`.
+fn is_outermost(screens: &[Bounds], screen: Bounds, side: Side) -> bool {
+    match side {
+        Side::Left => screens.iter().all(|s| s.left >= screen.left),
+        Side::Right => screens.iter().all(|s| s.right <= screen.right),
+        Side::Top => faces_up(screens, screen),
+    }
+}
+
+impl Place {
+    /// Whether it's at that edge of `monitors[at]`.
+    fn is_at(&self, monitors: &[Monitor], at: usize, side: Side) -> bool {
+        self.side == side
+            && match &self.monitor {
+                Some(id) => *id == monitors[at].id,
+                None => {
+                    let screens: Vec<Bounds> = monitors.iter().map(|m| m.bounds).collect();
+                    is_outermost(&screens, screens[at], side)
+                }
+            }
+    }
+}
+
+/// Where each of `places` is on `monitors` now: its place in `places`, the
+/// monitor's in `monitors`, and the free part of the edge. One whose monitor is
+/// away, or has another one against that edge now, is nowhere and waits.
+pub fn whereabouts(places: &[Place], monitors: &[Monitor]) -> Vec<(usize, usize, (i32, i32))> {
+    let screens: Vec<Bounds> = monitors.iter().map(|m| m.bounds).collect();
+    let mut found: Vec<(usize, usize, (i32, i32))> = Vec::new();
+    // Where a monitor was picked it counts before "the outermost".
+    for picked in [true, false] {
+        for (place_at, place) in places.iter().enumerate().filter(|(_, p)| p.monitor.is_some() == picked) {
+            for at in 0..monitors.len() {
+                let taken = |&(p, m, _): &(usize, usize, _)| {
+                    m == at && places[p].side == place.side || picked && p == place_at
+                };
+                if place.is_at(monitors, at, place.side)
+                    && !found.iter().any(taken)
+                    && let Some(free) = free_part(&screens, screens[at], place.side)
+                {
+                    found.push((place_at, at, free));
+                }
+            }
+        }
+    }
+    found
+}
+
+/// Puts `device` at that edge of `monitors[at]`. The device that has it takes
+/// the place this one had, or none: one device an edge, one edge a device.
+pub fn put(places: &mut Vec<Place>, monitors: &[Monitor], device: DeviceId, at: usize, side: Side) {
+    let Some(monitor) = monitors.get(at) else { return };
+    let before = places.iter().position(|p| p.device == device);
+    let old = before.map(|p| places.remove(p));
+    let there = |p: &Place| p.is_at(monitors, at, side);
+    let new = Place { device, side, monitor: Some(monitor.id.clone()), on: true };
+    if let Some(other) = places.iter().position(there) {
+        // One at every outermost monitor may still have another of them.
+        let elsewhere = places[other].monitor.is_none()
+            && (0..monitors.len()).any(|m| m != at && places[other].is_at(monitors, m, side));
+        match &old {
+            _ if elsewhere => {}
+            Some(old) => {
+                places[other].side = old.side;
+                places[other].monitor = old.monitor.clone();
+            }
+            None => {
+                places.remove(other);
+            }
+        }
+    }
+    let to = before.unwrap_or(places.len()).min(places.len());
+    places.insert(to, new);
+}
+
+impl Edges {
+    /// Those of `places` that are on, for the devices `is_there` says can take the mouse.
+    pub fn of(places: &[Place], monitors: &[Monitor], is_there: impl Fn(DeviceId) -> bool) -> Self {
+        let list = whereabouts(places, monitors)
+            .into_iter()
+            .filter(|&(p, ..)| places[p].on && is_there(places[p].device))
+            .map(|(p, m, free)| Edge {
+                device: places[p].device,
+                side: places[p].side,
+                screen: monitors[m].bounds,
+                free,
+                dpi: monitors[m].dpi,
+            })
+            .collect();
+        Edges { list, screens: monitors.iter().map(|m| m.bounds).collect() }
+    }
+
+    /// Whether a move to (`x`, `y`) stays on `edge`'s monitor. The hook sees
+    /// where it would have gone, past an edge that holds the cursor.
+    pub fn is_on(&self, edge: &Edge, x: i32, y: i32) -> bool {
+        let off = |at: i32, from: i32, to: i32| i64::from(at.clamp(from, (to - 1).max(from)).abs_diff(at));
+        let key = |s: &Bounds| {
+            let (across, down) = (off(x, s.left, s.right), off(y, s.top, s.bottom));
+            // Along the edge first: past it, another monitor may be nearer.
+            if edge.side.is_level() { (across, down) } else { (down, across) }
+        };
+        self.screens.iter().min_by_key(|s| key(s)) == Some(&edge.screen)
+    }
+
+    /// How far (`x`, `y`) is from `edge`: 0 on it, below 0 past it, and
+    /// `i32::MAX` next to or past it on another monitor.
+    pub fn distance(&self, edge: &Edge, x: i32, y: i32) -> i32 {
+        let distance = edge.side.distance(edge.screen, x, y);
+        if distance >= NEAR || self.is_on(edge, x, y) { distance } else { i32::MAX }
+    }
+
+    /// How far a move to (`x`, `y`) is from the nearest edge that sends the
+    /// mouse over. For the hook, at every move.
+    pub fn nearest(&self, x: i32, y: i32) -> i32 {
+        self.list.iter().map(|edge| self.distance(edge, x, y)).min().unwrap_or(i32::MAX)
+    }
+
+    /// The edge to `device` nearest to (`x`, `y`).
+    pub fn way_to(&self, device: DeviceId, x: i32, y: i32) -> Option<&Edge> {
+        self.list.iter().filter(|edge| edge.device == device).min_by_key(|edge| {
+            let (ex, ey) = edge.nearest(x, y);
+            let (dx, dy) = (ex.abs_diff(x), ey.abs_diff(y));
+            if edge.side.is_level() { (dx, dy) } else { (dy, dx) }
+        })
+    }
+}

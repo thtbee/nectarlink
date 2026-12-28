@@ -39,6 +39,12 @@ fn with_everything() -> Settings {
         call_mic: Some("{0.0.1.00000000}.{headset}".into()),
         call_speaker: Some("{0.0.0.00000000}.{headset}".into()),
         clipboard_excluded_apps: vec!["KeePassXC.exe".into()],
+        beside_places: vec![BesidePlace {
+            device: "abc".into(),
+            side: "left".into(),
+            monitor: "monitor-1".into(),
+            off: false,
+        }],
         phone_beside: "abc".into(),
         phone_beside_side: "left".into(),
         phone_beside_last: "abc".into(),

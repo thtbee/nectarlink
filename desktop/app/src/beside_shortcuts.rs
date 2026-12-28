@@ -100,14 +100,19 @@ fn lock_phone() {
     #[cfg(windows)]
     let beside = crate::pointer_out::beside();
     #[cfg(not(windows))]
-    let beside = None;
+    let beside: Vec<DeviceId> = Vec::new();
     let selected = selected();
     let phone = core_host::try_host().and_then(|host| {
         host.hub.read(|s| {
+            // The one the mouse was on last first.
+            let last = crate::settings::phone_beside_last();
             let beside = s
                 .devices
                 .iter()
-                .find(|d| Some(d.id) == beside && !d.is_pc() && matches!(d.link, LinkState::Online { .. }));
+                .filter(|d| {
+                    beside.contains(&d.id) && !d.is_pc() && matches!(d.link, LinkState::Online { .. })
+                })
+                .min_by_key(|d| d.id.to_string() != last);
             beside.or_else(|| s.the_phone(selected.as_ref())).map(|d| d.id)
         })
     });
@@ -164,9 +169,10 @@ pub fn lock(phone: DeviceId) {
     }
 }
 
-/// Beside this PC is off, so there's nowhere for the mouse to go.
+/// No device is around the monitors, or none on that side, so there's nowhere
+/// for the mouse to go.
 pub fn say_beside_is_off() {
-    say(tr!("Shortcuts", "Beside this PC is off. Pick your phone's side in Settings › Control."));
+    say(tr!("Shortcuts", "No device is beside this PC. Put one there in Settings › Control."));
 }
 
 /// The device beside the PC couldn't take the mouse. `too_old`: it takes it at

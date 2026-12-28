@@ -44,6 +44,15 @@ impl Settings {
             self.webcam_phone = Some(new.to_owned());
             moved = true;
         }
+        if self.beside_places.iter().any(|p| p.device == old) {
+            // The place chosen for the new one stays.
+            let chosen = self.beside_places.iter().any(|p| p.device == new);
+            self.beside_places.retain(|p| !chosen || p.device != old);
+            for place in self.beside_places.iter_mut().filter(|p| p.device == old) {
+                new.clone_into(&mut place.device);
+            }
+            moved = true;
+        }
         if self.phone_beside == old {
             new.clone_into(&mut self.phone_beside);
             moved = true;
@@ -96,6 +105,9 @@ impl Settings {
         gone |= self.pinned_apps.remove(device).is_some();
         gone |= self.hidden_apps.remove(device).is_some();
         gone |= self.beside_options.remove(device).is_some();
+        let places = self.beside_places.len();
+        self.beside_places.retain(|p| p.device != device);
+        gone |= self.beside_places.len() != places;
         gone |= self.home_layouts.forget(device);
         gone |= self.forget_speaker(device);
         gone |= one(&mut self.shelf_device, device);
@@ -106,6 +118,8 @@ impl Settings {
                 gone = true;
             }
         }
+        // The next one is the older versions' now.
+        self.keep_places_in_step();
         gone
     }
 }
@@ -154,6 +168,10 @@ mod tests {
             pc_audio_phone: Some("old".into()),
             phone_beside: "old".into(),
             phone_beside_last: "old".into(),
+            beside_places: vec![
+                BesidePlace { device: "old".into(), side: "left".into(), ..Default::default() },
+                BesidePlace { device: "other".into(), side: "right".into(), ..Default::default() },
+            ],
             folder_sync_rules: vec![rule("a", "old"), rule("b", "other")],
             ..Settings::default()
         };
@@ -199,6 +217,8 @@ mod tests {
         assert_eq!(s.rail_devices, ["other", "new"], "in its place");
         assert_eq!((s.shelf_device.as_deref(), s.phone_beside.as_str()), (Some("new"), "new"));
         assert_eq!(s.phone_beside_last, "new");
+        let around: Vec<&str> = s.beside_places.iter().map(|p| p.device.as_str()).collect();
+        assert_eq!(around, ["new", "other"]);
         assert_eq!(s.webcam_phone.as_deref(), Some("new"));
         assert_eq!((s.stream_pc_audio_to_phone, s.pc_audio_phone.as_deref()), (false, None), "it asks again");
         assert_eq!(s.device_nicknames["new"], "Mine");

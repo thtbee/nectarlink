@@ -117,10 +117,10 @@ Item {
             Preferences.disconnectAlerts = false
             Preferences.resetRailPages()
             Preferences.shelfControls = '{"closeOnCopy":false,"autoCloseSeconds":0,"showClipDevice":true,"edgeEnabled":false,"edgeLeft":false,"edgeOffset":50,"edgeHeight":25,"edgeThickness":4,"edgeIndicator":"off"}'
-            Preferences.phoneBeside = ""
-            Preferences.phoneBesideSide = ""
+            Preferences.besidePlaces = "[]"
             Preferences.besideOptions = "{}"
             Preferences.besidePreviewCalls = 0
+            AppController.sendsMouseForTest = Qt.platform.os === "windows"
             AppController.pointerPeers = ({})
             NotificationList.apps = "[]"
             NotificationList.reset()
@@ -796,7 +796,7 @@ Item {
             // 16 sheets, 5 folder pickers, the ring sound picker, the webcam video picker,
             // the texts and calls backup's save dialog (#755), and the settings file's
             // two dialogs and its import sheet (#1607).
-            compare(parts.length, 27)
+            compare(parts.length, 28)
             for (let i = 0; i < parts.length; i++)
                 compare(parts[i].item, null, "nothing built when Settings opens")
             for (let i = 0; i < parts.length; i++) {
@@ -1937,30 +1937,29 @@ Item {
             Preferences.localApiEnabled = false
         }
 
-        function test_beside_crossing_zone_settings_persist_per_device_and_preview() {
-            if (Qt.platform.os !== "windows")
-                skip("Beside this PC is Windows-only")
+        function test_beside_options_persist_per_device_and_preview() {
+            AppController.sendsMouseForTest = true
             addPhone()
-            Preferences.phoneBeside = "phone-1"
-            Preferences.phoneBesideSide = "right"
-            Preferences.besideOptions = "{}"
-            Preferences.besidePreviewCalls = 0
+            Preferences.besideOptions = JSON.stringify({ "phone-1": { zonePosition: "middle" } })
             const page = make()
             page.showSection("control")
             tryVerify(() => page.sectionItem("control").loaded)
-            const zonePos = findChild(page, "besideZonePosition")
+            const where = findChild(page, "besideWhere")
+            compare(where.text, "Off")
             const zoneHeight = findChild(page, "besideZoneHeight")
-            verify(zonePos, "Crossing zone picker is in Control")
             verify(zoneHeight, "Zone height picker is in Control")
-            compare(zonePos.value, "whole", "defaults to whole edge")
-            verify(!zoneHeight.parent.visible, "zone height hidden while whole edge is chosen")
-
-            zonePos.picked("middle")
-            compare(JSON.parse(Preferences.besideOptions)["phone-1"].zonePosition, "middle")
-            compare(zonePos.value, "middle")
+            verify(!zoneHeight.parent.visible, "nothing to set until it has a place")
+            Preferences.besidePlaces = JSON.stringify([{ device: "phone-1", side: "right", monitor: "m2" }])
+            compare(where.text, "Right")
             verify(zoneHeight.parent.visible, "zone height shows for top/middle/bottom")
             compare(zoneHeight.value, "50")
-            verify(Preferences.besidePreviewCalls >= 1, "changing zone previews it on screen")
+
+            // Where it is, and where it crosses, is on the page with the monitors.
+            findChild(page, "besideArrange").clicked()
+            const sheet = onDemandParts(page).map((part) => part.item).find((item) => item && item.layoutJson !== undefined)
+            verify(sheet && sheet.opened)
+            compare(sheet.selected, "phone-1")
+            sheet.closeNow()
 
             const beforeHeight = Preferences.besidePreviewCalls
             zoneHeight.picked("25")
@@ -1991,12 +1990,10 @@ Item {
 
         // Which key is which, for a Mac only (Discussion #432).
         function test_a_mac_beside_the_pc_has_its_keys() {
-            if (Qt.platform.os !== "windows")
-                skip("Beside this PC is Windows-only")
+            AppController.sendsMouseForTest = true
             addPhone({ deviceId: "mac-1", name: "MacBook", rawName: "MacBook", kind: "laptop", os: "macos" })
             addPhone({ deviceId: "pc-1", name: "Office PC", rawName: "Office PC", kind: "desktop", os: "windows" })
-            Preferences.phoneBeside = "mac-1"
-            Preferences.phoneBesideSide = "right"
+            Preferences.besidePlaces = JSON.stringify([{ device: "mac-1", side: "right", monitor: "" }])
             Preferences.besideOptions = "{}"
             const page = make()
             page.showSection("control")
@@ -2029,52 +2026,41 @@ Item {
             compare(alt.value, "command")
 
             // Beside another PC there's nothing to pick.
-            Preferences.phoneBeside = "pc-1"
+            Preferences.besidePlaces = JSON.stringify([{ device: "pc-1", side: "right", monitor: "" }])
             tryVerify(() => !row.visible)
-            Preferences.phoneBeside = ""
-            Preferences.phoneBesideSide = ""
             Preferences.besideOptions = "{}"
         }
 
         function test_a_device_above_the_pc_has_a_zone_from_left_to_right() {
-            if (Qt.platform.os !== "windows")
-                skip("Beside this PC is Windows-only")
+            AppController.sendsMouseForTest = true
             addPhone()
-            Preferences.phoneBeside = "phone-1"
-            Preferences.phoneBesideSide = "left"
+            const at = (side) => Preferences.besidePlaces = JSON.stringify([{ device: "phone-1", side: side, monitor: "" }])
+            at("left")
             Preferences.besideOptions = JSON.stringify({ "phone-1": { zonePosition: "top", zoneHeight: 25, dwellMs: 200 } })
             const page = make()
             page.showSection("control")
             tryVerify(() => page.sectionItem("control").loaded)
             const row = findChild(page, "besideThisPcRow")
-            const side = findChild(page, "besideSide")
-            compare(side.options.map((o) => o.value), ["", "left", "right", "top"])
-            const zonePos = findChild(page, "besideZonePosition")
-            const labels = () => zonePos.options.map((o) => o.label)
-            compare(labels(), ["Whole", "Top", "Middle", "Bottom"])
+            const length = findChild(page, "besideZoneLengthRow")
+            compare(length.title, "Zone height")
             const usual = row.description
-
-            side.picked("top")
-            compare(Preferences.phoneBesideSide, "top")
-            compare(side.value, "top")
-            compare(labels(), ["Whole", "Left", "Middle", "Right"])
-            compare(zonePos.value, "top", "the same end of the edge")
-            compare(findChild(page, "besideZoneLengthRow").title, "Zone width")
+            at("top")
+            compare(findChild(page, "besideWhere").text, "Top")
+            compare(length.title, "Zone width")
             compare(row.description, usual)
 
             // A phone from before it: said where it's picked, and gone with an update.
             AppController.oldPointerPeers = ({ "phone-1": true })
             AppController.capsRevision += 1
             verify(row.description.indexOf("Update NectarLink") >= 0, row.description)
-            side.picked("right")
+            at("right")
             compare(row.description, usual, "its sides work")
             AppController.oldPointerPeers = ({})
             AppController.capsRevision += 1
         }
 
         function test_beside_pc_peer_follows_mirror_pointer_capability() {
-            if (Qt.platform.os !== "windows")
-                skip("Beside this PC is Windows-only")
+            AppController.sendsMouseForTest = true
             DeviceList.append({
                 deviceId: "mac-1", name: "MacBook Pro", rawName: "MacBook Pro", hasNickname: false,
                 kind: "laptop", os: "macos", osVersion: "15.0", model: "", online: true,

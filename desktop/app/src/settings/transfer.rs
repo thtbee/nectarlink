@@ -206,6 +206,7 @@ pub const EXCLUDED_KEYS: &[(&str, &str)] = &[
     // PC or a new pairing doesn't share.
     ("appsHideOff", "devices"),
     ("besideOptions", "devices"),
+    ("besidePlaces", "devices"),
     ("deviceNicknames", "devices"),
     ("firstPhoneOff", "devices"),
     ("folderSyncRules", "devices and folders on this PC"),

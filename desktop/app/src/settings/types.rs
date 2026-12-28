@@ -2,7 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
 use super::*;
-use crate::pointer_flow::{MacKey, MacKeys};
+use crate::pointer_flow::{MacKey, MacKeys, Place, Side};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -174,6 +174,46 @@ impl CallMedia {
 
     pub fn parse_or(value: &str, fallback: Self) -> Self {
         Self::ALL.iter().copied().find(|m| m.key().eq_ignore_ascii_case(value.trim())).unwrap_or(fallback)
+    }
+}
+
+/// Where a device around this PC's monitors is (#1807).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct BesidePlace {
+    /// Its device ID.
+    pub device: String,
+    /// The edge: "left", "right" or "top".
+    pub side: String,
+    /// The monitor, by an ID that stays when it's unplugged. Empty for the
+    /// outermost one on that side.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub monitor: String,
+    /// Turned off with a shortcut.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub off: bool,
+}
+
+impl BesidePlace {
+    /// `None` for one this version can't read.
+    pub fn place(&self) -> Option<Place> {
+        Some(Place {
+            device: self.device.trim().parse().ok()?,
+            side: Side::parse(&self.side)?,
+            monitor: Some(self.monitor.clone()).filter(|id| !id.is_empty()),
+            on: !self.off,
+        })
+    }
+}
+
+impl From<&Place> for BesidePlace {
+    fn from(place: &Place) -> Self {
+        BesidePlace {
+            device: place.device.to_string(),
+            side: place.side.as_str().into(),
+            monitor: place.monitor.clone().unwrap_or_default(),
+            off: !place.on,
+        }
     }
 }
 

@@ -560,6 +560,12 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
         received_folder: Some(PathBuf::from("received")),
         clipboard_excluded_apps: vec!["KeePassXC.exe".into()],
         clipboard_history_excluded_apps: vec!["Signal.exe".into()],
+        beside_places: vec![BesidePlace {
+            device: "abc".into(),
+            side: "left".into(),
+            monitor: "monitor-1".into(),
+            off: false,
+        }],
         phone_beside: "abc".into(),
         phone_beside_side: "left".into(),
         phone_beside_last: "abc".into(),
@@ -635,6 +641,7 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
         sorted_keys(&expected["besideOptions"]["abc"]),
         ["dragToScroll", "dwellMs", "macAlt", "macCtrl", "macKeys", "macWin", "zoneHeight", "zonePosition"]
     );
+    assert_eq!(sorted_keys(&expected["besidePlaces"][0]), ["device", "monitor", "side"]);
     assert_eq!(
         sorted_keys(&expected["folderSyncRules"][0]),
         [

@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+
+use nectarlink_core::DeviceId;
+
+use super::*;
+
+const MAC: DeviceId = DeviceId([1; 32]);
+const PHONE: DeviceId = DeviceId([2; 32]);
+const LAPTOP: DeviceId = DeviceId([3; 32]);
+
+fn monitor(id: &str, left: i32, top: i32, width: i32, height: i32) -> Monitor {
+    let bounds = Bounds { left, top, right: left + width, bottom: top + height };
+    Monitor { id: id.into(), name: String::new(), number: 0, bounds, dpi: 96, main: id == "2" }
+}
+
+/// Three as in the design: 2 is the main one, 1 to its left ends at the same
+/// height, and 3 is on top of it.
+fn three() -> Vec<Monitor> {
+    vec![
+        monitor("2", 0, 0, 2560, 1440),
+        monitor("1", -1920, 360, 1920, 1080),
+        monitor("3", 320, -1080, 1920, 1080),
+    ]
+}
+
+fn at(device: DeviceId, monitor: Option<&str>, side: Side) -> Place {
+    Place { device, side, monitor: monitor.map(Into::into), on: true }
+}
+
+/// The edges of `places`, as device, monitor and side.
+fn edges(places: &[Place], monitors: &[Monitor]) -> Vec<(DeviceId, String, Side)> {
+    whereabouts(places, monitors)
+        .into_iter()
+        .map(|(p, m, _)| (places[p].device, monitors[m].id.clone(), places[p].side))
+        .collect()
+}
+
+#[test]
+fn only_an_edge_with_no_monitor_against_it_is_offered() {
+    let monitors = three();
+    let free: Vec<(&str, Side)> =
+        free_edges(&monitors).into_iter().map(|(m, side)| (monitors[m].id.as_str(), side)).collect();
+    for edge in [
+        ("2", Side::Right),
+        ("1", Side::Left),
+        ("1", Side::Top),
+        ("3", Side::Left),
+        ("3", Side::Right),
+        ("3", Side::Top),
+    ] {
+        assert!(free.contains(&edge), "{edge:?}");
+    }
+    // 1 is against most of the left of 2, and all of its own right is against 2.
+    for edge in [("2", Side::Left), ("1", Side::Right), ("2", Side::Top)] {
+        assert!(!free.contains(&edge), "{edge:?}");
+    }
+}
+
+#[test]
+fn the_free_part_is_the_longest_one() {
+    let main = Bounds { left: 0, top: 0, right: 2000, bottom: 1000 };
+    let beside = |top, bottom| Bounds { left: 2000, top, right: 3000, bottom };
+    let right = |others: &[Bounds]| free_part(&[&[main], others].concat(), main, Side::Right);
+    assert_eq!(right(&[]), Some((0, 1000)));
+    assert_eq!(right(&[beside(-500, 200)]), Some((200, 1000)));
+    assert_eq!(right(&[beside(-500, 100), beside(700, 1200)]), Some((100, 700)));
+    assert_eq!(right(&[beside(0, 501)]), None, "less than half");
+    assert_eq!(right(&[beside(300, 700)]), None, "two short ends");
+    // One further away leaves it free.
+    assert_eq!(right(&[Bounds { left: 2100, top: 0, right: 3000, bottom: 1000 }]), Some((0, 1000)));
+}
+
+#[test]
+fn a_place_without_a_monitor_is_at_the_outermost_ones_as_before() {
+    let monitors = three();
+    assert_eq!(edges(&[at(PHONE, None, Side::Left)], &monitors), [(PHONE, "1".into(), Side::Left)]);
+    assert_eq!(edges(&[at(PHONE, None, Side::Right)], &monitors), [(PHONE, "2".into(), Side::Right)]);
+    // Each one with none above it.
+    let up = edges(&[at(PHONE, None, Side::Top)], &monitors);
+    assert_eq!(up, [(PHONE, "1".into(), Side::Top), (PHONE, "3".into(), Side::Top)]);
+}
+
+#[test]
+fn an_unplugged_monitors_device_waits_and_comes_back() {
+    let places = [at(MAC, Some("3"), Side::Left), at(PHONE, Some("2"), Side::Right)];
+    let all = three();
+    assert_eq!(edges(&places, &all).len(), 2);
+    let without: Vec<Monitor> = all.iter().filter(|m| m.id != "3").cloned().collect();
+    assert_eq!(
+        edges(&places, &without),
+        [(PHONE, "2".into(), Side::Right)],
+        "it never jumps to another edge"
+    );
+    assert_eq!(edges(&places, &all).len(), 2);
+    // Arranged anew, another one is against that edge now.
+    let moved = vec![monitor("2", 0, 0, 2560, 1440), monitor("3", 2560, 0, 1920, 1440)];
+    assert_eq!(edges(&places, &moved), []);
+}
+
+#[test]
+fn one_device_an_edge_and_one_edge_a_device() {
+    let monitors = three();
+    let mut places = Vec::new();
+    put(&mut places, &monitors, MAC, 1, Side::Left);
+    put(&mut places, &monitors, PHONE, 0, Side::Right);
+    assert_eq!(places, [at(MAC, Some("1"), Side::Left), at(PHONE, Some("2"), Side::Right)]);
+    // Onto the other's edge: they swap.
+    put(&mut places, &monitors, MAC, 0, Side::Right);
+    assert_eq!(places, [at(MAC, Some("2"), Side::Right), at(PHONE, Some("1"), Side::Left)]);
+    // One that had no place takes it.
+    put(&mut places, &monitors, LAPTOP, 0, Side::Right);
+    assert_eq!(places, [at(PHONE, Some("1"), Side::Left), at(LAPTOP, Some("2"), Side::Right)]);
+    // To the same edge again: nothing changes.
+    let before = places.clone();
+    put(&mut places, &monitors, PHONE, 1, Side::Left);
+    assert_eq!(places, before);
+}
+
+#[test]
+fn a_place_from_before_gives_way_like_any_other() {
+    let monitors = three();
+    let mut places = vec![at(PHONE, None, Side::Left)];
+    put(&mut places, &monitors, MAC, 1, Side::Left);
+    assert_eq!(places, [at(MAC, Some("1"), Side::Left)]);
+    // At the top it's on both free ones, and keeps the other.
+    let mut places = vec![at(PHONE, None, Side::Top)];
+    put(&mut places, &monitors, MAC, 1, Side::Top);
+    assert_eq!(edges(&places, &monitors), [(MAC, "1".into(), Side::Top), (PHONE, "3".into(), Side::Top)]);
+}
+
+#[test]
+fn the_hook_hears_only_of_edges_that_send_the_mouse_over() {
+    let monitors = three();
+    let mut places = vec![at(MAC, Some("1"), Side::Left), at(PHONE, Some("3"), Side::Right)];
+    let there = Edges::of(&places, &monitors, |_| true);
+    assert_eq!(there.nearest(-1920, 700), 0);
+    assert_eq!(there.nearest(-1930, 700), -10, "past it");
+    assert_eq!(there.nearest(2239, -500), 0);
+    assert_eq!(there.nearest(2250, -500), -11);
+    // Below monitor 3, on monitor 2, that column is nobody's edge.
+    assert!(there.nearest(2239, 500) > 1000);
+    assert!(there.nearest(2559, 500) > 1000, "no device there");
+    assert!(there.nearest(1000, 700) > 1000);
+    // Not connected, or turned off.
+    let gone = Edges::of(&places, &monitors, |device| device != MAC);
+    assert!(gone.nearest(-1920, 700) > 1000);
+    places[0].on = false;
+    assert!(Edges::of(&places, &monitors, |_| true).nearest(-1920, 700) > 1000);
+    assert_eq!(Edges::default().nearest(0, 0), i32::MAX);
+}
+
+#[test]
+fn a_shortcut_goes_to_the_nearest_of_a_devices_edges() {
+    let monitors = three();
+    let up = Edges::of(&[at(PHONE, None, Side::Top)], &monitors, |_| true);
+    let edge = up.way_to(PHONE, -500, 800).unwrap();
+    assert_eq!((edge.screen, edge.nearest(-500, 800)), (monitors[1].bounds, (-500, 360)));
+    let edge = up.way_to(PHONE, 2500, 700).unwrap();
+    assert_eq!(edge.nearest(2500, 700), (2239, -1080));
+    assert!(up.way_to(MAC, 0, 0).is_none());
+}
+
+/// What the hook does at every move, with six devices around three monitors.
+#[test]
+fn six_places_cost_the_hook_next_to_nothing() {
+    let monitors = three();
+    let places: Vec<Place> = free_edges(&monitors)
+        .into_iter()
+        .zip(1..)
+        .map(|((m, side), n)| at(DeviceId([n; 32]), Some(&monitors[m].id), side))
+        .collect();
+    assert_eq!(places.len(), 6);
+    let edges = Edges::of(&places, &monitors, |_| true);
+    const MOVES: i32 = 1_000_000;
+    let start = std::time::Instant::now();
+    let mut near = 0;
+    for i in 0..MOVES {
+        let (x, y) = (i % 4480 - 1920, i / 7 % 2520 - 1080);
+        near += i32::from(std::hint::black_box(&edges).nearest(x, y) < 48);
+    }
+    let each = start.elapsed().as_nanos() / MOVES as u128;
+    println!("{each} ns a move, {near} near an edge");
+    // A move has 125 000 ns at 8000 Hz. Far more than it takes, so a busy machine passes too.
+    assert!(each < 10_000, "{each} ns");
+}

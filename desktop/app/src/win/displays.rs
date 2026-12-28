@@ -28,6 +28,8 @@ use windows::{
     core::{BOOL, PCWSTR},
 };
 
+use crate::pointer_flow::{Bounds, Monitor};
+
 /// One screen: where it is on the desktop, in pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Display {
@@ -190,6 +192,30 @@ pub(crate) fn what_windows_says() -> Vec<String> {
 pub fn labels(displays: &[Display]) -> Vec<Label> {
     let devices: Vec<String> = displays.iter().map(|d| device_name(d.monitor).unwrap_or_default()).collect();
     label_all(&devices, &active_paths().unwrap_or_default())
+}
+
+/// The monitors for the devices around them (#1807), in [`list`]'s order: each
+/// with its device path, which stays when it's unplugged and comes back.
+pub fn monitors() -> Vec<Monitor> {
+    let displays = list();
+    let devices: Vec<String> = displays.iter().map(|d| device_name(d.monitor).unwrap_or_default()).collect();
+    let paths = active_paths().unwrap_or_default();
+    let labels = label_all(&devices, &paths);
+    let mut monitors = Vec::with_capacity(displays.len());
+    for (at, ((display, device), label)) in displays.into_iter().zip(devices).zip(labels).enumerate() {
+        let path = paths.iter().find(|path| !device.is_empty() && path.device == device);
+        let r = display.rect;
+        monitors.push(Monitor {
+            id: path.map(|path| path.monitor.clone()).filter(|id| !id.is_empty()).unwrap_or(device),
+            name: label.name.unwrap_or_default(),
+            // All have Windows' number, or none has.
+            number: label.number.unwrap_or(at as u32 + 1),
+            bounds: Bounds { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
+            dpi: super::pointer_hooks::dpi_of(display.monitor),
+            main: display.primary,
+        });
+    }
+    monitors
 }
 
 /// Numbers for all of `devices` or for none: half of them counted another way
@@ -473,6 +499,19 @@ mod tests {
         assert_eq!(clean_name(" \u{7} "), None);
         let long = clean_name(&"é".repeat(100)).unwrap();
         assert!(long.len() <= MirrorDisplay::MAX_NAME && long.chars().all(|c| c == 'é'));
+    }
+
+    #[test]
+    fn each_monitor_here_has_an_id_of_its_own() {
+        let monitors = monitors();
+        let places: Vec<RECT> = list().into_iter().map(|d| d.rect).collect();
+        assert_eq!(monitors.len(), places.len());
+        for (monitor, rect) in monitors.iter().zip(places) {
+            assert!(!monitor.id.is_empty() && monitor.dpi >= 96);
+            assert_eq!((monitor.bounds.left, monitor.bounds.bottom), (rect.left, rect.bottom));
+            assert_eq!(monitors.iter().filter(|m| m.id == monitor.id).count(), 1);
+            assert_eq!(monitors.iter().filter(|m| m.number == monitor.number).count(), 1);
+        }
     }
 
     #[test]

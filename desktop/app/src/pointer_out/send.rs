@@ -5,16 +5,18 @@
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, Ordering},
+    mpsc,
 };
 use std::time::Instant;
 
-use nectarlink_core::{DeviceId, MirrorInput, PointerMove};
+use nectarlink_core::{DeviceId, MirrorInput, PointerEdge, PointerMove};
 
 use super::{Event, flow::is_pc, lock, queue};
 use crate::pointer_flow::{self, Answer, DragEvent, LagLog, Late, Pace};
 
 /// What goes to the phone (or the other PC), in order.
-pub(super) enum Out {
+#[derive(Debug)]
+pub(crate) enum Out {
     Move(PointerMove),
     Input(MirrorInput),
     /// A key or text for another PC (D432).
@@ -22,6 +24,48 @@ pub(super) enum Out {
     /// Asks where the pointer is now: [`Event::Where`] has the answer.
     Where,
     Leave,
+}
+
+/// The mouse wants to go over to `device`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Enter {
+    pub device: DeviceId,
+    /// Where it comes in, `along` (0 to 1) of the way along that edge.
+    pub edge: PointerEdge,
+    pub along: f32,
+    pub handoff: u32,
+    /// A shortcut asked: then why it can't is said too.
+    pub by_shortcut: bool,
+}
+
+/// Asks the device to show its pointer: [`Event::Entered`] has the answer.
+pub(super) fn enter(ask: Enter, events: mpsc::Sender<Event>) {
+    let Enter { device, edge, along, handoff, by_shortcut } = ask;
+    crate::core_host::spawn(async move {
+        let Some(node) = crate::core_host::node() else {
+            let _ = events.send(Event::Entered(handoff, device, Err("not started".into())));
+            return;
+        };
+        let result = node.pointer_enter(device, edge, along).await;
+        match &result {
+            // At the edge too: the user's own setting keeps the mouse here, so say which.
+            // Once a visit: after a refusal the mouse has to leave the edge to try again.
+            Err(nectarlink_core::Error::AsksFirst) => crate::beside_shortcuts::tell_asks_first(device),
+            Err(e) if by_shortcut => {
+                let too_old = edge.is_level()
+                    && node.peer_offers(device, nectarlink_core::MIRROR_POINTER)
+                    && !node.peer_offers(device, nectarlink_core::MIRROR_POINTER_EDGES);
+                crate::beside_shortcuts::say_cant_go_over(e, too_old)
+            }
+            _ => {}
+        }
+        let result = result.map_err(|e| e.to_string());
+        let entered = result.is_ok();
+        if events.send(Event::Entered(handoff, device, result)).is_err() && entered {
+            // Turned off meanwhile: the phone would keep its pointer up.
+            let _ = node.pointer_leave(device).await;
+        }
+    });
 }
 
 /// Moves of the mouse got here late: Windows, or this app, was held up.
@@ -88,7 +132,7 @@ impl WayThere {
 pub(super) fn sender(device: DeviceId, handoff: u32) -> tokio::sync::mpsc::UnboundedSender<Out> {
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<Out>();
     crate::core_host::spawn(async move {
-        let Some(node) = crate::core_host::node() else { return queue(Event::Lost(Some(handoff))) };
+        let Some(node) = crate::core_host::node() else { return queue(Event::Lost(handoff)) };
         let mut held: Option<Out> = None;
         let mut pace = Pace::default();
         let mut wait: Option<tokio::task::JoinHandle<()>> = None;
@@ -202,7 +246,7 @@ pub(super) fn sender(device: DeviceId, handoff: u32) -> tokio::sync::mpsc::Unbou
             }
             if let Err(e) = result {
                 tracing::info!(error = %e, "the phone stopped taking the PC's mouse");
-                return queue(Event::Lost(Some(handoff)));
+                return queue(Event::Lost(handoff));
             }
         }
     });

@@ -55,7 +55,7 @@ use std::time::Instant;
 
 use windows::Win32::{
     Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
-    Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint},
+    Graphics::Gdi::{HMONITOR, MONITOR_DEFAULTTONEAREST, MonitorFromPoint},
     System::{
         LibraryLoader::GetModuleHandleW,
         SystemInformation::GetTickCount,
@@ -95,7 +95,7 @@ use windows::Win32::{
 use windows::core::w;
 
 use crate::pointer_flow::{
-    self, AtTop, Bounds, KeyEvent, KeyOwners, KeyTo, NearEdge, Seen, Shortcut, Side, Stroke, Typed, vk,
+    self, AtTop, Bounds, KeyEvent, KeyOwners, KeyTo, Monitor, NearEdge, Seen, Shortcut, Stroke, Typed, vk,
 };
 use crate::pointer_out::{Event, Os, queue};
 
@@ -115,8 +115,6 @@ static CAME_BACK_AT: AtomicU32 = AtomicU32::new(0);
 static WHEEL_REST: AtomicI32 = AtomicI32::new(0);
 /// The hook thread's ID while it runs, 0 while there's none.
 static HOOK_THREAD: AtomicU32 = AtomicU32::new(0);
-/// Which side of the PC the phone is on (for the hook): [`side_now`].
-static SIDE: AtomicU8 = AtomicU8::new(0);
 /// To the hook thread: watch the keyboard too (`wparam` 1) or not any more (0).
 const WM_WATCH_KEYS: u32 = WM_APP + 1;
 /// The window that catches a touchpad's scrolling under the held cursor
@@ -144,25 +142,6 @@ pub(crate) fn has_the_mouse() -> bool {
 /// can't fire them. Their IDs are the tray's.
 pub(crate) fn set_shortcuts(shortcuts: Vec<Shortcut>) {
     *lock(&SHORTCUTS) = shortcuts;
-}
-
-/// The side the device is on, for the hook ([`side_now`]).
-pub(crate) fn facing(side: Option<Side>) {
-    let side = match side {
-        Some(Side::Left) => 1,
-        Some(Side::Top) => 2,
-        Some(Side::Right) | None => 0,
-    };
-    SIDE.store(side, Ordering::Relaxed);
-}
-
-/// The side [`facing`] last set.
-fn side_now() -> Side {
-    match SIDE.load(Ordering::Relaxed) {
-        1 => Side::Left,
-        2 => Side::Top,
-        _ => Side::Right,
-    }
 }
 
 /// The hook thread's ID.
@@ -196,20 +175,21 @@ impl Os for Windows {
         cursor()
     }
 
+    fn monitors(&self) -> Vec<Monitor> {
+        // SAFETY: this thread's own, put back after: the monitors in the hooks' pixels.
+        let before = unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+        let monitors = super::displays::monitors();
+        // SAFETY: what it was.
+        let _ = unsafe { SetThreadDpiAwarenessContext(before) };
+        monitors
+    }
+
     fn screens(&self) -> Vec<Bounds> {
         screens()
     }
 
-    fn desktop(&self) -> Bounds {
-        desktop()
-    }
-
-    fn screen_at(&self, x: i32, y: i32) -> Bounds {
-        screen_at(x, y)
-    }
-
-    fn dpi_at(&self, x: i32, y: i32) -> u32 {
-        dpi_at(x, y)
+    fn look_again(&self) {
+        crate::pointer_out::look_again();
     }
 
     fn share(&self, device: nectarlink_core::DeviceId, paths: Vec<std::path::PathBuf>) {
@@ -644,39 +624,8 @@ fn near_the_edge(seen: Seen) -> [Option<Seen>; 2] {
     thread_local! {
         static NEAR: std::cell::RefCell<NearEdge> = std::cell::RefCell::default();
     }
-    let from_edge = match side_now() {
-        // SAFETY: GetSystemMetrics has no preconditions.
-        Side::Left => seen.x - unsafe { GetSystemMetrics(SM_XVIRTUALSCREEN) },
-        Side::Right => {
-            // SAFETY: as above.
-            let (left, width) =
-                unsafe { (GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_CXVIRTUALSCREEN)) };
-            left + width - 1 - seen.x
-        }
-        Side::Top => from_top(seen),
-    };
+    let from_edge = crate::pointer_out::from_nearest_edge(seen.x, seen.y);
     NEAR.with_borrow_mut(|near| near.pass(from_edge, seen))
-}
-
-/// How far a move is from the top edge facing the phone, in the hook. Each
-/// screen has its own, so they're looked up now and then, not at every move.
-fn from_top(seen: Seen) -> i32 {
-    /// How long the screens are taken to stay as they are, in ms.
-    const FRESH_MS: u32 = 1_000;
-    thread_local! {
-        /// When they were looked up (the hook's clock), and what they were.
-        static SCREENS: std::cell::RefCell<Option<(u32, Vec<Bounds>)>> = const { std::cell::RefCell::new(None) };
-    }
-    SCREENS.with_borrow_mut(|known| {
-        if known.as_ref().is_none_or(|(at, _)| seen.ms.wrapping_sub(*at) > FRESH_MS) {
-            *known = Some((seen.ms, screens()));
-        }
-        let screens = known.as_ref().map_or(&[][..], |(_, screens)| screens);
-        match pointer_flow::screen_of(screens, seen.x, seen.y) {
-            Some(screen) if pointer_flow::faces_up(screens, screen) => seen.y - screen.top,
-            _ => i32::MAX,
-        }
-    })
 }
 
 /// Whether a move to (`x`, `y`), just after the mouse came back from the
@@ -821,32 +770,17 @@ pub(super) fn desktop() -> Bounds {
     Bounds { left: x, top: y, right: x + w, bottom: y + h }
 }
 
-/// The screen at (`x`, `y`).
-pub(super) fn screen_at(x: i32, y: i32) -> Bounds {
-    // SAFETY: MonitorFromPoint always returns a monitor with this flag;
-    // GetMonitorInfoW fills a struct sized for it.
-    unsafe {
-        let monitor = MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST);
-        let mut info =
-            MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
-        if GetMonitorInfoW(monitor, &mut info).as_bool() {
-            let r = info.rcMonitor;
-            Bounds { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
-        } else {
-            desktop()
-        }
-    }
-}
-
 /// The DPI of the screen at (`x`, `y`), 96 at 100 %.
 fn dpi_at(x: i32, y: i32) -> u32 {
+    // SAFETY: MonitorFromPoint always returns a monitor with this flag.
+    dpi_of(unsafe { MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST) })
+}
+
+/// The DPI of `monitor`, 96 at 100 %.
+pub(super) fn dpi_of(monitor: HMONITOR) -> u32 {
     let (mut dpi_x, mut dpi_y) = (0, 0);
-    // SAFETY: MonitorFromPoint always returns a monitor with this flag;
-    // GetDpiForMonitor writes the two numbers.
-    let read = unsafe {
-        let monitor = MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST);
-        GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y)
-    };
+    // SAFETY: GetDpiForMonitor writes the two numbers, and refuses a monitor that's gone.
+    let read = unsafe { GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y) };
     if read.is_ok() && dpi_x > 0 { dpi_x } else { 96 }
 }
 
@@ -1203,7 +1137,7 @@ mod tests {
 
         // The mouse goes over and the cursor is held in the middle of the
         // main screen, as `Flow` does it.
-        let screen = screen_at(0, 0);
+        let screen = screens()[0];
         let at = ((screen.left + screen.right) / 2, (screen.top + screen.bottom) / 2);
         WHEEL_REST.store(0, Ordering::Relaxed);
         ON_PHONE.store(true, Ordering::Release);

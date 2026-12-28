@@ -12,11 +12,11 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 
 use std::path::PathBuf;
-use std::sync::{Mutex, mpsc};
+use std::sync::{Arc, Mutex, mpsc};
 
 use nectarlink_core::{DeviceId, PointerScreen};
 
-use crate::pointer_flow::{Answer, AtTop, Bounds, Stroke, Typed};
+use crate::pointer_flow::{Answer, AtTop, Bounds, Edge, Edges, Monitor, Stroke, Typed};
 
 #[cfg(windows)]
 mod beside;
@@ -38,6 +38,7 @@ pub(crate) enum Event {
     Pressed,
     /// A shell drop accepted at the edge that faces the phone.
     FilesDropped {
+        edge: Edge,
         x: i32,
         y: i32,
         paths: Vec<PathBuf>,
@@ -58,13 +59,18 @@ pub(crate) enum Event {
         down: bool,
     },
     /// The phone's answer to the handoff with this number.
-    Entered(u32, Result<PointerScreen, String>),
+    Entered(u32, DeviceId, Result<PointerScreen, String>),
     /// What the phone said about where its pointer is, asked during the
     /// handoff with this number.
     Where(u32, Answer),
-    /// The phone stopped taking it: a send failed during the handoff with
-    /// this number, or (`None`) the phone went offline.
-    Lost(Option<u32>),
+    /// The device stopped taking it: a send failed during the handoff with
+    /// this number.
+    Lost(u32),
+    /// This device went offline.
+    Gone(DeviceId),
+    /// The edges that send the mouse over changed: a device came, went or was
+    /// moved, or a monitor was.
+    Edges(Arc<Edges>),
     /// Windows was locked.
     Locked,
     /// A shortcut was pressed over there: Win, if it's part of it, isn't on its
@@ -78,6 +84,8 @@ pub(crate) enum Event {
 }
 
 static EVENTS: Mutex<Option<mpsc::Sender<Event>>> = Mutex::new(None);
+/// The device the mouse is on.
+static ON: Mutex<Option<DeviceId>> = Mutex::new(None);
 
 /// Tells the flow, if there is one.
 pub(crate) fn queue(event: Event) {
@@ -112,14 +120,10 @@ pub(crate) trait Os {
     fn start_thread(&self) {}
     fn now_ms(&self) -> u32;
     fn cursor(&self) -> Option<(i32, i32)>;
-    /// The screens, each on its own.
+    /// The monitors, the main one first. Not at every move: it can take a moment.
+    fn monitors(&self) -> Vec<Monitor>;
+    /// Where they are, quicker, in the same order.
     fn screens(&self) -> Vec<Bounds>;
-    /// The screens together.
-    fn desktop(&self) -> Bounds;
-    /// The screen at (`x`, `y`), or the nearest one.
-    fn screen_at(&self, x: i32, y: i32) -> Bounds;
-    /// The DPI of the screen at (`x`, `y`), 96 at 100 %.
-    fn dpi_at(&self, x: i32, y: i32) -> u32;
     /// What's at the top of `screen`, at the column `x`, that a push against
     /// that edge could be for (#1450), looked for in `row`.
     fn at_the_top(&self, screen: Bounds, x: i32, row: i32) -> AtTop;
@@ -141,8 +145,19 @@ pub(crate) trait Os {
     fn typed_on(&self, layout: isize, strokes: &[Stroke]) -> Typed;
     /// The text on the clipboard, if that's what's there.
     fn clipboard(&self) -> Option<String>;
+
+    /// Works out the edges again: the monitors aren't where they were.
+    fn look_again(&self);
     /// Sends files dropped at an edge, for the Share sheet there.
     fn share(&self, _device: DeviceId, _paths: Vec<PathBuf>) {}
+    /// Asks a device to show its pointer: [`Event::Entered`] has the answer.
+    fn ask(&self, ask: send::Enter, events: mpsc::Sender<Event>) {
+        send::enter(ask, events);
+    }
+    /// What goes to `device` during this handoff.
+    fn way_to(&self, device: DeviceId, handoff: u32) -> tokio::sync::mpsc::UnboundedSender<send::Out> {
+        send::sender(device, handoff)
+    }
 
     /// Takes the mouse and keyboard: nothing here sees them until
     /// [`Os::give_back`]. Where on `screen` the cursor is held: moves are

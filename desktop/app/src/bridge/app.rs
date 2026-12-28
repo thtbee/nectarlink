@@ -277,6 +277,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "accessibilityGranted"]
         fn accessibility_granted(self: &AppController) -> bool;
+        /// Whether this computer's mouse can go over the edge of its screen to
+        /// another device.
+        #[qinvokable]
+        #[cxx_name = "sendsMouse"]
+        fn sends_mouse(self: &AppController) -> bool;
         /// Where this macOS has that permission: "accessibility",
         /// "device_control" (27.0) or "protection_override" (27.3). Empty elsewhere.
         #[qinvokable]
@@ -1242,6 +1247,10 @@ impl qobject::AppController {
 
     pub fn accessibility_granted(&self) -> bool {
         crate::remote::input_permission_ready()
+    }
+
+    pub fn sends_mouse(&self) -> bool {
+        cfg!(windows)
     }
 
     pub fn mac_input_pane(&self) -> QString {

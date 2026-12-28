@@ -342,6 +342,7 @@ fn round_trips_and_defaults() {
         mirror_quality: "sharper".into(),
         mirror_fps: 120,
         flow_follow_clipboard: false,
+        beside_places: Vec::new(),
         phone_beside: String::new(),
         phone_beside_side: String::new(),
         phone_beside_last: "abc".into(),
@@ -1118,4 +1119,43 @@ fn starting_empty_is_off_until_chosen_and_takes_only_what_it_knows() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(dir.path().join(FILE_NAME), r#"{ "startEmpty": true, "uiScale": 125 }"#).unwrap();
     assert_eq!(Settings::load(dir.path()).start_empty, "");
+}
+
+fn beside(device: &str, side: &str, monitor: &str, off: bool) -> BesidePlace {
+    BesidePlace { device: device.into(), side: side.into(), monitor: monitor.into(), off }
+}
+
+/// 0.1.7 and older have one device and a side (#1807).
+#[test]
+fn the_one_device_beside_the_pc_becomes_a_place_and_older_versions_still_find_it() {
+    let read = |json: &str| serde_json::from_str::<Settings>(json).unwrap().sanitized();
+    let old = read(r#"{ "phoneBeside": "abc", "phoneBesideSide": "top" }"#);
+    assert_eq!(old.beside_places, [beside("abc", "top", "", false)], "the outermost monitor, as before");
+    assert_eq!((old.phone_beside.as_str(), old.phone_beside_side.as_str()), ("abc", "top"));
+    assert!(read("{}").beside_places.is_empty());
+    assert!(read(r#"{ "phoneBeside": "abc" }"#).beside_places.is_empty(), "no side: it was off");
+
+    // The first that's on is theirs.
+    let places = vec![beside("a", "left", "m1", true), beside("b", "right", "m2", false)];
+    let new = Settings { beside_places: places.clone(), ..Settings::default() }.sanitized();
+    assert_eq!((new.phone_beside.as_str(), new.phone_beside_side.as_str()), ("b", "right"));
+    let again = read(&serde_json::to_string(&new).unwrap());
+    assert_eq!(again.beside_places, places);
+    // An older version that saved the file left only its own.
+    let mut file = serde_json::to_value(&new).unwrap();
+    file.as_object_mut().unwrap().remove("besidePlaces");
+    assert_eq!(read(&file.to_string()).beside_places, [beside("b", "right", "", false)]);
+}
+
+#[test]
+fn a_place_has_one_device_and_a_device_one_place() {
+    let kept = normalize_beside_places(vec![
+        beside(" a ", "left", "m1", false),
+        beside("a", "right", "m1", false),
+        beside("b", "left", "m1", false),
+        beside("b", "left", "m2", false),
+        beside("c", "under", "m1", false),
+        beside("", "top", "m1", false),
+    ]);
+    assert_eq!(kept, [beside("a", "left", "m1", false), beside("b", "left", "m2", false)]);
 }

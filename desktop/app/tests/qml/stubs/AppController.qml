@@ -189,6 +189,9 @@ QtObject {
     property bool accessibilityGrantedForTest: true
     property int openAccessibilitySettingsCalls: 0
     function accessibilityGranted() { return accessibilityGrantedForTest }
+    // Like the real one, unless a test says otherwise.
+    property bool sendsMouseForTest: Qt.platform.os === "windows"
+    function sendsMouse() { return sendsMouseForTest }
     property string macInputPaneForTest: "accessibility"
     function macInputPane() { return macInputPaneForTest }
     function openAccessibilitySettings() { openAccessibilitySettingsCalls++ }

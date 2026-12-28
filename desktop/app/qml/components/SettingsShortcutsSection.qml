@@ -9,7 +9,7 @@ SettingsSection {
     required property Item page
     required property SettingsLogic settingsLogic
 
-    // Only Windows moves its mouse to a phone beside it so far.
+    // Only Windows has these: macOS has no global shortcuts yet.
     readonly property bool besidePhone: Qt.platform.os === "windows"
 
     // The shortcuts in use other than `setting`'s, with what each does.
@@ -265,7 +265,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.settingsPointer
                     title: qsTranslate("SettingsPage", "Mouse to the phone and back")
-                    description: qsTranslate("SettingsPage", "Goes straight to the phone beside this PC, without the screen edge.")
+                    description: qsTranslate("SettingsPage", "Goes straight to the device it was on last, without the screen edge.")
                     setting: "besideSwitchHotkey"
                     label: qsTranslate("SettingsPage", "Mouse to the phone and back shortcut")
                     others: shortcuts.except("besideSwitchHotkey")
@@ -277,7 +277,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.desktop
                     title: qsTranslate("SettingsPage", "Beside this PC: left")
-                    description: qsTranslate("SettingsPage", "Turns the left edge on or off.")
+                    description: qsTranslate("SettingsPage", "Turns the devices on the left on or off.")
                     setting: "besideLeftHotkey"
                     label: qsTranslate("SettingsPage", "Beside this PC: left shortcut")
                     others: shortcuts.except("besideLeftHotkey")
@@ -288,7 +288,7 @@ SettingsSection {
                     width: parent.width
                     subRow: true
                     title: qsTranslate("SettingsPage", "Beside this PC: right")
-                    description: qsTranslate("SettingsPage", "Turns the right edge on or off.")
+                    description: qsTranslate("SettingsPage", "Turns the devices on the right on or off.")
                     setting: "besideRightHotkey"
                     label: qsTranslate("SettingsPage", "Beside this PC: right shortcut")
                     others: shortcuts.except("besideRightHotkey")
@@ -299,7 +299,7 @@ SettingsSection {
                     width: parent.width
                     subRow: true
                     title: qsTranslate("SettingsPage", "Beside this PC: top")
-                    description: qsTranslate("SettingsPage", "Turns the top edge on or off.")
+                    description: qsTranslate("SettingsPage", "Turns the devices at the top on or off.")
                     setting: "besideTopHotkey"
                     label: qsTranslate("SettingsPage", "Beside this PC: top shortcut")
                     others: shortcuts.except("besideTopHotkey")

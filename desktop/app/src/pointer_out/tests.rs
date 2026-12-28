@@ -2,9 +2,11 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The flow on a system made up here: no hooks, no cursor.
 
-use std::cell::Cell;
-use std::sync::mpsc;
+use std::cell::{Cell, RefCell};
+use std::sync::{Arc, mpsc};
 use std::time::Instant;
+
+use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 use nectarlink_core::{DeviceId, MirrorInput, PointerEdge, PointerMove, PointerScreen};
 
@@ -12,19 +14,36 @@ use super::{
     Event, Os,
     flow::{Flow, Mods, State},
     lock,
-    send::Out,
+    send::{Enter, Out},
 };
 use crate::pointer_flow::{
-    self, Answer, AtTop, Bounds, DragScroll, EdgeWatch, Held, OnPhone, Paging, Side, Stroke, Typed, vk,
+    self, Answer, AtTop, Bounds, DragScroll, Edge, Edges, Held, Monitor, OnPhone, Paging, Place, Side,
+    Stroke, Typed, vk,
 };
 
 const SCREEN: Bounds = Bounds { left: 0, top: 0, right: 1920, bottom: 1080 };
+/// To its left, starting lower.
+const SMALL: Bounds = Bounds { left: -1280, top: 80, right: 0, bottom: 1080 };
+const ONE: DeviceId = DeviceId([1; 32]);
+const TWO: DeviceId = DeviceId([2; 32]);
 
-/// A PC with one screen, whose keys type what's on them.
+/// The edges of [`Fake`]'s monitors: ONE on the right of the big one, TWO on
+/// the left of the small one.
+fn edges() -> Arc<Edges> {
+    let at = |device, side, monitor: &str| Place { device, side, monitor: Some(monitor.into()), on: true };
+    let places = [at(ONE, Side::Right, "big"), at(TWO, Side::Left, "small")];
+    Arc::new(Edges::of(&places, &Fake::default().monitors(), |_| true))
+}
+
+/// A PC with two screens, whose keys type what's on them.
 #[derive(Default)]
 struct Fake {
     held: Cell<bool>,
     cursor: Cell<(i32, i32)>,
+    /// What it asked other devices.
+    asked: RefCell<Vec<Enter>>,
+    /// What went to which.
+    sent: RefCell<Vec<(DeviceId, UnboundedReceiver<Out>)>>,
 }
 
 impl Os for Fake {
@@ -35,17 +54,21 @@ impl Os for Fake {
         Some(self.cursor.get())
     }
     fn screens(&self) -> Vec<Bounds> {
-        vec![SCREEN]
+        vec![SCREEN, SMALL]
     }
-    fn desktop(&self) -> Bounds {
-        SCREEN
+    fn monitors(&self) -> Vec<Monitor> {
+        [("big", SCREEN), ("small", SMALL)]
+            .map(|(id, bounds)| Monitor {
+                id: id.into(),
+                name: String::new(),
+                number: 1,
+                bounds,
+                dpi: 96,
+                main: id == "big",
+            })
+            .into()
     }
-    fn screen_at(&self, _: i32, _: i32) -> Bounds {
-        SCREEN
-    }
-    fn dpi_at(&self, _: i32, _: i32) -> u32 {
-        96
-    }
+    fn look_again(&self) {}
     fn at_the_top(&self, _: Bounds, _: i32, _: i32) -> AtTop {
         AtTop::Nothing
     }
@@ -79,6 +102,14 @@ impl Os for Fake {
     fn clipboard(&self) -> Option<String> {
         None
     }
+    fn ask(&self, ask: Enter, _: mpsc::Sender<Event>) {
+        self.asked.borrow_mut().push(ask);
+    }
+    fn way_to(&self, device: DeviceId, _: u32) -> UnboundedSender<Out> {
+        let (tx, rx) = unbounded_channel();
+        self.sent.borrow_mut().push((device, rx));
+        tx
+    }
     fn hold(&self, screen: Bounds) -> (i32, i32) {
         self.held.set(true);
         self.cursor.set(((screen.left + screen.right) / 2, (screen.top + screen.bottom) / 2));
@@ -107,19 +138,20 @@ fn cant_say_where_persists_for_handoffs_and_clears_on_disconnect() {
 
     // Stale answer from an earlier handoff is ignored.
     flow.handle(Event::Where(0, Answer::CantSay));
-    assert!(!flow.cant_say_where);
+    assert!(flow.cant_say_where.is_empty());
 
     // Current handoff latches count_only and remembers it for future handoffs.
     flow.handle(Event::Where(1, Answer::CantSay));
-    assert!(flow.cant_say_where);
+    assert!(flow.cant_say_where.contains(&ONE));
     assert!(flow.track_for_handoff(screen, PointerEdge::Left, 0.5).count_only());
 
     // A single-handoff loss keeps the flag; a disconnect clears it.
-    flow.state = State::Watching(EdgeWatch::new(Side::Right));
-    flow.handle(Event::Lost(Some(1)));
-    assert!(flow.cant_say_where);
-    flow.handle(Event::Lost(None));
-    assert!(!flow.cant_say_where);
+    flow.state = State::Watching;
+    flow.handle(Event::Lost(1));
+    flow.handle(Event::Gone(TWO));
+    assert!(flow.cant_say_where.contains(&ONE), "another device's going says nothing of this one");
+    flow.handle(Event::Gone(ONE));
+    assert!(flow.cant_say_where.is_empty());
     assert!(!flow.track_for_handoff(screen, PointerEdge::Left, 0.5).count_only());
 }
 
@@ -128,7 +160,9 @@ fn on_phone() -> (Flow<Fake>, tokio::sync::mpsc::UnboundedReceiver<Out>) {
     let (events, _) = mpsc::channel();
     let (out, sent) = tokio::sync::mpsc::unbounded_channel();
     let screen = PointerScreen { width: 1080, height: 2400, scale: 2.0 };
-    let mut flow = Flow::new(DeviceId([1; 32]), Side::Right, Fake::default(), events);
+    let mut flow = Flow::new(Fake::default(), events);
+    flow.handle(Event::Edges(edges()));
+    flow.edge = flow.edges.list[0];
     flow.os.held.set(true);
     flow.handoff = 1;
     flow.state = State::OnPhone {
@@ -151,11 +185,11 @@ fn the_mouse_comes_back_whoever_ends_first() {
     let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
     let (mut flow, mut sent) = on_phone();
     flow.os.held.set(false);
-    crate::input_share::enter_remote_with_setting(flow.device, false);
+    crate::input_share::enter_remote_with_setting(flow.edge.device, false);
     flow.handle(Event::Locked);
-    assert!(matches!(flow.state, State::Watching(_)));
+    assert!(matches!(flow.state, State::Watching));
     assert!(matches!(sent.try_recv(), Ok(Out::Leave)), "the phone hides its pointer");
-    assert!(!crate::input_share::leave_remote_for(flow.device), "let go already");
+    assert!(!crate::input_share::leave_remote_for(flow.edge.device), "let go already");
 }
 
 /// The pages sent to the phone: down or up, and whether as a swipe.
@@ -226,13 +260,98 @@ fn a_page_that_waits_goes_by_itself() {
     assert!(flow.next_event(&rx).is_none(), "nobody sends any more");
 }
 
-/// The device beside the PC is set before the core has loaded who's
-/// paired, as here, where there's no core to ask (#1450).
+/// A push of a second and a half against the edge there, straight from the
+/// middle of its screen.
+fn push(flow: &mut Flow<Fake>, x: i32, y: i32) {
+    for i in 0..30 {
+        flow.handle(Event::Moved(x, y, 1000 + i * 50, true));
+    }
+}
+
 #[test]
-fn a_flow_starts_before_the_paired_devices_are_known() {
-    let (events, _) = mpsc::channel();
-    let flow = Flow::new(DeviceId([1; 32]), Side::Right, Fake::default(), events);
-    assert!(matches!(flow.state, State::Watching(_)));
+fn each_device_has_its_own_edge() {
+    let (mut flow, _sent) = on_phone();
+    for (x, y, device) in [(1925, 500, ONE), (-1290, 500, TWO), (1930, 700, ONE)] {
+        flow.handle(Event::Locked);
+        // Back from the edge first, as after every return.
+        flow.handle(Event::Moved(900, 500, 900, true));
+        assert!(matches!(flow.state, State::Watching));
+        push(&mut flow, x, y);
+        let State::Entering { at, .. } = flow.state else { panic!("it goes over at {x}") };
+        assert_eq!((flow.edge.device, at), (device, (x.clamp(-1280, 1919), y)));
+        assert_eq!(flow.os.asked.borrow().last().map(|ask| ask.device), Some(device));
+    }
+    // Where the two monitors touch, and where no device is, it stays.
+    flow.handle(Event::Locked);
+    for (x, y) in [(0, 500), (-1, 500), (700, -20), (-600, 60)] {
+        flow.handle(Event::Moved(900, 500, 900, true));
+        push(&mut flow, x, y);
+        assert!(matches!(flow.state, State::Watching), "{x}, {y}");
+    }
+}
+
+/// One that answers once the mouse has gone to another device puts its pointer away.
+#[test]
+fn a_late_answer_of_another_device_leaves_no_pointer_there() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let (mut flow, _sent) = on_phone();
+    let screen = PointerScreen { width: 1080, height: 2400, scale: 2.0 };
+    flow.handle(Event::Entered(0, TWO, Ok(screen)));
+    let to_two = flow.os.sent.borrow_mut().pop();
+    let Some((TWO, mut rx)) = to_two else { panic!("told nothing") };
+    assert!(matches!(rx.try_recv(), Ok(Out::Leave)));
+    assert!(matches!(flow.state, State::OnPhone { .. }), "and the mouse stays where it is");
+}
+
+/// Moving one device, or another one going, leaves the mouse where it is.
+#[test]
+fn a_change_elsewhere_doesnt_bring_the_mouse_back() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let (mut flow, mut sent) = on_phone();
+    let without = |device| {
+        let mut edges = Edges::clone(&edges());
+        edges.list.retain(|edge| edge.device != device);
+        Event::Edges(Arc::new(edges))
+    };
+    flow.handle(Event::Gone(TWO));
+    flow.handle(without(TWO));
+    assert!(matches!(flow.state, State::OnPhone { .. }));
+    assert_eq!(flow.watches.len(), 1);
+    assert!(sent.try_recv().is_err());
+    flow.handle(without(ONE));
+    assert!(matches!(flow.state, State::Watching), "its own place went");
+    assert!(matches!(sent.try_recv(), Ok(Out::Leave)));
+}
+
+/// A push under way goes on when another device comes or goes.
+#[test]
+fn a_push_outlives_a_change_elsewhere() {
+    let (mut flow, _sent) = on_phone();
+    flow.handle(Event::Locked);
+    flow.handle(Event::Moved(900, 500, 900, true));
+    for i in 0..3 {
+        flow.handle(Event::Moved(1925, 500, 1000 + i * 60, true));
+    }
+    let mut fewer = Edges::clone(&edges());
+    fewer.list.pop();
+    flow.handle(Event::Edges(Arc::new(fewer)));
+    flow.handle(Event::Moved(1925, 500, 1210, true));
+    assert!(matches!(flow.state, State::Entering { .. }));
+}
+
+#[test]
+fn the_mouse_comes_back_to_the_edge_it_went_over() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let (mut flow, _sent) = on_phone();
+    let edge: Edge = flow.edges.list[1];
+    (flow.edge, flow.left_at) = (edge, (-1280, 200));
+    flow.handle(Event::Key { code: vk::CONTROL, scan: 0x1D, extended: false, down: true });
+    flow.handle(Event::Key { code: vk::MENU, scan: 0x38, extended: false, down: true });
+    flow.handle(Event::Key { code: vk::ESCAPE, scan: 1, extended: false, down: true });
+    assert!(matches!(flow.state, State::Watching));
+    let (x, y) = flow.os.cursor.get();
+    assert_eq!(x, -1280);
+    assert!((570..=590).contains(&y), "half-way down the small one, as on the phone: {y}");
 }
 
 #[test]
@@ -240,15 +359,15 @@ fn an_answer_to_an_earlier_push_is_not_this_ones() {
     let (mut flow, _sent) = on_phone();
     flow.handoff = 2;
     flow.state = entering(None);
-    flow.handle(Event::Entered(1, Err("no".into())));
+    flow.handle(Event::Entered(1, ONE, Err("no".into())));
     assert!(matches!(flow.state, State::Entering { .. }));
-    flow.handle(Event::Entered(2, Err("no".into())));
-    assert!(matches!(flow.state, State::Watching(_)));
+    flow.handle(Event::Entered(2, ONE, Err("no".into())));
+    assert!(matches!(flow.state, State::Watching));
 }
 
 /// Waiting for the phone, after a push of `pushed_ms` or a shortcut.
 fn entering(pushed_ms: Option<u32>) -> State {
-    State::Entering { at: (0, 0), screen: SCREEN, along: 0.5, since: Instant::now(), pushed_ms }
+    State::Entering { at: (0, 0), along: 0.5, since: Instant::now(), pushed_ms }
 }
 
 /// The phone shows its pointer a while after it's asked: a mouse that has
@@ -280,11 +399,11 @@ fn sent_to(phone: &mut tokio::sync::mpsc::UnboundedReceiver<Out>) -> Vec<Out> {
 #[test]
 fn no_way_back_leaves_a_button_held_on_the_phone() {
     let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
-    for back in [Event::Switch, Event::LockPhone, Event::Locked, Event::Lost(None), Event::Lost(Some(1))] {
+    for back in [Event::Switch, Event::LockPhone, Event::Locked, Event::Gone(ONE), Event::Lost(1)] {
         let (mut flow, mut sent) = on_phone();
         flow.handle(Event::Button(2, true));
         flow.handle(back);
-        assert!(matches!(flow.state, State::Watching(_)));
+        assert!(matches!(flow.state, State::Watching));
         let sent = sent_to(&mut sent);
         let [.., last_move, Out::Leave] = &sent[..] else { panic!("the phone's pointer goes last") };
         assert!(matches!(last_move, Out::Move(PointerMove { buttons: 0, .. })), "let go before that");
@@ -308,7 +427,7 @@ fn the_shortcut_again_before_the_phone_answers_keeps_the_mouse_here() {
     let (mut flow, _sent) = on_phone();
     flow.state = entering(None);
     flow.handle(Event::Switch);
-    assert!(matches!(flow.state, State::Watching(_)));
+    assert!(matches!(flow.state, State::Watching));
 }
 
 #[test]
@@ -356,9 +475,9 @@ fn a_macs_keys_are_as_picked_from_the_next_press_on() {
     use nectarlink_core::{KeyMod, RemoteInput};
     let (mut flow, mut sent) = on_phone();
     // A device of its own: the settings are the test process's.
-    flow.device = DeviceId([43; 32]);
+    flow.edge.device = DeviceId([43; 32]);
     (flow.to_pc, flow.to_mac) = (true, true);
-    let id = flow.device.to_string();
+    let id = flow.edge.device.to_string();
     let pick = |mac_keys: &str| {
         crate::settings::set_beside_options_for(
             &id,

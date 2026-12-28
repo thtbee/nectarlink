@@ -1586,9 +1586,15 @@ Item {
             readonly property string deviceId: parent ? parent.deviceId : ""
             readonly property bool isPc: parent ? parent.role === "pc" : false
             readonly property string deviceName: parent ? parent.deviceName : ""
-            readonly property bool isBeside: Preferences.phoneBeside === deviceCard.deviceId
+            // Where it is around the monitors (MonitorsSheet), if it is.
+            readonly property var place: {
+                try {
+                    return JSON.parse(Preferences.besidePlaces || "[]").find((p) => p.device === deviceCard.deviceId) || null
+                } catch (e) { return null }
+            }
+            readonly property bool isBeside: place !== null
             // It sits above the PC (#1450): the zone runs from left to right.
-            readonly property bool isAbove: isBeside && Preferences.phoneBesideSide === "top"
+            readonly property bool isAbove: isBeside && place.side === "top"
             readonly property bool tooOldForTop: {
                 void settingsLogic.revision
                 return deviceCard.isAbove && AppController.peerTooOldForTop(deviceCard.deviceId)
@@ -1639,13 +1645,13 @@ Item {
                 deviceId: deviceCard.deviceId
                 deviceName: deviceCard.deviceName
             }
-            Divider { width: parent.width; visible: Qt.platform.os === "windows" && deviceCard.peerCanTakePointer }
+            Divider { width: parent.width; visible: settingsLogic.sendsMouse && deviceCard.peerCanTakePointer }
             // The phone beside the PC: the mouse goes over the edge of the screen to it (#107).
             // Another PC too: its mouse and keyboard, over that edge (D432).
             ListRow {
                 objectName: "besideThisPcRow"
                 width: parent.width
-                readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                readonly property bool platformExcluded: !settingsLogic.sendsMouse
                 visible: !platformExcluded && deviceCard.peerCanTakePointer
                 iconPath: StrokeIcons.desktop
                 title: qsTr("Beside this PC")
@@ -1657,53 +1663,34 @@ Item {
                     : deviceCard.isPc
                     ? qsTr("Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard and Deck for this PC there.")
                     : qsTr("Move the mouse past that edge of the screen to use it on this phone, and type there. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.")
-                Segmented {
-                    objectName: "besideSide"
-                    options: [
-                        { value: "", label: qsTr("Off") },
-                        { value: "left", label: qsTr("Left") },
-                        { value: "right", label: qsTr("Right") },
-                        { value: "top", label: qsTr("Top") }
-                    ]
-                    value: deviceCard.isBeside ? Preferences.phoneBesideSide : ""
-                    onPicked: (side) => {
-                        if (side === "") {
-                            if (deviceCard.isBeside)
-                                Preferences.phoneBeside = ""
-                            return
-                        }
-                        Preferences.phoneBesideSide = side
-                        Preferences.phoneBeside = deviceCard.deviceId
-                        Preferences.previewBesideZone()
+                Row {
+                    spacing: 10
+                    Txt {
+                        objectName: "besideWhere"
+                        anchors.verticalCenter: parent.verticalCenter
+                        role: "bodySmall"
+                        muted: true
+                        text: !deviceCard.isBeside || deviceCard.place.off ? qsTr("Off")
+                            : deviceCard.place.side === "left" ? qsTr("Left")
+                            : deviceCard.place.side === "right" ? qsTr("Right") : qsTr("Top")
                     }
-                }
-            }
-            // Configurable crossing zone along the edge facing the device (#1462).
-            ListRow {
-                width: parent.width
-                readonly property bool platformExcluded: Qt.platform.os !== "windows"
-                visible: !platformExcluded && deviceCard.isBeside
-                title: qsTr("Crossing zone")
-                description: qsTr("Which part of the screen edge sends the mouse over.")
-                Segmented {
-                    objectName: "besideZonePosition"
-                    options: [
-                        { value: "whole", label: qsTr("Whole") },
-                        { value: "top", label: deviceCard.isAbove ? qsTr("Left") : qsTr("Top") },
-                        { value: "middle", label: qsTr("Middle") },
-                        { value: "bottom", label: deviceCard.isAbove ? qsTr("Right") : qsTr("Bottom") }
-                    ]
-                    value: deviceCard.besideZonePosition
-                    onPicked: (pos) => {
-                        deviceCard.saveBeside({ zonePosition: pos })
-                        Preferences.previewBesideZone()
+                    Button {
+                        objectName: "besideArrange"
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: "sm"
+                        variant: "tonal"
+                        text: qsTr("Arrange…")
+                        onClicked: {
+                            const sheet = monitorsSheet.load()
+                            sheet.show(deviceCard.deviceId)
+                        }
                     }
                 }
             }
             ListRow {
                 objectName: "besideZoneLengthRow"
                 width: parent.width
-                readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                readonly property bool platformExcluded: !settingsLogic.sendsMouse
                 visible: !platformExcluded && deviceCard.isBeside && deviceCard.besideZonePosition !== "whole"
                 title: deviceCard.isAbove ? qsTr("Zone width") : qsTr("Zone height")
                 Segmented {
@@ -1712,18 +1699,18 @@ Item {
                     value: String(deviceCard.besideZoneHeight)
                     onPicked: (height) => {
                         deviceCard.saveBeside({ zoneHeight: Number(height) })
-                        Preferences.previewBesideZone()
+                        Preferences.previewBesideZone(deviceCard.deviceId)
                     }
                 }
             }
             // How long to push against the edge before the mouse crosses over (#1411).
             Divider {
                 width: parent.width
-                visible: Qt.platform.os === "windows" && deviceCard.isBeside
+                visible: settingsLogic.sendsMouse && deviceCard.isBeside
             }
             ListRow {
                 width: parent.width
-                readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                readonly property bool platformExcluded: !settingsLogic.sendsMouse
                 visible: !platformExcluded && deviceCard.isBeside
                 iconPath: StrokeIcons.history
                 title: qsTr("Edge delay")
@@ -1750,12 +1737,12 @@ Item {
             // Which key is which on a Mac (Discussion #432).
             Divider {
                 width: parent.width
-                visible: Qt.platform.os === "windows" && deviceCard.isBeside && deviceCard.isMac
+                visible: settingsLogic.sendsMouse && deviceCard.isBeside && deviceCard.isMac
             }
             ListRow {
                 objectName: "besideMacKeysRow"
                 width: parent.width
-                readonly property bool platformExcluded: Qt.platform.os !== "windows" || !deviceCard.isMac
+                readonly property bool platformExcluded: !settingsLogic.sendsMouse || !deviceCard.isMac
                 visible: !platformExcluded && deviceCard.isBeside
                 iconPath: StrokeIcons.keyboard
                 title: qsTr("Keys on that Mac")
@@ -1786,7 +1773,7 @@ Item {
                     id: macKeyRow
                     required property var modelData
                     width: deviceCard.width
-                    readonly property bool platformExcluded: Qt.platform.os !== "windows" || !deviceCard.isMac
+                    readonly property bool platformExcluded: !settingsLogic.sendsMouse || !deviceCard.isMac
                         || deviceCard.macKeys !== "own"
                     visible: !platformExcluded && deviceCard.isBeside
                     subRow: true
@@ -1806,11 +1793,11 @@ Item {
             // Left-button drag scrolls like a finger swipe on the phone's screen (#1070).
             Divider {
                 width: parent.width
-                visible: Qt.platform.os === "windows" && deviceCard.isBeside && !deviceCard.isPc
+                visible: settingsLogic.sendsMouse && deviceCard.isBeside && !deviceCard.isPc
             }
             ListRow {
                 width: parent.width
-                readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                readonly property bool platformExcluded: !settingsLogic.sendsMouse
                 visible: !platformExcluded && deviceCard.isBeside && !deviceCard.isPc
                 iconPath: StrokeIcons.settingsPointer
                 title: qsTr("Drag with left button to scroll")
@@ -1825,11 +1812,11 @@ Item {
             // The PC's cursor out of sight while the mouse is over there (#1329).
             Divider {
                 width: parent.width
-                visible: Qt.platform.os === "windows" && deviceCard.isBeside
+                visible: settingsLogic.sendsMouse && deviceCard.isBeside
             }
             ListRow {
                 width: parent.width
-                readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                readonly property bool platformExcluded: !settingsLogic.sendsMouse
                 visible: !platformExcluded && deviceCard.isBeside
                 iconPath: StrokeIcons.eyeOff
                 title: deviceCard.isPc
@@ -2584,6 +2571,17 @@ Item {
                     Button { variant: "text"; text: qsTr("Close"); onClicked: sheet.close() }
                 }
             }
+        }
+    }
+
+    // The monitors, and the devices around them (#1807).
+    OnDemand {
+        id: monitorsSheet
+        MonitorsSheet {
+            devices: settingsLogic.devices.filter((d) => {
+                void settingsLogic.revision
+                return d.role !== "pc" || Preferences.besidePlaces.indexOf(d.id) >= 0 || AppController.peerTakesPointer(d.id)
+            })
         }
     }
 
