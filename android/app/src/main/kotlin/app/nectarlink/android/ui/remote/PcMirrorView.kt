@@ -58,6 +58,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -316,7 +317,8 @@ internal fun PcMirrorView(
     var padPluggedIn by remember(pcId) { mutableStateOf(false) }
     var padDriverWarned by remember(pcId) { mutableStateOf(false) }
     val padLifecycle = LocalLifecycleOwner.current.lifecycle
-    val padLifecycleState by padLifecycle.currentStateFlow.collectAsStateWithLifecycle()
+    // Not collectAsStateWithLifecycle: that stops looking just as the state falls below STARTED.
+    val padLifecycleState by padLifecycle.currentStateFlow.collectAsState()
     val padOnScreen = padLifecycleState.isAtLeast(Lifecycle.State.STARTED)
     val physicalPadEligible = controlsEnabled && pcInfo.takesGamepad && !showKeyboardBar
     val padAllowedState = padAccess == Core.PadAccess.Allowed && padOnScreen &&

@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -26,10 +27,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -679,8 +680,10 @@ internal fun rememberPhysicalGamepadBridge(
     val context = LocalContext.current
     val host = LocalPhysicalGamepadHost.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val lifecycleState by lifecycle.currentStateFlow.collectAsStateWithLifecycle()
+    // Not collectAsStateWithLifecycle: that stops looking just as the state falls below STARTED.
+    val lifecycleState by lifecycle.currentStateFlow.collectAsState()
     val active = enabled && lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
 
     val tracker = remember { PhysicalGamepadTracker() }
     val token = remember { Any() }
@@ -742,9 +745,11 @@ internal fun rememberPhysicalGamepadBridge(
         }
     }
 
-    // Clear held buttons whenever the screen pauses or is disabled.
-    LaunchedEffect(active) {
-        if (!active) {
+    // Clear held buttons whenever the screen pauses or is disabled, or another window gets the
+    // controller (the notification shade, a dialog): Android then lets go of its keys, but a stick
+    // stays where it was last seen, and nothing says when it's back in the middle.
+    LaunchedEffect(active, windowFocused) {
+        if (!active || !windowFocused) {
             val hadInput = !tracker.snapshot.isNeutral
             val cleared = tracker.reset()
             if (latestTrackSnapshot) snapshot = cleared
