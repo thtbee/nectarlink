@@ -62,6 +62,7 @@ object HomeCardItemIds {
     const val PEER_SEND_CLIPBOARD = "sendClipboard"
     const val PEER_CHAT = "chat"
     const val PEER_CONTROL = "control"
+    const val PEER_SCREEN = "seeScreen"
 }
 
 /** Named card size steps; each card only exposes the sizes designed for it. */
@@ -138,7 +139,7 @@ data class HomeLayout(
          * 4: every action is on Control, Send or System & power again, as in version 2
          * (see [HomeLayoutRules.normalizeLoaded]).
          */
-        const val CURRENT_VERSION = 4
+        const val CURRENT_VERSION = 5
         const val MIN_COLUMNS = 1
         const val MAX_COLUMNS = 3
         const val DEFAULT_COLUMNS = 2
@@ -283,11 +284,12 @@ object HomeLayoutRules {
             allowWide = true,
             hideable = false,
             defaultItems = listOf(
-                HomeCardItemIds.PEER_RING,
+                HomeCardItemIds.PEER_SCREEN,
+                HomeCardItemIds.PEER_CONTROL,
                 HomeCardItemIds.PEER_SEND_FILES,
                 HomeCardItemIds.PEER_SEND_CLIPBOARD,
+                HomeCardItemIds.PEER_RING,
                 HomeCardItemIds.PEER_CHAT,
-                HomeCardItemIds.PEER_CONTROL,
             ),
         ),
         CardSpec(
@@ -505,6 +507,13 @@ object HomeLayoutRules {
         }
         if (raw.v == 3 && kind == HomeDeviceKind.PC) {
             moveMainActionsBack(cleaned, raw.cards)
+        }
+        if (raw.v < 5 && kind == HomeDeviceKind.PEER) {
+            // See screen is new: it shows on the card, first, whatever its owner chose of the rest.
+            val at = cleaned.indexOfFirst { it.id == HomeCardIds.PEER }
+            specFor(kind, HomeCardIds.PEER)?.takeIf { at >= 0 }?.let { spec ->
+                cleaned[at] = cleaned[at].let { it.copy(items = withItemsInPlace(it.items.orEmpty(), listOf(HomeCardItemIds.PEER_SCREEN), spec)) }
+            }
         }
 
         val addedIds = LinkedHashSet<String>()

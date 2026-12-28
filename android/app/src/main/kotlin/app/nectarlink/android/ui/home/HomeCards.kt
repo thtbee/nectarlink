@@ -254,9 +254,18 @@ internal fun PeerDeviceCardBody(
     val clipLabel = stringResource(R.string.action_send_clipboard)
     val chatLabel = stringResource(R.string.action_chat)
     val controlLabel = stringResource(R.string.peer_control)
+    val screenLabel = stringResource(R.string.see_screen)
 
     val tiles = active.mapNotNull { id ->
         when (id) {
+            HomeCardItemIds.PEER_SCREEN -> HomeTile(
+                id = id,
+                label = screenLabel,
+                icon = NectarIcons.Pref.Phone,
+                // An older app over there: it opens all the same, and says what to update.
+                enabled = device.online,
+                onClick = { context.startActivity(app.nectarlink.android.ui.phonescreen.PhoneScreenActivity.intent(context, device.id)) },
+            )
             HomeCardItemIds.PEER_RING -> HomeTile(
                 id = id,
                 label = ringLabel,

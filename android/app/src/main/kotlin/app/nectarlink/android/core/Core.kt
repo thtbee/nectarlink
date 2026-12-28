@@ -1455,6 +1455,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.PcOutputs -> if (event.id in openPcOutputs) {
                 _pcOutputs.update { it + (event.id to event.outputs) }
             }
+            is Event.PhoneScreenOver -> _phoneScreenOver.tryEmit(event.id to event.why)
+            is Event.PhoneScreenTouchBlocked -> _phoneScreenTouchBlocked.value = event.id
             is Event.PcMirrorSecureScreen -> {
                 if (event.on) {
                     _pcMirrorSecureScreen.value = PcMirrorSecureScreenState(pcId = event.id, locked = event.locked)
@@ -2973,7 +2975,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             // Play on phone: shows a PC's playback, streamed from the PC.
             listOf(CapabilityIds.MEDIA_WATCH) +
             // Another phone or tablet can ask for this one's screen (#1775); someone here answers each time.
-            listOf(CapabilityIds.MIRROR_CAPTURE_PHONE) +
+            listOf(CapabilityIds.MIRROR_CAPTURE_PHONE, CapabilityIds.MIRROR_VIEW_PHONE) +
             // Shows a paired phone's or tablet's notifications.
             listOf(CapabilityIds.NOTIFY_SHOW) +
             // Sends its home-screen wallpaper to a PC that shows it, or says why it can't.
@@ -3759,6 +3761,60 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** Sends a normalized touch, scroll, key, or text event to a paired PC during reverse mirroring. */
     fun sendPcMirrorInput(id: String, input: app.nectarlink.core.MirrorInputEvent) = pcMirror.sendPcMirrorInput(id, input)
+
+    // ---- Another phone's or tablet's screen here (#1775) ----
+
+    /** What ended a look at another phone's screen: its ID and why. */
+    private val _phoneScreenOver = MutableSharedFlow<Pair<String, app.nectarlink.core.PhoneScreenEnd>>(extraBufferCapacity = 8)
+    val phoneScreenOver: SharedFlow<Pair<String, app.nectarlink.core.PhoneScreenEnd>> = _phoneScreenOver.asSharedFlow()
+
+    /** The phone shown here that refuses the taps it's sent (its maker's setting is off). */
+    private val _phoneScreenTouchBlocked = MutableStateFlow<String?>(null)
+    val phoneScreenTouchBlocked: StateFlow<String?> = _phoneScreenTouchBlocked.asStateFlow()
+
+    /** The last leave on its way: a new question waits for it, or it would be taken for that one's. */
+    @Volatile private var phoneScreenLeaving: Job? = null
+
+    /**
+     * Asks [id], a paired phone or tablet, for its screen. Null once someone is asked there:
+     * [phoneScreenOver] says how it ends, and the picture comes as a PC's does ([pcMirrorPackets]).
+     * Otherwise why nobody is asked.
+     */
+    suspend fun phoneScreenAsk(id: String, maxSize: Int): app.nectarlink.core.PhoneScreenEnd? {
+        phoneScreenLeaving?.join()
+        startJob?.join()
+        _phoneScreenTouchBlocked.value = null
+        clearPcMirrorVideo(id)
+        val node = node ?: return app.nectarlink.core.PhoneScreenEnd.LOST
+        return try {
+            node.phoneScreenAsk(id, maxSize.toUInt())
+        } catch (e: NectarlinkException) {
+            Log.w(TAG, "can't ask for the screen", e)
+            when (e) {
+                is NectarlinkException.Offline, is NectarlinkException.Timeout -> app.nectarlink.core.PhoneScreenEnd.LOST
+                else -> app.nectarlink.core.PhoneScreenEnd.CANT_ASK
+            }
+        }
+    }
+
+    /** Stops looking at [id]'s screen, or waiting for it. */
+    fun phoneScreenLeave(id: String) {
+        phoneScreenLeaving = scope.launch(Dispatchers.IO) {
+            runCatching { node?.phoneScreenLeave(id) }
+            clearPcMirrorVideo(id)
+        }
+    }
+
+    /** A finger, a key or text for the phone shown here, in order with everything else sent to it. */
+    fun phoneScreenInput(id: String, input: app.nectarlink.core.MirrorInputEvent) = pcMirror.sendPhoneScreenInput(id, input)
+
+    /** Whether [id] takes touches and keys now, and more than one finger. */
+    fun phoneTakes(id: String): PhoneTakes = PhoneTakes(
+        touch = runCatching { node?.peerOffers(id, CapabilityIds.MIRROR_INPUT) }.getOrNull() == true,
+        fingers = runCatching { node?.peerOffers(id, CapabilityIds.MIRROR_TOUCH_MULTI) }.getOrNull() == true,
+    )
+
+    data class PhoneTakes(val touch: Boolean, val fingers: Boolean)
 
     /** Sends stylus [samples] to a PC that offers `mirror.pen`, at once on the calling thread. */
     fun sendPcMirrorPen(id: String, samples: List<app.nectarlink.core.PenSample>) = pcMirror.sendPcMirrorPen(id, samples)

@@ -517,7 +517,7 @@
     {
       "id": "mirror.view.phone",
       "doc": "Shows the screen of another phone or tablet, once that one's user allowed it",
-      "sent_by": [],
+      "sent_by": ["phone/android"],
       "needed_by": ["pair.screen: here"]
     },
     {

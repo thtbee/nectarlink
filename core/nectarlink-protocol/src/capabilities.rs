@@ -364,8 +364,8 @@ pub const MIRROR_TOUCH_MULTI: &str = "mirror.touch.multi";
 /// desktop, pc.screen: here.
 pub const MIRROR_VIEW: &str = "mirror.view";
 
-/// Shows the screen of another phone or tablet, once that one's user allowed it. Sent by nobody
-/// yet. Needed by pair.screen: here.
+/// Shows the screen of another phone or tablet, once that one's user allowed it. Sent by
+/// phone/android. Needed by pair.screen: here.
 pub const MIRROR_VIEW_PHONE: &str = "mirror.view.phone";
 
 /// Runs apps on displays of their own, shown in windows on the PC. Sent by phone/android. Needed by

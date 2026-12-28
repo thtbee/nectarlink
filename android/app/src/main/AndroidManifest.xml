@@ -629,6 +629,14 @@
             android:launchMode="singleTop"
             android:theme="@style/Theme.Nectarlink" />
 
+        <!-- See screen: another phone's or tablet's screen, once it's allowed there. -->
+        <activity
+            android:name=".ui.phonescreen.PhoneScreenActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Nectarlink" />
+
         <!-- Continuity Camera: takes a photo or scans a document for a paired PC. -->
         <activity
             android:name=".camera.ContinuityCameraActivity"

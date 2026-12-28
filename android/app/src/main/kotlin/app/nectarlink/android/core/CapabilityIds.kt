@@ -530,8 +530,8 @@ object CapabilityIds {
     const val MIRROR_VIEW = "mirror.view"
 
     /**
-     * Shows the screen of another phone or tablet, once that one's user allowed it. Sent by nobody
-     * yet. Needed by pair.screen: here.
+     * Shows the screen of another phone or tablet, once that one's user allowed it. Sent by
+     * phone/android. Needed by pair.screen: here.
      */
     const val MIRROR_VIEW_PHONE = "mirror.view.phone"
 

@@ -70,7 +70,7 @@ class SavedNamesTest {
                 "remote", "deck", "desk", "webcam",
                 "sendFiles", "sendFolder", "sendClipboard", "browsePcFiles", "chat",
                 "radios", "record", "ring", "unlock", "lock", "sleep", "hibernate", "shutdown", "restart",
-                "ring", "sendFiles", "sendClipboard", "chat", "control",
+                "ring", "sendFiles", "sendClipboard", "chat", "control", "seeScreen",
             ),
             listOf(
                 HomeCardItemIds.REMOTE,
@@ -96,6 +96,7 @@ class SavedNamesTest {
                 HomeCardItemIds.PEER_SEND_CLIPBOARD,
                 HomeCardItemIds.PEER_CHAT,
                 HomeCardItemIds.PEER_CONTROL,
+                HomeCardItemIds.PEER_SCREEN,
             ),
         )
     }
