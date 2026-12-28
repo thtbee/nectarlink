@@ -891,6 +891,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Mirror", "Mirror screenshot"), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("Mirror", "Mirroring is turned off for this phone."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "Mirroring stopped because %1 moved away."), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "No answer from %1. Click Try again, then tap Allow in the notification on the phone."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "Nothing was recorded, because no video arrived."), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("Mirror", "On your phone, turn on Assist in NectarLink's settings"), // desktop/app/src/mirror/input.rs
     QT_TRANSLATE_NOOP("Mirror", "Open"), // desktop/app/src/mirror/record.rs

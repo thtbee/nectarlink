@@ -717,7 +717,12 @@ fn request(window: Window, mut options: MirrorStart) {
         let unanswered = is_latest_attempt(window, attempt)
             && state(|s| s.windows.get(&window).is_some_and(waits_for_a_yes));
         if unanswered {
-            set_phase(window, Phase::Ended(Some(describe(&Error::Timeout))));
+            let why = tr!(
+                "Mirror",
+                "No answer from %1. Click Try again, then tap Allow in the notification on the phone.",
+                phone_name(window.device)
+            );
+            set_phase(window, Phase::Ended(Some(why)));
             state(|s| s.window_ended(&window.device));
             crate::webcam::on_mirror_stream_ended(window.device);
         }
