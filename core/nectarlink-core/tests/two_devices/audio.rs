@@ -588,3 +588,32 @@ async fn pc_audio_pcm_arrives_intact() {
         assert_eq!(got, pcm, "{len} bytes");
     }
 }
+
+/// The connection stands still while the sound goes on (#1803): what waited too long is left
+/// out, and the newest arrives. One thread, and no await that gives it up, so nothing is sent
+/// before all of it is queued.
+#[tokio::test]
+async fn pc_audio_that_waited_too_long_is_not_sent() {
+    // Three seconds of sound, 5 ms each, numbered.
+    const FRAMES: u32 = 600;
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    for n in 0..FRAMES {
+        let mut pcm = vec![0u8; 960];
+        pcm[..4].copy_from_slice(&n.to_le_bytes());
+        pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, pcm).await.expect("send PCM");
+    }
+
+    let mut got = Vec::new();
+    while let Ok(event) = tokio::time::timeout(Duration::from_secs(2), phone.events.recv()).await {
+        if let Ok(NodeEvent::PcAudioFrame { pcm, .. }) = event {
+            got.push(u32::from_le_bytes(pcm[..4].try_into().unwrap()));
+        }
+    }
+    let oldest = got.iter().min().copied().expect("some sound arrives");
+    assert!(oldest >= FRAMES - 80, "sound from {} ms before the end was sent", (FRAMES - oldest) * 5);
+    assert!(got.iter().any(|n| *n >= FRAMES - 20), "the newest sound arrives: {got:?}");
+}

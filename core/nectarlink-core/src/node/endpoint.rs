@@ -50,6 +50,12 @@ impl Ports {
     }
 }
 
+/// The most that waits to go out as datagrams (live sound, the pointer, the pen): a third of a
+/// second of a PC's sound at 48 kHz. Beyond it the oldest goes, as what comes late is only
+/// thrown away by the player. The default of 1 MiB kept five seconds, and after a stall sent
+/// all of it in one burst that filled the network again (#1803).
+const DATAGRAMS_WAITING: usize = 64 * 1024;
+
 /// How connections are kept: `keep_alive` for the connection as a whole, and `idle` until a
 /// silent one ends. iroh keeps each path of it alive by itself ([`KEEP_ALIVE_INTERVAL`]).
 pub(super) fn transport_config(
@@ -64,6 +70,7 @@ pub(super) fn transport_config(
         .stream_receive_window(VarInt::from_u32(tuning.stream_window))
         .receive_window(VarInt::from_u32(tuning.connection_window))
         .send_window(u64::from(tuning.connection_window))
+        .datagram_send_buffer_size(DATAGRAMS_WAITING)
         .congestion_controller_factory(tuning.controller())
         .enable_segmentation_offload(tuning.segmentation_offload)
         .build()
