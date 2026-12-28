@@ -37,7 +37,8 @@ pub mod qobject {
         /// #541), hdc (its input goes through HDC instead, #541), sound, app,
         /// pc (null for a phone; for another PC's screen `{ why ("", "refused",
         /// "views_this_pc"), away ("", "locked", "secure"), sound, screens:
-        /// [{ id, shown }] }`) }]`.
+        /// [{ id, shown }], monitor }`), monitorScreen (the monitor of this
+        /// PC it fills, as `setMonitor` said it) }]`.
         #[qproperty(QString, windows)]
         /// The phones that can be controlled through HDC (#541), as JSON by
         /// device ID: `{ enabled, program, programName, target, targets
@@ -95,6 +96,12 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "togglePcSound"]
         fn toggle_pc_sound(self: &Mirror, key: &QString);
+        /// Uses the PC in the window `key` as a monitor: `screen` is the
+        /// monitor of this PC it fills, `width` x `height` pixels. An empty
+        /// `screen` makes it a window again.
+        #[qinvokable]
+        #[cxx_name = "setMonitor"]
+        fn set_monitor(self: &Mirror, key: &QString, screen: &QString, width: u32, height: u32);
         /// Opens one of a phone's apps in a window of its own.
         #[qinvokable]
         #[cxx_name = "startApp"]
@@ -472,6 +479,7 @@ impl qobject::Mirror {
                     "zoom": mirror::zoom(&window),
                     "notice": mirror::last_notice(&window),
                     "pc": mirror::pc_json(&window),
+                    "monitorScreen": mirror::monitor_screen(&window),
                     "savedX": geom.map(|g| g.x),
                     "savedY": geom.map(|g| g.y),
                     "savedWidth": geom.map(|g| g.width).unwrap_or(0),
@@ -938,6 +946,14 @@ impl qobject::Mirror {
     pub fn toggle_pc_sound(&self, key: &QString) {
         if let Some(window) = Window::parse(&String::from(key)) {
             mirror::toggle_pc_sound(window);
+        }
+    }
+
+    pub fn set_monitor(&self, key: &QString, screen: &QString, width: u32, height: u32) {
+        if let Some(window) = Window::parse(&String::from(key)) {
+            let screen = String::from(screen);
+            let size = nectarlink_core::MirrorMonitor { width, height };
+            mirror::set_monitor(window, (!screen.is_empty()).then_some((screen, size)));
         }
     }
 

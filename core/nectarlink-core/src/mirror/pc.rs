@@ -31,6 +31,12 @@ pub(super) fn without_unoffered_notification(options: MirrorStart, offered: bool
     if offered { options } else { MirrorStart { notification_key: None, ..options } }
 }
 
+/// The size of the viewer's monitor goes only to a PC whose screen can serve
+/// as one ([`mirror::MONITOR`]); any other shows its screen as it always did.
+pub(super) fn without_unoffered_monitor(options: MirrorStart, offered: bool) -> MirrorStart {
+    if offered { options } else { MirrorStart { monitor: None, ..options } }
+}
+
 pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorStart) -> Result<()> {
     let desktop = is_local_desktop(shared);
     if desktop && shared.is_desktop(&session.peer) {
@@ -50,6 +56,8 @@ pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorSta
         options,
         peer_offers(shared, &session.peer, mirror::NOTIFICATION_LINK),
     );
+    // Only another PC serves as a monitor, and that went to `view_pc`.
+    let options = without_unoffered_monitor(options, false);
     let allowed = if desktop {
         shared.toggle_on(&session.peer, TOGGLE)
     } else {
@@ -103,6 +111,7 @@ pub(crate) async fn view_pc(
     if !options.is_valid() || !is_screen_view(&options) {
         return Err(Error::Protocol("invalid options for another PC's screen".into()));
     }
+    let options = without_unoffered_monitor(options, peer_offers(shared, &session.peer, mirror::MONITOR));
     let view = shared.pc_view_asked(&session.peer);
     let answer = async {
         let env = Envelope::new(types::MIRROR_START, &options)?;

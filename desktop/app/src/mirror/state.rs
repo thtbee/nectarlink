@@ -117,6 +117,31 @@ pub struct WindowGeometry {
     pub height: u32,
 }
 
+/// Another PC's screen used as a monitor here: on which monitor, and which of
+/// its screens it was.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct SavedMonitor {
+    /// The monitor of this PC it fills, as the window names it.
+    pub screen: String,
+    /// That monitor's size, in its own pixels.
+    pub width: u32,
+    pub height: u32,
+    /// The other PC's screen; `None` while it only had one.
+    #[serde(default)]
+    pub theirs: Option<TheirScreen>,
+}
+
+/// One of another PC's screens, to know it by next time: its ID there is only
+/// good until it's unplugged or the PC restarts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct TheirScreen {
+    pub width: u32,
+    pub height: u32,
+    pub primary: bool,
+    /// Its place in the list, between two that are the same otherwise.
+    pub place: usize,
+}
+
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub(super) struct SavedWindows {
     /// Keyed by `<device>/<pkg>`.
@@ -142,6 +167,9 @@ pub(super) struct SavedWindows {
     /// swapped, for apps with no dark mode of their own.
     #[serde(default)]
     pub(super) dark: HashSet<String>,
+    /// Keyed by `<device>`: the PCs whose screen is a monitor of this one's.
+    #[serde(default)]
+    pub(super) monitors: HashMap<String, SavedMonitor>,
 }
 
 impl SavedWindows {
@@ -176,6 +204,7 @@ impl SavedWindows {
         let before = self.len();
         let (id, theirs) = (device.to_string(), format!("{device}/"));
         self.recent.remove(&id);
+        self.monitors.remove(&id);
         self.geometry.retain(|key, _| !key.starts_with(&theirs));
         self.zoom.retain(|key, _| !key.starts_with(&theirs));
         self.fixed_zoom.retain(|key, _| !key.starts_with(&theirs));
@@ -191,6 +220,7 @@ impl SavedWindows {
             + self.fixed_zoom.len()
             + self.fixed.len()
             + self.dark.len()
+            + self.monitors.len()
     }
 
     pub(super) fn save(&self) {

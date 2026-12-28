@@ -450,6 +450,11 @@
       "sent_by": ["phone/android"]
     },
     {
+      "id": "mirror.monitor",
+      "doc": "Serves another PC as one more monitor (`MirrorStart.monitor`): its screen pixel for pixel up to 3840, on Wayland also one made for it",
+      "sent_by": ["pc/windows", "pc/linux"]
+    },
+    {
       "id": "mirror.notification_link",
       "doc": "Opens a notification's own screen in its app's window when it's clicked on the PC (`notification_key`, `mirror.open_notification`)",
       "sent_by": ["phone/android"]

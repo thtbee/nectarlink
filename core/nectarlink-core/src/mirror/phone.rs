@@ -81,6 +81,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 options
             };
             let options = without_unoffered_notification(options, shared.we_offer(mirror::NOTIFICATION_LINK));
+            let options = without_unoffered_monitor(options, pc_viewer && shared.we_offer(mirror::MONITOR));
             let needs = if desktop && options.window.is_some() {
                 mirror::WINDOWS
             } else if desktop && options.camera {

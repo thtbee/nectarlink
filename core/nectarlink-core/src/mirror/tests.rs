@@ -132,6 +132,7 @@ fn screen_view(audio: bool) -> MirrorStart {
         no_prompt: false,
         notification_key: None,
         camera: false,
+        monitor: None,
     }
 }
 
@@ -165,6 +166,15 @@ fn a_notification_goes_with_its_app_only_to_a_phone_that_opens_it() {
     let older = without_unoffered_notification(app.clone(), false);
     assert_eq!(older.notification_key, None);
     assert_eq!(MirrorStart { notification_key: app.notification_key.clone(), ..older }, app);
+}
+
+#[test]
+fn a_monitors_size_is_kept_from_a_pc_that_serves_as_none() {
+    let monitor = nectarlink_protocol::messages::MirrorMonitor { width: 1920, height: 1200 };
+    let asked = MirrorStart { monitor: Some(monitor), ..screen_view(false) };
+    assert!(asked.is_valid());
+    assert_eq!(without_unoffered_monitor(asked.clone(), true), asked);
+    assert_eq!(without_unoffered_monitor(asked, false), screen_view(false));
 }
 
 #[test]

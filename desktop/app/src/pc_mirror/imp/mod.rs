@@ -4,6 +4,9 @@
 #![allow(unsafe_code)]
 
 pub(crate) const MAX_PC_SCREEN_EDGE: u32 = 2560;
+/// The same for a viewer that uses the screen as a monitor (`MirrorStart::monitor`),
+/// where the GPU encodes it.
+pub(crate) const MAX_MONITOR_EDGE: u32 = nectarlink_core::MIRROR_MONITOR_EDGE;
 pub(crate) const MAX_PC_SCREEN_FPS: u32 = 90;
 
 #[cfg(windows)]
@@ -72,7 +75,7 @@ use crate::platform::{
 };
 use crate::{core_host, platform};
 #[cfg(target_os = "linux")]
-use platform::screen_portal::{ScreenPortal, ScreenSource};
+use platform::screen_portal::{ScreenPortal, ScreenSource, Wanted};
 
 struct ActiveSession {
     peer: DeviceId,
@@ -292,7 +295,8 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
         #[cfg(target_os = "linux")]
         if use_portal {
             if let Some(active) = guard.as_mut().filter(|s| s.peer == peer)
-                && let Some(wayland) = active.wayland.as_mut().filter(|s| !s.closing)
+                && let Some(wayland) =
+                    active.wayland.as_mut().filter(|s| !s.closing && s.monitor == options.monitor.is_some())
             {
                 return wayland.replace_with(options);
             }
@@ -326,7 +330,10 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
             #[cfg(target_os = "linux")]
             input_portal: None,
             #[cfg(target_os = "linux")]
-            wayland: use_portal.then(WaylandSelection::default),
+            wayland: use_portal.then(|| WaylandSelection {
+                monitor: options.monitor.is_some(),
+                ..WaylandSelection::default()
+            }),
         });
         (previous, stop, force_keyframe)
     };
@@ -726,7 +733,12 @@ pub fn on_event(event: &nectarlink_core::NodeEvent) {
 /// even, as the colours of 4:2:0 video need. No coarser than that: a size cut to
 /// 16s turned 1080 lines into 1072, and every line of text was drawn anew.
 pub(crate) fn target_dimensions(src_w: u32, src_h: u32, max_size: u32) -> (u32, u32) {
-    let max_edge = max_size.clamp(320, MAX_PC_SCREEN_EDGE) as f64;
+    dimensions_within(src_w, src_h, max_size, MAX_PC_SCREEN_EDGE)
+}
+
+/// [`target_dimensions`], with the longer side at most `edge` whatever the viewer asks.
+fn dimensions_within(src_w: u32, src_h: u32, max_size: u32, edge: u32) -> (u32, u32) {
+    let max_edge = max_size.clamp(320, edge) as f64;
     let sw = src_w.max(64) as f64;
     let sh = src_h.max(64) as f64;
     let longest = sw.max(sh);
@@ -1041,6 +1053,16 @@ struct ScreenShare<'a> {
     #[cfg(windows)]
     keyframe_owed: bool,
     stream_dims: Option<(u32, u32)>,
+    /// The longer side the GPU may be given: [`MAX_MONITOR_EDGE`] for a
+    /// monitor, until its encoder turns that down.
+    #[cfg(windows)]
+    gpu_edge: u32,
+    /// The longer side at most, as the picture is captured now.
+    #[cfg(windows)]
+    edge: u32,
+    /// Tells a viewer that uses the screen as a monitor when it's locked.
+    #[cfg(target_os = "linux")]
+    lock_watch: Option<LockWatch>,
     nv12: Vec<u8>,
     bgra: Vec<u8>,
     dur_hns: i64,
@@ -1061,6 +1083,9 @@ struct ScreenShare<'a> {
     camera: Option<platform::pc_camera::CameraCapture>,
     #[cfg(target_os = "linux")]
     wayland_dims: Option<(u32, u32)>,
+    /// The size a screen made for this view was asked to have.
+    #[cfg(linux_gst_nvenc)]
+    wayland_asked: Option<(u32, u32)>,
     #[cfg(target_os = "linux")]
     wayland: Option<WaylandScreenCaster>,
     #[cfg(target_os = "linux")]
@@ -1122,7 +1147,7 @@ impl<'a> ScreenShare<'a> {
         #[cfg(target_os = "linux")]
         let wayland_display = options.display.filter(|_| portal.is_some());
         #[cfg(target_os = "linux")]
-        let (wayland, wayland_dims) = if let Some(portal) = portal.as_deref_mut() {
+        let (wayland, wayland_dims, wayland_asked) = if let Some(portal) = portal.as_deref_mut() {
             anyhow::ensure!(!portal.is_closed(), "the Wayland portal closed the screen sharing session");
             if wayland_replacement_pending(stop) {
                 return Ok(None);
@@ -1133,8 +1158,23 @@ impl<'a> ScreenShare<'a> {
             }
             .copied()
             .ok_or_else(|| anyhow::anyhow!("that monitor isn't shared in this Wayland session"))?;
-            let (w, h) = source.size.unwrap_or((1920, 1080));
-            let dims = target_dimensions(w, h, options.max_size);
+            // Only NVIDIA's worker keeps the picture on the GPU: any other way it's
+            // copied and converted here, which past 2560 is too slow for a monitor.
+            #[cfg(linux_gst_nvenc)]
+            let on_gpu = codec == "h265" && platform::gst_nvenc::enabled();
+            #[cfg(not(linux_gst_nvenc))]
+            let on_gpu = false;
+            let edge = if on_gpu { monitor_edge(options) } else { MAX_PC_SCREEN_EDGE };
+            // A screen made for the viewer's monitor is as large as that, or as
+            // the largest picture this PC sends.
+            let ask_size = options
+                .monitor
+                .map(|monitor| dimensions_within(monitor.width, monitor.height, options.max_size, edge))
+                .and_then(|size| {
+                    size_to_ask(source, size, &std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default())
+                });
+            let (w, h) = ask_size.or(source.size).unwrap_or((1920, 1080));
+            let dims = dimensions_within(w, h, options.max_size, edge);
             {
                 let mut active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
                 if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, stop)) {
@@ -1159,6 +1199,7 @@ impl<'a> ScreenShare<'a> {
                             dims,
                             fps,
                             max_bitrate,
+                            ask_size.is_some(),
                         )?)
                     });
                     match worker {
@@ -1172,13 +1213,16 @@ impl<'a> ScreenShare<'a> {
                     }
                 }
                 raw_target
-                    .map(|target| WaylandScreenCaster::start(runtime, portal, target, dims))
+                    .map(|target| WaylandScreenCaster::start(runtime, portal, target, dims, ask_size))
                     .transpose()?
             };
-            (caster, Some(dims))
+            (caster, Some(dims), ask_size)
         } else {
-            (None, None)
+            (None, None, None)
         };
+        // Only a capture that takes over from the worker asks again.
+        #[cfg(all(target_os = "linux", not(linux_gst_nvenc)))]
+        let _ = wayland_asked;
         // The PC's webcam instead of its screen, at its own shape.
         #[cfg(target_os = "linux")]
         let (camera, camera_dims) = if options.camera {
@@ -1373,6 +1417,12 @@ impl<'a> ScreenShare<'a> {
             #[cfg(windows)]
             keyframe_owed: false,
             stream_dims,
+            #[cfg(windows)]
+            gpu_edge: monitor_edge(options),
+            #[cfg(windows)]
+            edge: monitor_edge(options),
+            #[cfg(target_os = "linux")]
+            lock_watch: None,
             nv12,
             bgra,
             dur_hns,
@@ -1390,6 +1440,8 @@ impl<'a> ScreenShare<'a> {
             camera,
             #[cfg(target_os = "linux")]
             wayland_dims,
+            #[cfg(linux_gst_nvenc)]
+            wayland_asked,
             #[cfg(target_os = "linux")]
             wayland,
             #[cfg(target_os = "linux")]
@@ -1430,6 +1482,8 @@ impl<'a> ScreenShare<'a> {
         step!(self.start_duplication());
         #[cfg(windows)]
         let gpu_device = self.gpu_device(place);
+        #[cfg(windows)]
+        self.fit_pipeline(gpu_device.is_some());
         let (dst_w, dst_h) = self.stream_size();
         #[cfg(target_os = "linux")]
         step!(self.capture_wayland_or_camera());
@@ -1760,6 +1814,48 @@ impl<'a> ScreenShare<'a> {
         gpu_device
     }
 
+    /// Follows the picture onto the GPU or off it: through the processor, a
+    /// monitor's gets no larger than any other screen's.
+    #[cfg(windows)]
+    fn fit_pipeline(&mut self, on_gpu: bool) {
+        let edge = if on_gpu { self.gpu_edge } else { MAX_PC_SCREEN_EDGE };
+        if self.edge == edge {
+            return;
+        }
+        self.edge = edge;
+        // Players and windows keep their own size (`find_place`), and never get here:
+        // only a whole screen can be a monitor.
+        let (w, h) = self.screen_dims;
+        let dims = dimensions_within(w, h, self.options.max_size, edge);
+        if self.stream_dims.is_some_and(|now| now != dims) {
+            self.new_size();
+        }
+    }
+
+    /// The GPU's encoder turned the picture down: a smaller one, if it was larger
+    /// than any screen but a monitor gets. False when that wasn't it.
+    #[cfg(windows)]
+    fn give_gpu_less(&mut self) -> bool {
+        let large = self.stream_dims.is_some_and(|(w, h)| w.max(h) > MAX_PC_SCREEN_EDGE);
+        if !large || self.gpu_edge <= MAX_PC_SCREEN_EDGE {
+            return false;
+        }
+        tracing::info!("the GPU doesn't encode a picture this large; sending a smaller one");
+        self.gpu_edge = MAX_PC_SCREEN_EDGE;
+        self.edge = MAX_PC_SCREEN_EDGE;
+        self.new_size();
+        true
+    }
+
+    /// The next frame works out the stream's size again, with an encoder and a
+    /// stream config of its own.
+    #[cfg(windows)]
+    fn new_size(&mut self) {
+        self.stream_dims = None;
+        self.encoder = None;
+        self.gpu_nv12 = None;
+    }
+
     /// The size the stream is encoded at.
     fn stream_size(&mut self) -> (u32, u32) {
         match self.stream_dims {
@@ -1769,6 +1865,9 @@ impl<'a> ScreenShare<'a> {
                 let (src_w, src_h) = self.screen_dims;
                 #[cfg(target_os = "linux")]
                 let (src_w, src_h) = primary_screen_dimensions();
+                #[cfg(windows)]
+                let dims = dimensions_within(src_w, src_h, self.options.max_size, self.edge);
+                #[cfg(target_os = "linux")]
                 let dims = target_dimensions(src_w, src_h, self.options.max_size);
                 self.stream_dims = Some(dims);
                 dims
@@ -1880,6 +1979,7 @@ impl<'a> ScreenShare<'a> {
                     luid,
                 ) {
                     Ok(enc) => Ok(enc),
+                    Err(_) if self.give_gpu_less() => return FrameStep::Skip,
                     Err(error) => {
                         tracing::info!(%error, "D3D11-aware hardware encoder unavailable; using CPU fallback");
                         self.gpu_pipeline_disabled = true;
@@ -2101,6 +2201,12 @@ impl<'a> ScreenShare<'a> {
                         if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, self.stop)) {
                             active.video_ready = true;
                         }
+                        drop(active);
+                        #[cfg(target_os = "linux")]
+                        if self.options.monitor.is_some() {
+                            let (peer, runtime) = (self.peer, self.runtime);
+                            self.lock_watch.get_or_insert_with(|| LockWatch::start(runtime, peer));
+                        }
                     }
                     for (time_us, is_keyframe, bytes) in packets {
                         let kind = if is_keyframe { PacketKind::Keyframe } else { PacketKind::Frame };
@@ -2177,7 +2283,9 @@ impl<'a> ScreenShare<'a> {
                     if let (Some(target), Some(portal)) = (self.nvenc_target.take(), self.portal.as_deref()) {
                         tracing::warn!(error = %e, "NVENC worker failed; using raw Wayland capture");
                         self.encoder = None;
-                        match WaylandScreenCaster::start(self.runtime, portal, target, (dst_w, dst_h)) {
+                        let asked = self.wayland_asked;
+                        match WaylandScreenCaster::start(self.runtime, portal, target, (dst_w, dst_h), asked)
+                        {
                             Ok(caster) => {
                                 self.wayland = Some(caster);
                                 return FrameStep::Skip;
@@ -2207,6 +2315,10 @@ impl<'a> ScreenShare<'a> {
                     ) {
                         tracing::warn!(error = %e, codec = self.codec.as_str(), "Video encoding failed; trying another encoder");
                         self.stats.rebuilds += 1;
+                        return FrameStep::Skip;
+                    }
+                    #[cfg(windows)]
+                    if on_gpu && self.codec == "h264" && self.give_gpu_less() {
                         return FrameStep::Skip;
                     }
                     #[cfg(windows)]
@@ -2270,6 +2382,11 @@ impl<'a> ScreenShare<'a> {
         self.sender.close();
         Ok(())
     }
+}
+
+/// The longer side a viewer's request may get, where the GPU encodes it.
+fn monitor_edge(options: &MirrorStart) -> u32 {
+    if options.monitor.is_some() { MAX_MONITOR_EDGE } else { MAX_PC_SCREEN_EDGE }
 }
 
 /// What a failed encode reports.
@@ -2422,3 +2539,6 @@ fn cleanup_session(stop: &Arc<AtomicBool>) -> bool {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(all(test, windows))]
+mod monitor_trial;

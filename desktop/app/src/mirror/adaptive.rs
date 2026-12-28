@@ -102,6 +102,8 @@ pub fn report(window: super::Window, verdict: Verdict) {
     if window.session != MIRROR_SCREEN
         || !matches!(crate::settings::mirror_quality(), Quality::Adaptive(_))
         || super::on_relay(&window.device)
+        // A monitor keeps its own pixels: another step would only start it over.
+        || super::pc::is_monitor(&window)
         // Another size would split the recording.
         || super::is_recording(&window)
     {

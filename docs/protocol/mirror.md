@@ -37,6 +37,7 @@ windows of their own (§6).
 | `mirror.windows` | PC | Lists shareable app windows and streams the one a phone picks (`window`) |
 | `mirror.camera` | PC | Streams its webcam to a phone that asks (`camera`; Linux), offered while it has a webcam, before any phone may view it |
 | `mirror.capture.pc` | PC | Shows its screen to another PC that asks (§9): Windows and Linux, whether or not one may yet |
+| `mirror.monitor` | PC | Serves another PC as one more monitor (`monitor`, §9.2): Windows and Linux |
 | `mirror.capture.sound` | PC | Sends its sound with its screen to a phone that asks (`audio`) |
 | `mirror.pointer` | phone or PC | Takes a PC's mouse over the edge of its screen (§4.1): a phone with Elevated, a PC on Windows, Linux or macOS |
 | `mirror.pointer.edges` | phone or PC | Takes it at its top and bottom edge too, for a PC that has it above or below (§4.1); offered with `mirror.pointer` |
@@ -55,7 +56,8 @@ t = "mirror.start"     id = n   b = { max_size: uint, fps: uint, bitrate: uint, 
                                      ? session: uint, ? app: text, ? app_user: uint,
                                      ? stay_awake: bool, ? screen_off: bool, ? watch: text,
                                      ? sound_only: bool, ? display: uint, ? window: text,
-                                     ? no_prompt: bool, ? notification_key: text, ? camera: bool }
+                                     ? no_prompt: bool, ? notification_key: text, ? camera: bool,
+                                     ? monitor: { width: uint, height: uint } }
 t = "mirror.stop"      id = n   b = { ? session: uint, ? reason: text }
 t = "mirror.power"              b = { ? stay_awake: bool, ? screen_off: bool }
 t = "mirror.rotate"             b = { ? landscape: bool }
@@ -772,3 +774,31 @@ t = "mirror.mouse"   b = { x: float32, y: float32, ? buttons: uint8, ? dx: float
   doesn't take it yet (NectarLink 0.1.8) drops every one and asks nobody, and
   `mirror.input` and `mirror.pen` from a PC are always dropped.
 - Only between two PCs: a PC drops it from a phone.
+
+### 9.2 As a monitor
+
+A PC can show another PC's screen as one more monitor of it: full screen, on
+one of its own monitors. It says so with `monitor` in `mirror.start`, the
+size of that monitor in its own pixels (each side 320 to 16384):
+
+- Sent only to a PC that offers `mirror.monitor`. An older one is asked
+  without it, and shows its screen as in the rest of this section, at most
+  2560 pixels on the longer side.
+- **Pixel for pixel.** With `monitor`, the picture may be up to 3840 pixels on
+  its longer side instead of 2560, still at most `max_size`. A screen within
+  that is never scaled; the stream's config says the size. The PC sends less
+  (2560) when only its processor could encode it.
+- **A screen of its own.** On Windows `display` picks one of the monitors
+  Windows has, which can be one that a virtual display driver makes. On Linux
+  with Wayland, the system's sharing dialog also offers a new virtual screen,
+  where the desktop has them (portal source type 4: GNOME, KDE Plasma). One
+  made that way gets the size in `monitor` where the desktop lets the app
+  choose (GNOME); it lasts as long as the view. On Wayland a view with
+  `monitor` takes no input from the viewer: the PC's own mouse moves onto
+  that screen.
+- **Locked.** The viewer shows nothing of the picture from `pc_locked` until
+  `pc_desktop_back`, rather than the last one dimmed. A PC on Linux sends both
+  for a view with `monitor`, going by what logind says of its session.
+- `mirror.start` again with another `monitor`, or without one, changes it, as
+  for `display`. On Wayland, going from one to the other opens the sharing
+  dialog again.

@@ -1,0 +1,130 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+# A virtual monitor on Windows, shared as a monitor for another PC: installs the
+# signed Virtual Display Driver on a throwaway runner and has the app's own code
+# list its monitor, capture and encode it, and lose it while it does
+# (desktop/app/src/pc_mirror/imp/monitor_trial.rs). The runner has no graphics
+# card, so the delays it prints are the worst case and say nothing of a real PC's.
+# Only by hand: nothing waits on it, and nothing here ships.
+name: Monitor trial
+
+on:
+  workflow_dispatch:
+  push:
+    # A branch of this name runs it before it's on main.
+    branches: [ci/monitor-trial]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monitor-trial-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # As ci.yml has it.
+  QT_VERSION: "6.12.0"
+  # Both checked against the hash below before anything of them runs.
+  DRIVER_URL: https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/download/26.12.3/VirtualDisplayDriver-x64.Driver.Only.zip
+  DRIVER_SHA256: 9238068c6288e05445381e7bfb111d71e1a554d44f5f9293d5156d181c83c066
+  # Makes the device the driver is for, which Windows' own pnputil can't.
+  NEFCON_URL: https://github.com/nefarius/nefcon/releases/download/v1.21.1/nefcon_v1.21.1.zip
+  NEFCON_SHA256: 28292f4b1417484db6ad23c47ffc18ea99d3de3bdb3bbbe60c8ed11703a3780a
+
+jobs:
+  trial:
+    name: Virtual monitor on Windows
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install the pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: false
+      - name: Install Qt
+        uses: ./.github/actions/install-qt
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: windows
+          arch: win64_msvc2022_64
+      # Before the driver, so a build that fails says so without it.
+      - name: Build the app's tests
+        run: cargo test --locked -p nectarlink-desktop --no-run
+
+      - name: The driver and its installer, checked
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'vdd'
+          foreach ($part in @(@('driver', $env:DRIVER_URL, $env:DRIVER_SHA256), @('nefcon', $env:NEFCON_URL, $env:NEFCON_SHA256))) {
+            $name, $url, $hash = $part
+            New-Item -ItemType Directory -Force (Join-Path $dir $name) | Out-Null
+            $zip = Join-Path $dir "$name.zip"
+            Invoke-WebRequest -Uri $url -OutFile $zip
+            $got = (Get-FileHash $zip -Algorithm SHA256).Hash
+            if ($got -ne $hash) { throw "$name isn't the file this was written for: $got" }
+            Expand-Archive $zip (Join-Path $dir $name)
+          }
+          $catalog = Join-Path $dir 'driver\MttVDD.cat'
+          $signature = Get-AuthenticodeSignature $catalog
+          "The driver is signed by $($signature.SignerCertificate.Subject): $($signature.Status)" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+          if ($signature.Status -ne 'Valid') { throw 'The driver has no valid signature.' }
+          # Windows asks its user whether to trust a publisher. Nobody's here to answer.
+          $store = [System.Security.Cryptography.X509Certificates.X509Store]::new('TrustedPublisher', 'LocalMachine')
+          $store.Open('ReadWrite'); $store.Add($signature.SignerCertificate); $store.Close()
+          $nefcon = Get-ChildItem (Join-Path $dir 'nefcon') -Recurse -Filter nefconc.exe | Where-Object FullName -Match 'x64' | Select-Object -First 1
+          if (-not $nefcon) { throw 'nefconc.exe for x64 is missing' }
+          "NEFCON=$($nefcon.FullName)" >> $env:GITHUB_ENV
+          "DRIVER=$(Join-Path $dir 'driver')" >> $env:GITHUB_ENV
+
+      - name: Install it
+        shell: pwsh
+        run: |
+          # Where the driver reads its settings: one monitor, 1080p to 4K.
+          New-Item -ItemType Directory -Force C:\VirtualDisplayDriver | Out-Null
+          Copy-Item "$env:DRIVER\vdd_settings.xml" C:\VirtualDisplayDriver\
+          & $env:NEFCON install "$env:DRIVER\MttVDD.inf" 'Root\MttVDD'
+          if ($LASTEXITCODE -notin 0, 3010) { throw "nefcon says $LASTEXITCODE" }
+          # A new monitor may start as a copy of the main one.
+          DisplaySwitch.exe /extend
+          Start-Sleep -Seconds 10
+          Get-PnpDevice -Class Display, Monitor -PresentOnly | Format-Table Status, Class, FriendlyName -AutoSize
+          Get-CimInstance Win32_VideoController | Format-Table Name, CurrentHorizontalResolution, CurrentVerticalResolution -AutoSize
+          # Not nefcon's 3010 (Windows would like a restart), which the step would end with.
+          exit 0
+
+      # Each says what it measured in lines that start with RESULT.
+      - name: Listed, captured and encoded
+        shell: pwsh
+        run: |
+          $failed = @()
+          foreach ($size in '1920x1080', '2560x1440', '3840x2160') {
+            $env:NECTARLINK_TRIAL_SIZE = $size
+            $out = cargo test --locked -p nectarlink-desktop -- --ignored --nocapture --test-threads=1 a_virtual_monitor_is_listed 2>&1 | ForEach-Object { "$_" }
+            if ($LASTEXITCODE -ne 0) { $failed += $size }
+            $out
+            $results = @($out | Where-Object { $_ -match '^RESULT|test result' })
+            # A name that matches no test passes too.
+            if (-not ($results -match '^RESULT')) { $failed += "$size (nothing measured)" }
+            "### $size", '```', $results, '```' >> $env:GITHUB_STEP_SUMMARY
+          }
+          if ($failed) { throw "Failed at $($failed -join ', ')" }
+
+      - name: Taken away while it's captured
+        if: ${{ !cancelled() && env.NEFCON != '' }}
+        shell: pwsh
+        env:
+          NECTARLINK_TRIAL_SIZE: 1920x1080
+        run: |
+          $env:NECTARLINK_TRIAL_NEFCON = $env:NEFCON
+          $out = cargo test --locked -p nectarlink-desktop -- --ignored --nocapture --test-threads=1 capture_ends_when 2>&1 | ForEach-Object { "$_" }
+          $code = $LASTEXITCODE
+          $out
+          $results = @($out | Where-Object { $_ -match '^RESULT|test result' })
+          "### Taken away", '```', $results, '```' >> $env:GITHUB_STEP_SUMMARY
+          if ($code -ne 0 -or -not ($results -match '^RESULT')) { throw 'It did not survive that' }

@@ -171,6 +171,12 @@ pub mod mirror {
     /// PC that asks (docs/protocol/mirror.md §9): whether or not one may
     /// yet, as the PC asks its user. A PC asks only a PC that offers it.
     pub const CAPTURE_PC: &str = "mirror.capture.pc";
+    /// Offered by PCs whose screen can serve another PC as one more monitor
+    /// (`MirrorStart::monitor`): up to [`MONITOR_EDGE`] pixels, and on Linux
+    /// with a screen of its own. A PC sends `monitor` only to one that offers it.
+    pub const MONITOR: &str = "mirror.monitor";
+    /// The longer side of a picture sent for a monitor, at most.
+    pub const MONITOR_EDGE: u32 = 3840;
     /// Error code of a PC that asks its user before it shows another PC its
     /// screen: the video follows a yes, [`NOTICE_PC_REFUSED`] a no.
     pub const ERR_ASKING: &str = "ASKING";
@@ -368,6 +374,27 @@ pub struct MirrorStart {
     /// only, no sound), sent to a PC that offers [`mirror::CAMERA`].
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub camera: bool,
+    /// The viewer shows it as a monitor of this size (`session == SCREEN`),
+    /// sent to a PC that offers [`mirror::MONITOR`]; others ignore it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub monitor: Option<MirrorMonitor>,
+}
+
+/// The monitor another PC's screen is shown on ([`MirrorStart::monitor`]), in
+/// its own pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MirrorMonitor {
+    pub width: u32,
+    pub height: u32,
+}
+
+impl MirrorMonitor {
+    /// A side of a monitor, in pixels.
+    pub const SIDE: std::ops::RangeInclusive<u32> = 320..=16_384;
+
+    pub fn is_valid(&self) -> bool {
+        Self::SIDE.contains(&self.width) && Self::SIDE.contains(&self.height)
+    }
 }
 
 /// Never prints the notification key (protocol v0 §11).
@@ -390,6 +417,7 @@ impl std::fmt::Debug for MirrorStart {
             .field("no_prompt", &self.no_prompt)
             .field("notification_key", &self.notification_key.is_some())
             .field("camera", &self.camera)
+            .field("monitor", &self.monitor)
             .finish()
     }
 }
@@ -397,6 +425,18 @@ impl std::fmt::Debug for MirrorStart {
 impl MirrorStart {
     /// The screen without an app, or an app with a session of its own.
     pub fn is_valid(&self) -> bool {
+        // A monitor shows a whole screen.
+        if self.monitor.is_some_and(|monitor| {
+            !monitor.is_valid()
+                || self.session != mirror::SCREEN
+                || self.app.is_some()
+                || self.watch.is_some()
+                || self.window.is_some()
+                || self.camera
+                || self.sound_only
+        }) {
+            return false;
+        }
         if self.camera {
             return self.session == mirror::SCREEN
                 && self.app.is_none()

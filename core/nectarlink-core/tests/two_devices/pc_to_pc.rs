@@ -2,9 +2,10 @@
 //! One PC's screen on another PC (docs/protocol/mirror.md §9).
 
 use nectarlink_core::{
-    INPUT_INJECT, MIRROR_CAPTURE, MIRROR_CAPTURE_PC, MIRROR_DISPLAYS, MIRROR_NOTICE_PC_CAPTURE_FAILED,
-    MIRROR_NOTICE_PC_REFUSED, MIRROR_SCREEN, MIRROR_VIEW, MirrorConfig, MirrorMouse, MirrorSend, MirrorStart,
-    MirrorStream, PC_MIRROR_TOGGLE, PC_SCREEN_TOGGLE, PacketKind, PcViewAnswer,
+    INPUT_INJECT, MIRROR_CAPTURE, MIRROR_CAPTURE_PC, MIRROR_DISPLAYS, MIRROR_MONITOR,
+    MIRROR_NOTICE_PC_CAPTURE_FAILED, MIRROR_NOTICE_PC_REFUSED, MIRROR_SCREEN, MIRROR_VIEW, MirrorConfig,
+    MirrorMonitor, MirrorMouse, MirrorSend, MirrorStart, MirrorStream, PC_MIRROR_TOGGLE, PC_SCREEN_TOGGLE,
+    PacketKind, PcViewAnswer,
 };
 
 use super::*;
@@ -30,6 +31,7 @@ fn screen() -> MirrorStart {
         no_prompt: false,
         notification_key: None,
         camera: false,
+        monitor: None,
     }
 }
 
@@ -237,6 +239,31 @@ async fn the_sound_comes_with_the_screen_when_asked_for() {
     let options = MirrorStart { audio: true, ..screen() };
     assert_eq!(ask(&laptop, &studio, options).await.unwrap(), PcViewAnswer::Starting);
     assert_eq!(*studio.platform.mirror_asks.lock().unwrap(), ["start 1920 with sound"]);
+}
+
+/// A PC whose screen can serve as a monitor hears how large this one's is; one from before
+/// it (0.1.8) is asked as before, and shows its screen all the same.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_monitors_size_goes_only_to_a_pc_that_serves_as_one() {
+    let monitor = MirrorStart {
+        max_size: 2560,
+        monitor: Some(MirrorMonitor { width: 2560, height: 1600 }),
+        ..screen()
+    };
+    for (offers, heard) in [
+        (&[MIRROR_CAPTURE_PC, MIRROR_VIEW, MIRROR_MONITOR][..], "start 2560 as a 2560x1600 monitor"),
+        (PC, "start 2560"),
+    ] {
+        let mut studio = device_with("Studio", DeviceKind::Desktop, offers).await;
+        let mut laptop = device_with("Laptop", DeviceKind::Laptop, PC).await;
+        pair_qr(&mut studio, &mut laptop).await;
+        studio.node.set_device_toggle(laptop.node.device_id(), PC_SCREEN_TOGGLE, true).unwrap();
+        assert_eq!(ask(&laptop, &studio, monitor.clone()).await.unwrap(), PcViewAnswer::Starting);
+        assert_eq!(*studio.platform.mirror_asks.lock().unwrap(), [heard]);
+        // A size no monitor has never leaves this PC.
+        let odd = MirrorStart { monitor: Some(MirrorMonitor { width: 0, height: 1600 }), ..screen() };
+        assert!(matches!(ask(&laptop, &studio, odd).await, Err(Error::Protocol(_))));
+    }
 }
 
 /// The mouse goes through only to a PC that shows its screen to this one and

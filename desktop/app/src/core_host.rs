@@ -392,6 +392,7 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
     #[cfg(any(windows, target_os = "linux"))]
     if crate::pc_mirror::is_capture_available() {
         caps.push(cap::MIRROR_CAPTURE_PC.into());
+        caps.push(cap::MIRROR_MONITOR.into());
     }
     if crate::platform::vcam::is_registered() {
         caps.push(cap::ADDON_VCAM.into());
@@ -1992,7 +1993,7 @@ mod capability_tests {
             }
             // No device has remote input on yet, so no mirror.input and the rest.
             if crate::pc_mirror::is_capture_available() {
-                caps.push("mirror.capture.pc");
+                caps.extend(["mirror.capture.pc", "mirror.monitor"]);
             }
         }
         if crate::platform::vcam::is_registered() {

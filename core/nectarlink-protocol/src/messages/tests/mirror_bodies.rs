@@ -34,6 +34,7 @@ mod tests {
             no_prompt: false,
             notification_key: None,
             camera: false,
+            monitor: None,
         };
         assert!(sound.is_valid());
         assert!(!MirrorStart { audio: false, ..sound.clone() }.is_valid(), "the sound is the point");
@@ -51,6 +52,50 @@ mod tests {
         let screen =
             crate::Envelope::new(types::MIRROR_START, &MirrorStart { sound_only: false, ..sound }).unwrap();
         assert!(!screen.body::<MirrorStart>().unwrap().sound_only);
+    }
+
+    #[test]
+    fn a_monitor_is_a_whole_screen_of_a_real_size_and_older_pcs_read_past_it() {
+        // What 0.1.7 and 0.1.8 read of it.
+        #[derive(Debug, PartialEq, Deserialize)]
+        struct Older {
+            max_size: u32,
+            #[serde(default)]
+            display: Option<u32>,
+        }
+        let monitor = MirrorMonitor { width: 3840, height: 2160 };
+        let start = MirrorStart {
+            max_size: 3840,
+            fps: 60,
+            bitrate: 20_000_000,
+            audio: false,
+            session: mirror::SCREEN,
+            app: None,
+            stay_awake: false,
+            screen_off: false,
+            watch: None,
+            sound_only: false,
+            display: Some(7),
+            app_user: None,
+            window: None,
+            no_prompt: false,
+            notification_key: None,
+            camera: false,
+            monitor: Some(monitor),
+        };
+        assert!(start.is_valid());
+        let env = Envelope::new(types::MIRROR_START, &start).unwrap();
+        assert_eq!(env.body::<MirrorStart>().unwrap(), start);
+        assert_eq!(env.body::<Older>().unwrap(), Older { max_size: 3840, display: Some(7) });
+        for (width, height) in [(0, 0), (1920, 0), (319, 1080), (1920, 16_385), (u32::MAX, u32::MAX)] {
+            let monitor = Some(MirrorMonitor { width, height });
+            assert!(!MirrorStart { monitor, ..start.clone() }.is_valid(), "{width}x{height}");
+        }
+        assert!(!MirrorStart { watch: Some("Chrome".into()), ..start.clone() }.is_valid());
+        assert!(!MirrorStart { camera: true, display: None, ..start.clone() }.is_valid());
+        assert!(!MirrorStart { window: Some("1a2b".into()), display: None, ..start.clone() }.is_valid());
+        assert!(!MirrorStart { session: 2, app: Some("com.example.app".into()), ..start.clone() }.is_valid());
+        assert!(!MirrorStart { sound_only: true, audio: true, ..start }.is_valid());
     }
 
     #[test]
@@ -86,6 +131,7 @@ mod tests {
             no_prompt: true,
             notification_key: None,
             camera: false,
+            monitor: None,
         };
         assert!(quiet.is_valid());
         // A newer phone reads it as sent.

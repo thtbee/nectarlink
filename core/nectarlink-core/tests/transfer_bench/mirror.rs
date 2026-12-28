@@ -279,6 +279,7 @@ fn bench_mirror() {
                 no_prompt: false,
                 notification_key: None,
                 camera: false,
+                monitor: None,
             };
             let node = two.pc.clone();
             sides
