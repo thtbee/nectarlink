@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,29 +53,52 @@ import app.nectarlink.android.ui.rememberPermissionRequest
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 
-private enum class DictateError {
+internal enum class DictateError {
     NoRecognizer,
     PermissionNeeded,
     NoSpeech,
     Failed,
 }
 
-private sealed interface DictateState {
+internal sealed interface DictateState {
     data class Idle(val lastTyped: String? = null) : DictateState
     data class Listening(val partial: String = "") : DictateState
     data class Typing(val text: String) : DictateState
     data class Error(val kind: DictateError) : DictateState
 }
 
+/** Dictating into the PC: what goes on, and the ways to start and stop it. */
+@Stable
+internal interface Dictation {
+    val state: DictateState
+
+    /** Android lets the app listen. */
+    val allowed: Boolean
+    fun start()
+    fun stop()
+
+    /** Asks Android for the microphone, and starts once it's there. */
+    fun ask()
+
+    val listening: Boolean get() = state is DictateState.Listening
+
+    /** A tap starts it or stops it. */
+    fun toggle() = when {
+        listening -> stop()
+        allowed -> start()
+        else -> ask()
+    }
+}
+
+/** Dictation for the PC [pcId]: what's heard is typed there. */
 @Composable
-internal fun VoiceTypingBar(
+internal fun rememberDictation(
     pcId: String,
-    pcName: String,
     core: Core,
     utteranceJoiner: UtteranceJoiner,
     onStatus: (Core.RemoteAccess) -> Unit,
     onActiveChange: (Boolean) -> Unit = {},
-) {
+): Dictation {
     val context = LocalContext.current
     var state by remember(pcId) { mutableStateOf<DictateState>(DictateState.Idle()) }
     var recognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
@@ -253,6 +277,40 @@ internal fun VoiceTypingBar(
         }
     }
 
+    val now = state
+    return object : Dictation {
+        override val state: DictateState = now
+        override val allowed: Boolean
+            get() = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+        override fun start() = startRecognition()
+        override fun stop() = stopRecognition()
+        override fun ask() = permissionLauncher.ask(Manifest.permission.RECORD_AUDIO)
+    }
+}
+
+/** What dictation says about itself, also why it stopped. */
+@Composable
+internal fun dictationStatus(state: DictateState, pcName: String): String = when (state) {
+    is DictateState.Idle -> if (state.lastTyped != null) {
+        stringResource(R.string.remote_dictate_typed, pcName, state.lastTyped)
+    } else {
+        stringResource(R.string.remote_dictate_hint, pcName)
+    }
+    is DictateState.Listening -> stringResource(R.string.remote_dictate_listening, pcName)
+    is DictateState.Typing -> stringResource(R.string.remote_dictate_typing, pcName)
+    is DictateState.Error -> when (state.kind) {
+        DictateError.NoRecognizer -> stringResource(R.string.remote_dictate_no_recognizer)
+        DictateError.PermissionNeeded -> stringResource(R.string.remote_dictate_permission_needed, pcName)
+        DictateError.NoSpeech -> stringResource(R.string.remote_dictate_no_speech)
+        DictateError.Failed -> stringResource(R.string.remote_dictate_error)
+    }
+}
+
+/** The bar with the Dictate button (hold to talk, or tap to start and stop) and what's heard. */
+@Composable
+internal fun VoiceTypingBar(pcId: String, pcName: String, dictation: Dictation) {
+    val state = dictation.state
     val isListening = state is DictateState.Listening
     val isError = state is DictateState.Error
 
@@ -281,21 +339,7 @@ internal fun VoiceTypingBar(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                val statusText = when (val s = state) {
-                    is DictateState.Idle -> if (s.lastTyped != null) {
-                        stringResource(R.string.remote_dictate_typed, pcName, s.lastTyped)
-                    } else {
-                        stringResource(R.string.remote_dictate_hint, pcName)
-                    }
-                    is DictateState.Listening -> stringResource(R.string.remote_dictate_listening, pcName)
-                    is DictateState.Typing -> stringResource(R.string.remote_dictate_typing, pcName)
-                    is DictateState.Error -> when (s.kind) {
-                        DictateError.NoRecognizer -> stringResource(R.string.remote_dictate_no_recognizer)
-                        DictateError.PermissionNeeded -> stringResource(R.string.remote_dictate_permission_needed, pcName)
-                        DictateError.NoSpeech -> stringResource(R.string.remote_dictate_no_speech)
-                        DictateError.Failed -> stringResource(R.string.remote_dictate_error)
-                    }
-                }
+                val statusText = dictationStatus(state, pcName)
                 Text(
                     text = statusText,
                     style = MaterialTheme.typography.bodySmall,
@@ -321,6 +365,7 @@ internal fun VoiceTypingBar(
 
             // Dictate button: supports both tap to start/stop and hold to talk.
             val currentIsListening by rememberUpdatedState(isListening)
+            val currentDictation by rememberUpdatedState(dictation)
             val buttonBg = if (isListening) {
                 MaterialTheme.colorScheme.primary
             } else {
@@ -345,18 +390,7 @@ internal fun VoiceTypingBar(
                         role = Role.Button
                         contentDescription = dictateLabel
                         onClick(label = dictateLabel) {
-                            if (currentIsListening) {
-                                stopRecognition()
-                            } else if (
-                                ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.RECORD_AUDIO,
-                                ) == PackageManager.PERMISSION_GRANTED
-                            ) {
-                                startRecognition()
-                            } else {
-                                permissionLauncher.ask(Manifest.permission.RECORD_AUDIO)
-                            }
+                            currentDictation.toggle()
                             true
                         }
                     }
@@ -372,28 +406,23 @@ internal fun VoiceTypingBar(
                                     val ev = awaitPointerEvent()
                                     if (ev.changes.none { it.pressed }) break
                                 }
-                                stopRecognition()
+                                currentDictation.stop()
                             } else {
-                                val hasPerm = ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.RECORD_AUDIO,
-                                ) == PackageManager.PERMISSION_GRANTED
-
-                                if (!hasPerm) {
+                                if (!currentDictation.allowed) {
                                     while (true) {
                                         val ev = awaitPointerEvent()
                                         if (ev.changes.none { it.pressed }) break
                                     }
-                                    permissionLauncher.ask(Manifest.permission.RECORD_AUDIO)
+                                    currentDictation.ask()
                                 } else {
-                                    startRecognition()
+                                    currentDictation.start()
                                     while (true) {
                                         val ev = awaitPointerEvent()
                                         if (ev.changes.none { it.pressed }) break
                                     }
                                     val heldMs = SystemClock.uptimeMillis() - downTime
                                     if (heldMs >= holdThresholdMs) {
-                                        stopRecognition()
+                                        currentDictation.stop()
                                     }
                                 }
                             }

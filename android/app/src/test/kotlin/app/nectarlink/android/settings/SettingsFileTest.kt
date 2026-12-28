@@ -9,6 +9,12 @@ import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.home.HomeDeviceKind
 import app.nectarlink.android.ui.home.HomeLayoutRules
+import app.nectarlink.android.ui.remote.pages.Act
+import app.nectarlink.android.ui.remote.pages.ButtonRow
+import app.nectarlink.android.ui.remote.pages.PageButton
+import app.nectarlink.android.ui.remote.pages.PageKinds
+import app.nectarlink.android.ui.remote.pages.PagesJson
+import app.nectarlink.android.ui.remote.pages.PagesStore
 import app.nectarlink.android.ui.settings.SettingRow
 import app.nectarlink.core.DeviceKind
 import app.nectarlink.core.Link
@@ -292,6 +298,24 @@ class SettingsFileTest {
             found(file("screen.gamepadSize" to 110, "screen.gamepadVibration" to false, "screen.gamepadTriggersPartway" to true)).changes,
         )
         assertTrue(found(file("screen.gamepadSize" to 300, "screen.gamepadVibration" to "no")).changes.isEmpty())
+    }
+
+    @Test
+    fun `Control PC's pages come over with their texts turned off and named`() {
+        val button = PageButton("b1", Act.Typed("Best regards"), name = "Sign")
+        val mine = PageKinds.standard().let { all ->
+            all.copy(pages = all.pages.map { if (it.id == "slides") it.copy(rows = it.rows + ButtonRow(listOf(button))) else it })
+        }
+        val settings = found(file("screen.controlPages" to JSONObject(PagesJson.write(mine))))
+        assertEquals(listOf("Sign"), settings.turnedOff.map { it.name })
+        val pages = checkNotNull(PagesJson.read(settings.changes.getValue(setting("screen.controlPages")) as String))
+        assertEquals(Act.Typed("Best regards", off = true), pages.page("slides")?.rows?.last()?.buttons?.single()?.act)
+        assertEquals(1, found(file("screen.controlPages" to JSONObject().put("format", 2))).unknown)
+        assertTrue(changes("screen.controlPages" to JSONObject(PagesJson.write(PageKinds.standard()))).isEmpty())
+        // From this phone itself, with the text still on here: nothing to change.
+        PagesStore(context).save(mine)
+        val state = CoreState()
+        assertEquals(SettingsFound.Settings(emptyMap()), found(JSONObject(SettingsFile.export(context, state)), now = SettingsNow(context, state)::value))
     }
 
     @Test

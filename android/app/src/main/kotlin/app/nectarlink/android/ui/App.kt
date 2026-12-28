@@ -24,6 +24,7 @@ import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.ui.home.LocalOnOwnHotspot
 import app.nectarlink.android.ui.pairing.PairingActions
 import app.nectarlink.android.ui.remote.RemoteMode
+import app.nectarlink.android.ui.remote.pages.VolumeButtons
 import app.nectarlink.android.ui.settings.CrashSend
 import app.nectarlink.android.ui.settings.awayLinkFor
 import app.nectarlink.android.ui.settings.importLink
@@ -61,8 +62,8 @@ internal fun App(
     requestedWebcamCamera: String?,
     onWebcamConsumed: () -> Unit,
     /** The PC the volume buttons turn slides on now, or null. */
-    onPresentingChanged: (String?) -> Unit,
-    slideKeyTick: Int,
+    onVolumeButtons: (VolumeButtons?) -> Unit,
+    volumeKeyTick: Int,
     requestedOpenUpdate: Boolean,
     onOpenUpdateConsumed: () -> Unit,
 ) = CompositionLocalProvider(
@@ -124,8 +125,8 @@ internal fun App(
     val deskSession = rememberSaveable(nav.deskPcId, saver = app.nectarlink.android.ui.desk.DeskSession.Saver) {
         app.nectarlink.android.ui.desk.DeskSession()
     }
-    val presentingPc = nav.presentingPcId ?: nav.deskPresentingPcId
-    LaunchedEffect(presentingPc) { onPresentingChanged(presentingPc) }
+    val volumeButtons = nav.volumeButtons ?: nav.deskVolumeButtons
+    LaunchedEffect(volumeButtons) { onVolumeButtons(volumeButtons) }
 
     val actions = remember(core) {
         object : PairingActions {
@@ -161,7 +162,7 @@ internal fun App(
         crash = crash,
         deskSession = deskSession,
         starAskedNow = starAskedNow,
-        slideKeyTick = slideKeyTick,
+        volumeKeyTick = volumeKeyTick,
         onQuitApp = onQuitApp,
     )
 

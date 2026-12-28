@@ -21,7 +21,7 @@ NectarLink lets you control your PC from your phone and control your phone from 
 
 ### 1. Controlling Your PC from Your Phone
 
-Tap **Control PC** on the Android Home screen. The first time you open it, click **Allow** on the prompt shown on your PC (or turn on **Remote mouse, keyboard and Deck** in PC **Settings › Control**). The modes are at the top of the phone screen: **Touchpad**, **Air mouse**, **Slides** and **Screen**. The keyboard, voice typing and **Gamepad** open from there too:
+Tap **Control PC** on the Android Home screen. The first time you open it, click **Allow** on the prompt shown on your PC (or turn on **Remote mouse, keyboard and Deck** in PC **Settings › Control**). The pages are at the top of the phone screen: **Touchpad**, **Air mouse**, **Slides** and **Screen**, and [any you add](#making-control-pc-your-own). The keyboard, voice typing and **Gamepad** open from there too:
 
 #### Touchpad Mode
 
@@ -79,6 +79,24 @@ With **Share PC screen to phone** and **Remote mouse, keyboard and Deck** on for
 - 1440p and 90 fps are experimental limits. A smaller source stays at its own size. The PC, network and phone can all limit the frame rate. If playback stutters, try 1080p at 60 fps.
 - On a Windows PC with more than one screen, **Screen** goes to the next one. You can also swipe sideways on the picture with three fingers: left for the next screen, right for the one before. Let go before a quarter of the way to stay where you are. A small bar at the top of the picture shows one shape per screen, with the one on show lit.
 - On Windows, User Account Control prompts, the Ctrl+Alt+Del screen and the lock screen run on Windows' secure desktop, which an app running as your user cannot view or control. While one is up, the phone holds the last picture and says why; once you answer or unlock it on the PC, the picture and control come back on their own. Windows also blocks a normal app from clicking or typing into an elevated (administrator) window until focus moves to a normal window. A program running as administrator can also hold the focus without showing a window, often once every other window is closed. NectarLink takes the focus back from it within a second or two. If the pointer still doesn't move, open any window on the PC.
+
+#### Making Control PC your own
+
+Tap the **pencil** at the top to change the page you're on. Until you do, every page stays as it came.
+
+- **Add a button**: pick one of the usual ones (**Refresh**, **Screenshot**, **Close window**), search by plain words or keys, put a **combination** together, or let it **type a text**, press a button of your `Deck`, or do **several steps**. The same button does the right thing on Windows, Linux and a Mac: **Close window** is `Alt+F4` on Windows and `Command+W` on a Mac.
+- **Tap a button** for **Earlier**, **Later**, **Change** and **Remove**, or drag it. **Change** has its name, its width, and how it's pressed: **Once**, **While held** or **Stays on**. Everything saves as you go. **Undo** takes back the last change.
+- **Tap the pad** for its speed, the scroll strip, what one finger moves (the pointer, the page or the arrow keys), every gesture, the phone's volume buttons and vibration.
+- **⋮** has the **pages**: order, hide or add up to ten. Ready ones are **Video**, **TV**, **Drawing** and **Game with keys**, and **My page** starts nearly empty. **Reset** takes a page, or everything, back to how it came.
+- On **Screen**, the pencil changes the bar under the picture, and in full screen both sides. Standard buttons you take out of the bar wait in its **⋮**.
+
+The arrows, **Backspace**, **Del**, **Page up**, **Page down**, scrolling, zooming and the volume repeat while you hold their button.
+
+The pages are the same for every PC, and each PC opens on the page you last used there. A few things always stay: **Back**, the pencil, one page, the way out of full screen, and one **Left click** on a page that moves the pointer.
+
+A button the PC can't do is faint and says why. Keys that really stay down, for drawing and games, need a PC with a NectarLink newer than 0.1.8. On an older one **While held** repeats the key and **Stays on** presses it once. Mouse buttons stay down on every PC.
+
+**Restart** and **Shut down** always ask first. Texts are kept on this phone as you write them, so don't put a password there. **Export settings** takes your pages along to your next phone, without Deck buttons, which belong to one PC. Buttons that type or do several steps come turned off there: tap one, see what it does, and turn it on. Android's own backup and phone-to-phone transfer leave the pages out.
 
 #### Gamepad
 

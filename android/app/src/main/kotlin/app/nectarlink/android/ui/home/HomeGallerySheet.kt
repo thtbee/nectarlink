@@ -363,7 +363,6 @@ internal fun GalleryOrderRow(
     onMoveUp: (() -> Unit)?,
     onMoveDown: (() -> Unit)?,
     onHide: (() -> Unit)?,
-    extraAction: @Composable () -> Unit = {},
 ) {
     GalleryEditorRow(title, subtitle, icon) {
         IconButton(
@@ -388,7 +387,6 @@ internal fun GalleryOrderRow(
                 modifier = Modifier.size(NectarIconSize.Sm),
             )
         }
-        extraAction()
         if (onHide != null) {
             TextButton(
                 onClick = onHide,

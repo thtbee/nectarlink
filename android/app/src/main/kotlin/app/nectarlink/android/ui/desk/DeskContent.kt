@@ -64,8 +64,8 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -101,6 +101,7 @@ import app.nectarlink.android.ui.deck.DeckScreen
 import app.nectarlink.android.ui.rememberControlsTimeout
 import app.nectarlink.android.ui.remote.RemoteMode
 import app.nectarlink.android.ui.remote.RemoteScreen
+import app.nectarlink.android.ui.remote.pages.VolumeButtons
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import java.time.ZoneId
 import kotlinx.coroutines.Job
@@ -117,10 +118,10 @@ internal fun DeskContent(
     touchpadSensitivity: Float,
     defaultScreenResolution: Int,
     defaultScreenFrameRate: Int,
-    slideKeyTick: Int,
+    volumeKeyTick: Int,
     onOpenRemote: (RemoteMode) -> Unit,
     onOpenGamepad: () -> Unit,
-    onVolumeKeysChange: (turnSlides: Boolean) -> Unit,
+    onVolumeButtons: (VolumeButtons?) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier,
 ) {
@@ -262,8 +263,8 @@ internal fun DeskContent(
     LaunchedEffect(settled) {
         if (settled) lastPageTouch = SystemClock.uptimeMillis()
     }
-    LaunchedEffect(slideKeyTick) {
-        if (slideKeyTick > 0) lastPageTouch = SystemClock.uptimeMillis()
+    LaunchedEffect(volumeKeyTick) {
+        if (volumeKeyTick > 0) lastPageTouch = SystemClock.uptimeMillis()
     }
     LaunchedEffect(notice) {
         if (notice != null) {
@@ -787,7 +788,7 @@ internal fun DeskContent(
                         onOpenGamepadOverlay = onOpenGamepad,
                         onBusyChange = { remoteBusy = it },
                         onSwipeLockChange = { remoteSwipeLock = it },
-                        onVolumeKeysChange = onVolumeKeysChange,
+                        onVolumeButtons = onVolumeButtons,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

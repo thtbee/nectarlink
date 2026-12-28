@@ -1545,6 +1545,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 app.nectarlink.android.notifications.PcBatteryAlerts.forget(context, event.id)
                 app.nectarlink.android.ui.remote.PcControlModePrefs.forget(context, event.id)
                 app.nectarlink.android.ui.remote.ScreenControlsPrefs.forget(context, event.id)
+                app.nectarlink.android.ui.remote.pages.PagesStore.forget(context, event.id)
                 timeline.chatMayWork(event.id)
                 // Paired again later, it asks again until chosen again.
                 PcAutoStart.set(context, event.id, false)
@@ -4058,6 +4059,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         app.nectarlink.android.clipboard.ClipboardPeers.forget(context, id)
         app.nectarlink.android.ui.remote.PcControlModePrefs.forget(context, id)
         app.nectarlink.android.ui.remote.ScreenControlsPrefs.forget(context, id)
+        app.nectarlink.android.ui.remote.pages.PagesStore.forget(context, id)
         command { it.unpair(id) }
     }
 

@@ -11,6 +11,7 @@ import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.diag.Reports
 import app.nectarlink.android.ui.AppLanguage
 import app.nectarlink.android.ui.home.HomeLayoutRepository
+import app.nectarlink.android.ui.remote.pages.PagesStore
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -77,6 +78,7 @@ internal object SettingsImport {
             when (val place = setting.place) {
                 is Place.Saved -> edit(place.file).put(place.name, value)
                 is Place.Home -> edit(HomeLayoutRepository.PREFS_HOME).put(HomeLayoutRepository.defaultKey(place.kind), value)
+                Place.ControlPages -> edit(PagesStore.PREFS).put(PagesStore.PAGES, PagesStore(context).imported(value as String))
                 Place.DailyCount -> edit(Reports.PREFS).put(Reports.KEY_DAILY_COUNT, value)
                 Place.Screenshots -> edit(PhoneClipboard.PREFS).run {
                     if (value == true) {

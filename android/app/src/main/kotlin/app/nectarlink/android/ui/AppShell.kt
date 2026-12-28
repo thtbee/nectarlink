@@ -65,7 +65,7 @@ internal fun AppShell(
     crash: CrashCardState,
     deskSession: DeskSession,
     starAskedNow: Boolean,
-    slideKeyTick: Int,
+    volumeKeyTick: Int,
     onQuitApp: () -> Unit,
 ) {
     val reducedMotion = LocalReducedMotion.current
@@ -152,7 +152,7 @@ internal fun AppShell(
                     preferences = preferences,
                     session = deskSession,
                     settled = this@BackContent.settled,
-                    slideKeyTick = slideKeyTick,
+                    volumeKeyTick = volumeKeyTick,
                 )
             }
             is ScreenRoute.Remote -> {

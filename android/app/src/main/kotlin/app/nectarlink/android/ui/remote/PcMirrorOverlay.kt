@@ -221,6 +221,8 @@ internal fun BoxScope.PcMirrorControlsOverlay(
     onRevealControls: () -> Unit,
     onEnterFullScreen: () -> Unit,
     onExitFullScreen: () -> Unit,
+    /** Starts editing the buttons, from full screen. */
+    onEdit: (() -> Unit)?,
 ) {
     val mouseHintText = stringResource(R.string.pc_mirror_mouse_hint)
     val showControlsLabel = stringResource(R.string.pc_mirror_show_controls)
@@ -261,6 +263,22 @@ internal fun BoxScope.PcMirrorControlsOverlay(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (hiddenActions.isNotEmpty()) HiddenScreenControls(hiddenActions)
+            if (isFullScreen && onEdit != null) {
+                IconButton(
+                    onClick = onEdit,
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = Color.Black.copy(alpha = 0.58f),
+                        contentColor = Color.White,
+                    ),
+                    modifier = Modifier.minimumInteractiveComponentSize().size(38.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(NectarIcons.Edit),
+                        contentDescription = stringResource(R.string.pages_edit),
+                        modifier = Modifier.size(NectarIconSize.Md),
+                    )
+                }
+            }
             if (isFullScreen) {
                 IconButton(
                     onClick = onHideControls,

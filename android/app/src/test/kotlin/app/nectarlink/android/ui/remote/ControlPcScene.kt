@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+package app.nectarlink.android.ui.remote
+
+import android.content.Context
+import app.nectarlink.android.core.Core
+import app.nectarlink.android.core.CoreState
+import app.nectarlink.android.core.Device
+import app.nectarlink.core.DeviceKind
+import app.nectarlink.core.Feature
+import app.nectarlink.core.FeatureStatus
+import app.nectarlink.core.Link
+import app.nectarlink.core.NectarlinkNode
+import app.nectarlink.core.NoHandle
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+
+/** Control PC with a PC that isn't there: the real screen and the real [Core], over a node that sends nothing. */
+internal class ControlPcScene(context: Context) {
+    /** A PC that allows control, and writes down what it gets. */
+    private class Allowing : NectarlinkNode(NoHandle) {
+        val got = mutableListOf<String>()
+        override suspend fun remoteCheck(id: String) = Unit
+        override suspend fun remoteButton(id: String, button: String, action: String) { got += "$button $action" }
+        override suspend fun remoteKey(id: String, key: String, mods: List<String>) { got += "key ${(mods + key).joinToString("+")}" }
+        override suspend fun remoteText(id: String, text: String) { got += "text $text" }
+        override suspend fun remoteGesture(id: String, gesture: String) { got += "gesture $gesture" }
+        override suspend fun remoteSlide(id: String, action: String) { got += "slide $action" }
+        override suspend fun remoteMove(id: String, dx: Float, dy: Float) { got += "move" }
+        override suspend fun remoteScroll(id: String, dx: Float, dy: Float, fast: Boolean) { got += "scroll" }
+        override suspend fun remoteLaser(id: String, on: Boolean, x: Float, y: Float) { got += "laser $on" }
+        override suspend fun deckPress(id: String, tile: String) { got += "deck $tile" }
+    }
+
+    private val node = Allowing()
+
+    val core = Core(context, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined + CoroutineExceptionHandler { _, _ -> }))
+
+    init {
+        field("node").set(core, node)
+        field("isRunning").set(core, true)
+    }
+
+    /** Shows [devices] as paired. */
+    fun paired(vararg devices: Device) {
+        @Suppress("UNCHECKED_CAST")
+        (field("_state").get(core) as MutableStateFlow<CoreState>).value = CoreState(devices = devices.toList())
+    }
+
+    /** What the PC got since the last time, in order; the same several times in a row once. */
+    fun sent(): List<String> {
+        @Suppress("UNCHECKED_CAST")
+        val waiting = field("remoteOps").get(core) as Channel<suspend (NectarlinkNode) -> Unit>
+        while (true) {
+            val op = waiting.tryReceive().getOrNull() ?: break
+            runBlocking { op(node) }
+        }
+        val got = node.got.toList()
+        node.got.clear()
+        return got.filterIndexed { i, it -> i == 0 || got[i - 1] != it || (!it.startsWith("move") && !it.startsWith("scroll")) }
+    }
+
+    private fun field(name: String) = Core::class.java.getDeclaredField(name).apply { isAccessible = true }
+
+    companion object {
+        /** A Windows PC with everything 0.1.8 has. */
+        fun pc(
+            features: List<String> = listOf("input.remote", "input.gamepad", "input.gestures", "input.magnifier", "mirror.windows", "mirror.displays"),
+            kind: DeviceKind = DeviceKind.DESKTOP,
+            os: String = "windows",
+        ) = Device(
+            id = "pc",
+            name = "Studio PC",
+            kind = kind,
+            os = os,
+            model = null,
+            pairedAt = 1,
+            link = Link.Online(relayed = false, usb = false, rttMs = 5u),
+            features = features.map { Feature(it, FeatureStatus.Available) },
+        )
+    }
+}

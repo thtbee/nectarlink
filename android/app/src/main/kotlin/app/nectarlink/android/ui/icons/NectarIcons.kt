@@ -137,12 +137,19 @@ object NectarIcons {
     @DrawableRes val ArrowUp: Int = R.drawable.ic_arrow_up
     @DrawableRes val ArrowDown: Int = R.drawable.ic_arrow_down
     @DrawableRes val ArrowRight: Int = R.drawable.ic_arrow_right
+    @DrawableRes val Movie: Int = R.drawable.ic_movie
+    @DrawableRes val Tv: Int = R.drawable.ic_tv
+    @DrawableRes val Brush: Int = R.drawable.ic_brush
+    @DrawableRes val Save: Int = R.drawable.ic_save
+    @DrawableRes val Search: Int = R.drawable.ic_search
+    @DrawableRes val Delete: Int = R.drawable.ic_delete
 
     // ---- Home cards & Edit Home (opsz 20) ----
     @DrawableRes val Edit: Int = R.drawable.ic_edit
     @DrawableRes val Redo: Int = R.drawable.ic_redo
     @DrawableRes val Checklist: Int = R.drawable.ic_checklist
     @DrawableRes val DragIndicator: Int = R.drawable.ic_drag_indicator
+    @DrawableRes val Visibility: Int = R.drawable.ic_visibility
     @DrawableRes val VisibilityOff: Int = R.drawable.ic_visibility_off
     @DrawableRes val Tune: Int = R.drawable.ic_tune
     @DrawableRes val LockOpen: Int = R.drawable.ic_lock_open
