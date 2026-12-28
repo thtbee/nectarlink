@@ -7,7 +7,7 @@
 //!
 //! The platform's tray registers them with the app's other shortcuts and
 //! hands them to [`run`]. Only Windows moves its mouse to a phone
-//! (`win::pointer_hooks`), so Linux has only the one that locks the phone,
+//! (`pointer_out`), so Linux has only the one that locks the phone,
 //! and macOS has no global shortcuts yet.
 
 use nectarlink_core::{DeviceId, Error, FeatureState, LinkState, MirrorInput};
@@ -56,7 +56,7 @@ pub fn run(action: Action) {
     match action {
         Action::Lock => lock_phone(),
         #[cfg(windows)]
-        Action::Switch => crate::platform::pointer_hooks::switch(),
+        Action::Switch => crate::pointer_out::switch(),
         #[cfg(windows)]
         Action::Left => crate::bridge::prefs::toggle_beside("left"),
         #[cfg(windows)]
@@ -94,11 +94,11 @@ pub fn device_to_put_beside() -> Option<DeviceId> {
 /// the app shows.
 fn lock_phone() {
     #[cfg(windows)]
-    if crate::platform::pointer_hooks::lock_phone_there() {
+    if crate::pointer_out::lock_phone_there() {
         return;
     }
     #[cfg(windows)]
-    let beside = crate::platform::pointer_hooks::beside();
+    let beside = crate::pointer_out::beside();
     #[cfg(not(windows))]
     let beside = None;
     let selected = selected();

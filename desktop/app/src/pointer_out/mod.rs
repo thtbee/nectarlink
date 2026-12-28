@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+//! This computer's mouse and keyboard on a device beside it (#107, D432).
+//!
+//! `flow` decides where the mouse is and what everything it does means there,
+//! `send` sends it, and `beside` knows who's beside the PC and turns the hooks
+//! on and off. The system's part, taking the mouse and keyboard, is
+//! `platform::pointer_hooks`, which gives the flow an [`Os`]. The arithmetic is
+//! `pointer_flow`.
+
+// Built everywhere for its tests; only the systems with hooks use it.
+#![cfg_attr(not(windows), allow(dead_code))]
+
+use std::path::PathBuf;
+use std::sync::{Mutex, mpsc};
+
+use nectarlink_core::{DeviceId, PointerScreen};
+
+use crate::pointer_flow::{Answer, AtTop, Bounds, Stroke, Typed};
+
+#[cfg(windows)]
+mod beside;
+mod flow;
+mod send;
+#[cfg(test)]
+mod tests;
+
+#[cfg(windows)]
+pub use beside::*;
+#[cfg(all(test, windows))]
+pub(crate) use flow::Mods;
+
+/// What the hooks saw, and what came back from the phone.
+pub(crate) enum Event {
+    /// The PC's mouse moved (while it's on the PC), at `ms` (hook clock).
+    Moved(i32, i32, u32, bool),
+    /// A mouse button went down while the mouse is on the PC.
+    Pressed,
+    /// A shell drop accepted at the edge that faces the phone.
+    FilesDropped {
+        x: i32,
+        y: i32,
+        paths: Vec<PathBuf>,
+    },
+    /// The mouse moved by this much while on the phone (the cursor stays
+    /// put), at this time (ms, the hook's clock).
+    Delta(i32, i32, u32),
+    /// Bits: 1 left, 2 right, 4 middle.
+    Button(u8, bool),
+    Wheel(i8),
+    /// The mouse's back button: Back on the phone.
+    BackButton,
+    Key {
+        code: u16,
+        scan: u16,
+        /// Its scan code comes after an `E0`.
+        extended: bool,
+        down: bool,
+    },
+    /// The phone's answer to the handoff with this number.
+    Entered(u32, Result<PointerScreen, String>),
+    /// What the phone said about where its pointer is, asked during the
+    /// handoff with this number.
+    Where(u32, Answer),
+    /// The phone stopped taking it: a send failed during the handoff with
+    /// this number, or (`None`) the phone went offline.
+    Lost(Option<u32>),
+    /// Windows was locked.
+    Locked,
+    /// A shortcut was pressed over there: Win, if it's part of it, isn't on its
+    /// own and doesn't open Start.
+    Fired,
+    /// The shortcut that takes the mouse to the phone, or back (#1411).
+    Switch,
+    /// The shortcut that locks the phone, while the mouse is on it (#1633).
+    LockPhone,
+    Stop,
+}
+
+static EVENTS: Mutex<Option<mpsc::Sender<Event>>> = Mutex::new(None);
+
+/// Tells the flow, if there is one.
+pub(crate) fn queue(event: Event) {
+    if let Some(tx) = lock(&EVENTS).as_ref() {
+        let _ = tx.send(event);
+    }
+}
+
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Has the hooks' events go to `to`, as a flow would, or nowhere.
+#[cfg(all(test, windows))]
+pub(crate) fn listen(to: Option<mpsc::Sender<Event>>) {
+    *lock(&EVENTS) = to;
+}
+
+/// Whether `device` is there to take the mouse.
+fn device_is_there(device: DeviceId) -> bool {
+    use nectarlink_core::LinkState;
+    crate::core_host::try_host().is_some_and(|host| {
+        host.hub
+            .read(|s| s.devices.iter().any(|d| d.id == device && matches!(d.link, LinkState::Online { .. })))
+    })
+}
+
+/// What only the system can tell or do. Everything is in the pixels its hooks
+/// see, and the clock is theirs.
+pub(crate) trait Os {
+    /// Called once on the flow's own thread, before anything else.
+    fn start_thread(&self) {}
+    fn now_ms(&self) -> u32;
+    fn cursor(&self) -> Option<(i32, i32)>;
+    /// The screens, each on its own.
+    fn screens(&self) -> Vec<Bounds>;
+    /// The screens together.
+    fn desktop(&self) -> Bounds;
+    /// The screen at (`x`, `y`), or the nearest one.
+    fn screen_at(&self, x: i32, y: i32) -> Bounds;
+    /// The DPI of the screen at (`x`, `y`), 96 at 100 %.
+    fn dpi_at(&self, x: i32, y: i32) -> u32;
+    /// What's at the top of `screen`, at the column `x`, that a push against
+    /// that edge could be for (#1450), looked for in `row`.
+    fn at_the_top(&self, screen: Bounds, x: i32, row: i32) -> AtTop;
+    /// Whether a mouse button is held.
+    fn buttons_held(&self) -> bool;
+    /// Why the mouse should stay here though it's pushed against the edge, or
+    /// `None` when it may go.
+    fn has_the_mouse(&self) -> Option<&'static str>;
+
+    /// Has the keyboard watched too, or not any more.
+    fn watch_keys(&self, on: bool);
+    /// The modifiers down, as `MOD_*` bits.
+    fn mods(&self) -> u32;
+    fn right_alt_held(&self) -> bool;
+    fn caps_on(&self) -> bool;
+    /// The keyboard layout of the window being typed into, as the system numbers it.
+    fn layout(&self) -> isize;
+    /// What the last of `strokes` types on `layout`, pressed after the others.
+    fn typed_on(&self, layout: isize, strokes: &[Stroke]) -> Typed;
+    /// The text on the clipboard, if that's what's there.
+    fn clipboard(&self) -> Option<String>;
+    /// Sends files dropped at an edge, for the Share sheet there.
+    fn share(&self, _device: DeviceId, _paths: Vec<PathBuf>) {}
+
+    /// Takes the mouse and keyboard: nothing here sees them until
+    /// [`Os::give_back`]. Where on `screen` the cursor is held: moves are
+    /// measured from there.
+    fn hold(&self, screen: Bounds) -> (i32, i32);
+    /// Puts the cursor back where it's held, if it isn't there: how far off it was.
+    fn hold_again(&self) -> Option<(i32, i32)>;
+    /// Gives them back, with the cursor at `at`.
+    fn give_back(&self, at: (i32, i32));
+    /// Gives them back as they are, if they're held: whether they were.
+    fn let_go(&self) -> bool;
+}

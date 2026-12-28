@@ -124,6 +124,8 @@ mod photos;
 mod play_on_phone;
 pub(crate) use nectarlink_desktop_logic::pointer_desk;
 mod pointer_in;
+#[cfg(any(windows, test))]
+mod pointer_out;
 // The arithmetic builds and is tested everywhere; only Windows takes the mouse so far.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) use nectarlink_desktop_logic::pointer_flow;

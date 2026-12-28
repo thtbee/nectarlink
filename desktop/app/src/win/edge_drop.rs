@@ -72,7 +72,7 @@ use windows::{
 };
 
 use super::pointer_hooks;
-use crate::pointer_flow;
+use crate::{pointer_flow, pointer_out};
 
 const WM_APP_DRAG_STARTED: u32 = WM_APP + 1;
 const WM_APP_SYNC_CAPTURE: u32 = WM_APP + 6;
@@ -160,7 +160,7 @@ pub fn configure(enabled: bool, side: &str) {
     sync_running();
 }
 
-pub(super) fn pointer_target_changed() {
+pub(crate) fn pointer_target_changed() {
     sync_running();
 }
 
@@ -191,7 +191,7 @@ fn standalone_enabled() -> bool {
 
 fn sync_running() {
     let mut guard = lock(&WORKER);
-    let want = !STOPPED.load(Ordering::Acquire) && (standalone_enabled() || pointer_hooks::is_configured());
+    let want = !STOPPED.load(Ordering::Acquire) && (standalone_enabled() || pointer_out::is_configured());
     match (want, guard.as_ref()) {
         (true, None) => {
             *guard = start_worker();
@@ -604,7 +604,7 @@ fn strip_for_drag() -> Option<Strip> {
     let mon = info.rcMonitor;
     let work = info.rcWork;
     let dpi = monitor_dpi(monitor);
-    let phone = pointer_hooks::phone_drop_target().and_then(|(device, side)| {
+    let phone = pointer_out::phone_drop_target().and_then(|(device, side)| {
         // With a screen above this one, its top edge leads there.
         let screen =
             pointer_flow::Bounds { left: mon.left, top: mon.top, right: mon.right, bottom: mon.bottom };
@@ -1108,7 +1108,7 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
                 Mode::Standalone(side) => {
                     side == current_side() && standalone_enabled() && has_online_phone()
                 }
-                Mode::Phone(device, side) => pointer_hooks::phone_drop_target() == Some((device, side)),
+                Mode::Phone(device, side) => pointer_out::phone_drop_target() == Some((device, side)),
             };
             if !enabled {
                 return Ok(());
@@ -1212,7 +1212,7 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
                                 pointer_flow::Side::Right => (strip.rect.right - 1, pt.y),
                                 pointer_flow::Side::Top => (pt.x, strip.rect.top),
                             };
-                            pointer_hooks::queue_file_drop((device, side), x, y, paths)
+                            pointer_out::queue_file_drop((device, side), x, y, paths)
                         }
                     }
                 };

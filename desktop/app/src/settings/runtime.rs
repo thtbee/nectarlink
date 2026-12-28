@@ -347,7 +347,7 @@ pub fn set_phone_beside(device: &str, side: &str) {
     }
     let target = device.zip(crate::pointer_flow::Side::parse(side));
     #[cfg(windows)]
-    crate::platform::pointer_hooks::configure(target);
+    crate::pointer_out::configure(target);
     #[cfg(not(windows))]
     let _ = target;
 }

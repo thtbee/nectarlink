@@ -636,7 +636,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
         }
         WM_WTSSESSION_CHANGE => {
             if wparam.0 as u32 == WTS_SESSION_LOCK {
-                super::pointer_hooks::session_locked();
+                crate::pointer_out::session_locked();
             }
             if matches!(wparam.0 as u32, WTS_SESSION_LOCK | WTS_SESSION_UNLOCK) {
                 crate::notifications::session_lock_changed();

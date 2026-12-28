@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+//! What the mouse and keyboard do goes to the device they're on, in order.
+
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicBool, Ordering},
+};
+use std::time::Instant;
+
+use nectarlink_core::{DeviceId, MirrorInput, PointerMove};
+
+use super::{Event, flow::is_pc, lock, queue};
+use crate::pointer_flow::{self, Answer, DragEvent, LagLog, Late, Pace};
+
+/// What goes to the phone (or the other PC), in order.
+pub(super) enum Out {
+    Move(PointerMove),
+    Input(MirrorInput),
+    /// A key or text for another PC (D432).
+    Remote(nectarlink_core::RemoteInput),
+    /// Asks where the pointer is now: [`Event::Where`] has the answer.
+    Where,
+    Leave,
+}
+
+/// Moves of the mouse got here late: Windows, or this app, was held up.
+pub(super) fn moves_waited(late: Late) {
+    tracing::info!(worst_ms = late.worst_ms, times = late.times, "the PC's mouse moves waited on this PC");
+}
+
+/// Times the way to the other PC and back while the mouse moves there
+/// (#1450): the question goes behind the moves and is answered in turn, so it
+/// waits for whatever holds them up, on the network or over there.
+#[derive(Default)]
+struct WayThere {
+    asked: Option<Instant>,
+    waiting: Arc<AtomicBool>,
+    log: Arc<Mutex<LagLog>>,
+}
+
+impl WayThere {
+    /// How often it asks, while the mouse moves.
+    const EVERY: std::time::Duration = std::time::Duration::from_millis(500);
+
+    /// A move went out to `device`.
+    fn moved(&mut self, node: &nectarlink_core::Node, device: DeviceId) {
+        let now = Instant::now();
+        if self.asked.is_some_and(|at| now.saturating_duration_since(at) < Self::EVERY)
+            || self.waiting.swap(true, Ordering::AcqRel)
+        {
+            return;
+        }
+        self.asked = Some(now);
+        let (node, waiting, log) = (node.clone(), self.waiting.clone(), self.log.clone());
+        crate::core_host::spawn(async move {
+            let answer = node.remote_check(device).await;
+            waiting.store(false, Ordering::Release);
+            // A connection that's gone has a line of its own.
+            if matches!(answer, Ok(()) | Err(nectarlink_core::Error::Timeout)) {
+                let late = lock(&log).note(pointer_flow::ms_since(now), Instant::now());
+                if let Some(late) = late {
+                    Self::say(late);
+                }
+            }
+        });
+    }
+
+    fn finish(&self) {
+        let late = lock(&self.log).finish();
+        if let Some(late) = late {
+            Self::say(late);
+        }
+    }
+
+    fn say(late: Late) {
+        tracing::info!(
+            worst_ms = late.worst_ms,
+            times = late.times,
+            "the PC with the mouse on it answered late"
+        );
+    }
+}
+
+/// Sends to the phone in the order things happened, the moves merged to at most
+/// 250 a second ([`Pace`]). A failed send gives the mouse back, if it's still
+/// the `handoff` this sender is for.
+pub(super) fn sender(device: DeviceId, handoff: u32) -> tokio::sync::mpsc::UnboundedSender<Out> {
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<Out>();
+    crate::core_host::spawn(async move {
+        let Some(node) = crate::core_host::node() else { return queue(Event::Lost(Some(handoff))) };
+        let mut held: Option<Out> = None;
+        let mut pace = Pace::default();
+        let mut wait: Option<tokio::task::JoinHandle<()>> = None;
+        let mut way_there = is_pc(device).then(WayThere::default);
+        loop {
+            if wait.is_none()
+                && let Some(until) = pace.waits_until()
+            {
+                // Tokio's timers end up to 16 ms late on Windows, a thread's sleep doesn't.
+                wait = Some(tokio::task::spawn_blocking(move || {
+                    std::thread::sleep(until.saturating_duration_since(Instant::now()));
+                }));
+            }
+            let next = if let Some(out) = held.take() {
+                Some(out)
+            } else {
+                let waited = async {
+                    match wait.as_mut() {
+                        Some(wait) => drop(wait.await),
+                        None => std::future::pending().await,
+                    }
+                };
+                tokio::select! {
+                    biased;
+                    out = rx.recv() => match out {
+                        Some(out) => Some(out),
+                        None => return,
+                    },
+                    () = waited => {
+                        wait = None;
+                        None
+                    }
+                }
+            };
+            let now = Instant::now();
+            let (moves, then) = match next {
+                Some(Out::Move(moved)) => (pace.push(moved, now), None),
+                Some(other) => (Vec::from_iter(pace.flush(now)), Some(other)),
+                None => (Vec::from_iter(pace.take_due(now)), None),
+            };
+            let mut result = Ok(());
+            for moved in moves {
+                result = node.pointer_move(device, moved).await;
+                if result.is_err() {
+                    break;
+                }
+                if let Some(way_there) = way_there.as_mut() {
+                    way_there.moved(&node, device);
+                }
+            }
+            if result.is_ok()
+                && let Some(then) = then
+            {
+                result = match then {
+                    // Taken by the pace above.
+                    Out::Move(_) => Ok(()),
+                    Out::Input(mut input) => {
+                        if matches!(
+                            input,
+                            MirrorInput::Touch { action: nectarlink_core::TouchAction::Move, pointer: 0, .. }
+                        ) {
+                            loop {
+                                match rx.try_recv() {
+                                    Ok(Out::Input(
+                                        next_touch @ MirrorInput::Touch {
+                                            action: nectarlink_core::TouchAction::Move,
+                                            pointer: 0,
+                                            ..
+                                        },
+                                    )) => {
+                                        input = next_touch;
+                                    }
+                                    Ok(other) => {
+                                        held = Some(other);
+                                        break;
+                                    }
+                                    Err(_) => break,
+                                }
+                            }
+                        }
+                        node.mirror_input(device, nectarlink_core::MIRROR_SCREEN, input).await
+                    }
+                    Out::Remote(input) => node.remote_input(device, input).await,
+                    Out::Where => {
+                        // Asked here, behind the moves it's about, and awaited
+                        // elsewhere: the moves go on meanwhile.
+                        let node = node.clone();
+                        crate::core_host::spawn(async move {
+                            let answer = match node.pointer_where(device).await {
+                                Ok(at) => Answer::At(at),
+                                // "The phone's pointer isn't showing": Android
+                                // 13 and older can't say where it is.
+                                Err(nectarlink_core::Error::NotFound) => Answer::CantSay,
+                                Err(e) => {
+                                    tracing::info!(error = %e, "the phone didn't say where its pointer is");
+                                    Answer::Failed
+                                }
+                            };
+                            queue(Event::Where(handoff, answer));
+                        });
+                        Ok(())
+                    }
+                    Out::Leave => {
+                        let _ = node.pointer_leave(device).await;
+                        if let Some(way_there) = &way_there {
+                            way_there.finish();
+                        }
+                        return;
+                    }
+                };
+            }
+            if let Err(e) = result {
+                tracing::info!(error = %e, "the phone stopped taking the PC's mouse");
+                return queue(Event::Lost(Some(handoff)));
+            }
+        }
+    });
+    tx
+}
+
+pub(super) fn send_drag_events(
+    out: &tokio::sync::mpsc::UnboundedSender<Out>,
+    buttons: u8,
+    events: Vec<DragEvent>,
+) {
+    for ev in events {
+        match ev {
+            DragEvent::Touch(input) => {
+                let _ = out.send(Out::Input(input));
+            }
+            DragEvent::SyncMove(dx, dy) => {
+                let _ = out.send(Out::Move(PointerMove { dx, dy, buttons, wheel: 0 }));
+            }
+            DragEvent::Click => {
+                let _ = out.send(Out::Move(PointerMove { dx: 0, dy: 0, buttons: buttons | 1, wheel: 0 }));
+                let _ = out.send(Out::Move(PointerMove { dx: 0, dy: 0, buttons, wheel: 0 }));
+            }
+        }
+    }
+}

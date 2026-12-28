@@ -1,0 +1,545 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+//! The flow on a system made up here: no hooks, no cursor.
+
+use std::cell::Cell;
+use std::sync::mpsc;
+use std::time::Instant;
+
+use nectarlink_core::{DeviceId, MirrorInput, PointerEdge, PointerMove, PointerScreen};
+
+use super::{
+    Event, Os,
+    flow::{Flow, Mods, State},
+    lock,
+    send::Out,
+};
+use crate::pointer_flow::{
+    self, Answer, AtTop, Bounds, DragScroll, EdgeWatch, Held, OnPhone, Paging, Side, Stroke, Typed, vk,
+};
+
+const SCREEN: Bounds = Bounds { left: 0, top: 0, right: 1920, bottom: 1080 };
+
+/// A PC with one screen, whose keys type what's on them.
+#[derive(Default)]
+struct Fake {
+    held: Cell<bool>,
+    cursor: Cell<(i32, i32)>,
+}
+
+impl Os for Fake {
+    fn now_ms(&self) -> u32 {
+        0
+    }
+    fn cursor(&self) -> Option<(i32, i32)> {
+        Some(self.cursor.get())
+    }
+    fn screens(&self) -> Vec<Bounds> {
+        vec![SCREEN]
+    }
+    fn desktop(&self) -> Bounds {
+        SCREEN
+    }
+    fn screen_at(&self, _: i32, _: i32) -> Bounds {
+        SCREEN
+    }
+    fn dpi_at(&self, _: i32, _: i32) -> u32 {
+        96
+    }
+    fn at_the_top(&self, _: Bounds, _: i32, _: i32) -> AtTop {
+        AtTop::Nothing
+    }
+    fn buttons_held(&self) -> bool {
+        false
+    }
+    fn has_the_mouse(&self) -> Option<&'static str> {
+        None
+    }
+    fn watch_keys(&self, _: bool) {}
+    fn mods(&self) -> u32 {
+        0
+    }
+    fn right_alt_held(&self) -> bool {
+        false
+    }
+    fn caps_on(&self) -> bool {
+        false
+    }
+    fn layout(&self) -> isize {
+        1
+    }
+    fn typed_on(&self, _: isize, strokes: &[Stroke]) -> Typed {
+        // Nothing with Ctrl or Alt, as on a US keyboard.
+        let plain = strokes.last().filter(|stroke| !stroke.ctrl && !stroke.alt);
+        match plain.map(|stroke| stroke.code) {
+            Some(code @ 0x41..=0x5A) => Typed::Text(char::from(code as u8).to_lowercase().collect()),
+            _ => Typed::Nothing,
+        }
+    }
+    fn clipboard(&self) -> Option<String> {
+        None
+    }
+    fn hold(&self, screen: Bounds) -> (i32, i32) {
+        self.held.set(true);
+        self.cursor.set(((screen.left + screen.right) / 2, (screen.top + screen.bottom) / 2));
+        self.cursor.get()
+    }
+    fn hold_again(&self) -> Option<(i32, i32)> {
+        None
+    }
+    fn give_back(&self, at: (i32, i32)) {
+        self.cursor.set(at);
+        self.held.set(false);
+    }
+    fn let_go(&self) -> bool {
+        self.held.replace(false)
+    }
+}
+
+#[test]
+fn cant_say_where_persists_for_handoffs_and_clears_on_disconnect() {
+    let screen = PointerScreen { width: 1080, height: 2400, scale: 2.0 };
+    let (mut flow, _sent) = on_phone();
+    let State::OnPhone { track, asked_where, .. } = &mut flow.state else { panic!("on the phone") };
+    // Well away from the exit edge so Answer::CantSay yields Elsewhere (no come_back).
+    track.moved(1000, 0, 0);
+    *asked_where = true;
+
+    // Stale answer from an earlier handoff is ignored.
+    flow.handle(Event::Where(0, Answer::CantSay));
+    assert!(!flow.cant_say_where);
+
+    // Current handoff latches count_only and remembers it for future handoffs.
+    flow.handle(Event::Where(1, Answer::CantSay));
+    assert!(flow.cant_say_where);
+    assert!(flow.track_for_handoff(screen, PointerEdge::Left, 0.5).count_only());
+
+    // A single-handoff loss keeps the flag; a disconnect clears it.
+    flow.state = State::Watching(EdgeWatch::new(Side::Right));
+    flow.handle(Event::Lost(Some(1)));
+    assert!(flow.cant_say_where);
+    flow.handle(Event::Lost(None));
+    assert!(!flow.cant_say_where);
+    assert!(!flow.track_for_handoff(screen, PointerEdge::Left, 0.5).count_only());
+}
+
+/// A flow whose mouse is on the phone, and what goes to the phone.
+fn on_phone() -> (Flow<Fake>, tokio::sync::mpsc::UnboundedReceiver<Out>) {
+    let (events, _) = mpsc::channel();
+    let (out, sent) = tokio::sync::mpsc::unbounded_channel();
+    let screen = PointerScreen { width: 1080, height: 2400, scale: 2.0 };
+    let mut flow = Flow::new(DeviceId([1; 32]), Side::Right, Fake::default(), events);
+    flow.os.held.set(true);
+    flow.handoff = 1;
+    flow.state = State::OnPhone {
+        track: OnPhone::new(screen, PointerEdge::Left, 0.5),
+        out,
+        buttons: 0,
+        drag: DragScroll::default(),
+        asked_where: false,
+        held_again: 0,
+        entry_edge: None,
+        paging: Paging::default(),
+    };
+    (flow, sent)
+}
+
+/// The hooks let go by themselves when they end, before or after the
+/// flow hears about it: the app must not go on believing the phone has control.
+#[test]
+fn the_mouse_comes_back_whoever_ends_first() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let (mut flow, mut sent) = on_phone();
+    flow.os.held.set(false);
+    crate::input_share::enter_remote_with_setting(flow.device, false);
+    flow.handle(Event::Locked);
+    assert!(matches!(flow.state, State::Watching(_)));
+    assert!(matches!(sent.try_recv(), Ok(Out::Leave)), "the phone hides its pointer");
+    assert!(!crate::input_share::leave_remote_for(flow.device), "let go already");
+}
+
+/// The pages sent to the phone: down or up, and whether as a swipe.
+fn pages(sent: &mut tokio::sync::mpsc::UnboundedReceiver<Out>) -> Vec<(bool, bool)> {
+    std::iter::from_fn(|| sent.try_recv().ok())
+        .filter_map(|out| match out {
+            Out::Input(MirrorInput::Scroll { dy, page, .. }) => Some((dy > 0.0, page)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Reels stopped between two and the keys then did nothing (#1633).
+#[test]
+fn page_keys_send_a_page_each_whatever_comes_between() {
+    let key = |code, down| Event::Key { code, scan: 0, extended: false, down };
+    let (mut flow, mut sent) = on_phone();
+    let mut now = Instant::now();
+    flow.handle(key(vk::NEXT, true));
+    flow.handle(key(vk::NEXT, false));
+    assert_eq!(pages(&mut sent), [(true, true)], "at once");
+    flow.handle(key(vk::NEXT, true));
+    flow.handle(key(vk::NEXT, false));
+    assert!(pages(&mut sent).is_empty(), "in turn");
+    now += pointer_flow::PAGE_EVERY * 2;
+    flow.next_page(now);
+    assert_eq!(pages(&mut sent), [(true, true)]);
+
+    // A click, the wheel and Back each end what waits, and the next press goes.
+    for between in [Event::Button(2, true), Event::Wheel(1), key(vk::ESCAPE, true)] {
+        flow.handle(key(vk::PRIOR, true));
+        flow.handle(key(vk::PRIOR, false));
+        flow.handle(between);
+        flow.handle(Event::Button(2, false));
+        now += pointer_flow::PAGE_EVERY * 2;
+        flow.next_page(now);
+        assert!(pages(&mut sent).is_empty());
+        let State::OnPhone { paging, .. } = &flow.state else { panic!("still on the phone") };
+        assert_eq!(paging.due(), None);
+        flow.handle(key(vk::PRIOR, true));
+        flow.handle(key(vk::PRIOR, false));
+        assert_eq!(pages(&mut sent), [(false, true)]);
+    }
+
+    // With a button held the wheel turns: a finger would end the drag.
+    let (mut flow, mut sent) = on_phone();
+    flow.handle(Event::Button(2, true));
+    flow.handle(key(vk::NEXT, true));
+    assert_eq!(pages(&mut sent), [(true, false)]);
+}
+
+/// A page that waits goes when it's due, with no other event to wake the flow.
+#[test]
+fn a_page_that_waits_goes_by_itself() {
+    let (mut flow, mut sent) = on_phone();
+    let (events, rx) = mpsc::channel();
+    for down in [true, false, true, false] {
+        flow.handle(Event::Key { code: vk::NEXT, scan: 0, extended: false, down });
+    }
+    assert_eq!(pages(&mut sent), [(true, true)]);
+    let ends = std::thread::spawn(move || {
+        std::thread::sleep(pointer_flow::PAGE_EVERY * 3);
+        let _ = events.send(Event::Stop);
+    });
+    assert!(matches!(flow.next_event(&rx), Some(Event::Stop)));
+    assert_eq!(pages(&mut sent), [(true, true)]);
+    ends.join().unwrap();
+    assert!(flow.next_event(&rx).is_none(), "nobody sends any more");
+}
+
+/// The device beside the PC is set before the core has loaded who's
+/// paired, as here, where there's no core to ask (#1450).
+#[test]
+fn a_flow_starts_before_the_paired_devices_are_known() {
+    let (events, _) = mpsc::channel();
+    let flow = Flow::new(DeviceId([1; 32]), Side::Right, Fake::default(), events);
+    assert!(matches!(flow.state, State::Watching(_)));
+}
+
+#[test]
+fn an_answer_to_an_earlier_push_is_not_this_ones() {
+    let (mut flow, _sent) = on_phone();
+    flow.handoff = 2;
+    flow.state = entering(None);
+    flow.handle(Event::Entered(1, Err("no".into())));
+    assert!(matches!(flow.state, State::Entering { .. }));
+    flow.handle(Event::Entered(2, Err("no".into())));
+    assert!(matches!(flow.state, State::Watching(_)));
+}
+
+/// Waiting for the phone, after a push of `pushed_ms` or a shortcut.
+fn entering(pushed_ms: Option<u32>) -> State {
+    State::Entering { at: (0, 0), screen: SCREEN, along: 0.5, since: Instant::now(), pushed_ms }
+}
+
+/// The phone shows its pointer a while after it's asked: a mouse that has
+/// moved on, or clicked, isn't taken there later (#1411).
+#[test]
+fn a_push_is_called_off_when_the_mouse_moves_on_before_the_phone_answers() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let (edge, y) = (SCREEN.right - 1, 540);
+    let after = |pushed_ms, event| {
+        let (mut flow, _sent) = on_phone();
+        flow.state = entering(pushed_ms);
+        flow.handle(event);
+        matches!(flow.state, State::Entering { .. })
+    };
+    assert!(after(Some(10), Event::Moved(edge + 5, y, 0, true)), "still pushing");
+    assert!(!after(Some(10), Event::Moved(edge - 200, y, 0, true)), "went back");
+    assert!(!after(Some(10), Event::Moved(edge - 200, y, 0, false)), "whoever moved it");
+    assert!(!after(Some(10), Event::Pressed), "clicked here");
+    // A shortcut or a dropped file doesn't need the mouse at the edge.
+    assert!(after(None, Event::Moved(edge - 200, y, 0, true)));
+    assert!(after(None, Event::Pressed));
+}
+
+/// Everything queued for the phone.
+fn sent_to(phone: &mut tokio::sync::mpsc::UnboundedReceiver<Out>) -> Vec<Out> {
+    std::iter::from_fn(|| phone.try_recv().ok()).collect()
+}
+
+#[test]
+fn no_way_back_leaves_a_button_held_on_the_phone() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    for back in [Event::Switch, Event::LockPhone, Event::Locked, Event::Lost(None), Event::Lost(Some(1))] {
+        let (mut flow, mut sent) = on_phone();
+        flow.handle(Event::Button(2, true));
+        flow.handle(back);
+        assert!(matches!(flow.state, State::Watching(_)));
+        let sent = sent_to(&mut sent);
+        let [.., last_move, Out::Leave] = &sent[..] else { panic!("the phone's pointer goes last") };
+        assert!(matches!(last_move, Out::Move(PointerMove { buttons: 0, .. })), "let go before that");
+    }
+}
+
+#[test]
+fn locking_the_phone_comes_before_leaving_it() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let (mut flow, mut sent) = on_phone();
+    flow.handle(Event::LockPhone);
+    // A phone from before `mirror.lock` takes it only while the pointer is there.
+    let sent = sent_to(&mut sent);
+    let [Out::Input(MirrorInput::Key { key }), Out::Leave] = &sent[..] else { panic!("lock, then leave") };
+    assert_eq!(key, nectarlink_core::mirror_keys::LOCK);
+}
+
+#[test]
+fn the_shortcut_again_before_the_phone_answers_keeps_the_mouse_here() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let (mut flow, _sent) = on_phone();
+    flow.state = entering(None);
+    flow.handle(Event::Switch);
+    assert!(matches!(flow.state, State::Watching(_)));
+}
+
+#[test]
+fn a_modifier_held_as_the_mouse_went_over_counts_until_it_comes_up() {
+    let mut mods = Mods::already_held(pointer_flow::MOD_CONTROL | pointer_flow::MOD_WIN, true, false);
+    assert_eq!(mods.held(), Held { ctrl: true, win: true, ..Held::default() });
+    assert!(mods.caps && !mods.win_alone, "letting Win go doesn't open Start");
+    mods.key(vk::LCONTROL, false);
+    mods.key(vk::LWIN, false);
+    assert_eq!(mods.held(), Held::default());
+}
+
+#[test]
+fn win_let_go_after_a_shortcut_opens_nothing_on_the_other_pc() {
+    let (mut flow, mut sent) = on_phone();
+    flow.to_pc = true;
+    let win = |down| Event::Key { code: vk::LWIN, scan: 0, extended: false, down };
+    flow.handle(win(true));
+    flow.handle(Event::Fired);
+    flow.handle(win(false));
+    assert!(sent_to(&mut sent).is_empty());
+    flow.handle(win(true));
+    flow.handle(win(false));
+    assert!(matches!(&sent_to(&mut sent)[..], [Out::Remote(_)]), "on its own it opens Start there");
+}
+
+/// What reached a PC that takes keys by their position, or doesn't, of
+/// `keys`: code, scan code, extended, down.
+fn typed_there(by_position: bool, keys: &[(u16, u16, bool, bool)]) -> Vec<nectarlink_core::RemoteInput> {
+    let (mut flow, mut sent) = on_phone();
+    (flow.to_pc, flow.by_position) = (true, by_position);
+    for &(code, scan, extended, down) in keys {
+        flow.handle(Event::Key { code, scan, extended, down });
+    }
+    let sent = sent_to(&mut sent).into_iter().filter_map(|out| match out {
+        Out::Remote(input) => Some(input),
+        _ => None,
+    });
+    sent.collect()
+}
+
+/// Which key is which on a Mac beside this PC (Discussion #432).
+#[test]
+fn a_macs_keys_are_as_picked_from_the_next_press_on() {
+    use nectarlink_core::{KeyMod, RemoteInput};
+    let (mut flow, mut sent) = on_phone();
+    // A device of its own: the settings are the test process's.
+    flow.device = DeviceId([43; 32]);
+    (flow.to_pc, flow.to_mac) = (true, true);
+    let id = flow.device.to_string();
+    let pick = |mac_keys: &str| {
+        crate::settings::set_beside_options_for(
+            &id,
+            crate::settings::BesideDeviceOptions {
+                mac_keys: mac_keys.into(),
+                mac_alt: "control".into(),
+                ..Default::default()
+            },
+        );
+    };
+    let mut press = |flow: &mut Flow<Fake>, keys: &[(u16, u16, bool)]| {
+        for &(code, scan, down) in keys {
+            flow.handle(Event::Key { code, scan, extended: false, down });
+        }
+        let sent = sent_to(&mut sent).into_iter().filter_map(|out| match out {
+            Out::Remote(input) => Some(input),
+            _ => None,
+        });
+        sent.collect::<Vec<_>>()
+    };
+    let c = |mods: &[KeyMod]| vec![RemoteInput::Key { key: "c".into(), mods: mods.to_vec() }];
+    const C: [(u16, u16, bool); 2] = [(0x43, 0x2E, true), (0x43, 0x2E, false)];
+    let with = |code, scan| [&[(code, scan, true)][..], &C, &[(code, scan, false)]].concat();
+
+    // To the Mac, `Ctrl` is Command, `Win` Control and `Alt` Option.
+    for (choice, ctrl, win, alt) in [
+        ("windows", KeyMod::Ctrl, KeyMod::Win, KeyMod::Alt),
+        ("mac", KeyMod::Win, KeyMod::Alt, KeyMod::Ctrl),
+        ("own", KeyMod::Ctrl, KeyMod::Win, KeyMod::Win),
+    ] {
+        pick(choice);
+        for (code, scan, there) in [
+            (vk::LCONTROL, 0x1D, ctrl),
+            (vk::RCONTROL, 0x1D, ctrl),
+            (vk::LWIN, 0x5B, win),
+            (vk::RWIN, 0x5C, win),
+            (vk::LMENU, 0x38, alt),
+            (vk::RMENU, 0x38, alt),
+        ] {
+            assert_eq!(press(&mut flow, &with(code, scan)), c(&[there]), "{choice}: {code:#x}");
+        }
+    }
+
+    // Control+Command, and AltGr where it types nothing: only the Alt counts.
+    pick("mac");
+    let both =
+        [&[(vk::LCONTROL, 0x1D, true)][..], &with(vk::LMENU, 0x38), &[(vk::LCONTROL, 0x1D, false)]].concat();
+    assert_eq!(press(&mut flow, &both), c(&[KeyMod::Ctrl, KeyMod::Win]));
+    let altgr = [&[(vk::LCONTROL, 0x21D, true)][..], &with(vk::RMENU, 0x38), &[(vk::LCONTROL, 0x21D, false)]]
+        .concat();
+    assert_eq!(press(&mut flow, &altgr), c(&[KeyMod::Ctrl]));
+
+    // Win on its own opens Spotlight while it's Control, and nothing as Option.
+    let win = [(vk::LWIN, 0x5B, true), (vk::LWIN, 0x5B, false)];
+    assert!(press(&mut flow, &win).is_empty());
+    pick("windows");
+    assert_eq!(press(&mut flow, &win).len(), 1);
+
+    // Picked with Ctrl held: the next key has the new one, and letting go sends nothing.
+    assert_eq!(press(&mut flow, &[&[(vk::LCONTROL, 0x1D, true)][..], &C].concat()), c(&[KeyMod::Ctrl]));
+    pick("mac");
+    assert_eq!(press(&mut flow, &C), c(&[KeyMod::Win]));
+    assert!(press(&mut flow, &[(vk::LCONTROL, 0x1D, false)]).is_empty());
+
+    // The mouse's back button is a shortcut of ours: it never changes.
+    flow.handle(Event::BackButton);
+    assert_eq!(press(&mut flow, &[]), [RemoteInput::Key { key: "left".into(), mods: vec![KeyMod::Alt] }]);
+    // Another PC's keys never do either.
+    flow.to_mac = false;
+    assert_eq!(press(&mut flow, &with(vk::LCONTROL, 0x1D)), c(&[KeyMod::Ctrl]));
+    crate::settings::set_beside_options_for(&id, Default::default());
+}
+
+/// The keys a language gives their meaning go by where they are, and the
+/// rest by name, as to any PC (#1450).
+#[test]
+fn typing_on_another_pc_goes_by_the_keys_place() {
+    use nectarlink_core::{KeyMod, RemoteInput};
+    let press =
+        |at, mods: &[KeyMod], altgr, caps| RemoteInput::Press { at, mods: mods.to_vec(), altgr, caps };
+    let key = |key: &str, mods: &[KeyMod]| RemoteInput::Key { key: key.into(), mods: mods.to_vec() };
+    const Q: (u16, u16) = (0x51, 0x10);
+    let tap = |(code, scan): (u16, u16)| [(code, scan, false, true), (code, scan, false, false)];
+    let within = |(code, scan, extended): (u16, u16, bool), inner: &[(u16, u16, bool, bool)]| {
+        [&[(code, scan, extended, true)][..], inner, &[(code, scan, extended, false)]].concat()
+    };
+    const SHIFT: (u16, u16, bool) = (vk::LSHIFT, 0x2A, false);
+    const CTRL: (u16, u16, bool) = (vk::LCONTROL, 0x1D, false);
+    const ALTGR: (u16, u16, bool) = (vk::RMENU, 0x38, true);
+
+    assert_eq!(typed_there(true, &tap(Q)), [press(0x10, &[], false, false)]);
+    assert_eq!(typed_there(true, &within(SHIFT, &tap(Q))), [press(0x10, &[KeyMod::Shift], false, false)]);
+    // Held, it's pressed again each time it repeats.
+    let held = [(0x51, 0x10, false, true); 3];
+    assert_eq!(typed_there(true, &held), vec![press(0x10, &[], false, false); 3]);
+    // A dead key is that PC's to compose.
+    assert_eq!(
+        typed_there(true, &[tap((0xBA, 0x27)), tap((0x49, 0x17))].concat()),
+        [press(0x27, &[], false, false), press(0x17, &[], false, false)]
+    );
+    // AltGr with the Ctrl Windows makes up, and the right Alt without.
+    let made_up = [(vk::LCONTROL, 0x21D, false, true)];
+    let altgr_q = [&made_up[..], &within(ALTGR, &tap(Q))].concat();
+    assert_eq!(typed_there(true, &altgr_q), [press(0x10, &[], true, false)]);
+    assert_eq!(typed_there(true, &within(ALTGR, &tap(Q))), [press(0x10, &[], true, false)]);
+    // Shortcuts by their letter, and what has no language by name.
+    assert_eq!(typed_there(true, &within(CTRL, &tap((0x43, 0x2E)))), [key("c", &[KeyMod::Ctrl])]);
+    assert_eq!(
+        typed_there(true, &[tap((vk::RETURN, 0x1C)), tap((vk::BACK, 0x0E))].concat()),
+        [key("enter", &[]), key("backspace", &[])]
+    );
+    // The number pad with Num Lock on here, and off.
+    assert_eq!(typed_there(true, &tap((0x67, 0x47))), [press(0x47, &[], false, false)]);
+    assert_eq!(typed_there(true, &tap((vk::HOME, 0x47))), [key("home", &[])]);
+    // Win on its own still opens Start there.
+    assert_eq!(typed_there(true, &within((vk::LWIN, 0x5B, true), &[])), [key("win", &[])]);
+    // To a PC from before this, never.
+    let old = typed_there(false, &[tap(Q), tap((vk::RETURN, 0x1C))].concat());
+    assert!(!old.iter().any(|input| matches!(input, RemoteInput::Press { .. })), "{old:?}");
+    assert_eq!(old.last(), Some(&key("enter", &[])));
+}
+
+#[test]
+fn the_language_and_caps_lock_switch_there() {
+    use nectarlink_core::{KeyMod, RemoteInput, key_positions};
+    let alt_shift = [
+        (vk::LMENU, 0x38, false, true),
+        (vk::LSHIFT, 0x2A, false, true),
+        (vk::LSHIFT, 0x2A, false, false),
+        (vk::LMENU, 0x38, false, false),
+    ];
+    let switch = RemoteInput::Press {
+        at: key_positions::LEFT_SHIFT,
+        mods: vec![KeyMod::Alt],
+        altgr: false,
+        caps: false,
+    };
+    assert_eq!(typed_there(true, &alt_shift), [switch]);
+    assert!(typed_there(false, &alt_shift).is_empty(), "as before");
+
+    // Held down it repeats, and turns over once.
+    let caps = [
+        (vk::CAPITAL, 0x3A, false, true),
+        (vk::CAPITAL, 0x3A, false, true),
+        (vk::CAPITAL, 0x3A, false, false),
+        (0x51, 0x10, false, true),
+    ];
+    let press = |at| RemoteInput::Press { at, mods: vec![], altgr: false, caps: true };
+    assert_eq!(typed_there(true, &caps), [press(key_positions::CAPS_LOCK), press(0x10)]);
+
+    // Shift for a click isn't one on its own.
+    let (mut flow, mut sent) = on_phone();
+    (flow.to_pc, flow.by_position) = (true, true);
+    let shift = |down| Event::Key { code: vk::LSHIFT, scan: 0x2A, extended: false, down };
+    flow.handle(shift(true));
+    flow.handle(Event::Button(1, true));
+    flow.handle(Event::Button(1, false));
+    flow.handle(shift(false));
+    assert!(!sent_to(&mut sent).iter().any(|out| matches!(out, Out::Remote(_))));
+    flow.handle(shift(true));
+    flow.handle(shift(false));
+    assert!(matches!(&sent_to(&mut sent)[..], [Out::Remote(RemoteInput::Press { .. })]));
+}
+
+#[test]
+fn an_arrow_or_a_shortcut_drops_the_accent() {
+    for to_pc in [false, true] {
+        for between in [vk::LEFT, vk::BACK, vk::ESCAPE] {
+            let (mut flow, _sent) = on_phone();
+            flow.to_pc = to_pc;
+            flow.mods.accents.key(1, Stroke::default(), |_| Typed::Waits);
+            // Shift on its own is for the next letter.
+            flow.handle(Event::Key { code: vk::LSHIFT, scan: 0x2A, extended: false, down: true });
+            assert!(flow.mods.accents.any_waiting());
+            flow.handle(Event::Key { code: between, scan: 0, extended: false, down: true });
+            assert!(!flow.mods.accents.any_waiting());
+        }
+        let (mut flow, _sent) = on_phone();
+        flow.to_pc = to_pc;
+        flow.mods.accents.key(1, Stroke::default(), |_| Typed::Waits);
+        flow.handle(Event::Fired);
+        assert!(!flow.mods.accents.any_waiting());
+    }
+}

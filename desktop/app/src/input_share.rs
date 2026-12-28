@@ -4,7 +4,7 @@
 //! or a remote control session), and the clipboard following along: with
 //! `flow_follow_clipboard` on, the PC's clipboard goes to the device when
 //! control moves to it. Moving the cursor across a screen edge onto the phone
-//! is `pointer_flow` and `win::pointer_hooks`, which tell this.
+//! is `pointer_flow` and `pointer_out`, which tell this.
 
 use std::sync::{Mutex, OnceLock};
 

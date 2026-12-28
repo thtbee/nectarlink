@@ -1211,7 +1211,7 @@ const FOLLOWERS: &[Follower] = &[
 const LATE_FOLLOWERS: &[Follower] = &[
     ("agents", crate::agents::on_event),
     #[cfg(windows)]
-    ("pointer_hooks", crate::platform::pointer_hooks::on_event),
+    ("pointer_out", crate::pointer_out::on_event),
     #[cfg(windows)]
     ("edge_drop", crate::platform::edge_drop::on_event),
     ("home", crate::bridge::home_discovery::on_home_event),
