@@ -712,7 +712,7 @@ impl Store {
                     }
                     continue;
                 }
-                let msg = kind.expiry_error_message();
+                let msg = kind.expired().to_string();
                 let updated = tx.execute(
                     "UPDATE send_queue
                      SET status = 'expired', next_retry_ms = 0, error_msg = ?2
@@ -891,7 +891,7 @@ impl Store {
             }
             None => {
                 tracing::warn!(%id, "giving up on a queued send that can't be read");
-                self.mark_queue_failed(id, "Failed to send")
+                self.mark_queue_failed(id, &NotSent::Failed)
             }
         }
         .map(|_| ())
@@ -1159,14 +1159,14 @@ impl Store {
         })
     }
 
-    /// Marks a queue item as permanently `'failed'` with a human-readable `error` reason.
-    pub fn mark_queue_failed(&self, id: &str, error: &str) -> Result<bool> {
+    /// Marks a queue item as permanently `'failed'`, and `why`.
+    pub fn mark_queue_failed(&self, id: &str, why: &NotSent) -> Result<bool> {
         self.with(|c| {
             c.execute(
                 "UPDATE send_queue
                  SET status = 'failed', next_retry_ms = 0, error_msg = ?2
                  WHERE id = ?1",
-                params![id, error],
+                params![id, why.to_string()],
             )
             .map(|n| n > 0)
         })

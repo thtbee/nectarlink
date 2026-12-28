@@ -410,9 +410,9 @@ async fn deliver_queued_rpc(
 
     match (outcome, do_not_retry) {
         (Err(e), _) if !crate::actions::is_transient_send_error(&e) => {
-            let reason = failure_reason(&e);
+            let why = not_sent(&e);
             if persist_queue_state(&shared.cancel, &item.id, "mark_failed", || {
-                shared.store.mark_queue_failed(&item.id, reason)
+                shared.store.mark_queue_failed(&item.id, &why)
             })
             .await
             .is_ok()
@@ -432,16 +432,16 @@ async fn deliver_queued_rpc(
         // a reason that says so, and the user can send it again.
         (Err(_), true) => {
             settle_sent_item(shared, &item.id, "mark_failed_no_answer", false, |shared, id| {
-                shared.store.mark_queue_failed(id, crate::actions::LINK_NO_ANSWER).map(|_| ())
+                shared.store.mark_queue_failed(id, &crate::NotSent::NoAnswer).map(|_| ())
             })
             .await
         }
         (Err(e), false) => {
-            let reason = failure_reason(&e);
+            let why = not_sent(&e);
             let peer_disconnected = !session.is_alive() || shared.session(&peer).is_none();
             if peer_disconnected {
                 if persist_queue_state(&shared.cancel, &item.id, "mark_retry_disconnected", || {
-                    shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, Some(reason))
+                    shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, Some(&why.to_string()))
                 })
                 .await
                 .is_ok()
@@ -465,7 +465,7 @@ async fn deliver_queued_rpc(
                 let attempts = item.attempts.saturating_add(1);
                 if (attempts as usize) > RETRY_BACKOFF_MS.len() {
                     if persist_queue_state(&shared.cancel, &item.id, "mark_failed_exhausted", || {
-                        shared.store.mark_queue_failed(&item.id, reason)
+                        shared.store.mark_queue_failed(&item.id, &why)
                     })
                     .await
                     .is_ok()
@@ -476,7 +476,12 @@ async fn deliver_queued_rpc(
                     let delay_ms = RETRY_BACKOFF_MS[(attempts as usize) - 1];
                     let next_retry = crate::now_unix_ms().saturating_add(delay_ms);
                     if persist_queue_state(&shared.cancel, &item.id, "mark_retry", || {
-                        shared.store.mark_queue_retry_or_wait(&item.id, attempts, next_retry, Some(reason))
+                        shared.store.mark_queue_retry_or_wait(
+                            &item.id,
+                            attempts,
+                            next_retry,
+                            Some(&why.to_string()),
+                        )
                     })
                     .await
                     .is_ok()
@@ -489,16 +494,14 @@ async fn deliver_queued_rpc(
     }
 }
 
-/// Why an item wasn't sent, in the words the apps have in every language. Never the other
-/// device's own words, which it could make anything.
-fn failure_reason(error: &Error) -> &'static str {
+/// Why an item wasn't sent. Never the other device's own words, which it could make anything.
+fn not_sent(error: &Error) -> crate::NotSent {
+    use crate::NotSent;
     match error {
-        Error::Denied | Error::Declined | Error::NotPaired | Error::PhoneAway => {
-            "Refused by receiving device"
-        }
-        Error::Offline | Error::Timeout | Error::Network(_) => "Device unreachable",
-        Error::NoSpace => "Not enough storage space on receiving device",
-        _ => "Failed to send",
+        Error::Denied | Error::Declined | Error::NotPaired | Error::PhoneAway => NotSent::Refused,
+        Error::Offline | Error::Timeout | Error::Network(_) => NotSent::Unreachable,
+        Error::NoSpace => NotSent::PeerFull,
+        _ => NotSent::Failed,
     }
 }
 
@@ -602,20 +605,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_failure_is_told_in_words_the_apps_know_and_never_the_other_devices() {
+    fn a_failure_is_one_the_apps_know_and_never_the_other_devices_words() {
+        use crate::NotSent;
         let of = |code, msg: &str| {
             let error = Envelope::error(code, msg).expect(types::OK).unwrap_err();
-            failure_reason(&error.into())
+            not_sent(&error.into())
         };
-        assert_eq!(of(ErrorCode::Denied, "off"), "Refused by receiving device");
-        assert_eq!(of(ErrorCode::Internal, "can't write the clipboard"), "Failed to send");
-        assert_eq!(of(ErrorCode::Other("CALL_US".into()), "on 555 0100"), "Failed to send");
-        assert_eq!(of(ErrorCode::Unsupported, ""), "Failed to send");
-        assert_eq!(
-            of(ErrorCode::Busy, crate::error::NO_SPACE),
-            "Not enough storage space on receiving device"
-        );
-        assert_eq!(failure_reason(&Error::Timeout), "Device unreachable");
+        assert_eq!(of(ErrorCode::Denied, "off"), NotSent::Refused);
+        assert_eq!(of(ErrorCode::Internal, "can't write the clipboard"), NotSent::Failed);
+        assert_eq!(of(ErrorCode::Other("CALL_US".into()), "on 555 0100"), NotSent::Failed);
+        assert_eq!(of(ErrorCode::Unsupported, ""), NotSent::Failed);
+        assert_eq!(of(ErrorCode::Busy, crate::error::NO_SPACE), NotSent::PeerFull);
+        assert_eq!(not_sent(&Error::Timeout), NotSent::Unreachable);
     }
 
     #[test]

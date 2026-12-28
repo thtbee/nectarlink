@@ -108,13 +108,11 @@ pub(super) fn decode_queue_row(
 pub(super) fn plain_queue_item(c: &Connection, raw: &RawQueueRow) -> Option<QueueItem> {
     let peer = raw.peer_str.parse::<DeviceId>().ok()?;
     let kind = QueueKind::from_str_opt(&raw.kind_str).unwrap_or(QueueKind::Files);
-    let error = raw.error_msg.clone();
+    let why = raw.error_msg.as_deref().map(NotSent::from);
     let status = match raw.status_str.as_str() {
         "sending" => QueueStatus::Sending,
-        "failed" => QueueStatus::Failed { error: error.unwrap_or_else(|| "Failed to send".into()) },
-        "expired" => {
-            QueueStatus::Expired { error: error.unwrap_or_else(|| kind.expiry_error_message().into()) }
-        }
+        "failed" => QueueStatus::Failed { why: why.unwrap_or(NotSent::Failed) },
+        "expired" => QueueStatus::Expired { why: why.unwrap_or(kind.expired()) },
         _ => QueueStatus::Waiting,
     };
     Some(QueueItem {

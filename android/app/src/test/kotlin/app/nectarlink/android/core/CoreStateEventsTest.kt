@@ -250,7 +250,7 @@ class CoreStateEventsTest {
             expiresAtMs = 0L,
             attempts = 0,
             status = FfiQueueStatus.Waiting,
-            error = null,
+            why = null,
         )
         val settings = ProximitySettings(notify = true, control = true, clipboard = false, level = ProximityLevel.ROOM, deskEnter = null)
         val state = twoDevices()

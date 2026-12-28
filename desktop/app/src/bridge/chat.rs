@@ -436,8 +436,8 @@ fn sent_entry(item: &QueueItem) -> TimelineEntry {
 
 fn queued(item: &QueueItem, paused: bool) -> Queued {
     let (state, reason) = match &item.status {
-        QueueStatus::Failed { error } | QueueStatus::Expired { error } => {
-            ("failed", transfers::queue_reason(error))
+        QueueStatus::Failed { why } | QueueStatus::Expired { why } => {
+            ("failed", transfers::queue_reason(why))
         }
         _ if paused => ("paused", String::new()),
         QueueStatus::Sending => ("sending", String::new()),
@@ -1133,7 +1133,7 @@ mod tests {
         assert!(going.files.is_empty(), "they go together by now");
         assert_eq!(going.file_count, 2);
         assert_eq!(queued(&item, true).state, "paused");
-        item.status = QueueStatus::Failed { error: "Device unreachable".into() };
+        item.status = QueueStatus::Failed { why: nectarlink_core::NotSent::Unreachable };
         let failed = queued(&item, true);
         assert_eq!((failed.state, failed.reason.as_str()), ("failed", "Device unreachable"));
         let many: Vec<String> = (0..600).map(|n| format!("{n}.jpg")).collect();

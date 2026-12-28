@@ -25,7 +25,7 @@ use tokio_util::sync::CancellationToken;
 
 use own_file::open_resolved;
 
-use crate::{Error, Result, events::NodeEvent, node::Shared, session::Session};
+use crate::{Error, NotSent, Result, events::NodeEvent, node::Shared, session::Session};
 
 /// The device toggle that allows files for a device.
 pub(crate) const TOGGLE: &str = "files";

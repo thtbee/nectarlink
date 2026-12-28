@@ -1383,7 +1383,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Transfers", "Expired (waited more than 24 hours)"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Expired (waited more than 7 days)"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "File sharing is disabled for this device"), // desktop/app/src/transfers.rs
-    QT_TRANSLATE_NOOP("Transfers", "File was deleted before sending: %1"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "File was deleted before sending: %1"), // desktop/app/src/bridge/clipboard_overlays.rs
     QT_TRANSLATE_NOOP("Transfers", "File was modified before sending: %1"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Files are turned off for that device."), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Folder · %1 files"), // desktop/app/src/transfers.rs

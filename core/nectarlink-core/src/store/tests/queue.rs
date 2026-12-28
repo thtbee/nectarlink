@@ -173,10 +173,7 @@ fn send_queue_fifo_clipboard_replacement_capacity_ttl_recovery_and_reassign() {
     assert_eq!(expired_2m, 1);
     let cam_item =
         store.list_send_queue(Some(&peer_a)).unwrap().into_iter().find(|i| i.id == "cam-a1").unwrap();
-    assert_eq!(
-        cam_item.status,
-        QueueStatus::Expired { error: "Expired (camera requests expire after 2 minutes)".into() }
-    );
+    assert_eq!(cam_item.status, QueueStatus::Expired { why: NotSent::ExpiredRequest });
 
     // Advance 25 hours: Link and Clipboard items expire and are removed, while Files (7d) stays Waiting.
     let expired_24h = store.expire_stale_queue_items(now_ms + 25 * 3600 * 1000).unwrap();
@@ -190,7 +187,7 @@ fn send_queue_fifo_clipboard_replacement_capacity_ttl_recovery_and_reassign() {
     assert_eq!(expired_7d, 1);
     let file_item =
         store.list_send_queue(Some(&peer_a)).unwrap().into_iter().find(|i| i.id == "file-a1").unwrap();
-    assert_eq!(file_item.status, QueueStatus::Expired { error: "Expired (waited more than 7 days)".into() });
+    assert_eq!(file_item.status, QueueStatus::Expired { why: NotSent::ExpiredWeek });
 
     // 4. Re-pairing peer ID reassignment moves queued items to the new peer ID:
     // the camera request and the file, as expired clips and links are gone.
@@ -283,7 +280,7 @@ fn a_staged_copy_goes_even_when_its_queue_row_cant_be_read() {
     // Damaged, or sealed with a key this install no longer has.
     store.with(|c| c.execute("UPDATE send_queue SET payload_json = 'not a payload'", [])).unwrap();
 
-    store.mark_queue_failed("q-unreadable", "Denied").unwrap();
+    store.mark_queue_failed("q-unreadable", &NotSent::Refused).unwrap();
     assert!(store.clear_finished_queue_items(Some(&peer)).unwrap().is_empty());
     assert!(!dir.path().join("queue_staging").join("q-unreadable").exists());
 
@@ -377,7 +374,7 @@ fn send_queue_preserved_on_clear_history_and_staged_files_deleted_on_all_termina
     assert!(!dir.path().join("queue_staging").join("q-cancel").exists());
 
     // Terminal path 3: Fail followed by clear_finished_queue_items
-    store.mark_queue_failed("q-fail-clear", "Denied").unwrap();
+    store.mark_queue_failed("q-fail-clear", &NotSent::Refused).unwrap();
     assert!(
         dir.path().join("queue_staging").join("q-fail-clear").exists(),
         "staged file remains while failed so user can retry before clearing"
@@ -448,7 +445,7 @@ fn a_finished_queue_item_isnt_moved_back_to_sending_or_waiting() {
     let id = "q-guard";
     let link = QueuePayload::Link { url: "https://example.com".into(), title: None };
     store.enqueue_send_item(id, &peer, &link, None, 1_000).unwrap();
-    store.mark_queue_failed(id, "Denied").unwrap();
+    store.mark_queue_failed(id, &NotSent::Refused).unwrap();
     assert!(!store.mark_queue_sending(id).unwrap(), "a failed item stays failed");
     assert!(!store.mark_queue_retry_or_wait(id, 1, 0, None).unwrap());
     assert!(store.retry_queue_item(id, 2_000).unwrap(), "Retry is the way back");
@@ -482,7 +479,7 @@ fn a_send_whose_files_changed_goes_on_as_they_are_now() {
     assert_eq!((now.size, &now.blake3), (15, &None));
     assert!(QueuedFileSpec { staged: true, ..queued.clone() }.if_changed(&platform).is_err());
     std::fs::remove_file(&path).unwrap();
-    assert!(queued.if_changed(&platform).unwrap_err().starts_with("File was deleted"));
+    assert!(matches!(queued.if_changed(&platform), Err(NotSent::FileGone { .. })));
 
     let payload =
         |file: &QueuedFileSpec| QueuePayload::Files { files: vec![file.clone()], share_on_arrival: false };
@@ -852,7 +849,7 @@ fn retry_queue_item_enforces_limits_and_deduplicates_clipboard() {
             now_ms,
         )
         .unwrap();
-    store.mark_queue_failed("clip-failed", "offline").unwrap();
+    store.mark_queue_failed("clip-failed", &NotSent::Unreachable).unwrap();
 
     store
         .enqueue_send_item(
@@ -1233,7 +1230,7 @@ fn enqueue_send_item_or_existing_deduplicates_active_file_sends_only() {
     assert_eq!(edited_item.id, "tx-5b");
 
     // Once failed (or completed/cancelled), sending the same file starts a fresh transfer.
-    assert!(store.mark_queue_failed("tx-1", "interrupted").unwrap());
+    assert!(store.mark_queue_failed("tx-1", &NotSent::Interrupted).unwrap());
     let (after_fail, inserted) = store
         .enqueue_send_item_or_existing("tx-6", &peer_a, &uri_payload(uri, 30_000), None, now_ms + 5)
         .unwrap();

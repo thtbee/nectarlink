@@ -436,12 +436,12 @@ fn queue_statuses_and_pairing_failures_keep_their_reasons() {
     assert_eq!(FfiQueueStatus::from(core::QueueStatus::Waiting), FfiQueueStatus::Waiting);
     assert_eq!(FfiQueueStatus::from(core::QueueStatus::Sending), FfiQueueStatus::Sending);
     assert_eq!(
-        FfiQueueStatus::from(core::QueueStatus::Failed { error: "offline".into() }),
-        FfiQueueStatus::Failed { error: "offline".into() }
+        FfiQueueStatus::from(core::QueueStatus::Failed { why: core::NotSent::Unreachable }),
+        FfiQueueStatus::Failed { why: FfiNotSent::Unreachable }
     );
     assert_eq!(
-        FfiQueueStatus::from(core::QueueStatus::Expired { error: "too old".into() }),
-        FfiQueueStatus::Expired { error: "too old".into() }
+        FfiQueueStatus::from(core::QueueStatus::Expired { why: core::NotSent::ExpiredDay }),
+        FfiQueueStatus::Expired { why: FfiNotSent::ExpiredDay }
     );
     use nectarlink_core::PairingFailure as F;
     assert_eq!(PairingFailure::from(F::Rejected), PairingFailure::Rejected);

@@ -91,10 +91,7 @@ fn queued_files_are_hashed_in_order_and_a_missing_one_says_so() {
 
     specs.insert(4, spec("gone.txt", false, None));
     specs.insert(7, spec("also gone.txt", false, None));
-    assert_eq!(
-        hash_queued(&specs, &crate::NoopPlatform),
-        Err("File was deleted before sending: gone.txt".to_owned())
-    );
+    assert_eq!(hash_queued(&specs, &crate::NoopPlatform), Err(NotSent::FileGone { name: "gone.txt".into() }));
 }
 
 #[test]

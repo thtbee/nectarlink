@@ -610,10 +610,7 @@ fn queue_of(dev: &TestDevice, peer: DeviceId) -> Vec<QueueItem> {
 fn unanswered_link(item: &QueueItem) -> bool {
     use nectarlink_core::{QueueKind, QueueStatus};
     item.kind == QueueKind::Link
-        && matches!(
-            &item.status,
-            QueueStatus::Failed { error } if error == "Sent, but the device didn't answer"
-        )
+        && matches!(&item.status, QueueStatus::Failed { why: nectarlink_core::NotSent::NoAnswer })
 }
 
 /// The send queue without [`unanswered_link`] rows: what's still to go out.

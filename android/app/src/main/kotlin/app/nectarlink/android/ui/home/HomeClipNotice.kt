@@ -135,8 +135,8 @@ private fun PendingClipRow(
     val statusText = when (status) {
         is FfiQueueStatus.Waiting -> stringResource(R.string.send_queue_waiting_for, clip.peerName)
         is FfiQueueStatus.Sending -> stringResource(R.string.send_queue_sending)
-        is FfiQueueStatus.Failed -> stringResource(R.string.send_queue_failed_reason, queueReason(status.error))
-        is FfiQueueStatus.Expired -> stringResource(R.string.send_queue_expired_reason, queueReason(status.error))
+        is FfiQueueStatus.Failed -> stringResource(R.string.send_queue_failed_reason, queueReason(status.why))
+        is FfiQueueStatus.Expired -> stringResource(R.string.send_queue_expired_reason, queueReason(status.why))
     }
     Row(
         modifier = Modifier

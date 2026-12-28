@@ -144,7 +144,7 @@ async fn a_queued_file_goes_as_it_is_now_and_a_deleted_one_fails_cleanly() {
     let missing_item = queue.iter().find(|i| i.id == missing_id).unwrap();
     assert!(matches!(
         &missing_item.status,
-        QueueStatus::Failed { error } if error.contains("File was deleted before sending: missing.txt")
+        QueueStatus::Failed { why: nectarlink_core::NotSent::FileGone { name } } if name == "missing.txt"
     ));
 
     // Clearing finished items removes the failed entry.
@@ -608,7 +608,7 @@ async fn a_queued_link_whose_answer_is_lost_opens_once() {
     wait_online(&mut pc, phone_id).await;
     let failed = |pc: &TestDevice| {
         pc.node.send_queue(Some(phone_id)).unwrap().iter().any(|item| {
-            matches!(&item.status, QueueStatus::Failed { error } if error == "Sent, but the device didn't answer")
+            matches!(&item.status, QueueStatus::Failed { why: nectarlink_core::NotSent::NoAnswer })
         })
     };
     eventually("the queued link failed as unanswered", || failed(&pc)).await;

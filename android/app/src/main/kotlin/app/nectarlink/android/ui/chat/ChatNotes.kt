@@ -4,6 +4,7 @@ package app.nectarlink.android.ui.chat
 
 import app.nectarlink.android.core.QueueItemUi
 import app.nectarlink.android.core.isFileBacked
+import app.nectarlink.core.FfiNotSent
 import app.nectarlink.core.FfiQueueKind
 import app.nectarlink.core.FfiQueueStatus
 import app.nectarlink.core.TimelineEntry
@@ -80,7 +81,7 @@ data class QueuedSend(
     /** How much went, 0 to 1, while it's sending or paused. */
     val progress: Float? = null,
     /** Why it failed, as the core says it. */
-    val reason: String? = null,
+    val reason: FfiNotSent? = null,
     /** The names of the files that can be cancelled one by one. */
     val files: List<String> = emptyList(),
     val fileCount: Int = 1,
@@ -211,7 +212,7 @@ fun queuedSends(queue: List<QueueItemUi>, deviceId: String, paused: Set<String>)
                 } else {
                     null
                 },
-                reason = item.error,
+                reason = item.why,
                 files = item.fileNames,
                 fileCount = item.filesTotal,
             ),

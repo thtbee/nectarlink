@@ -282,7 +282,7 @@ fn hash_range(
 pub(super) fn hash_queued(
     specs: &[crate::QueuedFileSpec],
     platform: &dyn crate::Platform,
-) -> std::result::Result<Vec<(u64, String)>, String> {
+) -> std::result::Result<Vec<(u64, String)>, NotSent> {
     hash_queued_cancellable(specs, &[], platform, None)
 }
 
@@ -292,11 +292,11 @@ pub(super) fn hash_queued_cancellable(
     open: &[OpenSource],
     platform: &dyn crate::Platform,
     stop: Option<&HashStop>,
-) -> std::result::Result<Vec<(u64, String)>, String> {
-    let one = |i: usize, threads: usize| -> std::result::Result<(u64, String), String> {
+) -> std::result::Result<Vec<(u64, String)>, NotSent> {
+    let one = |i: usize, threads: usize| -> std::result::Result<(u64, String), NotSent> {
         let spec = &specs[i];
         if stop.is_some_and(HashStop::is_stopped) {
-            return Err("Transfer cancelled".into());
+            return Err(NotSent::Failed);
         }
         if spec.has_lasting_digest()
             && let Some(digest) = &spec.blake3
@@ -308,32 +308,30 @@ pub(super) fn hash_queued_cancellable(
         }
         if let Some(Some(file)) = open.get(i) {
             return hash_file_with_stop(file, None, threads, stop)
-                .map_err(|_| format!("Cannot read source file: {}", spec.name));
+                .map_err(|_| NotSent::FileUnreadable { name: spec.name.clone() });
         }
         if let Some(uri) = spec.uri.as_deref() {
-            let file = platform
-                .open_uri(uri)
-                .map_err(|_| format!("File was deleted before sending: {}", spec.name))?;
+            let file = platform.open_uri(uri).map_err(|_| NotSent::FileGone { name: spec.name.clone() })?;
             return hash_file_with_stop(&file, None, threads, stop)
-                .map_err(|_| format!("Cannot read source file: {}", spec.name));
+                .map_err(|_| NotSent::FileUnreadable { name: spec.name.clone() });
         }
         if spec.resolved {
-            let file = open_resolved(&spec.path)
-                .map_err(|_| format!("File was modified before sending: {}", spec.name))?;
+            let file =
+                open_resolved(&spec.path).map_err(|_| NotSent::FileChanged { name: spec.name.clone() })?;
             return hash_file_with_stop(&file, None, threads, stop)
-                .map_err(|_| format!("Cannot read source file: {}", spec.name));
+                .map_err(|_| NotSent::FileUnreadable { name: spec.name.clone() });
         }
-        let file = std::fs::File::open(&spec.path)
-            .map_err(|_| format!("File was deleted before sending: {}", spec.name))?;
+        let file =
+            std::fs::File::open(&spec.path).map_err(|_| NotSent::FileGone { name: spec.name.clone() })?;
         hash_file_with_stop(&file, Some(&spec.path), threads, stop)
-            .map_err(|_| format!("Cannot read source file: {}", spec.name))
+            .map_err(|_| NotSent::FileUnreadable { name: spec.name.clone() })
     };
     let threads = hash_threads();
     if specs.len() <= 1 || threads < 2 {
         return (0..specs.len()).map(|i| one(i, threads)).collect();
     }
     let next = std::sync::atomic::AtomicUsize::new(0);
-    type Hashed = std::result::Result<(u64, String), String>;
+    type Hashed = std::result::Result<(u64, String), NotSent>;
     let results: Vec<std::sync::Mutex<Option<Hashed>>> =
         specs.iter().map(|_| std::sync::Mutex::new(None)).collect();
     crate::threads::on_several(threads.min(specs.len()), || {
@@ -353,7 +351,7 @@ pub(super) fn hash_queued_cancellable(
             result
                 .into_inner()
                 .unwrap_or_else(|e| e.into_inner())
-                .unwrap_or_else(|| Err(format!("Cannot read source file: {}", spec.name)))
+                .unwrap_or_else(|| Err(NotSent::FileUnreadable { name: spec.name.clone() }))
         })
         .collect()
 }

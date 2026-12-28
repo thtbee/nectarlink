@@ -77,7 +77,7 @@ class HomeContractTest {
         expiresAtMs = 1_000L,
         attempts = 0,
         status = status,
-        error = null,
+        why = null,
     )
 
     private val base = CoreState(

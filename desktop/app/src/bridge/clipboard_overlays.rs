@@ -947,7 +947,7 @@ impl qobject::ClipboardOverlays {
             }
         }
         if let Some(name) = missing {
-            show_message(crate::transfers::queue_reason(&format!("File was deleted before sending: {name}")));
+            show_message(tr!("Transfers", "File was deleted before sending: %1", name));
             return;
         }
         if sending {

@@ -134,16 +134,16 @@ impl QueueKind {
         }
     }
 
-    /// Human-readable expiry message when an item exceeds its TTL.
+    /// Why an item that waited too long wasn't sent.
     #[must_use]
-    pub const fn expiry_error_message(self) -> &'static str {
+    pub const fn expired(self) -> NotSent {
         match self {
-            QueueKind::CameraRequest => "Expired (camera requests expire after 2 minutes)",
+            QueueKind::CameraRequest => NotSent::ExpiredRequest,
             QueueKind::Link | QueueKind::Clipboard | QueueKind::ClipboardImage | QueueKind::TaskNotify => {
-                "Expired (waited more than 24 hours)"
+                NotSent::ExpiredDay
             }
             QueueKind::Files | QueueKind::Folder | QueueKind::HandoffDocument | QueueKind::Recording => {
-                "Expired (waited more than 7 days)"
+                NotSent::ExpiredWeek
             }
         }
     }
@@ -235,18 +235,18 @@ pub struct QueuedFileSpec {
 impl QueuedFileSpec {
     /// Verifies that the file still exists on disk and has the exact same `size` and `mtime_ms`
     /// recorded when it was enqueued.
-    pub fn verify_integrity(&self) -> std::result::Result<(), String> {
+    pub fn verify_integrity(&self) -> std::result::Result<(), NotSent> {
         let meta = std::fs::metadata(&self.path).map_err(|_| {
             if self.staged {
                 // Sent straight from what another app opened, and this app ended before
                 // that or a copy was done: there's nothing left to read.
-                crate::transfer::SHARE_AGAIN.to_owned()
+                NotSent::ShareAgain
             } else {
-                format!("File was deleted before sending: {}", self.name)
+                NotSent::FileGone { name: self.name.clone() }
             }
         })?;
         if meta.len() != self.size || file_mtime_ms(&meta) != self.mtime_ms {
-            return Err(format!("File was modified before sending: {}", self.name));
+            return Err(NotSent::FileChanged { name: self.name.clone() });
         }
         Ok(())
     }
@@ -256,23 +256,23 @@ impl QueuedFileSpec {
     pub(crate) fn if_changed(
         &self,
         platform: &dyn crate::Platform,
-    ) -> std::result::Result<Option<Self>, String> {
+    ) -> std::result::Result<Option<Self>, NotSent> {
         if self.staged {
             return self.verify_integrity().map(|()| None);
         }
-        let gone = || format!("File was deleted before sending: {}", self.name);
+        let gone = || NotSent::FileGone { name: self.name.clone() };
         let meta = match self.uri.as_deref() {
             Some(uri) => platform
                 .open_uri(uri)
                 .map_err(|_| gone())?
                 .metadata()
-                .map_err(|_| format!("Cannot read source file: {}", self.name))?,
+                .map_err(|_| NotSent::FileUnreadable { name: self.name.clone() })?,
             // Only the file itself, not what a link there leads to by now.
             None if self.resolved => crate::transfer::own_file::open_resolved(&self.path)
                 .and_then(|file| file.metadata())
                 .map_err(|e| match e.kind() {
                     std::io::ErrorKind::NotFound => gone(),
-                    _ => format!("File was modified before sending: {}", self.name),
+                    _ => NotSent::FileChanged { name: self.name.clone() },
                 })?,
             None => std::fs::metadata(&self.path).ok().filter(std::fs::Metadata::is_file).ok_or_else(gone)?,
         };
@@ -545,8 +545,8 @@ impl QueuePayload {
 pub enum QueueStatus {
     Waiting,
     Sending,
-    Failed { error: String },
-    Expired { error: String },
+    Failed { why: NotSent },
+    Expired { why: NotSent },
 }
 
 /// An item in the persistent outgoing send queue.

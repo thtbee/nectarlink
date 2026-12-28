@@ -4,6 +4,7 @@ package app.nectarlink.android.core
 
 import app.nectarlink.core.FfiQueueFile
 import app.nectarlink.core.FfiQueueItem
+import app.nectarlink.core.FfiNotSent
 import app.nectarlink.core.FfiQueueKind
 import app.nectarlink.core.FfiQueueStatus
 import org.junit.Assert.assertEquals
@@ -15,7 +16,7 @@ import org.junit.Test
 class ClipboardResendTest {
 
     private val now = 1_800_000_000_000L
-    private val failed = FfiQueueStatus.Failed("the operation timed out")
+    private val failed = FfiQueueStatus.Failed(FfiNotSent.Unreachable)
 
     private fun clip(
         id: String,
@@ -35,7 +36,7 @@ class ClipboardResendTest {
         expiresAtMs = createdAtMs + 24 * 60 * 60 * 1000L,
         attempts = 0,
         status = status,
-        error = (status as? FfiQueueStatus.Failed)?.error,
+        why = (status as? FfiQueueStatus.Failed)?.why,
     )
 
     private fun plan(
@@ -107,7 +108,7 @@ class ClipboardResendTest {
 
     @Test
     fun anExpiredClipIsDropped() {
-        val result = plan(listOf(clip("a", FfiQueueStatus.Expired("Expired (waited more than 24 hours)"), now - 10_000L)))
+        val result = plan(listOf(clip("a", FfiQueueStatus.Expired(FfiNotSent.ExpiredDay), now - 10_000L)))
         assertNull(result.resend)
         assertEquals(listOf("a"), result.drop)
     }

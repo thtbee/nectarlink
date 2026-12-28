@@ -273,8 +273,8 @@ pub use store::lock_timing;
 pub use store::{
     CHAT_RETENTION_SECS, ChatMessageRecord, ChatThreadRecord, MAX_CHAT_MESSAGES_PER_THREAD,
     MAX_CHAT_THREADS_PER_PEER, MAX_QUEUE_ACTIVE_BYTES, MAX_QUEUE_ACTIVE_ITEMS,
-    MAX_QUEUE_CLIPBOARD_IMAGE_BYTES, OfflineClipboardExpiry, QueueItem, QueueKind, QueuePayload, QueueStatus,
-    QueuedFileSpec, RestoredStorage, file_mtime_ms,
+    MAX_QUEUE_CLIPBOARD_IMAGE_BYTES, NotSent, OfflineClipboardExpiry, QueueItem, QueueKind, QueuePayload,
+    QueueStatus, QueuedFileSpec, RestoredStorage, file_mtime_ms,
 };
 pub use timeline::{
     DEFAULT_TIMELINE_MAX_DAYS, DEFAULT_TIMELINE_MAX_ENTRIES, DEFAULT_TIMELINE_PAGE_LIMIT, FileDetail,

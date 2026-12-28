@@ -604,24 +604,26 @@ async fn enqueue_outgoing(
     Ok(id)
 }
 
-/// The queue's word for [`TransferFailure::ShareAgain`].
-pub(crate) const SHARE_AGAIN: &str = "Has to be shared again";
-
-/// The failure behind `reason`, for one that's found before the sending starts.
-fn failure_of(reason: String) -> TransferFailure {
-    if reason == SHARE_AGAIN { TransferFailure::ShareAgain } else { TransferFailure::Other(reason) }
+/// The failure behind `why`, for one that's found before the sending starts.
+fn failure_of(why: &NotSent) -> TransferFailure {
+    match why {
+        NotSent::ShareAgain => TransferFailure::ShareAgain,
+        why => TransferFailure::Other(why.to_string()),
+    }
 }
 
-fn failure_reason_string(failure: &TransferFailure) -> String {
-    match failure {
-        TransferFailure::Denied => "Refused by receiving device".into(),
-        TransferFailure::Unreachable => "Device unreachable".into(),
-        TransferFailure::NoSpace => "Not enough storage space on receiving device".into(),
-        TransferFailure::Interrupted => "Interrupted by shutdown".into(),
-        TransferFailure::Integrity => "BLAKE3 integrity check failed".into(),
-        TransferFailure::ShareAgain => SHARE_AGAIN.into(),
-        TransferFailure::NoSpaceToWait => "Not enough storage space here to send it later".into(),
-        TransferFailure::Other(msg) => msg.clone(),
+impl From<&TransferFailure> for NotSent {
+    fn from(failure: &TransferFailure) -> Self {
+        match failure {
+            TransferFailure::Denied => NotSent::Refused,
+            TransferFailure::Unreachable => NotSent::Unreachable,
+            TransferFailure::NoSpace => NotSent::PeerFull,
+            TransferFailure::Interrupted => NotSent::Interrupted,
+            TransferFailure::Integrity => NotSent::Damaged,
+            TransferFailure::ShareAgain => NotSent::ShareAgain,
+            TransferFailure::NoSpaceToWait => NotSent::NoRoomToKeep,
+            TransferFailure::Other(msg) => msg.as_str().into(),
+        }
     }
 }
 
@@ -937,15 +939,15 @@ pub(crate) async fn deliver_queued_files(
             BluetoothWait::Expired => {
                 expire_after_wait(shared, &item.id, item.expires_at).await;
                 shared.emit(NodeEvent::QueueChanged);
-                let reason = match shared.store.get_queue_item(&item.id) {
+                let why = match shared.store.get_queue_item(&item.id) {
                     Ok(Some((q, ..))) => match q.status {
-                        crate::QueueStatus::Failed { error } | crate::QueueStatus::Expired { error } => error,
-                        _ => item.kind.expiry_error_message().into(),
+                        crate::QueueStatus::Failed { why } | crate::QueueStatus::Expired { why } => why,
+                        _ => item.kind.expired(),
                     },
-                    _ => item.kind.expiry_error_message().into(),
+                    _ => item.kind.expired(),
                 };
                 let mut t = transfer;
-                t.state = TransferState::Failed(TransferFailure::Other(reason));
+                t.state = TransferState::Failed(TransferFailure::Other(why.to_string()));
                 shared.emit(NodeEvent::Transfer(t));
                 shared.unregister_transfer(&item.id);
                 return;
@@ -963,8 +965,8 @@ pub(crate) async fn deliver_queued_files(
             if let Some(Some(file)) = open_to_verify.get(i) {
                 match file.metadata() {
                     Ok(meta) if meta.len() == spec.size => continue,
-                    Ok(_) => return Err(format!("File was modified before sending: {}", spec.name)),
-                    Err(_) => return Err(format!("Cannot read source file: {}", spec.name)),
+                    Ok(_) => return Err(NotSent::FileChanged { name: spec.name.clone() }),
+                    Err(_) => return Err(NotSent::FileUnreadable { name: spec.name.clone() }),
                 }
             }
             if let Some(now) = spec.if_changed(platform_for_verify.as_ref())? {
@@ -974,7 +976,7 @@ pub(crate) async fn deliver_queued_files(
         Ok(changed)
     })
     .await
-    .unwrap_or_else(|e| Err(e.to_string()));
+    .unwrap_or(Err(NotSent::Failed));
     if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
         let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "cancel_file", || {
             shared.store.remove_queue_item(&item.id)
@@ -1003,17 +1005,17 @@ pub(crate) async fn deliver_queued_files(
             if begins_again
                 && (shared.open_sources.has(&item.id) || specs.iter().any(|spec| spec.staged)) =>
         {
-            Err(format!("File was modified before sending: {}", file.name))
+            Err(NotSent::FileChanged { name: file.name.clone() })
         }
         _ => Ok(changed),
     });
     let edited = match verified {
         Ok(changed) => changed,
-        Err(reason) => {
-            let _ = shared.store.mark_queue_failed(&item.id, &reason);
+        Err(why) => {
+            let _ = shared.store.mark_queue_failed(&item.id, &why);
             shared.emit(NodeEvent::QueueChanged);
             let mut t = transfer;
-            t.state = TransferState::Failed(failure_of(reason));
+            t.state = TransferState::Failed(failure_of(&why));
             shared.emit(NodeEvent::Transfer(t));
             shared.unregister_transfer(&item.id);
             return;
@@ -1054,8 +1056,7 @@ pub(crate) async fn deliver_queued_files(
 
     let toggle = if recording { RECORDINGS_TOGGLE } else { TOGGLE };
     if !shared.toggle_on(&peer, toggle) {
-        let reason = "File sharing is disabled for this device".to_owned();
-        let _ = shared.store.mark_queue_failed(&item.id, &reason);
+        let _ = shared.store.mark_queue_failed(&item.id, &NotSent::SharingOff);
         shared.emit(NodeEvent::QueueChanged);
         let mut t = transfer;
         t.state = TransferState::Failed(TransferFailure::Denied);
@@ -1110,9 +1111,8 @@ pub(crate) async fn deliver_queued_files(
     let reading = tokio::task::spawn_blocking(move || {
         hash_queued_cancellable(&to_hash, &open_to_hash, platform_for_hash.as_ref(), Some(&hash_stop))
     });
-    let hashed = while_reading(shared, &transfer, &read, reading)
-        .await
-        .unwrap_or_else(|_| Err("Cannot read source files".into()));
+    let hashed =
+        while_reading(shared, &transfer, &read, reading).await.unwrap_or(Err(NotSent::FilesUnreadable));
     if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
         let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "cancel_file", || {
             shared.store.remove_queue_item(&item.id)
@@ -1153,11 +1153,11 @@ pub(crate) async fn deliver_queued_files(
             }
             digests
         }
-        Err(reason) => {
-            let _ = shared.store.mark_queue_failed(&item.id, &reason);
+        Err(why) => {
+            let _ = shared.store.mark_queue_failed(&item.id, &why);
             shared.emit(NodeEvent::QueueChanged);
             let mut t = transfer;
-            t.state = TransferState::Failed(TransferFailure::Other(reason));
+            t.state = TransferState::Failed(TransferFailure::Other(why.to_string()));
             shared.emit(NodeEvent::Transfer(t));
             shared.unregister_transfer(&item.id);
             return;
@@ -1230,8 +1230,8 @@ pub(crate) async fn deliver_queued_files(
             }
         };
         store_errors = 0;
-        if let crate::QueueStatus::Failed { error } | crate::QueueStatus::Expired { error } = current.status {
-            break TransferState::Failed(TransferFailure::Other(error));
+        if let crate::QueueStatus::Failed { why } | crate::QueueStatus::Expired { why } = current.status {
+            break TransferState::Failed(TransferFailure::Other(why.to_string()));
         }
 
         while *pause_rx.borrow_and_update() {
@@ -1429,9 +1429,7 @@ pub(crate) async fn deliver_queued_files(
                     }
                     attempts += 1;
                     if attempts >= 5 {
-                        break TransferState::Failed(TransferFailure::Other(
-                            "Transfer failed after 5 attempts".into(),
-                        ));
+                        break TransferState::Failed(TransferFailure::Other(NotSent::GaveUp.to_string()));
                     }
                     let delay_ms = RETRY_BACKOFF_MS[(attempts as usize - 1).min(RETRY_BACKOFF_MS.len() - 1)];
                     let next_retry = crate::now_unix_ms() + delay_ms;
@@ -1498,8 +1496,7 @@ pub(crate) async fn deliver_queued_files(
             reporter.set(state);
         }
         TransferState::Failed(failure) => {
-            let reason = failure_reason_string(failure);
-            let _ = shared.store.mark_queue_failed(&item.id, &reason);
+            let _ = shared.store.mark_queue_failed(&item.id, &NotSent::from(failure));
             shared.emit(NodeEvent::QueueChanged);
             reporter.set(state);
             // To try again, whenever that is.
@@ -1769,7 +1766,7 @@ pub(super) async fn wait_without_copy_with(
 
 /// Ends a transfer that waits. Its files stay open, for "Try again".
 fn fail_waiting(shared: &Shared, mut transfer: Transfer, failure: TransferFailure) {
-    let _ = shared.store.mark_queue_failed(&transfer.id, &failure_reason_string(&failure));
+    let _ = shared.store.mark_queue_failed(&transfer.id, &NotSent::from(&failure));
     shared.emit(NodeEvent::QueueChanged);
     let id = transfer.id.clone();
     transfer.state = TransferState::Failed(failure);

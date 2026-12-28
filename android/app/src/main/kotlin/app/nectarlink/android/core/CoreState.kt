@@ -8,6 +8,7 @@ import app.nectarlink.core.DeviceKind
 import app.nectarlink.core.DiscoveredDevice
 import app.nectarlink.core.Event
 import app.nectarlink.core.Feature
+import app.nectarlink.core.FfiNotSent
 import app.nectarlink.core.FfiQueueItem
 import app.nectarlink.core.FfiQueueKind
 import app.nectarlink.core.FfiQueueStatus
@@ -36,7 +37,8 @@ data class QueueItemUi(
     val expiresAtMs: Long,
     val attempts: Int,
     val status: FfiQueueStatus,
-    val error: String?,
+    /** Why it wasn't sent, once it failed or waited too long. */
+    val why: FfiNotSent?,
     val activeTransferId: String? = null,
     /** Where its first files are, a `content://` URI or a path each: enough for a picture of it. */
     val firstTargets: List<String> = emptyList(),
@@ -99,9 +101,9 @@ internal fun FfiQueueItem.toUi(): QueueItemUi = QueueItemUi(
     expiresAtMs = expiresAt,
     attempts = attempts.toInt(),
     status = status,
-    error = when (val s = status) {
-        is FfiQueueStatus.Failed -> s.error
-        is FfiQueueStatus.Expired -> s.error
+    why = when (val s = status) {
+        is FfiQueueStatus.Failed -> s.why
+        is FfiQueueStatus.Expired -> s.why
         else -> null
     },
     activeTransferId = if (kind.isFileBacked()) id else null,
