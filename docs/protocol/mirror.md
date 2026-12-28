@@ -836,8 +836,14 @@ size of that monitor in its own pixels (each side 320 to 16384):
 - **The screen that was chosen, or none.** A viewer that remembers which screen was
   its monitor asks for that one by its `display` ID, once `mirror.displays` says
   that it's there. It never shows another in its place: it waits, or has its
-  user pick. Where the PC lists its screens only after a yes, the viewer shows no
-  picture until the list came. On Linux the PC's user picks in the system's dialog.
+  user pick, also when the screen goes away during the view (`pc_capture_failed`,
+  and a list without it). A PC lists its screens only to one that may see them
+  now, and offers `mirror.displays` only while it shares or a switch for it is on
+  for any device; no offer means the same as `DENIED`. After a yes the viewer
+  asks for the list, and shows no picture until the `display` in the stream's
+  config is the chosen one. A viewer that comes back by itself without a list
+  asks by the ID from before the loss, or not at all. On Linux the PC's user picks
+  in the system's dialog instead.
 - **Back after a lost connection.** A viewer whose connection was lost, with
   neither side having stopped the view, asks again by itself once the PC is
   there, with `no_prompt`. The PC then never asks its user: where it would have

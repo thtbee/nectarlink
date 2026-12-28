@@ -7,7 +7,9 @@
 //! screen. Changing the screen, the sound or the quality asks again over the
 //! picture that shows: stopping first would end a yes given for this once.
 
-use nectarlink_core::{MIRROR_MONITOR, MIRROR_MONITOR_EDGE, MirrorDisplay, MirrorMonitor, PcViewAnswer};
+use nectarlink_core::{
+    MIRROR_DISPLAYS, MIRROR_MONITOR, MIRROR_MONITOR_EDGE, MirrorDisplay, MirrorMonitor, PcViewAnswer,
+};
 
 use super::*;
 
@@ -26,6 +28,9 @@ const LIST_FIRST: Duration = Duration::from_secs(2);
 /// How often the list is asked for when it doesn't come and nobody has to say yes,
 /// before that PC counts as unable to show anything.
 const LIST_TRIES: u32 = 5;
+/// How many looks a PC gets to offer its list once it's back: one that has just started
+/// says only a moment after its first words that a switch is on there.
+const OFFER_LOOKS: u32 = 2;
 /// How often it's asked for again while the monitor someone chose isn't in it.
 const LIST_AGAIN: Duration = Duration::from_secs(3);
 /// How often a monitor that lost its connection looks whether the other PC is back.
@@ -132,6 +137,10 @@ struct View {
     system_picks: bool,
     /// What comes isn't surely the screen that was chosen: it's not shown.
     covered: bool,
+    /// The screen whose picture comes now, as its stream says.
+    streams: Option<u32>,
+    /// A person opened it, or picked its screen, and no picture was lost since.
+    by_hand: bool,
     /// Which [`list_screens`] looks for this view: a newer one takes over.
     look: u64,
 }
@@ -146,6 +155,17 @@ enum Answer {
     Unsupported,
     /// Nothing, or nothing in time.
     Nothing,
+}
+
+impl Answer {
+    fn of(answer: Result<Vec<MirrorDisplay>, Error>) -> Answer {
+        match answer {
+            Ok(displays) => Answer::List(displays),
+            Err(Error::Denied) => Answer::Refused,
+            Err(Error::Unsupported) => Answer::Unsupported,
+            Err(_) => Answer::Nothing,
+        }
+    }
 }
 
 /// What to do with that.
@@ -306,12 +326,38 @@ impl View {
     /// Takes the list while a picture comes. Whether that's of another screen than
     /// it should be.
     fn take_list_of_what_shows(&mut self, displays: Vec<MirrorDisplay>) -> bool {
-        // It was asked for by its ID, or is the main one.
-        let shows = self.display.or_else(|| main_of(&displays));
+        // One that doesn't say is the one asked for, or the main one. Under a cover
+        // that isn't enough: which is the main one can have changed since.
+        let guess = || self.display.or_else(|| main_of(&displays));
+        let shows = self.streams.or_else(|| if self.covered { None } else { guess() });
         self.take_list(displays);
-        let other = !self.is_unsure() && self.shown() != shows;
-        self.covered = self.is_unsure() || (self.covered && other);
-        other
+        self.settle();
+        !self.is_unsure() && self.shown() != shows
+    }
+
+    /// Covers a picture that isn't surely the right one. It's shown again once its
+    /// stream says that it's of the screen it should be: whether that's so now.
+    fn settle(&mut self) -> bool {
+        let covered = self.is_unsure() || (self.covered && self.streams != self.shown());
+        let uncovered = self.covered && !covered;
+        self.covered = covered;
+        uncovered
+    }
+
+    /// A stream says which screen it shows, before its first picture. Whether the
+    /// picture of before has to go, as it was covered until now.
+    fn takes_stream(&mut self, display: Option<u32>) -> bool {
+        self.streams = display.or(self.display);
+        self.settle()
+    }
+
+    /// Its screen couldn't be shown any more. Whether that's because the one that was
+    /// chosen (`theirs`) is gone, by what the other PC lists now.
+    fn lost_its_screen(&mut self, theirs: TheirScreen, answer: Answer) -> bool {
+        let Answer::List(displays) = answer else { return false };
+        self.lose_screens(Some(theirs));
+        self.take_list(displays);
+        self.misses_its_screen()
     }
 
     /// What to do before a first picture, now that it was asked for its screens.
@@ -340,6 +386,25 @@ impl View {
         }
     }
 
+    /// The connection is gone. Whether it waits for it, as a monitor.
+    fn loses_its_connection(&mut self, had_picture: bool, theirs: Option<TheirScreen>) -> bool {
+        self.lost = false;
+        let waits = self.monitor.is_some() && (had_picture || self.returning.is_some());
+        // From now on it comes back by itself, whoever opened it.
+        self.by_hand &= !had_picture;
+        if waits {
+            self.returning.get_or_insert_with(|| Patience::new(Instant::now(), SystemTime::now()));
+            self.lose_screens(theirs);
+        }
+        waits
+    }
+
+    /// The other PC's user stopped it before someone here opened this, and waiting for
+    /// the monitor made that an ask by itself: whether to ask as that person's instead.
+    fn asks_for_a_person(&mut self) -> bool {
+        self.by_hand && self.returning.take().is_some()
+    }
+
     /// The connection is gone, and with it what's known of its screens. `theirs` is
     /// the one that was the monitor.
     fn lose_screens(&mut self, theirs: Option<TheirScreen>) {
@@ -351,6 +416,7 @@ impl View {
         self.away = None;
         self.changing = false;
         self.covered = false;
+        self.streams = None;
     }
 
     /// Another of its screens, picked by a person here.
@@ -362,6 +428,7 @@ impl View {
         self.look_for = None;
         // They're here, so its user may be asked.
         self.returning = None;
+        self.by_hand = true;
         true
     }
 
@@ -433,7 +500,7 @@ pub(super) fn start(device: DeviceId) {
     let look_for = saved.as_ref().and_then(|saved| saved.theirs.clone());
     let monitor = saved.map(|saved| MirrorMonitor { width: saved.width, height: saved.height });
     let system_picks = is_linux(&device);
-    views(|v| v.insert(device, View { monitor, look_for, system_picks, ..View::default() }));
+    views(|v| v.insert(device, View { monitor, look_for, system_picks, by_hand: true, ..View::default() }));
     ffi::video_clear(&window.key());
     state(|s| {
         s.end_reasons.remove(&window);
@@ -451,6 +518,11 @@ pub(super) fn start(device: DeviceId) {
     ask_for_theirs(device);
 }
 
+async fn ask_for_list(node: &nectarlink_core::Node, device: DeviceId) -> Answer {
+    let list = tokio::time::timeout(LIST_FIRST, node.mirror_displays(device)).await;
+    list.map_or(Answer::Nothing, Answer::of)
+}
+
 fn is_linux(device: &DeviceId) -> bool {
     core_host::host().hub.read(|s| s.device(device).is_some_and(|d| d.info.os == "linux"))
 }
@@ -465,17 +537,21 @@ fn ask_for_theirs(device: DeviceId) {
     let attempt = next_attempt(window);
     core_host::host().hub.changed(Changes::MIRROR);
     core_host::spawn(async move {
-        for _ in 0..LIST_TRIES {
+        for look in 0..LIST_TRIES {
             // A PC that shows its screen without asking tells which it has, so the
             // first picture is of the right one. Any other, once it shows one.
-            let answer = match tokio::time::timeout(LIST_FIRST, node.mirror_displays(device)).await {
-                Ok(Ok(displays)) => Answer::List(displays),
-                Ok(Err(Error::Denied)) => Answer::Refused,
-                Ok(Err(Error::Unsupported)) => Answer::Unsupported,
-                _ => Answer::Nothing,
-            };
+            let answer = ask_for_list(&node, device).await;
             if !is_latest_attempt(window, attempt) || phase(&window) != Some(Phase::Asking) {
                 return;
+            }
+            // Not offered (yet): it may have started a moment ago.
+            if matches!(answer, Answer::Refused)
+                && look < OFFER_LOOKS
+                && is_returning(&device)
+                && !node.peer_offers(device, MIRROR_DISPLAYS)
+            {
+                tokio::time::sleep(LOOK_EVERY).await;
+                continue;
             }
             let Some(next) = views(|v| v.get_mut(&device).map(|view| view.next(answer))) else { return };
             match next {
@@ -516,14 +592,7 @@ fn lost(device: DeviceId) {
     let had_picture = phase(&window) == Some(Phase::Showing);
     let theirs = saved_monitor(&device).and_then(|saved| saved.theirs);
     let mut waits = false;
-    change(&device, |view| {
-        view.lost = false;
-        waits = view.monitor.is_some() && (had_picture || view.returning.is_some());
-        if waits {
-            view.returning.get_or_insert_with(|| Patience::new(Instant::now(), SystemTime::now()));
-            view.lose_screens(theirs);
-        }
-    });
+    change(&device, |view| waits = view.loses_its_connection(had_picture, theirs));
     if !waits {
         return end(device, Why::Other, Some(lost_text(device)));
     }
@@ -550,11 +619,7 @@ fn wait_for(device: DeviceId) {
             if !is_latest_attempt(window, attempt) {
                 return;
             }
-            // Awake for a moment behind a closed lid, nobody would see it.
-            #[cfg(target_os = "macos")]
-            let on = !crate::platform::input::display_asleep();
-            #[cfg(not(target_os = "macos"))]
-            let on = true;
+            let on = screen_is_on();
             let over = views(|v| {
                 let patience = v.get_mut(&device)?.returning.as_mut()?;
                 Some(patience.is_over(Instant::now(), SystemTime::now(), on))
@@ -571,6 +636,52 @@ fn wait_for(device: DeviceId) {
             if found >= SETTLED {
                 return ask_for_theirs(device);
             }
+        }
+    });
+}
+
+/// Not while a Mac is awake for a moment behind a closed lid, where nobody would see
+/// anything.
+fn screen_is_on() -> bool {
+    #[cfg(target_os = "macos")]
+    return !crate::platform::input::display_asleep();
+    #[cfg(not(target_os = "macos"))]
+    true
+}
+
+/// The other PC couldn't show its screen (any more). If that's because the monitor that
+/// was chosen went away, the window waits for it as for one that wasn't there to begin
+/// with. Only with the list: anything else is a failure it doesn't try again.
+fn wait_if_it_went(device: DeviceId) {
+    let window = Window::screen(device);
+    let monitor = views(|v| v.get(&device).is_some_and(|view| view.monitor.is_some() && !view.system_picks));
+    let theirs = saved_monitor(&device).and_then(|saved| saved.theirs);
+    let (true, Some(theirs), Some(node)) = (monitor, theirs, core_host::node()) else { return };
+    let attempt = next_attempt(window);
+    core_host::spawn(async move {
+        let answer = ask_for_list(&node, device).await;
+        // Closed, or tried again by hand meanwhile.
+        if !is_latest_attempt(window, attempt) || phase(&window) == Some(Phase::Asking) {
+            return;
+        }
+        let gone = views(|v| {
+            let Some(view) = v.get_mut(&device).filter(|view| view.monitor.is_some()) else { return false };
+            let gone = view.lost_its_screen(theirs, answer);
+            if gone {
+                view.why = Why::Other;
+                view.by_hand = false;
+                view.returning = Some(Patience::new(Instant::now(), SystemTime::now()));
+            }
+            gone
+        });
+        if gone {
+            tracing::info!(peer = %device.short(), "the monitor went away; waiting for it");
+            stop_recording(window);
+            clear_window_buffers(&window);
+            ffi::video_clear(&window.key());
+            state(|s| s.end_reasons.remove(&window));
+            set_phase(window, Phase::Asking);
+            wait_for(device);
         }
     });
 }
@@ -629,6 +740,8 @@ fn ask(device: DeviceId, within: Duration) {
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
         match node.pc_view_start(device, options).await {
+            // Of an ask that something newer took the place of.
+            _ if !is_latest_attempt(window, attempt) => {}
             Ok(PcViewAnswer::Starting | PcViewAnswer::Asking) => {
                 // Locked, or asking for permission, it sends no picture until its user is
                 // back: the time counts from then. A change waits no longer than a first
@@ -650,8 +763,11 @@ fn ask(device: DeviceId, within: Duration) {
                 end(device, Why::Other, Some(couldnt_show(device)));
             }
             Ok(PcViewAnswer::ViewsThisPc) => end(device, Why::ViewsThisPc, None),
-            Ok(PcViewAnswer::Stopped) => end(device, Why::Other, None),
-            Err(_) if !is_latest_attempt(window, attempt) => {}
+            Ok(PcViewAnswer::Stopped) => {
+                // It listed its screens just now: asking for a person asks nobody there.
+                let by_hand = views(|v| v.get_mut(&device).is_some_and(View::asks_for_a_person));
+                if by_hand { ask(device, within) } else { end(device, Why::Other, None) }
+            }
             Err(Error::Denied) if returning => end_for_a_question(device),
             Err(Error::Offline | Error::Network(_) | Error::Timeout) if returning => lost(device),
             Err(e) => {
@@ -709,8 +825,20 @@ fn end(device: DeviceId, why: Why, reason: Option<String>) {
         view.away = None;
         view.returning = None;
         view.covered = false;
+        view.streams = None;
     });
     set_phase(window, Phase::Ended(reason));
+}
+
+/// A stream of `window` begins and says which of its PC's screens it shows.
+pub(super) fn streams(window: &Window, display: Option<u32>) {
+    let mut clear = false;
+    views(|v| v.get_mut(&window.device).map(|view| clear = view.takes_stream(display)));
+    if clear {
+        // The last picture, of another screen, stayed for the change.
+        ffi::video_clear(&window.key());
+        core_host::host().hub.changed(Changes::MIRROR);
+    }
 }
 
 /// The window closed.
@@ -807,13 +935,15 @@ pub fn set_monitor(window: Window, monitor: Option<(String, MirrorMonitor)>) {
 }
 
 /// While `device`'s screen is a monitor, keeps which of its screens that is. One that
-/// wasn't `picked` just now doesn't replace a memory that says more: Windows can fail
-/// to say what its monitors are for a moment.
+/// wasn't `picked` just now is kept only if it says what it is, and doesn't replace a
+/// memory that says more: Windows can fail to say what its monitors are for a moment.
 fn remember_their_screen(device: &DeviceId, picked: bool) {
     let theirs = views(|v| {
         let view = v.get(device).filter(|view| view.monitor.is_some())?;
         // Not the one shown while last time's is still looked for.
-        view.look_for.is_none().then(|| TheirScreen::of(&view.displays, view.shown()?)).flatten()
+        let theirs =
+            view.look_for.is_none().then(|| TheirScreen::of(&view.displays, view.shown()?)).flatten();
+        theirs.filter(|t| picked || view.system_picks || t.name.is_some() || t.is_virtual.is_some())
     });
     let Some(theirs) = theirs else { return };
     state(|s| {
@@ -871,13 +1001,23 @@ fn list_screens(device: DeviceId) {
     core_host::spawn(async move {
         let looks_on = || views(|v| v.get(&device).is_some_and(|view| view.look == look && view.is_unsure()));
         let mut waits = LIST_AFTER.into_iter();
+        let mut patience = Patience::new(Instant::now(), SystemTime::now());
+        let mut unanswered = 0;
         while let Some(wait) = waits.next().or_else(|| looks_on().then_some(LIST_AGAIN)) {
             tokio::time::sleep(wait).await;
             if phase(&window) != Some(Phase::Showing) {
                 return;
             }
+            // Nothing can be shown without it, or nobody waits for that monitor any more.
+            let over = patience.is_over(Instant::now(), SystemTime::now(), screen_is_on());
+            if looks_on() && (over || unanswered >= LIST_AFTER.len() as u32 + LIST_TRIES) {
+                node.mirror_stop(device, MIRROR_SCREEN).await;
+                return end(device, Why::Other, Some(couldnt_show(device)));
+            }
+            unanswered += 1;
             match node.mirror_displays(device).await {
                 Ok(displays) if !displays.is_empty() => {
+                    unanswered = 0;
                     let mut other = false;
                     change(&device, |view| other = view.take_list_of_what_shows(displays));
                     remember_their_screen(&device, false);
@@ -954,6 +1094,9 @@ fn notice(device: DeviceId, code: &str) {
     // The end of the stream comes before this or after it, or never when no
     // picture had come.
     let window = Window::screen(device);
+    if code == nectarlink_core::MIRROR_NOTICE_PC_CAPTURE_FAILED {
+        wait_if_it_went(device);
+    }
     // A dialog on Linux that was closed: no new picture is coming, and the one
     // that still shows is of before.
     if code == nectarlink_core::MIRROR_NOTICE_PC_CAPTURE_FAILED
@@ -989,7 +1132,7 @@ fn began(device: DeviceId) {
         view.lost = false;
         // Its screens can be others than before.
         unlisted |= view.returning.take().is_some() || view.displays.is_empty() || view.is_unsure();
-        view.covered = view.is_unsure();
+        view.settle();
     });
     set_phase(window, Phase::Showing);
     if unlisted {
@@ -1261,16 +1404,84 @@ mod tests {
         }
     }
 
+    /// The first is what a PC says that offers no list, as Windows without a screen switch on.
+    #[test]
+    fn a_pc_that_lists_nothing_yet_has_to_be_asked() {
+        assert!(matches!(Answer::of(Err(Error::Denied)), Answer::Refused));
+        assert!(matches!(Answer::of(Err(Error::Unsupported)), Answer::Unsupported));
+        assert!(matches!(Answer::of(Err(Error::Timeout)), Answer::Nothing));
+        assert!(matches!(Answer::of(Ok(Vec::new())), Answer::List(l) if l.is_empty()));
+    }
+
+    /// The laptop's cable goes, its panel comes in place of the DELL, and Windows makes the
+    /// DELL the main screen again once it's back: what streams is the panel all the time.
+    #[test]
+    fn a_covered_picture_stays_covered_though_the_chosen_screen_is_the_main_one_now() {
+        let panel = |primary| MirrorDisplay { primary, ..screen(12, 1920, "", false) };
+        let mut view = chose(&laptop(0), 1);
+        assert!(!view.takes_stream(Some(12)));
+        assert!(view.covered);
+        assert!(!view.take_list_of_what_shows(vec![panel(true)]));
+        assert!(view.misses_its_screen());
+        let both = || vec![screen(11, 2560, "DELL", false), panel(false)];
+        assert!(view.take_list_of_what_shows(both()), "the DELL is asked for by its ID");
+        assert_eq!(view.display, Some(11));
+        assert!(view.covered, "the panel is what still comes");
+        assert!(!view.takes_stream(Some(12)), "or comes again");
+        assert!(view.covered);
+        assert!(view.takes_stream(Some(11)), "the panel's last picture goes first");
+        assert!(!view.covered);
+        // Without a word of which one streams, the main one is a guess: not under a cover.
+        let mut view = View { covered: true, ..chose(&laptop(0), 1) };
+        assert!(view.take_list_of_what_shows(both()));
+        assert!(view.covered);
+    }
+
+    /// Its driver is turned off while it shows.
+    #[test]
+    fn a_monitor_that_goes_away_while_it_shows_is_waited_for() {
+        let theirs = || TheirScreen::of(&laptop(10), 13).unwrap();
+        let showing =
+            || View { display: Some(13), streams: Some(13), displays: laptop(10).to_vec(), ..chose(&[], 0) };
+        let mut view = showing();
+        assert!(view.lost_its_screen(theirs(), Answer::List(laptop(10)[..2].to_vec())));
+        assert_eq!((view.display, view.shown()), (None, None));
+        let mut view = comes_back(view);
+        assert_eq!(view.next(Answer::List(laptop(10)[..2].to_vec())), Next::Wait);
+        assert_eq!(view.next(Answer::List(laptop(20).to_vec())), Next::Ask);
+        assert_eq!(view.display, Some(23));
+        // It's there, so something else is wrong, or nobody says: not tried for ever.
+        assert!(!showing().lost_its_screen(theirs(), Answer::List(laptop(10).to_vec())));
+        for unsaid in [Answer::Refused, Answer::Nothing, Answer::List(Vec::new())] {
+            assert!(!showing().lost_its_screen(theirs(), unsaid));
+        }
+    }
+
+    /// The other PC's user pressed Stop some time ago. Someone opens it here while the
+    /// monitor isn't there: once it is, it's still them who asked.
+    #[test]
+    fn what_a_person_opened_is_not_turned_away_by_an_earlier_stop() {
+        let mut view = comes_back(View { by_hand: true, ..chose(&laptop(0), 3) });
+        assert!(view.loses_its_connection(false, None), "before any picture");
+        assert!(view.asks_for_a_person());
+        assert!(view.returning.is_none(), "so its user may be asked");
+        assert!(!view.asks_for_a_person(), "once");
+        // It had a picture, and comes back by itself: Stop holds.
+        let mut view = View { by_hand: true, ..chose(&laptop(0), 3) };
+        assert!(view.loses_its_connection(true, None));
+        assert!(!view.asks_for_a_person());
+    }
+
     /// A picture that isn't surely of the chosen screen stays covered.
     #[test]
     fn what_comes_is_shown_only_once_it_is_the_chosen_screen() {
-        let mut view = View { covered: true, ..chose(&laptop(0), 3) };
+        let mut view = View { covered: true, streams: Some(11), ..chose(&laptop(0), 3) };
         assert!(view.take_list_of_what_shows(laptop(10).to_vec()), "the main one came");
         assert!(view.covered, "until the picture of the right one is there");
         assert_eq!(view.display, Some(13));
 
         // Asked for by its ID of before, which another one may have now.
-        let mut view = View { covered: true, display: Some(13), ..chose(&laptop(0), 3) };
+        let mut view = View { covered: true, display: Some(13), streams: Some(13), ..chose(&laptop(0), 3) };
         assert!(!view.take_list_of_what_shows(laptop(10).to_vec()));
         assert!(!view.covered);
 
