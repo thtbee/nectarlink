@@ -252,7 +252,7 @@ pub use palette::{
 };
 pub use pen::{PenContact, PenSample, PenTool};
 pub use phone_screen::{
-    MAX_SIZE as PHONE_SCREEN_MAX_SIZE, PhoneScreenAsk, PhoneScreenEnd, PhoneScreenQuestion,
+    MAX_SIZE as PHONE_SCREEN_MAX_SIZE, PhoneScreenAsk, PhoneScreenEnd, PhoneScreenLook, PhoneScreenQuestion,
     TOGGLE as PHONE_SCREEN_TOGGLE,
 };
 pub use photos::PhotoPart;

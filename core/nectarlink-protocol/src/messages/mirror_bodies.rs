@@ -198,6 +198,8 @@ pub mod mirror {
     pub const NOTICE_PHONE_NO_ANSWER: &str = "phone_no_answer";
     pub const NOTICE_PHONE_LOCKED: &str = "phone_locked";
     pub const NOTICE_PHONE_STOPPED: &str = "phone_stopped";
+    /// It ended by itself: half an hour is over, or nobody touched the phone.
+    pub const NOTICE_PHONE_TIME_UP: &str = "phone_time_up";
     pub const NOTICE_PHONE_NOT_LOCAL: &str = "phone_not_local";
     pub const NOTICE_PHONE_CAPTURE_FAILED: &str = "phone_capture_failed";
     /// Screens in a `mirror.displays` answer, at most.

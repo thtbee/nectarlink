@@ -472,11 +472,12 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device doesn't share its screen".into())
     }
 
-    /// Whether this phone is locked or its screen off. Asked before another
-    /// phone's question goes up, when it's answered, and again and again while
-    /// that one sees this screen; it ends as soon as this says yes.
-    fn phone_screen_locked(&self) -> bool {
-        true
+    /// Whether this phone may be asked about or shown to another one now:
+    /// unlocked, saying who looks, and used by someone here. Asked before a
+    /// question goes up, when it's answered, and twice a second while the
+    /// other one sees this screen; anything but `Ready` ends that.
+    fn phone_screen_look(&self) -> crate::PhoneScreenLook {
+        crate::PhoneScreenLook::Locked
     }
     /// Another phone or tablet asks to see this one's screen: ask this phone's
     /// user, then answer with

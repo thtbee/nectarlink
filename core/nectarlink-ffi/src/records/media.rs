@@ -21,6 +21,7 @@ pub enum PhoneScreenEnd {
     NoAnswer,
     Locked,
     Stopped,
+    TimeUp,
     Left,
     NotLocal,
     Failed,
@@ -41,6 +42,7 @@ impl From<core::PhoneScreenEnd> for PhoneScreenEnd {
             End::NoAnswer => Self::NoAnswer,
             End::Locked => Self::Locked,
             End::Stopped => Self::Stopped,
+            End::TimeUp => Self::TimeUp,
             End::Left => Self::Left,
             End::NotLocal => Self::NotLocal,
             End::Failed => Self::Failed,
@@ -87,6 +89,18 @@ pub struct PhoneScreenQuestion {
     pub max_size: u32,
     pub fps: u32,
     pub bitrate: u32,
+}
+
+/// How this phone is right now, for showing its screen to another one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PhoneScreenLook {
+    Ready,
+    /// Locked, its screen off, or another of its users in front.
+    Locked,
+    /// Its sign that says who looks is turned off or silent.
+    NoSign,
+    /// Only the viewer touched it for as long as its screen stays on.
+    Untouched,
 }
 
 /// What became of a [`PhoneScreenQuestion`].

@@ -168,6 +168,8 @@ pub(super) struct RecordingPlatform {
     /// (it's locked until a test says so), the questions that went up, what ended
     /// and what the viewer sent.
     pub(super) unlocked: std::sync::atomic::AtomicBool,
+    /// What an unlocked phone says of itself instead of being ready.
+    pub(super) screen_look: Mutex<Option<nectarlink_core::PhoneScreenLook>>,
     pub(super) screen_asks: Mutex<Vec<(DeviceId, nectarlink_core::PhoneScreenQuestion)>>,
     /// Answers a question instead of putting it up.
     pub(super) screen_ask_fails: Mutex<Option<nectarlink_core::PhoneScreenAsk>>,
@@ -297,8 +299,11 @@ impl Platform for RecordingPlatform {
             .push(format!("start {}{sound}{only}{app}{watch}{on}{from}", options.max_size));
         Ok(())
     }
-    fn phone_screen_locked(&self) -> bool {
-        !self.unlocked.load(std::sync::atomic::Ordering::SeqCst)
+    fn phone_screen_look(&self) -> nectarlink_core::PhoneScreenLook {
+        if !self.unlocked.load(std::sync::atomic::Ordering::SeqCst) {
+            return nectarlink_core::PhoneScreenLook::Locked;
+        }
+        self.screen_look.lock().unwrap().unwrap_or(nectarlink_core::PhoneScreenLook::Ready)
     }
     fn phone_screen_asked(
         &self,

@@ -207,6 +207,12 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -
     write_frame(&mut send, &Envelope::new(types::STREAM, &header)?.to_cbor()).await?;
     let paced = !audio && peer_reports(shared, &session.peer);
     let on_end = if !audio {
+        // A phone's screen on another phone is told apart from one on a PC.
+        let (title, target) = if shared.both_phones(&session.peer) {
+            (crate::phone_screen::SHOWN_TITLE, crate::phone_screen::TIMELINE_TARGET)
+        } else {
+            ("Screen mirroring", "mirror")
+        };
         shared
             .record_timeline(crate::timeline::NewTimelineEntry {
                 kind: crate::TimelineKind::Session,
@@ -214,9 +220,9 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -
                 device_name: shared.peer_name(&session.peer),
                 incoming: false,
                 timestamp: crate::now_unix(),
-                title: "Screen mirroring".into(),
+                title: title.into(),
                 detail: String::new(),
-                target: "mirror".into(),
+                target: target.into(),
                 size_bytes: 0,
                 duration_secs: 0,
                 ref_id: None,

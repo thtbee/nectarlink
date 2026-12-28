@@ -196,8 +196,13 @@ impl core::Platform for PlatformAdapter {
             Err("the phone couldn't".into())
         }
     }
-    fn phone_screen_locked(&self) -> bool {
-        self.0.phone_screen_locked()
+    fn phone_screen_look(&self) -> core::PhoneScreenLook {
+        match self.0.phone_screen_look() {
+            PhoneScreenLook::Ready => core::PhoneScreenLook::Ready,
+            PhoneScreenLook::Locked => core::PhoneScreenLook::Locked,
+            PhoneScreenLook::NoSign => core::PhoneScreenLook::NoSign,
+            PhoneScreenLook::Untouched => core::PhoneScreenLook::Untouched,
+        }
     }
     fn phone_screen_asked(
         &self,

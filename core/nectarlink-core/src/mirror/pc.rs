@@ -553,10 +553,12 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
     // moment it appears must not be lost.
     let stopped = shared.new_mirror_stop(&peer, mirroring, mirror::OP_VIDEO);
     let started_at = std::time::Instant::now();
-    let title = if mirroring == mirror::SCREEN {
-        "Screen mirroring".to_owned()
+    let (title, target) = if from_phone.is_some() {
+        (crate::phone_screen::SEEN_TITLE.to_owned(), crate::phone_screen::TIMELINE_TARGET)
+    } else if mirroring == mirror::SCREEN {
+        ("Screen mirroring".to_owned(), "mirror")
     } else {
-        format!("App window #{mirroring}")
+        (format!("App window #{mirroring}"), "mirror")
     };
     let tl_row = shared.record_timeline(crate::timeline::NewTimelineEntry {
         kind: crate::TimelineKind::Session,
@@ -566,7 +568,7 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
         timestamp: crate::now_unix(),
         title,
         detail: format!("{}×{}", config.width, config.height),
-        target: "mirror".into(),
+        target: target.into(),
         size_bytes: 0,
         duration_secs: 0,
         ref_id: None,

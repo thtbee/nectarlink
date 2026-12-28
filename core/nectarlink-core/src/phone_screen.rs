@@ -10,7 +10,8 @@
 //!
 //! A device takes part in one view at a time, as the one that's shown or as
 //! the one that looks. What ends it for the phone that's shown (it's locked,
-//! the link isn't local any more, the connection went) is looked at here
+//! nothing there says so any more, nobody touches it, the link isn't local any
+//! more, the connection went, half an hour is over) is looked at here
 //! again and again while it lasts ([`CHECK_EVERY`]), whatever the app does.
 
 use std::{
@@ -39,12 +40,22 @@ use crate::{
 /// screen. On by default: it allows a question, never a view.
 pub const TOGGLE: &str = "phone_screen";
 
+/// What the Timeline calls a view, on the phone that's shown and on the
+/// device that looks, and what its entries' `target` is.
+pub(crate) const SHOWN_TITLE: &str = "Your screen on another device";
+pub(crate) const SEEN_TITLE: &str = "Another device's screen";
+pub(crate) const TIMELINE_TARGET: &str = "phone_screen";
+
 /// How long a question waits for an answer, and after a yes, how long Android's
 /// own question does.
 pub const ANSWER_TIME: Duration = Duration::from_secs(60);
 
+/// How long a view lasts at most. To go on, the device asks again.
+pub const MAX_VIEW: Duration = Duration::from_secs(30 * 60);
+
 /// How long a device waits before it may ask again: after its first no in a
-/// row, the second, and every one after that. A yes starts it over.
+/// row, the second, and every one after that. A yes starts it over, and Stop
+/// is a no.
 const PAUSES: [Duration; 3] =
     [Duration::from_secs(60), Duration::from_secs(5 * 60), Duration::from_secs(30 * 60)];
 
@@ -53,7 +64,8 @@ const PAUSES: [Duration; 3] =
 const TAKEN_BACK: u32 = 3;
 
 /// How often a question or a view is held against what it needs: this phone
-/// unlocked, a direct local link, the connection it began on.
+/// unlocked and saying who looks, a direct local link, the connection it began
+/// on.
 const CHECK_EVERY: Duration = Duration::from_millis(500);
 
 /// How long a viewer waits for an answer: longer than both questions together.
@@ -104,6 +116,9 @@ pub enum PhoneScreenEnd {
     Locked,
     /// It was stopped on the phone that's shown.
     Stopped,
+    /// It ended by itself: [`MAX_VIEW`] is over, or nobody touched the phone
+    /// itself for as long as its screen stays on.
+    TimeUp,
     /// The viewer left.
     Left,
     /// The two aren't connected directly on one network.
@@ -135,6 +150,7 @@ impl PhoneScreenEnd {
             Self::NoAnswer => mirror::NOTICE_PHONE_NO_ANSWER,
             Self::Locked => mirror::NOTICE_PHONE_LOCKED,
             Self::Stopped => mirror::NOTICE_PHONE_STOPPED,
+            Self::TimeUp => mirror::NOTICE_PHONE_TIME_UP,
             Self::NotLocal => mirror::NOTICE_PHONE_NOT_LOCAL,
             Self::Failed => mirror::NOTICE_PHONE_CAPTURE_FAILED,
             _ => return None,
@@ -142,9 +158,17 @@ impl PhoneScreenEnd {
     }
 
     fn from_notice(code: &str) -> Option<Self> {
-        [Self::Refused, Self::NoAnswer, Self::Locked, Self::Stopped, Self::NotLocal, Self::Failed]
-            .into_iter()
-            .find(|why| why.notice() == Some(code))
+        [
+            Self::Refused,
+            Self::NoAnswer,
+            Self::Locked,
+            Self::Stopped,
+            Self::TimeUp,
+            Self::NotLocal,
+            Self::Failed,
+        ]
+        .into_iter()
+        .find(|why| why.notice() == Some(code))
     }
 
     /// The answer to a question that isn't put up.
@@ -197,6 +221,7 @@ impl PhoneScreenEnd {
             Self::NoAnswer => "no_answer",
             Self::Locked => "locked",
             Self::Stopped => "stopped",
+            Self::TimeUp => "time_up",
             Self::Left => "left",
             Self::NotLocal => "not_local",
             Self::Failed => "failed",
@@ -231,6 +256,19 @@ pub enum PhoneScreenAsk {
     Busy,
     /// Nothing can be shown now.
     CantAsk,
+}
+
+/// How the phone that's asked or shown is right now, by its app.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PhoneScreenLook {
+    /// Unlocked, and it can say who looks.
+    Ready,
+    /// It's locked, its screen is off, or another of its users is in front.
+    Locked,
+    /// It can't say who sees its screen, so nobody may.
+    NoSign,
+    /// Only the viewer touched it for as long as its screen stays on by itself.
+    Untouched,
 }
 
 /// How far a question got on the phone it's about.
@@ -367,13 +405,14 @@ impl PhoneScreens {
             return None;
         }
         let shown = self.shown.take()?;
-        if shown.step != Step::Shown {
-            let noes = self.noes.entry(shown.peer).or_default();
-            match why {
-                PhoneScreenEnd::Refused | PhoneScreenEnd::NoAnswer => noes.said(now),
-                PhoneScreenEnd::Left | PhoneScreenEnd::Lost | PhoneScreenEnd::Locked => noes.taken_back(now),
-                _ => {}
-            }
+        let noes = self.noes.entry(shown.peer).or_default();
+        match (shown.step, why) {
+            // Stop on this phone is a no to going on.
+            (Step::Shown, PhoneScreenEnd::Stopped) => noes.said(now),
+            (Step::Shown, _) => {}
+            (_, PhoneScreenEnd::Refused | PhoneScreenEnd::NoAnswer) => noes.said(now),
+            (_, PhoneScreenEnd::Left | PhoneScreenEnd::Lost | PhoneScreenEnd::Locked) => noes.taken_back(now),
+            _ => {}
         }
         shown.over.notify_one();
         Some(shown)
@@ -444,10 +483,10 @@ fn is_viewer_input(input: &MirrorInput) -> bool {
         }
 }
 
-/// Whether this phone is locked, by its app. One that can't say is.
-async fn locked(shared: &Shared) -> bool {
+/// How this phone is, by its app. One that can't say is locked.
+async fn look(shared: &Shared) -> PhoneScreenLook {
     let platform = shared.platform.clone();
-    tokio::task::spawn_blocking(move || platform.phone_screen_locked()).await.unwrap_or(true)
+    tokio::task::spawn_blocking(move || platform.phone_screen_look()).await.unwrap_or(PhoneScreenLook::Locked)
 }
 
 /// Whether `session` runs directly between the two on one network, or over a
@@ -696,10 +735,12 @@ async fn asked(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> 
         Some(PhoneScreenEnd::Off)
     } else if !is_local(shared, session).await {
         Some(PhoneScreenEnd::NotLocal)
-    } else if locked(shared).await {
-        Some(PhoneScreenEnd::Locked)
     } else {
-        None
+        match look(shared).await {
+            PhoneScreenLook::Locked => Some(PhoneScreenEnd::Locked),
+            PhoneScreenLook::NoSign => Some(PhoneScreenEnd::CantAsk),
+            PhoneScreenLook::Ready | PhoneScreenLook::Untouched => None,
+        }
     };
     if let Some(why) = refused {
         tracing::info!(peer = %peer.short(), reason = why.code(), "a phone may not ask for this screen now");
@@ -777,8 +818,8 @@ async fn must_end(
     let Some(session) = shared.session(peer).filter(|s| s.conn.stable_id() == conn) else {
         return Some(PhoneScreenEnd::Lost);
     };
-    if locked(shared).await {
-        return Some(PhoneScreenEnd::Locked);
+    if let Some(why) = looked(look(shared).await, step) {
+        return Some(why);
     }
     if !is_local(shared, &session).await {
         return Some(PhoneScreenEnd::NotLocal);
@@ -787,11 +828,25 @@ async fn must_end(
     ran_out(step, since.elapsed(), streams)
 }
 
-/// Why `step` can't go on after `lasted`: nobody answered, or the picture ended.
+/// Why `step` can't go on with the phone as it is.
+fn looked(look: PhoneScreenLook, step: Step) -> Option<PhoneScreenEnd> {
+    match (look, step) {
+        (PhoneScreenLook::Locked, _) => Some(PhoneScreenEnd::Locked),
+        // Whoever turned the sign off, the viewer perhaps: nobody may look without it.
+        (PhoneScreenLook::NoSign, Step::Shown) => Some(PhoneScreenEnd::Stopped),
+        (PhoneScreenLook::NoSign, _) => Some(PhoneScreenEnd::Failed),
+        (PhoneScreenLook::Untouched, Step::Shown) => Some(PhoneScreenEnd::TimeUp),
+        (PhoneScreenLook::Ready | PhoneScreenLook::Untouched, _) => None,
+    }
+}
+
+/// Why `step` can't go on after `lasted`: nobody answered, the picture ended,
+/// or it was long enough.
 fn ran_out(step: Step, lasted: Duration, streams: bool) -> Option<PhoneScreenEnd> {
     match step {
         Step::Asked | Step::Allowed => (lasted >= ANSWER_TIME).then_some(PhoneScreenEnd::NoAnswer),
-        Step::Shown => (!streams).then_some(PhoneScreenEnd::Stopped),
+        Step::Shown if !streams => Some(PhoneScreenEnd::Failed),
+        Step::Shown => (lasted >= MAX_VIEW).then_some(PhoneScreenEnd::TimeUp),
     }
 }
 
@@ -802,8 +857,8 @@ pub(crate) async fn answer(shared: &Shared, ask: u64, yes: bool) -> bool {
         shared.end_phone_screen(Some(ask), PhoneScreenEnd::Refused);
         return false;
     }
-    if locked(shared).await {
-        shared.end_phone_screen(Some(ask), PhoneScreenEnd::Locked);
+    if let Some(why) = looked(look(shared).await, Step::Asked) {
+        shared.end_phone_screen(Some(ask), why);
         return false;
     }
     lock(&shared.phone_screens).step(ask, Step::Asked, Step::Allowed, Instant::now())
@@ -961,8 +1016,49 @@ mod tests {
         screens.ask(A, 0, 100, now).expect("asks");
         assert!(screens.step(100, Step::Asked, Step::Allowed, now));
         assert!(screens.step(100, Step::Allowed, Step::Shown, now));
-        screens.end(None, PhoneScreenEnd::Stopped, now).expect("was shown");
+        screens.end(None, PhoneScreenEnd::Left, now).expect("was shown");
         screens.ask(A, 0, 101, now).expect("a yes starts it over");
+    }
+
+    #[test]
+    fn stop_is_a_no_and_no_other_end_of_a_view_is() {
+        let ends = [
+            (PhoneScreenEnd::Stopped, true),
+            (PhoneScreenEnd::Locked, false),
+            (PhoneScreenEnd::TimeUp, false),
+            (PhoneScreenEnd::Left, false),
+            (PhoneScreenEnd::Lost, false),
+            (PhoneScreenEnd::NotLocal, false),
+            (PhoneScreenEnd::Failed, false),
+        ];
+        for (why, waits) in ends {
+            let mut screens = PhoneScreens::default();
+            let now = Instant::now();
+            for ask in 0..u64::from(TAKEN_BACK) {
+                screens.ask(A, 0, ask, now).expect("asks");
+                assert!(screens.step(ask, Step::Asked, Step::Allowed, now));
+                assert!(screens.step(ask, Step::Allowed, Step::Shown, now));
+                screens.end(None, why, now).expect("was shown");
+                if waits {
+                    break;
+                }
+            }
+            assert_eq!(screens.ask(A, 0, 9, now).is_err(), waits, "{why:?}");
+            screens.end(Some(9), PhoneScreenEnd::CantAsk, now);
+            screens.ask(A, 0, 10, now + PAUSES[0]).expect("a minute later");
+        }
+    }
+
+    #[test]
+    fn a_view_ends_with_the_lock_the_sign_and_nobody_there() {
+        use PhoneScreenLook as Look;
+        for step in [Step::Asked, Step::Allowed, Step::Shown] {
+            assert_eq!(looked(Look::Ready, step), None);
+            assert_eq!(looked(Look::Locked, step), Some(PhoneScreenEnd::Locked));
+            assert!(looked(Look::NoSign, step).is_some(), "{step:?}");
+        }
+        assert_eq!(looked(Look::Untouched, Step::Shown), Some(PhoneScreenEnd::TimeUp));
+        assert_eq!(looked(Look::Untouched, Step::Asked), None, "the last view's touches");
     }
 
     #[test]
@@ -1003,8 +1099,14 @@ mod tests {
             assert_eq!(ran_out(step, early, false), None);
             assert_eq!(ran_out(step, ANSWER_TIME, false), Some(PhoneScreenEnd::NoAnswer));
         }
-        assert_eq!(ran_out(Step::Shown, ANSWER_TIME * 100, true), None);
-        assert_eq!(ran_out(Step::Shown, Duration::ZERO, false), Some(PhoneScreenEnd::Stopped));
+        assert_eq!(ran_out(Step::Shown, Duration::ZERO, false), Some(PhoneScreenEnd::Failed));
+    }
+
+    #[test]
+    fn a_view_lasts_half_an_hour_at_most() {
+        assert_eq!(ran_out(Step::Shown, MAX_VIEW - Duration::from_millis(1), true), None);
+        assert_eq!(ran_out(Step::Shown, MAX_VIEW, true), Some(PhoneScreenEnd::TimeUp));
+        assert_eq!(MAX_VIEW, Duration::from_secs(1800));
     }
 
     #[test]

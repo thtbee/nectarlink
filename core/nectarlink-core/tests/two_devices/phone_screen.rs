@@ -7,7 +7,8 @@ use nectarlink_core::{
     INPUT_INJECT, MIRROR_CAPTURE, MIRROR_CAPTURE_PHONE, MIRROR_INPUT, MIRROR_NOTIFICATION_LINK,
     MIRROR_POINTER, MIRROR_SCREEN, MIRROR_SOUND, MIRROR_TOUCH_MULTI, MIRROR_VIEW, MIRROR_VIEW_PHONE,
     MIRROR_VIRTUAL_DISPLAY, MirrorConfig, MirrorInput, MirrorSend, MirrorStart, MirrorStream,
-    PHONE_SCREEN_TOGGLE, PacketKind, PhoneScreenAsk, PhoneScreenEnd, RemoteInput, TouchAction,
+    PHONE_SCREEN_TOGGLE, PacketKind, PhoneScreenAsk, PhoneScreenEnd, PhoneScreenLook, RemoteInput,
+    TimelineKind, TimelineQuery, TouchAction,
 };
 use nectarlink_protocol::{Envelope, messages::types};
 use std::sync::atomic::Ordering;
@@ -204,9 +205,9 @@ async fn a_tablet_sees_and_uses_a_phone_once_its_user_allows_it() {
 async fn a_yes_is_for_this_one_time() {
     let (mut tablet, pixel) = two_phones().await;
     let (ask, stream) = shown(&mut tablet, &pixel).await;
-    pixel.node.phone_screen_end(Some(ask), PhoneScreenEnd::Stopped);
+    pixel.node.phone_screen_end(Some(ask), PhoneScreenEnd::Failed);
     assert!(stream.is_closed(), "at once, not once the app gets to it");
-    assert_eq!(over(&mut tablet).await, PhoneScreenEnd::Stopped);
+    assert_eq!(over(&mut tablet).await, PhoneScreenEnd::Failed);
 
     assert!(!pixel.node.phone_screen_answer(ask, true).await, "the old yes again");
     assert!(pixel.node.phone_screen_open(ask).await.is_err());
@@ -374,8 +375,8 @@ async fn a_locked_phone_is_never_shown_and_never_asks() {
     let mut tablet_two = tablet;
     // Two questions were taken back by the lock; a yes in between starts the count over.
     let (_, stream) = shown(&mut tablet_two, &pixel).await;
-    pixel.node.phone_screen_end(None, PhoneScreenEnd::Stopped);
-    assert_eq!(over(&mut tablet_two).await, PhoneScreenEnd::Stopped);
+    pixel.node.phone_screen_end(None, PhoneScreenEnd::Failed);
+    assert_eq!(over(&mut tablet_two).await, PhoneScreenEnd::Failed);
     drop(stream);
     let ask = asked(&tablet_two, &pixel).await;
     assert!(pixel.node.phone_screen_answer(ask, true).await);
@@ -430,6 +431,61 @@ async fn after_a_no_the_next_question_waits() {
     let env = Envelope::new(types::MIRROR_START, &screen()).unwrap();
     assert!(tablet.node.request_for_test(pixel.node.device_id(), env).await.is_err());
     assert_eq!(asks(&pixel), [first], "nobody was asked again");
+}
+
+/// Stop is a no to going on: the same pause, and nobody is asked during it.
+#[tokio::test(flavor = "multi_thread")]
+async fn after_stop_the_next_question_waits_too() {
+    let (mut tablet, pixel) = two_phones().await;
+    let (ask, _stream) = shown(&mut tablet, &pixel).await;
+    pixel.node.phone_screen_end(Some(ask), PhoneScreenEnd::Stopped);
+    assert_eq!(over(&mut tablet).await, PhoneScreenEnd::Stopped);
+    assert_eq!(ask_again(&tablet, &pixel).await, Some(PhoneScreenEnd::Paused));
+    assert_eq!(asks(&pixel), [ask]);
+}
+
+/// With the sign turned off or silent, by the viewer perhaps, the view ends,
+/// and nobody is asked without it.
+#[tokio::test(flavor = "multi_thread")]
+async fn without_its_sign_the_phone_isnt_shown() {
+    let (mut tablet, pixel) = two_phones().await;
+    let look = |look| *pixel.platform.screen_look.lock().unwrap() = look;
+    look(Some(PhoneScreenLook::NoSign));
+    assert_eq!(ask_again(&tablet, &pixel).await, Some(PhoneScreenEnd::CantAsk));
+    assert!(asks(&pixel).is_empty());
+
+    look(None);
+    let (_, stream) = shown(&mut tablet, &pixel).await;
+    look(Some(PhoneScreenLook::NoSign));
+    assert_eq!(over(&mut tablet).await, PhoneScreenEnd::Stopped);
+    assert!(stream.is_closed());
+}
+
+/// Only the viewer touched the phone for as long as its screen stays on.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_nobody_touches_is_shown_no_longer() {
+    let (mut tablet, pixel) = two_phones().await;
+    let (ask, stream) = shown(&mut tablet, &pixel).await;
+    *pixel.platform.screen_look.lock().unwrap() = Some(PhoneScreenLook::Untouched);
+    assert_eq!(over(&mut tablet).await, PhoneScreenEnd::TimeUp);
+    assert!(stream.is_closed());
+    app_hears(&pixel, ask, PhoneScreenEnd::TimeUp).await;
+    // That wasn't a no: it may be asked again at once.
+    assert_ne!(asked(&tablet, &pixel).await, ask);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn both_timelines_say_whose_screen_it_was() {
+    let (mut tablet, pixel) = two_phones().await;
+    let _view = shown(&mut tablet, &pixel).await;
+    for (phone, incoming, title) in
+        [(&pixel, false, "Your screen on another device"), (&tablet, true, "Another device's screen")]
+    {
+        let query = TimelineQuery { kind: Some(TimelineKind::Session), limit: 20, ..Default::default() };
+        let entries = phone.node.timeline_page(&query).unwrap().entries;
+        let entry = entries.iter().find(|e| e.target == "phone_screen").expect("it's there");
+        assert_eq!((entry.incoming, entry.title.as_str()), (incoming, title));
+    }
 }
 
 /// Asking twice at once is one question, and a device can't make more of

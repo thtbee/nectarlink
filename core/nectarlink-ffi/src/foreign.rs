@@ -270,9 +270,9 @@ pub trait Platform: Send + Sync {
     /// on a display of its own and stream it with `mirror_open`, its config
     /// packets carrying the session. False if it can't.
     fn mirror_requested(&self, pc_id: String, options: MirrorOptions) -> bool;
-    /// Whether this phone is locked or its screen off. Asked twice a second
-    /// while another phone asks for its screen or sees it. Return quickly.
-    fn phone_screen_locked(&self) -> bool;
+    /// Whether this phone's screen may be asked about or shown to another
+    /// phone now. Asked twice a second while one asks or looks. Return quickly.
+    fn phone_screen_look(&self) -> PhoneScreenLook;
     /// Another phone or tablet asks for this one's screen: ask the user, and
     /// answer with `phone_screen_answer`. Never answer it any other way.
     fn phone_screen_asked(&self, peer_id: String, question: PhoneScreenQuestion) -> PhoneScreenAsk;
