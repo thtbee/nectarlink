@@ -481,6 +481,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A VPN or proxy in TUN mode, such as Clash, no longer interrupts the PC's sound on the phone.** NectarLink waited
+  for its network adapter, up to 3 seconds each time, and sent nothing meanwhile. Sound that waited too long is left
+  out now instead of coming late (#1803).
 - **Dropping a file with Shift held never moves it.** The Shelf and Messages now always take a copy. Before, they told
   Windows the file had been moved, and Explorer may then delete the original.
 - **A file that's gone before the Shelf sends it says so.** Its address went to the phone's clipboard as text
