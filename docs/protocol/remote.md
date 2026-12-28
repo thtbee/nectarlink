@@ -125,8 +125,9 @@ SlideAction  = "next" | "previous" | "start" | "stop" | "black"
   - Only to a PC that offers `input.hold`, with or without `mods`: `insert`,
     `print_screen`, `volume_up`, `volume_down`, `volume_mute`,
     `media_play_pause`, `media_next`, `media_previous`, and the signs `-`, `=`,
-    `[`, `]`, `;`, `'`, `,`, `.`, `/`, `\` and `` ` `` as themselves. Any other PC
-    refuses them, so a phone doesn't send them there.
+    `[`, `]`, `;`, `'`, `,`, `.`, `/`, `\` and `` ` `` as themselves, and a
+    letter or digit with empty `mods`. Any other PC refuses them, so a phone
+    doesn't send them there, and sends a letter on its own as `text`.
   - Named shortcuts (with empty `mods`): `copy` (`Ctrl+C`), `paste`
     (`Ctrl+V`), `cut` (`Ctrl+X`), `undo` (`Ctrl+Z`), `select_all` (`Ctrl+A`),
     `task_view` (`Win+Tab`), `lock` (`Win+L`).

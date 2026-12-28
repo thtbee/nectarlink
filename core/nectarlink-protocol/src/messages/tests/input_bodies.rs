@@ -309,10 +309,19 @@ mod tests {
     #[test]
     fn the_keys_that_came_with_hold_are_known_apart() {
         for key in remote_keys::NAMED_WITH_HOLD.iter().chain(remote_keys::SIGNS) {
-            assert!(remote_keys::needs_hold(key));
+            assert!(remote_keys::needs_hold(key, &[]) && remote_keys::needs_hold(key, &[KeyMod::Ctrl]));
             assert!(RemoteInput::Key { key: (*key).into(), mods: vec![KeyMod::Ctrl] }.is_valid(), "{key}");
         }
-        assert!(remote_keys::NAMED.iter().chain(remote_keys::SHORTCUTS).all(|k| !remote_keys::needs_hold(k)));
+        for key in remote_keys::NAMED.iter().chain(remote_keys::SHORTCUTS) {
+            assert!(!remote_keys::needs_hold(key, &[]), "{key}");
+        }
+        // A letter on its own is new, a shortcut with it isn't.
+        for key in ["j", "7"] {
+            assert!(
+                remote_keys::needs_hold(key, &[]) && !remote_keys::needs_hold(key, &[KeyMod::Ctrl]),
+                "{key}"
+            );
+        }
     }
 
     #[test]
@@ -420,10 +429,8 @@ mod tests {
         }
         assert!(RemoteInput::Key { key: "c".into(), mods: vec![KeyMod::Ctrl] }.is_valid());
         assert!(RemoteInput::Key { key: "z".into(), mods: vec![KeyMod::Ctrl, KeyMod::Shift] }.is_valid());
-        assert!(
-            !RemoteInput::Key { key: "c".into(), mods: vec![] }.is_valid(),
-            "unmodified letter uses Text"
-        );
+        assert!(RemoteInput::Key { key: "c".into(), mods: vec![] }.is_valid());
+        assert!(!RemoteInput::Key { key: "C".into(), mods: vec![] }.is_valid());
         assert!(!RemoteInput::Key { key: "c".into(), mods: vec![KeyMod::Ctrl, KeyMod::Ctrl] }.is_valid());
         assert!(!RemoteInput::Key { key: "f13".into(), mods: vec![] }.is_valid());
         assert!(!RemoteInput::Key { key: "power".into(), mods: vec![] }.is_valid());

@@ -226,15 +226,18 @@ pub fn press_key(key: &str, mods: &[KeyMod]) {
         let _ = crate::links::power(PowerAction::Lock);
         return;
     }
-    if nectarlink_core::remote_keys::SIGNS.contains(&key) {
-        // Where this layout has it, with the Shift or AltGr it takes.
+    let is_sign = nectarlink_core::remote_keys::SIGNS.contains(&key);
+    if is_sign || (key.len() == 1 && mods.is_empty()) {
+        // Where this layout has it, with the Shift or AltGr a sign takes.
         if let Some((code, mut with)) = key_and_mods(key) {
             with.extend(mods.iter().map(|&m| evdev_key_for_mod(m)));
             with.sort_unstable();
             with.dedup();
-            press_code(code, &with);
+            return press_code(code, &with);
         }
-        return;
+        if is_sign {
+            return;
+        }
     }
     let Some((sym, preset_mods)) = resolve_key(key) else {
         return;

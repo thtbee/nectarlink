@@ -317,7 +317,7 @@ fn takes(shared: &Shared, event: &RemoteInput) -> bool {
 fn came_with_hold(event: &RemoteInput) -> bool {
     match event {
         RemoteInput::Hold { .. } => true,
-        RemoteInput::Key { key, .. } => remote_keys::needs_hold(key),
+        RemoteInput::Key { key, mods } => remote_keys::needs_hold(key, mods),
         _ => false,
     }
 }

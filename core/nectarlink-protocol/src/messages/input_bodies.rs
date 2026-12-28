@@ -487,9 +487,14 @@ pub mod remote_keys {
     /// Signs, by what they type. They came with `input.hold` too.
     pub const SIGNS: &[&str] = &["-", "=", "[", "]", ";", "'", ",", ".", "/", "\\", "`"];
 
-    /// Whether only a PC that offers `input.hold` takes `key`.
-    pub fn needs_hold(key: &str) -> bool {
-        NAMED_WITH_HOLD.contains(&key) || SIGNS.contains(&key)
+    /// Whether only a PC that offers `input.hold` takes `key` with `mods`: the keys
+    /// that came with it, and a letter or digit on its own.
+    pub fn needs_hold(key: &str, mods: &[KeyMod]) -> bool {
+        NAMED_WITH_HOLD.contains(&key) || SIGNS.contains(&key) || (mods.is_empty() && is_letter_or_digit(key))
+    }
+
+    fn is_letter_or_digit(key: &str) -> bool {
+        matches!(key.as_bytes(), [b] if b.is_ascii_lowercase() || b.is_ascii_digit())
     }
 
     pub const SHORTCUTS: &[&str] = &[COPY, PASTE, CUT, UNDO, SELECT_ALL, TASK_VIEW, LOCK];
@@ -505,18 +510,13 @@ pub mod remote_keys {
         if !are_valid_mods(mods) {
             return false;
         }
-        if NAMED.contains(&key) || needs_hold(key) {
+        if NAMED.contains(&key) || needs_hold(key, mods) {
             return true;
         }
         if SHORTCUTS.contains(&key) {
             return mods.is_empty();
         }
-        // Single ASCII lowercase letter or digit is valid when combined with at
-        // least one modifier (e.g. Ctrl+C, Win+L, Alt+1).
-        if let [b] = key.as_bytes() {
-            return !mods.is_empty() && (b.is_ascii_lowercase() || b.is_ascii_digit());
-        }
-        false
+        is_letter_or_digit(key)
     }
 }
 

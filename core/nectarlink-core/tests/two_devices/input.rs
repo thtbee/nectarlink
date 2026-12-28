@@ -848,6 +848,7 @@ async fn what_a_phone_holds_goes_only_to_a_pc_that_offers_it() {
     use nectarlink_core::{INPUT_HOLD, INPUT_INJECT, MouseButton, RemoteInput};
     let keys = |names: &[&str]| names.iter().map(|k| (*k).to_owned()).collect::<Vec<_>>();
     let insert = RemoteInput::Key { key: "insert".into(), mods: vec![] };
+    let letter = RemoteInput::Key { key: "j".into(), mods: vec![] };
     for offers in [false, true] {
         let caps: &[&str] = if offers { &[INPUT_INJECT, INPUT_HOLD] } else { &[INPUT_INJECT] };
         let mut pc = device_with("Desktop", DeviceKind::Desktop, caps).await;
@@ -865,6 +866,7 @@ async fn what_a_phone_holds_goes_only_to_a_pc_that_offers_it() {
                 Err(Error::Unsupported)
             ));
             assert!(matches!(phone.node.remote_input(pc_id, insert.clone()).await, Err(Error::Unsupported)));
+            assert!(matches!(phone.node.remote_input(pc_id, letter.clone()).await, Err(Error::Unsupported)));
             // Neither left the phone: an older PC calls such a message broken.
             let sent = phone.node.link_traffic(&pc_id);
             assert!(!sent.iter().any(|kind| kind.kind == "remote.input"), "{sent:?}");
@@ -888,7 +890,8 @@ async fn what_a_phone_holds_goes_only_to_a_pc_that_offers_it() {
         assert!(phone.node.remote_hold(pc_id, vec!["w".to_owned(); 9], vec![]).await.is_err());
         // The keys that came with it.
         with_timeout("insert", phone.node.remote_input(pc_id, insert.clone())).await.unwrap();
-        assert_eq!(*pc.platform.remote_inputs.lock().unwrap(), std::slice::from_ref(&insert));
+        with_timeout("a letter", phone.node.remote_input(pc_id, letter.clone())).await.unwrap();
+        assert_eq!(*pc.platform.remote_inputs.lock().unwrap(), [insert.clone(), letter.clone()]);
         assert_eq!(held().len(), 2, "nothing else was held");
     }
 }
