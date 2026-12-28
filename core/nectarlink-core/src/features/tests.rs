@@ -316,6 +316,29 @@ fn contacts_backup_is_off_until_turned_on_and_needs_the_contacts_too() {
     let older_phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, BASIC_PHONE);
     assert_ne!(state(&older_phone, &desk, &on), Some(FeatureState::Available));
     assert_ne!(state(&phone, &pc(), &on), Some(FeatureState::Available));
+
+    // That phone says what it allows, and can't name this switch: update it, not "allow it there".
+    let allows = |phone: &DeviceFacts, toggles: &HashMap<String, bool>| {
+        let allows: BTreeSet<String> = ["contacts".to_owned()].into();
+        let inputs = MatrixInputs {
+            local: &desk,
+            peer: phone,
+            paths: &[ConnectionPath::Lan],
+            toggles,
+            peer_allows: Some(&allows),
+        };
+        compute(DeviceId([7; 32]), inputs).state("contacts.backup")
+    };
+    for toggles in [HashMap::new(), HashMap::from([("contacts_backup".to_owned(), true)])] {
+        assert_eq!(
+            allows(&older_phone, &toggles),
+            Some(locked(UpgradeAction::UpdateApp(Role::Phone), Effort::Minutes(2)))
+        );
+        assert_eq!(
+            allows(&phone, &toggles),
+            Some(locked(UpgradeAction::AllowOnPhone("contacts_backup"), Effort::Instant))
+        );
+    }
 }
 
 #[test]

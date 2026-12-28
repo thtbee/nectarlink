@@ -664,11 +664,14 @@ struct Summary {
 
 fn summarize(requires: &[Requirement], ctx: &Context<'_>) -> Summary {
     let mut summary = Summary { met: true, upgrade: None, impossible: None };
+    let update_phone = UpgradeAction::UpdateApp(Role::Phone);
+    let mut phone_too_old = false;
     for req in requires {
         match check(req, ctx) {
             Check::Met => {}
             Check::Unlockable(upgrade) => {
                 summary.met = false;
+                phone_too_old |= upgrade.action == update_phone;
                 // Keep the first of equally easy upgrades (declaration order).
                 if summary.upgrade.is_none_or(|best| upgrade.effort < best.effort) {
                     summary.upgrade = Some(upgrade);
@@ -679,6 +682,12 @@ fn summarize(requires: &[Requirement], ctx: &Context<'_>) -> Summary {
                 summary.impossible.get_or_insert(reason);
             }
         }
+    }
+    // An app too old for the feature has no switch for it to turn on.
+    if phone_too_old
+        && matches!(summary.upgrade, Some(Upgrade { action: UpgradeAction::AllowOnPhone(_), .. }))
+    {
+        summary.upgrade = Some(Upgrade::new(update_phone));
     }
     summary
 }
