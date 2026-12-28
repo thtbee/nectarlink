@@ -415,6 +415,8 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **`nectarlink storage put` no longer replaces a file on the phone.** Add `--force` to replace it. Scripts that
+  send a file again under the same name need it now.
 - **The phone's keyboard no longer flashes when you click a text field with the PC's mouse.** With the mouse over on
   the phone (**Beside this PC**), the on-screen keyboard is hidden from the start, so the page stays where it was.
   It comes back when the mouse leaves, the connection drops, or the mouse hasn't been used for 2 minutes. Needs
@@ -526,6 +528,14 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A file changed on the phone isn't lost when you save it on Linux or a Mac.** If it changed there while you had
+  it open on the PC, both versions are kept, as in File Explorer, and a notification says so.
+- **Synced files and downloads go on after a dropped connection.** A large file from the phone in a synced folder,
+  or one you get on the phone from **Browse PC files**, goes on where it was instead of starting again or ending.
+- **Turning the phone's screen on no longer drops a connection that only needs a moment to wake up.** The same goes
+  for waking the PC and for Refresh.
+- **With its screen off, your phone finds its PC again sooner** when the PC was there only for a short while.
+- **When a file can't be read while it's sent, the app says so in your language.** It was in English.
 - **The mouse moves more smoothly on a Mac beside your PC.** A Mac's Wi-Fi can pause for a moment about twice a
   second, and the pointer then stood still and jumped. It now catches up smoothly, and a lost packet no longer holds
   up the moves behind it. The same goes for a phone or another PC beside this one. Both need this version. Thanks to

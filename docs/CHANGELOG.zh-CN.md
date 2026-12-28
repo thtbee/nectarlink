@@ -192,6 +192,8 @@ missing.
 
 ### Changed
 
+- nectarlink storage put no longer replaces a file on the phone
+  nectarlink storage put 默认不再替换手机上的文件
 - The phone's keyboard no longer flashes when you click a text field with the PC's mouse
   用电脑鼠标点击手机上的文本框时，手机键盘不再闪现
 - Search in Settings finds what you mean
@@ -287,6 +289,16 @@ missing.
 
 ### Fixed
 
+- A file changed on the phone isn't lost when you save it on Linux or a Mac
+  在 Linux 或 Mac 上保存文件时，不再覆盖手机上的改动
+- Synced files and downloads go on after a dropped connection
+  连接中断后，同步的文件和下载会从中断处继续
+- Turning the phone's screen on no longer drops a connection that only needs a moment to wake up
+  点亮手机屏幕时，不再断开只需片刻唤醒的连接
+- With its screen off, your phone finds its PC again sooner
+  手机熄屏时，能更快重新连上短暂出现过的电脑
+- When a file can't be read while it's sent, the app says so in your language
+  发送中的文件无法读取时，会以你的语言提示
 - The mouse moves more smoothly on a Mac beside your PC
   鼠标在电脑旁边的 Mac 上移动更流畅
 - Elevated no longer restarts when Wireless debugging goes off while USB debugging is on
