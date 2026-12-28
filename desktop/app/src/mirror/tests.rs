@@ -607,6 +607,8 @@ fn an_unpaired_phones_windows_are_forgotten() {
         saved.fixed_zoom.insert(app.clone(), 90);
         saved.fixed.insert(app.clone());
         saved.dark.insert(app);
+        let monitor = super::SavedMonitor { screen: "Dell".into(), width: 1920, height: 1080, theirs: None };
+        saved.monitors.insert(device.to_string(), monitor);
     }
     assert!(saved.forget(&gone));
     let json = serde_json::to_string(&saved).unwrap();

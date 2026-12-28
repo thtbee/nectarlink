@@ -104,6 +104,14 @@ Item {
                 onTriggered: menu.pick(() => Mirror.screenshotFile(menu.win.mirrorKey))
             }
             MirrorToolbarMenu.ToolbarMenuRow {
+                objectName: "pcScreenMonitor"
+                iconPath: Icons.desktop
+                text: qsTranslate("PcScreenWindow", "Use as a monitor")
+                checkable: true
+                checked: menu.win.asMonitor
+                onTriggered: menu.pick(() => menu.win.toggleMonitor())
+            }
+            MirrorToolbarMenu.ToolbarMenuRow {
                 iconPath: Icons.pin
                 text: qsTranslate("MirrorWindow", "Keep on top")
                 checkable: true

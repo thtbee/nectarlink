@@ -280,10 +280,12 @@ impl Platform for RecordingPlatform {
         let only = if options.sound_only { ", sound only" } else { "" };
         let on = options.display.map(|d| format!(" on screen {d}")).unwrap_or_default();
         let from = options.notification_key.as_deref().map(|k| format!(" from {k}")).unwrap_or_default();
+        let monitor =
+            options.monitor.map(|m| format!(" as a {}x{} monitor", m.width, m.height)).unwrap_or_default();
         self.mirror_asks
             .lock()
             .unwrap()
-            .push(format!("start {}{sound}{only}{app}{watch}{on}{from}", options.max_size));
+            .push(format!("start {}{sound}{only}{app}{watch}{on}{from}{monitor}", options.max_size));
         Ok(())
     }
     fn mirror_windows(&self, previews: bool) -> Vec<nectarlink_core::MirrorWindow> {

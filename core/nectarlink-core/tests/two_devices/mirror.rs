@@ -24,6 +24,7 @@ async fn the_phone_sound_sent_as_opus_plays_as_pcm() {
         no_prompt: false,
         notification_key: None,
         camera: false,
+        monitor: None,
     };
     let mut pc = device_with(
         "Desktop",
@@ -96,6 +97,7 @@ async fn opus_sound_to_a_pc_that_doesnt_offer_it_ends_as_bad_format() {
         no_prompt: false,
         notification_key: None,
         camera: false,
+        monitor: None,
     };
     let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_LISTEN]).await;
     let mut phone = device_with(
@@ -207,6 +209,7 @@ async fn a_video_stream_outlasts_its_reports() {
         no_prompt: false,
         notification_key: None,
         camera: false,
+        monitor: None,
     };
     with_timeout("start", pc.node.mirror_start(phone_id, options)).await.unwrap();
     let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
@@ -355,6 +358,7 @@ async fn the_phone_sound_plays_on_the_pc_without_its_screen() {
         no_prompt: false,
         notification_key: None,
         camera: false,
+        monitor: None,
     };
 
     // An older phone: no mirror.sound, so the request is refused, not
@@ -486,6 +490,7 @@ async fn a_pc_that_restarts_and_dials_again_ends_what_the_phone_sent_its_old_app
         no_prompt: false,
         notification_key: None,
         camera: false,
+        monitor: None,
     };
     let pc_offers = [nectarlink_core::MIRROR_LISTEN];
     let phone_offers = [
@@ -583,6 +588,7 @@ async fn the_phone_screen_streams_to_the_pc() {
         no_prompt: false,
         notification_key: None,
         camera: false,
+        monitor: None,
     };
     with_timeout("start", pc.node.mirror_start(phone_id, options)).await.unwrap();
     assert_eq!(*phone.platform.mirror_asks.lock().unwrap(), ["start 1920 with sound"]);
@@ -893,6 +899,7 @@ async fn phone_apps_open_in_windows_of_their_own() {
         no_prompt: false,
         notification_key: None,
         camera: false,
+        monitor: None,
     };
 
     // Not Elevated yet: no apps, no app windows.
@@ -1297,6 +1304,7 @@ async fn one_time_screen_consent_ends_with_the_pairing() {
         no_prompt: false,
         notification_key: None,
         camera: false,
+        monitor: None,
     };
 
     // "Allow once" lets the phone view the PC's screen during this connection

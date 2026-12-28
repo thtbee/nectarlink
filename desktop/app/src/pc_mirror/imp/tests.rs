@@ -21,6 +21,7 @@ fn screen_request() -> MirrorStart {
         no_prompt: false,
         notification_key: None,
         camera: false,
+        monitor: None,
     }
 }
 
@@ -942,7 +943,7 @@ fn hevc_is_never_encoded_in_software() {
 #[cfg(target_os = "linux")]
 #[test]
 fn wayland_capture_reads_the_stream_through_the_portal_connection() {
-    let source = ScreenSource { id: 11, node_id: 57, serial: Some(4_294_967_296), size: None };
+    let source = ScreenSource { id: 11, node_id: 57, serial: Some(4_294_967_296), size: None, made: false };
     let legacy = pipewire_target(source, false);
     assert_eq!(legacy, "path=57");
     let target = pipewire_target(source, true);
@@ -950,7 +951,7 @@ fn wayland_capture_reads_the_stream_through_the_portal_connection() {
     assert!(check_pipewire_target(1, false).is_ok());
     assert!(check_pipewire_target(2, false).is_err());
     assert!(check_pipewire_target(2, true).is_ok());
-    let args = pipeline_args(&legacy, 1280, 720, WaylandCaptureMode::PipeWire, |_| false);
+    let args = pipeline_args(&legacy, 1280, 720, None, WaylandCaptureMode::PipeWire, |_| false);
     assert_eq!(args[1], "pipewiresrc");
     assert!(args.contains(&"fd=3".to_owned()), "the portal's PipeWire connection, as fd 3");
     assert!(args.contains(&"path=57".to_owned()));
@@ -962,7 +963,7 @@ fn wayland_capture_reads_the_stream_through_the_portal_connection() {
     assert!(args.windows(3).any(|args| args == ["video/x-raw", "!", "videoconvert"]));
 
     // Through OpenGL: GPU buffers downloaded as RGBA, then the same tail.
-    let gl = pipeline_args(&target, 1280, 720, WaylandCaptureMode::OpenGl, |_| true);
+    let gl = pipeline_args(&target, 1280, 720, None, WaylandCaptureMode::OpenGl, |_| true);
     assert!(gl.contains(&target));
     assert!(gl.contains(&PIPEWIRE_EXACT_TARGET.to_owned()));
     assert!(gl.contains(&"on-disconnect=error".to_owned()));
@@ -981,17 +982,40 @@ fn wayland_capture_reads_the_stream_through_the_portal_connection() {
     assert!(!gl.iter().any(|arg| arg == "video/x-raw"));
     assert!(gl.contains(&"video/x-raw,format=BGRx,width=1280,height=720".to_owned()));
 
-    let retry_gl = pipeline_args(&target, 1280, 720, WaylandCaptureMode::LastOpenGl, |_| true);
+    let retry_gl = pipeline_args(&target, 1280, 720, None, WaylandCaptureMode::LastOpenGl, |_| true);
     assert!(retry_gl.iter().any(|arg| arg == "glupload"));
     assert!(!retry_gl.iter().any(|arg| arg == "glcolorscale"));
+}
+
+/// GNOME makes a virtual screen the size its reader asks for. KDE's dialog sets the size, and
+/// a monitor the PC has keeps its own.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_new_screen_is_asked_for_at_the_viewers_size_only_where_that_works() {
+    let made = ScreenSource { id: 11, node_id: 57, serial: None, size: None, made: true };
+    let kde = ScreenSource { size: Some((1920, 1080)), ..made };
+    let size = (2560, 1600);
+    assert_eq!(size_to_ask(made, size, "ubuntu:GNOME"), Some(size));
+    assert_eq!(size_to_ask(ScreenSource { size: Some((1280, 720)), ..made }, size, "GNOME"), Some(size));
+    assert_eq!(size_to_ask(kde, size, "KDE"), None);
+    assert_eq!(size_to_ask(made, size, "KDE"), Some(size), "nobody said its size");
+    assert_eq!(size_to_ask(ScreenSource { made: false, ..made }, size, "GNOME"), None);
+
+    let asked = |mode| pipeline_args("path=57", 2560, 1600, Some(size), mode, |_| true).join(" ");
+    assert!(
+        asked(WaylandCaptureMode::PipeWire).contains(" ! video/x-raw,width=2560,height=1600 ! videoconvert ")
+    );
+    for mode in [WaylandCaptureMode::OpenGl, WaylandCaptureMode::LastOpenGl] {
+        assert!(asked(mode).contains(" ! video/x-raw(ANY),width=2560,height=1600 ! glupload "));
+    }
 }
 
 #[cfg(target_os = "linux")]
 #[test]
 fn wayland_selects_only_current_approved_ids() {
-    let a = ScreenSource { id: 11, node_id: 85, serial: None, size: Some((2560, 1440)) };
-    let b = ScreenSource { id: 12, node_id: 92, serial: Some(1024), size: Some((1440, 2560)) };
-    let missing_size = ScreenSource { id: 13, node_id: 93, serial: None, size: None };
+    let a = ScreenSource { id: 11, node_id: 85, serial: None, size: Some((2560, 1440)), made: false };
+    let b = ScreenSource { id: 12, node_id: 92, serial: Some(1024), size: Some((1440, 2560)), made: false };
+    let missing_size = ScreenSource { id: 13, node_id: 93, serial: None, size: None, made: false };
     assert!(wayland_displays(&[missing_size, a, b]).is_empty());
     assert_eq!(wayland_displays(&[a, missing_size]).len(), 1);
     let displays = wayland_displays(&[a, missing_size, b]);
@@ -1017,6 +1041,13 @@ fn wayland_selects_only_current_approved_ids() {
     selection.replace_with(request(None)).unwrap();
     assert!(selection.finish_capture(true).is_none(), "don't reuse a failed portal");
     assert!(selection.closing && selection.displays.is_none(), "don't offer IDs from a closed grant");
+
+    // A monitor's sharing has one screen: an ID the viewer still has from before is no reason
+    // to turn it down when it asks for another size or quality.
+    let mut monitor =
+        WaylandSelection { monitor: true, displays: Some(Vec::new()), ..WaylandSelection::default() };
+    monitor.replace_with(request(Some(a.id))).unwrap();
+    assert_eq!(monitor.pending.unwrap().display, None);
 }
 
 #[cfg(target_os = "linux")]
@@ -1036,7 +1067,7 @@ fn only_the_current_viewer_lists_the_wayland_grant() {
         wayland: Some(WaylandSelection::default()),
     };
     assert!(active.displays_for(&viewer).is_empty(), "not granted");
-    let source = ScreenSource { id: 11, node_id: 85, serial: None, size: Some((2560, 1440)) };
+    let source = ScreenSource { id: 11, node_id: 85, serial: None, size: Some((2560, 1440)), made: false };
     active.wayland.as_mut().unwrap().displays = Some(wayland_displays(&[source]));
     assert_eq!(active.displays_for(&viewer).len(), 1);
     assert!(active.displays_for(&other).is_empty());
@@ -1133,6 +1164,22 @@ fn a_screen_within_the_limit_is_sent_pixel_for_pixel() {
     // Nothing smaller than an encoder takes.
     assert_eq!(target_dimensions(1, 1, 1280), (64, 64));
     assert_eq!(target_dimensions(4000, 10, 1280), (1280, 64));
+}
+
+/// Only a viewer that uses the screen as a monitor gets more than 2560: 0.1.8 asks for 4096
+/// at its Sharper quality, for what it knows to be cut to 2560.
+#[test]
+fn only_a_monitor_gets_a_4k_screen_pixel_for_pixel() {
+    let monitor = Some(nectarlink_core::MirrorMonitor { width: 3840, height: 2160 });
+    let sharper = MirrorStart { max_size: 4096, ..screen_request() };
+    assert_eq!(monitor_edge(&sharper), 2560);
+    let asked = MirrorStart { max_size: 3840, monitor, ..screen_request() };
+    assert_eq!(monitor_edge(&asked), 3840);
+    assert_eq!(dimensions_within(3840, 2160, asked.max_size, monitor_edge(&asked)), (3840, 2160));
+    assert_eq!(dimensions_within(3840, 2160, sharper.max_size, monitor_edge(&sharper)), (2560, 1440));
+    // Shown on a smaller monitor than its own: made to fit that one, once, here.
+    assert_eq!(dimensions_within(3840, 2160, 1920, 3840), (1920, 1080));
+    assert_eq!(dimensions_within(5120, 2880, 5120, 3840), (3840, 2160));
 }
 
 /// 1080 lines aren't a whole number of the 16-line blocks video is made of: the encoder

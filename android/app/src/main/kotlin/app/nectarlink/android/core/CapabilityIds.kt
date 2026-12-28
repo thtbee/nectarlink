@@ -445,6 +445,12 @@ object CapabilityIds {
     const val MIRROR_LOCK = "mirror.lock"
 
     /**
+     * Serves another PC as one more monitor (`MirrorStart.monitor`): its screen pixel for pixel up
+     * to 3840, on Wayland also one made for it. Sent by pc/windows, pc/linux.
+     */
+    const val MIRROR_MONITOR = "mirror.monitor"
+
+    /**
      * Opens a notification's own screen in its app's window when it's clicked on the PC
      * (`notification_key`, `mirror.open_notification`). Sent by phone/android.
      */
@@ -949,6 +955,7 @@ object CapabilityIds {
         MIRROR_LISTEN,
         MIRROR_LISTEN_ASK,
         MIRROR_LOCK,
+        MIRROR_MONITOR,
         MIRROR_NOTIFICATION_LINK,
         MIRROR_PACE,
         MIRROR_PEN,

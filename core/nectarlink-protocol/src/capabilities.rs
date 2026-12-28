@@ -306,6 +306,10 @@ pub const MIRROR_LISTEN_ASK: &str = "mirror.listen.ask";
 /// mirrored or has the PC's mouse. Sent by phone/android.
 pub const MIRROR_LOCK: &str = "mirror.lock";
 
+/// Serves another PC as one more monitor (`MirrorStart.monitor`): its screen pixel for pixel up to
+/// 3840, on Wayland also one made for it. Sent by pc/windows, pc/linux.
+pub const MIRROR_MONITOR: &str = "mirror.monitor";
+
 /// Opens a notification's own screen in its app's window when it's clicked on the PC
 /// (`notification_key`, `mirror.open_notification`). Sent by phone/android.
 pub const MIRROR_NOTIFICATION_LINK: &str = "mirror.notification_link";
@@ -679,6 +683,7 @@ pub const ALL: &[&str] = &[
     MIRROR_LISTEN,
     MIRROR_LISTEN_ASK,
     MIRROR_LOCK,
+    MIRROR_MONITOR,
     MIRROR_NOTIFICATION_LINK,
     MIRROR_PACE,
     MIRROR_PEN,

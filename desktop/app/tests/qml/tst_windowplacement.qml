@@ -44,6 +44,21 @@ Item {
             compare(spot.y, 0)
         }
 
+        function test_a_monitor_is_known_again() {
+            const dell = (serial, name) => ({ manufacturer: "Dell", model: "U2723", serialNumber: serial, name: name })
+            const bare = (name) => ({ manufacturer: "", model: "", serialNumber: "", name: name })
+            const key = placement.screenKey(dell("A1", "DP-1"))
+            compare(placement.screenFor(key, [dell("B2", "DP-1"), dell("A1", "DP-2")]).name, "DP-2", "on another socket")
+            compare(placement.screenFor(key, [dell("B2", "DP-1")]), null, "another one of its kind")
+            // Two of a kind that don't say which is which: by the socket.
+            const twin = placement.screenKey(dell("", "DP-2"))
+            compare(placement.screenFor(twin, [dell("", "DP-1"), dell("", "DP-2")]).name, "DP-2")
+            // One that says nothing of itself is only known by its name.
+            compare(placement.screenFor(placement.screenKey(bare("X")), [bare("Y")]), null)
+            compare(placement.screenFor(placement.screenKey(bare("X")), [bare("Y"), bare("X")]).name, "X")
+            compare(placement.screenFor("", [bare("X")]), null)
+        }
+
         function test_real_screens_have_what_it_reads() {
             const screens = Qt.application.screens
             verify(screens.length > 0)

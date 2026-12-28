@@ -66,7 +66,7 @@ GstPadProbeReturn pace(GstPad*, GstPadProbeInfo* info, gpointer opaque) {
 } // namespace
 
 extern "C" int nectarlink_run_nvenc_worker(int fd, const char* target, unsigned w, unsigned h,
-    unsigned fps, unsigned bitrate) {
+    unsigned fps, unsigned bitrate, bool ask_size) {
     for (auto lib : {"libgstreamer-1.0.so.0", "libgstapp-1.0.so.0", "libgstvideo-1.0.so.0"}) {
         if (!dlopen(lib, RTLD_NOW | RTLD_GLOBAL)) {
             std::fprintf(stderr, "%s\n", dlerror());
@@ -78,8 +78,11 @@ extern "C" int nectarlink_run_nvenc_worker(int fd, const char* target, unsigned 
     gst.gst_init(nullptr, nullptr);
     // A separate CUDA surface releases the imported PipeWire buffer before NVENC.
     constexpr auto rgba = "video/x-raw(memory:GLMemory),format=RGBA";
+    // A virtual screen the desktop makes for this stream gets the size asked for here.
+    const auto made = ask_size
+        ? ",width=" + std::to_string(w) + ",height=" + std::to_string(h) : std::string();
     const auto desc = "pipewiresrc name=source do-timestamp=true keepalive-time=1000 fd=" + std::to_string(fd)
-        + " " + target + " ! video/x-raw(memory:DMABuf),format=DMA_DRM ! glupload ! glcolorconvert ! "
+        + " " + target + " ! video/x-raw(memory:DMABuf),format=DMA_DRM" + made + " ! glupload ! glcolorconvert ! "
         + rgba + " ! glcolorscale ! " + rgba + ",width=" + std::to_string(w) + ",height=" + std::to_string(h)
         + " ! capssetter caps=video/x-raw,framerate=" + std::to_string(fps) + "/1 ! cudaupload ! "
         "video/x-raw(memory:CUDAMemory),format=RGBA,framerate=" + std::to_string(fps)

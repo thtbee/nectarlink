@@ -42,6 +42,9 @@ QtObject {
 
     function pickScreen(key, id) { pcCalls = pcCalls.concat(["screen|" + key + "|" + id]) }
     function togglePcSound(key) { pcCalls = pcCalls.concat(["sound|" + key]) }
+    function setMonitor(key, screen, w, h) {
+        pcCalls = pcCalls.concat([screen.length > 0 ? "monitor|" + key + "|" + w + "x" + h : "window|" + key])
+    }
 
     function reset() {
         pcCalls = []

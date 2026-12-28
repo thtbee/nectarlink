@@ -168,6 +168,7 @@ const OPTIONS: MirrorStart = MirrorStart {
     no_prompt: false,
     notification_key: None,
     camera: false,
+    monitor: None,
 };
 /// A short burst, rather than seconds of old frames behind the user's input.
 const BACKLOG: usize = 8;
@@ -186,6 +187,9 @@ const _: () = assert!(CONTROL_NOTICE_DURATION.as_secs() > NOTICE_DURATION.as_sec
 /// get it back, stays up (#1424).
 const SCREEN_OFF_NOTICE_DURATION: Duration = Duration::from_secs(8);
 
+/// The same for what to do in the other PC's sharing dialog.
+const MONITOR_NOTICE_DURATION: Duration = Duration::from_secs(12);
+
 mod apps;
 mod audio;
 mod decode;
@@ -201,7 +205,7 @@ pub use apps::*;
 pub use audio::*;
 pub use decode::*;
 pub use input::*;
-pub use pc::{pc_json, pick_screen, toggle_pc_sound};
+pub use pc::{monitor_screen, pc_json, pick_screen, set_monitor, toggle_pc_sound};
 pub use record::*;
 pub use state::*;
 pub use window::*;

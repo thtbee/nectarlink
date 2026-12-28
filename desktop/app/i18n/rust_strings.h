@@ -870,6 +870,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Mirror", "Couldn't start recording."), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("Mirror", "HDC can't see %1. Check the cable or the wireless address in Settings."), // desktop/app/src/hdc/worker.rs
     QT_TRANSLATE_NOOP("Mirror", "HDC didn't take that: %1"), // desktop/app/src/hdc/worker.rs
+    QT_TRANSLATE_NOOP("Mirror", "If %1 asks, choose a new virtual screen there."), // desktop/app/src/mirror/pc.rs
     QT_TRANSLATE_NOOP("Mirror", "Keeping phone awake while mirroring"), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "Lowering the picture so this PC keeps up"), // desktop/app/src/mirror/adaptive.rs
     QT_TRANSLATE_NOOP("Mirror", "Mirror recording"), // desktop/app/src/mirror/record.rs

@@ -10,6 +10,9 @@ pub(super) struct WaylandSelection {
     pub(super) displays: Option<Vec<nectarlink_core::MirrorDisplay>>,
     pub(super) view_only: bool,
     pub(super) multiple_sources: bool,
+    /// Shared for a viewer that uses it as a monitor (`MirrorStart::monitor`):
+    /// what its dialog granted is no use for the usual sharing, nor the other way.
+    pub(super) monitor: bool,
     pub(super) pending: Option<MirrorStart>,
     pub(super) closing: bool,
 }
@@ -17,7 +20,10 @@ pub(super) struct WaylandSelection {
 #[cfg(target_os = "linux")]
 impl WaylandSelection {
     pub(super) fn replace_with(&mut self, mut options: MirrorStart) -> Result<(), String> {
-        if let Some(displays) = &self.displays {
+        if self.monitor {
+            // One screen, with no list to pick from.
+            options.display = None;
+        } else if let Some(displays) = &self.displays {
             if options.display.is_some_and(|id| !displays.iter().any(|d| d.id == id)) {
                 return Err("that monitor isn't shared in this Wayland session".into());
             }
@@ -1029,6 +1035,8 @@ pub(super) struct WaylandScreenCaster {
     latest_frame: LatestFrame,
     /// The frame size the pipeline scales to.
     pub(super) size: (u32, u32),
+    /// The size a virtual screen is to have, while the desktop is asked for it.
+    pub(super) ask_size: Option<(u32, u32)>,
     pub(super) mode: WaylandCaptureMode,
 }
 
@@ -1051,6 +1059,7 @@ impl WaylandScreenCaster {
         portal: &ScreenPortal,
         target: &str,
         (dst_w, dst_h): (u32, u32),
+        ask_size: Option<(u32, u32)>,
         mode: WaylandCaptureMode,
     ) -> anyhow::Result<(std::process::Child, LatestFrame)> {
         use std::io::{BufRead, BufReader, Read};
@@ -1061,7 +1070,7 @@ impl WaylandScreenCaster {
         let remote = runtime.block_on(portal.open_remote())?;
         let raw = remote.as_raw_fd();
         let mut cmd = Command::new("gst-launch-1.0");
-        cmd.args(pipeline_args(target, dst_w, dst_h, mode, pipewire_source_property))
+        cmd.args(pipeline_args(target, dst_w, dst_h, ask_size, mode, pipewire_source_property))
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -1142,10 +1151,11 @@ impl WaylandScreenCaster {
         portal: &ScreenPortal,
         target: String,
         size: (u32, u32),
+        ask_size: Option<(u32, u32)>,
     ) -> anyhow::Result<Self> {
         let mode = WaylandCaptureMode::PipeWire;
-        let (child, latest_frame) = Self::spawn_pipeline(runtime, portal, &target, size, mode)?;
-        Ok(Self { target, started: Instant::now(), child, latest_frame, size, mode })
+        let (child, latest_frame) = Self::spawn_pipeline(runtime, portal, &target, size, ask_size, mode)?;
+        Ok(Self { target, started: Instant::now(), child, latest_frame, size, ask_size, mode })
     }
 
     pub(super) fn recover(
@@ -1154,15 +1164,19 @@ impl WaylandScreenCaster {
         portal: &ScreenPortal,
         reason: &str,
     ) -> anyhow::Result<bool> {
-        let Some(next) = self.mode.fallback().filter(|next| !next.uses_gl() || gl_elements_installed())
-        else {
-            anyhow::bail!("{reason}");
+        let next = self.mode.fallback().filter(|next| !next.uses_gl() || gl_elements_installed());
+        let next = match (next, self.ask_size.take_if(|_| next.is_none())) {
+            (Some(next), _) => next,
+            // The desktop doesn't make a screen of that size: the one it makes, from the start.
+            (None, Some(_)) => WaylandCaptureMode::PipeWire,
+            (None, None) => anyhow::bail!("{reason}"),
         };
         tracing::warn!(target = %self.target, from = ?self.mode, to = ?next, reason,
             "switching Wayland screen capture pipeline");
         let _ = self.child.kill();
         let _ = self.child.wait();
-        let (child, latest_frame) = Self::spawn_pipeline(runtime, portal, &self.target, self.size, next)?;
+        let (child, latest_frame) =
+            Self::spawn_pipeline(runtime, portal, &self.target, self.size, self.ask_size, next)?;
         self.child = child;
         self.latest_frame = latest_frame;
         self.started = Instant::now();
@@ -1260,13 +1274,25 @@ pub(super) fn check_pipewire_target(stream_count: usize, stream_properties: bool
     Ok(())
 }
 
+/// The size to ask the desktop to make `source` at, for a viewer's monitor
+/// of `monitor`: only for a screen it makes, and only where the app says the
+/// size. KDE's dialog sets it, and the portal then names it.
+#[cfg(target_os = "linux")]
+pub(super) fn size_to_ask(source: ScreenSource, monitor: (u32, u32), desktop: &str) -> Option<(u32, u32)> {
+    let gnome = desktop.split(':').any(|name| name.eq_ignore_ascii_case("gnome"));
+    (source.made && (gnome || source.size.is_none())).then_some(monitor)
+}
+
 /// gst-launch arguments: read the selected stream through the portal's
-/// PipeWire connection (fd 3) and write raw BGRx frames to stdout.
+/// PipeWire connection (fd 3) and write raw BGRx frames to stdout. With
+/// `ask_size`, only a stream of that size will do, so a desktop that makes
+/// the screen for it gives it that size.
 #[cfg(target_os = "linux")]
 pub(super) fn pipeline_args(
     target: &str,
     dst_w: u32,
     dst_h: u32,
+    ask_size: Option<(u32, u32)>,
     mode: WaylandCaptureMode,
     has_property: impl Fn(&str) -> bool,
 ) -> Vec<String> {
@@ -1285,7 +1311,11 @@ pub(super) fn pipeline_args(
     if has_property("on-disconnect") {
         args.push("on-disconnect=error".to_owned());
     }
+    let asked = ask_size.map(|(w, h)| format!(",width={w},height={h}")).unwrap_or_default();
     if mode.uses_gl() {
+        if ask_size.is_some() {
+            args.extend(["!".to_owned(), format!("video/x-raw(ANY){asked}")]);
+        }
         args.extend(["!", "glupload", "!", "glcolorconvert"].map(str::to_owned));
         if mode == WaylandCaptureMode::OpenGl {
             // Shrink the texture before reading it back to system memory.
@@ -1300,7 +1330,7 @@ pub(super) fn pipeline_args(
     } else {
         // Request system memory from PipeWire. videoconvert also accepts
         // DMA-BUF caps, which would let the two paths select the same buffers.
-        args.extend(["!", "video/x-raw"].map(str::to_owned));
+        args.extend(["!".to_owned(), format!("video/x-raw{asked}")]);
     }
     args.extend([
         "!".to_owned(),
@@ -1493,7 +1523,10 @@ pub(super) fn run_wayland_session(
             ScreenPortal::gamescope(source)
         }
         None => runtime.block_on(ScreenPortal::open(
-            remote_input_allowed(peer),
+            match options.monitor {
+                Some(monitor) => Wanted::ExtraMonitor { size: (monitor.width, monitor.height) },
+                None => Wanted::Monitors { input: remote_input_allowed(peer) },
+            },
             &core_host::host().data_dir,
             || stop.load(Ordering::Acquire),
         ))?,
@@ -1563,6 +1596,53 @@ pub(super) fn wayland_replacement_pending(stop: &Arc<AtomicBool>) -> bool {
         .filter(|s| Arc::ptr_eq(&s.stop, stop))
         .and_then(|s| s.wayland.as_ref())
         .is_some_and(|s| s.pending.is_some())
+}
+
+/// Tells a viewer that uses this PC's screen as a monitor when the session is
+/// locked and when it's back, so nothing of it stays there meanwhile. The
+/// lock screen itself is in the picture, but only once the desktop drew it.
+#[cfg(target_os = "linux")]
+pub(super) struct LockWatch(tokio::task::JoinHandle<()>);
+
+#[cfg(target_os = "linux")]
+impl LockWatch {
+    /// How often logind is asked. The first time after as long: the viewer has
+    /// to have its picture first, which takes back what it knew before.
+    const EVERY: Duration = Duration::from_millis(500);
+    /// How long one notice may take to go out.
+    const NOTICE_TIMEOUT: Duration = Duration::from_secs(2);
+
+    pub(super) fn start(runtime: &tokio::runtime::Runtime, peer: DeviceId) -> LockWatch {
+        LockWatch(runtime.spawn(async move {
+            let mut told = false;
+            loop {
+                tokio::time::sleep(Self::EVERY).await;
+                // A bus that doesn't answer blocks: not on a worker.
+                let Ok(locked) = tokio::task::spawn_blocking(platform::session_locked).await else { return };
+                let Some(node) = core_host::node() else { return };
+                if locked == told {
+                    continue;
+                }
+                let code = if locked {
+                    nectarlink_core::MIRROR_NOTICE_PC_LOCKED
+                } else {
+                    nectarlink_core::MIRROR_NOTICE_PC_DESKTOP_BACK
+                };
+                let notice = node.mirror_notice(peer, nectarlink_core::MIRROR_SCREEN, code);
+                // One that didn't go out is tried again.
+                if matches!(tokio::time::timeout(Self::NOTICE_TIMEOUT, notice).await, Ok(Ok(()))) {
+                    told = locked;
+                }
+            }
+        }))
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl Drop for LockWatch {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
 }
 
 /// Why a capture ended early, for the log and the phone's notice.

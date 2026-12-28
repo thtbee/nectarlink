@@ -30,6 +30,10 @@ Window {
     readonly property bool showing: phase === "showing" && video.frameSize.width > 0
     readonly property string away: showing ? (pc.away || "") : ""
     readonly property alias menuOpen: menu.opened
+    // One of the other PC's screens is a monitor here: it fills one of this PC's.
+    readonly property bool asMonitor: pc.monitor === true
+    // Nothing of a locked PC stays on it, as on any monitor.
+    readonly property bool dark: asMonitor && away === "locked"
 
     // One line: why the picture stands still comes before a passing word.
     readonly property string notice: away === "locked" ? qsTr("%1 is locked. Unlock it there to go on.").arg(deviceName)
@@ -76,6 +80,8 @@ Window {
         moveTimer.stop()
         if (!fullscreen)
             restoreTimer.restart()
+        else if (asMonitor)
+            monitorTimer.restart()
         video.forceActiveFocus()
     }
     function toggleFullscreen() {
@@ -125,6 +131,60 @@ Window {
         enabled: win.fullscreen && !menu.opened
         autoRepeat: false
         onActivated: win.toggleFullscreen()
+    }
+
+    // ---- As a monitor ----
+    // It fills the monitor it was on last time, once the first picture is there and
+    // once it's turned on; left with Esc, it stays a window until the next time.
+    property bool filled: false
+    function fillMonitor() {
+        if (!asMonitor || filled || !sized || !showing)
+            return
+        filled = true
+        if (fullscreen) {
+            monitorTimer.restart()
+            return
+        }
+        const there = placement.screenFor(info.monitorScreen || "", Qt.application.screens)
+        const from = Qt.rect(x, y, width, height)
+        if (there && there.name !== Screen.name) {
+            win.screen = there
+            x = there.virtualX + Math.max(0, Math.round((there.width - width) / 2))
+            y = there.virtualY + Math.max(0, Math.round((there.height - height) / 2))
+        }
+        toggleFullscreen()
+        // Out of full screen, the window is back where it was.
+        if (boundsBefore.width > 0)
+            boundsBefore = from
+    }
+    function toggleMonitor() {
+        if (asMonitor) {
+            Mirror.setMonitor(mirrorKey, "", 0, 0)
+            if (fullscreen)
+                toggleFullscreen()
+        } else {
+            sayMonitor()
+        }
+    }
+    // The monitor it fills, in its own pixels. Qt's size is in whole logical ones,
+    // so at 150% it can be a pixel off: monitors have even sides.
+    function sayMonitor() {
+        const even = (side) => 2 * Math.round(side * Screen.devicePixelRatio / 2)
+        Mirror.setMonitor(mirrorKey, placement.screenKey(win.screen || Screen), even(Screen.width), even(Screen.height))
+    }
+    onAsMonitorChanged: {
+        filled = false
+        Qt.callLater(fillMonitor)
+    }
+    onSizedChanged: Qt.callLater(fillMonitor)
+    onShowingChanged: Qt.callLater(fillMonitor)
+    readonly property string screenShape: Screen.name + " " + Screen.width + "x" + Screen.height + "@" + Screen.devicePixelRatio
+    onScreenShapeChanged: if (asMonitor && fullscreen) monitorTimer.restart()
+    // Once the window has settled on its monitor.
+    Timer {
+        id: monitorTimer
+        interval: 400
+        onTriggered: if (win.asMonitor && win.fullscreen) win.sayMonitor()
     }
 
     // ---- Size and place ----
@@ -233,6 +293,14 @@ Window {
             acceptedButtons: Qt.LeftButton
             onTapped: video.forceActiveFocus()
         }
+    }
+
+    // Over the picture, so a monitor is black at once rather than fades.
+    Rectangle {
+        objectName: "pcScreenDark"
+        anchors.fill: video
+        color: "black"
+        visible: win.dark
     }
 
     PcScreenBar {

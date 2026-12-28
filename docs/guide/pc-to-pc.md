@@ -42,7 +42,19 @@ While you look, the other PC shows it: a notification with **Stop sharing**, a m
 - **On Linux** with Wayland, the system also asks which monitors to share, and those are the ones you can pick. With X11 all monitors show as one picture.
 - **Its lock screen and permission prompts** (User Account Control) can't be shown. The last picture stays, dimmed, until someone unlocks or answers there.
 - **One way at a time.** While one PC looks at the other, the other can't look back.
-- **Picture quality** follows **Mirror quality** and **Frame rate** in your **Settings › Screen**. A picture wider than 2560 pixels is made smaller on the way, so small text on a 4K monitor is a little softer.
+- **Picture quality** follows **Mirror quality** and **Frame rate** in your **Settings › Screen**. A picture wider than 2560 pixels is made smaller on the way, so small text on a 4K monitor is a little softer. [As a monitor](#as-a-monitor) it isn't.
+
+### As a monitor
+
+A spare laptop can be one more monitor for your PC. On the laptop, open **See its screen** for that PC and pick **Use as a monitor** under **More**. The picture fills the laptop's screen, and every pixel is sent as it is. You use that PC's own mouse and keyboard: move the mouse onto the new monitor as onto any other.
+
+- **On Linux** with GNOME or KDE Plasma (Wayland), the system's sharing dialog opens on that PC. Choose the new virtual screen there. GNOME makes it as large as the laptop's screen. In KDE Plasma you set the size yourself, where your version lets you. The screen goes when you stop.
+- **On Windows** it shows one of the monitors Windows has. Pick the one you want by its number in the bar, before or after. For a monitor of its own you need a virtual display driver, such as [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver), which isn't part of NectarLink. In Windows' display settings, choose **Extend these displays**.
+- **The next time**, **See its screen** opens as a monitor again, in full screen where it was. **Esc** makes it a window, and **Use as a monitor** turns it off.
+- **When that PC is locked**, the monitor goes black until it's unlocked.
+- **Size.** Up to 3840 pixels wide where the sending PC's graphics card can encode that, otherwise 2560. On Linux more than 2560 needs an NVIDIA card. If your Linux desktop is scaled, a real monitor's picture is a little softer; a new virtual screen is not.
+- **Use a cable or good Wi-Fi.** The mouse pointer is part of the picture, so it's as late as the picture is. When the two PCs only reach each other through the relay, the picture gets smaller.
+- The laptop still turns its screen off when nobody uses it. Change that in its power settings if you need to.
 
 ## What each PC allows
 
