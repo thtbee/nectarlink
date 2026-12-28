@@ -8,6 +8,37 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **See how far an adb command is.** The adb page shows how long a command has been running. An install, a push or a
+  pull has a bar with how much is copied and how fast, and an install says when the phone goes on to install it. The
+  command goes on when you leave the page: **adb** in the sidebar has a dot meanwhile, and a notification says when
+  it's done if you're in another window. You can also pause the output, show only the lines with a text in them, and
+  save all of it to a file. Thanks to [@s-shahriar](https://github.com/s-shahriar) for the idea
+  ([#1804](https://github.com/thtbee/nectarlink/issues/1804)).
+- **Your phone's battery and what's playing in your own desktop panel.** With **Local automation API** on,
+  `nectarlink-agent widget --follow` prints them as they change, for Waybar and other panels that show a command's
+  output, and it can ring the phone, send the clipboard, and play or pause. It's also what a KDE Plasma widget can
+  build on. Thanks to [@Jan-Jaap-blip](https://github.com/Jan-Jaap-blip) for the idea
+  ([#1540](https://github.com/thtbee/nectarlink/issues/1540)).
+- **Elevated can stay on when the Wi-Fi drops,** so what you copy on the phone still reaches your PC. Turn on **Keep
+  Elevated on without Wi-Fi** in **Settings › Power and permissions**. It turns on USB debugging, without which
+  Android stops Elevated along with Wireless debugging. After a phone restart, Elevated needs Wi-Fi to start
+  ([#1791](https://github.com/thtbee/nectarlink/issues/1791)).
+- **Start with an empty history.** Turn on **Settings › Storage and privacy › Start empty** and NectarLink deletes
+  the clipboard history, transfer history, chats and Timeline each time it starts, and on the PC the notification
+  history too, also after a restart or a crash. Choose which of them go. Pinned clips, files and what hasn't been
+  sent yet stay. Each device has its own switch, off by default. Thanks to
+  [@s-shahriar](https://github.com/s-shahriar) for the idea
+  ([#1810](https://github.com/thtbee/nectarlink/issues/1810)).
+- **Make Control PC your own.** Tap the pencil to add a button such as F5, move, change or remove one, and set
+  gestures, the scroll strip and the phone's volume buttons. Add pages for video, a TV, drawing or a game. The PC's
+  screen has its own bar and full-screen sides to change. Arrows, Backspace and the volume repeat while you hold
+  them.
+- **Share a Wi-Fi network between your phone and PC,** so you don't type its password again. On the PC, pick a
+  network it knows (Windows asks you first) or type one. On the phone, scan the network's QR code or type it. One
+  network at a time, never a sync: the other device asks before it saves it, and NectarLink doesn't keep the
+  password. Android 11 or later, Windows and Linux with NetworkManager save it for you; elsewhere you copy the
+  password. Both apps need this version. Thanks to [@jerrywoo96](https://github.com/jerrywoo96) for the idea
+  ([#1781](https://github.com/thtbee/nectarlink/issues/1781)).
 - **Encrypt this PC's key with your keyring on Linux:** GNOME Keyring, KWallet or KeePassXC, and through it
   the clipboard and notification history. Off by default, in **Settings › Storage and privacy › This PC's
   key**. The keyring then has to be unlocked at each start, also if you sign in without a password, and
@@ -384,6 +415,16 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **The phone's keyboard no longer flashes when you click a text field with the PC's mouse.** With the mouse over on
+  the phone (**Beside this PC**), the on-screen keyboard is hidden from the start, so the page stays where it was.
+  It comes back when the mouse leaves, the connection drops, or the mouse hasn't been used for 2 minutes. Needs
+  `Assist` on the phone. Thanks to [@Marigo001](https://github.com/Marigo001)
+  ([#1796](https://github.com/thtbee/nectarlink/issues/1796)).
+- **Search in Settings finds what you mean.** The best match comes first, and other words work too: *dark mode*
+  finds **Mode**, *download folder* finds **Save received files in**. It also looks at the choices a setting has,
+  forgives small typing mistakes, and finds words written without spaces, as in Chinese and Japanese.
+- **The Command palette (Ctrl+K) finds settings and Chat.** Pick a setting and it opens on its row, which is
+  outlined for a moment.
 - **The phone's gamepad is redesigned.** Its buttons have shapes of their own, lie where your thumbs are on small
   phones and tablets, and show every press. Slide your thumb between two of **A B X Y** to hold both, to run and jump.
   Tap the PC's name at the top for its size, vibration and triggers that press partway. When the PC is gone the pad
@@ -485,6 +526,14 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The mouse moves more smoothly on a Mac beside your PC.** A Mac's Wi-Fi can pause for a moment about twice a
+  second, and the pointer then stood still and jumped. It now catches up smoothly, and a lost packet no longer holds
+  up the moves behind it. The same goes for a phone or another PC beside this one. Both need this version. Thanks to
+  [@ManuZhu0728](https://github.com/ManuZhu0728), who measured it ([Discussion
+  #432](https://github.com/thtbee/nectarlink/discussions/432)).
+- **Elevated no longer restarts when Wireless debugging goes off while USB debugging is on.** Each time the Wi-Fi
+  changed, real touch and sending copies stopped for a few seconds, and a screen turned off from the PC lit up
+  ([#1791](https://github.com/thtbee/nectarlink/issues/1791)).
 - **On macOS 27, NectarLink leads you to the right permission** for the mouse and keyboard. Apple renamed it in
   27.0 and moved it in 27.3, so our button and texts pointed to a list where NectarLink can't be allowed. If you
   allowed it before, you don't have to do anything.

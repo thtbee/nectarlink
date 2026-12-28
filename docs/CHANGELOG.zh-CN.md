@@ -15,6 +15,18 @@ missing.
 
 ### New
 
+- See how far an adb command is
+  可以查看 adb 命令的进度
+- Your phone's battery and what's playing in your own desktop panel
+  在你自己的桌面面板中显示手机电量和正在播放的内容
+- Elevated can stay on when the Wi-Fi drops
+  Wi-Fi 断开时，Elevated 可以保持开启
+- Start with an empty history
+  每次启动时清空历史记录
+- Make Control PC your own
+  自定义“控制电脑”
+- Share a Wi-Fi network between your phone and PC
+  在手机和电脑之间共享 Wi-Fi 网络
 - Encrypt this PC's key with your keyring on Linux
   在 Linux 上，可用你的密钥环加密这台电脑的密钥
 - See another PC's screen on this one
@@ -180,6 +192,12 @@ missing.
 
 ### Changed
 
+- The phone's keyboard no longer flashes when you click a text field with the PC's mouse
+  用电脑鼠标点击手机上的文本框时，手机键盘不再闪现
+- Search in Settings finds what you mean
+  设置中的搜索更懂你的意思
+- The Command palette (Ctrl+K) finds settings and Chat
+  命令面板 (Ctrl+K) 可以查找设置和聊天
 - The phone's gamepad is redesigned
   手机手柄界面全新设计
 - Setting up unlock with the phone on Windows says which password it needs
@@ -269,6 +287,10 @@ missing.
 
 ### Fixed
 
+- The mouse moves more smoothly on a Mac beside your PC
+  鼠标在电脑旁边的 Mac 上移动更流畅
+- Elevated no longer restarts when Wireless debugging goes off while USB debugging is on
+  USB 调试开启时，关闭无线调试不再导致 Elevated 重启
 - On macOS 27, NectarLink leads you to the right permission
   在 macOS 27 上，会引导你前往正确的鼠标和键盘权限
 - A VPN or proxy in TUN mode, such as Clash, no longer interrupts the PC's sound on the phone
