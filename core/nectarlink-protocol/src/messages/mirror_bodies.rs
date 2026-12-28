@@ -192,6 +192,9 @@ pub mod mirror {
     /// Error code of a PC that views the asking PC's screen itself: only one
     /// of two PCs shows the other its screen at a time.
     pub const ERR_VIEWS_YOU: &str = "VIEWS_YOU";
+    /// Error code of a PC whose user stopped a view that asks to come back by
+    /// itself ([`MirrorStart::no_prompt`]): the viewer waits for its own user.
+    pub const ERR_STOPPED: &str = "STOPPED";
     /// `mirror.notice` for session 0: the PC's user said no to showing its
     /// screen to the other PC, or nobody answered.
     pub const NOTICE_PC_REFUSED: &str = "pc_refused";

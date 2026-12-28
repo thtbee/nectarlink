@@ -23,6 +23,11 @@ const LIST_AFTER: [Duration; 3] = [Duration::ZERO, Duration::from_millis(1500), 
 /// How long opening a monitor waits for that list, to begin with the screen it was.
 /// A PC that asks its user first says no at once.
 const LIST_FIRST: Duration = Duration::from_secs(2);
+/// How often the list is asked for when it doesn't come and nobody has to say yes,
+/// before that PC counts as unable to show anything.
+const LIST_TRIES: u32 = 5;
+/// How often it's asked for again while the monitor someone chose isn't in it.
+const LIST_AGAIN: Duration = Duration::from_secs(3);
 /// How often a monitor that lost its connection looks whether the other PC is back.
 const LOOK_EVERY: Duration = Duration::from_secs(1);
 /// How many looks in a row have to find it: a link that comes may go again at once.
@@ -119,35 +124,85 @@ struct View {
     copy_hint: bool,
     /// The connection was lost, rather than either side having stopped it.
     lost: bool,
-    /// It was a monitor and comes back by itself once the other PC is there.
+    /// It was a monitor and comes back by itself once the other PC is there, and
+    /// has the screen that was chosen.
     returning: Option<Patience>,
+    /// Its user picks the screen in their system's dialog (Linux): none is chosen
+    /// here, and IDs from an earlier sharing say nothing.
+    system_picks: bool,
+    /// What comes isn't surely the screen that was chosen: it's not shown.
+    covered: bool,
+    /// Which [`list_screens`] looks for this view: a newer one takes over.
+    look: u64,
+}
+
+/// What the other PC said when it was asked for its screens.
+#[derive(Debug)]
+enum Answer {
+    List(Vec<MirrorDisplay>),
+    /// It tells only a PC that may see them now.
+    Refused,
+    /// It's from before that.
+    Unsupported,
+    /// Nothing, or nothing in time.
+    Nothing,
+}
+
+/// What to do with that.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Next {
+    /// Ask for the screen.
+    Ask,
+    /// Its user would have to say yes first, and nobody asked for that.
+    AskAgain,
+    /// Look again later, and say so.
+    Wait,
+    /// Ask for the list once more.
+    Retry,
 }
 
 impl TheirScreen {
     /// The screen of `displays` with this `id`, to know it by.
     fn of(displays: &[MirrorDisplay], id: u32) -> Option<TheirScreen> {
-        let place = displays.iter().position(|d| d.id == id)?;
-        let MirrorDisplay { width, height, primary, ref name, .. } = displays[place];
-        Some(TheirScreen { width, height, primary, place, name: name.clone() })
+        let MirrorDisplay { width, height, primary, ref name, is_virtual, .. } =
+            *displays.iter().find(|d| d.id == id)?;
+        let name = name.clone();
+        let mut theirs =
+            TheirScreen { width, height, primary, name, is_virtual, alike: 0, place: 0, namesakes: 0 };
+        let alike: Vec<u32> = displays.iter().filter(|d| theirs.is_like(d)).map(|d| d.id).collect();
+        theirs.alike = alike.len();
+        theirs.place = alike.iter().position(|other| *other == id)?;
+        theirs.namesakes = displays.iter().filter(|d| theirs.has_name_of(d)).count();
+        Some(theirs)
     }
 
-    /// Its ID in `displays` now. The same size in the same place first, then a
-    /// monitor of its name alone, whose resolution was changed since. Any other
-    /// isn't it: a main screen in place of a missing one would be a copy of what
-    /// its user has before them.
-    fn find(&self, displays: &[MirrorDisplay]) -> Option<u32> {
-        let named = |d: &MirrorDisplay| self.name.is_none() || d.name.is_none() || d.name == self.name;
-        let same = |d: &MirrorDisplay| {
-            (d.width, d.height, d.primary) == (self.width, self.height, self.primary) && named(d)
-        };
-        let at_its_place = displays.get(self.place).filter(|d| same(d));
-        let same_size = at_its_place.or_else(|| displays.iter().find(|d| same(d)));
-        let its_name = || {
-            let mut alike = displays.iter().filter(|d| self.name.is_some() && d.name == self.name);
-            alike.next().filter(|_| alike.next().is_none())
-        };
-        same_size.or_else(its_name).map(|d| d.id)
+    /// The same name, or none on both, and as sure of being virtual or real.
+    fn has_name_of(&self, d: &MirrorDisplay) -> bool {
+        d.name == self.name && d.is_virtual == self.is_virtual
     }
+
+    fn is_like(&self, d: &MirrorDisplay) -> bool {
+        self.has_name_of(d) && (d.width, d.height, d.primary) == (self.width, self.height, self.primary)
+    }
+
+    /// Its ID in `displays` now, only if it's surely there: a screen that fits in
+    /// everything, with as many like it as then, or the one monitor of its name whose
+    /// resolution was changed since. Any other isn't it. What its user has before them
+    /// would be shown in its place.
+    fn find(&self, displays: &[MirrorDisplay]) -> Option<u32> {
+        let alike: Vec<u32> = displays.iter().filter(|d| self.is_like(d)).map(|d| d.id).collect();
+        if alike.len() == self.alike {
+            return alike.get(self.place).copied();
+        }
+        let mut namesakes = displays.iter().filter(|d| self.has_name_of(d));
+        let only = namesakes.next().filter(|_| namesakes.next().is_none())?;
+        (alike.is_empty() && self.name.is_some() && self.namesakes == 1).then_some(only.id)
+    }
+}
+
+/// What a PC shows when it's asked for no screen in particular.
+fn main_of(displays: &[MirrorDisplay]) -> Option<u32> {
+    displays.iter().find(|d| d.primary).or(displays.first()).map(|d| d.id)
 }
 
 /// What's asked for a screen that's a monitor here: its own pixels, as many as
@@ -214,23 +269,100 @@ pub fn pc_json(window: &Window) -> serde_json::Value {
 }
 
 impl View {
+    /// Whether a screen was chosen for this monitor, and it isn't known yet which that
+    /// is now, or that it's there at all. Until then nothing is shown: another one
+    /// would be a copy of what its user has before them.
+    fn is_unsure(&self) -> bool {
+        self.monitor.is_some() && self.look_for.is_some() && !self.system_picks
+    }
+
     /// Takes the list of its screens, and picks from it the one that was the
     /// monitor last time, if one is looked for and there. One that isn't stays
     /// looked for: a virtual monitor can be back later than its PC.
     fn take_list(&mut self, displays: Vec<MirrorDisplay>) {
-        self.displays = displays;
-        if self.displays.is_empty() {
+        if displays.is_empty() {
             return;
         }
-        // One picked before is gone, or has another ID since that PC started anew.
-        if self.display.is_some_and(|id| !self.displays.iter().any(|d| d.id == id)) {
+        let before = std::mem::replace(&mut self.displays, displays);
+        if let Some(id) = self.display
+            && !self.displays.iter().any(|d| d.id == id)
+        {
             self.display = None;
+            // The one picked is gone. No other takes its place as a monitor.
+            if self.monitor.is_some() && self.look_for.is_none() && !self.system_picks {
+                self.look_for = TheirScreen::of(&before, id);
+            }
         }
-        if let Some(found) = self.look_for.as_ref().and_then(|theirs| theirs.find(&self.displays)) {
-            self.look_for = None;
-            self.display = Some(found);
+        if let Some(theirs) = &self.look_for {
+            // An ID from before says nothing: that PC may have started anew since.
+            self.display = theirs.find(&self.displays);
+            if self.display.is_some() {
+                self.look_for = None;
+            }
         }
         self.prefer_a_virtual_one();
+    }
+
+    /// Takes the list while a picture comes. Whether that's of another screen than
+    /// it should be.
+    fn take_list_of_what_shows(&mut self, displays: Vec<MirrorDisplay>) -> bool {
+        // It was asked for by its ID, or is the main one.
+        let shows = self.display.or_else(|| main_of(&displays));
+        self.take_list(displays);
+        let other = !self.is_unsure() && self.shown() != shows;
+        self.covered = self.is_unsure() || (self.covered && other);
+        other
+    }
+
+    /// What to do before a first picture, now that it was asked for its screens.
+    fn next(&mut self, answer: Answer) -> Next {
+        if let Answer::List(displays) = answer {
+            if !displays.is_empty() {
+                self.take_list(displays);
+                return if self.is_unsure() { Next::Wait } else { Next::Ask };
+            }
+        } else if self.system_picks || !self.is_unsure() {
+            return Next::Ask;
+        } else if let Answer::Unsupported = answer {
+            self.look_for = None;
+            return Next::Ask;
+        } else if let Answer::Refused = answer {
+            // Asked by hand, its user says yes first, and then it lists them: until
+            // then the picture is covered. By itself it's asked for by its ID of a
+            // moment ago, never without one.
+            let by_hand = self.returning.is_none();
+            return if by_hand || self.display.is_some() { Next::Ask } else { Next::AskAgain };
+        }
+        match self.returning {
+            _ if self.system_picks => Next::Ask,
+            Some(_) => Next::Wait,
+            None => Next::Retry,
+        }
+    }
+
+    /// The connection is gone, and with it what's known of its screens. `theirs` is
+    /// the one that was the monitor.
+    fn lose_screens(&mut self, theirs: Option<TheirScreen>) {
+        if !self.system_picks {
+            self.display = self.shown();
+        }
+        self.displays.clear();
+        self.look_for = theirs.or(self.look_for.take());
+        self.away = None;
+        self.changing = false;
+        self.covered = false;
+    }
+
+    /// Another of its screens, picked by a person here.
+    fn pick(&mut self, id: u32) -> bool {
+        if self.shown() == Some(id) || !self.displays.iter().any(|d| d.id == id) {
+            return false;
+        }
+        self.display = Some(id);
+        self.look_for = None;
+        // They're here, so its user may be asked.
+        self.returning = None;
+        true
     }
 
     /// As a monitor, a screen made for that comes before the main one, unless its
@@ -247,21 +379,21 @@ impl View {
         !self.displays.is_empty() && self.displays.iter().all(|d| d.is_virtual == Some(false))
     }
 
-    /// Whether it comes back to a screen that the other PC says it doesn't have now.
+    /// Whether the other PC says that it doesn't have the screen that was chosen.
     fn misses_its_screen(&self) -> bool {
-        self.returning.is_some() && self.look_for.is_some() && !self.displays.is_empty()
+        self.is_unsure() && !self.displays.is_empty()
     }
 
-    /// The screen that shows: the one picked, or the main one.
+    /// The screen that shows: the one picked, or the main one. None while the one
+    /// that was chosen isn't there.
     fn shown(&self) -> Option<u32> {
-        self.display
-            .or_else(|| self.displays.iter().find(|d| d.primary).or(self.displays.first()).map(|d| d.id))
+        self.display.or_else(|| if self.is_unsure() { None } else { main_of(&self.displays) })
     }
 
     fn json(&self) -> serde_json::Value {
         let shown = self.shown();
-        // One screen: nothing to pick.
-        let several = self.displays.len() > 1;
+        // One screen: nothing to pick, unless it's another than the one chosen.
+        let several = self.displays.len() > 1 || self.misses_its_screen();
         let mut screens: Vec<(u32, &MirrorDisplay)> =
             self.displays.iter().enumerate().map(|(i, d)| (d.shown_number(i), d)).collect();
         // As in its own settings, where it says the numbers.
@@ -282,6 +414,8 @@ impl View {
             "monitor": self.monitor.is_some(),
             "returning": self.returning.is_some(),
             "copyHint": self.copy_hint,
+            "covered": self.covered,
+            "missing": self.misses_its_screen(),
         })
     }
 }
@@ -298,7 +432,8 @@ pub(super) fn start(device: DeviceId) {
     let saved = saved_monitor(&device);
     let look_for = saved.as_ref().and_then(|saved| saved.theirs.clone());
     let monitor = saved.map(|saved| MirrorMonitor { width: saved.width, height: saved.height });
-    views(|v| v.insert(device, View { monitor, look_for, ..View::default() }));
+    let system_picks = is_linux(&device);
+    views(|v| v.insert(device, View { monitor, look_for, system_picks, ..View::default() }));
     ffi::video_clear(&window.key());
     state(|s| {
         s.end_reasons.remove(&window);
@@ -316,6 +451,10 @@ pub(super) fn start(device: DeviceId) {
     ask_for_theirs(device);
 }
 
+fn is_linux(device: &DeviceId) -> bool {
+    core_host::host().hub.read(|s| s.device(device).is_some_and(|d| d.info.os == "linux"))
+}
+
 /// Asks for the screen that was the monitor last time, if one is looked for.
 fn ask_for_theirs(device: DeviceId) {
     let window = Window::screen(device);
@@ -326,22 +465,48 @@ fn ask_for_theirs(device: DeviceId) {
     let attempt = next_attempt(window);
     core_host::host().hub.changed(Changes::MIRROR);
     core_host::spawn(async move {
-        // A PC that shows its screen without asking tells which it has, so the
-        // first picture is of the right one. Any other, once it shows one.
-        let mut misses = false;
-        if let Ok(Ok(displays)) = tokio::time::timeout(LIST_FIRST, node.mirror_displays(device)).await {
-            views(|v| {
-                let Some(view) = v.get_mut(&device) else { return };
-                view.take_list(displays);
-                misses = view.misses_its_screen();
-            });
+        for _ in 0..LIST_TRIES {
+            // A PC that shows its screen without asking tells which it has, so the
+            // first picture is of the right one. Any other, once it shows one.
+            let answer = match tokio::time::timeout(LIST_FIRST, node.mirror_displays(device)).await {
+                Ok(Ok(displays)) => Answer::List(displays),
+                Ok(Err(Error::Denied)) => Answer::Refused,
+                Ok(Err(Error::Unsupported)) => Answer::Unsupported,
+                _ => Answer::Nothing,
+            };
+            if !is_latest_attempt(window, attempt) || phase(&window) != Some(Phase::Asking) {
+                return;
+            }
+            let Some(next) = views(|v| v.get_mut(&device).map(|view| view.next(answer))) else { return };
+            match next {
+                Next::Ask => return ask(device, PICTURE_WITHIN),
+                Next::AskAgain => return end_for_a_question(device),
+                Next::Wait => {
+                    change(&device, |view| {
+                        view.returning
+                            .get_or_insert_with(|| Patience::new(Instant::now(), SystemTime::now()));
+                    });
+                    return wait_for(device);
+                }
+                // Says that it's gone.
+                Next::Retry if !is_online(&device) => return ask(device, PICTURE_WITHIN),
+                Next::Retry => tokio::time::sleep(LOOK_EVERY).await,
+            }
         }
-        if !is_latest_attempt(window, attempt) || phase(&window) != Some(Phase::Asking) {
-            return;
+        if is_latest_attempt(window, attempt) {
+            end(device, Why::Other, Some(couldnt_show(device)));
         }
-        // Not its main screen meanwhile, which its user has before them.
-        if misses { wait_for(device) } else { ask(device, PICTURE_WITHIN) }
     });
+}
+
+/// It can't come back by itself: its user would have to be asked, or on Linux their
+/// system would ask them, which nothing they allow in NectarLink changes.
+fn end_for_a_question(device: DeviceId) {
+    if is_linux(&device) {
+        let text = tr!("Mirror", "If %1 asks, choose a new virtual screen there.", name(device));
+        return end(device, Why::Other, Some(text));
+    }
+    end(device, Why::AskAgain, None);
 }
 
 /// The connection to `device` is gone. A monitor that had a picture waits for it
@@ -356,9 +521,7 @@ fn lost(device: DeviceId) {
         waits = view.monitor.is_some() && (had_picture || view.returning.is_some());
         if waits {
             view.returning.get_or_insert_with(|| Patience::new(Instant::now(), SystemTime::now()));
-            view.look_for = theirs;
-            view.away = None;
-            view.changing = false;
+            view.lose_screens(theirs);
         }
     });
     if !waits {
@@ -440,11 +603,17 @@ fn again_within(device: DeviceId, within: Duration) {
 
 fn ask(device: DeviceId, within: Duration) {
     let window = Window::screen(device);
-    let Some((sound, display, monitor)) =
-        views(|v| v.get(&device).map(|view| (view.sound, view.display, view.monitor)))
-    else {
+    let Some((sound, display, monitor, astray)) = views(|v| {
+        let view = v.get(&device)?;
+        // Nobody is here to see that it's the wrong one.
+        let astray = view.returning.is_some() && view.is_unsure() && view.display.is_none();
+        Some((view.sound, view.display, view.monitor, astray))
+    }) else {
         return;
     };
+    if astray {
+        return wait_for(device);
+    }
     let relayed = on_relay(&device);
     let quality = crate::settings::mirror_quality().for_device(&device);
     let options = with_frame_rate(screen_options(quality, relayed), relayed);
@@ -481,8 +650,9 @@ fn ask(device: DeviceId, within: Duration) {
                 end(device, Why::Other, Some(couldnt_show(device)));
             }
             Ok(PcViewAnswer::ViewsThisPc) => end(device, Why::ViewsThisPc, None),
+            Ok(PcViewAnswer::Stopped) => end(device, Why::Other, None),
             Err(_) if !is_latest_attempt(window, attempt) => {}
-            Err(Error::Denied) if returning => end(device, Why::AskAgain, None),
+            Err(Error::Denied) if returning => end_for_a_question(device),
             Err(Error::Offline | Error::Network(_) | Error::Timeout) if returning => lost(device),
             Err(e) => {
                 let reason = match e {
@@ -538,6 +708,7 @@ fn end(device: DeviceId, why: Why, reason: Option<String>) {
         view.changing = false;
         view.away = None;
         view.returning = None;
+        view.covered = false;
     });
     set_phase(window, Phase::Ended(reason));
 }
@@ -550,19 +721,13 @@ pub(super) fn closed(device: &DeviceId) {
 
 /// Shows another of its screens, by the ID in [`pc_json`].
 pub fn pick_screen(window: Window, id: u32) {
-    let picked = views(|v| {
-        let view = v.get_mut(&window.device)?;
-        if view.shown() == Some(id) || !view.displays.iter().any(|d| d.id == id) {
-            return None;
-        }
-        view.display = Some(id);
-        view.look_for = None;
-        Some(())
-    });
-    if picked.is_some() {
-        remember_their_screen(&window.device);
-        again(window.device);
+    let device = window.device;
+    if !views(|v| v.get_mut(&device).is_some_and(|view| view.pick(id))) {
+        return;
     }
+    remember_their_screen(&device, true);
+    // In place of the one it waits for, which isn't there.
+    if phase(&window) == Some(Phase::Asking) { ask(device, PICTURE_WITHIN) } else { again(device) }
 }
 
 /// Which PC's screen is a monitor here, and how.
@@ -589,6 +754,7 @@ pub fn set_monitor(window: Window, monitor: Option<(String, MirrorMonitor)>) {
         let view = v.get_mut(&device)?;
         if size.is_none() {
             view.look_for = None;
+            view.covered = false;
         }
         let before = std::mem::replace(&mut view.monitor, size);
         if before.is_none() {
@@ -613,7 +779,7 @@ pub fn set_monitor(window: Window, monitor: Option<(String, MirrorMonitor)>) {
             s.saved.save();
         }
     });
-    remember_their_screen(&device);
+    remember_their_screen(&device, false);
     match size {
         Some(_) => hint_at_copies(&device),
         None => change(&device, |view| view.copy_hint = false),
@@ -626,7 +792,7 @@ pub fn set_monitor(window: Window, monitor: Option<(String, MirrorMonitor)>) {
     }
     // Linux asks its user which screen it is to be: its picture takes that long, and
     // the ones to pick from until now were of a sharing that's over.
-    let linux = core_host::host().hub.read(|s| s.device(&device).is_some_and(|d| d.info.os == "linux"));
+    let linux = is_linux(&device);
     if linux {
         change(&device, |view| {
             view.displays.clear();
@@ -640,8 +806,10 @@ pub fn set_monitor(window: Window, monitor: Option<(String, MirrorMonitor)>) {
     again_within(device, PICTURE_WITHIN);
 }
 
-/// While `device`'s screen is a monitor, keeps which of its screens that is.
-fn remember_their_screen(device: &DeviceId) {
+/// While `device`'s screen is a monitor, keeps which of its screens that is. One that
+/// wasn't `picked` just now doesn't replace a memory that says more: Windows can fail
+/// to say what its monitors are for a moment.
+fn remember_their_screen(device: &DeviceId, picked: bool) {
     let theirs = views(|v| {
         let view = v.get(device).filter(|view| view.monitor.is_some())?;
         // Not the one shown while last time's is still looked for.
@@ -651,6 +819,9 @@ fn remember_their_screen(device: &DeviceId) {
     state(|s| {
         if let Some(saved) = s.saved.monitors.get_mut(&device.to_string())
             && saved.theirs.as_ref() != Some(&theirs)
+            && (picked
+                || theirs.is_virtual.is_some()
+                || saved.theirs.as_ref().is_none_or(|before| before.is_virtual.is_none()))
         {
             saved.theirs = Some(theirs);
             s.saved.save();
@@ -689,31 +860,34 @@ pub fn toggle_pc_sound(window: Window) {
     }
 }
 
-/// Which screens it has, once it shares one: those it may show this PC.
+/// Which screens it has, once it shares one: those it may show this PC. Looks on
+/// while the one that was chosen isn't among them.
 fn list_screens(device: DeviceId) {
+    static LOOKS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     let Some(node) = core_host::node() else { return };
+    let window = Window::screen(device);
+    let look = LOOKS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    views(|v| v.get_mut(&device).map(|view| view.look = look));
     core_host::spawn(async move {
-        for wait in LIST_AFTER {
+        let looks_on = || views(|v| v.get(&device).is_some_and(|view| view.look == look && view.is_unsure()));
+        let mut waits = LIST_AFTER.into_iter();
+        while let Some(wait) = waits.next().or_else(|| looks_on().then_some(LIST_AGAIN)) {
             tokio::time::sleep(wait).await;
-            if !shows(&Window::screen(device)) {
+            if phase(&window) != Some(Phase::Showing) {
                 return;
             }
             match node.mirror_displays(device).await {
                 Ok(displays) if !displays.is_empty() => {
                     let mut other = false;
-                    change(&device, |view| {
-                        // What shows was asked for by its ID, or is the main one.
-                        view.displays = displays.clone();
-                        let shows = view.shown();
-                        view.take_list(displays);
-                        other = view.shown() != shows;
-                    });
-                    remember_their_screen(&device);
+                    change(&device, |view| other = view.take_list_of_what_shows(displays));
+                    remember_their_screen(&device, false);
                     hint_at_copies(&device);
                     if other {
                         again(device);
                     }
-                    return;
+                    if !looks_on() {
+                        return;
+                    }
                 }
                 Ok(_) => {}
                 Err(e) => tracing::debug!(error = %e, "can't list the other PC's screens yet"),
@@ -814,7 +988,8 @@ fn began(device: DeviceId) {
         view.away = None;
         view.lost = false;
         // Its screens can be others than before.
-        unlisted |= view.returning.take().is_some() || view.displays.is_empty();
+        unlisted |= view.returning.take().is_some() || view.displays.is_empty() || view.is_unsure();
+        view.covered = view.is_unsure();
     });
     set_phase(window, Phase::Showing);
     if unlisted {
@@ -859,7 +1034,7 @@ mod tests {
         let mut view = View::default();
         assert_eq!(
             view.json(),
-            serde_json::json!({ "why": "", "away": "", "sound": false, "screens": [], "monitor": false, "returning": false, "copyHint": false }),
+            serde_json::json!({ "why": "", "away": "", "sound": false, "screens": [], "monitor": false, "returning": false, "copyHint": false, "covered": false, "missing": false }),
             "nothing is known at first, and the sound is off"
         );
         view.displays = vec![display(7, true)];
@@ -883,36 +1058,97 @@ mod tests {
         assert_eq!(view.shown(), Some(1));
     }
 
+    /// One of another PC's screens as Windows says it.
+    fn screen(id: u32, width: u32, name: &str, is_virtual: bool) -> MirrorDisplay {
+        let name = (!name.is_empty()).then(|| name.to_owned());
+        MirrorDisplay { width, name, is_virtual: Some(is_virtual), ..display(id, id % 10 == 1) }
+    }
+
+    /// The laptop of the review: a monitor on its cable as the main screen, its own panel
+    /// without a name, and a virtual monitor of the same size.
+    fn laptop(at: u32) -> [MirrorDisplay; 3] {
+        [
+            screen(at + 1, 2560, "DELL", false),
+            screen(at + 2, 1920, "", false),
+            screen(at + 3, 1920, "VDD by MTT", true),
+        ]
+    }
+
+    /// A view whose monitor was the screen with this `id` of `displays`.
+    fn chose(displays: &[MirrorDisplay], id: u32) -> View {
+        let monitor = Some(MirrorMonitor { width: 1920, height: 1080 });
+        View { monitor, look_for: TheirScreen::of(displays, id), ..View::default() }
+    }
+
+    fn comes_back(view: View) -> View {
+        View { returning: Some(Patience::new(Instant::now(), SystemTime::now())), ..view }
+    }
+
     /// The IDs are new after a restart, and the virtual monitor of a driver comes and goes.
     #[test]
     fn a_monitor_opens_with_the_screen_it_was_last_time() {
         let of = |id, width, primary| MirrorDisplay { width, ..display(id, primary) };
         let then = [of(1, 1920, true), of(2, 1920, false), of(3, 2560, false), of(4, 2560, false)];
         let third = TheirScreen::of(&then, 3).unwrap();
-        assert_eq!(third, TheirScreen { width: 2560, height: 1080, primary: false, place: 2, name: None });
+        assert_eq!((third.alike, third.place, third.namesakes), (2, 0, 4));
         assert_eq!(TheirScreen::of(&then, 9), None);
         let now = [of(11, 1920, true), of(12, 1920, false), of(13, 2560, false), of(14, 2560, false)];
         assert_eq!(third.find(&now), Some(13));
         assert_eq!(TheirScreen::of(&then, 4).unwrap().find(&now), Some(14), "one of two alike, by its place");
-        assert_eq!(third.find(&[of(21, 1920, true), of(23, 2560, false)]), Some(23), "one before it is gone");
+        assert_eq!(
+            third.find(&[of(21, 1920, true), of(23, 2560, false)]),
+            None,
+            "it may be the other of the two"
+        );
         assert_eq!(third.find(&[of(21, 1920, true), of(22, 1920, false)]), None, "it isn't there");
 
-        let mut view = View { look_for: Some(third), ..View::default() };
+        let mut view = chose(&then, 3);
         view.take_list(Vec::new());
         assert!(view.look_for.is_some(), "not known yet");
         view.take_list(now.to_vec());
         assert_eq!((view.display, &view.look_for), (Some(13), &None));
-        // Its main one is what shows by itself: nothing to ask for anew.
-        let main = TheirScreen::of(&then, 1);
-        let mut view = View { look_for: main, ..View::default() };
+        let mut view = chose(&then, 1);
         view.take_list(now.to_vec());
         assert_eq!((view.display, view.shown()), (Some(11), Some(11)));
-        // One picked since stays.
-        let mut view = View { display: Some(12), ..View::default() };
+        // One picked since stays, and its place stays empty once it's gone.
+        let mut view = View { display: Some(12), ..chose(&then, 9) };
         view.take_list(now.to_vec());
         assert_eq!(view.display, Some(12));
         view.take_list(now[..1].to_vec());
-        assert_eq!(view.display, None, "it's gone");
+        assert_eq!((view.display, view.shown()), (None, None));
+        assert!(view.misses_its_screen());
+        view.take_list(now.to_vec());
+        assert_eq!(view.shown(), Some(12), "it's back");
+        // In a window it's only the main one again.
+        let mut window = View { display: Some(12), ..View::default() };
+        window.take_list(now.to_vec());
+        window.take_list(now[..1].to_vec());
+        assert_eq!((window.display, window.shown()), (None, Some(11)));
+        assert!(!window.misses_its_screen());
+    }
+
+    /// A real screen its user looks at is never shown for the virtual one.
+    #[test]
+    fn a_real_screen_never_stands_in_for_the_virtual_monitor() {
+        let vdd = TheirScreen::of(&laptop(0), 3).unwrap();
+        assert_eq!(vdd.find(&laptop(10)), Some(13), "after a restart");
+        let [dell, panel, made] = laptop(20);
+        assert_eq!(vdd.find(&[dell.clone(), panel.clone()]), None, "the driver is off: not the panel");
+        assert_eq!(
+            vdd.find(&[dell.clone(), made.clone(), panel.clone()]),
+            Some(23),
+            "moved to the other side"
+        );
+        let elsewhere = [dell.clone(), panel.clone(), screen(24, 1920, "", false)];
+        assert_eq!(vdd.find(&elsewhere), None, "a second real one without a name");
+        // Windows says neither names nor kinds for a moment.
+        let silent = |d: &MirrorDisplay| MirrorDisplay { name: None, is_virtual: None, ..d.clone() };
+        assert_eq!(vdd.find(&laptop(20).each_ref().map(silent)), None);
+        assert_eq!(vdd.find(&[silent(&dell), silent(&panel)]), None);
+        // Nor the other way round.
+        let own = TheirScreen::of(&laptop(0), 2).unwrap();
+        assert_eq!(own.find(&laptop(20)), Some(22));
+        assert_eq!(own.find(&[dell, screen(25, 1920, "", true)]), None);
     }
 
     #[test]
@@ -936,8 +1172,7 @@ mod tests {
         let mut picked = View { monitor: size, display: Some(2), ..View::default() };
         picked.take_list(screens());
         assert_eq!(picked.shown(), Some(2));
-        let look_for = TheirScreen::of(&screens(), 1);
-        let mut main = View { monitor: size, look_for, ..View::default() };
+        let mut main = chose(&screens(), 1);
         main.take_list(screens());
         main.take_list(screens());
         assert_eq!(main.shown(), Some(1));
@@ -957,17 +1192,96 @@ mod tests {
     /// We tell people to pick a sharper resolution for it: it's still the same monitor then.
     #[test]
     fn a_monitor_is_known_by_its_name_at_another_resolution() {
-        let of =
-            |id, width, name: &str| MirrorDisplay { width, name: Some(name.into()), ..display(id, id == 1) };
-        let vdd = TheirScreen::of(&[of(1, 2560, "DELL"), of(2, 1920, "VDD by MTT")], 2).unwrap();
-        assert_eq!(vdd.find(&[of(1, 2560, "DELL"), of(5, 3024, "VDD by MTT")]), Some(5));
-        assert_eq!(vdd.find(&[of(1, 2560, "DELL"), of(5, 1920, "LG")]), None, "another one of its size");
-        let two = [of(1, 2560, "DELL"), of(5, 3024, "VDD by MTT"), of(6, 2560, "VDD by MTT")];
-        assert_eq!(vdd.find(&two), None, "nobody can tell which of the two");
-        // Kept by the version before, which knew no names.
-        let old: TheirScreen =
-            serde_json::from_str(r#"{"width":1920,"height":1080,"primary":false,"place":1}"#).unwrap();
-        assert_eq!(old.find(&[of(1, 2560, "DELL"), of(5, 1920, "VDD by MTT")]), Some(5));
+        let dell = |id| screen(id, 2560, "DELL", false);
+        let vdd = |id, width| screen(id, width, "VDD by MTT", true);
+        let theirs = TheirScreen::of(&[dell(1), vdd(2, 1920)], 2).unwrap();
+        assert_eq!(theirs.find(&[dell(11), vdd(15, 3024)]), Some(15));
+        assert_eq!(theirs.find(&[dell(11), screen(15, 1920, "LG", true)]), None, "another one of its size");
+        assert_eq!(theirs.find(&[dell(11), vdd(15, 3024), vdd(16, 2560)]), None, "which of the two?");
+        // It was one of two: the one that's left may be the other.
+        let of_two = TheirScreen::of(&[dell(1), vdd(2, 1920), vdd(3, 1920)], 2).unwrap();
+        assert_eq!(of_two.find(&[dell(11), vdd(15, 1920)]), None);
+        assert_eq!(of_two.find(&[dell(11), vdd(15, 3024)]), None);
+        // The main monitor is off, and Windows made it the main one.
+        assert_eq!(theirs.find(&[vdd(21, 1920)]), Some(21));
+    }
+
+    /// While the list doesn't come, is empty, or hasn't got it: that PC's main screen is
+    /// never asked for in its place.
+    #[test]
+    fn a_monitor_that_comes_back_never_asks_for_another_screen() {
+        let without = || laptop(10)[..2].to_vec();
+        let mut view = comes_back(chose(&laptop(0), 3));
+        for answer in [Answer::Nothing, Answer::List(Vec::new()), Answer::List(without()), Answer::Nothing] {
+            assert_eq!(view.next(answer), Next::Wait);
+            assert_eq!((view.display, view.shown()), (None, None));
+        }
+        assert_eq!(view.next(Answer::List(laptop(10).to_vec())), Next::Ask);
+        assert_eq!(view.display, Some(13));
+
+        // An ID from before the PC started anew is another screen's now.
+        let mut view = comes_back(View { display: Some(12), ..chose(&laptop(0), 3) });
+        assert_eq!(view.next(Answer::List(without())), Next::Wait);
+        assert_eq!(view.display, None);
+
+        // Allowed once, it isn't told the list: by the ID it had a moment ago, or not at all.
+        let mut view = View { display: Some(3), displays: laptop(0).to_vec(), ..chose(&laptop(0), 9) };
+        let theirs = TheirScreen::of(&laptop(0), 3);
+        view.lose_screens(theirs);
+        let mut view = comes_back(view);
+        assert_eq!((view.next(Answer::Refused), view.display), (Next::Ask, Some(3)));
+        view.display = None;
+        assert_eq!(view.next(Answer::Refused), Next::AskAgain);
+    }
+
+    #[test]
+    fn a_missing_monitor_opened_by_hand_waits_and_lets_its_user_pick() {
+        let mut view = chose(&laptop(0), 3);
+        assert_eq!(view.next(Answer::Nothing), Next::Retry);
+        assert_eq!(view.next(Answer::List(laptop(10)[..1].to_vec())), Next::Wait);
+        let json = view.json();
+        assert_eq!(json["missing"], true);
+        assert_eq!(json["screens"][0]["id"], 11, "also when it's the only one");
+        assert_eq!(json["screens"][0]["shown"], false);
+        let mut view = comes_back(view);
+        assert!(!view.pick(99));
+        assert!(view.pick(11));
+        assert_eq!((view.shown(), view.returning, view.is_unsure()), (Some(11), None, false));
+
+        // Its user has to say yes first, and only then it lists them. Meanwhile nothing shows.
+        let mut view = chose(&laptop(0), 3);
+        assert_eq!((view.next(Answer::Refused), view.display), (Next::Ask, None));
+        assert!(view.is_unsure());
+        // Too old to list any: there's nothing to choose.
+        assert_eq!((view.next(Answer::Unsupported), view.is_unsure()), (Next::Ask, false));
+        // On Linux it's chosen in the system's dialog there.
+        let mut linux = comes_back(View { system_picks: true, ..chose(&laptop(0), 3) });
+        for answer in [Answer::Refused, Answer::Nothing, Answer::List(Vec::new())] {
+            assert_eq!(linux.next(answer), Next::Ask);
+        }
+    }
+
+    /// A picture that isn't surely of the chosen screen stays covered.
+    #[test]
+    fn what_comes_is_shown_only_once_it_is_the_chosen_screen() {
+        let mut view = View { covered: true, ..chose(&laptop(0), 3) };
+        assert!(view.take_list_of_what_shows(laptop(10).to_vec()), "the main one came");
+        assert!(view.covered, "until the picture of the right one is there");
+        assert_eq!(view.display, Some(13));
+
+        // Asked for by its ID of before, which another one may have now.
+        let mut view = View { covered: true, display: Some(13), ..chose(&laptop(0), 3) };
+        assert!(!view.take_list_of_what_shows(laptop(10).to_vec()));
+        assert!(!view.covered);
+
+        // The driver goes between the start and the list, or any time later.
+        for display in [None, Some(13)] {
+            let mut view = View { display, displays: laptop(10).to_vec(), ..chose(&laptop(0), 3) };
+            view.look_for = view.look_for.filter(|_| display.is_none());
+            assert!(!view.take_list_of_what_shows(laptop(10)[..2].to_vec()), "no other is asked for");
+            assert!(view.covered && view.misses_its_screen());
+            assert_eq!(view.json()["covered"], true);
+        }
     }
 
     #[test]
@@ -999,21 +1313,6 @@ mod tests {
         assert!(!patience.is_over(now + night + sec(3), clock + night, false));
         assert!(patience.waited <= sec(10));
         assert!(patience.is_over(now + night, clock + sec(24 * 3600), false), "but not for ever");
-    }
-
-    /// Its virtual monitor can take longer to be back than the PC itself.
-    #[test]
-    fn a_monitor_does_not_come_back_as_a_copy_of_the_main_screen() {
-        let theirs = TheirScreen::of(&[display(1, true), display(2, false)], 2);
-        let returning = Some(Patience::new(Instant::now(), SystemTime::now()));
-        let mut view = View { look_for: theirs, returning, ..View::default() };
-        assert!(!view.misses_its_screen(), "nothing is known yet");
-        view.take_list(vec![display(1, true)]);
-        assert!(view.misses_its_screen());
-        view.take_list(vec![display(1, true), display(5, false)]);
-        assert!(!view.misses_its_screen());
-        assert_eq!(view.display, Some(5));
-        assert_eq!(view.json()["returning"], true);
     }
 
     #[test]

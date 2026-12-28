@@ -579,19 +579,57 @@ impl Shared {
         self.forget_one_time_view(peer);
     }
 
-    /// The connection to `peer` is gone, and what it was allowed once with it. A
-    /// monitor may come back to that for a moment, if `peer` is still `paired`;
-    /// its mouse and keyboard may not.
+    /// This PC's user stopped `peer`'s view of its screen: what it was allowed
+    /// once is over, and it doesn't come back by itself.
+    pub(crate) fn stop_view_for_good(&self, peer: &DeviceId) {
+        self.pc_monitors.lock().unwrap_or_else(|e| e.into_inner()).stopped(peer);
+        self.forget_one_time_view(peer);
+    }
+
+    /// The connection to `peer` is gone, or another took its place, and what it was
+    /// allowed once with it. A monitor may come back to that for a moment, if `peer`
+    /// is still `paired`; its mouse and keyboard may not.
     pub(crate) fn lose_one_time_view(&self, peer: &DeviceId, paired: bool) {
         let allowed_once = self.pc_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).contains(peer);
-        let mut monitors = self.pc_monitors.lock().unwrap_or_else(|e| e.into_inner());
-        if paired {
-            monitors.lost(peer, allowed_once, Instant::now());
-        } else {
-            monitors.ended(peer);
-        }
-        drop(monitors);
+        let waits = {
+            let mut monitors = self.pc_monitors.lock().unwrap_or_else(|e| e.into_inner());
+            if !paired {
+                monitors.forget(peer);
+            }
+            monitors.lost(peer, allowed_once, monitor::now())
+        };
         self.forget_one_time_view(peer);
+        if waits {
+            self.watch_lost_monitor(*peer);
+        }
+    }
+
+    /// While `peer` may still come back to its monitor, takes that away as soon as
+    /// this PC's user may not be the one who said yes: locked, or with another user
+    /// in front, it doesn't come back by itself, also not once it's unlocked again.
+    fn watch_lost_monitor(&self, peer: DeviceId) {
+        const EVERY: Duration = Duration::from_secs(1);
+        let (monitors, platform) = (self.pc_monitors.clone(), self.platform.clone());
+        let cancel = self.cancel.child_token();
+        self.runtime.spawn(async move {
+            let waits = || monitors.lock().unwrap_or_else(|e| e.into_inner()).is_lost(&peer, monitor::now());
+            while waits() {
+                let platform = platform.clone();
+                let may = tokio::task::spawn_blocking(move || platform.monitor_may_come_back()).await;
+                if !may.unwrap_or(false) {
+                    tracing::info!(peer = %peer.short(), "nobody is here for sure: a lost monitor has to ask again");
+                    let mut monitors = monitors.lock().unwrap_or_else(|e| e.into_inner());
+                    if monitors.is_lost(&peer, monitor::now()) {
+                        monitors.ended(&peer);
+                    }
+                    return;
+                }
+                tokio::select! {
+                    () = cancel.cancelled() => return,
+                    () = tokio::time::sleep(EVERY) => {}
+                }
+            }
+        });
     }
 
     /// Whether `peer` comes back to a monitor it lost a moment ago: what this
@@ -604,7 +642,7 @@ impl Shared {
         let may = tokio::task::spawn_blocking(move || platform.monitor_may_come_back()).await;
         // Asked again under the lock: what took it back meanwhile counts.
         let mut monitors = self.pc_monitors.lock().unwrap_or_else(|e| e.into_inner());
-        let back = monitors.comes_back(peer, Instant::now()) && may.unwrap_or(false);
+        let back = monitors.comes_back(peer, monitor::now()) && may.unwrap_or(false);
         if back {
             self.pc_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).insert(*peer);
         } else {
@@ -617,7 +655,12 @@ impl Shared {
     /// Whether `peer` lost the connection to a monitor that was allowed once, and
     /// can still come back to it.
     pub(crate) fn monitor_is_lost(&self, peer: &DeviceId) -> bool {
-        self.pc_monitors.lock().unwrap_or_else(|e| e.into_inner()).is_lost(peer, Instant::now())
+        self.pc_monitors.lock().unwrap_or_else(|e| e.into_inner()).is_lost(peer, monitor::now())
+    }
+
+    /// Whether `peer` asks by itself for a monitor that was stopped here.
+    pub(super) fn monitor_was_stopped(&self, peer: &DeviceId) -> bool {
+        self.pc_monitors.lock().unwrap_or_else(|e| e.into_inner()).is_stopped(peer)
     }
 
     fn forget_one_time_view(&self, peer: &DeviceId) {

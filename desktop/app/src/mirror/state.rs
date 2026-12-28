@@ -130,8 +130,8 @@ pub struct SavedMonitor {
     /// That monitor's size, in its own pixels.
     pub width: u32,
     pub height: u32,
-    /// The other PC's screen; `None` while it only had one.
-    #[serde(default)]
+    /// The other PC's screen; `None` until its list was here once.
+    #[serde(default, rename = "their_screen")]
     pub theirs: Option<TheirScreen>,
 }
 
@@ -142,11 +142,15 @@ pub struct TheirScreen {
     pub width: u32,
     pub height: u32,
     pub primary: bool,
-    /// Its place in the list, between two that are the same otherwise.
-    pub place: usize,
     /// The monitor's name, by which it's known at another resolution too.
-    #[serde(default)]
     pub name: Option<String>,
+    /// Whether only a driver made it: a real one never stands in for that.
+    pub is_virtual: Option<bool>,
+    /// How many screens were the same in all of this, and its place among them.
+    pub alike: usize,
+    pub place: usize,
+    /// How many had its name, at any size.
+    pub namesakes: usize,
 }
 
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]

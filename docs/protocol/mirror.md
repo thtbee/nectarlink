@@ -830,20 +830,41 @@ size of that monitor in its own pixels (each side 320 to 16384):
 - **Locked.** The viewer shows nothing of the picture from `pc_locked` until
   `pc_desktop_back`, rather than the last one dimmed. A PC on Linux sends both
   for a view with `monitor`, going by what logind says of its session.
+- **The screen that was chosen, or none.** A viewer that remembers which screen was
+  its monitor asks for that one by its `display` ID, once `mirror.displays` says
+  that it's there. It never shows another in its place: it waits, or has its
+  user pick. Where the PC lists its screens only after a yes, the viewer shows no
+  picture until the list came. On Linux the PC's user picks in the system's dialog.
 - **Back after a lost connection.** A viewer whose connection was lost, with
   neither side having stopped the view, asks again by itself once the PC is
-  there, with `no_prompt`. The PC then never asks its user, nor opens the
-  system's sharing dialog: where it would have to, it answers `DENIED`, and the
-  viewer waits for its own user. `no_prompt` goes only to a PC that offers
-  `mirror.monitor`; an older one would ask all the same.
+  there, with `no_prompt`. The PC then never asks its user: where it would have
+  to, it answers `DENIED`, and the viewer waits for its own user. The same on
+  Linux where the system's sharing dialog would open, as far as the PC can tell:
+  a desktop that no longer takes the choice it kept asks once more. `no_prompt`
+  goes only to a PC that offers `mirror.monitor`; an older one would ask all the
+  same.
+- **Stopped stays stopped.** When the PC's user stops the view, the viewer may not
+  hear of it, its connection being gone. The PC then answers `no_prompt` with the
+  error `STOPPED`, whatever it allows, until the viewer asks without it or the
+  PC's app ends.
 - A yes given for this once ("Allow once") outlives a lost connection for 2
-  minutes, counted from the first loss, for that view only: the same paired PC,
-  its `mirror.start` with `monitor`, in the same direction, and for seeing only
-  (control ends with the connection). It's gone at once when either side stops
-  the view, when `pc_screen` or reconnecting is turned off for that PC, when
-  the pairing ends, when this PC is locked or its user switched, also if it's
-  unlocked again since, and when the app ends: it's kept in memory only. Where
-  the PC can't tell whether it's locked, there is no such time.
+  minutes, counted from the first loss by a clock that goes on during sleep, for
+  that view only: the same paired PC, its `mirror.start` with `monitor`, in the
+  same direction, and for seeing only (control ends with the connection). A
+  connection that another one replaced counts as lost. It's gone at once when
+  either side stops the view, when `pc_screen` or reconnecting is turned off for
+  that PC, when the pairing ends, when this PC sleeps, when it's locked or
+  another user is in front, also if that's over again since, when the PC can't
+  show anything to it after all, and when the app ends: it's kept in memory only.
+  A viewer that closes its window while the connection is gone can't say so;
+  whoever is at it can open it again in what's left of the 2 minutes. Where the PC
+  can't surely tell whether it's locked, there is no such time: on Linux that's any
+  desktop but GNOME and KDE Plasma, whose lock screens logind knows of.
+
+```
+error STOPPED               re = n
+```
+
 - `mirror.start` again with another `monitor`, or without one, changes it, as
   for `display`. On Wayland, going from one to the other opens the sharing
   dialog again.

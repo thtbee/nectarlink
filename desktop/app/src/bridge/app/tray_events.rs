@@ -309,6 +309,7 @@ pub(super) fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tra
             crate::pc_battery::wake();
             crate::platform::ble_beacon::wake();
             if let Some(node) = core_host::node() {
+                node.slept();
                 core_host::spawn(async move { node.network_changed().await });
             }
         }

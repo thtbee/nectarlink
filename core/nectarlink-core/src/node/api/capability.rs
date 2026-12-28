@@ -324,11 +324,17 @@ impl Node {
         self.shared.monitor_is_lost(&peer)
     }
 
-    /// `peer` has to ask again for the monitor it lost: whoever said yes may be gone.
-    pub fn forget_lost_monitor(&self, peer: DeviceId) {
-        if self.shared.monitor_is_lost(&peer) {
-            lock(&self.shared.pc_monitors).ended(&peer);
-        }
+    /// This PC's user stopped `peer`'s view of its screen. What it was allowed once
+    /// is over, and with the connection gone too, its monitor doesn't come back by
+    /// itself until someone there asks for it.
+    pub fn pc_view_stopped(&self, peer: DeviceId) {
+        self.shared.stop_view_for_good(&peer);
+    }
+
+    /// This PC slept: whoever said "Allow once" may be gone. Call before
+    /// [`Self::network_changed`], which finds the connections that didn't last.
+    pub fn slept(&self) {
+        lock(&self.shared.pc_monitors).slept();
     }
 
     /// Lets another PC use this PC's mouse and keyboard while it views its

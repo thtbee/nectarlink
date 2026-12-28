@@ -201,10 +201,13 @@ fn label_all(devices: &[String], paths: &[Path]) -> Vec<Label> {
         .iter()
         .map(|device| {
             let Some(index) = at(device) else { return Label::default() };
+            // The same picture on two monitors: only virtual, or only real, if both are.
+            let mut kinds = paths.iter().filter(|path| path.device == *device).map(Path::is_virtual);
+            let first = kinds.next().flatten();
             Label {
                 number: all_known.then_some(index as u32 + 1).filter(|n| *n <= MirrorDisplay::MAX_NUMBER),
                 name: clean_name(&paths[index].name),
-                is_virtual: paths[index].is_virtual(),
+                is_virtual: first.filter(|_| kinds.all(|kind| kind == first)),
             }
         })
         .collect()
@@ -441,6 +444,19 @@ mod tests {
             assert_eq!(described(HDMI, adapter, "DELA1E4", parent).is_virtual(), None, "{adapter} {parent}");
         }
         assert_eq!(Path::default().is_virtual(), None);
+    }
+
+    /// Its user has the real one of the two before them.
+    #[test]
+    fn a_screen_shown_on_a_virtual_and_a_real_monitor_is_not_virtual() {
+        let on = |path: Path| Path { device: "A".into(), ..path };
+        let made = on(described(HDMI, r"ROOT#DISPLAY#0000", "MTT1337", r"ROOT\DISPLAY\0000"));
+        let real = on(described(HDMI, r"PCI#VEN_10DE#4&1", "DELA1E4", r"PCI\VEN_10DE\4&1"));
+        let label = |paths: &[Path]| label_all(&["A".into()], paths)[0].is_virtual;
+        assert_eq!(label(&[made.clone(), real.clone()]), None);
+        assert_eq!(label(&[real.clone(), made.clone()]), None);
+        assert_eq!(label(&[made.clone(), made]), Some(true));
+        assert_eq!(label(&[real.clone(), real]), Some(false));
     }
 
     #[test]

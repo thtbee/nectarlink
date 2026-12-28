@@ -27,7 +27,8 @@ Window {
     readonly property var screens: pc.screens || []
     readonly property string deviceName: info.name || ""
     readonly property string phase: info.phase || ""
-    readonly property bool showing: phase === "showing" && video.frameSize.width > 0
+    // Covered: what comes isn't surely the monitor that was chosen here.
+    readonly property bool showing: phase === "showing" && video.frameSize.width > 0 && pc.covered !== true
     readonly property string away: showing || (pc.monitor === true && fullscreen) ? (pc.away || "") : ""
     readonly property alias menuOpen: menu.opened
     // One of the other PC's screens is a monitor here: it fills one of this PC's.
@@ -191,9 +192,10 @@ Window {
     onShowingChanged: Qt.callLater(fillMonitor)
     readonly property string screenShape: Screen.name + " " + Screen.width + "x" + Screen.height + "@" + Screen.devicePixelRatio
     onScreenShapeChanged: if (asMonitor && fullscreen) monitorTimer.restart()
-    // A monitor doesn't go dark while it's looked at: only without a picture, with
-    // its PC locked, or out of full screen this computer's own time counts again.
-    readonly property bool keepsScreenOn: asMonitor && fullscreen && showing && away !== "locked"
+    // A monitor doesn't go dark while it's looked at: only without a picture, with its
+    // PC locked or waiting for a permission, or out of full screen this computer's own
+    // time counts again.
+    readonly property bool keepsScreenOn: asMonitor && fullscreen && showing && away.length === 0
     onKeepsScreenOnChanged: Mirror.keepScreenOn(mirrorKey, keepsScreenOn)
     // Once the window has settled on its monitor.
     Timer {

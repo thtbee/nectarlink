@@ -97,6 +97,8 @@ Item {
                 { tag: "showing", info: {}, pc: {}, picture: true },
                 { tag: "bar", info: {}, pc: {}, picture: true, bar: true },
                 { tag: "reconnecting", info: { phase: "asking" }, pc: { returning: true }, had: true },
+                { tag: "missing", info: { phase: "asking" }, had: true, pc: { returning: true, missing: true,
+                    screens: [{ id: 1, shown: false, number: 1, name: "DELL U2723QE" }, { id: 2, shown: false, number: 2, name: "" }] } },
                 { tag: "ask-again", info: { phase: "ended" }, pc: { why: "ask_again" }, had: true },
                 { tag: "stopped", info: { phase: "ended" }, pc: {}, had: true },
                 { tag: "locked", info: {}, pc: { away: "locked" }, picture: true },

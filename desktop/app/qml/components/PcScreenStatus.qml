@@ -17,6 +17,10 @@ Rectangle {
     // A monitor that lost its connection: it comes back by itself.
     readonly property bool returning: win.phase === "asking" && win.pc.returning === true
 
+    // The monitor that was chosen isn't among that PC's screens now. No other is shown
+    // for it by itself.
+    readonly property bool missing: !ended && win.pc.missing === true && away.length === 0
+
     color: Theme.surface
 
     Column {
@@ -42,6 +46,7 @@ Rectangle {
             wrapMode: Text.WordWrap
             role: "title"
             text: status.away.length > 0 ? qsTranslate("MirrorWindow", "Starting…")
+                : status.missing ? qsTranslate("PcScreenWindow", "The monitor isn't there")
                 : status.returning ? qsTranslate("PcScreenWindow", "Waiting for %1").arg(status.pcName)
                 : status.win.phase === "asking" ? qsTranslate("PcScreenWindow", "Allow it on %1").arg(status.pcName)
                 : !status.ended ? qsTranslate("MirrorWindow", "Starting…")
@@ -59,6 +64,7 @@ Rectangle {
             muted: true
             text: status.away === "locked" ? qsTranslate("PcScreenWindow", "%1 is locked. Unlock it there to go on.").arg(status.pcName)
                 : status.away === "secure" ? qsTranslate("PcScreenWindow", "Windows is asking for permission on %1. Answer it there to go on.").arg(status.pcName)
+                : status.missing ? qsTranslate("PcScreenWindow", "%1 doesn't have that monitor right now. It shows here once it's back. You can also pick another one.").arg(status.pcName)
                 : status.returning ? qsTranslate("PcScreenWindow", "The connection was lost. The monitor comes back by itself.")
                 : status.win.phase === "asking" ? qsTranslate("PcScreenWindow", "%1 asks whether this PC may see its screen.").arg(status.pcName)
                 : !status.ended ? ""
@@ -66,6 +72,18 @@ Rectangle {
                 : status.why === "ask_again" ? qsTranslate("PcScreenWindow", "Try again asks on %1. Choose Allow for this device there, and it comes back by itself next time.").arg(status.pcName)
                 : status.why === "views_this_pc" ? qsTranslate("PcScreenWindow", "Stop that first, then you can see its screen.")
                 : (status.win.info.reason || "")
+        }
+        Repeater {
+            model: status.missing ? status.win.screens : []
+            delegate: Button {
+                required property var modelData
+                objectName: "pcScreenInstead" + modelData.number
+                anchors.horizontalCenter: parent?.horizontalCenter
+                variant: "tonal"
+                text: [qsTranslate("PcScreenWindow", "Screen %1").arg(Format.digits(modelData.number)),
+                       modelData.name].filter(t => t.length > 0).join(" · ")
+                onClicked: Mirror.pickScreen(status.win.mirrorKey, modelData.id)
+            }
         }
         Button {
             objectName: "pcScreenCancel"

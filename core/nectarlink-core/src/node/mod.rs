@@ -414,7 +414,7 @@ pub(crate) struct Shared {
     pub(crate) pc_mirror_sessions: Mutex<std::collections::HashSet<DeviceId>>,
     /// The PCs that use this one's screen as a monitor, and the ones that lost the
     /// connection to it.
-    pub(crate) pc_monitors: Mutex<crate::mirror::MonitorViews>,
+    pub(crate) pc_monitors: Arc<Mutex<crate::mirror::MonitorViews>>,
     /// PCs allowed to use this PC's mouse and keyboard while they view its
     /// screen this once ([`Node::set_pc_control_session_allowed`]).
     pub(crate) pc_control_sessions: Mutex<std::collections::HashSet<DeviceId>>,

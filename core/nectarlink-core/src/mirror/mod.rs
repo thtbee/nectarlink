@@ -90,6 +90,9 @@ pub enum PcViewAnswer {
     Asking,
     /// It views this PC's screen itself, and only one of the two can.
     ViewsThisPc,
+    /// Its user stopped the view while the connection was gone: a monitor doesn't
+    /// come back by itself to that ([`MirrorStart::no_prompt`]).
+    Stopped,
 }
 
 /// Packets waiting to go out, at most. Beyond this the network is behind:

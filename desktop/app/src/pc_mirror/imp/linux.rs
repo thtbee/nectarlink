@@ -1601,8 +1601,9 @@ pub(super) fn wayland_replacement_pending(stop: &Arc<AtomicBool>) -> bool {
         .is_some_and(|s| s.pending.is_some())
 }
 
-/// Whether the system's dialog stays away: Gamescope has none, and a new screen
-/// chosen for a monitor of this size was kept.
+/// Whether the system's dialog should stay away: Gamescope has none, and a new screen
+/// chosen for a monitor of this size was kept. A desktop that no longer takes that
+/// choice asks all the same, once: it's used up then.
 #[cfg(target_os = "linux")]
 pub(super) fn shares_without_a_dialog(options: &MirrorStart) -> bool {
     platform::gamescope::screen_source().is_some()
@@ -1613,7 +1614,7 @@ pub(super) fn shares_without_a_dialog(options: &MirrorStart) -> bool {
 }
 
 /// Tells a viewer that uses this PC's screen as a monitor when the session is
-/// locked and when it's back, so nothing of it stays there meanwhile. The
+/// locked, or another user's is in front, and when it's back, so nothing of it stays there meanwhile. The
 /// lock screen itself is in the picture, but only once the desktop drew it.
 #[cfg(target_os = "linux")]
 pub(super) struct LockWatch(tokio::task::JoinHandle<()>);
@@ -1632,7 +1633,8 @@ impl LockWatch {
             loop {
                 tokio::time::sleep(Self::EVERY).await;
                 // A bus that doesn't answer blocks: not on a worker.
-                let Ok(locked) = tokio::task::spawn_blocking(platform::session_locked).await else { return };
+                let away = || platform::session_locked() || platform::session_in_front() == Some(false);
+                let Ok(locked) = tokio::task::spawn_blocking(away).await else { return };
                 let Some(node) = core_host::node() else { return };
                 if locked == told {
                     continue;

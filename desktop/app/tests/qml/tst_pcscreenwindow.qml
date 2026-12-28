@@ -178,6 +178,34 @@ Item {
             verify(part("pcScreenAgain").visible)
         }
 
+        function test_a_missing_monitor_is_said_and_no_other_is_shown_for_it() {
+            show({ monitor: true })
+            tryVerify(() => win.fullscreen)
+            const screens = [{ id: 11, shown: false, number: 1, name: "DELL" }, { id: 12, shown: false, number: 2, name: "" }]
+            // Its picture comes, but it's of another screen.
+            say({}, { monitor: true, covered: true, missing: true, screens: screens })
+            verify(!win.showing)
+            const status = part("pcScreenStatus")
+            verify(status.visible)
+            compare(Qt.size(status.width, status.height), Qt.size(win.contentItem.width, win.contentItem.height), "over all of it")
+            compare(part("pcScreenStatusTitle").text, "The monitor isn't there")
+            verify(part("pcScreenCancel").visible)
+            compare(part("pcScreenInstead1").text, "Screen 1 · DELL")
+            part("pcScreenInstead2").clicked()
+            compare(Mirror.pcCalls[Mirror.pcCalls.length - 1], "screen|pc/0|12")
+            // Without a picture, as when it was opened by hand.
+            say({ phase: "asking" }, { monitor: true, returning: true, missing: true, screens: screens })
+            compare(part("pcScreenStatusTitle").text, "The monitor isn't there")
+            say({ phase: "asking" }, { monitor: true, returning: true })
+            compare(part("pcScreenStatusTitle").text, "Waiting for Studio")
+            verify(!part("pcScreenInstead1"))
+            // The right one, once it's sure.
+            say({}, { monitor: true, covered: true })
+            compare(part("pcScreenStatusTitle").text, "Starting…")
+            show({ monitor: true })
+            verify(!status.visible)
+        }
+
         function test_its_sound_is_off_until_asked_for() {
             show()
             button(part("pcScreenStrip"), "Play its sound here").clicked()
@@ -286,7 +314,11 @@ Item {
             say({}, { monitor: true, away: "locked" })
             verify(!Mirror.screenOn, "its PC is locked")
             say({}, { monitor: true, away: "secure" })
-            verify(Mirror.screenOn, "a permission prompt is answered in a moment")
+            verify(!Mirror.screenOn, "nobody may be there to answer it")
+            say({}, { monitor: true })
+            verify(Mirror.screenOn)
+            say({}, { monitor: true, covered: true })
+            verify(!Mirror.screenOn, "there's no picture to look at")
             say({ phase: "asking" }, { monitor: true, returning: true })
             verify(!Mirror.screenOn, "the connection is gone")
             say({}, { monitor: true })

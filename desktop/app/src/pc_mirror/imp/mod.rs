@@ -317,7 +317,7 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
                 && previous.wayland.is_some()
                 && let Some(node) = core_host::node()
             {
-                node.set_pc_mirror_session_allowed(previous.peer, false);
+                node.pc_view_stopped(previous.peer);
             }
         }
         let stop = Arc::new(AtomicBool::new(false));
@@ -491,7 +491,8 @@ fn notify_stopped(peer: DeviceId, camera: bool) {
         if camera {
             node.set_pc_camera_session_allowed(peer, false);
         } else {
-            node.set_pc_mirror_session_allowed(peer, false);
+            // Holds also where the other PC doesn't hear of it, its connection being gone.
+            node.pc_view_stopped(peer);
         }
         core_host::spawn(async move {
             node.mirror_stop(peer, nectarlink_core::MIRROR_SCREEN).await;

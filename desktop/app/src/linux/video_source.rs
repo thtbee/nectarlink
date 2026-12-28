@@ -107,16 +107,18 @@ pub fn screen_keeper(why: &'static str) -> impl FnMut(bool) {
         if bus.is_none() {
             bus = super::session_bus().ok();
         }
-        let Some(bus) = &bus else { return };
+        let Some(open) = &bus else { return };
         let done = match cookie.take() {
-            None => bus
+            None => open
                 .call_method(Some(NAME), PATH, Some(NAME), "Inhibit", &("NectarLink", why))
                 .and_then(|reply| reply.body().deserialize::<u32>())
                 .map(|new| cookie = Some(new)),
-            Some(old) => bus.call_method(Some(NAME), PATH, Some(NAME), "UnInhibit", &(old,)).map(|_| ()),
+            Some(old) => open.call_method(Some(NAME), PATH, Some(NAME), "UnInhibit", &(old,)).map(|_| ()),
         };
         if let Err(e) = done {
             tracing::debug!(error = %e, "the desktop doesn't say whether the screen stays on");
+            // The desktop lets go of what a connection asked for once that's closed.
+            bus = None;
         }
     }
 }

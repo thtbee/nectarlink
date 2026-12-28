@@ -42,7 +42,7 @@ pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorSta
     if desktop && shared.is_desktop(&session.peer) {
         return match view_pc(shared, session, options).await? {
             PcViewAnswer::Starting | PcViewAnswer::Asking => Ok(()),
-            PcViewAnswer::ViewsThisPc => Err(Error::Denied),
+            PcViewAnswer::ViewsThisPc | PcViewAnswer::Stopped => Err(Error::Denied),
         };
     }
     // A phone asking a PC for its screen: with its sound only if the PC sends it.
@@ -131,6 +131,11 @@ pub(crate) async fn view_pc(
                 if code == mirror::ERR_VIEWS_YOU =>
             {
                 Ok(PcViewAnswer::ViewsThisPc)
+            }
+            Err(nectarlink_protocol::ProtocolError::Remote { code: ErrorCode::Other(code), .. })
+                if code == mirror::ERR_STOPPED =>
+            {
+                Ok(PcViewAnswer::Stopped)
             }
             Err(e) => Err(Error::from(e)),
         }

@@ -379,6 +379,11 @@ impl PortalRequest {
             (&path, opts)
         })
         .await?;
+        // Good for this one start. Whatever comes of it, also when the app ends
+        // meanwhile, a monitor that comes back by itself never opens the dialog twice.
+        if restore.is_some() && matches!(wanted, Wanted::ExtraMonitor { .. }) {
+            let _ = std::fs::remove_file(&token_path);
+        }
         let results = self.request(interface, "Start", "start", |opts| (&path, "", opts)).await?;
         let token = results
             .get("restore_token")

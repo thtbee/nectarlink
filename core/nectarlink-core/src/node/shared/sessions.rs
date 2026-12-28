@@ -119,6 +119,12 @@ impl Shared {
         // (#1613). Before `start`: nothing from the new session is recorded yet.
         if replaced {
             self.stop_outgoing_mirrors(peer);
+            // To another PC's user it's a lost connection like any other, and so is
+            // what they were allowed once. A phone goes on with it: it's back at
+            // once, as when its cable is plugged in.
+            if self.is_desktop(&peer) {
+                self.lose_one_time_view(&peer, true);
+            }
             crate::wifi_share::session_over(self, &peer);
             // The same for the list of outputs: a phone with it open asks again
             // over each new session, and one whose app restarted doesn't look.

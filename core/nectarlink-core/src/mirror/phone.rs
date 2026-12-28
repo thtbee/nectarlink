@@ -111,9 +111,14 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             };
             // Lost a moment ago, not stopped: the yes it had counts on.
             let takes_monitor = asks_for_screen && options.monitor.is_some() && options.is_valid();
-            let allowed = allowed || (takes_monitor && shared.monitor_comes_back(&peer).await);
+            let came_back = !allowed && takes_monitor && shared.monitor_comes_back(&peer).await;
+            let allowed = allowed || came_back;
+            let mut stopped = false;
             if asks_for_screen {
-                shared.pc_monitors.lock().unwrap_or_else(|e| e.into_inner()).asked(&peer, takes_monitor);
+                let by_itself = options.no_prompt;
+                stopped = by_itself && shared.monitor_was_stopped(&peer);
+                let mut monitors = shared.pc_monitors.lock().unwrap_or_else(|e| e.into_inner());
+                monitors.asked(&peer, takes_monitor, by_itself);
             }
             let reply = if !options.is_valid() || (!desktop && (options.window.is_some() || options.camera)) {
                 Envelope::error(ErrorCode::BadMessage, "invalid mirroring options")
@@ -127,6 +132,9 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 // Both at once would show each other in each other, and one's
                 // stop (session 0) would end both.
                 Envelope::error(ErrorCode::Other(mirror::ERR_VIEWS_YOU.into()), "this PC views yours")
+            } else if stopped {
+                // It hadn't heard of that, its connection being gone.
+                Envelope::error(ErrorCode::Other(mirror::ERR_STOPPED.into()), "this PC's user stopped it")
             } else if !allowed && asks_for_screen && options.no_prompt {
                 // It comes back by itself, with nobody there who asked for anything.
                 Envelope::error(ErrorCode::Denied, "this PC would have to ask its user")
@@ -181,6 +189,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     }
                 }
             };
+            // Nothing came of it: with no view to end, that yes would stay for good.
+            if came_back && reply.t != types::OK {
+                shared.end_one_time_view(&peer);
+            }
             session.send(reply.reply_to(env.id)).await?;
         }
         types::MIRROR_STOP => {

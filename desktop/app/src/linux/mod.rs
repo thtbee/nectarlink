@@ -407,13 +407,13 @@ fn with_cached<C, T, E>(
     None
 }
 
-fn read_lock_hint(conn: &dbus::Connection) -> zbus::Result<Option<bool>> {
+fn read_session(conn: &dbus::Connection, property: &str) -> zbus::Result<Option<bool>> {
     let reply = conn.call_method(
         Some("org.freedesktop.login1"),
         "/org/freedesktop/login1/session/auto",
         Some("org.freedesktop.DBus.Properties"),
         "Get",
-        &("org.freedesktop.login1.Session", "LockedHint"),
+        &("org.freedesktop.login1.Session", property),
     )?;
     let value: Option<zbus::OwnedVariant> = reply.body().deserialize().ok();
     Ok(value.and_then(|v| bool::try_from(v).ok()))
@@ -421,7 +421,35 @@ fn read_lock_hint(conn: &dbus::Connection) -> zbus::Result<Option<bool>> {
 
 /// Whether logind says this session is locked, or `None` when logind can't say.
 pub fn session_lock_state() -> Option<bool> {
-    non_tokio(|| with_cached(&LOCK_BUS, system_bus, read_lock_hint, dbus_connection_broke).flatten())
+    session_says("LockedHint")
+}
+
+fn session_says(property: &str) -> Option<bool> {
+    let read = |conn: &dbus::Connection| read_session(conn, property);
+    non_tokio(|| with_cached(&LOCK_BUS, system_bus, read, dbus_connection_broke).flatten())
+}
+
+/// Whether this session is the one in front, not another user's, or `None` when
+/// logind can't say.
+pub fn session_in_front() -> Option<bool> {
+    session_says("Active")
+}
+
+/// Whether this desktop surely tells logind that it's locked. GNOME's and KDE's own
+/// lock screens do. swaylock, i3lock and others say nothing, and logind then says
+/// "not locked", rather than that it doesn't know.
+pub fn tells_its_lock() -> bool {
+    lock_is_told(&std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default())
+}
+
+/// For the names in `XDG_CURRENT_DESKTOP`. Budgie, GNOME Flashback and Unity name
+/// GNOME too and lock in their own way: a name not known here means no.
+fn lock_is_told(desktop: &str) -> bool {
+    let names: Vec<String> =
+        desktop.split(':').map(|n| n.trim().to_ascii_lowercase()).filter(|n| !n.is_empty()).collect();
+    let gnome = ["gnome", "gnome-classic", "ubuntu", "pop", "zorin"];
+    names == ["kde"]
+        || (names.iter().any(|n| n == "gnome") && names.iter().all(|n| gnome.contains(&n.as_str())))
 }
 
 /// Whether logind says this session is locked. False where it can't say.
@@ -888,6 +916,26 @@ pub fn compositor_supports_layer_shell() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_gnome_and_kde_surely_say_that_they_are_locked() {
+        for sure in ["GNOME", "ubuntu:GNOME", "GNOME-Classic:GNOME", "pop:GNOME", "KDE"] {
+            assert!(lock_is_told(sure), "{sure}");
+        }
+        for unsure in [
+            "",
+            "sway",
+            "i3",
+            "Hyprland",
+            "X-Cinnamon",
+            "XFCE",
+            "Budgie:GNOME",
+            "GNOME-Flashback:GNOME",
+            "KDE:i3",
+        ] {
+            assert!(!lock_is_told(unsure), "{unsure}");
+        }
+    }
 
     #[test]
     fn reads_os_info_without_panicking() {
