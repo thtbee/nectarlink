@@ -744,9 +744,11 @@ rust::Vec<rust::String> ui_font_families(rust::Str language)
     default:
         break;
     }
-    // The app's own codes and Graphite's headings: not fonts for everything.
+    // The app's own codes, Graphite's headings and Arabic letters without
+    // Latin ones: not fonts for everything.
     // Figtree stays, so Fluent can pick it.
-    static const QStringList bundled{QStringLiteral("Space Mono"), QStringLiteral("Instrument Serif")};
+    static const QStringList bundled{QStringLiteral("Space Mono"), QStringLiteral("Instrument Serif"),
+                                     QStringLiteral("Vazirmatn NL")};
     // Icon fonts that claim letters they only have a few of.
     static const QStringList icons{QStringLiteral("Segoe Fluent Icons"), QStringLiteral("Segoe MDL2 Assets"),
                                    QStringLiteral("HoloLens MDL2 Assets"), QStringLiteral("Segoe UI Emoji"),

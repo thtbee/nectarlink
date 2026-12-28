@@ -60,7 +60,7 @@ Open the HTML files in a browser and switch themes and Material You seeds at the
   the app; only its visual language is.
 - Both themes share the same components and layout; themes only change tokens.
 - Fonts are bundled (SIL OFL): Figtree (UI), Instrument Serif (Graphite display),
-  Space Mono (Graphite labels). No fonts from the web at runtime.
+  Space Mono (Graphite labels), Vazirmatn (Arabic and Persian letters, in those languages). No fonts from the web at runtime.
 - Icons sit at the sizes in `tokens.json` "icons" (12, 16, 18, 20, 24, 32, 40) and nothing
   between. On Android they are Material Symbols Rounded (Apache-2.0).
 - On the desktop, the app keeps its own stroke icons (`icons.json` "strokes": SVG paths on a

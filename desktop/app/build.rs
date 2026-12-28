@@ -365,6 +365,7 @@ const FONTS: &[&str] = &[
     "fonts/InstrumentSerif-Regular.ttf",
     "fonts/SpaceMono-Regular.ttf",
     "fonts/SpaceMono-Bold.ttf",
+    "fonts/VazirmatnNL.ttf",
     ICON_FONT,
 ];
 const ICON_FONT: &str = "icons/MaterialSymbolsRounded-NL.ttf";
