@@ -829,10 +829,11 @@ internal const val BACK_AGAIN_MS = 2_000L
  * Back while a controller whose Back button is Android's ([ConnectedGamepad.backIsAndroids])
  * plays on the PC ([playing]). Android doesn't say which Back it was, the controller's or the
  * phone's: the first goes to the game, and a second within [BACK_AGAIN_MS] leaves. Goes after the
- * screen's own `BackHandler`, so that one is asked only then.
+ * screen's own `BackHandler`, so that one is asked only then. With [alwaysTwice], Back needs the
+ * second one with any controller and with none, where a swipe from the side is easily a mistake.
  */
 @Composable
-internal fun GamepadBackHandler(gamepad: PhysicalGamepadBridgeState, playing: Boolean) {
+internal fun GamepadBackHandler(gamepad: PhysicalGamepadBridgeState, playing: Boolean, alwaysTwice: Boolean = false) {
     val context = LocalContext.current
     var again by remember { mutableStateOf(false) }
     LaunchedEffect(again) {
@@ -840,9 +841,9 @@ internal fun GamepadBackHandler(gamepad: PhysicalGamepadBridgeState, playing: Bo
         delay(BACK_AGAIN_MS)
         again = false
     }
-    BackHandler(enabled = playing && gamepad.backIsAndroids && !again) {
+    BackHandler(enabled = playing && (alwaysTwice || gamepad.backIsAndroids) && !again) {
         again = true
-        gamepad.tapBack()
+        if (gamepad.backIsAndroids) gamepad.tapBack()
         Toast.makeText(context, R.string.gamepad_back_again, Toast.LENGTH_SHORT).show()
     }
 }

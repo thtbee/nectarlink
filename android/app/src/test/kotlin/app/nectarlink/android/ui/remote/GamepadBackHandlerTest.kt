@@ -30,7 +30,7 @@ class GamepadBackHandlerTest {
     private var closed = 0
     private lateinit var backs: OnBackPressedDispatcher
 
-    private fun show(backIsAndroids: Boolean = true) {
+    private fun show(backIsAndroids: Boolean = true, alwaysTwice: Boolean = false) {
         val gamepad = PhysicalGamepadBridgeState(
             connectedDevices = listOf(ConnectedGamepad(id = 7, name = "Pad", backIsAndroids = backIsAndroids)),
             snapshot = PadSnapshot(),
@@ -40,7 +40,7 @@ class GamepadBackHandlerTest {
         compose.setContent {
             backs = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
             BackHandler { closed++ }
-            GamepadBackHandler(gamepad, playing)
+            GamepadBackHandler(gamepad, playing, alwaysTwice)
         }
         compose.waitForIdle()
     }
@@ -77,9 +77,18 @@ class GamepadBackHandlerTest {
     }
 
     @Test
+    fun `on the gamepad's own screen a single Back never leaves a game`() {
+        show(backIsAndroids = false, alwaysTwice = true)
+        back()
+        assertEquals("nothing was pressed in the game either", 0 to 0, toGame to closed)
+        back()
+        assertEquals(0 to 1, toGame to closed)
+    }
+
+    @Test
     fun `while the PC doesn't take the controller, Back leaves at once`() {
         playing = false
-        show()
+        show(alwaysTwice = true)
         back()
         assertEquals(0 to 1, toGame to closed)
     }

@@ -4,6 +4,7 @@ package app.nectarlink.android.ui.remote
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -77,6 +78,8 @@ internal fun GamepadSurface(
 
     Canvas(
         modifier
+            // A thumb that comes in from the side plays, it doesn't go back or show the bars.
+            .systemGestureExclusion()
             .onSizeChanged { size = it }
             .semantics { contentDescription = description }
             .pointerInput(touches) {
