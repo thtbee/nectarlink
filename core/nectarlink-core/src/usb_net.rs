@@ -310,6 +310,31 @@ mod tests {
         ]
     }
 
+    /// Windows waits whole seconds for the hardware address of a router that doesn't answer.
+    /// The heartbeat read the networks on the connection's thread, and nothing was sent
+    /// meanwhile: the PC's sound stopped for 1 to 3 s (#1803).
+    #[test]
+    fn a_slow_read_of_the_networks_holds_no_heartbeat_up() {
+        fn slow() -> Reading {
+            std::thread::sleep(Duration::from_secs(2));
+            Reading { nets: vec![net("192.168.42.17/24", 9, true)], ips: Arc::new([]), gateways: Vec::new() }
+        }
+        let old = Reading { nets: Vec::new(), ips: Arc::new([]), gateways: Vec::new() };
+        let state = State { cached: Some((Instant::now() - NETS_FRESH, Arc::new(old))), ..State::default() };
+        let networks = Arc::new(LocalNetworks { state: Mutex::new(state), source: slow });
+        let phone = addr("192.168.42.129:41641");
+
+        let asked = Instant::now();
+        assert!(!networks.on_usb_network(phone), "the last reading, meanwhile");
+        assert!(!networks.on_usb_network(phone), "also while it's being read");
+        assert!(asked.elapsed() < Duration::from_secs(1), "waited {:?}", asked.elapsed());
+
+        while !networks.on_usb_network(phone) {
+            assert!(asked.elapsed() < Duration::from_secs(20), "the new reading never came");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
     #[test]
     fn a_phone_on_the_tethering_subnet_is_on_a_usb_network() {
         assert!(on_usb_network(addr("192.168.42.129:41641"), &pc()));
