@@ -183,7 +183,7 @@ impl CallMedia {
 pub struct BesidePlace {
     /// Its device ID.
     pub device: String,
-    /// The edge: "left", "right" or "top".
+    /// The edge: "left", "right", "top" or "bottom".
     pub side: String,
     /// The monitor, by an ID that stays when it's unplugged. Empty for the
     /// outermost one on that side.

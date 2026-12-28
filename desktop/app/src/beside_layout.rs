@@ -195,7 +195,7 @@ mod tests {
         let mut places = vec![at(1, "", "left")];
         let two = at(2, "", "").device;
         assert!(!put_on(&mut places, &monitors(), &two, "gone", "left"));
-        assert!(!put_on(&mut places, &monitors(), &two, "a", "under"));
+        assert!(!put_on(&mut places, &monitors(), &two, "a", "beneath"));
         assert!(!put_on(&mut places, &monitors(), "nobody", "a", "left"));
         assert_eq!(places, [at(1, "", "left")]);
         assert!(put_on(&mut places, &monitors(), &two, "b", "right"));

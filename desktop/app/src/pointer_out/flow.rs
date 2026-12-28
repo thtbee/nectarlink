@@ -15,7 +15,7 @@ use super::{
     send::{Enter, Out, moves_waited, send_drag_events},
 };
 use crate::pointer_flow::{
-    self, Accents, Answer, AtTop, Bounds, DragScroll, Edge, EdgeWatch, Edges, FacingEdge, Held, KeyAction,
+    self, Accents, Answer, AtEdge, Bounds, DragScroll, Edge, EdgeWatch, Edges, FacingEdge, Held, KeyAction,
     LagLog, Lone, MacKeys, OnPhone, Paging, PcKey, Report, Side, Stroke, Typed, vk,
 };
 
@@ -204,11 +204,10 @@ pub(super) struct Flow<O: Os> {
 fn facing(os: &impl Os, edges: &Edges, edge: &Edge, x: i32, y: i32) -> FacingEdge {
     let distance = edges.distance(edge, x, y);
     // Only asked at the edge itself.
-    let at_top = if edge.side.is_level() && distance <= 0 {
-        let (x, y) = edge.nearest(x, y);
-        os.at_the_top(edge.screen, x, y)
+    let at_edge = if edge.side.is_level() && distance <= 0 {
+        os.at_the_edge(edge, edge.nearest(x, y).0)
     } else {
-        AtTop::Nothing
+        AtEdge::Nothing
     };
     FacingEdge {
         screen: edge.screen,
@@ -217,7 +216,7 @@ fn facing(os: &impl Os, edges: &Edges, edge: &Edge, x: i32, y: i32) -> FacingEdg
         free: edge.free,
         zone: crate::settings::beside_edge_zone(&edge.device),
         dwell_ms: crate::settings::beside_dwell_ms(&edge.device),
-        at_top,
+        at_edge,
     }
 }
 

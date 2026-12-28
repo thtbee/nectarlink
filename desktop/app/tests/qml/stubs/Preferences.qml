@@ -603,7 +603,8 @@ QtObject {
     ]
     property var besideEdges: [
         { monitor: "m2", side: "right" }, { monitor: "m1", side: "left" }, { monitor: "m1", side: "top" },
-        { monitor: "m3", side: "left" }, { monitor: "m3", side: "right" }, { monitor: "m3", side: "top" }
+        { monitor: "m3", side: "left" }, { monitor: "m3", side: "right" }, { monitor: "m3", side: "top" },
+        { monitor: "m2", side: "bottom" }, { monitor: "m1", side: "bottom" }
     ]
     function besideLayout() {
         const places = JSON.parse(besidePlaces).map((p) => ({

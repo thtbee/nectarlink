@@ -10,16 +10,19 @@ pub enum Side {
     Right,
     /// Above it (#1450).
     Top,
+    /// Below it.
+    Bottom,
 }
 
 impl Side {
-    pub const ALL: [Side; 3] = [Side::Left, Side::Right, Side::Top];
+    pub const ALL: [Side; 4] = [Side::Left, Side::Right, Side::Top, Side::Bottom];
 
     pub fn as_str(self) -> &'static str {
         match self {
             Side::Left => "left",
             Side::Right => "right",
             Side::Top => "top",
+            Side::Bottom => "bottom",
         }
     }
 
@@ -28,6 +31,7 @@ impl Side {
             "left" => Some(Side::Left),
             "right" => Some(Side::Right),
             "top" => Some(Side::Top),
+            "bottom" => Some(Side::Bottom),
             _ => None,
         }
     }
@@ -38,15 +42,16 @@ impl Side {
             Side::Left => PointerEdge::Right,
             Side::Right => PointerEdge::Left,
             Side::Top => PointerEdge::Bottom,
+            Side::Bottom => PointerEdge::Top,
         }
     }
 
     /// Whether the PC's edge there runs from left to right.
     pub fn is_level(self) -> bool {
-        self == Side::Top
+        matches!(self, Side::Top | Side::Bottom)
     }
 
-    /// How far along that edge (`x`, `y`) is: its row, or its column at the top.
+    /// How far along that edge (`x`, `y`) is: its row, or its column at the top and bottom.
     pub fn along(self, x: i32, y: i32) -> i32 {
         if self.is_level() { x } else { y }
     }
@@ -57,6 +62,7 @@ impl Side {
             Side::Left => screen.left,
             Side::Right => screen.right - 1,
             Side::Top => screen.top,
+            Side::Bottom => screen.bottom - 1,
         }
     }
 
@@ -66,6 +72,7 @@ impl Side {
             Side::Left => screen.left - 1,
             Side::Right => screen.right,
             Side::Top => screen.top - 1,
+            Side::Bottom => screen.bottom,
         }
     }
 
@@ -75,6 +82,7 @@ impl Side {
             Side::Left => x - screen.left,
             Side::Right => screen.right - 1 - x,
             Side::Top => y - screen.top,
+            Side::Bottom => screen.bottom - 1 - y,
         }
     }
 
@@ -90,7 +98,7 @@ impl Side {
 }
 
 /// Which part of the screen edge sends the mouse over (#1462). Along the top
-/// edge (#1450) `Top` is its left part and `Bottom` its right one.
+/// and bottom edges (#1450) `Top` is its left part and `Bottom` its right one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ZonePosition {
     #[default]
@@ -193,4 +201,9 @@ pub struct Bounds {
 /// way there, not past it.
 pub fn faces_up(screens: &[Bounds], screen: Bounds) -> bool {
     !screens.iter().any(|s| s.bottom <= screen.top && s.left < screen.right && screen.left < s.right)
+}
+
+/// The same for `screen`'s bottom edge and a device below the PC.
+pub fn faces_down(screens: &[Bounds], screen: Bounds) -> bool {
+    !screens.iter().any(|s| s.top >= screen.bottom && s.left < screen.right && screen.left < s.right)
 }

@@ -73,10 +73,12 @@ Sheet {
         if (layout.monitors.length < 2)
             return side === "left" ? qsTranslate("SettingsPage", "Left of the monitor")
                 : side === "right" ? qsTranslate("SettingsPage", "Right of the monitor")
-                : qsTranslate("SettingsPage", "Above the monitor")
+                : side === "top" ? qsTranslate("SettingsPage", "Above the monitor")
+                : qsTranslate("SettingsPage", "Below the monitor")
         return side === "left" ? qsTranslate("SettingsPage", "Left of monitor %1").arg(n)
             : side === "right" ? qsTranslate("SettingsPage", "Right of monitor %1").arg(n)
-            : qsTranslate("SettingsPage", "Above monitor %1").arg(n)
+            : side === "top" ? qsTranslate("SettingsPage", "Above monitor %1").arg(n)
+            : qsTranslate("SettingsPage", "Below monitor %1").arg(n)
     }
 
     // The monitors on the stage, as large as fits with a device at each side.

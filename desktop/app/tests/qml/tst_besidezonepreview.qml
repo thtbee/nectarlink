@@ -54,6 +54,7 @@ Item {
             compare(zone(0, "right", 0, 1, "bottom", 25), Qt.rect(2554, 1080, 6, 360))
             compare(zone(-1920, "top", 0, 1, "middle", 50), Qt.rect(-1440, 0, 960, 6))
             compare(zone(-1920, "top", 0, 1, "bottom", 25), Qt.rect(-480, 0, 480, 6))
+            compare(zone(-1920, "bottom", 0, 1, "top", 25), Qt.rect(-1920, 1074, 480, 6))
             // Another screen is against its upper quarter.
             compare(zone(0, "right", 0.25, 1, "whole", 50), Qt.rect(2554, 360, 6, 1080))
             compare(zone(0, "right", 0.25, 1, "top", 50), Qt.rect(2554, 360, 6, 540))

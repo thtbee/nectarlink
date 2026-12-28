@@ -52,13 +52,14 @@ fn a_device_above_is_left_at_its_bottom_edge() {
         ("left", Side::Left, PointerEdge::Right),
         ("right", Side::Right, PointerEdge::Left),
         ("top", Side::Top, PointerEdge::Bottom),
+        ("bottom", Side::Bottom, PointerEdge::Top),
     ] {
         assert_eq!(Side::parse(name), Some(side));
         assert_eq!(side.phone_edge(), edge);
         assert_eq!(side.is_level(), edge.is_level());
     }
     assert_eq!(Side::parse(""), None);
-    assert_eq!(Side::parse("bottom"), None);
+    assert_eq!(Side::parse("under"), None);
     let screen = Bounds { left: -10, top: 20, right: 300, bottom: 400 };
     assert_eq!((Side::Top.along(7, 9), Side::Top.span(screen)), (7, (-10, 300)));
     assert_eq!((Side::Left.along(7, 9), Side::Left.span(screen)), (9, (20, 400)));

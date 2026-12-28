@@ -56,7 +56,7 @@ Item {
             const stage = part("monitorStage")
             const boxes = sheet.layout.monitors.map((m) => sheet.onStage(m))
             const tiles = sheet.spots.map((s) => Qt.rect(s.x, s.y, sheet.tileWidth, sheet.tileHeight))
-            compare(tiles.length, 6)
+            compare(tiles.length, 8)
             const all = boxes.concat(tiles)
             for (let i = 0; i < all.length; i++) {
                 verify(all[i].x >= -1 && all[i].x + all[i].width <= stage.width + 1, "column of " + i)

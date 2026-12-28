@@ -15,7 +15,7 @@
 //!
 //! The phone can also sit above the PC (#1450): then it's the top edge, where
 //! a maximized window has its title, tabs and buttons, so a push there has to
-//! go on for longer (`pointer_flow::AtTop`).
+//! go on for longer (`pointer_flow::AtEdge`).
 //!
 //! The user's own shortcuts (`beside_shortcuts`, #1411, #1633) also take it
 //! over and back. Windows fires them while the mouse is on the PC; over there
@@ -71,7 +71,7 @@ use windows::Win32::{
             VK_XBUTTON2,
         },
         Shell::{
-            ABE_TOP, ABM_GETAUTOHIDEBAREX, APPBARDATA, QUNS_BUSY, QUNS_PRESENTATION_MODE,
+            ABE_BOTTOM, ABE_TOP, ABM_GETAUTOHIDEBAREX, APPBARDATA, QUNS_BUSY, QUNS_PRESENTATION_MODE,
             QUNS_RUNNING_D3D_FULL_SCREEN, SHAppBarMessage, SHQueryUserNotificationState,
         },
         WindowsAndMessaging::{
@@ -95,7 +95,8 @@ use windows::Win32::{
 use windows::core::w;
 
 use crate::pointer_flow::{
-    self, AtTop, Bounds, KeyEvent, KeyOwners, KeyTo, Monitor, NearEdge, Seen, Shortcut, Stroke, Typed, vk,
+    self, AtEdge, Bounds, Edge, KeyEvent, KeyOwners, KeyTo, Monitor, NearEdge, Seen, Shortcut, Side, Stroke,
+    Typed, vk,
 };
 use crate::pointer_out::{Event, Os, queue};
 
@@ -196,8 +197,8 @@ impl Os for Windows {
         crate::transfers::send_share(device, paths);
     }
 
-    fn at_the_top(&self, screen: Bounds, x: i32, row: i32) -> AtTop {
-        at_the_top(screen, x, row)
+    fn at_the_edge(&self, edge: &Edge, x: i32) -> AtEdge {
+        at_the_edge(edge.side, edge.screen, x, edge.side.line(edge.screen))
     }
 
     fn buttons_held(&self) -> bool {
@@ -792,12 +793,12 @@ pub(super) fn screens() -> Vec<Bounds> {
         .collect()
 }
 
-/// What's at the top of `screen`, at the column `x`, that a push against that
-/// edge could be for (#1450). `row` is where it's looked for: the first one, or
-/// the first under something of ours that covers the edge.
-pub(super) fn at_the_top(screen: Bounds, x: i32, row: i32) -> AtTop {
-    if bar_hides_at_the_top(screen) {
-        return AtTop::HiddenBar;
+/// What's at the top or bottom (`side`) of `screen`, at the column `x`, that a
+/// push against that edge could be for (#1450). `row` is where it's looked for:
+/// the edge's own, or the first beside something of ours that covers it.
+pub(super) fn at_the_edge(side: Side, screen: Bounds, x: i32, row: i32) -> AtEdge {
+    if bar_hides_at(side, screen) {
+        return AtEdge::HiddenBar;
     }
     // SAFETY: plain window queries, which take a window that went away
     // meanwhile; GetWindowRect writes the rectangle.
@@ -809,43 +810,44 @@ pub(super) fn at_the_top(screen: Bounds, x: i32, row: i32) -> AtTop {
             || window == GetShellWindow()
             || GetWindowRect(window, &mut rect).is_err()
         {
-            return AtTop::Nothing;
+            return AtEdge::Nothing;
         }
         (window, rect)
     };
     // The desktop's own, with its icons, where the wallpaper has a window over it.
     if matches!(window_class(window).as_str(), "Progman" | "WorkerW") {
-        return AtTop::Nothing;
+        return AtEdge::Nothing;
     }
     // A thin strip that catches drops or shows an edge isn't something to click.
     const LEAST_DIP: i64 = 12;
-    let shown = i64::from(rect.bottom - rect.top.max(screen.top));
-    if shown * 96 >= LEAST_DIP * i64::from(dpi_at(x, screen.top)) { AtTop::Window } else { AtTop::Nothing }
+    let shown = i64::from(rect.bottom.min(screen.bottom) - rect.top.max(screen.top));
+    if shown * 96 >= LEAST_DIP * i64::from(dpi_at(x, row)) { AtEdge::Window } else { AtEdge::Nothing }
 }
 
-/// Whether a taskbar hides at the top of `screen`. Explorer is asked, so not
-/// at every move against the edge.
-fn bar_hides_at_the_top(screen: Bounds) -> bool {
+/// Whether a taskbar hides at the top or bottom (`side`) of `screen`. Explorer
+/// is asked, so not at every move against the edge.
+fn bar_hides_at(side: Side, screen: Bounds) -> bool {
     const FRESH: std::time::Duration = std::time::Duration::from_secs(1);
+    type Answer = (Instant, (Side, Bounds), bool);
     thread_local! {
-        static ANSWER: std::cell::Cell<Option<(Instant, Bounds, bool)>> = const { std::cell::Cell::new(None) };
+        static ANSWER: std::cell::Cell<Option<Answer>> = const { std::cell::Cell::new(None) };
     }
     if let Some((at, of, hides)) = ANSWER.get()
-        && of == screen
+        && of == (side, screen)
         && at.elapsed() < FRESH
     {
         return hides;
     }
     let mut bar = APPBARDATA {
         cbSize: std::mem::size_of::<APPBARDATA>() as u32,
-        uEdge: ABE_TOP,
+        uEdge: if side == Side::Bottom { ABE_BOTTOM } else { ABE_TOP },
         rc: RECT { left: screen.left, top: screen.top, right: screen.right, bottom: screen.bottom },
         ..Default::default()
     };
     // SAFETY: a sized APPBARDATA; the answer is the window of a bar that hides
     // at that edge of that screen, or none.
     let hides = unsafe { SHAppBarMessage(ABM_GETAUTOHIDEBAREX, &mut bar) } != 0;
-    ANSWER.set(Some((Instant::now(), screen, hides)));
+    ANSWER.set(Some((Instant::now(), (side, screen), hides)));
     hides
 }
 

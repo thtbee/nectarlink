@@ -48,11 +48,13 @@ fn only_an_edge_with_no_monitor_against_it_is_offered() {
         ("3", Side::Left),
         ("3", Side::Right),
         ("3", Side::Top),
+        ("2", Side::Bottom),
+        ("1", Side::Bottom),
     ] {
         assert!(free.contains(&edge), "{edge:?}");
     }
     // 1 is against most of the left of 2, and all of its own right is against 2.
-    for edge in [("2", Side::Left), ("1", Side::Right), ("2", Side::Top)] {
+    for edge in [("2", Side::Left), ("1", Side::Right), ("2", Side::Top), ("3", Side::Bottom)] {
         assert!(!free.contains(&edge), "{edge:?}");
     }
 }
@@ -76,6 +78,8 @@ fn a_place_without_a_monitor_is_at_the_outermost_ones_as_before() {
     let monitors = three();
     assert_eq!(edges(&[at(PHONE, None, Side::Left)], &monitors), [(PHONE, "1".into(), Side::Left)]);
     assert_eq!(edges(&[at(PHONE, None, Side::Right)], &monitors), [(PHONE, "2".into(), Side::Right)]);
+    let down = edges(&[at(PHONE, None, Side::Bottom)], &monitors);
+    assert_eq!(down, [(PHONE, "2".into(), Side::Bottom), (PHONE, "1".into(), Side::Bottom)]);
     // Each one with none above it.
     let up = edges(&[at(PHONE, None, Side::Top)], &monitors);
     assert_eq!(up, [(PHONE, "1".into(), Side::Top), (PHONE, "3".into(), Side::Top)]);
@@ -161,16 +165,16 @@ fn a_shortcut_goes_to_the_nearest_of_a_devices_edges() {
     assert!(up.way_to(MAC, 0, 0).is_none());
 }
 
-/// What the hook does at every move, with six devices around three monitors.
+/// What the hook does at every move, with a device at every free edge of three monitors.
 #[test]
-fn six_places_cost_the_hook_next_to_nothing() {
+fn a_place_at_every_edge_costs_the_hook_next_to_nothing() {
     let monitors = three();
     let places: Vec<Place> = free_edges(&monitors)
         .into_iter()
         .zip(1..)
         .map(|((m, side), n)| at(DeviceId([n; 32]), Some(&monitors[m].id), side))
         .collect();
-    assert_eq!(places.len(), 6);
+    assert_eq!(places.len(), 8);
     let edges = Edges::of(&places, &monitors, |_| true);
     const MOVES: i32 = 1_000_000;
     let start = std::time::Instant::now();
@@ -183,4 +187,33 @@ fn six_places_cost_the_hook_next_to_nothing() {
     println!("{each} ns a move, {near} near an edge");
     // A move has 125 000 ns at 8000 Hz. Far more than it takes, so a busy machine passes too.
     assert!(each < 10_000, "{each} ns");
+}
+
+#[test]
+fn the_bottom_edge_is_the_top_one_turned_over() {
+    let monitors = three();
+    let edges = Edges::of(&[at(PHONE, Some("2"), Side::Bottom)], &monitors, |_| true);
+    let edge = edges.list[0];
+    assert_eq!((edge.free, edge.nearest(700, 2000)), ((0, 2560), (700, 1439)));
+    assert_eq!((edges.nearest(700, 1439), edges.nearest(700, 1450)), (0, -11));
+    assert_eq!(edges.nearest(-100, 1439), i32::MAX, "monitor 1 ends there too, and has nobody below");
+    assert_eq!(Side::Bottom.phone_edge(), nectarlink_core::PointerEdge::Top);
+    assert_eq!(return_point(Side::Bottom, (700, 1439), Some(1.0), edge.screen), (2559, 1439));
+
+    // Over the taskbar it takes as long as over a window's title.
+    let facing = |at_edge| FacingEdge {
+        screen: edge.screen,
+        dpi: 96,
+        here: true,
+        free: edge.free,
+        zone: EdgeZone::default(),
+        dwell_ms: 0,
+        at_edge,
+    };
+    let took = |at_edge| {
+        let mut watch = EdgeWatch::new(Side::Bottom);
+        (0..200).find(|i| watch.moved(1200, 1400 + i * 12, 1000 + *i as u32 * 8, &facing(at_edge)))
+    };
+    let (free, taskbar) = (took(AtEdge::Nothing).unwrap(), took(AtEdge::Window).unwrap());
+    assert!(free * 8 < 100 && (300..400).contains(&(taskbar * 8)), "{free}, {taskbar}");
 }

@@ -1593,11 +1593,11 @@ Item {
                 } catch (e) { return null }
             }
             readonly property bool isBeside: place !== null
-            // It sits above the PC (#1450): the zone runs from left to right.
-            readonly property bool isAbove: isBeside && place.side === "top"
+            // It sits above or below a monitor (#1450): the zone runs from left to right.
+            readonly property bool isLevel: isBeside && (place.side === "top" || place.side === "bottom")
             readonly property bool tooOldForTop: {
                 void settingsLogic.revision
-                return deviceCard.isAbove && AppController.peerTooOldForTop(deviceCard.deviceId)
+                return deviceCard.isLevel && AppController.peerTooOldForTop(deviceCard.deviceId)
             }
             readonly property bool peerCanTakePointer: {
                 void settingsLogic.revision
@@ -1658,8 +1658,8 @@ Item {
                 newKey: "beside-this-pc"
                 description: deviceCard.tooOldForTop
                     ? (deviceCard.isPc
-                        ? qsTr("Update NectarLink on that PC to use the top edge.")
-                        : qsTr("Update NectarLink on this phone to use the top edge."))
+                        ? qsTr("Update NectarLink on that PC to use this edge.")
+                        : qsTr("Update NectarLink on this phone to use this edge."))
                     : deviceCard.isPc
                     ? qsTr("Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard and Deck for this PC there.")
                     : qsTr("Move the mouse past that edge of the screen to use it on this phone, and type there. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.")
@@ -1672,7 +1672,8 @@ Item {
                         muted: true
                         text: !deviceCard.isBeside || deviceCard.place.off ? qsTr("Off")
                             : deviceCard.place.side === "left" ? qsTr("Left")
-                            : deviceCard.place.side === "right" ? qsTr("Right") : qsTr("Top")
+                            : deviceCard.place.side === "right" ? qsTr("Right")
+                            : deviceCard.place.side === "top" ? qsTr("Top") : qsTr("Bottom")
                     }
                     Button {
                         objectName: "besideArrange"
@@ -1692,7 +1693,7 @@ Item {
                 width: parent.width
                 readonly property bool platformExcluded: !settingsLogic.sendsMouse
                 visible: !platformExcluded && deviceCard.isBeside && deviceCard.besideZonePosition !== "whole"
-                title: deviceCard.isAbove ? qsTr("Zone width") : qsTr("Zone height")
+                title: deviceCard.isLevel ? qsTr("Zone width") : qsTr("Zone height")
                 Segmented {
                     objectName: "besideZoneHeight"
                     options: [15, 25, 50, 75].map(n => ({ value: String(n), label: qsTr("%1%").arg(n) }))
@@ -1717,8 +1718,8 @@ Item {
                 readonly property string howLong: deviceCard.besideDwellMs === 0
                     ? qsTr("Instant (needs a deliberate move into the edge)")
                     : qsTr("Push against the edge for %1 s before moving over.").arg((deviceCard.besideDwellMs / 1000).toFixed(1))
-                description: deviceCard.isAbove && deviceCard.besideDwellMs < 300
-                    ? howLong + "\n" + qsTr("A little longer over a maximized window, so you can reach its tabs and buttons.")
+                description: deviceCard.isLevel && deviceCard.besideDwellMs < 300
+                    ? howLong + "\n" + qsTr("A little longer over a maximized window or the taskbar, so you can reach what's there.")
                     : howLong
                 ValueSlider {
                     objectName: "besideDwellSlider"
@@ -1822,8 +1823,8 @@ Item {
                 title: deviceCard.isPc
                     ? qsTr("Hide this PC's pointer while it's on that PC")
                     : qsTr("Hide the PC pointer while it's on the phone")
-                description: deviceCard.isAbove
-                    ? qsTr("It comes back at the top edge, where you left the other screen.")
+                description: deviceCard.isLevel
+                    ? qsTr("It comes back at the edge you return from, as far along it.")
                     : qsTr("It comes back at the edge you return from, at the same height.")
                 Toggle {
                     label: deviceCard.isPc

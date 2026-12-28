@@ -85,7 +85,7 @@ const HOVER_ALPHA: u8 = 110;
 
 const STRIP_WIDTH_PX: i32 = 4;
 const PHONE_STRIP_DIP: i32 = 8;
-/// Thinner along the top, where a maximized window takes drops of its own.
+/// Thinner along the top and bottom, where a maximized window takes drops of its own.
 const PHONE_TOP_STRIP_DIP: i32 = 4;
 // Logical size of EdgeDropWindow.qml, before Qt processes a monitor DPI change.
 const PILL_WINDOW_W_LOGICAL: i32 = 296;
@@ -583,16 +583,17 @@ fn strip_wanted(
     if refused.load(Ordering::Relaxed) { None } else { strip() }
 }
 
-/// Whether the top edge, which `strip` is along, is a window's at the column
-/// `x`: its tabs or title take the drop there, not the phone.
+/// Whether the top or bottom edge, which `strip` is along, is a window's at the
+/// column `x`: its tabs or title take the drop there, not the phone.
 fn is_a_windows(strip: &Strip, x: i32) -> bool {
     let Mode::Phone(edge) = strip.mode else { return false };
     if !edge.side.is_level() {
         return false;
     }
     let x = x.clamp(strip.rect.left, (strip.rect.right - 1).max(strip.rect.left));
-    // Under the strip, which covers the edge itself.
-    pointer_hooks::at_the_top(edge.screen, x, strip.rect.bottom) != pointer_flow::AtTop::Nothing
+    // Beside the strip, which covers the edge itself.
+    let row = if edge.side == pointer_flow::Side::Bottom { strip.rect.top - 1 } else { strip.rect.bottom };
+    pointer_hooks::at_the_edge(edge.side, edge.screen, x, row) != pointer_flow::AtEdge::Nothing
 }
 
 fn strip_for_drag() -> Option<Strip> {
@@ -662,6 +663,10 @@ fn phone_strip(edge: &Edge, mon: RECT, work: RECT, dpi: u32) -> Option<RECT> {
         Side::Top if work.top == mon.top => {
             let height = scale_for_dpi(PHONE_TOP_STRIP_DIP, dpi).clamp(1, work.bottom - work.top);
             strip.bottom = work.top + height;
+        }
+        Side::Bottom if work.bottom == mon.bottom => {
+            let height = scale_for_dpi(PHONE_TOP_STRIP_DIP, dpi).clamp(1, work.bottom - work.top);
+            strip.top = work.bottom - height;
         }
         _ => return None,
     }
@@ -1578,6 +1583,9 @@ mod tests {
         assert_eq!(strip(left, Side::Top, left_work, 144), Some(rect(-1280, -300, 0, -294)));
         assert_eq!(strip(right, Side::Top, right, 96), Some(rect(0, 0, 1920, 4)));
         assert_eq!(strip(right, Side::Top, rect(0, 48, 1920, 1080), 96), None);
+        // Along the bottom only on a screen without a taskbar.
+        assert_eq!(strip(right, Side::Bottom, right, 96), Some(rect(0, 1076, 1920, 1080)));
+        assert_eq!(strip(left, Side::Bottom, left_work, 144), None);
         // Only where no other monitor is against it.
         let partly = Edge { free: (400, 1080), ..edge(right, Side::Right) };
         assert_eq!(

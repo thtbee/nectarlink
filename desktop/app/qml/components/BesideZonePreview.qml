@@ -29,15 +29,15 @@ QtObject {
             if (s && s.width > 0 && s.height > 0 && s.virtualX === x && s.virtualY === y)
                 screen = s
         }
-        if (!screen || ["left", "right", "top"].indexOf(side) < 0)
+        if (!screen || ["left", "right", "top", "bottom"].indexOf(side) < 0)
             return none
-        const level = side === "top"
+        const level = side === "top" || side === "bottom"
         const length = level ? screen.width : screen.height
         const start = (level ? screen.virtualX : screen.virtualY) + Math.round(length * from)
         const zone = parts.along(position, percent, start, Math.round(length * (to - from)))
         const thick = Math.min(level ? screen.height : screen.width, Math.max(2, preview.thickness))
         if (level)
-            return Qt.rect(zone.from, screen.virtualY, zone.length, thick)
+            return Qt.rect(zone.from, side === "top" ? screen.virtualY : screen.virtualY + screen.height - thick, zone.length, thick)
         return Qt.rect(side === "left" ? screen.virtualX : screen.virtualX + screen.width - thick, zone.from, thick, zone.length)
     }
 

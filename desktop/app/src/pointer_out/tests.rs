@@ -17,7 +17,7 @@ use super::{
     send::{Enter, Out},
 };
 use crate::pointer_flow::{
-    self, Answer, AtTop, Bounds, DragScroll, Edge, Edges, Held, Monitor, MouseOwner, OnPhone, Paging, Place,
+    self, Answer, AtEdge, Bounds, DragScroll, Edge, Edges, Held, Monitor, MouseOwner, OnPhone, Paging, Place,
     Side, Stroke, Typed, vk,
 };
 
@@ -70,8 +70,8 @@ impl Os for Fake {
             .into()
     }
     fn look_again(&self) {}
-    fn at_the_top(&self, _: Bounds, _: i32, _: i32) -> AtTop {
-        AtTop::Nothing
+    fn at_the_edge(&self, _: &Edge, _: i32) -> AtEdge {
+        AtEdge::Nothing
     }
     fn buttons_held(&self) -> bool {
         false

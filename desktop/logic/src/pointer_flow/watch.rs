@@ -60,8 +60,9 @@ const APPROACH_MOVES: usize = 512;
 /// X, and the corner of the taskbar. The screen holds the cursor there on two
 /// sides, so reaching for them looks like a push.
 const CORNER_DIP: i32 = 32;
-/// The same along the top over a window that reaches it: its three buttons, at
-/// either end (in Arabic they're on the left).
+/// The same along the top and bottom over a window that reaches it: its three
+/// buttons, at either end (in Arabic they're on the left), or Start and the
+/// clock on a taskbar.
 const BUTTONS_DIP: i32 = 150;
 /// How long the top edge is pushed at least over a window that reaches it
 /// (#1450). The hand throws the mouse up to its tabs, its menu and its title
@@ -78,14 +79,14 @@ const OVER_SLOPE: i64 = 50;
 /// yet, at 100 %.
 const LET_GO_DIP: i32 = 8;
 
-/// What's along the top edge where the mouse is (#1450).
+/// What's along the top or bottom edge where the mouse is (#1450).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum AtTop {
+pub enum AtEdge {
     /// Nothing a push against it could be for.
     #[default]
     Nothing,
-    /// A window that reaches it (a maximized one, a taskbar at the top): its
-    /// title, tabs, menu or buttons.
+    /// A window that reaches it (a maximized one, the taskbar): its title, tabs,
+    /// menu or buttons, or what's on the taskbar.
     Window,
     /// A taskbar that hides there.
     HiddenBar,
@@ -105,8 +106,8 @@ pub struct FacingEdge {
     pub zone: EdgeZone,
     /// How long it's pushed first (#1411).
     pub dwell_ms: u32,
-    /// For a device above the PC.
-    pub at_top: AtTop,
+    /// For a device above or below the PC.
+    pub at_edge: AtEdge,
 }
 
 /// What it takes to push against the edge.
@@ -134,7 +135,7 @@ impl FacingEdge {
 
     /// Whether a push against the edge on `side` could be for what's along it.
     fn in_use(&self, side: Side) -> bool {
-        side == Side::Top && matches!(self.at_top, AtTop::Window | AtTop::HiddenBar)
+        side.is_level() && matches!(self.at_edge, AtEdge::Window | AtEdge::HiddenBar)
     }
 
     /// Whether `along` is in one of the screen's corners. Never so much of a
@@ -159,7 +160,7 @@ impl FacingEdge {
     fn effort(&self, side: Side) -> Effort {
         let dwell_ms = self.dwell_ms.min(MAX_DWELL_MS);
         if self.in_use(side) {
-            let least = if self.at_top == AtTop::HiddenBar { OVER_HIDDEN_BAR_MS } else { OVER_WINDOW_MS };
+            let least = if self.at_edge == AtEdge::HiddenBar { OVER_HIDDEN_BAR_MS } else { OVER_WINDOW_MS };
             return Effort {
                 dwell_ms: dwell_ms.max(least),
                 gap_ms: INSTANT_PUSH_GAP_MS,
@@ -236,7 +237,7 @@ impl EdgeWatch {
         self.clear_push();
     }
 
-    /// A mouse button went down, or is held. At the top (#1450) that's for what
+    /// A mouse button went down, or is held. At the top or bottom (#1450) that's for what
     /// is there, a tab or a window's title: the mouse has to leave the edge
     /// before it can go over.
     pub fn pressed(&mut self) {

@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex, mpsc};
 
 use nectarlink_core::{DeviceId, PointerScreen};
 
-use crate::pointer_flow::{Answer, AtTop, Bounds, Edge, Edges, Monitor, MouseOwner, Stroke, Typed};
+use crate::pointer_flow::{Answer, AtEdge, Bounds, Edge, Edges, Monitor, MouseOwner, Stroke, Typed};
 
 #[cfg(windows)]
 mod beside;
@@ -124,9 +124,9 @@ pub(crate) trait Os {
     fn monitors(&self) -> Vec<Monitor>;
     /// Where they are, quicker, in the same order.
     fn screens(&self) -> Vec<Bounds>;
-    /// What's at the top of `screen`, at the column `x`, that a push against
-    /// that edge could be for (#1450), looked for in `row`.
-    fn at_the_top(&self, screen: Bounds, x: i32, row: i32) -> AtTop;
+    /// What's at `edge`, a top or bottom one, at the column `x`, that a push
+    /// against it could be for (#1450).
+    fn at_the_edge(&self, edge: &Edge, x: i32) -> AtEdge;
     /// Whether a mouse button is held.
     fn buttons_held(&self) -> bool;
     /// Why the mouse should stay here though it's pushed against the edge, or

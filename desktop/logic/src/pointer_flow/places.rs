@@ -9,7 +9,7 @@
 
 use nectarlink_core::DeviceId;
 
-use super::{Bounds, Side, faces_up, watch::NEAR};
+use super::{Bounds, Side, faces_down, faces_up, watch::NEAR};
 
 /// One monitor, as the system arranges it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -109,6 +109,7 @@ fn is_outermost(screens: &[Bounds], screen: Bounds, side: Side) -> bool {
         Side::Left => screens.iter().all(|s| s.left >= screen.left),
         Side::Right => screens.iter().all(|s| s.right <= screen.right),
         Side::Top => faces_up(screens, screen),
+        Side::Bottom => faces_down(screens, screen),
     }
 }
 
