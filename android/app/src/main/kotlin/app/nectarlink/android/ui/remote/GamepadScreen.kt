@@ -79,6 +79,15 @@ import java.util.concurrent.atomic.AtomicReference
 private const val PAD_REPEAT_MS = 100L
 
 /**
+ * Landscape, turned the way the phone's rotation lock allows: lying down doesn't flip the pad in
+ * the middle of a game. With a controller attached the sensor decides, because a clip-on one holds
+ * the phone one way round, which the lock would show upside down. (From Android 16, a large screen
+ * may stay in portrait: [PadLayout] fits that too.)
+ */
+internal fun gamepadOrientation(hasController: Boolean): Int =
+    if (hasController) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
+
+/**
  * The phone as a game controller for [device] (#442, #1308): landscape, full screen, with two
  * sticks, a d-pad, A B X Y, bumpers, triggers, Back, Home and Start. The PC sees an Xbox
  * controller. Each finger works on its own, so thumbs on a stick and a button at once work,
@@ -95,7 +104,6 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
     DisposableEffect(view) {
         val activity = context as? Activity
         val previous = activity?.requestedOrientation
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         val bars = activity?.window?.let { WindowCompat.getInsetsController(it, view) }
         bars?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         bars?.hide(WindowInsetsCompat.Type.systemBars())
@@ -187,6 +195,10 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
             }
         },
     )
+    DisposableEffect(view, physicalBridge.hasController) {
+        (context as? Activity)?.requestedOrientation = gamepadOrientation(physicalBridge.hasController)
+        onDispose {}
+    }
     GamepadBackHandler(physicalBridge, playing = allowed, alwaysTwice = true)
     // Keep the phone awake while playing with a physical controller (even without touching the screen).
     val physicalRecent = rememberPhysicalGamepadRecentlyActive(physicalBridge.lastActivityMs)

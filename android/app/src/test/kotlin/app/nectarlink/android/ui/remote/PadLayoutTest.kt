@@ -2,6 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.ui.remote
 
+import android.content.pm.ActivityInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntSize
@@ -157,6 +158,12 @@ class PadLayoutTest {
             assertTrue("faces ${l.face}", w - l.face.x <= 140f && h - l.face.y <= 200f)
             assertTrue("LT ${l.lt}", h - l.lt.top <= 410f)
         }
+    }
+
+    @Test
+    fun `the rotation lock counts, but not against a clip-on controller`() {
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE, gamepadOrientation(hasController = false))
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, gamepadOrientation(hasController = true))
     }
 
     private fun assertNear(expected: Offset, actual: Offset) =

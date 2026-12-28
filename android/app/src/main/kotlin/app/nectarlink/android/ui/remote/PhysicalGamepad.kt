@@ -687,7 +687,15 @@ internal fun rememberPhysicalGamepadBridge(
 
     val tracker = remember { PhysicalGamepadTracker() }
     val token = remember { Any() }
-    var connected by remember { mutableStateOf<List<ConnectedGamepad>>(emptyList()) }
+    // Looked up at once, so the screen doesn't turn one way and then the other as it opens.
+    var connected by remember {
+        val now = if (enabled) {
+            PhysicalGamepadMapper.connectedGamepads(context.getSystemService(InputManager::class.java))
+        } else {
+            emptyList()
+        }
+        mutableStateOf(now)
+    }
     var snapshot by remember { mutableStateOf(PadSnapshot()) }
     var lastActivityMs by remember { mutableLongStateOf(0L) }
     val latestCallback by rememberUpdatedState(onSnapshotChanged)
