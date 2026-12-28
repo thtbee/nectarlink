@@ -104,6 +104,7 @@ internal object PcInput {
     fun sharingEnded(context: Context, pcId: String) {
         if (mayControl(context, pcId) || !pointerLeft(pcId)) return
         liftFingers()
+        SoftKeyboardHider.onSessionEnded(pcId)
         AssistOnDemand.pointer(context, pcId, false)
         stopPointer()
     }

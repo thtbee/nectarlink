@@ -182,6 +182,107 @@ class SoftKeyboardStateTest {
         assertNull(afterExpiry.idleDelayMs)
     }
 
+    private val shown = SoftKeyboardState.Decision(hidden = false, idleDelayMs = null)
+
+    /** A phone with Assist on and the mouse of "pc-1" just come over, at 1_000. */
+    private fun withMouseHere() = SoftKeyboardState(idleTimeoutMs = 30_000L, pointerIdleMs = 120_000L).apply {
+        onServiceConnected(nowMs = 0L)
+        assertEquals(SoftKeyboardState.Decision(hidden = true, idleDelayMs = 120_000L), onPointerEntered("pc-1", nowMs = 1_000L))
+    }
+
+    @Test
+    fun `the mouse coming over hides the keyboard before any key and its leaving brings it back`() {
+        val state = withMouseHere()
+        assertEquals(shown, state.onSessionEnded("pc-1", nowMs = 2_000L))
+        // A move that was still on its way hides nothing.
+        assertFalse(state.onPointerMoved("pc-1", arrived = true, nowMs = 2_001L))
+        assertEquals(shown, state.evaluate(nowMs = 2_001L))
+    }
+
+    @Test
+    fun `leaving after typing with the mouse here leaves nothing of the typing behind`() {
+        val state = withMouseHere()
+        state.onTypingInput("pc-1", nowMs = 2_000L)
+        assertEquals(shown, state.onSessionEnded("pc-1", nowMs = 3_000L))
+    }
+
+    @Test
+    fun `moves and keys keep it hidden and a mouse left alone gives it back until it moves`() {
+        val state = withMouseHere()
+        // Only pushes the deadline out: nothing to apply for each of hundreds of moves.
+        assertFalse(state.onPointerMoved("pc-1", arrived = true, nowMs = 100_000L))
+        assertEquals(SoftKeyboardState.Decision(hidden = true, idleDelayMs = 99_000L), state.onIdleTimeout(nowMs = 121_000L))
+        // Typing says someone is at the PC too, past the 30 s of typing alone.
+        state.onTypingInput("pc-1", nowMs = 200_000L)
+        assertTrue(state.onIdleTimeout(nowMs = 319_999L).hidden)
+        assertEquals(shown, state.onIdleTimeout(nowMs = 320_000L))
+
+        assertTrue(state.onPointerMoved("pc-1", arrived = true, nowMs = 400_000L))
+        assertTrue(state.evaluate(nowMs = 400_000L).hidden)
+    }
+
+    @Test
+    fun `a move without its mouse here hides nothing`() {
+        val state = SoftKeyboardState()
+        state.onServiceConnected(nowMs = 0L)
+        assertFalse(state.onPointerMoved("pc-1", arrived = true, nowMs = 1_000L))
+        assertEquals(shown, state.evaluate(nowMs = 1_000L))
+    }
+
+    @Test
+    fun `moves the phone has no pointer for bring it back`() {
+        val state = withMouseHere()
+        assertTrue(state.onPointerMoved("pc-1", arrived = false, nowMs = 2_000L))
+        assertEquals(shown, state.evaluate(nowMs = 2_000L))
+        assertFalse("told once", state.onPointerMoved("pc-1", arrived = false, nowMs = 2_001L))
+        // Elevated is back and the mouse still here.
+        assertTrue(state.onPointerMoved("pc-1", arrived = true, nowMs = 3_000L))
+        assertTrue(state.evaluate(nowMs = 3_000L).hidden)
+    }
+
+    @Test
+    fun `screen off, Assist off and the setting bring it back with the mouse still here`() {
+        val screenOff = withMouseHere()
+        assertEquals(shown, screenOff.onReset(nowMs = 2_000L))
+        assertEquals("the screen on again, the mouse at rest", shown, screenOff.evaluate(nowMs = 3_000L))
+        assertTrue(screenOff.onPointerMoved("pc-1", arrived = true, nowMs = 4_000L))
+        assertTrue(screenOff.evaluate(nowMs = 4_000L).hidden)
+
+        val assistOff = withMouseHere()
+        assertEquals(shown, assistOff.onServiceDisconnected(nowMs = 2_000L))
+        assertEquals(shown, assistOff.onServiceConnected(nowMs = 3_000L))
+        assertTrue(assistOff.onPointerMoved("pc-1", arrived = true, nowMs = 4_000L))
+        assertTrue(assistOff.evaluate(nowMs = 4_000L).hidden)
+
+        val switchedOff = withMouseHere()
+        assertEquals(shown, switchedOff.setEnabled(false, nowMs = 2_000L))
+        switchedOff.onPointerMoved("pc-1", arrived = true, nowMs = 3_000L)
+        assertEquals(shown, switchedOff.evaluate(nowMs = 3_000L))
+    }
+
+    @Test
+    fun `Assist on demand hides it as soon as it connects after the mouse came over`() {
+        val state = SoftKeyboardState(pointerIdleMs = 120_000L)
+        assertEquals(shown, state.onPointerEntered("pc-1", nowMs = 1_000L))
+        assertEquals(SoftKeyboardState.Decision(hidden = true, idleDelayMs = 119_000L), state.onServiceConnected(nowMs = 2_000L))
+    }
+
+    @Test
+    fun `a mirror window closing ends the typing but not the mouse being here`() {
+        val state = withMouseHere()
+        state.onTypingInput("pc-1", nowMs = 2_000L)
+        assertTrue(state.onKeyboardSession("pc-1", active = false, nowMs = 3_000L).hidden)
+        assertEquals(shown, state.onSessionEnded("pc-1", nowMs = 4_000L))
+    }
+
+    @Test
+    fun `one PC leaving doesn't show it under another PC's mouse`() {
+        val state = withMouseHere()
+        state.onPointerEntered("pc-2", nowMs = 2_000L)
+        assertTrue(state.onSessionEnded("pc-1", nowMs = 3_000L).hidden)
+        assertEquals(shown, state.onSessionEnded("pc-2", nowMs = 4_000L))
+    }
+
     @Test
     fun `only text editing keys count as typing input`() {
         for (key in listOf("enter", "backspace", "delete", "left", "right", "up", "down", "tab", "copy", "cut", "select_all", "send")) {
