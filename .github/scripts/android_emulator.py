@@ -265,6 +265,7 @@ class Pc:
         self.data = WORK / folder / "data"
         self.received = WORK / folder / "received"
         self.log = LOGS / f"{folder}.log"
+        self.process = None
 
     def start(self):
         for folder in (self.data, self.received):
@@ -278,7 +279,7 @@ class Pc:
         since = self.log.stat().st_size if self.log.exists() else 0
         with self.log.open("ab") as log:
             # Its own session and files: it goes on after this step ends.
-            subprocess.Popen(
+            self.process = subprocess.Popen(
                 [CLI, "--data-dir", self.data, "--log", "info", "daemon", "--config", config],
                 stdin=subprocess.DEVNULL,
                 stdout=log,
@@ -305,6 +306,10 @@ class Pc:
     def stop(self):
         self.run("stop")
         wait_for(f"{self.name} is off", 30, lambda: self.run("status")[0] == 1, app=False)
+        # It answers no more a moment before it lets go of its data folder, and one
+        # started in between ends at once.
+        if self.process:
+            self.process.wait(timeout=30)
 
     def phones(self):
         return devices_in(self.run("devices")[1])
