@@ -398,7 +398,19 @@ pub fn latest_screen_frame(device: DeviceId) -> Option<(u32, u32, Vec<u8>)> {
     latest_bitmap(&Window::screen(device)).map(|b| (b.width, b.height, b.bgra))
 }
 
-/// Asks the phone, or another PC, for its screen.
+/// Mirror was clicked for `device`: its window comes to the front when it shows
+/// already, as asking again would end that mirroring and its recording. While
+/// it only waits, the click does ask again: the phone may have let the request go.
+pub fn show(device: DeviceId) {
+    if state(|s| s.bring_to_front(Window::screen(device))) {
+        core_host::host().hub.changed(Changes::MIRROR);
+    } else {
+        start(device);
+    }
+}
+
+/// Asks the phone, or another PC, for its screen, also when it shows already: a
+/// click on Mirror goes through [`show`].
 pub fn start(device: DeviceId) {
     if crate::pc_viewers::is_pc(&device) {
         pc::start(device);

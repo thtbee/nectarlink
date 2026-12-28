@@ -632,7 +632,7 @@ impl ActionHost for DesktopHost {
     fn mirror_open(&self, device: DeviceId, app: Option<(String, String)>) -> Result<(), String> {
         match app {
             Some((pkg, label)) => crate::mirror::start_app(device, pkg, label),
-            None => crate::mirror::start(device),
+            None => crate::mirror::show(device),
         }
         Ok(())
     }

@@ -129,7 +129,7 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
     if let Some(dev_str) = id.strip_prefix("action:mirror_screen:")
         && let Ok(dev) = dev_str.parse::<DeviceId>()
     {
-        crate::mirror::start(dev);
+        crate::mirror::show(dev);
         return None;
     }
     if let Some(dev_str) = id.strip_prefix("action:type_on_phone:")

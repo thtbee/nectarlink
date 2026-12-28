@@ -517,6 +517,8 @@ change things that need a step from you, and its notes say so.
   and another one starts too, the first stays, and a notification on the PC offers **Switch**.
 - **Type on phone goes on when the phone's sound stops on the PC,** or the phone's app restarts. The PC still said
   "Sent", but nothing arrived.
+- **Mirror brings the phone's window to the front when it's open already,** from Home, the tray or the command palette.
+  It ended the mirroring, and a recording with it.
 - **Phone sound you turn off stays off, also while it's just starting.** Turning a mirror's sound off and on quickly
   could start it anyway.
 - **A mirror recording ends and tells you when the drive is almost full.** It went on showing as recording for as

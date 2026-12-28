@@ -84,7 +84,7 @@ pub mod qobject {
         #[cxx_name = "focusRequested"]
         fn focus_requested(self: Pin<&mut Mirror>, key: QString);
 
-        /// Asks a phone for its screen (a window opens).
+        /// Asks a phone for its screen (a window opens), or brings the window that shows it to the front.
         #[qinvokable]
         fn start(self: &Mirror, device: &QString);
         /// Shows another screen of the PC in the window `key`, by its ID in `windows`.
@@ -601,7 +601,7 @@ impl qobject::Mirror {
 
     pub fn start(&self, device: &QString) {
         if let Some(device) = super::parse_device(device) {
-            mirror::start(device);
+            mirror::show(device);
         }
     }
 

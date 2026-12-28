@@ -357,7 +357,7 @@ pub(super) fn run_tray_click(
         TrayClickAction::SendFiles => dispatch_jump_task(qt, "send-files".to_owned()),
         TrayClickAction::Mirror => {
             let _ = qt.queue(|mut object| match screen_phone(object.current_device) {
-                Some(device) => crate::mirror::start(device),
+                Some(device) => crate::mirror::show(device),
                 // Home says why: no phone connected, or what its screen needs.
                 None => {
                     let online = core_host::host()

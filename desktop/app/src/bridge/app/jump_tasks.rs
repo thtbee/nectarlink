@@ -92,7 +92,7 @@ pub(super) fn dispatch_jump_task(qt: &CxxQtThread<qobject::AppController>, actio
                 .hub
                 .read(|st| st.devices.iter().find(|d| d.info.name == name).map(|d| d.id));
             if let Some(id) = id {
-                crate::mirror::start(id);
+                crate::mirror::show(id);
             }
         }
         s if cfg!(debug_assertions) && s.starts_with("walkthrough-step:") => {

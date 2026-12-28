@@ -327,6 +327,15 @@ impl State {
         self.screen_off.remove(device)
     }
 
+    /// `window` comes to the front if it shows a picture; false if it doesn't.
+    pub(super) fn bring_to_front(&mut self, window: Window) -> bool {
+        let shows = self.windows.get(&window).is_some_and(|shown| shown.phase == Phase::Showing);
+        if shows {
+            self.focus_requested = Some(window);
+        }
+        shows
+    }
+
     /// Whether `device` has a window open or opening (the screen or an app).
     pub(super) fn mirroring(&self, device: &DeviceId) -> bool {
         self.windows
