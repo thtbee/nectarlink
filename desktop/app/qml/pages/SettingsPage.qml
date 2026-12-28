@@ -3062,6 +3062,19 @@ Item {
         }
     }
 
+    // Settings, Updates: the version before said what it could do with the data.
+    Connections {
+        target: Updater
+        function onGoBackAsked(keeps) {
+            goBackSheet.load().keeps = keeps
+            goBackSheet.open()
+        }
+    }
+    OnDemand {
+        id: goBackSheet
+        GoBackSheet {}
+    }
+
     // Asks before clearing one kind of history: it can't be brought back.
     OnDemand {
         id: clearOneSheet

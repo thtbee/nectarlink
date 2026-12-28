@@ -476,14 +476,7 @@ fn curl_status(url: &str, extra: &[String], stdin: &[u8], limit: usize) -> Resul
     run_bounded_status_cmd(cmd, stdin, limit)
 }
 
-/// What a conditional GET found.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Fresh {
-    /// The same as the copy with that ETag.
-    NotModified,
-    /// New content, and its ETag when the server gave one.
-    Changed { body: Vec<u8>, etag: Option<String> },
-}
+pub use nectarlink_update::feed::Fresh;
 
 /// The `ETag` of the last response in `curl -D` output.
 fn last_etag(headers: &str) -> Option<String> {

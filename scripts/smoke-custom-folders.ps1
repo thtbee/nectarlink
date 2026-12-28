@@ -380,7 +380,7 @@ try {
     $folder = "${letter}:\Nectarlink"
     Invoke-Setup $Setup "/ADMINONLY=1 /D=$folder"
     Check-Install $folder 1
-    $list = { @(Get-ChildItem -LiteralPath $folder -Recurse -File -Force | Where-Object Name -notin 'update.log', 'sparse-package.log' |
+    $list = { @(Get-ChildItem -LiteralPath $folder -Recurse -File -Force | Where-Object Name -notin 'update.log', 'update-result.json', 'sparse-package.log' |
         ForEach-Object { "$($_.FullName) $((Get-FileHash -LiteralPath $_.FullName).Hash)" }) }
     $before = & $list
     $fill = "${letter}:\fill"

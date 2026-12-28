@@ -108,6 +108,12 @@ void trim_memory_caches();
 // component caches when windows are unloaded.
 void register_qml_engine(QQmlEngine *engine);
 void register_qml_app_engine(QQmlApplicationEngine &engine);
+// Whether Qt Quick can draw with this PC's graphics driver, or Windows' own
+// renderer without one, tried with no window (trial.cpp).
+bool graphics_work();
+// Loads the QML at `url`, whose window isn't shown, and runs the event loop
+// for a second. Whether it made anything (trial.cpp).
+bool loads_hidden(QQmlApplicationEngine &engine, rust::Str url);
 // Debug builds only (`NECTARLINK_DEV_QML`, defined in app_helpers.cpp):
 // makes `engine` load the app's QML from `dir`, a copy or checkout of
 // desktop/app/qml, instead of the compiled module, and writes the module's

@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+# Whole updates on Windows with builds that crash, hang, miss a DLL or can't
+# use the data, cut off at every step, and the way back. The real setup and
+# updater with a small stand-in for the app, a feed in a folder and a key made
+# there: nothing published is read or changed. Started by hand, before a
+# release that changes desktop/update or desktop/installer.
+name: Updater
+
+on:
+  workflow_dispatch:
+    inputs:
+      part:
+        description: One part of the test, or all
+        type: choice
+        default: all
+        options: [all, trial, return, refused, cut-off, held, updaters, blocked, without]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the updater for the test
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install the pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Clippy and the updater's own tests
+        run: |
+          cargo clippy --locked -p nectarlink-update --all-targets -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy --locked -p nectarlink-update --all-targets --features test-feed -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --locked -p nectarlink-update
+      - name: Build
+        run: cargo build --locked --release -p nectarlink-update --features test-feed --bins --examples
+      - name: The check that keeps this build out of releases finds it
+        run: python3 scripts/check-no-test-feed.py --expect-present target/release/nectarlink-updater.exe
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: updater-test
+          path: |
+            target/release/nectarlink-updater.exe
+            target/release/examples/fake_app.exe
+          retention-days: 3
+
+  test:
+    name: ${{ matrix.part }}
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.part && inputs.part != 'all' && format('["{0}"]', inputs.part) || '["trial","return","refused","cut-off","held","updaters","blocked","without"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: updater-test
+          path: built
+      - name: Install NSIS
+        shell: pwsh
+        run: ./scripts/install-nsis.ps1
+      # The last installer from before the updater.
+      - name: Setup without the updater
+        if: matrix.part == 'without'
+        shell: bash
+        run: |
+          git fetch --depth 1 origin refs/tags/v0.1.8-nightly.9:refs/tags/v0.1.8-nightly.9
+          mkdir old
+          git archive v0.1.8-nightly.9 desktop/installer | tar -x -C old
+      - name: Try it
+        shell: pwsh
+        env:
+          PART: ${{ matrix.part }}
+        run: >-
+          ./scripts/test-updater.ps1 -Part $env:PART
+          -Updater (Resolve-Path built/nectarlink-updater.exe)
+          -FakeApp (Resolve-Path built/examples/fake_app.exe)
+          -OldInstaller (Join-Path (Get-Location) old/desktop/installer)
+      - name: What the updater did
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-Content "$env:ProgramFiles\Nectarlink\update.log", "$env:ProgramFiles\Nectarlink\update-result.json", "$env:LOCALAPPDATA\Nectarlink\starts.txt" -ErrorAction SilentlyContinue
+          Get-ChildItem "$env:ProgramFiles\Nectarlink" -Recurse -ErrorAction SilentlyContinue | Format-Table Length, LastWriteTime, FullName -AutoSize
+          Get-ItemProperty HKLM:\Software\Nectarlink -ErrorAction SilentlyContinue | Format-List
+          Get-ScheduledTask -TaskName 'Nectarlink*' | Get-ScheduledTaskInfo | Format-List TaskName, LastRunTime, LastTaskResult

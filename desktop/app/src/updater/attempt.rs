@@ -23,6 +23,8 @@ pub(super) struct Attempt {
     pub(super) at: u64,
     /// The user has been told this version didn't install.
     pub(super) told: bool,
+    /// How many of them the daily count has as failed.
+    pub(super) counted: u32,
 }
 
 /// How long to leave a version alone after `count` attempts; `None` when it's
@@ -53,7 +55,7 @@ pub(super) fn after_asking(last: Option<Attempt>, version: &str, now: u64) -> At
         Some(last) if last.version == version => {
             Attempt { count: last.count.saturating_add(1), at: now, ..last }
         }
-        _ => Attempt { version: version.to_owned(), count: 1, at: now, told: false },
+        _ => Attempt { version: version.to_owned(), count: 1, at: now, ..Attempt::default() },
     }
 }
 
@@ -88,10 +90,47 @@ pub(super) fn note_asked(data_dir: &Path, version: &str) -> std::io::Result<()> 
     write(data_dir, &after_asking(read(data_dir), version, now()))
 }
 
+/// The task was asked, but the update was put off before it could fail: `earlier` is what was noted
+/// before that.
+#[cfg(any(windows, test))]
+pub(super) fn put_back(data_dir: &Path, earlier: Option<Attempt>) {
+    let done = match earlier {
+        Some(earlier) => write(data_dir, &earlier),
+        None => std::fs::remove_file(data_dir.join(ATTEMPT_FILE)),
+    };
+    if let Err(e) = done {
+        tracing::debug!(error = %e, "couldn't take back the note of the update");
+    }
+}
+
 /// This version is running: an attempt at it (or an older one) went through.
 pub(super) fn settle(data_dir: &Path, current: &str) {
     if read(data_dir).is_some_and(|attempt| !is_newer(&attempt.version, current)) {
         let _ = std::fs::remove_file(data_dir.join(ATTEMPT_FILE));
+    }
+}
+
+/// An attempt that's still there when the app starts failed. Returns why the first time it's
+/// asked, from what the task and setup wrote (`last`) since then.
+pub(super) fn newly_failed(data_dir: &Path, last: Option<&result::Last>) -> Option<Outcome> {
+    let attempt = read(data_dir).filter(|attempt| attempt.count > attempt.counted)?;
+    let outcome = last
+        .filter(|last| last.at >= attempt.at && last.outcome != Outcome::Worked)
+        // Nothing was written: the task didn't get that far.
+        .map_or(Outcome::NotStarted, |last| last.outcome);
+    if let Err(e) = write(data_dir, &Attempt { counted: attempt.count, ..attempt }) {
+        tracing::debug!(error = %e, "couldn't note that the failed update was counted");
+    }
+    Some(outcome)
+}
+
+/// The attempt that was just made failed while the app went on: it's counted already.
+#[cfg(any(windows, test))]
+pub(super) fn note_counted(data_dir: &Path) {
+    if let Some(attempt) = read(data_dir)
+        && let Err(e) = write(data_dir, &Attempt { counted: attempt.count, ..attempt })
+    {
+        tracing::debug!(error = %e, "couldn't note that the failed update was counted");
     }
 }
 
@@ -112,7 +151,20 @@ mod tests {
     use super::*;
 
     fn asked(version: &str, count: u32, at: u64) -> Attempt {
-        Attempt { version: version.into(), count, at, told: false }
+        Attempt { version: version.into(), count, at, ..Attempt::default() }
+    }
+
+    #[test]
+    fn an_update_put_off_for_the_user_doesnt_count_as_an_attempt() {
+        let dir = tempfile::tempdir().unwrap();
+        for earlier in [None, Some(asked("0.2.0", 2, 7))] {
+            if let Some(earlier) = &earlier {
+                write(dir.path(), earlier).unwrap();
+            }
+            note_asked(dir.path(), "0.2.0").unwrap();
+            put_back(dir.path(), earlier.clone());
+            assert_eq!(read(dir.path()), earlier);
+        }
     }
 
     #[test]
@@ -153,6 +205,30 @@ mod tests {
         assert!(should_tell(dir.path()));
         settle(dir.path(), "0.2.1");
         assert_eq!(read(dir.path()), None);
+    }
+
+    #[test]
+    fn each_failed_attempt_is_counted_once_with_its_reason() {
+        let dir = tempfile::tempdir().unwrap();
+        let last = |outcome, at| result::Last { from: String::new(), to: "0.2.0".into(), outcome, at };
+        assert_eq!(newly_failed(dir.path(), None), None);
+        note_asked(dir.path(), "0.2.0").unwrap();
+        let asked_at = read(dir.path()).unwrap().at;
+        // What's written is from an update before this one.
+        let old = last(Outcome::NoSpace, asked_at - 1);
+        assert_eq!(newly_failed(dir.path(), Some(&old)), Some(Outcome::NotStarted));
+        assert_eq!(newly_failed(dir.path(), Some(&old)), None, "once");
+        note_asked(dir.path(), "0.2.0").unwrap();
+        let now = last(Outcome::InUse, asked_at + 5);
+        assert_eq!(newly_failed(dir.path(), Some(&now)), Some(Outcome::InUse));
+        assert_eq!(newly_failed(dir.path(), Some(&now)), None);
+        note_asked(dir.path(), "0.2.0").unwrap();
+        note_counted(dir.path());
+        assert_eq!(newly_failed(dir.path(), Some(&now)), None, "counted when it failed");
+        // A note from a version that didn't count yet.
+        std::fs::write(dir.path().join(ATTEMPT_FILE), r#"{"version":"0.2.0","count":2,"at":5,"told":true}"#)
+            .unwrap();
+        assert_eq!(newly_failed(dir.path(), None), Some(Outcome::NotStarted));
     }
 
     #[test]

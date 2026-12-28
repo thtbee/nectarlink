@@ -108,6 +108,8 @@ jobs:
         run: ./scripts/package.ps1
       - name: The release build has no dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py target/package/Nectarlink/nectarlink-desktop.exe
+      - name: The updater reads no feed but the project's
+        run: python3 scripts/check-no-test-feed.py (Get-Item target/package/updater/*.exe)
       - name: The release build names no folder of this machine
         run: python3 scripts/check-build-paths.py target/package/Nectarlink/nectarlink-desktop.exe target/package/Nectarlink/nectarlink-agent.exe target/package/Nectarlink/nectarlink_vcam.dll target/package/Nectarlink/nectarlink_credprov.dll target/package/Nectarlink/nectarlink_shellmenu.dll target/package/Nectarlink/nectarlink_thumbprov.dll
       - name: Check the packaged QML modules have what they import
@@ -185,6 +187,8 @@ jobs:
         run: ./scripts/package.ps1 -Arch arm64
       - name: The release build has no dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py target/package/Nectarlink/nectarlink-desktop.exe
+      - name: The updater reads no feed but the project's
+        run: python3 scripts/check-no-test-feed.py (Get-Item target/package/updater/*.exe)
       - name: The release build names no folder of this machine
         run: python3 scripts/check-build-paths.py target/package/Nectarlink/nectarlink-desktop.exe target/package/Nectarlink/nectarlink-agent.exe target/package/Nectarlink/nectarlink_vcam.dll target/package/Nectarlink/nectarlink_credprov.dll target/package/Nectarlink/nectarlink_shellmenu.dll target/package/Nectarlink/nectarlink_thumbprov.dll
       - name: Check the packaged QML modules have what they import

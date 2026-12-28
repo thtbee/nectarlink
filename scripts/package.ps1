@@ -109,10 +109,10 @@ if (-not $SkipBuild) {
     if ($isArm64) {
         $env:QMAKE = Join-Path $arm64ToolDir "qmake6.exe"
         if (-not (Test-Path $env:QMAKE)) { $env:QMAKE = Join-Path $arm64ToolDir "qmake.exe" }
-        Invoke-Native "the build" { cargo build --locked --release @profileArgs --target aarch64-pc-windows-msvc -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov }
+        Invoke-Native "the build" { cargo build --locked --release @profileArgs --target aarch64-pc-windows-msvc -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update }
     } else {
         $env:PATH = "$(Join-Path $targetKit 'bin');$env:PATH"
-        Invoke-Native "the build" { cargo build --locked --release @profileArgs -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov }
+        Invoke-Native "the build" { cargo build --locked --release @profileArgs -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update }
     }
 }
 $exe = Join-Path $targetDir 'nectarlink-desktop.exe'
@@ -128,6 +128,10 @@ if (-not (Test-Path $shellMenuDll)) { throw "no release build at $shellMenuDll" 
 # File Explorer thumbnail provider for phone storage placeholders (#1333).
 $thumbProvDll = Join-Path $targetDir 'nectarlink_thumbprov.dll'
 if (-not (Test-Path $thumbProvDll)) { throw "no release build at $thumbProvDll" }
+
+# The updater, which updates itself last (desktop/update).
+$updaterExe = Join-Path $targetDir 'nectarlink-updater.exe'
+if (-not (Test-Path $updaterExe)) { throw "no release build at $updaterExe" }
 
 # ---- Stage ----
 Step "Stage"
@@ -151,6 +155,13 @@ if (Test-Path $stage) {
 }
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item $exe $stage
+# Not among the app's files: an update leaves its folder alone, and puts a new updater beside
+# the old one. The name has what's in it, so the same one is never installed twice.
+$updaterDir = Join-Path $package 'updater'
+if (Test-Path $updaterDir) { Remove-Item $updaterDir -Recurse -Force }
+New-Item -ItemType Directory -Force $updaterDir | Out-Null
+$updaterName = "nectarlink-updater-$((Get-FileHash $updaterExe -Algorithm SHA256).Hash.Substring(0, 12).ToLowerInvariant()).exe"
+Copy-Item $updaterExe (Join-Path $updaterDir $updaterName)
 # What AI agents run (Settings > AI agents), next to the app so its setup lines find it.
 $agentExe = Join-Path $targetDir 'nectarlink-agent.exe'
 if (-not (Test-Path $agentExe)) { throw "no release build at $agentExe" }
@@ -356,6 +367,8 @@ if (-not (Test-Path $makensis)) { throw "NSIS (makensis) not found" }
 $out = Join-Path $package "Nectarlink-$version-$Arch-setup.exe"
 Invoke-Native "makensis" {
     & $makensis /V2 "/DVERSION=$numeric" "/DBUILD=$build" "/DDISPLAY_VERSION=$version" "/DARCH=$Arch" "/DSTAGE=$stage" `
+        "/DUPDATER=$(Join-Path $updaterDir $updaterName)" "/DUPDATER_NAME=$updaterName" `
+        "/DOLDEST_OK=$((Get-Content (Join-Path $root '.github\scripts\oldest-ok.txt') -Raw).Trim())" `
         "/DUNPACKED_MB=$([int][math]::Ceiling($size))" `
         "/DICON=$($icon.FullName)" "/DOUTFILE=$out" (Join-Path $root 'desktop\installer\nectarlink.nsi')
 }

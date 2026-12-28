@@ -220,12 +220,18 @@ The database holds your paired devices, their switches and the Timeline. If a po
 
 ### Going Back to an Older Version
 
-An update can change the database so that older versions can't open it. The PC app keeps a copy from before the last such update for 30 days, without the chats from your phone's apps. It's removed earlier when you unpair a device or use **Clear everything**. To go back:
+An update can change the database so that older versions can't use it. The PC app keeps a copy from before the last such update for 30 days, without the chats from your phone's apps. It's removed earlier when you unpair a device or use **Clear everything**.
+
+**On Windows, for 14 days after an update**, use **Settings › Updates › Go back**. A new version that fails to start three times goes back by itself. Both work from the first update after 0.1.8.
+
+**To 0.1.8 or later** there's nothing to do by hand otherwise: install the older version. If it can use the newer database, it does, and nothing is lost. Otherwise it goes back to its copy and says so. What changed since the update isn't there then, and what was waiting to be sent is paused under **Waiting to send**, so nothing goes out twice. A device you unpaired and a switch you turned off since stay that way. The newer database stays in the data folder for 30 days as `nectarlink.db.newer-<number>`.
+
+**To 0.1.7**, by hand:
 
 1. Quit NectarLink from its tray icon.
 2. Open its data folder: `%LOCALAPPDATA%\Nectarlink` on Windows, `~/.local/share/Nectarlink` on Linux, `~/Library/Application Support/Nectarlink` on a Mac.
-3. Move `nectarlink.db`, `nectarlink.db-wal` and `nectarlink.db-shm` somewhere else (the last two may not be there). Going back to 0.1.7, also move `clipboard_history.enc` and the folder `clipboard_images`: 0.1.7 can't open them, and wouldn't keep new copies while they're there.
-4. Rename `nectarlink.db.v12` to `nectarlink.db`. The number is the older version's: 12 is 0.1.7.
+3. Move `nectarlink.db`, `nectarlink.db-wal` and `nectarlink.db-shm` somewhere else (the last two may not be there). Also move `clipboard_history.enc` and the folder `clipboard_images`: 0.1.7 can't open them, and wouldn't keep new copies while they're there.
+4. Rename `nectarlink.db.v12` to `nectarlink.db`.
 5. Install the older version, and turn off automatic updates there.
 
 Devices you paired after the update have to be paired again.

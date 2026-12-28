@@ -18,6 +18,9 @@ SettingsSection {
     prefetch: page.buildRest
     onToggled: page.toggleSection("updates")
 
+    // `{ version, at, why, byHand }`, null before the first update.
+    readonly property var lastUpdate: Updater.lastUpdate.length > 0 ? JSON.parse(Updater.lastUpdate) : null
+
     Card {
         width: parent.width
         Column {
@@ -59,6 +62,46 @@ SettingsSection {
                         onClicked: Updater.updateVersion.length > 0
                                    ? Updater.installUpdate() : Updater.checkForUpdates()
                     }
+                }
+            }
+            Divider { width: parent.width; visible: lastUpdateRow.visible }
+            ListRow {
+                id: lastUpdateRow
+                width: parent.width
+                visible: Updater.canUpdate && Boolean(lastUpdate)
+                iconPath: StrokeIcons.history
+                title: qsTranslate("SettingsPage", "Last update")
+                description: {
+                    if (!lastUpdate)
+                        return ""
+                    const when = new Date(lastUpdate.at * 1000).toLocaleDateString(Qt.locale(), Locale.ShortFormat)
+                    return [lastUpdate.version, when, lastUpdate.why].filter((part) => part.length > 0).join(" · ")
+                }
+                Button {
+                    objectName: "downloadPageButton"
+                    visible: Boolean(lastUpdate) && lastUpdate.byHand === true
+                    text: qsTranslate("SettingsPage", "Download page")
+                    variant: "tonal"
+                    size: "sm"
+                    onClicked: Links.open("releases")
+                }
+            }
+            Divider { width: parent.width; visible: goBackRow.visible }
+            ListRow {
+                id: goBackRow
+                width: parent.width
+                visible: Updater.goBackTo.length > 0
+                iconPath: StrokeIcons.history
+                title: qsTranslate("SettingsPage", "Go back to %1").arg(Updater.goBackTo)
+                description: qsTranslate("SettingsPage", "If this version causes trouble. Until %1.")
+                    .arg(new Date(Updater.goBackUntil * 1000).toLocaleDateString(Qt.locale(), Locale.ShortFormat))
+                Button {
+                    objectName: "goBackButton"
+                    text: qsTranslate("SettingsPage", "Go back")
+                    variant: "tonal"
+                    size: "sm"
+                    enabled: !Updater.updateBusy
+                    onClicked: Updater.askAboutGoingBack()
                 }
             }
             Divider { width: parent.width }

@@ -259,11 +259,11 @@ $oldAppVersion = (Get-Item $exe).VersionInfo.ProductVersion
 $oldAppHash = (Get-FileHash $exe).Hash
 # Every file but the log setup writes to, with its hash.
 function InstalledFiles {
-    @(Get-ChildItem -LiteralPath $dir -Recurse -File -Force | Where-Object Name -notin 'update.log', 'sparse-package.log' |
+    @(Get-ChildItem -LiteralPath $dir -Recurse -File -Force | Where-Object Name -notin 'update.log', 'update-result.json', 'sparse-package.log' |
         ForEach-Object { "$($_.FullName.Substring($dir.Length + 1)) $((Get-FileHash -LiteralPath $_.FullName).Hash)" } | Sort-Object)
 }
 function UpdateLeftovers {
-    @(Get-ChildItem -LiteralPath $dir -Force | Where-Object { $_.Name -in 'new', 'update.busy', 'finish-update.cmd' -or $_.Name -like '*.old' } |
+    @(Get-ChildItem -LiteralPath $dir -Force | Where-Object { $_.Name -in 'new', 'new.version', 'previous', 'update.busy', 'finish-update.cmd' -or $_.Name -like '*.old' } |
         ForEach-Object Name) + @(Get-ScheduledTask -TaskName 'Nectarlink Finish Update' -ErrorAction SilentlyContinue | ForEach-Object TaskName) +
         @(if ((Get-ItemProperty 'HKLM:\Software\Nectarlink').PSObject.Properties['Updating']) { 'Updating' })
 }
@@ -282,16 +282,41 @@ Check "every file of the old version is as it was$(if ($changed) { ": $($changed
 $left = UpdateLeftovers
 Check "nothing of the update is left$(if ($left) { " ($($left -join ', '))" })" ($left.Count -eq 0)
 Check 'the log says why' ((Get-Content (Join-Path $dir 'update.log') -Tail 1) -eq 'setup stopped: some files were in use')
+function LastResult { Get-Content (Join-Path $dir 'update-result.json') -Raw | ConvertFrom-Json }
+$result = LastResult
+Check 'so does the result the app shows' ($result.from -eq $oldVersion -and $result.to -eq $newVersion -and $result.outcome -eq 'in_use')
 
-Write-Host "Updating to $newVersion"
+Write-Host 'Unpacking beside the version that runs, as the update task does before the trial'
+$running = Start-Process $exe -ArgumentList '--minimized', '--data-dir', $data -PassThru
+Start-Sleep 5
+$update = Start-Process $Setup -ArgumentList '/S', '/UNPACK' -Wait -PassThru
+Check 'setup unpacks' ($update.ExitCode -eq 0 -and (Test-Path (Join-Path $dir 'new\nectarlink-desktop.exe')))
+Check 'the app goes on meanwhile' (-not $running.HasExited)
+Check "$oldVersion is still installed" ((DisplayVersion) -eq $oldVersion -and (Get-FileHash $exe).Hash -eq $oldAppHash)
+$trial = Join-Path $work 'trial'
+New-Item -ItemType Directory -Force $trial | Out-Null
+$said = Join-Path $work 'trial.txt'
+$run = Start-Process (Join-Path $dir 'new\nectarlink-desktop.exe') -ArgumentList '--trial', '--data-dir', $trial -PassThru -NoNewWindow -RedirectStandardOutput $said -WorkingDirectory $work
+$null = $run.Handle
+$ended = $run.WaitForExit(60000)
+Check "the new version runs there ($((Get-Content $said) -join ', '))" ($ended -and $run.ExitCode -eq 0 -and (Get-Content $said)[-1] -eq 'ready')
+$update = Start-Process $Setup -ArgumentList '/S', '/DISCARD' -Wait -PassThru
+Check 'and is gone again when the trial fails' ($update.ExitCode -eq 0 -and (UpdateLeftovers).Count -eq 0)
+$update = Start-Process $Setup -ArgumentList '/S', '/UNPACK' -Wait -PassThru
+Check 'setup unpacks again' ($update.ExitCode -eq 0)
+Start-Process $exe -ArgumentList '--quit', '--data-dir', $data -Wait
+Check 'the old version quits' ($running.WaitForExit(15000))
+
+Write-Host "Updating to $newVersion with what's unpacked"
 $update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
 Check 'setup finished' ($update.ExitCode -eq 0)
 Check "$newVersion replaced it" ((DisplayVersion) -eq $newVersion -and (Get-FileHash $exe).Hash -ne $oldAppHash)
 $scheduler = New-Object -ComObject Schedule.Service
 $scheduler.Connect()
 $task = try { $scheduler.GetFolder('\').GetTask('Nectarlink Update') } catch { $null }
-Check "the update task is there after the update" ($null -ne $task -and $task.Definition.Actions.Item(1).Path.Trim('"') -eq $exe)
+Check "the update task is there after the update" ($null -ne $task -and $task.Definition.Actions.Item(1).Path.Trim('"') -eq (Get-ItemProperty 'HKLM:\Software\Nectarlink').Updater)
 Check 'the log says it finished' ((Get-Content (Join-Path $dir 'update.log') -Tail 1) -eq 'setup finished')
+Check 'so does the result' ((LastResult).outcome -eq 'worked')
 # The camera service may keep a DLL set aside until the next restart.
 $left = @(UpdateLeftovers | Where-Object { $_ -notlike '*.dll.*.old' })
 Check "nothing of the update is left$(if ($left) { " ($($left -join ', '))" })" ($left.Count -eq 0)
@@ -301,13 +326,17 @@ Check "nothing of the update is left$(if ($left) { " ($($left -join ', '))" })" 
 function CutOff {
     $new = Join-Path $dir 'new'
     New-Item -ItemType Directory $new | Out-Null
+    $previous = Join-Path $dir 'previous'
+    New-Item -ItemType Directory $previous | Out-Null
     foreach ($name in 'platforms', 'nectarlink-desktop.exe') {
         Copy-Item -Recurse (Join-Path $dir $name) $new
-        Rename-Item (Join-Path $dir $name) "$name.7.old"
+        Move-Item (Join-Path $dir $name) $previous
     }
     Copy-Item (Join-Path $dir 'Qt6Core.dll') $new
     Set-Content (Join-Path $dir 'Qt6Core.dll') 'old'
     Set-ItemProperty 'HKLM:\Software\Nectarlink' -Name Updating -Value 1 -Type DWord
+    Set-ItemProperty 'HKLM:\Software\Nectarlink' -Name UpdatingTo -Value $newVersion
+    Set-ItemProperty 'HKLM:\Software\Nectarlink' -Name UpdatingAdminOnly -Value 1 -Type DWord
 }
 function CheckWhole($what) {
     $after = @(InstalledFiles | Where-Object { $_ -notlike '*.dll.*.old *' })
@@ -319,12 +348,11 @@ function CheckWhole($what) {
 $whole = @(InstalledFiles | Where-Object { $_ -notlike '*.dll.*.old *' })
 CutOff
 # As the task runs it.
-$finish = Join-Path $dir 'finish-update.cmd'
-Copy-Item (Join-Path $PSScriptRoot '..\desktop\installer\finish-update.cmd') $finish
+$finish = (Get-ItemProperty 'HKLM:\Software\Nectarlink').Updater
 $busy = [IO.File]::Open((Join-Path $dir 'update.busy'), 'Create', 'Write', 'Read')
-try { Start-Process cmd.exe -ArgumentList "/d /s /c `"`"$finish`" 7 $newVersion`"" -Wait -WindowStyle Hidden } finally { $busy.Dispose() }
+try { Start-Process $finish -ArgumentList '--finish' -Wait -WindowStyle Hidden } finally { $busy.Dispose(); Remove-Item (Join-Path $dir 'update.busy') }
 Check 'it leaves an update that still runs alone' (Test-Path (Join-Path $dir 'new\platforms'))
-Start-Process cmd.exe -ArgumentList "/d /s /c `"`"$finish`" 7 $newVersion`"" -Wait -WindowStyle Hidden
+Start-Process $finish -ArgumentList '--finish' -Wait -WindowStyle Hidden
 CheckWhole 'an update that was cut off is finished at the next start'
 CutOff
 $update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru

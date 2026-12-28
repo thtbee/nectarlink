@@ -53,6 +53,7 @@ pub fn start() {
                 check_now(false);
             }
             crate::bridge::report::follow_up();
+            tidy();
             // While an update waits to install itself, look for a quiet moment.
             let next_check = checked + check_every();
             while let Some(left) = next_check.checked_duration_since(Instant::now()) {
@@ -73,7 +74,7 @@ pub fn start() {
                                     && AUTO_INSTALL.load(Ordering::Relaxed) =>
                             {
                                 if let Err(e) = install_with_task(false) {
-                                    tracing::warn!(error = e, "the automatic update didn't start");
+                                    tracing::warn!(error = ?e, "the automatic update didn't start");
                                 }
                             }
                             Ok(_) | Err(StageError::Folder(_)) => {}
@@ -120,7 +121,7 @@ pub fn check_now(told: bool) -> Option<String> {
             if new {
                 announce(&update);
             }
-            Some(tr!("Updater", "NectarLink %1 is available.", update.title()))
+            Some(tr!("Updater", "NectarLink %1 is available.", title(&update)))
         }
         Ok(None) => {
             nothing_newer();
@@ -170,7 +171,7 @@ fn announce(update: &Update) {
     toast::show(toast::Toast {
         device: TOAST_GROUP.into(),
         key: AVAILABLE_TOAST_KEY.into(),
-        title: tr!("Updater", "NectarLink %1 is available", update.title()),
+        title: tr!("Updater", "NectarLink %1 is available", title(update)),
         body: tr!("Updater", "Update now, or later from Settings."),
         attribution: "NectarLink".into(),
         icon: None,
@@ -191,7 +192,8 @@ pub(super) fn quiet() -> bool {
     // Where the desktop can't say, a locked PC is one nobody uses.
     let in_use = crate::platform::input::user_active_within_ms(QUIET_FOR.as_millis() as u32)
         .unwrap_or_else(|| !crate::platform::session_locked());
-    if in_use {
+    // The mouse may be at work on a device beside this PC, and Windows needn't count that as input.
+    if in_use || crate::input_share::is_away() {
         return false;
     }
     // The update closes every copy on the PC, and the above speaks for this
@@ -209,17 +211,12 @@ pub(super) fn quiet() -> bool {
         && crate::quit::gather(false).is_empty()
 }
 
-/// Whether the installer registered [`TASK`] on this PC.
+/// Whether setup registered [`TASK`] on this PC, with an updater that starts. Windows says it
+/// started the task even when it can't start the program.
 #[cfg(windows)]
 pub(super) fn task_registered() -> bool {
-    let Some(windows) = crate::platform::admin_folder::windows_dir() else { return false };
-    std::process::Command::new(windows.join(r"System32\schtasks.exe"))
-        .args(["/Query", "/TN", TASK])
-        .creation_flags(CREATE_NO_WINDOW)
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
+    use nectarlink_update::installed::{registered_updater, works};
+    nectarlink_update::tasks::exists(TASK) && registered_updater().is_some_and(|updater| works(&updater))
 }
 
 #[cfg(not(windows))]

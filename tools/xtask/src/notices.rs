@@ -88,6 +88,7 @@ impl Os {
                 "nectarlink-credprov",
                 "nectarlink-shellmenu",
                 "nectarlink-thumbprov",
+                "nectarlink-update",
             ],
             Os::Linux => &["nectarlink-desktop", "nectarlink-mcp", "nectarlink-cli"],
             Os::Mac => &["nectarlink-desktop", "nectarlink-mcp"],

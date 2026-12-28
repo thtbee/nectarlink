@@ -468,7 +468,7 @@ fn tools_archive(repository: &str, host: &str) -> Option<Archive> {
             let file = element(body, "url")?;
             let size = element(body, "size")?.parse().ok()?;
             let sha1 = element(body, "checksum")?.to_ascii_lowercase();
-            if !crate::feed::is_plain_name(file)
+            if !nectarlink_update::feed::is_plain_name(file)
                 || sha1.len() != 40
                 || !sha1.bytes().all(|b| b.is_ascii_hexdigit())
             {
@@ -657,9 +657,9 @@ fn crc32(data: &[u8]) -> u32 {
 // ---- The phone app ----
 
 /// The newest phone app on this PC's update channel: (version, file).
-fn latest_apk() -> Result<(String, crate::feed::FeedFile), String> {
+fn latest_apk() -> Result<(String, nectarlink_update::feed::FeedFile), String> {
     let channel = crate::updater::channel();
-    let feed = crate::feed::fetch(channel)?.ok_or("no release feed")?;
+    let feed = crate::updater::read_feed(channel)?.ok_or("no release feed")?;
     if too_old(&feed.version, channel, env!("CARGO_PKG_VERSION")) {
         return Err(format!("the release feed offers {}, older than this app", feed.version));
     }

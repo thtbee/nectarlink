@@ -95,12 +95,14 @@ function RunningApp { Get-Process -Name 'nectarlink-desktop' -ErrorAction Silent
 # screen may keep an old DLL, set aside, until the next restart.
 function InstalledFiles {
     @(Get-ChildItem -LiteralPath $dir -Recurse -File -Force |
-        Where-Object { $_.Name -notin 'update.log', 'sparse-package.log' -and $_.Name -notlike '*.dll.*.old' } |
+        Where-Object { $_.Name -notin 'update.log', 'update-result.json', 'sparse-package.log' -and $_.Name -notlike '*.dll.*.old' -and
+            # The version before is kept, and the updater takes over once the new version ran well.
+            $_.FullName -notlike "$dir\previous*" -and $_.FullName -notlike "$dir\updater\*" } |
         ForEach-Object { "$($_.FullName.Substring($dir.Length + 1)) $((Get-FileHash -LiteralPath $_.FullName).Hash)" } | Sort-Object)
 }
 function UpdateLeftovers {
     @(Get-ChildItem -LiteralPath $dir -Force |
-        Where-Object { $_.Name -in 'new', 'update.busy', 'finish-update.cmd' -or ($_.Name -like '*.old' -and $_.Name -notlike '*.dll.*.old') } |
+        Where-Object { $_.Name -in 'new', 'new.version', 'undone', 'update.busy', 'finish-update.cmd' -or ($_.Name -like '*.old' -and $_.Name -notlike '*.dll.*.old') } |
         ForEach-Object Name) +
         @(Get-ScheduledTask -TaskName 'Nectarlink Finish Update' -ErrorAction SilentlyContinue | ForEach-Object TaskName) +
         @(if ((Get-ItemProperty 'HKLM:\Software\Nectarlink').PSObject.Properties['Updating']) { 'Updating' })
@@ -127,6 +129,22 @@ function OthersMayWrite {
     @((Get-Acl $dir).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | Where-Object {
         $_.AccessControlType -eq 'Allow' -and $_.IdentityReference.Value -notin $trusted -and ([int]$_.FileSystemRights -band $write) -ne 0
     } | ForEach-Object { "$($_.IdentityReference.Value) $($_.FileSystemRights)" })
+}
+# What the app does once the new version is unpacked (updater/trial.rs): tries it on a copy of
+# the data, and answers. Updaters up to 0.1.8-nightly.9 unpack and install in one go.
+function TryNewVersion {
+    $new = Join-Path $dir 'new\nectarlink-desktop.exe'
+    $trial = Join-Path $work 'trial'
+    Remove-Item -Recurse -Force $trial -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory $trial | Out-Null
+    foreach ($file in 'desktop-settings.json') { Copy-Item (Join-Path $data $file) $trial }
+    $said = Join-Path $work 'trial.txt'
+    $run = Start-Process $new -ArgumentList '--trial', '--data-dir', $trial -PassThru -NoNewWindow -RedirectStandardOutput $said -WorkingDirectory $work
+    $null = $run.Handle
+    $ended = $run.WaitForExit(60000)
+    Get-Content $said | ForEach-Object { Write-Host "  trial: $_" }
+    Check 'the new version passes its trial' ($ended -and $run.ExitCode -eq 0 -and (Get-Content $said)[-1] -eq 'ready') | Out-Host
+    Set-Content (Join-Path $shared 'update-trial') "ok $To" -NoNewline
 }
 # Starts the task as the app does and gives the first line it adds to the log.
 function RunTask {
@@ -168,6 +186,12 @@ for ($round = 1; ; $round++) {
     if ($said -notmatch '\] (up to date|couldn''t check: .*)$') { break }
     if ($round -eq 8) { throw "the task found no update in 8 tries: $said" }
     Start-Sleep 75
+}
+if ($said -match '\] unpacked ') {
+    TryNewVersion
+    $deadline = (Get-Date).AddMinutes(1)
+    while (@(LogLines)[-1] -match '\] unpacked ' -and (Get-Date) -lt $deadline) { Start-Sleep 1 }
+    $said = LogLines | Where-Object { $_ -match '\] installing ' } | Select-Object -Last 1
 }
 Check "it installs $To" ($said -match "\] installing $([regex]::Escape($To))$")
 $deadline = (Get-Date).AddMinutes(10)

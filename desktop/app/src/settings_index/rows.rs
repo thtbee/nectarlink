@@ -375,6 +375,7 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("connection", "Detailed log").english("debug, logging"),
     row("connection", "View the log"),
     // ---- Updates ----
+    row("updates", "Last update").on(WINDOWS).english("go back, downgrade, previous version"),
     row("updates", "What's new").words(noop!("SettingsSearch", "changelog, release notes")),
     row("updates", "Check for updates").english("new version, upgrade"),
     row("updates", "Update channel").choices(&["Stable", "Nightly"]).english("beta"),

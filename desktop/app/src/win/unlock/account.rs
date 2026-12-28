@@ -5,32 +5,6 @@ use super::*;
 
 // ---- Who is signed in ----
 
-/// The signed-in user's security identifier.
-pub fn current_user_sid() -> Option<String> {
-    let mut token = HANDLE::default();
-    // SAFETY: this process's pseudo handle; the token is closed below.
-    unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) }.ok()?;
-    let mut buf = vec![0u8; 256];
-    let mut len = 0u32;
-    // SAFETY: `buf` has `buf.len()` bytes.
-    let ok = unsafe {
-        GetTokenInformation(token, TokenUser, Some(buf.as_mut_ptr().cast()), buf.len() as u32, &mut len)
-    };
-    // SAFETY: opened above, closed once.
-    let _ = unsafe { CloseHandle(token) };
-    ok.ok()?;
-    // SAFETY: GetTokenInformation filled `buf` with a TOKEN_USER.
-    let user = unsafe { std::ptr::read_unaligned(buf.as_ptr().cast::<TOKEN_USER>()) };
-    let mut text = PWSTR::null();
-    // SAFETY: the SID points into `buf`, still alive; `text` is freed below.
-    unsafe { ConvertSidToStringSidW(user.User.Sid, &mut text) }.ok()?;
-    // SAFETY: a valid string from ConvertSidToStringSidW.
-    let sid = unsafe { text.to_string() }.ok();
-    // SAFETY: allocated by ConvertSidToStringSidW with LocalAlloc.
-    unsafe { LocalFree(Some(HLOCAL(text.0.cast()))) };
-    sid
-}
-
 pub(super) fn user_name(format: EXTENDED_NAME_FORMAT) -> Option<String> {
     let mut buf = [0u16; 512];
     let mut len = buf.len() as u32;

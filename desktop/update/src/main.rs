@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+//! `nectarlink-updater.exe`: see the library.
+
+// No console window. Nobody reads its output: what it does goes to `update.log`.
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
+#[cfg(windows)]
+fn main() -> std::process::ExitCode {
+    use std::process::ExitCode;
+
+    use nectarlink_update::{installed, open, service, watch, win::update_off};
+
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    match args.as_slice() {
+        [service::SERVICE_ARG] => service::run_task(),
+        [service::ELEVATED_ARG, what, version] => service::run_elevated_ask(what, version),
+        [service::ELEVATED_ARG, channel] => service::run_elevated(channel),
+        [installed::FINISH_ARG] => installed::finish_here(),
+        [installed::FINISH_ARG, "--dir", dir] => installed::finish(dir.as_ref()),
+        [
+            installed::SWAP_ARG,
+            "--dir",
+            dir,
+            "--to",
+            version,
+            "--oldest-ok",
+            oldest_ok,
+            "--admin-only",
+            admin_only,
+        ] => installed::swap(dir.as_ref(), version, oldest_ok, *admin_only == "1"),
+        [installed::REGISTER_ARG, "--dir", dir, "--admin-only", admin_only] => {
+            installed::register(dir.as_ref(), *admin_only == "1")
+        }
+        [open::OPEN_ARG, pid] => open::run(pid.parse().unwrap_or(0), false),
+        [open::OPEN_ARG, pid, open::SHOWN_ARG] => open::run(pid.parse().unwrap_or(0), true),
+        [watch::WATCH_ARG] => watch::run_at_sign_in(),
+        [update_off::SET_UP_ARG] => match update_off::set_up() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(_) => ExitCode::FAILURE,
+        },
+        _ => ExitCode::from(installed::DOESNT_KNOW),
+    }
+}
+
+/// Only Windows needs it: elsewhere packages update themselves, or the app does.
+#[cfg(not(windows))]
+fn main() {}

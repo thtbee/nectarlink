@@ -905,6 +905,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
             s.status = Some(CoreStatus::KeyLocked(why));
             Changes::STATUS
         });
+        crate::updater::core_cant_start();
         KEY_WAKE.notified().await;
         host.hub.update(|s| {
             s.status = Some(CoreStatus::Starting);
@@ -916,10 +917,15 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         Ok(node) => node,
         Err(e) => {
             tracing::error!(error = %e, "core failed to start");
+            // Another account on this PC went back to this version, and here there's no copy to go
+            // back to. The updater goes on, so the next version brings the devices back.
+            let newer = matches!(nectarlink_core::data_fit(&data_dir), Ok(nectarlink_core::DataFit::No));
+            let why = if newer { crate::stored_data::tell_its_newer() } else { e.to_string() };
             host.hub.update(|s| {
-                s.status = Some(CoreStatus::Failed(e.to_string()));
+                s.status = Some(CoreStatus::Failed(why));
                 Changes::STATUS
             });
+            crate::updater::core_cant_start();
             host.started.notify_waiters();
             return;
         }

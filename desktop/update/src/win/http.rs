@@ -23,6 +23,17 @@ use windows::{
     core::{HSTRING, PCWSTR},
 };
 
+pub use crate::feed::Fresh;
+
+/// The version this program says it is, set by [`name_as`].
+static VERSION: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// Names the program to servers as this version of NectarLink. The updater has none of its own
+/// to say, and says the one that's installed.
+pub fn name_as(version: &str) {
+    let _ = VERSION.set(version.to_owned());
+}
+
 /// Resolve, connect, send and receive limits (ms). GitHub's download host
 /// can take well over ten seconds to answer on a slow or busy link.
 const TIMEOUTS: (i32, i32, i32, i32) = (30_000, 30_000, 30_000, 60_000);
@@ -145,7 +156,7 @@ fn start(
     body: &[u8],
     timeouts: (i32, i32, i32, i32),
 ) -> Result<Response, String> {
-    let agent = format!("Nectarlink/{} (Windows)", env!("CARGO_PKG_VERSION"));
+    let agent = format!("Nectarlink/{} (Windows)", VERSION.get().map_or("0", String::as_str));
     start_as(&agent, true, method, url, headers, body, timeouts)
 }
 
@@ -259,15 +270,6 @@ pub fn get_quick(url: &str, agent: &str, limit: usize) -> Result<(u16, Vec<u8>),
     let headers = "Accept: application/json\r\n";
     let response = start_as(agent, false, "GET", url, headers, &[], QUICK_TIMEOUTS)?;
     Ok((response.status as u16, read_all(&response, limit)?))
-}
-
-/// What a conditional GET found.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Fresh {
-    /// The same as the copy with that ETag.
-    NotModified,
-    /// New content, and its ETag when the server gave one.
-    Changed { body: Vec<u8>, etag: Option<String> },
 }
 
 /// Fetches an `https://` URL unless it's unchanged since `etag`: the server

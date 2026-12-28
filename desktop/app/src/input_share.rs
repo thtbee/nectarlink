@@ -49,6 +49,11 @@ pub fn leave_remote() -> Option<DeviceId> {
     active_slot().lock().unwrap_or_else(|e| e.into_inner()).take()
 }
 
+/// Whether the PC controls another device now.
+pub fn is_away() -> bool {
+    active_slot().lock().unwrap_or_else(|e| e.into_inner()).is_some()
+}
+
 /// Clears Flow cursor/keyboard focus only when `peer` is the active remote device.
 pub fn leave_remote_for(peer: DeviceId) -> bool {
     let mut guard = active_slot().lock().unwrap_or_else(|e| e.into_inner());
@@ -73,6 +78,7 @@ mod tests {
         let (peer, other) = (DeviceId([0x42; 32]), DeviceId([0x99; 32]));
         let _guard = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
         let _ = leave_remote();
+        assert!(!is_away());
         assert!(enter_remote_with_setting(peer, true));
         assert!(!enter_remote_with_setting(peer, true), "there already");
         assert_eq!(leave_remote(), Some(peer));

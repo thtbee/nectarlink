@@ -179,17 +179,7 @@ fn curl_status(url: &str, extra: &[String], stdin: &[u8], limit: usize) -> Resul
 /// How often a download looks at how far it is.
 const PROGRESS_EVERY: Duration = Duration::from_millis(200);
 
-/// What a conditional GET found.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Fresh {
-    /// The same as the copy with that ETag. Never on the Mac yet: its
-    /// `get_fresh` is a plain fetch while the preview doesn't update itself,
-    /// but callers match on the same variants as on the other platforms.
-    #[allow(dead_code)]
-    NotModified,
-    /// New content, and its ETag when the server gave one.
-    Changed { body: Vec<u8>, etag: Option<String> },
-}
+pub use nectarlink_update::feed::Fresh;
 
 /// A plain fetch for now: the Mac preview doesn't update itself yet.
 pub fn get_fresh(url: &str, limit: usize, _etag: Option<&str>) -> Result<Fresh, String> {

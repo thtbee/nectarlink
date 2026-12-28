@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Additional permission: LICENSES/APP-STORE-EXCEPTION.md
-"""Writes a channel's feed (desktop/app/src/feed.rs) for a published release:
+"""Writes a channel's feed (desktop/update/src/feed.rs) for a published release:
 its version, name, notes page, and each file with its download address and
 the SHA-256 from the release's SHA256SUMS.txt (or the local copy given with
 --sums, the one the release was made with). Only files the sums list are in
@@ -14,6 +14,9 @@ The apps refuse a feed with a lower `seq` than one they already took (an old
 feed served again) and read one signed too long ago as "no update known".
 Apps from before these fields ignore them.
 
+`oldest_ok` is the version in oldest-ok.txt beside this: a PC doesn't go back
+below it. Raise it when a release fixes a hole that older versions have.
+
     write-feed.py [--sums SHA256SUMS.txt] <stable|nightly> <tag> <name> <out.json>
 
 Reads the release with `gh` (GH_TOKEN, GITHUB_REPOSITORY)."""
@@ -25,8 +28,10 @@ import re
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 SCHEMA = 1
+OLDEST_OK = Path(__file__).with_name("oldest-ok.txt")
 
 
 def gh(*args: str) -> str:
@@ -69,6 +74,9 @@ def main() -> None:
     ]
     if not files:
         sys.exit(f"{tag} has no files listed in its sums")
+    oldest_ok = OLDEST_OK.read_text(encoding="utf-8").strip()
+    if not re.fullmatch(r"\d+\.\d+\.\d+(-nightly\.\d+)?", oldest_ok):
+        sys.exit(f"{OLDEST_OK} isn't a version")
     now = int(time.time())
     feed = {
         "schema": SCHEMA,
@@ -78,6 +86,7 @@ def main() -> None:
         "published": release["publishedAt"],
         "notes": release["url"],
         "files": sorted(files, key=lambda f: f["name"]),
+        "oldest_ok": oldest_ok,
         "seq": now,
         "signed_at": now,
     }

@@ -125,6 +125,12 @@ pub mod ffi {
         /// Records the active QML engine so `trim_memory_caches` can run GC and
         /// clear component caches.
         fn register_qml_app_engine(engine: Pin<&mut QQmlApplicationEngine>);
+        /// Whether Qt Quick can draw here: loads the graphics driver as the
+        /// first window does, with no window (`--trial`).
+        fn graphics_work() -> bool;
+        /// Loads the QML at `url`, whose window isn't shown, and runs the event
+        /// loop for a second. Whether it made anything (`--trial`).
+        fn loads_hidden(engine: Pin<&mut QQmlApplicationEngine>, url: &str) -> bool;
         /// Debug builds only (`dev_qml`): makes `engine` load the app's QML
         /// from `dir` instead of the compiled module, with the module's
         /// qmldir written into `gen_dir`. Before the engine's first load.

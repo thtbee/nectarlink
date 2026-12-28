@@ -209,6 +209,10 @@ missing.
   在照片查看器中直接播放手机里的视频，无需先复制
 - Run adb commands on the phone you picked, from the PC
   可在电脑上对所选手机运行 adb 命令，默认关闭
+- A new version that doesn't run on your PC goes back by itself
+  新版本在你的电脑上无法运行时，会自动恢复到旧版本
+- See how the last update went
+  可以查看上次更新的结果
 
 ### Changed
 
@@ -318,6 +322,14 @@ missing.
   若崩溃发生在其他程序的代码中，会直接说明
 - Add folder starts with no phone folder picked
   “添加文件夹”不再预先选中手机文件夹
+- An update is tried on your PC before it's installed
+  更新会先在你的电脑上试运行，然后才安装
+- Updates on Windows are done by a small program of their own
+  Windows 上的更新由一个独立的小程序完成
+- Going back to an older version is safe from this one on
+  从此版本开始，可以安全地恢复到旧版本
+- The daily count also says whether an update of the PC app worked, or which of a few fixed reasons stopped it, and nothing else about it
+  每日计数还会说明电脑应用的更新是否成功，或是因哪种固定原因而停止，此外不包含任何更新信息
 
 ### Fixed
 

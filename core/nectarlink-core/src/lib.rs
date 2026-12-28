@@ -277,10 +277,10 @@ pub use storage::{
 #[cfg(feature = "perf-tests")]
 pub use store::lock_timing;
 pub use store::{
-    CHAT_RETENTION_SECS, ChatMessageRecord, ChatThreadRecord, MAX_CHAT_MESSAGES_PER_THREAD,
+    CHAT_RETENTION_SECS, ChatMessageRecord, ChatThreadRecord, DataFit, MAX_CHAT_MESSAGES_PER_THREAD,
     MAX_CHAT_THREADS_PER_PEER, MAX_QUEUE_ACTIVE_BYTES, MAX_QUEUE_ACTIVE_ITEMS,
     MAX_QUEUE_CLIPBOARD_IMAGE_BYTES, NotSent, OfflineClipboardExpiry, QueueItem, QueueKind, QueuePayload,
-    QueueStatus, QueuedFileSpec, RestoredStorage, file_mtime_ms,
+    QueueStatus, QueuedFileSpec, RestoredStorage, TRIAL_FOLDER, file_mtime_ms,
 };
 pub use timeline::{
     DEFAULT_TIMELINE_MAX_DAYS, DEFAULT_TIMELINE_MAX_ENTRIES, DEFAULT_TIMELINE_PAGE_LIMIT, FileDetail,
@@ -323,6 +323,23 @@ pub(crate) fn now_unix_ms() -> i64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
         .unwrap_or_default()
+}
+
+/// Whether this version can use the data in `data_dir`, which a newer one may have changed.
+/// Changes nothing. For an updater that wants to go back to this version.
+pub fn data_fit(data_dir: &std::path::Path) -> Result<DataFit> {
+    store::data_fit(data_dir)
+}
+
+/// Copies the database in `data_dir`, which may be in use, into the folder `to`, for a newer
+/// version to try itself on. Nothing when there's none yet.
+pub fn copy_database(data_dir: &std::path::Path, to: &std::path::Path) -> Result<()> {
+    store::copy_database(data_dir, to)
+}
+
+/// Opens the database copied into `dir` ([`copy_database`]), which upgrades it, and closes it.
+pub fn upgrade_copy(dir: &std::path::Path) -> Result<()> {
+    store::Store::open(dir).map(drop)
 }
 
 /// Adds a made-up paired phone to the store in `data_dir`, so the desktop
