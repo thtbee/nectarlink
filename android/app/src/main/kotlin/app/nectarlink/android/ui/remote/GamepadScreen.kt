@@ -113,11 +113,10 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
         }
     }
 
-    var touchPad by remember { mutableStateOf(PadSnapshot()) }
-    var physicalPad by remember { mutableStateOf(PadSnapshot()) }
+    // What the pad shows. Only its drawing reads this: read here, each stick move would compose the screen.
+    var shown by remember { mutableStateOf(PadSnapshot()) }
     val touchRef = remember { AtomicReference(PadSnapshot()) }
     val physicalRef = remember { AtomicReference(PadSnapshot()) }
-    val effectivePad = touchPad.merge(physicalPad)
     var access by remember(device.id) { mutableStateOf<Core.PadAccess?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
 
@@ -156,8 +155,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
         if (!onScreen) {
             touchRef.set(PadSnapshot())
             physicalRef.set(PadSnapshot())
-            touchPad = PadSnapshot()
-            physicalPad = PadSnapshot()
+            shown = PadSnapshot()
             core.remotePadOff(device.id)
         }
     }
@@ -182,10 +180,8 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
         onSnapshotChanged = { nextPhysical, urgent, _ ->
             val prevMerged = touchRef.get().merge(physicalRef.get())
             physicalRef.set(nextPhysical)
-            if (!currentControlsHidden) {
-                physicalPad = nextPhysical
-            }
             val nextMerged = touchRef.get().merge(nextPhysical)
+            if (!currentControlsHidden) shown = nextMerged
             if (sending && nextMerged != prevMerged) {
                 core.remotePad(device.id, nextMerged, coalesce = !(urgent || nextMerged.isUrgentAfter(prevMerged)))
             }
@@ -225,12 +221,12 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
     // Hiding controls clears any held on-screen touch so nothing stays stuck; showing syncs physical pad visuals.
     LaunchedEffect(controlsHidden) {
         if (!controlsHidden) {
-            physicalPad = physicalRef.get()
+            shown = touchRef.get().merge(physicalRef.get())
         } else if (!touchRef.get().isNeutral) {
             val before = touchRef.get().merge(physicalRef.get())
             touchRef.set(PadSnapshot())
-            touchPad = PadSnapshot()
             val after = physicalRef.get()
+            shown = after
             if (sending && after != before) {
                 core.remotePad(device.id, after, coalesce = false)
             }
@@ -239,8 +235,8 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
 
     fun onTouch(next: PadSnapshot) {
         val before = touchRef.getAndSet(next).merge(physicalRef.get())
-        touchPad = next
         val after = next.merge(physicalRef.get())
+        shown = after
         if (sending && after != before) {
             core.remotePad(device.id, after, coalesce = !after.isUrgentAfter(before))
         }
@@ -263,7 +259,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
             GamepadSurface(
                 description = padDesc,
                 hidden = { controlsHidden },
-                pad = { effectivePad },
+                pad = { shown },
                 onTouch = ::onTouch,
                 modifier = Modifier.fillMaxSize(),
             )

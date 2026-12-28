@@ -38,7 +38,11 @@ internal suspend fun keepPadPluggedIn(
         onAccess(access)
         when (access) {
             Core.PadAccess.Denied -> delay(ASK_AGAIN_MS)
-            Core.PadAccess.Allowed -> do delay(STILL_ALLOWED_MS) while (check() != Core.RemoteAccess.Denied)
+            Core.PadAccess.Allowed -> {
+                do {
+                    delay(STILL_ALLOWED_MS)
+                } while (check() != Core.RemoteAccess.Denied)
+            }
             else -> return
         }
     }
