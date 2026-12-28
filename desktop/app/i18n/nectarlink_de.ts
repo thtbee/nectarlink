@@ -30610,165 +30610,185 @@ Voraussetzungen
 <context>
     <name>TrayClickRows</name>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="33"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="34"/>
         <source>Open NectarLink</source>
         <translation>NectarLink öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="34"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="35"/>
         <source>Show or hide window</source>
         <translation>Fenster ein- oder ausblenden</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="35"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="36"/>
         <source>Command palette</source>
         <translation>Befehlspalette</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="38"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="39"/>
         <source>Tray menu</source>
         <translation>Menü im Infobereich</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="40"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="41"/>
         <source>Open Messages</source>
         <translation>Nachrichten öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="41"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="42"/>
         <source>Open Calls</source>
         <translation>Anrufe öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="42"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="43"/>
         <source>Open Notifications</source>
         <translation>Benachrichtigungen öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="43"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="44"/>
         <source>Open Photos</source>
         <translation>Fotos öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="44"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="45"/>
         <source>Open Apps</source>
         <translation>Apps öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="45"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="46"/>
         <source>Open Deck</source>
         <translation>Deck öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="46"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="47"/>
         <source>Now playing</source>
         <translation>Aktuelle Wiedergabe</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="47"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="48"/>
         <source>Play or pause</source>
         <translation>Wiedergabe oder Pause</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="48"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="49"/>
         <source>Previous track</source>
         <translation>Vorheriger Titel</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="49"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="50"/>
         <source>Next track</source>
         <translation>Nächster Titel</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="50"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="51"/>
+        <source>Skip back</source>
+        <translation>Zurückspulen</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="52"/>
+        <source>Skip forward</source>
+        <translation>Vorspulen</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="53"/>
         <source>Open the player&apos;s app</source>
         <translation>App des Players öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="51"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="54"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="52"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="55"/>
         <source>Send files</source>
         <translation>Dateien senden</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="53"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="56"/>
         <source>Mirror screen</source>
         <translation>Bildschirm spiegeln</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="54"/>
-        <location filename="../qml/components/TrayClickRows.qml" line="71"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="57"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="87"/>
         <source>Nothing</source>
         <translation>Nichts</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="141"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="157"/>
         <source>Tray left-click</source>
         <translation>Linksklick im Infobereich</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="141"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="157"/>
         <source>Media icon left-click</source>
         <translation>Linksklick auf das Medien-Symbol</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="143"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="159"/>
         <source>Right-click still opens the menu.</source>
         <translation>Ein Rechtsklick öffnet weiterhin das Menü.</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="144"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="160"/>
         <source>Right-click still opens the menu. Some panels open it on every click instead.</source>
         <translation>Ein Rechtsklick öffnet weiterhin das Menü. Manche Panels öffnen es stattdessen bei jedem Klick.</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="154"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="170"/>
         <source>Tray double-click</source>
         <translation>Doppelklick im Infobereich</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="154"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="170"/>
         <source>Media icon double-click</source>
         <translation>Doppelklick auf das Medien-Symbol</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="155"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="171"/>
         <source>When this is different from the left-click, one click waits a moment to see if a second follows.</source>
         <translation>Wenn das vom Linksklick abweicht, wartet ein einzelner Klick kurz, ob ein zweiter folgt.</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="164"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="180"/>
         <source>Tray middle-click</source>
         <translation>Mittelklick im Infobereich</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="164"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="180"/>
         <source>Media icon middle-click</source>
         <translation>Mittelklick auf das Medien-Symbol</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="165"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="181"/>
         <source>Play or pause acts on what&apos;s playing. The phone comes first when both play.</source>
         <translation>„Wiedergabe oder Pause“ wirkt auf das, was gerade läuft. Wenn beide spielen, hat das Telefon Vorrang.</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="175"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="191"/>
         <source>Tray middle double-click</source>
         <translation>Doppelter Mittelklick im Infobereich</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="175"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="191"/>
         <source>Media icon middle double-click</source>
         <translation>Doppelter Mittelklick auf das Medien-Symbol</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="176"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="192"/>
         <source>When this is different from the middle-click, one middle-click waits a moment to see if a second follows.</source>
         <translation>Wenn das vom Mittelklick abweicht, wartet ein einzelner Mittelklick kurz, ob ein zweiter folgt.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="205"/>
+        <source>Skip by</source>
+        <translation>Spulen um</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="208"/>
+        <source>%1 s</source>
+        <translation>%1 s</translation>
     </message>
 </context>
 <context>

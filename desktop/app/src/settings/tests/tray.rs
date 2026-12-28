@@ -17,6 +17,8 @@ fn every_tray_click_takes_every_action() {
         "play_pause",
         "previous",
         "next",
+        "skip_back",
+        "skip_forward",
         "player_app",
         "page:messages",
         "page:calls",
@@ -52,6 +54,16 @@ fn every_tray_click_takes_every_action() {
             Some(page) => assert_eq!(action.key(), format!("page:{page}")),
             None => assert!(!action.key().starts_with("page:"), "{}", action.key()),
         }
+    }
+}
+
+#[test]
+fn a_skip_is_one_of_the_offered_lengths() {
+    for seconds in SKIP_SECONDS {
+        assert_eq!(normalize_skip_seconds(seconds), seconds);
+    }
+    for other in [0, 7, 60, u16::MAX] {
+        assert_eq!(normalize_skip_seconds(other), 10);
     }
 }
 

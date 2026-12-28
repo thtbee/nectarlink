@@ -30456,165 +30456,185 @@ Nó cần gì
 <context>
     <name>TrayClickRows</name>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="33"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="34"/>
         <source>Open NectarLink</source>
         <translation>Mở NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="34"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="35"/>
         <source>Show or hide window</source>
         <translation>Hiện hoặc ẩn cửa sổ</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="35"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="36"/>
         <source>Command palette</source>
         <translation>Bảng lệnh</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="38"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="39"/>
         <source>Tray menu</source>
         <translation>Menu khay</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="40"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="41"/>
         <source>Open Messages</source>
         <translation>Mở Tin nhắn</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="41"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="42"/>
         <source>Open Calls</source>
         <translation>Mở Cuộc gọi</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="42"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="43"/>
         <source>Open Notifications</source>
         <translation>Mở Thông báo</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="43"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="44"/>
         <source>Open Photos</source>
         <translation>Mở Ảnh</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="44"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="45"/>
         <source>Open Apps</source>
         <translation>Mở Ứng dụng</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="45"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="46"/>
         <source>Open Deck</source>
         <translation>Mở Deck</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="46"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="47"/>
         <source>Now playing</source>
         <translation>Đang phát</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="47"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="48"/>
         <source>Play or pause</source>
         <translation>Phát hoặc tạm dừng</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="48"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="49"/>
         <source>Previous track</source>
         <translation>Bài trước</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="49"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="50"/>
         <source>Next track</source>
         <translation>Bài tiếp theo</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="50"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="51"/>
+        <source>Skip back</source>
+        <translation>Tua lại</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="52"/>
+        <source>Skip forward</source>
+        <translation>Tua tới</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="53"/>
         <source>Open the player&apos;s app</source>
         <translation>Mở ứng dụng của trình phát</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="51"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="54"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="52"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="55"/>
         <source>Send files</source>
         <translation>Gửi tệp</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="53"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="56"/>
         <source>Mirror screen</source>
         <translation>Phản chiếu màn hình</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="54"/>
-        <location filename="../qml/components/TrayClickRows.qml" line="71"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="57"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="87"/>
         <source>Nothing</source>
         <translation>Không làm gì</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="141"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="157"/>
         <source>Tray left-click</source>
         <translation>Nhấp trái biểu tượng khay</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="141"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="157"/>
         <source>Media icon left-click</source>
         <translation>Nhấp trái biểu tượng phương tiện</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="143"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="159"/>
         <source>Right-click still opens the menu.</source>
         <translation>Nhấp chuột phải vẫn mở menu.</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="144"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="160"/>
         <source>Right-click still opens the menu. Some panels open it on every click instead.</source>
         <translation>Nhấp chuột phải vẫn mở menu. Một số thanh panel lại mở menu mỗi khi nhấp.</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="154"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="170"/>
         <source>Tray double-click</source>
         <translation>Nhấp đúp khay</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="154"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="170"/>
         <source>Media icon double-click</source>
         <translation>Nhấp đúp biểu tượng phương tiện</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="155"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="171"/>
         <source>When this is different from the left-click, one click waits a moment to see if a second follows.</source>
         <translation>Khi khác với nhấp trái, một lần nhấp sẽ chờ một chút xem có lần nhấp thứ hai không.</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="164"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="180"/>
         <source>Tray middle-click</source>
         <translation>Nhấp giữa biểu tượng khay</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="164"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="180"/>
         <source>Media icon middle-click</source>
         <translation>Nhấp giữa biểu tượng phương tiện</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="165"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="181"/>
         <source>Play or pause acts on what&apos;s playing. The phone comes first when both play.</source>
         <translation>Phát hoặc tạm dừng áp dụng cho nội dung đang phát. Khi cả hai cùng phát, điện thoại được ưu tiên.</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="175"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="191"/>
         <source>Tray middle double-click</source>
         <translation>Nhấp đúp chuột giữa khay</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="175"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="191"/>
         <source>Media icon middle double-click</source>
         <translation>Nhấp đúp chuột giữa biểu tượng phương tiện</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="176"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="192"/>
         <source>When this is different from the middle-click, one middle-click waits a moment to see if a second follows.</source>
         <translation>Khi khác với nhấp giữa, một lần nhấp giữa sẽ chờ một chút xem có lần nhấp thứ hai không.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="205"/>
+        <source>Skip by</source>
+        <translation>Tua mỗi lần</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="208"/>
+        <source>%1 s</source>
+        <translation>%1 giây</translation>
     </message>
 </context>
 <context>

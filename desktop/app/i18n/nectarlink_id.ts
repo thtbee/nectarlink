@@ -30351,165 +30351,185 @@ Kebutuhannya
 <context>
     <name>TrayClickRows</name>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="33"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="34"/>
         <source>Open NectarLink</source>
         <translation>Buka NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="34"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="35"/>
         <source>Show or hide window</source>
         <translation>Tampilkan atau sembunyikan jendela</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="35"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="36"/>
         <source>Command palette</source>
         <translation>Palet perintah</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="38"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="39"/>
         <source>Tray menu</source>
         <translation>Menu baki</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="40"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="41"/>
         <source>Open Messages</source>
         <translation>Buka Pesan</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="41"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="42"/>
         <source>Open Calls</source>
         <translation>Buka Panggilan</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="42"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="43"/>
         <source>Open Notifications</source>
         <translation>Buka Notifikasi</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="43"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="44"/>
         <source>Open Photos</source>
         <translation>Buka Foto</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="44"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="45"/>
         <source>Open Apps</source>
         <translation>Buka Aplikasi</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="45"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="46"/>
         <source>Open Deck</source>
         <translation>Buka Deck</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="46"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="47"/>
         <source>Now playing</source>
         <translation>Sedang diputar</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="47"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="48"/>
         <source>Play or pause</source>
         <translation>Putar atau jeda</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="48"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="49"/>
         <source>Previous track</source>
         <translation>Lagu sebelumnya</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="49"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="50"/>
         <source>Next track</source>
         <translation>Lagu berikutnya</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="50"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="51"/>
+        <source>Skip back</source>
+        <translation>Lompat mundur</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="52"/>
+        <source>Skip forward</source>
+        <translation>Lompat maju</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="53"/>
         <source>Open the player&apos;s app</source>
         <translation>Buka aplikasi pemutar</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="51"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="54"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="52"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="55"/>
         <source>Send files</source>
         <translation>Kirim berkas</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="53"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="56"/>
         <source>Mirror screen</source>
         <translation>Mirror layar</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="54"/>
-        <location filename="../qml/components/TrayClickRows.qml" line="71"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="57"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="87"/>
         <source>Nothing</source>
         <translation>Tidak ada</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="141"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="157"/>
         <source>Tray left-click</source>
         <translation>Klik kiri ikon baki</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="141"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="157"/>
         <source>Media icon left-click</source>
         <translation>Klik kiri ikon media</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="143"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="159"/>
         <source>Right-click still opens the menu.</source>
         <translation>Klik kanan tetap membuka menu.</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="144"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="160"/>
         <source>Right-click still opens the menu. Some panels open it on every click instead.</source>
         <translation>Klik kanan tetap membuka menu. Beberapa panel justru membukanya pada setiap klik.</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="154"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="170"/>
         <source>Tray double-click</source>
         <translation>Klik ganda baki</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="154"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="170"/>
         <source>Media icon double-click</source>
         <translation>Klik ganda ikon media</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="155"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="171"/>
         <source>When this is different from the left-click, one click waits a moment to see if a second follows.</source>
         <translation>Jika berbeda dari klik kiri, satu klik menunggu sebentar untuk melihat apakah ada klik kedua.</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="164"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="180"/>
         <source>Tray middle-click</source>
         <translation>Klik tengah ikon baki</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="164"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="180"/>
         <source>Media icon middle-click</source>
         <translation>Klik tengah ikon media</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="165"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="181"/>
         <source>Play or pause acts on what&apos;s playing. The phone comes first when both play.</source>
         <translation>Putar atau jeda mengendalikan yang sedang diputar. Ponsel didahulukan jika keduanya sedang memutar.</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="175"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="191"/>
         <source>Tray middle double-click</source>
         <translation>Klik tengah ganda baki</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="175"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="191"/>
         <source>Media icon middle double-click</source>
         <translation>Klik tengah ganda ikon media</translation>
     </message>
     <message>
-        <location filename="../qml/components/TrayClickRows.qml" line="176"/>
+        <location filename="../qml/components/TrayClickRows.qml" line="192"/>
         <source>When this is different from the middle-click, one middle-click waits a moment to see if a second follows.</source>
         <translation>Jika berbeda dari klik tengah, satu klik tengah menunggu sebentar untuk melihat apakah ada klik kedua.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="205"/>
+        <source>Skip by</source>
+        <translation>Lompat sejauh</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="208"/>
+        <source>%1 s</source>
+        <translation>%1 dtk</translation>
     </message>
 </context>
 <context>

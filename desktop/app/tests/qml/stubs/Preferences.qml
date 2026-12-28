@@ -81,6 +81,7 @@ QtObject {
     property string mediaTrayDoubleClick: "play_pause"
     property string mediaTrayMiddleClick: "next"
     property string mediaTrayMiddleDoubleClick: "previous"
+    property int skipSeconds: 10
     property string callMedia: "pause"
     property bool callMediaSkipQuiet: true
     property string notificationMedia: "nothing"

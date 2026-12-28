@@ -25,6 +25,7 @@ Column {
     readonly property Item doubleClickRow: doubleRow
     readonly property Item middleClickRow: middleRow
     readonly property Item middleDoubleClickRow: middleDoubleRow
+    readonly property Item skipByRow: skipRow
 
     // Every action a click can take, in the order they're offered, in groups:
     // the window, its pages, things to do, and nothing.
@@ -47,6 +48,8 @@ Column {
             { value: "play_pause", label: qsTr("Play or pause"), icon: Icons.play, group: "do" },
             { value: "previous", label: qsTr("Previous track"), icon: Icons.skipPrevious, group: "do" },
             { value: "next", label: qsTr("Next track"), icon: Icons.skipNext, group: "do" },
+            { value: "skip_back", label: qsTr("Skip back"), icon: Icons.rewind10, group: "do" },
+            { value: "skip_forward", label: qsTr("Skip forward"), icon: Icons.forward10, group: "do" },
             { value: "player_app", label: qsTr("Open the player's app"), icon: Icons.openExternal, group: "do" },
             { value: "shelf", label: qsTr("Shelf"), icon: Icons.shelf, group: "do" },
             { value: "send_files", label: qsTr("Send files"), icon: Icons.send, group: "do" },
@@ -54,6 +57,19 @@ Column {
             { value: "none", label: qsTr("Nothing"), icon: Icons.close, group: "none" }
         )
         return list
+    }
+
+    // How far a skip goes is one setting for both icons, on the first of them
+    // that has a click set to skip (#1830).
+    readonly property bool mainSkips: !Preferences.hideTrayIcon
+        && [Preferences.trayLeftClick, Preferences.trayDoubleClick, Preferences.trayMiddleClick,
+            Preferences.trayMiddleDoubleClick].some(isSkip)
+    readonly property bool mediaSkips: [Preferences.mediaTrayLeftClick, Preferences.mediaTrayDoubleClick,
+        Preferences.mediaTrayMiddleClick, Preferences.mediaTrayMiddleDoubleClick].some(isSkip)
+    readonly property bool skipShown: media ? mediaSkips && !mainSkips : mainSkips
+
+    function isSkip(value) {
+        return value === "skip_back" || value === "skip_forward"
     }
 
     // What a click's row shows as picked: a saved menu where it isn't offered does nothing.
@@ -174,5 +190,24 @@ Column {
         newKey: clicks.media ? "" : "tray-clicks"
         title: clicks.media ? qsTr("Media icon middle double-click") : qsTr("Tray middle double-click")
         description: qsTr("When this is different from the middle-click, one middle-click waits a moment to see if a second follows.")
+    }
+
+    Divider {
+        visible: clicks.skipShown
+        width: parent.width
+    }
+
+    ListRow {
+        id: skipRow
+        width: parent.width
+        visible: clicks.skipShown
+        subRow: true
+        title: qsTr("Skip by")
+        Segmented {
+            maxWidth: Math.max(180, skipRow.width - 32)
+            options: [5, 10, 15, 30].map((n) => ({ value: n, label: qsTr("%1 s").arg(n) }))
+            value: String(Preferences.skipSeconds)
+            onPicked: (val) => Preferences.skipSeconds = Number(val)
+        }
     }
 }

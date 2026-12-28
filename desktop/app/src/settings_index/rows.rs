@@ -292,6 +292,7 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("general", "Tray double-click").from("TrayClickRows").on(PC),
     row("general", "Tray middle-click").from("TrayClickRows").on(PC),
     row("general", "Tray middle double-click").from("TrayClickRows").on(PC),
+    row("general", "Skip by").from("TrayClickRows").on(PC).english("seek, rewind, fast forward, seconds"),
     row("general", "Tray hover").on(WINDOWS),
     row("general", "Tray mouse wheel").on(WINDOWS).english("scroll, volume"),
     row("general", "Media tray icon").from("MediaTrayRows").on(PC).english("Now playing, music"),

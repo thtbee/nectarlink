@@ -459,6 +459,7 @@ fn limited_values() -> Vec<(&'static str, serde_json::Value, serde_json::Value)>
         ("timelineRetentionDays", json!(2), json!(365)),
         ("webcamHeight", json!(480), json!(1080)),
         ("uiScale", json!(99), json!(125)),
+        ("skipSeconds", json!(7), json!(30)),
         ("pcScreenFps", json!(45), json!(60)),
         ("folderSyncIntervalSecs", json!(7), json!(60)),
         // Names from a list, as strings or kinds.

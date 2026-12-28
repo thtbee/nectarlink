@@ -92,6 +92,8 @@ pub mod qobject {
         #[qproperty(QString, media_tray_middle_click, cxx_name = "mediaTrayMiddleClick")]
         /// What a middle double-click on the media tray icon does (a `TrayClickAction` key).
         #[qproperty(QString, media_tray_middle_double_click, cxx_name = "mediaTrayMiddleDoubleClick")]
+        /// How far Skip back and Skip forward go, in seconds: 5, 10, 15 or 30 (#1830).
+        #[qproperty(i32, skip_seconds, cxx_name = "skipSeconds")]
         /// Log more (the USB cable, the connection, the call's sound).
         #[qproperty(bool, detailed_log, cxx_name = "detailedLog")]
         /// Use this computer's own contacts (the Mac's Contacts) as well as the phone's.
@@ -916,6 +918,7 @@ pub struct PreferencesRust {
     media_tray_double_click: QString,
     media_tray_middle_click: QString,
     media_tray_middle_double_click: QString,
+    skip_seconds: i32,
     detailed_log: bool,
     local_contacts_system: bool,
     auto_clipboard: bool,
@@ -2353,6 +2356,9 @@ impl qobject::Preferences {
             )),
             media_tray_middle_double_click: crate::settings::normalize_media_tray_middle_double_click(
                 &String::from(&p.media_tray_middle_double_click),
+            ),
+            skip_seconds: crate::settings::normalize_skip_seconds(
+                u16::try_from(p.skip_seconds).unwrap_or_default(),
             ),
             detailed_log: p.detailed_log,
             local_contacts_system: p.local_contacts_system,

@@ -55,6 +55,7 @@ impl qobject::Preferences {
         self.as_mut().set_media_tray_middle_click(QString::from(&settings.media_tray_middle_click));
         self.as_mut()
             .set_media_tray_middle_double_click(QString::from(&settings.media_tray_middle_double_click));
+        self.as_mut().set_skip_seconds(i32::from(settings.skip_seconds));
         self.as_mut().set_detailed_log(settings.detailed_log);
         self.as_mut().set_local_contacts_system(settings.local_contacts_system);
         self.as_mut().set_auto_clipboard(settings.auto_clipboard);
@@ -427,6 +428,12 @@ impl qobject::Preferences {
                 crate::settings::set_media_tray_middle_double_click(&String::from(
                     &p.media_tray_middle_double_click,
                 ));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_skip_seconds_changed(|p| {
+                crate::settings::set_skip_seconds(u16::try_from(p.skip_seconds).unwrap_or_default());
                 p.save();
             })
             .release();

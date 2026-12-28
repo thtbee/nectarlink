@@ -68,6 +68,7 @@ pub const EXPORTED_KEYS: &[&str] = &[
     "mediaTrayMiddleClick",
     "mediaTrayMiddleDoubleClick",
     "menuBarStatus",
+    "skipSeconds",
     "startWithWindows",
     "trayDoubleClick",
     "trayHover",

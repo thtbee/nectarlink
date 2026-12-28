@@ -13,6 +13,7 @@ use std::{
         Mutex, MutexGuard, OnceLock,
         atomic::{AtomicBool, Ordering},
     },
+    time::{Duration, Instant},
 };
 
 use nectarlink_core::{DeviceId, Error, MediaAction, NodeEvent};
@@ -572,6 +573,82 @@ pub fn toggle_play_pause(player: PlayerView) {
     }
 }
 
+/// The latest skip: the player, its track, where it went and when. A player
+/// takes a moment to say where it is now, and the next click counts from here.
+struct Skipped {
+    device: DeviceId,
+    player: String,
+    title: Option<String>,
+    to: u64,
+    at: Instant,
+}
+
+static SKIPPED: Mutex<Option<Skipped>> = Mutex::new(None);
+
+/// How long a player gets to say where a skip took it.
+const SKIP_SETTLES: Duration = Duration::from_secs(2);
+
+/// A skip forward stops this short of the end, so it never becomes the next track.
+const SKIP_END_MARGIN_MS: u64 = 1000;
+
+/// Skips back or forward in what plays (#1830), by the length set for it.
+/// Nothing happens where the player can't, or doesn't say where it is.
+pub fn skip_current(forward: bool) {
+    let Some(PlayerView { device, player, at, .. }) = current_player() else { return };
+    let by = u64::from(crate::settings::skip_seconds()) * 1000;
+    let to = {
+        let mut skipped = lock(&SKIPPED);
+        let last = skipped.as_ref().filter(|s| {
+            s.device == device
+                && s.player == player.id
+                && s.title == player.title
+                && s.at.elapsed() < SKIP_SETTLES
+        });
+        let from = match last {
+            Some(last) => Some((last.to, last.at.elapsed())),
+            None => player.position.map(|p| (p, at.elapsed().unwrap_or_default())),
+        };
+        let Some(to) = from.and_then(|(from, since)| skip_to(&player, from, since, by, forward)) else {
+            return;
+        };
+        let title = player.title.clone();
+        *skipped = Some(Skipped { device, player: player.id.clone(), title, to, at: Instant::now() });
+        to
+    };
+    choose(device, &player.id);
+    if device == LOCAL_DEVICE {
+        nectarlink_core::threads::spawn("media-command", move || {
+            Live.run_local(&player.id, MediaAction::Seek, Some(to));
+        });
+    } else {
+        // A player that can't after all: nothing happens, and nothing is said.
+        send(device, player.id, MediaAction::Seek, Some(to), false);
+    }
+}
+
+/// Where a skip of `by` ms takes `player`, which was at `from` ms `since` ago:
+/// never before the start, nor so close to the end that the next track comes.
+/// `None` when it can't seek, or there's no telling where the end is.
+fn skip_to(
+    player: &nectarlink_core::MediaPlayer,
+    from: u64,
+    since: Duration,
+    by: u64,
+    forward: bool,
+) -> Option<u64> {
+    if !player.actions.iter().any(|a| a == MediaAction::Seek.as_str()) {
+        return None;
+    }
+    let passed = if player.playing { u64::try_from(since.as_millis()).unwrap_or(u64::MAX) } else { 0 };
+    let now = from.saturating_add(passed);
+    let end = player.duration.filter(|d| *d > 0);
+    if !forward {
+        return Some(end.map_or(now, |end| now.min(end)).saturating_sub(by));
+    }
+    let last = end?.saturating_sub(SKIP_END_MARGIN_MS);
+    (now < last).then(|| now.saturating_add(by).min(last))
+}
+
 /// Sets a player's volume: this PC's speakers, or the phone's media volume.
 pub fn set_volume(device: DeviceId, level: u8) {
     let level = level.min(100);
@@ -1091,6 +1168,36 @@ mod tests {
             art: None,
             at: std::time::UNIX_EPOCH,
         }
+    }
+
+    #[test]
+    fn a_skip_stays_in_the_track_and_only_where_the_player_seeks() {
+        let track = |playing, duration| {
+            let mut p = player(LOCAL_DEVICE, "podcast", playing, &["pause", "seek"]).player;
+            p.duration = duration;
+            p
+        };
+        let since = Duration::from_secs(3);
+        let hour = Some(3_600_000);
+        // From where it is by now: a playing one has moved on since it last said.
+        assert_eq!(skip_to(&track(true, hour), 60_000, since, 10_000, true), Some(73_000));
+        assert_eq!(skip_to(&track(true, hour), 60_000, since, 10_000, false), Some(53_000));
+        assert_eq!(skip_to(&track(false, hour), 60_000, since, 30_000, true), Some(90_000));
+        // Not before the start, and never the next track.
+        assert_eq!(skip_to(&track(false, hour), 4_000, since, 10_000, false), Some(0));
+        assert_eq!(skip_to(&track(false, hour), 3_595_000, since, 10_000, true), Some(3_599_000));
+        assert_eq!(skip_to(&track(false, hour), 3_599_500, since, 10_000, true), None, "not backwards");
+        assert_eq!(skip_to(&track(true, hour), 3_599_000, since * 9, 10_000, false), Some(3_590_000));
+        assert_eq!(skip_to(&track(true, Some(500)), 0, since, 5_000, true), None);
+        // A live stream has no end to stay before; back is fine.
+        for none in [None, Some(0)] {
+            assert_eq!(skip_to(&track(false, none), 60_000, since, 10_000, true), None);
+            assert_eq!(skip_to(&track(false, none), 60_000, since, 10_000, false), Some(50_000));
+        }
+        let mut fixed = track(true, hour);
+        fixed.actions.retain(|a| a != "seek");
+        assert_eq!(skip_to(&fixed, 60_000, since, 10_000, true), None);
+        assert_eq!(skip_to(&fixed, 60_000, since, 10_000, false), None);
     }
 
     /// Stand-in players for Play one at a time: this PC's pauses take

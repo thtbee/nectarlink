@@ -449,6 +449,9 @@ pub struct Settings {
     /// [`TrayClickAction`] key, "previous" by default.
     #[serde(default = "default_media_tray_middle_double_click", alias = "media_tray_middle_double_click")]
     pub media_tray_middle_double_click: String,
+    /// How far Skip back and Skip forward go, in seconds ([`SKIP_SECONDS`]).
+    #[serde(default = "default_skip_seconds", alias = "skip_seconds")]
+    pub skip_seconds: u16,
     /// Log more: the USB cable, the connection and the call's sound, for chasing a problem.
     #[serde(default, alias = "detailed_log")]
     pub detailed_log: bool,
@@ -1141,6 +1144,7 @@ impl Default for Settings {
             media_tray_double_click: default_media_tray_double_click(),
             media_tray_middle_click: default_media_tray_middle_click(),
             media_tray_middle_double_click: default_media_tray_middle_double_click(),
+            skip_seconds: default_skip_seconds(),
             detailed_log: false,
             local_contacts_system: false,
             auto_clipboard: true,
@@ -1376,6 +1380,7 @@ impl Settings {
         self.media_tray_middle_click = normalize_media_tray_middle_click(&self.media_tray_middle_click);
         self.media_tray_middle_double_click =
             normalize_media_tray_middle_double_click(&self.media_tray_middle_double_click);
+        self.skip_seconds = normalize_skip_seconds(self.skip_seconds);
         // A file from before #1090 says only whether calls pause media.
         if self.call_media.trim().is_empty() {
             let legacy = if self.pause_media_on_call { CallMedia::Pause } else { CallMedia::Nothing };

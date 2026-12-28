@@ -379,6 +379,9 @@ pub(super) fn run_tray_click(
                 crate::media::command(now.device, now.player_id, media, None);
             }
         }
+        TrayClickAction::SkipBack | TrayClickAction::SkipForward => {
+            crate::media::skip_current(action == TrayClickAction::SkipForward);
+        }
         TrayClickAction::PlayerApp => open_player_app(false),
         TrayClickAction::Menu | TrayClickAction::None => {}
     }

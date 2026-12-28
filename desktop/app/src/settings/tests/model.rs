@@ -171,6 +171,7 @@ fn round_trips_and_defaults() {
         media_tray_double_click: "flyout".into(),
         media_tray_middle_click: "previous".into(),
         media_tray_middle_double_click: "none".into(),
+        skip_seconds: 30,
         detailed_log: true,
         local_contacts_system: true,
         auto_clipboard: false,
@@ -1065,6 +1066,8 @@ fn a_missing_or_unknown_value_is_the_default_and_a_chosen_one_is_kept() {
         ("mediaTrayDoubleClick", json!("play_pause"), Some(""), json!("flyout")),
         ("mediaTrayMiddleClick", json!("next"), Some("bogus"), json!("play_pause")),
         ("mediaTrayMiddleDoubleClick", json!("previous"), Some("bogus"), json!("none")),
+        ("skipSeconds", json!(10), None, json!(5)),
+        ("skipSeconds", json!(10), None, json!(30)),
     ];
     for (key, default, unknown, chosen) in cases {
         assert_eq!(read_and_saved(json!({ "theme": "bloom" }), key), default, "{key} missing");

@@ -1175,6 +1175,7 @@ impl Settings {
         set_media_tray_double_click(&self.media_tray_double_click);
         set_media_tray_middle_click(&self.media_tray_middle_click);
         set_media_tray_middle_double_click(&self.media_tray_middle_double_click);
+        set_skip_seconds(self.skip_seconds);
         set_tray_wheel(&self.tray_wheel);
         set_tray_hover(&self.tray_hover);
         set_media_tray_hover(&self.media_tray_hover);
