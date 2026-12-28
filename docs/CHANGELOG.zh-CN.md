@@ -275,6 +275,10 @@ missing.
   Tecno、Infinix 和 itel 手机熄屏后也能保持连接
 - Typing from the PC works on vivo and iQOO phones
   在 vivo 和 iQOO 手机上，可以正常从电脑输入文字
+- The PC no longer shows the wrong wallpaper for a phone
+  电脑不再为手机显示错误的壁纸
+- Appearance's icon in Settings looks like the others
+  设置中的“外观”图标与其他图标一致
 - Files over a USB cable go faster
   通过 USB 线传输文件更快，减少了丢包
 - The phone says all of what a PC may do with its files

@@ -11,7 +11,6 @@ SettingsSection {
 
     settingsSection: "appearance"
     iconPath: page.category("appearance").icon
-    lightIcon: true
     title: page.sectionTitle("appearance")
     subtitle: page.category("appearance").subtitle
     groupLabel: page.groupLabelFor("appearance")
