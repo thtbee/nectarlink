@@ -303,6 +303,12 @@ async fn node_with_offline_peer(dir: &tempfile::TempDir) -> Option<(Node, Device
     }
     let peer = DeviceId([9; 32]);
     node.shared.store.upsert_peer(&peer, &DeviceInfo { name: "Phone".into(), ..info }, 1).unwrap();
+    let wake = supervise(&node, peer);
+    Some((node, peer, wake))
+}
+
+/// Gives `peer` a supervisor without its loop: only what wakes that.
+fn supervise(node: &Node, peer: DeviceId) -> Arc<Notify> {
     let wake = Arc::new(Notify::new());
     let cancel = node.shared.cancel.child_token();
     lock(&node.shared.supervisors).insert(
@@ -314,7 +320,7 @@ async fn node_with_offline_peer(dir: &tempfile::TempDir) -> Option<(Node, Device
             cancel,
         },
     );
-    Some((node, peer, wake))
+    wake
 }
 
 /// What `maintain` does for a peer that is off: `dials` LAN dials in a row
@@ -394,6 +400,23 @@ async fn a_phone_with_its_screen_off_does_not_restart_mdns_for_an_offline_peer()
     let (backoff, restarts) = time_out_dials(&node, peer, &wake, start, &mut now, 12).await;
     assert!(restarts.is_empty(), "no mDNS restart with the screen off (#800): {restarts:?}");
     assert_eq!(backoff, BACKOFF_MAX);
+    node.shutdown().await;
+}
+
+#[tokio::test]
+async fn the_screen_coming_on_wakes_the_reconnect_loops() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let node = node(&dir, false).await;
+    let wake = supervise(&node, DeviceId([9; 32]));
+    let woken = async || tokio::time::timeout(Duration::from_millis(50), wake.notified()).await.is_ok();
+
+    node.set_screen_interactive(false);
+    assert!(!woken().await, "not when it goes off");
+    // Before anyone waits: the wake is kept for a loop that has only looked at the screen.
+    node.set_screen_interactive(true);
+    assert!(woken().await);
+    node.set_screen_interactive(true);
+    assert!(!woken().await, "it was on already");
     node.shutdown().await;
 }
 

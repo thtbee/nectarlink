@@ -298,7 +298,6 @@ impl Node {
                 session.look_at_rest();
             }
             if interactive {
-                self.shared.screen_on.notify_waiters();
                 // Dials were spaced further apart with the screen off: look again now.
                 self.shared.nudge_reconnect();
             }

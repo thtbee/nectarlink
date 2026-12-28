@@ -308,8 +308,6 @@ pub(crate) struct Shared {
     screen_interactive: std::sync::atomic::AtomicBool,
     /// What waits here for a device to disconnect ([`Node::set_waits_for_disconnect`]).
     disconnect_waits: Mutex<DisconnectWaits>,
-    /// Told when the screen comes on, for reconnect loops in a long wait.
-    screen_on: Arc<Notify>,
     /// Serializes starting, stopping, and cadence-swapping mDNS.
     /// Holds the last forced restart attempt across all peer supervisors.
     mdns_switch: Mutex<Option<std::time::Instant>>,

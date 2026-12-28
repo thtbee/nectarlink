@@ -233,7 +233,6 @@ impl Node {
             pairing_transport: transport_config(&config.transport, KEEP_ALIVE_INTERVAL, IDLE_TIMEOUT_SHORT),
             screen_interactive: std::sync::atomic::AtomicBool::new(true),
             disconnect_waits: Mutex::default(),
-            screen_on: Arc::new(Notify::new()),
             mdns_switch: Mutex::new(None),
             lan_wanted: std::sync::atomic::AtomicBool::new(false),
             lan_retrying: std::sync::atomic::AtomicBool::new(false),

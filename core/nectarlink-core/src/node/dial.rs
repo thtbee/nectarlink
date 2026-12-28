@@ -76,16 +76,10 @@ pub(super) fn next_dial_backoff(
 }
 
 /// How long to wait before the next dial, given the backoff (before jitter).
-/// With the phone's screen off, waits at [`BACKOFF_MAX`] go on doubling up to
-/// [`BACKOFF_MAX_SCREEN_OFF`]; `quiet` is the next of those.
-pub(super) fn redial_wait(backoff: Duration, screen_on: bool, quiet: &mut Duration) -> Duration {
-    if screen_on || backoff < BACKOFF_MAX {
-        *quiet = BACKOFF_MAX;
-        return backoff;
-    }
-    let wait = *quiet;
-    *quiet = (wait * 2).min(BACKOFF_MAX_SCREEN_OFF);
-    wait
+/// What it grew to with the phone's screen off ([`screen_off_backoff`]) is
+/// for a screen that's still off.
+pub(super) fn redial_wait(backoff: Duration, screen_on: bool) -> Duration {
+    if screen_on { backoff.min(BACKOFF_MAX) } else { backoff }
 }
 
 /// Whether a wake at `now` may cut a wait short: at most once per
@@ -112,17 +106,14 @@ pub(super) fn backoff_after_failed_dial(
     if woken && reconnect_on { BACKOFF_MIN } else { next_dial_backoff(backoff, woken, now, last_wake_reset) }
 }
 
-/// The longest wait between dials while a phone's screen is off: each one wakes its radio,
-/// and a device that comes back is heard over mDNS, or dials itself.
-pub(super) const BACKOFF_SCREEN_OFF: Duration = Duration::from_secs(10 * 60);
-
 /// `next`, the backoff after a failed dial that waited `previous`, or a longer one with the
-/// screen off, once it's as long as it gets with the screen on.
+/// screen off, once it's as long as it gets with the screen on: it goes on doubling up to
+/// [`BACKOFF_MAX_SCREEN_OFF`].
 pub(super) fn screen_off_backoff(previous: Duration, next: Duration, screen_on: bool) -> Duration {
     if screen_on || next < BACKOFF_MAX || previous < BACKOFF_MAX {
         return next;
     }
-    (previous * 2).min(BACKOFF_SCREEN_OFF)
+    (previous * 2).min(BACKOFF_MAX_SCREEN_OFF)
 }
 
 /// How a wait before redialing ended ([`wait_before_redial`]).
@@ -343,7 +334,6 @@ pub(super) async fn maintain(
     let mut backoff = BACKOFF_MIN;
     let mut lan_timeouts = 0;
     let mut last_wake_reset: Option<std::time::Instant> = None;
-    let mut quiet = BACKOFF_MAX;
     // Set once this phone has given its PC the chance to dial through the cable.
     let mut waited_for_usb = false;
     loop {
@@ -472,29 +462,23 @@ pub(super) async fn maintain(
             continue;
         }
         let Some(node) = shared.upgrade() else { return };
-        let screen_on = node.screen_on.clone();
-        // Listening from before the look at the screen, so it can't come on in between.
-        let screen_on = screen_on.notified();
-        tokio::pin!(screen_on);
-        screen_on.as_mut().enable();
-        let wait = redial_wait(backoff, node.screen_interactive(), &mut quiet);
+        let screen_on = node.screen_interactive();
+        let wait = redial_wait(backoff, screen_on);
         drop(node);
         // Up to 20% jitter so many devices don't retry in lockstep.
         let jitter = wait.mul_f64(rand::random::<f64>() * 0.2);
         let woken = tokio::select! {
             _ = tokio::time::sleep(wait + jitter) => false,
+            // Also when the screen comes on. A wake since the look at it is kept until here.
             _ = wake.notified() => true,
-            // Someone may be about to use the phone: one try now, at most as often as they turn it on.
-            _ = &mut screen_on, if wait > BACKOFF_MAX => false,
             _ = cancel.cancelled() => return,
         };
         // A Reconnect turned on while the dial was under way: its wake came
         // back after the dial failed (`await_dial_with_wake`).
         let reconnect = woken && signals.take_reconnect_on();
         let now = std::time::Instant::now();
-        let next = backoff_after_failed_dial(backoff, woken, reconnect, now, &mut last_wake_reset);
-        let screen_on = shared.upgrade().is_none_or(|n| n.screen_interactive());
-        backoff = screen_off_backoff(backoff, next, screen_on);
+        let next = backoff_after_failed_dial(wait, woken, reconnect, now, &mut last_wake_reset);
+        backoff = screen_off_backoff(wait, next, screen_on);
     }
 }
 
