@@ -901,3 +901,5 @@ missing.
   手机开始配对时，电脑的设置向导会显示要核对的代码；此时跳过设置也会显示
 - Setup on the phone shows the code also after its pairing step
   手机设置向导过了配对步骤后再开始配对，也会显示要核对的代码；点“完成”不再取消配对
+- Setup on the phone stops searching for PCs when the screen goes off
+  手机设置向导停在配对步骤时，熄屏后不再继续搜索电脑，更省电

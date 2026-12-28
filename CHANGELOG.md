@@ -1380,6 +1380,8 @@ change things that need a step from you, and its notes say so.
   compare and the PC none, so pairing ran out of time. It also shows when you skip setup at that moment.
 - **Setup on the phone shows the code also after its pairing step.** If you paired later, with the PC's code scanned at
   the last page, the phone showed nothing to compare and **Done** cancelled the pairing.
+- **Setup on the phone stops searching for PCs when the screen goes off.** Left open at its pairing step, it kept asking
+  the network and used battery.
 
 ## 0.1.7 (2026-12-14)
 
