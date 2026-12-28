@@ -1165,7 +1165,9 @@ Window {
                         }
                     }
                     shelfWin.acceptDrop(urls, drop.text ? String(drop.text) : "")
-                    drop.acceptProposedAction()
+                    // Never the proposed one: with Shift that's a move, and the file manager
+                    // may delete the original, which is only read once Undo has gone.
+                    drop.accept(Qt.CopyAction)
                 }
             }
 
@@ -2507,7 +2509,7 @@ Window {
                         if (shelfWin.draggingClip) {
                             shelfWin.sendClipToTarget(shelfWin.draggingClip, zoneKey)
                             if (drop)
-                                drop.acceptProposedAction()
+                                drop.accept(Qt.CopyAction)
                             return
                         }
                         const urls = []
@@ -2521,7 +2523,7 @@ Window {
                             : [zoneKey]
                         shelfWin.acceptDropToDevices(urls, text, ids)
                         if (drop)
-                            drop.acceptProposedAction()
+                            drop.accept(Qt.CopyAction)
                     }
 
                     Flow {

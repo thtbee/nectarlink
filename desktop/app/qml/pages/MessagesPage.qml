@@ -1237,7 +1237,7 @@ Item {
             onDropped: (drop) => {
                 if (drop.hasUrls && drop.urls.length > 0) {
                     if (Messages.attachFile(drop.urls[0].toString())) {
-                        drop.acceptProposedAction()
+                        drop.accept(Qt.CopyAction)
                         composer.focusText()
                     }
                 }

@@ -481,6 +481,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Dropping a file with Shift held never moves it.** The Shelf and Messages now always take a copy. Before, they told
+  Windows the file had been moved, and Explorer may then delete the original.
+- **A file that's gone before the Shelf sends it says so.** Its address went to the phone's clipboard as text
+  instead.
+- **A home screen shortcut to a PC you unpaired no longer sends to your other PC.** It says that PC isn't paired.
 - **A deleted clip stays deleted.** If the PC can't save that, it says so and keeps the clip. Before, it was back
   after a restart.
 - **Clear everything on the PC clears more:** photos of callers and contacts, and album art. One thing it can't clear

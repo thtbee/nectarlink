@@ -1597,6 +1597,21 @@ Item {
             compare(root.calls("sendClipboardHistory").map(c => c.args), [["d2", "r2"], ["d1", "r2"]])
         }
 
+        // A move would let the file manager delete the original.
+        function test_a_file_dropped_on_a_device_is_copied() {
+            const zones = findChild(shelf, "shelfDeviceDropZones")
+            const actions = []
+            zones.handleZoneDrop("d2", {
+                urls: ["file:///C:/photo.jpg"],
+                text: "",
+                proposedAction: Qt.MoveAction,
+                accept: action => actions.push(action),
+                acceptProposedAction: () => actions.push(Qt.MoveAction)
+            })
+            compare(actions, [Qt.CopyAction])
+            shelf.cancelPendingSend()
+        }
+
         // Updating clipboard history, changing filter, collapsing Pinned, or hiding the Shelf
         // mid-drag must clear the pinned drag state and cursor overlay without reordering.
         function test_pinned_drag_clears_when_history_or_filter_changes_mid_drag() {

@@ -932,60 +932,31 @@ impl qobject::ClipboardOverlays {
             return;
         };
 
-        let mut paths: Vec<std::path::PathBuf> = Vec::new();
-        let mut url_text_fallback = String::new();
-        for v in urls.iter() {
-            let raw = v
-                .value::<QString>()
+        let Dropped { paths, missing, other } = Dropped::sort(urls.iter().map(|v| {
+            v.value::<QString>()
                 .map(|qs| String::from(&qs))
                 .or_else(|| v.value::<cxx_qt_lib::QUrl>().map(|qu| String::from(&qu.to_qstring())))
-                .unwrap_or_default();
-            let raw = raw.trim();
-            if raw.is_empty() {
-                continue;
-            }
-            let local = cxx_qt_lib::QUrl::from(&QString::from(raw))
-                .to_local_file()
-                .map(|p| String::from(&p))
-                .filter(|p| !p.is_empty())
-                .or_else(|| {
-                    #[cfg(windows)]
-                    {
-                        raw.strip_prefix("file:///")
-                            .or_else(|| raw.strip_prefix("file://"))
-                            .map(|s| s.replace('/', "\\"))
-                    }
-                    #[cfg(not(windows))]
-                    {
-                        raw.strip_prefix("file://").map(str::to_owned)
-                    }
-                });
-            if let Some(local_str) = local {
-                let pb = std::path::PathBuf::from(&local_str);
-                if pb.exists() {
-                    paths.push(pb);
-                    continue;
-                }
-            }
-            let pb = std::path::PathBuf::from(raw);
-            if pb.exists() {
-                paths.push(pb);
-            } else if url_text_fallback.is_empty() {
-                url_text_fallback = raw.to_owned();
-            }
-        }
+                .unwrap_or_default()
+        }));
 
-        if !paths.is_empty() {
+        let sending = !paths.is_empty();
+        if sending {
             crate::transfers::send(device, paths);
-            if online {
+            if online && missing.is_none() {
                 show_message(tr!("App", "Sending to %1…", device_name));
             }
+        }
+        if let Some(name) = missing {
+            show_message(crate::transfers::queue_reason(&format!("File was deleted before sending: {name}")));
+            return;
+        }
+        if sending {
             return;
         }
 
         let dropped_text = {
             let t = String::from(text).trim().to_owned();
-            if t.is_empty() { url_text_fallback } else { t }
+            if t.is_empty() { other } else { t }
         };
         if !dropped_text.is_empty() {
             if crate::links::is_handoff_text(&dropped_text) {
@@ -1039,6 +1010,45 @@ impl qobject::ClipboardOverlays {
             }
             _ => {}
         }
+    }
+}
+
+/// What was dropped on the Shelf.
+#[derive(Debug, Default, PartialEq)]
+struct Dropped {
+    paths: Vec<std::path::PathBuf>,
+    /// The name of a dropped file that isn't there any more. Its address is never sent as text.
+    missing: Option<String>,
+    /// The first thing that isn't a file, such as a web link.
+    other: String,
+}
+
+impl Dropped {
+    fn sort(items: impl Iterator<Item = String>) -> Self {
+        let mut dropped = Self::default();
+        for item in items {
+            let item = item.trim();
+            if item.is_empty() {
+                continue;
+            }
+            let file = cxx_qt_lib::QUrl::from(&QString::from(item))
+                .to_local_file()
+                .map(|p| String::from(&p))
+                .filter(|p| !p.is_empty());
+            let path = std::path::PathBuf::from(file.as_deref().unwrap_or(item));
+            if path.exists() {
+                dropped.paths.push(path);
+            } else if file.is_some()
+                || item.get(..5).is_some_and(|scheme| scheme.eq_ignore_ascii_case("file:"))
+            {
+                let name =
+                    path.file_name().map_or_else(|| item.to_owned(), |n| n.to_string_lossy().into_owned());
+                dropped.missing.get_or_insert(name);
+            } else if dropped.other.is_empty() {
+                item.clone_into(&mut dropped.other);
+            }
+        }
+        dropped
     }
 }
 
@@ -1711,6 +1721,29 @@ mod tests {
     use crate::bridge::pins::{fn_body, json_object_keys, key_sets, sources};
 
     const SOURCES: &[&str] = &["src/bridge/clipboard_overlays.rs"];
+
+    #[test]
+    fn a_dropped_file_that_is_gone_is_never_sent_as_text() {
+        let dir = tempfile::tempdir().unwrap();
+        let here = dir.path().join("a photo.jpg");
+        std::fs::write(&here, "x").unwrap();
+        let url = |path: &std::path::Path| {
+            String::from(
+                &cxx_qt_lib::QUrl::from_local_file(&QString::from(path.to_str().unwrap())).to_qstring(),
+            )
+        };
+        let gone = url(&dir.path().join("gone away.txt"));
+        let link = "https://nectarlink.org/".to_owned();
+
+        let dropped = Dropped::sort([url(&here), gone.clone(), link.clone()].into_iter());
+        assert_eq!(dropped.paths.len(), 1);
+        assert!(dropped.paths[0].ends_with("a photo.jpg"));
+        assert_eq!(dropped.missing.as_deref(), Some("gone away.txt"));
+        assert_eq!(dropped.other, link);
+
+        let dropped = Dropped::sort([gone].into_iter());
+        assert_eq!(dropped, Dropped { missing: Some("gone away.txt".to_owned()), ..Dropped::default() });
+    }
 
     #[test]
     fn shelf_times_compare_in_milliseconds() {

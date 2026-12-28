@@ -267,6 +267,12 @@ missing.
 
 ### Fixed
 
+- Dropping a file with Shift held never moves it
+  按住 Shift 拖入文件时始终为复制，不会移走原文件
+- A file that's gone before the Shelf sends it says so
+  文件在 Shelf 发送前已不存在时会给出提示，不再把路径当作文本发送
+- A home screen shortcut to a PC you unpaired no longer sends to your other PC
+  已取消配对的电脑，其主屏幕快捷方式不再把文件发到另一台电脑
 - A deleted clip stays deleted
   删除的剪贴板内容不会再在重启后重新出现
 - Clear everything on the PC clears more
