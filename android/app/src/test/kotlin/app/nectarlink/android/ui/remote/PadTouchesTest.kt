@@ -14,8 +14,8 @@ class PadTouchesTest {
     private val touches = PadTouches(layout)
 
     /** Free screen on each stick's side, away from every button. */
-    private val onLeft = Offset(200f, 180f)
-    private val onRight = Offset(600f, 180f)
+    private val onLeft = Offset(200f, 200f)
+    private val onRight = Offset(650f, 230f)
     private val push = Offset(0f, -layout.stickRadius)
 
     @Test
@@ -34,8 +34,8 @@ class PadTouchesTest {
     fun `a second finger on a stick's side doesn't take the stick from the thumb`() {
         touches.down(1, onLeft, 0)
         touches.move(1, onLeft + push)
-        touches.down(2, onLeft + Offset(60f, -60f), 10)
-        touches.move(2, onLeft + Offset(90f, -60f))
+        touches.down(2, onLeft + Offset(-60f, 60f), 10)
+        touches.move(2, onLeft + Offset(-90f, 60f))
         assertEquals(PadSnapshot(ly = 32767), touches.snapshot())
         assertEquals(onLeft, touches.stickOrigin(left = true))
         touches.up(2, onLeft, 20)
@@ -51,8 +51,8 @@ class PadTouchesTest {
     @Test
     fun `two quick taps click a stick for as long as the second one stays`() {
         touches.down(1, onLeft, 0)
-        touches.move(1, onLeft + Offset(5f, 3f))
-        touches.up(1, onLeft + Offset(5f, 3f), 90)
+        touches.move(1, onLeft + Offset(11f, 6f))
+        touches.up(1, onLeft + Offset(11f, 6f), 90)
         touches.down(2, onLeft + Offset(10f, 0f), 250)
         assertEquals(PadSnapshot.LTHUMB, touches.snapshot().buttons)
         // Pushing it keeps it clicked, as when running.
@@ -87,22 +87,54 @@ class PadTouchesTest {
     }
 
     @Test
-    fun `a near miss on a shoulder button presses it and moves no stick`() {
-        for ((at, pressed) in listOf(
-            // In the corner, above it, just under it, and between the two.
-            Offset(1f, 1f) to PadSnapshot(lt = 255),
-            Offset(layout.lt.center.x, 2f) to PadSnapshot(lt = 255),
-            Offset(layout.lt.center.x, layout.lt.bottom + 10f) to PadSnapshot(lt = 255),
-            Offset(layout.lb.left - 3f, layout.lb.center.y) to PadSnapshot(buttons = PadSnapshot.LB),
-            Offset(layout.lb.center.x, layout.lb.bottom + 10f) to PadSnapshot(buttons = PadSnapshot.LB),
-            Offset(872f, 1f) to PadSnapshot(rt = 255),
-            Offset(layout.rb.right + 3f, layout.rb.center.y) to PadSnapshot(buttons = PadSnapshot.RB),
-        )) {
-            touches.down(1, at, 0)
-            assertEquals("at $at", pressed, touches.snapshot())
-            assertNull("at $at", touches.stickOrigin(left = true))
-            assertNull("at $at", touches.stickOrigin(left = false))
-            touches.up(1, at, 100)
+    fun `the second of two taps starts no new pair`() {
+        for (i in 0L until 3L) {
+            touches.down(i, onLeft, i * 200)
+            assertEquals("touch $i", if (i == 1L) PadSnapshot.LTHUMB else 0, touches.snapshot().buttons)
+            touches.up(i, onLeft, i * 200 + 80)
         }
+    }
+
+    @Test
+    fun `sliding from X to A holds both on the way, and a lift lets go of all`() {
+        val x = layout.faces.first { it.first == PadSnapshot.X }.second
+        val a = layout.faces.first { it.first == PadSnapshot.A }.second
+        touches.down(1, x, 0)
+        assertEquals(PadSnapshot.X, touches.snapshot().buttons)
+        touches.move(1, x + (a - x) * 0.5f)
+        assertEquals(PadSnapshot.X or PadSnapshot.A, touches.snapshot().buttons)
+        touches.move(1, a)
+        assertEquals(PadSnapshot.A, touches.snapshot().buttons)
+        touches.move(1, x + (a - x) * 0.5f)
+        touches.up(1, x + (a - x) * 0.5f, 300)
+        assertEquals(0, touches.snapshot().buttons)
+        // Landing between them is one key, and a thumb that only trembles stays with it.
+        touches.down(2, x + (a - x) * 0.45f, 400)
+        touches.move(2, x + (a - x) * 0.48f)
+        assertEquals(PadSnapshot.X, touches.snapshot().buttons)
+    }
+
+    @Test
+    fun `the d-pad keeps the thumb that slid off it`() {
+        touches.down(1, layout.dpad + Offset(40f, 0f), 0)
+        touches.move(1, layout.dpad + Offset(0f, -200f))
+        assertEquals(PadSnapshot.UP, touches.snapshot().buttons)
+    }
+
+    @Test
+    fun `a trigger is pressed fully at once, or as far as the finger slides`() {
+        touches.down(1, layout.lt.center, 0)
+        assertEquals(255, touches.snapshot().lt)
+        val partway = PadTouches(layout, partway = true)
+        partway.down(1, layout.rt.center, 0)
+        assertEquals(64, partway.snapshot().rt)
+        partway.move(1, layout.rt.center + Offset(0f, 24f))
+        assertEquals(160, partway.snapshot().rt)
+        partway.move(1, layout.rt.center + Offset(0f, 48f))
+        assertEquals(255, partway.snapshot().rt)
+        partway.move(1, layout.rt.center - Offset(0f, 48f))
+        assertEquals("held is never let go", 40, partway.snapshot().rt)
+        partway.up(1, layout.rt.center, 100)
+        assertEquals(0, partway.snapshot().rt)
     }
 }

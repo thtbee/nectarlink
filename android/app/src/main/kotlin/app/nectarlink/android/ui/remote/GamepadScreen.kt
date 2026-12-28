@@ -4,7 +4,10 @@ package app.nectarlink.android.ui.remote
 
 import android.app.Activity
 import android.content.pm.ActivityInfo
+import android.os.Build
 import android.os.SystemClock
+import android.view.HapticFeedbackConstants
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -14,23 +17,22 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.captionBar
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,22 +42,26 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -67,16 +73,25 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.KeepScreenOn
-import app.nectarlink.android.ui.icons.NectarIconSize
-import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.kit.Button
-import app.nectarlink.android.ui.kit.OutlinedButton
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import java.util.concurrent.atomic.AtomicReference
 
 /** How often the controller is sent again while nothing changes, so the PC knows it's still held. */
 private const val PAD_REPEAT_MS = 100L
+
+/** Where the PC's controller driver comes from: its last release, there's no other. */
+private const val DRIVER_DOWNLOAD = "https://github.com/nefarius/ViGEmBus/releases"
+
+/** What the hands feel when the link is [lost], or back. */
+private fun linkClick(lost: Boolean): Int = when {
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> if (lost) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.CONFIRM
+    lost -> HapticFeedbackConstants.LONG_PRESS
+    else -> HapticFeedbackConstants.CLOCK_TICK
+}
 
 /**
  * Landscape, turned the way the phone's rotation lock allows: lying down doesn't flip the pad in
@@ -97,7 +112,7 @@ internal fun gamepadOrientation(hasController: Boolean): Int =
 internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
     val context = LocalContext.current
     val view = LocalView.current
-    val reducedMotion = LocalReducedMotion.current
+    val scope = rememberCoroutineScope()
     BackHandler(onBack = onClose)
 
     // Landscape and the whole screen while it's open.
@@ -124,6 +139,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
     var autoHidden by remember { mutableStateOf(false) }
     var revealedManuallyAtMs by remember { mutableLongStateOf(0L) }
     val autoHide by remember(context) { GamepadPrefs.autoHideControls(context) }.collectAsStateWithLifecycle()
+    val options by remember(context) { GamepadPrefs.options(context) }.collectAsStateWithLifecycle()
     val currentAutoHide by rememberUpdatedState(autoHide)
     val currentControlsHidden by rememberUpdatedState(controlsHidden)
 
@@ -135,7 +151,8 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
             access = blocked
             return@LaunchedEffect
         }
-        access = null
+        // After a lost link it goes on from "offline" to playing, without a word in between.
+        if (access != Core.PadAccess.Offline) access = null
         // Back on screen, the last answer stays up while it plugs in again (no flash).
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             keepPadPluggedIn(
@@ -191,7 +208,17 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
         (context as? Activity)?.requestedOrientation = gamepadOrientation(physicalBridge.hasController)
         onDispose {}
     }
-    GamepadBackHandler(physicalBridge, playing = allowed, alwaysTwice = true)
+    // With the link lost too: it comes back by itself, and so should the game.
+    GamepadBackHandler(physicalBridge, playing = allowed || access == Core.PadAccess.Offline, alwaysTwice = true)
+    // Someone in a game doesn't look at the phone: a lost link and its return are felt.
+    var lost by remember(device.id) { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(access) {
+        val away = access == Core.PadAccess.Offline || access == Core.PadAccess.OnlyBluetooth
+        // Null until it played once: opening the Gamepad on a PC that's away is no loss.
+        val before = lost
+        if (access == Core.PadAccess.Allowed) lost = false else if (away && before != null) lost = true
+        if (before != null && lost != before && options.vibration && onScreen) view.performHapticFeedback(linkClick(lost = !before))
+    }
     // Keep the phone awake while playing with a physical controller (even without touching the screen).
     val physicalRecent = rememberPhysicalGamepadRecentlyActive(physicalBridge.lastActivityMs)
     KeepScreenOn(device.online && physicalRecent)
@@ -242,13 +269,79 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
         }
     }
 
-    val padDesc = stringResource(R.string.gamepad_title, device.name)
+    GamepadContent(
+        pcName = device.name,
+        access = access,
+        controllerName = physicalBridge.takeIf { it.hasController }?.let { it.primaryName.orEmpty() },
+        controlsHidden = controlsHidden,
+        pad = { shown },
+        onTouch = ::onTouch,
+        options = options,
+        onOptions = { GamepadPrefs.setOptions(context, it) },
+        autoHide = autoHide,
+        onAutoHide = { GamepadPrefs.setAutoHideControls(context, it) },
+        onHideControls = {
+            controlsHidden = true
+            autoHidden = false
+        },
+        onShowControls = {
+            controlsHidden = false
+            autoHidden = false
+            revealedManuallyAtMs = SystemClock.uptimeMillis()
+        },
+        onRetry = {
+            access = null
+            attempt++
+        },
+        onOpenDownload = {
+            scope.launch {
+                Toast.makeText(context, core.openLinkOnPc(device.id, DRIVER_DOWNLOAD), Toast.LENGTH_SHORT).show()
+            }
+        },
+        onClose = onClose,
+    )
+}
+
+/**
+ * All that the Gamepad shows, for what the PC said ([access], null while it plugs a controller in).
+ * The pad itself says whether it works: filled when it plays, outlines when it can't.
+ * [controllerName] is that of a controller attached to the phone, empty for one without a name.
+ */
+@Composable
+internal fun GamepadContent(
+    pcName: String,
+    access: Core.PadAccess?,
+    controllerName: String?,
+    controlsHidden: Boolean,
+    pad: () -> PadSnapshot,
+    onTouch: (PadSnapshot) -> Unit,
+    options: GamepadOptions,
+    onOptions: (GamepadOptions) -> Unit,
+    autoHide: Boolean,
+    onAutoHide: (Boolean) -> Unit,
+    onHideControls: () -> Unit,
+    onShowControls: () -> Unit,
+    onRetry: () -> Unit,
+    onOpenDownload: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val reducedMotion = LocalReducedMotion.current
     val colors = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxSize()) {
+    val density = LocalDensity.current
+    val live = access == Core.PadAccess.Allowed
+    var choosing by remember { mutableStateOf(false) }
+    val latestHidden by rememberUpdatedState(controlsHidden)
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val layout = rememberPadLayout(size, options.size / 100f)
+    val padDesc = stringResource(R.string.gamepad_title, pcName)
+    BackHandler(enabled = choosing) { choosing = false }
+
+    Box(Modifier.fillMaxSize().onSizeChanged { size = it }) {
         Surface(
             color = if (controlsHidden) Color.Black else colors.surface,
             modifier = Modifier.fillMaxSize(),
         ) {}
+        if (size == IntSize.Zero) return@Box
 
         AnimatedVisibility(
             visible = !controlsHidden,
@@ -256,60 +349,36 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
             exit = if (reducedMotion) ExitTransition.None else fadeOut(tween(220)),
             modifier = Modifier.fillMaxSize(),
         ) {
-            GamepadSurface(
-                description = padDesc,
-                hidden = { controlsHidden },
-                pad = { shown },
-                onTouch = ::onTouch,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-
-        AnimatedVisibility(
-            visible = !controlsHidden,
-            enter = if (reducedMotion) EnterTransition.None else fadeIn(tween(180)),
-            exit = if (reducedMotion) ExitTransition.None else fadeOut(tween(220)),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .displayCutoutPadding()
-                .padding(top = 12.dp),
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    FilledTonalIconButton(
-                        onClick = {
-                            controlsHidden = true
-                            autoHidden = false
-                        },
-                        modifier = Modifier.size(40.dp),
-                    ) {
-                        Icon(
-                            painterResource(NectarIcons.VisibilityOff),
-                            contentDescription = stringResource(R.string.gamepad_hide_controls),
-                        )
-                    }
-                    FilledTonalIconButton(
-                        onClick = onClose,
-                        modifier = Modifier.size(40.dp),
-                    ) {
-                        Icon(
-                            painterResource(NectarIcons.Close),
-                            contentDescription = stringResource(R.string.gamepad_close),
-                        )
-                    }
-                }
-                if (physicalBridge.hasController) {
-                    PhysicalControllerBar(
-                        controllerName = physicalBridge.primaryName,
-                        autoHide = autoHide,
-                        onToggleAutoHide = { GamepadPrefs.setAutoHideControls(context, !autoHide) },
-                    )
+            // Behind the options there's nothing to read or press.
+            Box(if (choosing) Modifier.fillMaxSize().clearAndSetSemantics {} else Modifier.fillMaxSize()) {
+                GamepadSurface(
+                    description = padDesc,
+                    layout = layout,
+                    live = live,
+                    takesTouches = { !latestHidden && !choosing },
+                    pad = pad,
+                    onTouch = onTouch,
+                    partway = options.partway,
+                    vibration = options.vibration,
+                    onFirstTouch = { if (live && !options.introSeen) onOptions(options.copy(introSeen = true)) },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                PadMessage(access, pcName, intro = controllerName == null && !options.introSeen, layout, Modifier.align(Alignment.TopCenter))
+                GamepadPill(
+                    name = when {
+                        controllerName == null -> pcName
+                        controllerName.isEmpty() -> stringResource(R.string.gamepad_controller_connected)
+                        else -> controllerName
+                    },
+                    maxWidth = with(density) { min(layout.freeAtTop.toDp(), 220.dp) },
+                    onClick = { choosing = true },
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.captionBar).only(WindowInsetsSides.Top))
+                        .padding(top = 4.dp),
+                )
+                if (access == Core.PadAccess.Denied || access == Core.PadAccess.DriverMissing || access == Core.PadAccess.Failed) {
+                    GamepadCard(access, pcName, onRetry, onOpenDownload, onClose, Modifier.align(Alignment.Center).padding(12.dp))
                 }
             }
         }
@@ -317,91 +386,48 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
         if (controlsHidden) {
             GamepadRevealHandle(
                 description = stringResource(R.string.gamepad_show_controls),
-                onClick = {
-                    controlsHidden = false
-                    autoHidden = false
-                    revealedManuallyAtMs = SystemClock.uptimeMillis()
-                },
-                modifier = Modifier.align(Alignment.TopCenter).displayCutoutPadding(),
+                onClick = onShowControls,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top)),
             )
         }
 
-        val status = access
-        if (status != Core.PadAccess.Allowed) {
-            PadStatus(device, status, onRetry = { attempt++ }, onClose = onClose)
+        AnimatedVisibility(
+            visible = choosing && !controlsHidden,
+            enter = if (reducedMotion) EnterTransition.None else fadeIn(tween(180)),
+            exit = if (reducedMotion) ExitTransition.None else fadeOut(tween(120)),
+        ) {
+            GamepadOptionsPanel(
+                title = padDesc,
+                options = options,
+                onOptions = onOptions,
+                autoHide = autoHide.takeIf { controllerName != null },
+                onAutoHide = onAutoHide,
+                onHideControls = {
+                    choosing = false
+                    onHideControls()
+                },
+                onLeave = onClose,
+                onDone = { choosing = false },
+            )
         }
     }
 }
 
+/** What the pad says between the thumbs: that it plugs in, that the PC is gone, or once, how to hold it. */
 @Composable
-private fun PhysicalControllerBar(
-    controllerName: String?,
-    autoHide: Boolean,
-    onToggleAutoHide: () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    val autoHideLabel = stringResource(R.string.gamepad_auto_hide)
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = colors.surfaceContainerHigh,
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    painter = painterResource(NectarIcons.Gamepad),
-                    contentDescription = null,
-                    tint = colors.primary,
-                    modifier = Modifier.size(NectarIconSize.Xs),
-                )
-                Text(
-                    text = controllerName ?: stringResource(R.string.gamepad_controller_connected),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 160.dp),
-                )
-            }
-        }
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = if (autoHide) colors.primaryContainer else colors.surfaceContainerHigh,
-            modifier = Modifier
-                .clip(RoundedCornerShape(16.dp))
-                .clickable(role = Role.Switch, onClick = onToggleAutoHide)
-                .semantics {
-                    contentDescription = autoHideLabel
-                    selected = autoHide
-                },
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (autoHide) {
-                    Icon(
-                        painter = painterResource(NectarIcons.Check),
-                        contentDescription = null,
-                        tint = colors.onPrimaryContainer,
-                        modifier = Modifier.size(NectarIconSize.Xs),
-                    )
-                    Spacer(Modifier.width(4.dp))
-                }
-                Text(
-                    text = autoHideLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (autoHide) colors.onPrimaryContainer else colors.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            }
-        }
+private fun PadMessage(access: Core.PadAccess?, pcName: String, intro: Boolean, layout: PadLayout, modifier: Modifier) {
+    // Where Home is while it plays, and under it for the line that goes with playing.
+    val at = if (access == Core.PadAccess.Allowed) layout.guide.y + 32f * layout.u else layout.guide.y - 20f * layout.dp
+    val place = modifier.offset { IntOffset(0, at.roundToInt()) }
+    when (access) {
+        null -> GamepadMessage(stringResource(R.string.gamepad_connecting, pcName), null, waiting = true, place)
+        Core.PadAccess.Offline ->
+            GamepadMessage(stringResource(R.string.gamepad_offline, pcName), stringResource(R.string.gamepad_reconnects), waiting = false, place)
+        Core.PadAccess.OnlyBluetooth -> GamepadMessage(null, stringResource(R.string.gamepad_only_bluetooth, pcName), waiting = false, place)
+        Core.PadAccess.Allowed -> if (intro) GamepadMessage(null, stringResource(R.string.gamepad_intro), waiting = false, place)
+        else -> {}
     }
 }
 
@@ -430,47 +456,8 @@ private fun GamepadRevealHandle(
             Box(
                 modifier = Modifier
                     .size(width = 36.dp, height = 5.dp)
-                    .background(Color.White.copy(alpha = 0.45f), RoundedCornerShape(percent = 50)),
+                    .background(Color.White.copy(alpha = 0.55f), RoundedCornerShape(percent = 50)),
             )
-        }
-    }
-}
-
-@Composable
-private fun PadStatus(device: Device, status: Core.PadAccess?, onRetry: () -> Unit, onClose: () -> Unit) {
-    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.widthIn(max = 460.dp),
-        ) {
-            Column(
-                Modifier.padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                val (title, text) = when (status) {
-                    null -> stringResource(R.string.gamepad_connecting, device.name) to null
-                    Core.PadAccess.Denied ->
-                        stringResource(R.string.remote_denied_title, device.name) to
-                            stringResource(R.string.remote_denied_text, device.name)
-                    Core.PadAccess.DriverMissing ->
-                        stringResource(R.string.gamepad_driver_title, device.name) to
-                            stringResource(R.string.gamepad_driver_text, device.name)
-                    Core.PadAccess.OnlyBluetooth -> stringResource(R.string.gamepad_only_bluetooth, device.name) to null
-                    Core.PadAccess.Failed -> stringResource(R.string.gamepad_failed, device.name) to null
-                    else -> stringResource(R.string.gamepad_offline, device.name) to null
-                }
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                if (text != null) {
-                    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (status != null && status != Core.PadAccess.Denied) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = onClose) { Text(stringResource(R.string.gamepad_close)) }
-                        Button(onClick = onRetry) { Text(stringResource(R.string.gamepad_retry)) }
-                    }
-                }
-            }
         }
     }
 }

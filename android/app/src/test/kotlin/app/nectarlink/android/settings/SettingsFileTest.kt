@@ -282,6 +282,19 @@ class SettingsFileTest {
     }
 
     @Test
+    fun `the Gamepad's options come over, but not a size it doesn't have`() {
+        assertEquals(
+            mapOf(
+                setting("screen.gamepadSize") to 110,
+                setting("screen.gamepadVibration") to false,
+                setting("screen.gamepadTriggersPartway") to true,
+            ),
+            found(file("screen.gamepadSize" to 110, "screen.gamepadVibration" to false, "screen.gamepadTriggersPartway" to true)).changes,
+        )
+        assertTrue(found(file("screen.gamepadSize" to 300, "screen.gamepadVibration" to "no")).changes.isEmpty())
+    }
+
+    @Test
     fun `other files are refused whole`() {
         fun problem(text: String) = SettingsFile.parse(text, able, defaults)
         assertEquals(SettingsFound.Problem.NOT_SETTINGS, problem("not json"))

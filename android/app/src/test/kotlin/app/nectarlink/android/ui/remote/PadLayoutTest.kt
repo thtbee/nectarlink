@@ -7,12 +7,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntSize
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.sin
 
-/** The pad on small, usual and large screens: nothing overlaps, hides or leaves the screen. */
+/** The pad on small, usual and large screens: nothing overlaps or leaves the screen, and each control takes its own touches. */
 class PadLayoutTest {
     private sealed interface Shape {
         data class Disc(val center: Offset, val radius: Float) : Shape
@@ -42,121 +45,163 @@ class PadLayoutTest {
         is Shape.Box -> s.rect
     }
 
-    private fun drawn(l: PadLayout) = mapOf(
-        "LT" to Shape.Box(l.lt),
-        "LB" to Shape.Box(l.lb),
-        "RB" to Shape.Box(l.rb),
-        "RT" to Shape.Box(l.rt),
+    private fun drawn(l: PadLayout): Map<String, Shape> = mapOf(
+        "left tray" to Shape.Box(l.leftTray),
+        "right tray" to Shape.Box(l.rightTray),
         "left stick" to Shape.Disc(l.leftStick, l.stickRadius),
         "right stick" to Shape.Disc(l.rightStick, l.stickRadius),
-        "d-pad" to Shape.Disc(l.dpad, l.dpadRadius),
+        "d-pad" to Shape.Disc(l.dpad, l.dpadWell),
         "back" to Shape.Disc(l.back, l.smallRadius),
-        "home" to Shape.Disc(l.guide, l.smallRadius * 1.15f),
+        "home" to Shape.Disc(l.guide, l.smallRadius),
         "start" to Shape.Disc(l.start, l.smallRadius),
-        "faces" to Shape.Disc(l.face, l.faceSpread + l.faceRadius),
+    ) + l.faces.associate { (bit, center) -> "key $bit" to Shape.Disc(center, l.faceWell) }
+
+    /** Width and height in dp: phones, tablets, ones that don't turn, and parts of a split screen. */
+    private val screens =
+        listOf(640 to 360, 780 to 360, 873 to 393, 915 to 412, 1280 to 800, 800 to 1280, 600 to 960, 640 to 800, 400 to 700, 873 to 300)
+
+    /** Cut-outs in dp for a screen this wide and high: none, on either side in the middle or the corner, at the top. */
+    private fun cutouts(w: Float, h: Float) = listOf(
+        emptyList(),
+        listOf(Rect(0f, h / 2 - 20f, 38f, h / 2 + 20f)),
+        listOf(Rect(w - 60f, h / 2 - 20f, w, h / 2 + 20f)),
+        listOf(Rect(0f, 0f, 40f, 40f)),
+        listOf(Rect(w / 2 - 20f, 0f, w / 2 + 20f, 35f)),
     )
 
-    private fun touched(l: PadLayout) = mapOf(
-        "LT" to Shape.Box(l.ltTouch),
-        "LB" to Shape.Box(l.lbTouch),
-        "RB" to Shape.Box(l.rbTouch),
-        "RT" to Shape.Box(l.rtTouch),
-        "left stick" to Shape.Disc(l.leftStick, l.stickRadius),
-        "right stick" to Shape.Disc(l.rightStick, l.stickRadius),
-        "d-pad" to Shape.Disc(l.dpad, l.dpadReach),
-        "back" to Shape.Disc(l.back, l.smallReach),
-        "home" to Shape.Disc(l.guide, l.smallReach),
-        "start" to Shape.Disc(l.start, l.smallReach),
-        "faces" to Shape.Disc(l.face, l.faceReach),
-    )
-
-    /** Width and height in dp: phones, tablets, a tablet that doesn't turn, half a large screen. */
-    private val screens = listOf(640 to 360, 780 to 360, 873 to 393, 1280 to 800, 800 to 1280, 640 to 800, 400 to 700)
-    private val cutouts = listOf(
-        PadInsets(),
-        PadInsets(left = 40f),
-        PadInsets(right = 40f),
-        PadInsets(left = 40f, right = 40f),
-        PadInsets(top = 40f),
-    )
-
-    private fun everywhere(check: (where: String, layout: PadLayout, size: IntSize, insets: PadInsets, density: Float) -> Unit) {
-        for ((w, h) in screens) for (dp in cutouts) for (scale in listOf(0.8f, 1f, 1.1f)) for (density in listOf(1f, 2.75f)) {
+    private fun everywhere(check: (where: String, layout: PadLayout, size: IntSize, cutouts: List<Rect>, density: Float) -> Unit) {
+        for ((w, h) in screens) for (dp in cutouts(w.toFloat(), h.toFloat())) for (scale in PadLayout.SIZES) for (density in listOf(1f, 2.75f)) {
             val size = IntSize((w * density).toInt(), (h * density).toInt())
-            val insets = PadInsets(dp.left * density, dp.top * density, dp.right * density, dp.bottom * density)
-            check("${w}x$h, $dp, scale $scale, density $density", PadLayout(size, density, insets, scale), size, insets, density)
+            val px = dp.map { Rect(it.left * density, it.top * density, it.right * density, it.bottom * density) }
+            check("${w}x$h, $dp, size $scale, density $density", PadLayout(size, density, scale, px), size, px, density)
         }
     }
 
     @Test
-    fun `nothing overlaps, and no control takes another one's touches`() = everywhere { where, layout, _, _, density ->
-        for ((kind, shapes) in listOf("drawn" to drawn(layout), "touch" to touched(layout))) {
-            val all = shapes.entries.toList()
-            for (i in all.indices) for (j in i + 1 until all.size) {
-                val free = gap(all[i].value, all[j].value) / density
-                assertTrue("$where: ${all[i].key} and ${all[j].key} ($kind) are $free dp apart", free >= -0.01f)
+    fun `nothing drawn overlaps, leaves the screen or lies under the camera`() = everywhere { where, layout, size, cutouts, density ->
+        val pill = layout.freeAtTop.coerceAtMost(220f * density) / 2f
+        val all = drawn(layout) + ("pill" to Shape.Box(Rect(size.width / 2f - pill, 8f * density, size.width / 2f + pill, 48f * density)))
+        val shapes = all.entries.toList()
+        for (i in shapes.indices) {
+            val (name, shape) = shapes[i]
+            val b = bounds(shape)
+            assertTrue("$where: $name at $b", b.left >= 0f && b.top >= 0f && b.right <= size.width && b.bottom <= size.height)
+            for (j in i + 1 until shapes.size) {
+                // The keys' own wells run into each other.
+                if (name.startsWith("key") && shapes[j].key.startsWith("key")) continue
+                val free = gap(shape, shapes[j].value) / density
+                assertTrue("$where: $name and ${shapes[j].key} are $free dp apart", free >= -0.05f)
+            }
+            if (name != "pill") for (cutout in cutouts) {
+                assertTrue("$where: $name is under the camera", gap(shape, Shape.Box(cutout)) >= -0.05f * density)
             }
         }
     }
 
     @Test
-    fun `everything is on the screen, beside the camera`() = everywhere { where, layout, size, insets, _ ->
-        for ((name, shape) in drawn(layout)) {
-            val b = bounds(shape)
-            assertTrue(
-                "$where: $name at $b",
-                b.left >= insets.left && b.top >= insets.top &&
-                    b.right <= size.width - insets.right && b.bottom <= size.height - insets.bottom,
-            )
+    fun `every touch on a control's drawing is that control's`() = everywhere { where, l, _, _, _ ->
+        fun disc(center: Offset, radius: Float, expected: PadControl) {
+            for (share in listOf(0f, 0.5f, 0.98f)) for (turn in 0 until 12) {
+                val angle = turn * Math.PI / 6
+                val at = center + Offset(cos(angle).toFloat(), sin(angle).toFloat()) * (radius * share)
+                assertEquals("$where at $at", expected, l.controlAt(at))
+            }
         }
+        fun box(rect: Rect, expected: PadControl) {
+            for (x in listOf(0.01f, 0.5f, 0.99f)) for (y in listOf(0.01f, 0.5f, 0.99f)) {
+                val at = Offset(rect.left + rect.width * x, rect.top + rect.height * y)
+                assertEquals("$where at $at", expected, l.controlAt(at))
+            }
+        }
+        box(l.lt, PadControl.LeftTrigger)
+        box(l.lb, PadControl.Button(PadSnapshot.LB))
+        box(l.rb, PadControl.Button(PadSnapshot.RB))
+        box(l.rt, PadControl.RightTrigger)
+        disc(l.back, l.smallRadius, PadControl.Button(PadSnapshot.BACK))
+        disc(l.guide, l.smallRadius, PadControl.Button(PadSnapshot.GUIDE))
+        disc(l.start, l.smallRadius, PadControl.Button(PadSnapshot.START))
+        disc(l.dpad, l.dpadRadius, PadControl.Dpad)
+        disc(l.leftStick, l.stickRadius * 0.8f, PadControl.LeftStick)
+        disc(l.rightStick, l.stickRadius * 0.8f, PadControl.RightStick)
+        for ((_, center) in l.faces) disc(center, l.faceRadius, PadControl.Faces)
     }
 
     @Test
-    fun `a control takes every touch on its drawing`() = everywhere { where, layout, _, _, _ ->
-        val drawn = drawn(layout)
-        for ((name, touch) in touched(layout)) {
-            val inner = bounds(drawn.getValue(name))
-            val outer = bounds(touch)
-            assertTrue(
-                "$where: $name",
-                outer.left <= inner.left && outer.top <= inner.top && outer.right >= inner.right && outer.bottom >= inner.bottom,
-            )
-        }
-    }
-
-    @Test
-    fun `Close and Hide at the top stay clear of the shoulder buttons`() = everywhere { where, layout, _, insets, density ->
-        val buttons = Shape.Box(
-            Rect(layout.middle - 44f * density, insets.top + 12f * density, layout.middle + 44f * density, insets.top + 52f * density),
-        )
-        for ((name, shape) in touched(layout)) {
-            assertTrue("$where: $name", gap(shape, buttons) >= 0f)
-        }
-    }
-
-    @Test
-    fun `a usual phone keeps the places it had`() {
+    fun `the places of the design, on a usual phone`() {
         val l = PadLayout(IntSize(873, 393), 1f)
-        assertNear(Offset(130.95f, 216.15f), l.leftStick)
-        assertNear(Offset(576.18f, 306.54f), l.rightStick)
-        assertNear(Offset(296.82f, 306.54f), l.dpad)
-        assertNear(Offset(742.05f, 216.15f), l.face)
-        assertNear(Offset(349.2f, 141.48f), l.back)
-        assertNear(Offset(16f, 16f), l.lt.topLeft)
-        assertEquals(58.95f, l.stickRadius, 0.01f)
+        assertNear(Offset(112f, 225f), l.leftStick)
+        assertNear(Offset(761f, 225f), l.face)
+        assertNear(Offset(236f, 309f), l.dpad)
+        assertNear(Offset(637f, 309f), l.rightStick)
+        assertNear(Offset(300f, 150f), l.back)
+        assertNear(Offset(436.5f, 150f), l.guide)
+        assertNear(Offset(16f, 12f), l.leftTray.topLeft)
+        assertEquals(60f, l.stickRadius, 0.01f)
     }
 
     @Test
     fun `a tablet's controls stop growing and stay where thumbs reach`() {
         for ((w, h) in listOf(1280 to 800, 800 to 1280)) {
-            val l = PadLayout(IntSize(w, h), 1f)
-            assertTrue("stick radius ${l.stickRadius}", l.stickRadius <= 64f)
-            // From the edges the hands hold: at most 300 dp in, and 200 up for the thumbs.
-            assertTrue("d-pad ${l.dpad}", l.dpad.x <= 300f && h - l.dpad.y <= 200f)
-            assertTrue("right stick ${l.rightStick}", w - l.rightStick.x <= 300f && h - l.rightStick.y <= 200f)
-            assertTrue("left stick ${l.leftStick}", l.leftStick.x <= 140f && h - l.leftStick.y <= 200f)
-            assertTrue("faces ${l.face}", w - l.face.x <= 140f && h - l.face.y <= 200f)
-            assertTrue("LT ${l.lt}", h - l.lt.top <= 410f)
+            val l = PadLayout(IntSize(w, h), 1f, PadLayout.SIZES.last())
+            assertTrue("stick radius ${l.stickRadius}", l.stickRadius <= 73f)
+            assertTrue("d-pad ${l.dpad}", l.dpad.x <= 300f)
+            assertEquals("the hands hold it ${h * 0.38f} dp up", h * 0.62f, l.leftStick.y, 0.01f)
+            assertTrue("LT ${l.lt}", l.leftStick.y - l.lt.top <= 260f)
+        }
+    }
+
+    @Test
+    fun `a near miss is that button or nothing, never a stick`() {
+        val l = PadLayout(IntSize(873, 393), 1f)
+        val lb = PadControl.Button(PadSnapshot.LB)
+        // The corner, above it, and both sides of the gap.
+        assertEquals(PadControl.LeftTrigger, l.controlAt(Offset(1f, 1f)))
+        assertEquals(PadControl.RightTrigger, l.controlAt(Offset(872f, 1f)))
+        assertEquals(PadControl.LeftTrigger, l.controlAt(Offset(l.lt.right + 1f, 40f)))
+        assertEquals(lb, l.controlAt(Offset(l.lb.left - 1f, 40f)))
+        // 8 dp under and 12 beside the tray it still counts, then comes a strip that does nothing.
+        assertEquals(lb, l.controlAt(Offset(l.leftTray.right + 11f, l.leftTray.bottom + 7f)))
+        assertNull(l.controlAt(Offset(l.lb.center.x, l.leftTray.bottom + 12f)))
+        assertEquals(PadControl.LeftStick, l.controlAt(Offset(l.lt.center.x, l.leftTray.bottom + 21f)))
+        // Between Back and Start, too.
+        assertNull(l.controlAt(Offset((l.back.x + l.guide.x) / 2f, l.back.y)))
+        // Lower down on a tablet, they don't take the whole screen above them.
+        val tablet = PadLayout(IntSize(1280, 800), 1f)
+        assertEquals(PadControl.LeftTrigger, tablet.controlAt(Offset(tablet.lt.center.x, tablet.leftTray.top - 20f)))
+        assertNull(tablet.controlAt(Offset(tablet.lt.center.x, tablet.leftTray.top - 30f)))
+    }
+
+    @Test
+    fun `a stick reaches all the way from anywhere, also beside the edge`() {
+        val l = PadLayout(IntSize(873, 393), 1f)
+        val open = Offset(200f, 200f)
+        assertEquals(32767 to 0, l.stickAt(open, open + Offset(60f, 0f)))
+        assertTrue(l.stickAt(open, open + Offset(30f, 0f)).first in 14_000..18_000)
+        // 30 dp from the edge there are 24 left to push over.
+        val near = Offset(30f, 200f)
+        assertEquals(-32767 to 0, l.stickAt(near, near - Offset(24f, 0f)))
+        assertEquals(32767 to 0, l.stickAt(near, near + Offset(60f, 0f)))
+        // Right at the edge: not so little that a trembling thumb moves it.
+        val at = Offset(2f, 200f)
+        assertTrue(l.stickAt(at, at - Offset(2f, 0f)).first > -6_000)
+    }
+
+    @Test
+    fun `sliding between two keys holds both, and never three or two opposite ones`() {
+        val opposite = listOf(PadSnapshot.A or PadSnapshot.Y, PadSnapshot.X or PadSnapshot.B)
+        for (scale in PadLayout.SIZES) {
+            val l = PadLayout(IntSize(873, 393), 1f, scale)
+            val seen = HashSet<Int>()
+            for (x in -120..120 step 2) for (y in -120..120 step 2) {
+                val at = l.face + Offset(x.toFloat(), y.toFloat())
+                val keys = l.facesAt(at, slid = true)
+                seen += keys
+                assertTrue("$keys at $x, $y", Integer.bitCount(keys) <= 2)
+                assertTrue("$keys at $x, $y", opposite.none { keys and it == it })
+                assertTrue("a landing at $x, $y", Integer.bitCount(l.facesAt(at, slid = false)) <= 1)
+            }
+            assertTrue("X and A", PadSnapshot.X or PadSnapshot.A in seen)
+            assertTrue("off all of them", 0 in seen)
         }
     }
 

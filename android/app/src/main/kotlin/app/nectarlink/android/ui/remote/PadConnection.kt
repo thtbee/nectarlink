@@ -9,6 +9,9 @@ import kotlinx.coroutines.delay
 /** How long until the PC is asked again while it doesn't allow this phone's input. */
 private const val ASK_AGAIN_MS = 1_500L
 
+/** How long until a PC that didn't answer, though it's connected, is tried again. */
+private const val TRY_AGAIN_MS = 2_000L
+
 /** How often the PC is asked, while playing, whether it still takes this phone's input. */
 internal const val STILL_ALLOWED_MS = 2_000L
 
@@ -38,6 +41,8 @@ internal suspend fun keepPadPluggedIn(
         onAccess(access)
         when (access) {
             Core.PadAccess.Denied -> delay(ASK_AGAIN_MS)
+            // The link is there, or this wouldn't run: the PC just didn't answer in time.
+            Core.PadAccess.Offline -> delay(TRY_AGAIN_MS)
             Core.PadAccess.Allowed -> {
                 do {
                     delay(STILL_ALLOWED_MS)

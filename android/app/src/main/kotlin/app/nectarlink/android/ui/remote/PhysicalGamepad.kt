@@ -63,6 +63,21 @@ interface PhysicalGamepadInputHost {
 
 internal val LocalPhysicalGamepadHost = staticCompositionLocalOf<PhysicalGamepadInputHost?> { null }
 
+/** What the user picked under the Gamepad's name: how the on-screen pad looks and feels. */
+internal data class GamepadOptions(
+    /** Percent, one of [SIZES]. */
+    val size: Int = 100,
+    val vibration: Boolean = true,
+    /** Triggers go down as far as the finger slides, rather than fully at once. */
+    val partway: Boolean = false,
+    /** The line that says how to hold it was there until the first touch. */
+    val introSeen: Boolean = false,
+) {
+    companion object {
+        val SIZES = PadLayout.SIZES.map { (it * 100).roundToInt() }
+    }
+}
+
 /**
  * Persisted preferences for the physical controller and immersion mode (#1308), stored in
  * `pc_viewer` beside the screen control and stylus preferences.
@@ -70,16 +85,24 @@ internal val LocalPhysicalGamepadHost = staticCompositionLocalOf<PhysicalGamepad
 internal object GamepadPrefs {
     internal const val PREFS = "pc_viewer"
     internal const val AUTO_HIDE_CONTROLS = "gamepad_auto_hide_controls"
+    internal const val SIZE = "gamepad_size"
+    internal const val VIBRATION = "gamepad_vibration"
+    internal const val PARTWAY = "gamepad_triggers_partway"
+    private const val INTRO_SEEN = "gamepad_intro_seen"
 
     internal interface Store {
         fun getBoolean(key: String, default: Boolean): Boolean
         fun putBoolean(key: String, value: Boolean)
+        fun getInt(key: String, default: Int): Int
+        fun putInt(key: String, value: Int)
     }
 
     private class SharedStore(context: Context) : Store {
         private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         override fun getBoolean(key: String, default: Boolean): Boolean = prefs.getBoolean(key, default)
         override fun putBoolean(key: String, value: Boolean) = prefs.edit { putBoolean(key, value) }
+        override fun getInt(key: String, default: Int): Int = prefs.getInt(key, default)
+        override fun putInt(key: String, value: Int) = prefs.edit { putInt(key, value) }
     }
 
     @Volatile
@@ -97,6 +120,43 @@ internal object GamepadPrefs {
     fun setAutoHideControls(context: Context, enabled: Boolean) {
         saveAutoHide(store(context), enabled)
         flow(context).value = enabled
+    }
+
+    @Volatile
+    private var currentOptions: MutableStateFlow<GamepadOptions>? = null
+
+    private fun optionsFlow(context: Context): MutableStateFlow<GamepadOptions> =
+        currentOptions ?: synchronized(this) {
+            currentOptions ?: MutableStateFlow(loadOptions(store(context))).also { currentOptions = it }
+        }
+
+    fun options(context: Context): StateFlow<GamepadOptions> = optionsFlow(context).asStateFlow()
+
+    fun setOptions(context: Context, options: GamepadOptions) {
+        saveOptions(store(context), options)
+        optionsFlow(context).value = options
+    }
+
+    /** Reads the options again after something else wrote them (an imported settings file). */
+    fun reloadOptions(context: Context) {
+        optionsFlow(context).value = loadOptions(store(context))
+    }
+
+    internal fun loadOptions(store: Store): GamepadOptions {
+        val usual = GamepadOptions()
+        return GamepadOptions(
+            size = store.getInt(SIZE, usual.size).takeIf { it in GamepadOptions.SIZES } ?: usual.size,
+            vibration = store.getBoolean(VIBRATION, usual.vibration),
+            partway = store.getBoolean(PARTWAY, usual.partway),
+            introSeen = store.getBoolean(INTRO_SEEN, usual.introSeen),
+        )
+    }
+
+    internal fun saveOptions(store: Store, options: GamepadOptions) {
+        store.putInt(SIZE, options.size)
+        store.putBoolean(VIBRATION, options.vibration)
+        store.putBoolean(PARTWAY, options.partway)
+        store.putBoolean(INTRO_SEEN, options.introSeen)
     }
 
     internal fun loadAutoHide(store: Store): Boolean = store.getBoolean(AUTO_HIDE_CONTROLS, false)

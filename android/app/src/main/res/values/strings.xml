@@ -578,7 +578,19 @@
     <string name="gamepad_show_controls">Show controls</string>
     <string name="gamepad_controller_connected">Controller connected</string>
     <string name="gamepad_back_again">Press Back again to leave</string>
-    <string name="gamepad_auto_hide">Auto-hide</string>
+    <!-- What TalkBack reads for the button with the PC's (or controller's) name, which opens the Gamepad's options -->
+    <string name="gamepad_options">%1$s, Gamepad options</string>
+    <string name="gamepad_vibration">Vibration</string>
+    <!-- A switch: the on-screen triggers (LT, RT) can be pressed a little or all the way, as on a real controller -->
+    <string name="gamepad_partway">Press triggers partway</string>
+    <string name="gamepad_partway_hint">Slide down to press harder</string>
+    <!-- A button that closes the Gamepad -->
+    <string name="gamepad_leave">Leave</string>
+    <!-- Under "Desk PC is offline" -->
+    <string name="gamepad_reconnects">It reconnects by itself.</string>
+    <!-- Shown once: how to hold the phone. "On top" is the phone's top edge, where LT, LB, RB and RT are -->
+    <string name="gamepad_intro">Thumbs on the sticks, index fingers on top. Tap a stick twice and hold to click.</string>
+    <string name="gamepad_open_download">Open download on %1$s</string>
     <string name="settings_gamepad_auto_hide">Auto-hide controls with controller</string>
     <string name="settings_gamepad_auto_hide_hint">Hide on-screen buttons when you use a connected game controller</string>
     <string name="remote_air_no_gyro_title">No gyroscope on this phone</string>

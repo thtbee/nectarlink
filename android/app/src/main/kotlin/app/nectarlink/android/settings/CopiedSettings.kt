@@ -33,6 +33,7 @@ import app.nectarlink.android.ui.desk.DeskStyle
 import app.nectarlink.android.ui.home.HomeDeviceKind
 import app.nectarlink.android.ui.home.HomeLayoutRules
 import app.nectarlink.android.ui.home.HomeLayoutStore
+import app.nectarlink.android.ui.remote.GamepadOptions
 import app.nectarlink.android.ui.remote.GamepadPrefs
 import app.nectarlink.android.ui.remote.PcPenPrefs
 import app.nectarlink.android.ui.remote.PcViewerSound
@@ -312,6 +313,16 @@ internal object CopiedSettings {
                 after = { app, on -> GamepadPrefs.setAutoHideControls(app, on as Boolean) },
             ),
         )
+        fun gamepad(key: String, name: String, default: Any, takes: (Any) -> Any? = { it }) = add(
+            CopiedSetting(
+                key, Place.Saved(GamepadPrefs.PREFS, name), default,
+                after = { app, _ -> GamepadPrefs.reloadOptions(app) },
+                takes = takes,
+            ),
+        )
+        gamepad("screen.gamepadSize", GamepadPrefs.SIZE, 100, oneOf(GamepadOptions.SIZES))
+        gamepad("screen.gamepadVibration", GamepadPrefs.VIBRATION, true)
+        gamepad("screen.gamepadTriggersPartway", GamepadPrefs.PARTWAY, false)
         add(CopiedSetting("screen.pcSoundOnPhone", Place.Saved(VIEWER, PcViewerSound.KEY), false))
         fun stylus(key: String, name: String, default: Any, row: SettingRow, takes: (Any) -> Any? = { it }) = add(
             CopiedSetting(

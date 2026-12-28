@@ -48,6 +48,18 @@ class PadConnectionTest {
     }
 
     @Test
+    fun `a PC that doesn't answer in time is tried again`() = runTest {
+        var tries = 0
+        val said = mutableListOf<PadAccess>()
+        val job = launch {
+            keepPadPluggedIn({ if (++tries < 3) PadAccess.Offline else PadAccess.Allowed }, { RemoteAccess.Allowed }, { said += it })
+        }
+        advanceTimeBy(5_000)
+        assertEquals(listOf(PadAccess.Offline, PadAccess.Offline, PadAccess.Allowed), said)
+        job.cancel()
+    }
+
+    @Test
     fun `a check without an answer doesn't stop the game, and a missing driver ends the asking`() = runTest {
         val said = mutableListOf<PadAccess>()
         val job = launch {
