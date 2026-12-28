@@ -6,8 +6,9 @@
 
 use std::time::{Duration, Instant};
 
-/// Slower than this, a step of the way can be seen.
-pub const LATE_MS: u32 = 150;
+/// Slower than this, a step of the way can be seen: a pointer that stands still
+/// for 70 to 90 ms, as on a Mac's Wi-Fi (discussion #432), reads as a stutter.
+pub const LATE_MS: u32 = 50;
 /// At most one line this often, however often it's late.
 const LOG_EVERY: Duration = Duration::from_secs(10);
 
