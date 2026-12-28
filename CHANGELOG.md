@@ -15,8 +15,8 @@ change things that need a step from you, and its notes say so.
   [@herman925](https://github.com/herman925) for trying it early
   ([#1808](https://github.com/thtbee/nectarlink/issues/1808)).
 - **Hold keys down on your PC from the phone.** In **Control PC**, a button set to **While held** or **Stays on**
-  really keeps its key or mouse button down on a Windows or Linux PC, for games and drawing. The PC lets go by
-  itself when the phone goes quiet. Both apps need this version.
+  really keeps its key or mouse button down, on Windows, Linux and a Mac, for games and drawing. The PC lets go
+  by itself when the phone goes quiet. Both apps need this version.
 - **See how far an adb command is.** The adb page shows how long a command has been running. An install, a push or a
   pull has a bar with how much is copied and how fast, and an install says when the phone goes on to install it. The
   command goes on when you leave the page: **adb** in the sidebar has a dot meanwhile, and a notification says when
@@ -424,6 +424,11 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **Sharper app icons on the PC.** The Apps page and the list of a phone's apps to open show them at 96 px, and the
+  PC keeps them on its disk, so they're there at once the next time. App windows and new shortcuts use them too.
+  Both apps need this version. Thanks to [@juanyaferox](https://github.com/juanyaferox)
+  ([#1795](https://github.com/thtbee/nectarlink/issues/1795),
+  [#1789](https://github.com/thtbee/nectarlink/issues/1789)).
 - **`nectarlink storage put` no longer replaces a file on the phone.** Add `--force` to replace it. Scripts that
   send a file again under the same name need it now.
 - **The phone's keyboard no longer flashes when you click a text field with the PC's mouse.** With the mouse over on

@@ -196,6 +196,8 @@ missing.
 
 ### Changed
 
+- Sharper app icons on the PC
+  电脑上的应用图标更清晰
 - nectarlink storage put no longer replaces a file on the phone
   nectarlink storage put 默认不再替换手机上的文件
 - The phone's keyboard no longer flashes when you click a text field with the PC's mouse
