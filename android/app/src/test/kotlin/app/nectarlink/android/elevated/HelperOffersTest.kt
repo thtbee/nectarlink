@@ -68,17 +68,30 @@ class HelperOffersTest {
     private val source by lazy { File("src/main/kotlin/app/nectarlink/android/elevated/Elevated.kt").readText() }
 
     /**
-     * Each way the helper's connection ends (its root process, its Wireless
-     * debugging shell, or its socket) forgets where it listens along with its
-     * line, as stopping it does, so nothing goes on offering what it did.
+     * Each way the helper ends (its root process or its socket) forgets where it
+     * listens along with its line, as stopping it does, so nothing goes on
+     * offering what it did.
      */
     @Test
     fun every_end_of_the_helper_forgets_where_it_listens() {
-        for (guard in listOf("if (rootProcess === proc) {", "if (shell === stream) {", "if (socket === local) {")) {
+        for (guard in listOf("if (rootProcess === proc) {", "if (socket === local) {")) {
             assertTrue("$guard is still there", source.contains(guard))
             val body = source.substringAfter(guard).lineSequence().drop(1).take(3).map { it.trim() }.toList()
             assertEquals("$guard clears the line first", "input = null", body[0])
             assertEquals("$guard forgets the helper with it", "helper = null", body[1])
+        }
+    }
+
+    /**
+     * Wireless debugging going off ends the shell the helper was started from, not always the
+     * helper (#1791): its line stays, and it's asked whether it still answers.
+     */
+    @Test
+    fun the_shell_ending_leaves_the_helper_to_its_own_connection() {
+        val body = source.substringAfter("(shell === stream).also {").substringBefore("}.start()")
+        assertTrue("the helper is asked", body.contains("checkHelper()"))
+        for (end in listOf("input = null", "helper = null", "socket?.close()", "helperEnded()")) {
+            assertFalse("$end is for its own connection", body.contains(end))
         }
     }
 

@@ -135,6 +135,8 @@
     <string name="elevated_not_set_up">Echtzeit-Toucheingabe, alle Tasten sowie Stummschalten, Halten und Ziffernblock bei Anrufen direkt vom PC.</string>
     <string name="elevated_turn_on_wireless">Kabelloses Debugging selbst aktivieren</string>
     <string name="elevated_turn_on_wireless_hint">Elevated braucht es und schaltet es wieder ein, wenn es aus ist, aber nur in Netzwerken, in denen es schon funktioniert hat. Schalte das hier aus, um es selbst in den Entwickleroptionen einzuschalten.</string>
+    <string name="elevated_without_wifi">Elevated ohne WLAN eingeschaltet lassen</string>
+    <string name="elevated_without_wifi_hint">Schaltet USB-Debugging ein, damit Android Elevated nicht beendet, wenn das WLAN abbricht. Nach einem Neustart braucht Elevated WLAN, um zu starten.</string>
     <string name="elevated_watchdog_title">NectarLink wieder starten, wenn das Telefon es schließt</string>
     <string name="elevated_watchdog_hint">Solange Elevated läuft, startet es NectarLink neu, wenn das Telefon es im Hintergrund schließt. Beim Beenden oder erzwungenen Stoppen bleibt NectarLink aus.</string>
     <string name="elevated_waiting">Warte auf Kabelloses Debugging. Aktiviere es in den Entwickleroptionen.</string>

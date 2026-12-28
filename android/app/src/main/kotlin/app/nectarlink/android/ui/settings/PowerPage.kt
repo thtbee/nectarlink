@@ -65,6 +65,7 @@ import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.android.ui.rememberNotificationAction
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalReducedMotion
+import app.nectarlink.android.usb.AdbState
 import app.nectarlink.services.client.NectarlinkServiceContract
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -167,6 +168,7 @@ internal fun PowerPageContent(env: SettingsEnv) {
                         Elevated.setTurnsOnWirelessDebugging(on)
                     },
                 )
+                StayWithoutWifiRow()
             }
             var watchdog by remember { mutableStateOf(Elevated.watchdogEnabled()) }
             SwitchRow(
@@ -187,6 +189,35 @@ internal fun PowerPageContent(env: SettingsEnv) {
         AndroidPermissionRows(env)
     }
 }
+
+/**
+ * Elevated goes on when the Wi-Fi drops (#1791): USB debugging, which is what the switch shows
+ * and changes. Developer options open where NectarLink may not change it, or the phone doesn't
+ * let it stay on (Samsung's Auto Blocker).
+ */
+@Composable
+private fun SettingsCardScope.StayWithoutWifiRow() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val on by remember(context) { AdbState.usbDebuggingChanges(context) }
+        .collectAsStateWithLifecycle(remember(context) { AdbState.usbDebugging(context) })
+    SwitchRow(
+        key = SettingRow.STAY_WITHOUT_WIFI.key,
+        title = stringResource(R.string.elevated_without_wifi),
+        hint = stringResource(R.string.elevated_without_wifi_hint),
+        checked = on,
+        onCheckedChange = { wanted ->
+            scope.launch {
+                val written = withContext(Dispatchers.IO) { Elevated.setUsbDebugging(wanted) }
+                if (written) delay(USB_DEBUGGING_SETTLE_MS)
+                if (AdbState.usbDebugging(context) != wanted) openDeveloperOptionsSettings(context)
+            }
+        },
+    )
+}
+
+/** How long a phone that doesn't allow USB debugging may take to turn it off again. */
+private const val USB_DEBUGGING_SETTLE_MS = 700L
 
 // Which rows this page has now. Search asks the same, so it never finds one that isn't there.
 

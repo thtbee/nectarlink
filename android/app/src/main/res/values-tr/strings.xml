@@ -135,6 +135,8 @@
     <string name="elevated_not_set_up">Bilgisayarınızdan gerçek zamanlı dokunma, tüm tuşlar ve aramalarda sessize alma, bekletme ve tuş takımı.</string>
     <string name="elevated_turn_on_wireless">Kablosuz hata ayıklamayı kendisi açsın</string>
     <string name="elevated_turn_on_wireless_hint">Elevated buna ihtiyaç duyar, bu yüzden kapalı bulduğunda yeniden açar, ama yalnızca daha önce çalıştığı ağlarda. Geliştirici seçenekleri\'nden kendiniz açmak için bunu kapatın.</string>
+    <string name="elevated_without_wifi">Elevated Wi-Fi olmadan da açık kalsın</string>
+    <string name="elevated_without_wifi_hint">Wi-Fi kesildiğinde Android\'in Elevated\'ı durdurmaması için USB hata ayıklamayı açar. Telefon yeniden başlatıldıktan sonra Elevated\'ın başlaması için Wi-Fi gerekir.</string>
     <string name="elevated_watchdog_title">Telefon kapatırsa NectarLink\'i yeniden başlat</string>
     <string name="elevated_watchdog_hint">Elevated çalışırken telefon NectarLink\'i arka planda kapatırsa yeniden başlatır. NectarLink\'ten çıkmak veya durmaya zorlamak onu kapalı tutar.</string>
     <string name="elevated_waiting">Kablosuz hata ayıklama bekleniyor. Geliştirici seçenekleri\'nden açın.</string>

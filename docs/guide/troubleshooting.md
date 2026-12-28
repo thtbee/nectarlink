@@ -100,6 +100,21 @@ On Android 13 and newer, if you install an APK downloaded from a browser or GitH
 - **Make sure Wi-Fi is connected**: Android's built-in Wireless Debugging only runs while connected to a Wi-Fi network.
 - **If the phone says "The phone forgot NectarLink's pairing"**: If you tapped **Forget all** under Paired devices in Android's Wireless Debugging settings, open NectarLink's **Settings › Power and permissions** and tap **Set up** to pair Wireless Debugging again.
 
+### `Elevated` Stops When the Wi-Fi Drops
+
+Android turns Wireless debugging off whenever the phone leaves its Wi-Fi or joins another. If **USB debugging** is off too, it then stops everything debugging started, `Elevated` included, and copied text no longer goes to your PC by itself.
+
+Turn on **Keep Elevated on without Wi-Fi** in **Settings › Power and permissions**. It turns on USB debugging, and `Elevated` then goes on over mobile data or another network. No cable is needed. A PC you plug the phone into still has to be allowed on the phone before it can use debugging.
+
+`Elevated` still needs Wi-Fi to start again after:
+
+- a phone restart
+- a pause for a banking app
+- a NectarLink update
+- on some phones, a change of what USB is used for, such as file transfer
+
+If the switch doesn't stay on, the phone blocks USB debugging: on a Samsung phone, turn off **Auto Blocker** first. **Shizuku** and root don't need this switch.
+
 ### `Elevated` Stops After Turning Developer Options Off
 
 - If you turn the master **Developer options** switch off in Android Settings, Android stops Wireless Debugging and terminates the `Elevated` shell helper. Keep **Developer options** turned on if you use `Elevated` features. When you reboot your phone or reconnect to Wi-Fi with Developer options on, NectarLink turns Wireless debugging back on and restarts `Elevated` by itself, as long as **Turn on Wireless debugging by itself** is on (the default) in **Settings › Power and permissions**. With it off, turn Wireless debugging on yourself in Developer options.

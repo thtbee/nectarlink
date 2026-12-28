@@ -174,7 +174,7 @@ class SettingsFileTest {
             ),
             "Elevated and Assist: set up on each phone, and they control it" to listOf(
                 SettingRow.POWER_LEVEL, SettingRow.POWER_ASSIST, SettingRow.POWER_ELEVATED, SettingRow.KEEP_LISTED, SettingRow.ON_DEMAND,
-                SettingRow.AUTO_WIRELESS, SettingRow.WATCHDOG, SettingRow.CLIP_BACKGROUND, SettingRow.CLIP_STARTUP,
+                SettingRow.AUTO_WIRELESS, SettingRow.STAY_WITHOUT_WIFI, SettingRow.WATCHDOG, SettingRow.CLIP_BACKGROUND, SettingRow.CLIP_STARTUP,
             ),
             "the apps on that phone" to listOf(SettingRow.BANKING, SettingRow.BANKING_CHOOSE, SettingRow.BANKING_SERVICES, SettingRow.RECEIVED_FOLDER),
             "files and folders of that phone" to listOf(SettingRow.FOLDERS, SettingRow.SAVE_FOLDER, SettingRow.RING_SOUND),

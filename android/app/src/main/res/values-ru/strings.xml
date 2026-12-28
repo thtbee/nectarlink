@@ -129,6 +129,8 @@
     <string name="elevated_not_set_up">Касания в реальном времени, любые клавиши, а также выключение микрофона, удержание и клавиатура в вызовах с ПК.</string>
     <string name="elevated_turn_on_wireless">Включать отладку по Wi-Fi автоматически</string>
     <string name="elevated_turn_on_wireless_hint">Она нужна Elevated, поэтому он снова включает её, если она выключена, но только в сетях, где он уже работал. Выключите это, чтобы включать её самостоятельно в параметрах для разработчиков.</string>
+    <string name="elevated_without_wifi">Не выключать Elevated без Wi-Fi</string>
+    <string name="elevated_without_wifi_hint">Включает отладку по USB, чтобы Android не останавливал Elevated, когда пропадает Wi-Fi. После перезагрузки телефона для запуска Elevated нужен Wi-Fi.</string>
     <string name="elevated_watchdog_title">Возвращать NectarLink, если телефон закроет его</string>
     <string name="elevated_watchdog_hint">Пока работает Elevated, он снова запускает NectarLink, если телефон закрыл его в фоне. После выхода или принудительной остановки NectarLink остаётся выключенным.</string>
     <string name="elevated_waiting">Ожидание отладки по Wi-Fi. Включите её в параметрах для разработчиков.</string>
