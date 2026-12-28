@@ -835,7 +835,7 @@ object FeaturesGuideCatalog {
             area = FeatureArea.InputControl,
             titleRes = R.string.guide_remote_title,
             summaryRes = R.string.guide_remote_summary,
-            keywords = listOf("control pc", "touchpad", "trackpad", "mouse", "keyboard", "air mouse", "presentation", "laser", "remote", "dictate"),
+            keywords = listOf("control pc", "touchpad", "trackpad", "mouse", "keyboard", "air mouse", "presentation", "laser", "remote", "dictate", "customize", "shortcut", "f5", "pages", "video", "tv", "drawing"),
             whereTextRes = R.string.guide_remote_where,
             showMeTarget = GuideHighlightTarget.HOME_PC_CARD,
             needsSummaryRes = R.string.guide_remote_needs,
@@ -845,12 +845,15 @@ object FeaturesGuideCatalog {
             stepByStepPhoneResIds = listOf(
                 R.string.guide_remote_phone_1,
                 R.string.guide_remote_phone_2,
+                R.string.guide_remote_phone_3,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_remote_pc_1,
             ),
             optionsExplainedResIds = listOf(
                 R.string.guide_remote_opt_1,
+                R.string.guide_remote_opt_2,
+                R.string.guide_remote_opt_3,
             ),
             dataAndPrivacyRes = R.string.guide_remote_privacy,
             limitsRes = R.string.guide_remote_limits,

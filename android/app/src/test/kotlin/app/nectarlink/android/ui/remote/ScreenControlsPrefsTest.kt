@@ -3,6 +3,8 @@
 package app.nectarlink.android.ui.remote
 
 import app.nectarlink.android.ui.remote.ScreenAction.Builtin
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -15,7 +17,7 @@ class ScreenControlsPrefsTest {
         )
 
         assertEquals(ScreenControls.Default, ScreenControlsPrefs.decode(null))
-        assertEquals(empty, ScreenControlsPrefs.decode(ScreenControlsPrefs.encode(empty)))
+        assertEquals(empty, ScreenControlsPrefs.decode(empty.asSaved()))
     }
 
     @Test
@@ -29,6 +31,15 @@ class ScreenControlsPrefsTest {
             ),
         )
 
-        assertEquals(controls, ScreenControlsPrefs.decode(ScreenControlsPrefs.encode(controls)))
+        assertEquals(controls, ScreenControlsPrefs.decode(controls.asSaved()))
     }
+}
+
+/** As versions before Control PC's pages saved them. */
+internal fun ScreenControls.asSaved(): String {
+    fun names(actions: List<ScreenAction>) = JSONArray(actions.map { if (it is Builtin) "builtin:${it.id}" else "deck:${(it as ScreenAction.Deck).id}" })
+    return JSONObject()
+        .put("normal", JSONObject().put("actions", names(normal.actions)).put("touchpad_visible", normal.touchpadVisible))
+        .put("fullscreen", JSONObject().put("left_actions", names(fullscreen.leftActions)).put("right_actions", names(fullscreen.rightActions)))
+        .toString()
 }

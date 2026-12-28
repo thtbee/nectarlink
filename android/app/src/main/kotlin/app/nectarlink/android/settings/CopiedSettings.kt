@@ -39,6 +39,10 @@ import app.nectarlink.android.ui.remote.GamepadPrefs
 import app.nectarlink.android.ui.remote.PcPenPrefs
 import app.nectarlink.android.ui.remote.PcViewerSound
 import app.nectarlink.android.ui.remote.hasStylus
+import app.nectarlink.android.ui.remote.pages.PageKinds
+import app.nectarlink.android.ui.remote.pages.PagesFile
+import app.nectarlink.android.ui.remote.pages.PagesJson
+import app.nectarlink.android.ui.remote.pages.PagesStore
 import app.nectarlink.android.ui.settings.CLIPBOARD_RECEIVE_TOGGLE
 import app.nectarlink.android.ui.settings.DeviceAccess
 import app.nectarlink.android.ui.settings.SettingRow
@@ -54,6 +58,9 @@ internal sealed interface Place {
 
     /** The Home layout devices of [kind] start with. */
     data class Home(val kind: HomeDeviceKind) : Place
+
+    /** The pages of Control PC. */
+    data object ControlPages : Place
 
     /** The app's language, which Android keeps. */
     data object Language : Place
@@ -117,7 +124,7 @@ internal class CopiedSetting(
 ) {
     /** The value [raw] from a file stands for, or null when the app wouldn't take it. */
     fun read(raw: Any?): Any? = when {
-        place is Place.Home -> (raw as? JSONObject)?.let { layout -> runCatching { layout.toString() }.getOrNull() }
+        place is Place.Home || place is Place.ControlPages -> (raw as? JSONObject)?.let { layout -> runCatching { layout.toString() }.getOrNull() }
         default is Boolean -> raw as? Boolean
         default is Int -> raw as? Int
         default is Float -> (raw as? Number)?.toFloat()
@@ -126,7 +133,7 @@ internal class CopiedSetting(
 
     /** [value] as a file holds it. */
     fun json(value: Any): Any = when {
-        place is Place.Home -> JSONObject(value as String)
+        place is Place.Home || place is Place.ControlPages -> JSONObject(value as String)
         // As written, not as the nearest double: 1.1, not 1.10000002.
         value is Float -> value.toString().toDouble()
         else -> value
@@ -147,6 +154,8 @@ internal class SettingsNow(private val context: Context, private val state: Core
             }
         }
         is Place.Home -> HomeLayoutRules.toJson(HomeLayoutStore.startingLayout(context, place.kind))
+        // As they'd come from a file, so one from this phone changes nothing here.
+        Place.ControlPages -> PagesJson.write(PagesFile.into(PagesStore(context).load(pcs())))
         Place.Language -> if (AppLanguage.supported) AppLanguage.current(context) else ""
         Place.Screenshots -> PhoneClipboard.screenshotSyncSince(context) != Long.MAX_VALUE
         Place.DailyCount -> Reports.dailyCountOn(context)
@@ -154,6 +163,8 @@ internal class SettingsNow(private val context: Context, private val state: Core
         Place.InCore.TIMELINE_DAYS -> state.timelineRetentionDays.toInt()
         Place.InCore.LOCALSEND -> state.localsendEnabled
     }
+
+    private fun pcs(): Set<String> = state.devices.filter { !it.isAndroid }.map { it.id }.toSet()
 
     /**
      * What goes in a file. What's chosen for each PC goes in only where all of them have
@@ -167,6 +178,7 @@ internal class SettingsNow(private val context: Context, private val state: Core
                 val ids = state.devices.filter { it.isAndroid == (place.kind == HomeDeviceKind.PEER) }.map { it.id }
                 HomeLayoutRules.toJson(HomeLayoutStore.sharedLayout(context, place.kind, ids))
             }
+            place is Place.ControlPages -> PagesJson.write(PagesFile.out(PagesStore(context).load(pcs())))
             place is Place.Saved && place.file == NewPcSwitches.PREFS && pcs.isNotEmpty() -> {
                 val open = setting.never as Boolean
                 if (pcs.all { NewPcSwitches.isTight(context, it, place.name) }) !open else open
@@ -330,6 +342,12 @@ internal object CopiedSettings {
         gamepad("screen.gamepadSize", GamepadPrefs.SIZE, 100, oneOf(GamepadOptions.SIZES))
         gamepad("screen.gamepadVibration", GamepadPrefs.VIBRATION, true)
         gamepad("screen.gamepadTriggersPartway", GamepadPrefs.PARTWAY, false)
+        add(
+            CopiedSetting(
+                "screen.controlPages", Place.ControlPages, PagesJson.write(PageKinds.standard()),
+                takes = { text -> PagesJson.read(text as String)?.let { PagesJson.write(PagesFile.into(it)) } },
+            ),
+        )
         add(CopiedSetting("screen.pcSoundOnPhone", Place.Saved(VIEWER, PcViewerSound.KEY), false))
         fun stylus(key: String, name: String, default: Any, row: SettingRow, takes: (Any) -> Any? = { it }) = add(
             CopiedSetting(

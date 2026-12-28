@@ -40,7 +40,10 @@ fun ScrollWheelStrip(
     pcId: String,
     core: Core,
     modifier: Modifier = Modifier,
+    /** Scrolls the other way round. */
+    flipped: Boolean = false,
 ) {
+    val way = if (flipped) -1f else 1f
     var dragging by remember { mutableStateOf(false) }
     var wheelOffset by remember { mutableFloatStateOf(0f) }
     val primaryColor = MaterialTheme.colorScheme.primary
@@ -71,7 +74,7 @@ fun ScrollWheelStrip(
                     },
                 )
             }
-            .pointerInput(pcId) {
+            .pointerInput(pcId, way) {
                 // Same reference density as the touchpad, so the strip scrolls
                 // the same amount on every phone's screen.
                 val toReference = TOUCHPAD_REFERENCE_DENSITY / density
@@ -93,7 +96,7 @@ fun ScrollWheelStrip(
                         wheelOffset = (wheelOffset + d.y).coerceIn(-maxTravel, maxTravel)
                         val notches = scrollWheelNotches(accum)
                         if (notches != 0f) {
-                            core.remoteScroll(pcId, 0f, notches, fast = true)
+                            core.remoteScroll(pcId, 0f, notches * way, fast = true)
                             accum = 0f
                         }
                     }

@@ -17,6 +17,7 @@ import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.PairingState
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
 import app.nectarlink.android.ui.remote.RemoteMode
+import app.nectarlink.android.ui.remote.pages.VolumeButtons
 import app.nectarlink.android.ui.settings.SettingsLink
 import app.nectarlink.android.ui.settings.settingsLinkFor
 
@@ -42,8 +43,8 @@ internal class AppNav(
     remoteInitialGamepad: MutableState<Boolean>,
     deckPcId: MutableState<String?>,
     deskPcId: MutableState<String?>,
-    presentingPcId: MutableState<String?>,
-    deskPresentingPcId: MutableState<String?>,
+    volumeButtons: MutableState<VolumeButtons?>,
+    deskVolumeButtons: MutableState<VolumeButtons?>,
     recordPcId: MutableState<String?>,
     webcamPcId: MutableState<String?>,
     chatDeviceId: MutableState<String?>,
@@ -77,8 +78,8 @@ internal class AppNav(
      * The PC whose slides' controls show, in Control PC and beside the Desk clock. Two, since the
      * one still says it's closing after the other has opened over it.
      */
-    var presentingPcId by presentingPcId
-    var deskPresentingPcId by deskPresentingPcId
+    var volumeButtons by volumeButtons
+    var deskVolumeButtons by deskVolumeButtons
     var recordPcId by recordPcId
     var webcamPcId by webcamPcId
     var chatDeviceId by chatDeviceId
@@ -203,8 +204,8 @@ internal fun rememberAppNav(): AppNav {
     val remoteInitialGamepad = rememberSaveable { mutableStateOf(false) }
     val deckPcId = rememberSaveable { mutableStateOf<String?>(null) }
     val deskPcId = rememberSaveable { mutableStateOf<String?>(null) }
-    val presentingPcId = remember { mutableStateOf<String?>(null) }
-    val deskPresentingPcId = remember { mutableStateOf<String?>(null) }
+    val volumeButtons = remember { mutableStateOf<VolumeButtons?>(null) }
+    val deskVolumeButtons = remember { mutableStateOf<VolumeButtons?>(null) }
     val recordPcId = rememberSaveable { mutableStateOf<String?>(null) }
     val webcamPcId = rememberSaveable { mutableStateOf<String?>(null) }
     val chatDeviceId = rememberSaveable { mutableStateOf<String?>(null) }
@@ -231,8 +232,8 @@ internal fun rememberAppNav(): AppNav {
             remoteInitialGamepad = remoteInitialGamepad,
             deckPcId = deckPcId,
             deskPcId = deskPcId,
-            presentingPcId = presentingPcId,
-            deskPresentingPcId = deskPresentingPcId,
+            volumeButtons = volumeButtons,
+            deskVolumeButtons = deskVolumeButtons,
             recordPcId = recordPcId,
             webcamPcId = webcamPcId,
             chatDeviceId = chatDeviceId,

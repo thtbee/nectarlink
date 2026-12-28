@@ -708,12 +708,13 @@ The file has:
 
 - the theme, colors, language and Home's layout
 - the clipboard, notification, screen, touchpad, stylus, controller and sound settings
+- [Control PC's pages](input-and-control.md#making-control-pc-your-own), without Deck buttons and the Screen buttons a PC has of its own
 - how the phone connects and when it looks for your PCs, background and battery settings, and charging limits
 - the Desk clock's look (not its tasks), how long the Timeline is kept, and the update settings
 
 A device's own switches stay with that device. Two things go in as what a new one starts with: Home's layout, if all your PCs (or all your phones) have the same, and each switch on a PC's page that's off for all your PCs, which then starts off for PCs you pair later on the other phone. PCs already paired there keep their switches; one without a Home layout of its own takes the new one. Turn a switch back on for any PC on its page.
 
-Import never turns these on, and names them so you can: **Sync copied passwords**, **Open files shared from the PC**, **LocalSend**, **Send a daily count**, and any switch that starts off for new PCs. It also names what the phone can't do, such as **90** fps on a 60 Hz screen, and leaves that as it is.
+Import never turns these on, and names them so you can: **Sync copied passwords**, **Open files shared from the PC**, **LocalSend**, **Send a daily count**, and any switch that starts off for new PCs. Control PC's buttons that type a text or do several steps come turned off, and it names those too. It also names what the phone can't do, such as **90** fps on a 60 Hz screen, and leaves that as it is.
 
 These are never in the file, and are skipped if someone puts them there: the phone's name, identity and keys, paired devices, tokens, Android's permissions, folders and files, the ring sound, histories, Desk clock tasks, relay servers, known networks, **USB only**, away limits, banking apps, Assist and Elevated, and the switches for unlocking a PC, File Explorer, backups, managing apps, controlling the phone and starting the camera without asking. A file from a newer NectarLink isn't imported: update NectarLink first. The PC app has [a settings file of its own](#settings-file), and neither app imports the other's.
 

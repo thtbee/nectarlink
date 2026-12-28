@@ -39,7 +39,7 @@ import app.nectarlink.android.ui.remote.LocalPhysicalGamepadHost
 import app.nectarlink.android.ui.remote.PhysicalGamepadEventHandler
 import app.nectarlink.android.ui.remote.PhysicalGamepadInputHost
 import app.nectarlink.android.ui.remote.RemoteMode
-import app.nectarlink.android.ui.remote.slideForKey
+import app.nectarlink.android.ui.remote.pages.VolumeButtons
 import app.nectarlink.android.ui.theme.LocalBackdropCovers
 import app.nectarlink.android.ui.theme.NectarlinkTheme
 import kotlinx.coroutines.Dispatchers
@@ -48,9 +48,9 @@ import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
     @Volatile
-    private var presentingPcId: String? = null
+    private var volumeButtons: VolumeButtons? = null
     private val gamepadHandlers = ArrayList<Pair<Any, PhysicalGamepadEventHandler>>()
-    private var slideKeyTick by mutableIntStateOf(0)
+    private var volumeKeyTick by mutableIntStateOf(0)
     private var requestedRemotePc by mutableStateOf<String?>(null)
     private var requestedRemoteMode by mutableStateOf(RemoteMode.Touchpad)
     private var requestedDeckPc by mutableStateOf<String?>(null)
@@ -170,8 +170,8 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
                             requestedWebcamHeight = null
                             requestedWebcamCamera = null
                         },
-                        onPresentingChanged = { presentingPcId = it },
-                        slideKeyTick = slideKeyTick,
+                        onVolumeButtons = { volumeButtons = it },
+                        volumeKeyTick = volumeKeyTick,
                         requestedOpenUpdate = requestedOpenUpdate,
                         onOpenUpdateConsumed = { requestedOpenUpdate = false },
                     )
@@ -346,20 +346,15 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        val pcId = presentingPcId
-        val slide = slideForKey(keyCode, presenting = pcId != null)
-        if (pcId != null && slide != null) {
-            if (event?.repeatCount == 0) {
-                (application as NectarlinkApplication).core.remoteSlide(pcId, slide)
-                slideKeyTick++
-            }
+        if (volumeButtons?.takes(keyCode) == true) {
+            if (volumeButtons?.press(keyCode, again = (event?.repeatCount ?: 0) > 0) == true) volumeKeyTick++
             return true
         }
         return super.onKeyDown(keyCode, event)
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
-        if (slideForKey(keyCode, presenting = presentingPcId != null) != null) return true
+        if (volumeButtons?.takes(keyCode) == true) return true
         return super.onKeyUp(keyCode, event)
     }
 

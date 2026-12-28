@@ -24,6 +24,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.remote.RemoteMode
+import app.nectarlink.android.ui.remote.pages.VolumeButtons
 import app.nectarlink.android.ui.theme.AppFonts
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.LocalAppFonts
@@ -56,10 +57,10 @@ fun DeskScreen(
     touchpadSensitivity: Float,
     defaultScreenResolution: Int,
     defaultScreenFrameRate: Int,
-    slideKeyTick: Int,
+    volumeKeyTick: Int,
     onOpenRemote: (RemoteMode) -> Unit,
     onOpenGamepad: () -> Unit,
-    onVolumeKeysChange: (turnSlides: Boolean) -> Unit,
+    onVolumeButtons: (VolumeButtons?) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -104,10 +105,10 @@ fun DeskScreen(
                 touchpadSensitivity = touchpadSensitivity,
                 defaultScreenResolution = defaultScreenResolution,
                 defaultScreenFrameRate = defaultScreenFrameRate,
-                slideKeyTick = slideKeyTick,
+                volumeKeyTick = volumeKeyTick,
                 onOpenRemote = onOpenRemote,
                 onOpenGamepad = onOpenGamepad,
-                onVolumeKeysChange = onVolumeKeysChange,
+                onVolumeButtons = onVolumeButtons,
                 onBack = onBack,
                 modifier = modifier,
             )

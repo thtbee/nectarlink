@@ -204,6 +204,7 @@ class SavedNamesTest {
             Triple("ui.StarNotification", "PREFS", "star_notification"),
             Triple("ui.WhatsNew", "PREFS", "whats_new"),
             Triple("ui.remote.PcControlModePrefs", "PREFS", "pc_viewer"),
+            Triple("ui.remote.pages.PagesStore", "PREFS", "control_pages"),
             Triple("ui.remote.PcViewerSound", "PREFS", "pc_viewer"),
             Triple("ui.remote.ScreenSwipeTips", "PREFS", "pc_viewer"),
             Triple("unlock.LinuxUnlockKeys", "PREFS", "linux_unlock_keys"),
@@ -322,6 +323,9 @@ class SavedNamesTest {
             Triple("ui.home.HomeLayoutRepository", "PREFIX", "layout_v1:"),
             Triple("ui.home.HomeLayoutRepository", "CORRUPT_PREFIX", "layout_v1_corrupt:"),
             Triple("ui.remote.ScreenControlsPrefs", "PREFIX", "pc_screen_controls_"),
+            Triple("ui.remote.pages.PagesStore", "PAGES", "pages_v1"),
+            Triple("ui.remote.pages.PagesStore", "ASIDE", "pages_v1_aside"),
+            Triple("ui.remote.pages.PagesStore", "LAST_PAGE", "last_page_"),
         )
     }
 }
