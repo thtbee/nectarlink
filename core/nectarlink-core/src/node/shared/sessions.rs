@@ -300,6 +300,7 @@ impl Shared {
         let wake = Arc::new(Notify::new());
         let own_change = Arc::new(std::sync::atomic::AtomicBool::new(own_change));
         let reconnect_on = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let by_pairing = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let cancel = self.cancel.child_token();
         supervisors.insert(
             peer,
@@ -307,10 +308,11 @@ impl Shared {
                 wake: wake.clone(),
                 own_change: own_change.clone(),
                 reconnect_on: reconnect_on.clone(),
+                by_pairing: by_pairing.clone(),
                 cancel: cancel.clone(),
             },
         );
-        let signals = DialSignals { wake, own_change, reconnect_on };
+        let signals = DialSignals { wake, own_change, reconnect_on, by_pairing };
         tokio::spawn(maintain(Arc::downgrade(self), peer, signals, cancel));
     }
 
@@ -325,9 +327,23 @@ impl Shared {
     /// it ends a wait for a redial whatever the cooldown on wakes, and starts
     /// the backoff over.
     pub(in crate::node) fn wake_supervisor_for_reconnect_on(&self, peer: &DeviceId) {
+        self.wake_supervisor_reconnecting(peer, false);
+    }
+
+    /// [`Self::wake_supervisor_for_reconnect_on`] for Reconnect turned back on
+    /// by pairing again. That is a change on both devices: if neither deferred
+    /// its dial, both would connect at once, and what went out over the
+    /// connection that loses would be lost with it.
+    pub(in crate::node) fn wake_supervisor_for_pairing(&self, peer: &DeviceId) {
+        self.wake_supervisor_reconnecting(peer, true);
+    }
+
+    fn wake_supervisor_reconnecting(&self, peer: &DeviceId, by_pairing: bool) {
+        use std::sync::atomic::Ordering::Relaxed;
         if let Some(sup) = lock(&self.supervisors).get(peer) {
-            sup.own_change.store(true, std::sync::atomic::Ordering::Relaxed);
-            sup.reconnect_on.store(true, std::sync::atomic::Ordering::Relaxed);
+            sup.own_change.store(!by_pairing, Relaxed);
+            sup.by_pairing.store(by_pairing, Relaxed);
+            sup.reconnect_on.store(true, Relaxed);
             sup.wake.notify_one();
         }
     }
@@ -355,6 +371,8 @@ impl Shared {
             }
         }
 
+        #[cfg(feature = "test-support")]
+        self.holds.pass("dial.start").await;
         // Only a connect timeout continues the streak, not a stalled hello.
         let previous = std::mem::take(lan_timeouts);
         let usb = self.usb_peer_addr(&peer);

@@ -456,6 +456,75 @@ async fn pairing_again_turns_reconnecting_back_on() {
     phone.node.shutdown().await;
 }
 
+/// Pairing again turns reconnecting back on at both ends at once, so the higher ID gives the
+/// lower one a moment, as after any pairing. Both used to dial at once: of the two
+/// connections one was dropped, with the ring that had just gone out over it.
+#[tokio::test(flavor = "multi_thread")]
+async fn pairing_again_after_stop_reconnecting_dials_from_one_side_first() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let (low, high) = if pc_id < phone_id { (&pc.node, &phone.node) } else { (&phone.node, &pc.node) };
+    let (low, high) = (low.clone(), high.clone());
+    // The first connection is the higher ID's, so its wait before that dial is over.
+    let low_dial = low.hold_at("dial.start");
+    pair_qr(&mut pc, &mut phone).await;
+    low_dial.release();
+    stop_reconnecting(&mut pc, &mut phone).await;
+
+    // So that the higher ID has no connection when it comes to its own dial.
+    let low_dial = low.hold_at("dial.start");
+    let mut deferred = high.hold_at("dial.deferred");
+    let uri = pc.node.pairing_start_qr().await.unwrap();
+    with_timeout("join", phone.node.pairing_join(&uri.to_uri())).await.expect("pairing succeeds");
+    with_timeout("the higher ID to defer its dial", deferred.reached()).await;
+    low_dial.release();
+    deferred.release();
+    wait_online(&mut phone, pc_id).await;
+    wait_online(&mut pc, phone_id).await;
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// The same when the higher ID still waits to dial after the first pairing: that wait can end
+/// at any moment now, so it waits anew.
+#[tokio::test(flavor = "multi_thread")]
+async fn pairing_again_starts_the_wait_before_a_dial_over() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let (low, high) = if pc_id < phone_id { (&pc.node, &phone.node) } else { (&phone.node, &pc.node) };
+    let (low, high) = (low.clone(), high.clone());
+    let mut first = high.hold_at("dial.deferred");
+    pair_qr(&mut pc, &mut phone).await;
+    with_timeout("the higher ID to defer its first dial", first.reached()).await;
+    stop_reconnecting(&mut pc, &mut phone).await;
+
+    let low_dial = low.hold_at("dial.start");
+    let uri = pc.node.pairing_start_qr().await.unwrap();
+    with_timeout("join", phone.node.pairing_join(&uri.to_uri())).await.expect("pairing succeeds");
+    let mut again = high.hold_at("dial.deferred");
+    first.release();
+    with_timeout("the higher ID to defer its dial again", again.reached()).await;
+    low_dial.release();
+    again.release();
+    wait_online(&mut phone, pc_id).await;
+    wait_online(&mut pc, phone_id).await;
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// "Stop reconnecting" on both, and both offline.
+async fn stop_reconnecting(pc: &mut TestDevice, phone: &mut TestDevice) {
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    pc.node.set_reconnect(phone_id, false).unwrap();
+    wait_offline(pc, phone_id).await;
+    wait_offline(phone, pc_id).await;
+}
+
 /// Nearby pairing between two devices that were paired before (#404): once
 /// after a normal unpair, and once after an unpair the PC never heard about,
 /// so the PC still has the phone.

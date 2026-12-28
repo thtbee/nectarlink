@@ -98,7 +98,8 @@ impl Node {
     /// `request.send` (a request has its session and is about to go out on it),
     /// `reply:<type>` (a reply of that type arrived and is about to reach the
     /// request waiting for it), `write:<type>` (the control stream's writer
-    /// is about to take a request of that type to write it), `dial.connected`
+    /// is about to take a request of that type to write it), `dial.start` (a dial is
+    /// about to begin), `dial.connected`
     /// (a dial's connection is up and its hello not yet sent), `dial.greeted`
     /// (a dial has the peer's hello and its session isn't registered yet), `dial.deferred`
     /// (the reconnect loop is about to wait `DEFER_DIAL` before a dial),

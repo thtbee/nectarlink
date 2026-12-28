@@ -245,6 +245,8 @@ struct Supervisor {
     /// ([`Shared::wake_supervisor_for_reconnect_on`]): the wait for a redial
     /// ends at once and the backoff starts over.
     reconnect_on: Arc<std::sync::atomic::AtomicBool>,
+    /// Set when that Reconnect came with a pairing ([`DialSignals::by_pairing`]).
+    by_pairing: Arc<std::sync::atomic::AtomicBool>,
     cancel: CancellationToken,
 }
 

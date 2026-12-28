@@ -317,6 +317,7 @@ fn supervise(node: &Node, peer: DeviceId) -> Arc<Notify> {
             wake: wake.clone(),
             own_change: Default::default(),
             reconnect_on: Default::default(),
+            by_pairing: Default::default(),
             cancel,
         },
     );

@@ -294,6 +294,9 @@ pub(super) struct DialSignals {
     pub(super) wake: Arc<Notify>,
     pub(super) own_change: Arc<std::sync::atomic::AtomicBool>,
     pub(super) reconnect_on: Arc<std::sync::atomic::AtomicBool>,
+    /// The Reconnect came with a pairing: the other device dials just now too,
+    /// so it's no change on this device alone ([`DialView::own_change`]).
+    pub(super) by_pairing: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl DialSignals {
@@ -301,12 +304,13 @@ impl DialSignals {
     /// (`reconnect_on`). That is a change on this device whenever it lands,
     /// so it marks `own_change` again: the loop forgets changes made while
     /// connected once the session has ended, and a Reconnect turned on just
-    /// then would lose its mark with them and wait `DEFER_DIAL` to dial.
+    /// then would lose its mark with them and wait `DEFER_DIAL` to dial. One
+    /// that came with a pairing is a change on both, and marks nothing.
     fn take_reconnect_on(&self) -> bool {
         use std::sync::atomic::Ordering::Relaxed;
         let on = self.reconnect_on.swap(false, Relaxed);
         if on {
-            self.own_change.store(true, Relaxed);
+            self.own_change.store(!self.by_pairing.swap(false, Relaxed), Relaxed);
         }
         on
     }
@@ -330,7 +334,7 @@ pub(super) async fn maintain(
     cancel: CancellationToken,
 ) {
     use std::sync::atomic::Ordering::Relaxed;
-    let DialSignals { wake, own_change, reconnect_on } = &signals;
+    let DialSignals { wake, own_change, reconnect_on, .. } = &signals;
     let mut backoff = BACKOFF_MIN;
     let mut lan_timeouts = 0;
     let mut last_wake_reset: Option<std::time::Instant> = None;
@@ -446,8 +450,10 @@ pub(super) async fn maintain(
                 let Some(again) = shared.upgrade() else { return };
                 // Back to the top if it connected meanwhile, or if reconnecting was
                 // turned off while this waited (dialing then would connect for a moment
-                // and show this device online on the other side).
-                if again.session(&peer).is_some() || !again.reconnects(&peer) {
+                // and show this device online on the other side). Also if reconnecting was
+                // turned on meanwhile, as by pairing again: this wait was for an earlier
+                // time, and its dial would now cross the other device's.
+                if again.session(&peer).is_some() || !again.reconnects(&peer) || reconnect_on.load(Relaxed) {
                     continue;
                 }
                 dial_with_usb_interrupt(&again, peer, wake, &mut lan_timeouts, backoff).await

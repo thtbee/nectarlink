@@ -274,7 +274,12 @@ fn reconnect_turned_on_starts_a_failed_dials_backoff_over_inside_the_cooldown() 
 }
 
 fn dial_signals() -> DialSignals {
-    DialSignals { wake: Default::default(), own_change: Default::default(), reconnect_on: Default::default() }
+    DialSignals {
+        wake: Default::default(),
+        own_change: Default::default(),
+        reconnect_on: Default::default(),
+        by_pairing: Default::default(),
+    }
 }
 
 #[tokio::test]
@@ -381,6 +386,7 @@ async fn set_reconnect_marks_a_reconnect_for_the_supervisor_and_forgets_it_when_
             wake: signals.wake.clone(),
             own_change: signals.own_change.clone(),
             reconnect_on: signals.reconnect_on.clone(),
+            by_pairing: signals.by_pairing.clone(),
             cancel: node.shared.cancel.child_token(),
         },
     );

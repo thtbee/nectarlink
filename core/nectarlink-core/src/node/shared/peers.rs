@@ -309,7 +309,7 @@ impl Shared {
         }
         self.start_supervisor(peer);
         if reconnect_on {
-            self.wake_supervisor_for_reconnect_on(&peer);
+            self.wake_supervisor_for_pairing(&peer);
         } else {
             self.wake_supervisor(&peer);
         }
