@@ -544,6 +544,7 @@
     <string name="gamepad_retry">Tekrar dene</string>
     <string name="gamepad_connecting">%1$s cihazına kumanda bağlanıyor…</string>
     <string name="gamepad_offline">%1$s çevrimdışı</string>
+    <string name="gamepad_only_bluetooth">%1$s yalnızca Bluetooth ile bağlı. Oyun kumandası için Wi-Fi veya USB kablosu gerekir.</string>
     <string name="gamepad_failed">%1$s cihazına kumanda bağlanamadı</string>
     <string name="gamepad_driver_title">%1$s için kumanda sürücüsü gerekiyor</string>
     <string name="gamepad_driver_text">%1$s cihazına ViGEmBus yükleyip tekrar deneyin. Oyunlar bir Xbox kumandası görecek.</string>
@@ -551,7 +552,14 @@
     <string name="gamepad_show_controls">Kontrolleri göster</string>
     <string name="gamepad_controller_connected">Kumanda bağlandı</string>
     <string name="gamepad_back_again">Çıkmak için Geri\'ye tekrar basın</string>
-    <string name="gamepad_auto_hide">Otomatik gizle</string>
+    <string name="gamepad_options">%1$s, oyun kumandası seçenekleri</string>
+    <string name="gamepad_vibration">Titreşim</string>
+    <string name="gamepad_partway">Tetiklere kısmen basma</string>
+    <string name="gamepad_partway_hint">Daha güçlü basmak için aşağı kaydırın</string>
+    <string name="gamepad_leave">Çık</string>
+    <string name="gamepad_reconnects">Kendiliğinden yeniden bağlanır.</string>
+    <string name="gamepad_intro">Başparmaklar çubuklarda, işaret parmakları üstte. Tıklamak için çubuğa iki kez dokunup basılı tutun.</string>
+    <string name="gamepad_open_download">İndirme sayfasını %1$s cihazında aç</string>
     <string name="settings_gamepad_auto_hide">Kumanda ile kontrolleri otomatik gizle</string>
     <string name="settings_gamepad_auto_hide_hint">Bağlı bir oyun kumandası kullandığınızda ekrandaki düğmeleri gizler</string>
     <string name="remote_air_no_gyro_title">Bu telefonda jiroskop yok</string>

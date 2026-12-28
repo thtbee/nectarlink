@@ -541,6 +541,7 @@
     <string name="gamepad_retry">تلاش دوباره</string>
     <string name="gamepad_connecting">در حال وصل کردن دسته به %1$s…</string>
     <string name="gamepad_offline">‏%1$s آفلاین است</string>
+    <string name="gamepad_only_bluetooth">‏%1$s فقط با بلوتوث وصل است. دسته بازی به وای‌فای یا کابل USB نیاز دارد.</string>
     <string name="gamepad_failed">دسته به %1$s وصل نشد</string>
     <string name="gamepad_driver_title">‏%1$s به درایور دسته نیاز دارد</string>
     <string name="gamepad_driver_text">‏ViGEmBus را روی %1$s نصب کنید و دوباره امتحان کنید. بازی‌های آنجا یک دسته Xbox می‌بینند.</string>
@@ -548,7 +549,14 @@
     <string name="gamepad_show_controls">نمایش کنترل‌ها</string>
     <string name="gamepad_controller_connected">دسته وصل شد</string>
     <string name="gamepad_back_again">برای خروج دوباره دکمه برگشت را بزنید</string>
-    <string name="gamepad_auto_hide">پنهان شدن خودکار</string>
+    <string name="gamepad_options">‏%1$s، گزینه‌های دسته بازی</string>
+    <string name="gamepad_vibration">لرزش</string>
+    <string name="gamepad_partway">فشردن تدریجی ماشه‌ها</string>
+    <string name="gamepad_partway_hint">برای فشار بیشتر، انگشت را پایین بکشید</string>
+    <string name="gamepad_leave">خروج</string>
+    <string name="gamepad_reconnects">خودش دوباره وصل می‌شود.</string>
+    <string name="gamepad_intro">شست‌ها روی استیک‌ها، انگشت‌های اشاره بالا. برای کلیک، دو بار روی استیک بزنید و نگه دارید.</string>
+    <string name="gamepad_open_download">باز کردن صفحه دانلود روی %1$s</string>
     <string name="settings_gamepad_auto_hide">پنهان شدن خودکار کنترل‌ها با دسته</string>
     <string name="settings_gamepad_auto_hide_hint">وقتی از دسته بازی وصل‌شده استفاده می‌کنید، دکمه‌های روی صفحه را پنهان می‌کند</string>
     <string name="remote_air_no_gyro_title">این گوشی ژیروسکوپ ندارد</string>

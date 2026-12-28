@@ -508,6 +508,7 @@
     <string name="gamepad_retry">Réessayer</string>
     <string name="gamepad_connecting">Connexion d\'une manette sur %1$s…</string>
     <string name="gamepad_offline">%1$s est hors ligne</string>
+    <string name="gamepad_only_bluetooth">%1$s n\'est connecté qu\'en Bluetooth. La manette a besoin du Wi-Fi ou d\'un câble USB.</string>
     <string name="gamepad_failed">Impossible de connecter une manette sur %1$s</string>
     <string name="gamepad_driver_title">%1$s a besoin d\'un pilote de manette</string>
     <string name="gamepad_driver_text">Installez ViGEmBus sur %1$s, puis réessayez. Les jeux y verront une manette Xbox.</string>
@@ -515,7 +516,14 @@
     <string name="gamepad_show_controls">Afficher les commandes</string>
     <string name="gamepad_controller_connected">Manette connectée</string>
     <string name="gamepad_back_again">Appuyez encore sur Retour pour quitter</string>
-    <string name="gamepad_auto_hide">Masquage auto</string>
+    <string name="gamepad_options">%1$s, options de la manette</string>
+    <string name="gamepad_vibration">Vibration</string>
+    <string name="gamepad_partway">Gâchettes progressives</string>
+    <string name="gamepad_partway_hint">Glissez vers le bas pour appuyer plus fort</string>
+    <string name="gamepad_leave">Quitter</string>
+    <string name="gamepad_reconnects">La connexion revient toute seule.</string>
+    <string name="gamepad_intro">Pouces sur les sticks, index en haut. Touchez un stick deux fois et maintenez pour cliquer.</string>
+    <string name="gamepad_open_download">Ouvrir le téléchargement sur %1$s</string>
     <string name="settings_gamepad_auto_hide">Masquer les commandes avec une manette</string>
     <string name="settings_gamepad_auto_hide_hint">Masque les boutons à l\'écran lorsque vous utilisez une manette connectée</string>
     <string name="remote_air_no_gyro_title">Aucun gyroscope sur ce téléphone</string>

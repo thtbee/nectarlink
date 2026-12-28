@@ -549,6 +549,7 @@
     <string name="gamepad_retry">حاول مرة أخرى</string>
     <string name="gamepad_connecting">جارٍ توصيل يد تحكم بـ %1$s…</string>
     <string name="gamepad_offline">\u200F%1$s غير متصل</string>
+    <string name="gamepad_only_bluetooth">‏%1$s متصل عبر Bluetooth فقط. تحتاج يد التحكم إلى Wi-Fi أو كابل USB.</string>
     <string name="gamepad_failed">تعذّر توصيل يد تحكم بـ %1$s</string>
     <string name="gamepad_driver_title">يحتاج %1$s إلى برنامج تشغيل ليد التحكم</string>
     <string name="gamepad_driver_text">ثبّت ViGEmBus على %1$s، ثم حاول مرة أخرى. ستتعرف الألعاب هناك على يد تحكم Xbox.</string>
@@ -556,7 +557,14 @@
     <string name="gamepad_show_controls">إظهار عناصر التحكم</string>
     <string name="gamepad_controller_connected">تم توصيل يد التحكم</string>
     <string name="gamepad_back_again">اضغط على رجوع مرة أخرى للخروج</string>
-    <string name="gamepad_auto_hide">إخفاء تلقائي</string>
+    <string name="gamepad_options">‏%1$s، خيارات يد التحكم</string>
+    <string name="gamepad_vibration">الاهتزاز</string>
+    <string name="gamepad_partway">الضغط الجزئي على الزنادين</string>
+    <string name="gamepad_partway_hint">مرّر إصبعك للأسفل لضغط أقوى</string>
+    <string name="gamepad_leave">خروج</string>
+    <string name="gamepad_reconnects">يعيد الاتصال تلقائياً.</string>
+    <string name="gamepad_intro">الإبهامان على العصاتين، والسبّابتان في الأعلى. انقر على العصا مرتين مع الاستمرار للضغط عليها.</string>
+    <string name="gamepad_open_download">فتح صفحة التنزيل على %1$s</string>
     <string name="settings_gamepad_auto_hide">إخفاء عناصر التحكم تلقائياً مع يد التحكم</string>
     <string name="settings_gamepad_auto_hide_hint">إخفاء الأزرار على الشاشة عند استخدام يد تحكم متصلة</string>
     <string name="remote_air_no_gyro_title">لا يوجد جيروسكوب على هذا الهاتف</string>

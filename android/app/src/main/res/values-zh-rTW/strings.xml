@@ -530,6 +530,7 @@
     <string name="gamepad_retry">重試</string>
     <string name="gamepad_connecting">正在將遊戲手把連線到 %1$s…</string>
     <string name="gamepad_offline">%1$s 已離線</string>
+    <string name="gamepad_only_bluetooth">%1$s 僅透過藍牙連線。遊戲手把需要 Wi-Fi 或 USB 傳輸線。</string>
     <string name="gamepad_failed">無法將遊戲手把連線到 %1$s</string>
     <string name="gamepad_driver_title">%1$s 需要遊戲手把驅動程式</string>
     <string name="gamepad_driver_text">請在 %1$s 上安裝 ViGEmBus，然後重試。遊戲會將其辨識為 Xbox 遊戲手把。</string>
@@ -537,7 +538,14 @@
     <string name="gamepad_show_controls">顯示控制按鈕</string>
     <string name="gamepad_controller_connected">已連接遊戲手把</string>
     <string name="gamepad_back_again">再按一次返回即可離開</string>
-    <string name="gamepad_auto_hide">自動隱藏</string>
+    <string name="gamepad_options">%1$s，遊戲手把選項</string>
+    <string name="gamepad_vibration">震動</string>
+    <string name="gamepad_partway">扳機可部分按下</string>
+    <string name="gamepad_partway_hint">向下滑動可按得更深</string>
+    <string name="gamepad_leave">離開</string>
+    <string name="gamepad_reconnects">會自動重新連線。</string>
+    <string name="gamepad_intro">拇指放在搖桿上，食指放在上方。輕點搖桿兩次並按住即可按下搖桿。</string>
+    <string name="gamepad_open_download">在 %1$s 上開啟下載頁面</string>
     <string name="settings_gamepad_auto_hide">使用遊戲手把時自動隱藏控制按鈕</string>
     <string name="settings_gamepad_auto_hide_hint">使用已連接的遊戲手把時隱藏螢幕上的按鈕</string>
     <string name="remote_air_no_gyro_title">本手機沒有陀螺儀</string>

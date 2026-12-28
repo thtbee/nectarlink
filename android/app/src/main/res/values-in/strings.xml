@@ -63,6 +63,7 @@
     <string name="gamepad_retry">Coba lagi</string>
     <string name="gamepad_connecting">Memasang kontroler ke %1$s…</string>
     <string name="gamepad_offline">%1$s offline</string>
+    <string name="gamepad_only_bluetooth">%1$s hanya terhubung lewat Bluetooth. Gamepad memerlukan Wi-Fi atau kabel USB.</string>
     <string name="gamepad_failed">Tidak dapat memasang kontroler ke %1$s</string>
     <string name="gamepad_driver_title">%1$s memerlukan driver kontroler</string>
     <string name="gamepad_driver_text">Instal ViGEmBus di %1$s, lalu coba lagi. Game di sana akan melihat kontroler Xbox.</string>
@@ -70,7 +71,14 @@
     <string name="gamepad_show_controls">Tampilkan kontrol</string>
     <string name="gamepad_controller_connected">Kontroler terhubung</string>
     <string name="gamepad_back_again">Tekan Kembali sekali lagi untuk keluar</string>
-    <string name="gamepad_auto_hide">Sembunyikan otomatis</string>
+    <string name="gamepad_options">%1$s, opsi Gamepad</string>
+    <string name="gamepad_vibration">Getaran</string>
+    <string name="gamepad_partway">Tekan pemicu sebagian</string>
+    <string name="gamepad_partway_hint">Geser ke bawah untuk menekan lebih kuat</string>
+    <string name="gamepad_leave">Keluar</string>
+    <string name="gamepad_reconnects">Akan tersambung kembali sendiri.</string>
+    <string name="gamepad_intro">Ibu jari di stik, telunjuk di atas. Ketuk stik dua kali lalu tahan untuk mengeklik.</string>
+    <string name="gamepad_open_download">Buka unduhan di %1$s</string>
     <string name="settings_gamepad_auto_hide">Sembunyikan kontrol otomatis dengan kontroler</string>
     <string name="settings_gamepad_auto_hide_hint">Sembunyikan tombol di layar saat menggunakan kontroler yang terhubung</string>
     <string name="mic_notification_title">Mikrofon aktif untuk %1$s</string>

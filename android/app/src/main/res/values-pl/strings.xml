@@ -554,6 +554,7 @@
     <string name="gamepad_retry">Spróbuj ponownie</string>
     <string name="gamepad_connecting">Podłączanie kontrolera do %1$s…</string>
     <string name="gamepad_offline">%1$s jest offline</string>
+    <string name="gamepad_only_bluetooth">%1$s jest połączony tylko przez Bluetooth. Gamepad wymaga Wi-Fi lub kabla USB.</string>
     <string name="gamepad_failed">Nie udało się podłączyć kontrolera do %1$s</string>
     <string name="gamepad_driver_title">%1$s potrzebuje sterownika kontrolera</string>
     <string name="gamepad_driver_text">Zainstaluj ViGEmBus na %1$s i spróbuj ponownie. Gry zobaczą kontroler Xbox.</string>
@@ -561,7 +562,14 @@
     <string name="gamepad_show_controls">Pokaż sterowanie</string>
     <string name="gamepad_controller_connected">Kontroler podłączony</string>
     <string name="gamepad_back_again">Naciśnij Wróć jeszcze raz, aby wyjść</string>
-    <string name="gamepad_auto_hide">Ukrywaj automatycznie</string>
+    <string name="gamepad_options">%1$s, opcje gamepada</string>
+    <string name="gamepad_vibration">Wibracje</string>
+    <string name="gamepad_partway">Częściowe wciskanie spustów</string>
+    <string name="gamepad_partway_hint">Przesuń palec w dół, aby wcisnąć mocniej</string>
+    <string name="gamepad_leave">Wyjdź</string>
+    <string name="gamepad_reconnects">Połączy się ponownie samo.</string>
+    <string name="gamepad_intro">Kciuki na gałkach, palce wskazujące u góry. Stuknij gałkę dwa razy i przytrzymaj, aby ją wcisnąć.</string>
+    <string name="gamepad_open_download">Otwórz stronę pobierania na %1$s</string>
     <string name="settings_gamepad_auto_hide">Ukrywaj sterowanie z kontrolerem</string>
     <string name="settings_gamepad_auto_hide_hint">Ukrywa przyciski na ekranie podczas korzystania z podłączonego kontrolera</string>
     <string name="remote_air_no_gyro_title">Ten telefon nie ma żyroskopu</string>

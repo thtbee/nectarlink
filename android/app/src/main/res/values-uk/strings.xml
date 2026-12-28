@@ -554,6 +554,7 @@
     <string name="gamepad_retry">Спробувати ще раз</string>
     <string name="gamepad_connecting">Підключаємо контролер до %1$s…</string>
     <string name="gamepad_offline">%1$s не в мережі</string>
+    <string name="gamepad_only_bluetooth">%1$s підключено лише через Bluetooth. Геймпаду потрібен Wi-Fi або USB-кабель.</string>
     <string name="gamepad_failed">Не вдалося підключити контролер до %1$s</string>
     <string name="gamepad_driver_title">%1$s потребує драйвера контролера</string>
     <string name="gamepad_driver_text">Встановіть ViGEmBus на %1$s і спробуйте ще раз. Ігри там бачитимуть контролер Xbox.</string>
@@ -561,7 +562,14 @@
     <string name="gamepad_show_controls">Показати елементи керування</string>
     <string name="gamepad_controller_connected">Контролер підключено</string>
     <string name="gamepad_back_again">Натисніть «Назад» ще раз, щоб вийти</string>
-    <string name="gamepad_auto_hide">Автоприховування</string>
+    <string name="gamepad_options">%1$s, параметри геймпада</string>
+    <string name="gamepad_vibration">Вібрація</string>
+    <string name="gamepad_partway">Неповне натискання курків</string>
+    <string name="gamepad_partway_hint">Проведіть униз, щоб натиснути сильніше</string>
+    <string name="gamepad_leave">Вийти</string>
+    <string name="gamepad_reconnects">Підключиться знову саме.</string>
+    <string name="gamepad_intro">Великі пальці на стіках, вказівні зверху. Щоб натиснути стік, торкніться його двічі й утримуйте.</string>
+    <string name="gamepad_open_download">Відкрити завантаження на %1$s</string>
     <string name="settings_gamepad_auto_hide">Ховати кнопки з підключеним контролером</string>
     <string name="settings_gamepad_auto_hide_hint">Ховати екранні кнопки, коли ви користуєтеся підключеним геймпадом</string>
     <string name="remote_air_no_gyro_title">На цьому телефоні немає гіроскопа</string>

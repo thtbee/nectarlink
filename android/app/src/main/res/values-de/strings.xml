@@ -544,6 +544,7 @@
     <string name="gamepad_retry">Erneut versuchen</string>
     <string name="gamepad_connecting">Controller wird an %1$s angeschlossen…</string>
     <string name="gamepad_offline">%1$s ist offline</string>
+    <string name="gamepad_only_bluetooth">%1$s ist nur über Bluetooth verbunden. Das Gamepad braucht WLAN oder ein USB-Kabel.</string>
     <string name="gamepad_failed">Controller konnte nicht an %1$s angeschlossen werden</string>
     <string name="gamepad_driver_title">%1$s braucht einen Controller-Treiber</string>
     <string name="gamepad_driver_text">Installiere ViGEmBus auf %1$s und versuche es dann erneut. Spiele dort sehen einen Xbox-Controller.</string>
@@ -551,7 +552,14 @@
     <string name="gamepad_show_controls">Steuerung einblenden</string>
     <string name="gamepad_controller_connected">Controller verbunden</string>
     <string name="gamepad_back_again">Zum Verlassen noch einmal „Zurück“ drücken</string>
-    <string name="gamepad_auto_hide">Automatisch ausblenden</string>
+    <string name="gamepad_options">%1$s, Gamepad-Optionen</string>
+    <string name="gamepad_vibration">Vibration</string>
+    <string name="gamepad_partway">Trigger stufenweise drücken</string>
+    <string name="gamepad_partway_hint">Nach unten schieben, um fester zu drücken</string>
+    <string name="gamepad_leave">Verlassen</string>
+    <string name="gamepad_reconnects">Die Verbindung kommt von selbst zurück.</string>
+    <string name="gamepad_intro">Daumen auf die Sticks, Zeigefinger nach oben. Zum Klicken einen Stick zweimal antippen und halten.</string>
+    <string name="gamepad_open_download">Download auf %1$s öffnen</string>
     <string name="settings_gamepad_auto_hide">Steuerung mit Controller automatisch ausblenden</string>
     <string name="settings_gamepad_auto_hide_hint">Bildschirmtasten ausblenden, wenn ein angeschlossener Controller verwendet wird</string>
     <string name="remote_air_no_gyro_title">Kein Gyroskop in diesem Telefon</string>

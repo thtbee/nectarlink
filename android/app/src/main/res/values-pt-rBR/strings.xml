@@ -545,6 +545,7 @@
     <string name="gamepad_retry">Tentar de novo</string>
     <string name="gamepad_connecting">Conectando um controle a %1$s…</string>
     <string name="gamepad_offline">%1$s está offline</string>
+    <string name="gamepad_only_bluetooth">%1$s está conectado só por Bluetooth. O controle precisa de Wi-Fi ou de um cabo USB.</string>
     <string name="gamepad_failed">Não foi possível conectar um controle a %1$s</string>
     <string name="gamepad_driver_title">%1$s precisa de um driver de controle</string>
     <string name="gamepad_driver_text">Instale o ViGEmBus em %1$s e tente de novo. Os jogos verão um controle de Xbox.</string>
@@ -552,7 +553,14 @@
     <string name="gamepad_show_controls">Mostrar controles</string>
     <string name="gamepad_controller_connected">Controle conectado</string>
     <string name="gamepad_back_again">Pressione Voltar de novo para sair</string>
-    <string name="gamepad_auto_hide">Ocultar automaticamente</string>
+    <string name="gamepad_options">%1$s, opções do controle</string>
+    <string name="gamepad_vibration">Vibração</string>
+    <string name="gamepad_partway">Apertar os gatilhos parcialmente</string>
+    <string name="gamepad_partway_hint">Deslize para baixo para apertar mais</string>
+    <string name="gamepad_leave">Sair</string>
+    <string name="gamepad_reconnects">A conexão volta sozinha.</string>
+    <string name="gamepad_intro">Polegares nos analógicos, indicadores em cima. Toque duas vezes em um analógico e segure para clicar.</string>
+    <string name="gamepad_open_download">Abrir o download em %1$s</string>
     <string name="settings_gamepad_auto_hide">Ocultar controles automaticamente com controle</string>
     <string name="settings_gamepad_auto_hide_hint">Oculta os botões na tela quando você usa um controle conectado</string>
     <string name="remote_air_no_gyro_title">Este celular não tem giroscópio</string>
