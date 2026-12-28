@@ -1412,6 +1412,17 @@ change things that need a step from you, and its notes say so.
 - **Setup on the phone stops searching for PCs when the screen goes off.** Left open at its pairing step, it kept asking
   the network and used battery.
 - **On a Mac, setup, the features guide and the phone's files name the Mac's keys:** ⌘K, not Ctrl+K.
+- **The phone's gamepad presses the right X and Y in games on Linux.** They were swapped.
+- **The phone's gamepad does what your thumbs mean.** A finger that misses a button no longer lets go of the stick or
+  moves one, quick swipes no longer press L3 or R3, a finger that lands while the controls hide doesn't stay pressed,
+  and a swipe from the side doesn't close it: **Back** asks for a second press while you play. It keeps clear of the
+  camera, its controls stay in reach on a tablet, and it respects the rotation lock.
+- **The phone's gamepad says why it doesn't play:** when the PC turned off control in the middle of a game, and when
+  the phone is connected over Bluetooth only.
+- **A controller attached to the phone lets go of its sticks** when you pull down the notifications or leave the app.
+  The game went on moving.
+- **Several phones as gamepads don't disturb each other.** One that joined could make the PC let go of the others'
+  buttons for a moment, and one that left could leave a controller behind for a minute.
 
 ## 0.1.7 (2026-12-14)
 

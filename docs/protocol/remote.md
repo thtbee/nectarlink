@@ -164,6 +164,11 @@ X, `0x8000` Y. A missing field is 0.
   come for 1 second, and unplugs the controller after 60 seconds, when the
   phone sends `pad_off` (control stream only), when the link drops, or when
   `remote_input` is turned off. Each phone gets its own controller, up to 4.
+- For 500 ms after it unplugged a phone's controller, the PC ignores that
+  phone's `pad` datagrams: they were still on their way. One on the control
+  stream plugs a controller in at once.
+- While it plays, the phone sends `remote.check` every 2 seconds: `DENIED`
+  tells it that `remote_input` was turned off, which datagrams can't.
 
 ### 3.2 Touchpad gestures (`gesture`)
 

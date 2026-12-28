@@ -85,12 +85,15 @@ With **Share PC screen to phone** and **Remote mouse, keyboard and Deck** on for
 Tap the controller button at the top of **Control PC** to use your phone as a game controller. The phone turns sideways and the PC gets an Xbox controller that games see like a real one.
 
 - Two sticks, a d-pad, **A B X Y**, the bumpers and triggers, **Back**, **Home** and **Start**.
-- A stick starts wherever your thumb lands on its side of the screen. Tap it twice and hold to click it in.
+- A stick starts wherever your thumb lands on its side of the screen, and stays with that thumb until it lifts. Tap it twice, quickly and without moving, and hold to click it in.
+- **Back** asks for a second press within 2 seconds while you play, so a swipe from the side doesn't end the game. **Close** at the top leaves at once.
+- The Gamepad follows the phone's rotation lock. With a controller attached to the phone, it turns the way the phone is held.
 - Slide your thumb across **A B X Y** to go from one to the next without lifting it.
 - **Physical controllers**: plug in a USB-C clip-on controller (Backbone, Razer Kishi, Redragon) or pair a Bluetooth controller (Xbox, DualShock, DualSense) to your phone and its sticks, analog triggers, d-pad, face buttons, shoulders, **Back/Select**, **Start** and **Home/Guide** drive the PC's virtual Xbox controller directly without moving focus on the phone. A few controllers send Android's own **Back** instead of Select. From Android 13 the phone can't tell that press from its own Back: the first one goes to the game, and pressing **Back** again within 2 seconds leaves the Gamepad or the PC's screen. Unplugging a controller releases every button right away.
 - **Hide on-screen controls**: tap **Hide controls** (the crossed-out eye at the top) to clear the screen for immersion, and tap the faint handle at the top edge to bring them back. With a physical controller connected, turn on **Auto-hide** (or **Auto-hide controls with controller** in **Settings › Screen and control**) to hide the on-screen buttons automatically once you start playing with the controller.
 - Several phones can each be a controller at once, up to four.
 - If you put the phone down or it loses the connection, the PC lets go of every button within a second.
+- The Gamepad needs Wi-Fi or a USB cable. Over Bluetooth alone it doesn't work, and says so.
 
 On Windows, if the PC doesn't have ViGEmBus yet, the Gamepad says so: install it on the PC, then tap **Try again**.
 
