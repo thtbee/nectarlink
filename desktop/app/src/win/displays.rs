@@ -213,6 +213,7 @@ pub fn monitors() -> Vec<Monitor> {
             bounds: Bounds { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
             dpi: super::pointer_hooks::dpi_of(display.monitor),
             main: display.primary,
+            left_out: false,
         });
     }
     monitors

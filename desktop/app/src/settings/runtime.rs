@@ -352,6 +352,17 @@ pub fn set_beside_places(places: Vec<BesidePlace>) {
     crate::pointer_out::configure(on);
 }
 
+/// Leaves the monitors with these IDs out, and puts the others back in.
+pub fn set_beside_left_out(monitors: Vec<String>) {
+    change_runtime(|s| s.beside_left_out = monitors);
+    #[cfg(windows)]
+    crate::pointer_out::look_again();
+}
+
+pub fn beside_left_out() -> Vec<String> {
+    read_runtime(|s| s.beside_left_out.clone())
+}
+
 pub fn beside_places() -> Vec<BesidePlace> {
     read_runtime(|s| s.beside_places.clone())
 }
@@ -1239,6 +1250,7 @@ impl Settings {
         set_hide_cursor_on_phone(self.hide_cursor_on_phone);
         set_beside_options_all(self.beside_options.clone());
         change_runtime(|s| s.phone_beside_last.clone_from(&self.phone_beside_last));
+        change_runtime(|s| s.beside_left_out.clone_from(&self.beside_left_out));
         set_beside_places(self.beside_places.clone());
         set_folder_sync_rules(self.folder_sync_rules.clone());
         set_folder_sync_interval_secs(self.folder_sync_interval_secs);

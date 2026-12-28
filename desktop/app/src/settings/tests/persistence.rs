@@ -566,6 +566,7 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
             monitor: "monitor-1".into(),
             off: false,
         }],
+        beside_left_out: vec!["monitor-2".into()],
         phone_beside: "abc".into(),
         phone_beside_side: "left".into(),
         phone_beside_last: "abc".into(),
@@ -580,6 +581,7 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
                 mac_ctrl: "control".into(),
                 mac_win: "option".into(),
                 mac_alt: "option".into(),
+                ..Default::default()
             },
         )]),
         folder_sync_rules: vec![crate::folder_sync::FolderSyncRule {
@@ -639,7 +641,18 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
     );
     assert_eq!(
         sorted_keys(&expected["besideOptions"]["abc"]),
-        ["dragToScroll", "dwellMs", "macAlt", "macCtrl", "macKeys", "macWin", "zoneHeight", "zonePosition"]
+        [
+            "dragToScroll",
+            "dwellMs",
+            "macAlt",
+            "macCtrl",
+            "macKeys",
+            "macWin",
+            "zoneFrom",
+            "zoneHeight",
+            "zonePosition",
+            "zoneTo"
+        ]
     );
     assert_eq!(sorted_keys(&expected["besidePlaces"][0]), ["device", "monitor", "side"]);
     assert_eq!(

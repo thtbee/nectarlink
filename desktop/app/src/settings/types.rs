@@ -221,11 +221,14 @@ impl From<&Place> for BesidePlace {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct BesideDeviceOptions {
-    /// Which part of the screen edge sends the mouse over: "whole", "top", "middle", or "bottom".
-    /// Along the top edge, "top" is its left part and "bottom" its right one.
+    /// Which part of the screen edge sends the mouse over: "whole", "top", "middle", "bottom"
+    /// or "own".     /// Along the top edge, "top" is its left part and "bottom" its right one.
     pub zone_position: String,
     /// Length of the crossing zone as a percentage of the screen edge (`15..=75`).
     pub zone_height: u8,
+    /// With "own", where the crossing zone starts and ends, in percent of the edge.
+    pub zone_from: u8,
+    pub zone_to: u8,
     /// How long to push against the edge before crossing, in milliseconds (`0..=2000`).
     pub dwell_ms: u32,
     /// While the mouse is on the phone's real screen, holding left button and dragging
@@ -244,6 +247,8 @@ impl Default for BesideDeviceOptions {
         Self {
             zone_position: crate::pointer_flow::ZonePosition::Whole.as_str().into(),
             zone_height: crate::pointer_flow::DEFAULT_ZONE_HEIGHT,
+            zone_from: 0,
+            zone_to: 100,
             dwell_ms: crate::pointer_flow::DEFAULT_DWELL_MS,
             drag_to_scroll: false,
             mac_keys: "windows".into(),
@@ -260,6 +265,7 @@ impl BesideDeviceOptions {
         self.zone_height = self
             .zone_height
             .clamp(crate::pointer_flow::MIN_ZONE_HEIGHT, crate::pointer_flow::MAX_ZONE_HEIGHT);
+        (self.zone_from, self.zone_to) = crate::pointer_flow::own_zone((self.zone_from, self.zone_to));
         self.dwell_ms = self.dwell_ms.min(crate::pointer_flow::MAX_DWELL_MS);
         if !matches!(self.mac_keys.as_str(), "mac" | "own") {
             self.mac_keys = "windows".into();
@@ -295,6 +301,7 @@ impl BesideDeviceOptions {
             height_percent: self
                 .zone_height
                 .clamp(crate::pointer_flow::MIN_ZONE_HEIGHT, crate::pointer_flow::MAX_ZONE_HEIGHT),
+            own: (self.zone_from, self.zone_to),
         }
     }
 }

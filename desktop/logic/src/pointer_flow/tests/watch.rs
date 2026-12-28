@@ -78,7 +78,7 @@ fn edge_watch_only_crosses_inside_the_configured_zone() {
     // Left monitor is shorter than the virtual desktop (1080 vs 1440):
     // zone is measured on that monitor's own vertical bounds.
     let left_monitor = Bounds { left: -1920, top: 0, right: 0, bottom: 1080 };
-    let mid50 = EdgeZone { position: ZonePosition::Middle, height_percent: 50 };
+    let mid50 = EdgeZone { position: ZonePosition::Middle, height_percent: 50, ..EdgeZone::default() };
     let edge = FacingEdge { screen: left_monitor, free: (0, 1080), ..at(mid50, 200) };
     let mut watch = EdgeWatch::new(Side::Left);
     // Pushes outside the middle 50% (270..810) never cross.
@@ -441,7 +441,8 @@ fn the_corners_stay_on_the_pc() {
     assert_eq!(Path::from(2400, 150).go(8, -7, 8, 100).crosses_at_once(), None);
     // The smallest zone on a small screen still crosses below its corner.
     let small = Bounds { bottom: 300, ..SCREEN };
-    let top = EdgeZone { position: ZonePosition::Top, height_percent: MIN_ZONE_HEIGHT };
+    let top =
+        EdgeZone { position: ZonePosition::Top, height_percent: MIN_ZONE_HEIGHT, ..EdgeZone::default() };
     let edge = FacingEdge { screen: small, free: (0, 300), ..at(top, 0) };
     assert!(!over(5, edge));
     assert!(over(20, edge));
@@ -598,7 +599,8 @@ fn a_windows_buttons_are_a_corner_at_the_top() {
     assert!(!up_at(20, over(AtEdge::Nothing, 0)), "still a corner");
     assert!(!up_at(290, FacingEdge { dpi: 192, ..window }), "as big to the eye at 200 %");
     // The smallest zone, at the right end, still has a way over.
-    let end = EdgeZone { position: ZonePosition::Bottom, height_percent: MIN_ZONE_HEIGHT };
+    let end =
+        EdgeZone { position: ZonePosition::Bottom, height_percent: MIN_ZONE_HEIGHT, ..EdgeZone::default() };
     assert_eq!(end.span(0, 1440), (1224, 1440));
     let small = FacingEdge { zone: end, ..window };
     assert!(!up_at(1200, small) && !up_at(1300, small));

@@ -45,6 +45,7 @@ fn with_everything() -> Settings {
             monitor: "monitor-1".into(),
             off: false,
         }],
+        beside_left_out: vec!["monitor-2".into()],
         phone_beside: "abc".into(),
         phone_beside_side: "left".into(),
         phone_beside_last: "abc".into(),

@@ -609,9 +609,13 @@ QtObject {
     function besideLayout() {
         const places = JSON.parse(besidePlaces).map((p) => ({
             device: p.device, side: p.side, off: Boolean(p.off),
-            at: besideMonitors.some((m) => m.id === p.monitor) ? [{ monitor: p.monitor, from: 0, to: 1 }] : []
+            at: besideMonitors.some((m) => m.id === p.monitor && !m.leftOut) ? [{ monitor: p.monitor, from: 0, to: 1 }] : []
         }))
-        return JSON.stringify({ monitors: besideMonitors, edges: besideEdges, places: places })
+        const used = (id) => besideMonitors.some((m) => m.id === id && !m.leftOut)
+        return JSON.stringify({ monitors: besideMonitors, edges: besideEdges.filter((e) => used(e.monitor)), places: places })
+    }
+    function leaveOutMonitor(monitor, out) {
+        besideMonitors = besideMonitors.map((m) => Object.assign({}, m, m.id === monitor ? { leftOut: out } : {}))
     }
     // The real one has them swap when that edge is taken.
     function putBeside(deviceId, monitor, side) {

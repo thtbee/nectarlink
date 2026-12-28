@@ -343,6 +343,7 @@ fn round_trips_and_defaults() {
         mirror_fps: 120,
         flow_follow_clipboard: false,
         beside_places: Vec::new(),
+        beside_left_out: Vec::new(),
         phone_beside: String::new(),
         phone_beside_side: String::new(),
         phone_beside_last: "abc".into(),

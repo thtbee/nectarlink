@@ -46,7 +46,7 @@ Item {
 
         function test_the_zone_is_on_the_edge_of_its_own_screen() {
             const zone = (x, side, from, to, position, percent) =>
-                preview.zoneRect(x, 0, side, from, to, position, percent, root.twoScreens)
+                preview.zoneRect(x, 0, side, from, to, { zonePosition: position, zoneHeight: percent }, root.twoScreens)
             compare(zone(-1920, "left", 0, 1, "whole", 50), Qt.rect(-1920, 0, 6, 1080))
             compare(zone(-1920, "left", 0, 1, "top", 25), Qt.rect(-1920, 0, 6, 270))
             compare(zone(-1920, "left", 0, 1, "middle", 50), Qt.rect(-1920, 270, 6, 540))
@@ -58,6 +58,9 @@ Item {
             // Another screen is against its upper quarter.
             compare(zone(0, "right", 0.25, 1, "whole", 50), Qt.rect(2554, 360, 6, 1080))
             compare(zone(0, "right", 0.25, 1, "top", 50), Qt.rect(2554, 360, 6, 540))
+            // Where the user dragged it, of the free part.
+            const own = { zonePosition: "own", zoneFrom: 25, zoneTo: 75 }
+            compare(preview.zoneRect(0, 0, "right", 0.25, 1, own, root.twoScreens), Qt.rect(2554, 630, 6, 540))
             compare(zone(77, "right", 0, 1, "whole", 50), Qt.rect(0, 0, 0, 0), "no such screen")
         }
 

@@ -11,7 +11,15 @@ const LAPTOP: DeviceId = DeviceId([3; 32]);
 
 fn monitor(id: &str, left: i32, top: i32, width: i32, height: i32) -> Monitor {
     let bounds = Bounds { left, top, right: left + width, bottom: top + height };
-    Monitor { id: id.into(), name: String::new(), number: 0, bounds, dpi: 96, main: id == "2" }
+    Monitor {
+        id: id.into(),
+        name: String::new(),
+        number: 0,
+        bounds,
+        dpi: 96,
+        main: id == "2",
+        left_out: false,
+    }
 }
 
 /// Three as in the design: 2 is the main one, 1 to its left ends at the same
@@ -216,4 +224,56 @@ fn the_bottom_edge_is_the_top_one_turned_over() {
     };
     let (free, taskbar) = (took(AtEdge::Nothing).unwrap(), took(AtEdge::Window).unwrap());
     assert!(free * 8 < 100 && (300..400).contains(&(taskbar * 8)), "{free}, {taskbar}");
+}
+
+/// The desk of the one who asked for this (#1807): an ultrawide left of a big
+/// one, and a narrow screen in the PC's case, below and to the right so that
+/// the mouse never strays onto it.
+fn with_one_in_the_case(narrow_left: i32, narrow_top: i32) -> Vec<Monitor> {
+    vec![
+        monitor("2", 0, 0, 3840, 2160),
+        monitor("3", -3440, 400, 3440, 1440),
+        monitor("1", narrow_left, narrow_top, 480, 1920),
+    ]
+}
+
+#[test]
+fn monitors_that_touch_at_a_corner_leave_each_others_edges_free() {
+    // At the corner, a little under it, a little past it, and a gap apart.
+    for (left, top) in [(3840, 2160), (3840, 2150), (3830, 2160), (3900, 2300)] {
+        let monitors = with_one_in_the_case(left, top);
+        let places = [at(MAC, Some("3"), Side::Left), at(PHONE, Some("2"), Side::Right)];
+        assert_eq!(
+            edges(&places, &monitors),
+            [(MAC, "3".into(), Side::Left), (PHONE, "2".into(), Side::Right)],
+            "{left}, {top}"
+        );
+        let edges = Edges::of(&places, &monitors, |_| true);
+        // The phone's edge down to its end, however near the narrow one is.
+        for y in [10, 1000, 2140] {
+            assert_eq!(edges.nearest(3839, y), 0);
+            assert_eq!(edges.nearest(3851, y), -12, "past it at {y}");
+        }
+        assert_eq!(edges.nearest(-3440, 1000), 0);
+        // On the narrow one there's nothing to push against.
+        assert!(edges.nearest(left + 300, top + 500) > 100);
+        assert!(edges.nearest(left + 5, top + 500) > 100, "nor beside the corner");
+    }
+}
+
+#[test]
+fn a_monitor_left_out_has_no_edges_and_doesnt_count_as_the_outermost() {
+    let mut monitors = with_one_in_the_case(3840, 2160);
+    let old = [at(PHONE, None, Side::Right)];
+    assert_eq!(edges(&old, &monitors), [(PHONE, "1".into(), Side::Right)]);
+    let mine = [at(PHONE, Some("1"), Side::Left)];
+    assert_eq!(edges(&mine, &monitors).len(), 1);
+    monitors[2].left_out = true;
+    assert!(free_edges(&monitors).iter().all(|&(m, _)| m != 2));
+    assert_eq!(edges(&old, &monitors), [(PHONE, "2".into(), Side::Right)]);
+    assert_eq!(edges(&mine, &monitors), [], "it waits until the monitor is back in");
+    // It's still a monitor: where it's against another one, the mouse goes across.
+    let mut beside = vec![monitor("a", 0, 0, 1000, 1000), monitor("b", 1000, 0, 1000, 1000)];
+    beside[1].left_out = true;
+    assert!(!free_edges(&beside).contains(&(0, Side::Right)));
 }

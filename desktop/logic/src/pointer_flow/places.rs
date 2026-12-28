@@ -24,6 +24,9 @@ pub struct Monitor {
     /// 96 at 100 %.
     pub dpi: u32,
     pub main: bool,
+    /// The user keeps it out of this: its edges don't have devices. The mouse
+    /// still goes on it as ever.
+    pub left_out: bool,
 }
 
 /// Where a device is.
@@ -99,12 +102,14 @@ pub fn free_edges(monitors: &[Monitor]) -> Vec<(usize, Side)> {
     let screens: Vec<Bounds> = monitors.iter().map(|m| m.bounds).collect();
     (0..monitors.len())
         .flat_map(|at| Side::ALL.map(|side| (at, side)))
-        .filter(|&(at, side)| free_part(&screens, screens[at], side).is_some())
+        .filter(|&(at, side)| !monitors[at].left_out && free_part(&screens, screens[at], side).is_some())
         .collect()
 }
 
-/// Whether `screen` is one of the outermost on `side`.
-fn is_outermost(screens: &[Bounds], screen: Bounds, side: Side) -> bool {
+/// Whether `monitors[at]` is one of the outermost on `side`, of those not left out.
+fn is_outermost(monitors: &[Monitor], at: usize, side: Side) -> bool {
+    let screens: Vec<Bounds> = monitors.iter().filter(|m| !m.left_out).map(|m| m.bounds).collect();
+    let (screens, screen) = (&screens[..], monitors[at].bounds);
     match side {
         Side::Left => screens.iter().all(|s| s.left >= screen.left),
         Side::Right => screens.iter().all(|s| s.right <= screen.right),
@@ -117,12 +122,10 @@ impl Place {
     /// Whether it's at that edge of `monitors[at]`.
     fn is_at(&self, monitors: &[Monitor], at: usize, side: Side) -> bool {
         self.side == side
+            && !monitors[at].left_out
             && match &self.monitor {
                 Some(id) => *id == monitors[at].id,
-                None => {
-                    let screens: Vec<Bounds> = monitors.iter().map(|m| m.bounds).collect();
-                    is_outermost(&screens, screens[at], side)
-                }
+                None => is_outermost(monitors, at, side),
             }
     }
 }

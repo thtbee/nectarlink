@@ -1609,7 +1609,7 @@ Item {
             readonly property var besideOpts: besideAll[deviceCard.deviceId] || {}
             readonly property string besideZonePosition: {
                 const pos = String(besideOpts.zonePosition || "whole")
-                return (pos === "top" || pos === "middle" || pos === "bottom") ? pos : "whole"
+                return (pos === "top" || pos === "middle" || pos === "bottom" || pos === "own") ? pos : "whole"
             }
             readonly property int besideZoneHeight: {
                 const h = Number(besideOpts.zoneHeight)
@@ -1692,7 +1692,8 @@ Item {
                 objectName: "besideZoneLengthRow"
                 width: parent.width
                 readonly property bool platformExcluded: !settingsLogic.sendsMouse
-                visible: !platformExcluded && deviceCard.isBeside && deviceCard.besideZonePosition !== "whole"
+                visible: !platformExcluded && deviceCard.isBeside
+                    && deviceCard.besideZonePosition !== "whole" && deviceCard.besideZonePosition !== "own"
                 title: deviceCard.isLevel ? qsTr("Zone width") : qsTr("Zone height")
                 Segmented {
                     objectName: "besideZoneHeight"

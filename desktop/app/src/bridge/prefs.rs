@@ -505,6 +505,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "takeAwayBeside"]
         fn take_away_beside(self: Pin<&mut Preferences>, device_id: &QString);
+        /// Leaves the monitor with that ID out: its edges have no devices. Or puts it back in.
+        #[qinvokable]
+        #[cxx_name = "leaveOutMonitor"]
+        fn leave_out_monitor(self: Pin<&mut Preferences>, monitor: &QString, out: bool);
         /// Turns a place that a shortcut turned off on again.
         #[qinvokable]
         #[cxx_name = "turnOnBeside"]
@@ -1264,6 +1268,17 @@ impl qobject::Preferences {
         let mut places = crate::settings::beside_places();
         places.retain(|p| p.device != device);
         self.save_places(places);
+    }
+
+    pub fn leave_out_monitor(self: Pin<&mut Self>, monitor: &QString, out: bool) {
+        let monitor = String::from(monitor);
+        let mut left_out = crate::settings::beside_left_out();
+        left_out.retain(|id| *id != monitor);
+        if out && !monitor.is_empty() {
+            left_out.push(monitor);
+        }
+        crate::settings::set_beside_left_out(left_out);
+        self.save();
     }
 
     pub fn turn_on_beside(self: Pin<&mut Self>, device_id: &QString) {
@@ -2611,6 +2626,7 @@ impl qobject::Preferences {
             share_pc_storage: p.share_pc_storage,
             forward_pc_notifications_to_phone: p.forward_pc_notifications_to_phone,
             beside_places,
+            beside_left_out: crate::settings::beside_left_out(),
             phone_beside,
             phone_beside_side,
             phone_beside_last: crate::settings::phone_beside_last(),

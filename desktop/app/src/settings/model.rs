@@ -910,6 +910,9 @@ pub struct Settings {
     /// to (#107, #1807).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub beside_places: Vec<BesidePlace>,
+    /// The monitors no device can be put at, by the ID a place has.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub beside_left_out: Vec<String>,
     /// The first of them as 0.1.7 and older know it, which have only one:
     /// its device ID. Empty: none. Kept in step by [`Settings::sanitized`].
     #[serde(default, skip_serializing_if = "String::is_empty", alias = "phone_beside")]
@@ -1296,6 +1299,7 @@ impl Default for Settings {
             mirror_fps: 60,
             flow_follow_clipboard: true,
             beside_places: Vec::new(),
+            beside_left_out: Vec::new(),
             phone_beside: String::new(),
             phone_beside_side: String::new(),
             phone_beside_last: String::new(),

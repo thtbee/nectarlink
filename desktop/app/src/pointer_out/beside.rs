@@ -68,9 +68,12 @@ pub fn beside() -> Vec<DeviceId> {
     lock(&PLACES).iter().filter(|place| place.on).map(|place| place.device).collect()
 }
 
-/// The monitors as they are now.
+/// The monitors as they are now, and which the user left out.
 pub fn monitors() -> Vec<Monitor> {
-    hooks::os().monitors()
+    let out = crate::settings::beside_left_out();
+    let mut monitors = hooks::os().monitors();
+    monitors.iter_mut().for_each(|monitor| monitor.left_out = out.contains(&monitor.id));
+    monitors
 }
 
 /// The shortcut that takes the mouse to a device beside the PC, or back.

@@ -180,10 +180,7 @@ pub fn say_beside_is_off() {
 pub fn say_cant_go_over(error: &Error, too_old: bool) {
     say(match error {
         Error::Unsupported if too_old => {
-            tr!(
-                "Shortcuts",
-                "Update NectarLink on the other device to use the mouse there from this edge."
-            )
+            tr!("Shortcuts", "Update NectarLink on the other device to use the mouse there from this edge.")
         }
         Error::Unsupported => {
             tr!("Shortcuts", "The phone can't take the mouse right now. Check that Elevated is on.")

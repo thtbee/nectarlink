@@ -21,7 +21,7 @@ QtObject {
     // The zone on the `side` of the monitor that starts at (`x`, `y`), whose
     // edge is free from `from` to `to` of its length. Qt keeps where a screen
     // starts in the system's pixels and scales only its size.
-    function zoneRect(x, y, side, from, to, position, percent, screenList) {
+    function zoneRect(x, y, side, from, to, options, screenList) {
         const none = Qt.rect(0, 0, 0, 0)
         let screen = null
         for (let i = 0; screenList && i < screenList.length; ++i) {
@@ -34,7 +34,7 @@ QtObject {
         const level = side === "top" || side === "bottom"
         const length = level ? screen.width : screen.height
         const start = (level ? screen.virtualX : screen.virtualY) + Math.round(length * from)
-        const zone = parts.along(position, percent, start, Math.round(length * (to - from)))
+        const zone = parts.along(options, start, Math.round(length * (to - from)))
         const thick = Math.min(level ? screen.height : screen.width, Math.max(2, preview.thickness))
         if (level)
             return Qt.rect(zone.from, side === "top" ? screen.virtualY : screen.virtualY + screen.height - thick, zone.length, thick)
@@ -47,9 +47,9 @@ QtObject {
         const place = (layout.places || []).find((p) => p.device === deviceId)
         const monitors = place ? place.at.map((at) => ({ at: at, on: layout.monitors.find((m) => m.id === at.monitor) })) : []
         const one = monitors.find((m) => m.on && m.on.main) || monitors.find((m) => m.on)
-        const rect = one && !place.off ? zoneRect(one.on.x, one.on.y, place.side, one.at.from, one.at.to,
-                                    options.zonePosition || "whole", options.zoneHeight || 50, preview.screens)
-                         : Qt.rect(0, 0, 0, 0)
+        const rect = one && !place.off
+            ? zoneRect(one.on.x, one.on.y, place.side, one.at.from, one.at.to, options, preview.screens)
+            : Qt.rect(0, 0, 0, 0)
         if (rect.width <= 0 || rect.height <= 0) {
             hide()
             return

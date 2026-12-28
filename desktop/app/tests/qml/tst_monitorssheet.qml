@@ -27,8 +27,14 @@ Item {
         readonly property string started: JSON.stringify([
             { device: "mac", monitor: "m1", side: "left" }, { device: "phone", monitor: "m2", side: "right" }
         ])
-        property var allMonitors: Preferences.besideMonitors
+        // As they are at first: some tests change them.
+        property var allMonitors: []
+        property var allEdges: []
 
+        function initTestCase() {
+            allMonitors = Preferences.besideMonitors
+            allEdges = Preferences.besideEdges
+        }
         function init() {
             Preferences.besideOptions = "{}"
             Preferences.besidePlaces = started
@@ -39,6 +45,7 @@ Item {
             sheet.close()
             tryCompare(sheet, "visible", false)
             Preferences.besideMonitors = allMonitors
+            Preferences.besideEdges = allEdges
             Preferences.besidePlaces = "[]"
             Preferences.besideOptions = "{}"
         }
@@ -105,6 +112,7 @@ Item {
             keyClick(Qt.Key_Return)
             compare(placeOf("pc"), "m3 top")
             verify(part("placed:pc") !== null)
+            tryVerify(() => part("placed:pc").activeFocus, 1000, "the keyboard goes on from there")
             compare(part("monitorInfo").description, "Above monitor 3")
             compare(part("monitorInfo").reason, "Not connected.")
         }
@@ -140,6 +148,80 @@ Item {
             compare(zone.options.map((o) => o.label), ["Whole edge", "Left", "Middle", "Right"])
         }
 
+        // The ends of the part that crosses, dragged along the edge (#1807).
+        function test_the_part_that_crosses_is_dragged_by_its_ends() {
+            const start = part("zoneStart")
+            const end = part("zoneEnd")
+            verify(start && end)
+            compare([sheet.ends.from, sheet.ends.to], [0, 100])
+            const calls = Preferences.besidePreviewCalls
+            mousePress(end, 7, 7)
+            mouseMove(end, 7, 7 - end.length * 0.4)
+            compare(sheet.ends.to, 60, "it follows")
+            compare(Preferences.besideOptions, "{}", "saved once let go")
+            mouseRelease(end, 7, 7)
+            const saved = JSON.parse(Preferences.besideOptions).phone
+            compare([saved.zonePosition, saved.zoneFrom, saved.zoneTo], ["own", 0, 60])
+            verify(Preferences.besidePreviewCalls > calls)
+            compare(part("besideZonePosition").value, "own", "none of the four")
+
+            // With the keyboard, and never past the other end.
+            start.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Down)
+            compare([sheet.ends.from, sheet.ends.to], [5, 60])
+            sheet.moveEnd(true, 90)
+            sheet.keepEnds()
+            compare([sheet.ends.from, sheet.ends.to], [55, 60])
+            // One of the four again, and its ends to go on from.
+            part("besideZonePosition").picked("bottom")
+            compare([sheet.ends.from, sheet.ends.to], [50, 100])
+            sheet.moveEnd(true, 0)
+            sheet.keepEnds()
+            compare(sheet.zone, "whole", "from end to end")
+        }
+
+        function test_a_monitor_left_out_offers_no_edges() {
+            mouseClick(part("monitor:m3"))
+            const row = part("monitorUsed")
+            verify(row.visible)
+            compare(row.title, "Monitor 3")
+            compare(sheet.selected, "")
+            const toggle = part("monitorLeaveOut")
+            verify(!toggle.checked)
+            toggle.toggled(true)
+            verify(toggle.checked)
+            compare(sheet.spots.filter((s) => s.monitor === "m3").length, 0)
+            compare(sheet.spots.length, 5)
+            compare(part("monitor:m3").Accessible.description, "Left out")
+            toggle.toggled(false)
+            compare(sheet.spots.length, 8)
+            sheet.pick("phone")
+            verify(!row.visible, "a device again")
+        }
+
+        // An ultrawide left of a big one, and a narrow one that only touches its corner.
+        function test_a_narrow_monitor_at_the_corner_leaves_room_for_every_tile() {
+            Preferences.besideMonitors = [
+                { id: "m2", name: "", number: 2, main: true, x: 0, y: 0, width: 3840, height: 2160 },
+                { id: "m3", name: "", number: 3, main: false, x: -3440, y: 400, width: 3440, height: 1440 },
+                { id: "m1", name: "", number: 1, main: false, x: 3840, y: 2160, width: 480, height: 1920 }
+            ]
+            Preferences.besideEdges = [
+                { monitor: "m2", side: "right" }, { monitor: "m2", side: "top" }, { monitor: "m2", side: "bottom" },
+                { monitor: "m3", side: "left" }, { monitor: "m3", side: "top" }, { monitor: "m3", side: "bottom" }
+            ]
+            sheet.refresh()
+            Preferences.putBeside("mac", "m3", "left")
+            Preferences.putBeside("phone", "m2", "right")
+            const boxes = sheet.layout.monitors.map((m) => sheet.onStage(m))
+            for (const id of ["mac", "phone"]) {
+                const spot = sheet.spotOf(sheet.placeOf(id))
+                const tile = Qt.rect(spot.x, spot.y, sheet.tileWidth, sheet.tileHeight)
+                for (const box of boxes)
+                    verify(!overlap(tile, box), id)
+            }
+        }
+
         function test_an_unplugged_monitors_device_waits() {
             Preferences.putBeside("phone", "m3", "right")
             sheet.pick("phone")
@@ -147,7 +229,7 @@ Item {
             Preferences.besideMonitors = allMonitors.filter((m) => m.id !== "m3")
             sheet.refresh()
             verify(part("tray:phone") !== null)
-            compare(part("monitorInfo").description, "Comes back when its monitor does.")
+            compare(part("monitorInfo").description, "Waits until its monitor is there, and not left out.")
             compare(placeOf("phone"), "m3 right", "it keeps its place")
         }
 
@@ -156,6 +238,8 @@ Item {
             const on = part("besideTurnOn")
             verify(on.visible)
             compare(part("monitorInfo").reason, "Turned off with a shortcut.")
+            // The row makes room for it first.
+            tryVerify(() => on.x + on.width <= part("besideMove").x)
             mouseClick(on)
             verify(!sheet.placeOf("phone").off)
             verify(!on.visible)

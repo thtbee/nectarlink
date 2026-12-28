@@ -106,6 +106,8 @@ pub enum ZonePosition {
     Top,
     Middle,
     Bottom,
+    /// From and to where the user dragged it: [`EdgeZone::own`].
+    Own,
 }
 
 impl ZonePosition {
@@ -114,6 +116,7 @@ impl ZonePosition {
             "top" => Self::Top,
             "middle" | "center" => Self::Middle,
             "bottom" => Self::Bottom,
+            "own" => Self::Own,
             _ => Self::Whole,
         }
     }
@@ -124,6 +127,7 @@ impl ZonePosition {
             Self::Top => "top",
             Self::Middle => "middle",
             Self::Bottom => "bottom",
+            Self::Own => "own",
         }
     }
 }
@@ -137,13 +141,24 @@ pub const MAX_ZONE_HEIGHT: u8 = 75;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EdgeZone {
     pub position: ZonePosition,
-    /// Share of the edge's length, in percent (`15..=75`). Ignored for [`ZonePosition::Whole`].
+    /// Share of the edge's length, in percent (`15..=75`), for the top, middle and bottom.
     pub height_percent: u8,
+    /// Where [`ZonePosition::Own`] starts and ends, in percent of the edge.
+    pub own: (u8, u8),
+}
+
+/// The least of an edge the user's own part covers, in percent.
+pub const MIN_OWN_ZONE: u8 = 5;
+
+/// `own` as it can be used: in order, on the edge and not too short to hit.
+pub fn own_zone((from, to): (u8, u8)) -> (u8, u8) {
+    let (from, to) = (from.min(to).min(100 - MIN_OWN_ZONE), to.max(from).min(100));
+    (from, to.max(from + MIN_OWN_ZONE))
 }
 
 impl Default for EdgeZone {
     fn default() -> Self {
-        Self { position: ZonePosition::Whole, height_percent: DEFAULT_ZONE_HEIGHT }
+        Self { position: ZonePosition::Whole, height_percent: DEFAULT_ZONE_HEIGHT, own: (0, 100) }
     }
 }
 
@@ -157,10 +172,16 @@ impl EdgeZone {
             return (from, to);
         }
         let total = i64::from(to) - i64::from(from);
+        if self.position == ZonePosition::Own {
+            let (start, end) = own_zone(self.own);
+            let at = |percent: u8| from + (total * i64::from(percent) / 100) as i32;
+            return (at(start), at(end).max(at(start) + 1));
+        }
         let pct = i64::from(self.height_percent.clamp(MIN_ZONE_HEIGHT, MAX_ZONE_HEIGHT));
         let len = ((total * pct + 50) / 100).clamp(1, total) as i32;
         match self.position {
-            ZonePosition::Whole => (from, to),
+            // Both answered above.
+            ZonePosition::Whole | ZonePosition::Own => (from, to),
             ZonePosition::Top => (from, from + len),
             ZonePosition::Middle => {
                 let start = from + (total as i32 - len) / 2;

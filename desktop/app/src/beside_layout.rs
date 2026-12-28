@@ -22,11 +22,13 @@ struct Layout<'a> {
 
 /// A monitor, in the pixels the system arranges them by.
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct Shown<'a> {
     id: &'a str,
     name: &'a str,
     number: u32,
     main: bool,
+    left_out: bool,
     x: i32,
     y: i32,
     width: i32,
@@ -44,7 +46,7 @@ struct Placed<'a> {
     device: String,
     side: &'static str,
     off: bool,
-    /// Where it is now; none while its monitor is away.
+    /// Where it is now; none while its monitor is away or left out.
     at: Vec<Crossing<'a>>,
 }
 
@@ -89,6 +91,7 @@ fn layout(places: &[Place], monitors: &[Monitor]) -> String {
         name: &m.name,
         number: m.number,
         main: m.main,
+        left_out: m.left_out,
         x: m.bounds.left,
         y: m.bounds.top,
         width: m.bounds.right - m.bounds.left,
@@ -155,6 +158,7 @@ mod tests {
             bounds: Bounds { left, top, right, bottom },
             dpi: 96,
             main: number == 1,
+            left_out: false,
         };
         vec![monitor("a", 1, 0, 0, 1000, 1000), monitor("b", 2, 1000, 0, 2000, 400)]
     }

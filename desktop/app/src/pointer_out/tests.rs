@@ -66,6 +66,7 @@ impl Os for Fake {
                 bounds,
                 dpi: 96,
                 main: id == "big",
+                left_out: false,
             })
             .into()
     }
