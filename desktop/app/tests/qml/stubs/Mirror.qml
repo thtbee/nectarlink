@@ -46,6 +46,11 @@ QtObject {
         pcCalls = pcCalls.concat([screen.length > 0 ? "monitor|" + key + "|" + w + "x" + h : "window|" + key])
     }
 
+    function closeCopyHint(key) { pcCalls = pcCalls.concat(["copyHint|" + key]) }
+    // Whether the screen is kept on, as the window last said it.
+    property bool screenOn: false
+    function keepScreenOn(key, on) { screenOn = on }
+
     function reset() {
         pcCalls = []
         startedApps = []

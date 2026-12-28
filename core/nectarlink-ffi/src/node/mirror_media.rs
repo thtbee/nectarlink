@@ -156,7 +156,10 @@ impl NectarlinkNode {
                 .mirror_displays_with_previews(id, want_previews)
                 .await?
                 .into_iter()
-                .map(|d| PcDisplay {
+                .enumerate()
+                .map(|(index, d)| PcDisplay {
+                    number: d.shown_number(index),
+                    name: d.name,
                     id: d.id,
                     width: d.width,
                     height: d.height,

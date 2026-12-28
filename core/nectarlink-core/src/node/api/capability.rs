@@ -87,6 +87,7 @@ impl Node {
             self.shared.wake_supervisor_for_reconnect_on(&peer);
         } else {
             self.shared.forget_reconnect_on(&peer);
+            lock(&self.shared.pc_monitors).ended(&peer);
             self.shared.close_handshakes(&peer);
             if let Some(session) = self.shared.session(&peer) {
                 session.close(CLOSE_NORMAL, RECONNECT_OFF);
@@ -305,6 +306,28 @@ impl Node {
             lock(&self.shared.pc_mirror_sessions).insert(peer);
         } else {
             self.shared.end_one_time_view(&peer);
+        }
+    }
+
+    /// `peer`'s view of this PC's screen ended here without anyone stopping it:
+    /// what was allowed for it once is over. After a lost connection a monitor
+    /// may still come back ([`MirrorStart::monitor`](crate::MirrorStart)).
+    pub fn pc_view_over(&self, peer: DeviceId) {
+        if !self.shared.monitor_is_lost(&peer) {
+            self.shared.end_one_time_view(&peer);
+        }
+    }
+
+    /// Whether `peer`, allowed once to use this PC's screen as a monitor, lost its
+    /// connection and could still come back to it without a question.
+    pub fn monitor_is_lost(&self, peer: DeviceId) -> bool {
+        self.shared.monitor_is_lost(&peer)
+    }
+
+    /// `peer` has to ask again for the monitor it lost: whoever said yes may be gone.
+    pub fn forget_lost_monitor(&self, peer: DeviceId) {
+        if self.shared.monitor_is_lost(&peer) {
+            lock(&self.shared.pc_monitors).ended(&peer);
         }
     }
 

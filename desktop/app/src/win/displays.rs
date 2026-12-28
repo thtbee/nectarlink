@@ -6,13 +6,26 @@
 
 #![allow(unsafe_code)]
 
+use nectarlink_core::MirrorDisplay;
 use windows::{
     Win32::{
+        Devices::DeviceAndDriverInstallation::{
+            CM_Get_Device_IDW, CM_Get_Parent, CM_LOCATE_DEVNODE_NORMAL, CM_Locate_DevNodeW, CR_SUCCESS,
+        },
+        Devices::Display::{
+            DISPLAYCONFIG_ADAPTER_NAME, DISPLAYCONFIG_DEVICE_INFO_GET_ADAPTER_NAME,
+            DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME, DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME,
+            DISPLAYCONFIG_DEVICE_INFO_HEADER, DISPLAYCONFIG_MODE_INFO,
+            DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INDIRECT_VIRTUAL, DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INDIRECT_WIRED,
+            DISPLAYCONFIG_OUTPUT_TECHNOLOGY_MIRACAST, DISPLAYCONFIG_PATH_INFO,
+            DISPLAYCONFIG_SOURCE_DEVICE_NAME, DISPLAYCONFIG_TARGET_DEVICE_NAME, DisplayConfigGetDeviceInfo,
+            GetDisplayConfigBufferSizes, QDC_ONLY_ACTIVE_PATHS, QueryDisplayConfig,
+        },
         Foundation::{LPARAM, RECT},
-        Graphics::Gdi::{EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO},
+        Graphics::Gdi::{EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO, MONITORINFOEXW},
         UI::WindowsAndMessaging::MONITORINFOF_PRIMARY,
     },
-    core::BOOL,
+    core::{BOOL, PCWSTR},
 };
 
 /// One screen: where it is on the desktop, in pixels.
@@ -70,6 +83,220 @@ pub fn list() -> Vec<Display> {
 fn order(mut found: Vec<Display>) -> Vec<Display> {
     found.sort_by_key(|display| (!display.primary, display.rect.left, display.rect.top));
     found
+}
+
+/// What a person knows a screen by.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Label {
+    /// The number Windows' display settings show for it.
+    pub number: Option<u32>,
+    /// The monitor's own name.
+    pub name: Option<String>,
+    /// Whether a driver made it, with no monitor behind it. `None` in any doubt:
+    /// nothing is then picked for anyone, nor said about it.
+    pub is_virtual: Option<bool>,
+}
+
+/// An active path from a graphics card to a monitor, in Windows' order, and
+/// what Windows says of it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct Path {
+    /// The GDI name of the screen it shows, such as `\\.\DISPLAY5`.
+    device: String,
+    name: String,
+    /// How the monitor is connected (`DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY`).
+    technology: i32,
+    /// The graphics adapter's device path.
+    adapter: String,
+    /// The monitor's device path, with the maker's code from its EDID.
+    monitor: String,
+    /// The device the monitor hangs on in Windows' device tree.
+    parent: String,
+}
+
+impl Path {
+    /// Whether nothing is behind this monitor but a driver.
+    ///
+    /// A driver should say so with `INDIRECT_VIRTUAL`, but Virtual Display Driver
+    /// 26.12.3 says it's on HDMI, so games take it. What gives it away is where it
+    /// hangs: a graphics adapter that's only software is on Windows' own root, not
+    /// on PCI, nor on USB as DisplayLink's docks, whose monitors are real
+    /// (`INDIRECT_WIRED`). Windows' basic display adapter is on the root too, and
+    /// is what a real monitor shows without its graphics driver.
+    ///
+    /// Real only with real hardware all the way. Anything between the two is
+    /// unknown: another maker's driver, a screen sent by Wi-Fi, a virtual machine.
+    fn is_virtual(&self) -> Option<bool> {
+        let bus = |path: &str| {
+            let path = path.to_ascii_uppercase().replace('#', r"\");
+            path.strip_prefix(r"\\?\").unwrap_or(&path).to_owned()
+        };
+        let (adapter, parent, monitor) = (bus(&self.adapter), bus(&self.parent), bus(&self.monitor));
+        if self.technology == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INDIRECT_VIRTUAL.0
+            // "MTT": the maker in that driver's EDID.
+            || monitor.starts_with(r"DISPLAY\MTT")
+        {
+            return Some(true);
+        }
+        let wired = self.technology == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INDIRECT_WIRED.0;
+        let by_air = self.technology == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_MIRACAST.0;
+        let either = |start: &str| adapter.starts_with(start) || parent.starts_with(start);
+        if either(r"ROOT\") {
+            return (!wired && !by_air && !either(r"ROOT\BASIC")).then_some(true);
+        }
+        let hardware = |path: &str| [r"PCI\", r"USB\", r"ACPI\"].iter().any(|bus| path.starts_with(bus));
+        (hardware(&adapter) && hardware(&parent) && !by_air).then_some(false)
+    }
+}
+
+/// The device a monitor hangs on: `ROOT\DISPLAY\0000`, or a graphics card's.
+fn parent_of(monitor: &str) -> Option<String> {
+    let id: Vec<u16> = instance_id(monitor)?.encode_utf16().chain([0]).collect();
+    let (mut device, mut parent, mut name) = (0, 0, [0u16; 256]);
+    // SAFETY: a NUL-terminated ID, and out values that outlive the calls.
+    unsafe {
+        if CM_Locate_DevNodeW(&mut device, PCWSTR(id.as_ptr()), CM_LOCATE_DEVNODE_NORMAL) != CR_SUCCESS
+            || CM_Get_Parent(&mut parent, device, 0) != CR_SUCCESS
+            || CM_Get_Device_IDW(parent, &mut name, 0) != CR_SUCCESS
+        {
+            return None;
+        }
+    }
+    Some(text(&name))
+}
+
+/// `DISPLAY\MTT1337\1&2&UID256` from `\\?\DISPLAY#MTT1337#1&2&UID256#{…}`.
+fn instance_id(path: &str) -> Option<String> {
+    let (device, _interface) = path.strip_prefix(r"\\?\")?.rsplit_once('#')?;
+    Some(device.replace('#', r"\"))
+}
+
+/// What Windows says of each active monitor, and what the app makes of it, for
+/// a person to read: the trial of a virtual display driver prints it.
+#[cfg(test)]
+pub(crate) fn what_windows_says() -> Vec<String> {
+    let paths = active_paths().unwrap_or_default();
+    let said =
+        |(i, path): (usize, &Path)| format!("number {} is_virtual {:?} {path:?}", i + 1, path.is_virtual());
+    paths.iter().enumerate().map(said).collect()
+}
+
+/// A label for each of `displays`, in their order.
+///
+/// Settings numbers monitors by the order `QueryDisplayConfig` lists the active
+/// paths in, not by the digits in `DISPLAYn`, which the driver hands out. Windows
+/// documents neither. PowerToys, also Microsoft's, goes by the order too. The
+/// name comes along in case it's ever wrong.
+pub fn labels(displays: &[Display]) -> Vec<Label> {
+    let devices: Vec<String> = displays.iter().map(|d| device_name(d.monitor).unwrap_or_default()).collect();
+    label_all(&devices, &active_paths().unwrap_or_default())
+}
+
+/// Numbers for all of `devices` or for none: half of them counted another way
+/// could give two screens the same one.
+fn label_all(devices: &[String], paths: &[Path]) -> Vec<Label> {
+    let at = |device: &String| paths.iter().position(|path| !device.is_empty() && path.device == *device);
+    let all_known = devices.iter().all(|device| at(device).is_some());
+    devices
+        .iter()
+        .map(|device| {
+            let Some(index) = at(device) else { return Label::default() };
+            Label {
+                number: all_known.then_some(index as u32 + 1).filter(|n| *n <= MirrorDisplay::MAX_NUMBER),
+                name: clean_name(&paths[index].name),
+                is_virtual: paths[index].is_virtual(),
+            }
+        })
+        .collect()
+}
+
+/// A monitor's name in one line, short enough to send.
+fn clean_name(name: &str) -> Option<String> {
+    let mut clean = String::new();
+    for c in name.trim().chars().filter(|c| !c.is_control()) {
+        if clean.len() + c.len_utf8() > MirrorDisplay::MAX_NAME {
+            break;
+        }
+        clean.push(c);
+    }
+    (!clean.is_empty()).then_some(clean)
+}
+
+fn text(wide: &[u16]) -> String {
+    String::from_utf16_lossy(wide.split(|&c| c == 0).next().unwrap_or_default())
+}
+
+fn device_name(monitor: HMONITOR) -> Option<String> {
+    let mut info = MONITORINFOEXW::default();
+    info.monitorInfo.cbSize = size_of::<MONITORINFOEXW>() as u32;
+    // SAFETY: Windows validates the handle; the size says that the longer struct is behind the pointer.
+    let known = unsafe { GetMonitorInfoW(monitor, (&raw mut info).cast()) };
+    known.as_bool().then(|| text(&info.szDevice))
+}
+
+fn active_paths() -> Option<Vec<Path>> {
+    let (mut np, mut nm) = (0, 0);
+    // SAFETY: the counts describe the allocated arrays. Each request starts with
+    // a header whose size and type describe the whole writable packet.
+    unsafe {
+        GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &mut np, &mut nm).ok().ok()?;
+        let mut paths = vec![DISPLAYCONFIG_PATH_INFO::default(); np as usize];
+        let mut modes = vec![DISPLAYCONFIG_MODE_INFO::default(); nm as usize];
+        QueryDisplayConfig(
+            QDC_ONLY_ACTIVE_PATHS,
+            &mut np,
+            paths.as_mut_ptr(),
+            &mut nm,
+            modes.as_mut_ptr(),
+            None,
+        )
+        .ok()
+        .ok()?;
+        paths.truncate(np as usize);
+        let named = paths.iter().map(|path| {
+            let mut source = DISPLAYCONFIG_SOURCE_DEVICE_NAME {
+                header: DISPLAYCONFIG_DEVICE_INFO_HEADER {
+                    r#type: DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME,
+                    size: size_of::<DISPLAYCONFIG_SOURCE_DEVICE_NAME>() as u32,
+                    adapterId: path.sourceInfo.adapterId,
+                    id: path.sourceInfo.id,
+                },
+                ..Default::default()
+            };
+            let mut target = DISPLAYCONFIG_TARGET_DEVICE_NAME {
+                header: DISPLAYCONFIG_DEVICE_INFO_HEADER {
+                    r#type: DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME,
+                    size: size_of::<DISPLAYCONFIG_TARGET_DEVICE_NAME>() as u32,
+                    adapterId: path.targetInfo.adapterId,
+                    id: path.targetInfo.id,
+                },
+                ..Default::default()
+            };
+            let mut adapter = DISPLAYCONFIG_ADAPTER_NAME {
+                header: DISPLAYCONFIG_DEVICE_INFO_HEADER {
+                    r#type: DISPLAYCONFIG_DEVICE_INFO_GET_ADAPTER_NAME,
+                    size: size_of::<DISPLAYCONFIG_ADAPTER_NAME>() as u32,
+                    adapterId: path.targetInfo.adapterId,
+                    id: 0,
+                },
+                ..Default::default()
+            };
+            // One that doesn't answer keeps its place in the count.
+            let known = DisplayConfigGetDeviceInfo(&mut source.header) == 0;
+            let named = DisplayConfigGetDeviceInfo(&mut target.header) == 0;
+            let hangs = DisplayConfigGetDeviceInfo(&mut adapter.header) == 0;
+            let monitor = if named { text(&target.monitorDevicePath) } else { String::new() };
+            Path {
+                device: if known { text(&source.viewGdiDeviceName) } else { String::new() },
+                name: if named { text(&target.monitorFriendlyDeviceName) } else { String::new() },
+                technology: path.targetInfo.outputTechnology.0,
+                adapter: if hangs { text(&adapter.adapterDevicePath) } else { String::new() },
+                parent: parent_of(&monitor).unwrap_or_default(),
+                monitor,
+            }
+        });
+        Some(named.collect())
+    }
 }
 
 /// Resolve the monitor once when a stream starts.
@@ -131,9 +358,116 @@ mod tests {
         assert_eq!(select(vec![main, secondary], Some(secondary.id())), Some(secondary));
     }
 
+    /// The PC of #1808: three monitors on an RTX 5090 and a virtual one on the left, which was
+    /// the second in our list and the fourth in Settings.
+    #[test]
+    fn screens_have_the_numbers_of_windows_settings() {
+        let path =
+            |device: &str, name: &str| Path { device: device.into(), name: name.into(), ..Path::default() };
+        let paths = [
+            path(r"\\.\DISPLAY1", "DELL U2723QE"),
+            path(r"\\.\DISPLAY2", "DELL U2723QE"),
+            path(r"\\.\DISPLAY3", ""),
+            path(r"\\.\DISPLAY13", "VDD by MTT"),
+        ];
+        let devices = [r"\\.\DISPLAY1", r"\\.\DISPLAY13", r"\\.\DISPLAY2", r"\\.\DISPLAY3"].map(String::from);
+        let labels = label_all(&devices, &paths);
+        assert_eq!(labels.iter().map(|l| l.number).collect::<Vec<_>>(), [Some(1), Some(4), Some(2), Some(3)]);
+        assert_eq!(labels[1].name.as_deref(), Some("VDD by MTT"));
+        assert!(labels.iter().all(|l| l.is_virtual.is_none()), "Windows said nothing about that here");
+        assert_eq!(labels[3].name, None, "a laptop's own screen often has none");
+
+        // Shown on two monitors at once: the first of the two.
+        let twice = [path("A", "One"), path("A", "Two"), path("B", "Three")];
+        let labels = label_all(&["B".into(), "A".into()], &twice);
+        assert_eq!((labels[0].number, labels[1].number), (Some(3), Some(1)));
+
+        // One that Windows doesn't list: no numbers, rather than a mix of two counts.
+        let labels = label_all(&["A".into(), "C".into()], &twice);
+        assert_eq!((labels[0].number, labels[1].number), (None, None));
+        assert_eq!(labels[0].name.as_deref(), Some("One"));
+        assert_eq!(label_all(&[String::new()], &[path("", "Lost")]), [Label::default()]);
+    }
+
+    const HDMI: i32 = 5;
+    const MIRACAST: i32 = 15;
+    const WIRED: i32 = 16;
+    const VIRTUAL: i32 = 17;
+    const GUID: &str = "#{5b45201d-f2f2-4f3b-85bb-30ff1f953599}";
+
+    /// One as Windows describes it: its connection, the adapter, the EDID's code and what it hangs on.
+    fn described(technology: i32, adapter: &str, edid: &str, parent: &str) -> Path {
+        Path {
+            technology,
+            adapter: if adapter.is_empty() { String::new() } else { format!(r"\\?\{adapter}{GUID}") },
+            monitor: format!(r"\\?\DISPLAY#{edid}#4&2b2d7f8f&0&UID8388688{GUID}"),
+            parent: parent.into(),
+            ..Path::default()
+        }
+    }
+
+    #[test]
+    fn a_virtual_monitor_is_told_from_a_real_one() {
+        let nvidia = (r"PCI#VEN_10DE&DEV_2B85#4&1", r"PCI\VEN_10DE&DEV_2B85\4&1");
+        let soft = (r"ROOT#DISPLAY#0000", r"ROOT\DISPLAY\0000");
+        let is = |technology, (adapter, parent): (&str, &str), edid| {
+            described(technology, adapter, edid, parent).is_virtual()
+        };
+        assert_eq!(is(HDMI, nvidia, "DELA1E4"), Some(false));
+        assert_eq!(is(HDMI, soft, "MTT1337"), Some(true), "Virtual Display Driver says HDMI");
+        assert_eq!(is(HDMI, soft, "DELA1E4"), Some(true), "with another monitor's EDID");
+        assert_eq!(is(HDMI, nvidia, "MTT1337"), Some(true), "if Windows names the card that draws it");
+        assert_eq!(is(HDMI, (nvidia.0, soft.1), "ABC0001"), Some(true), "another driver, by its parent");
+        assert_eq!(is(VIRTUAL, nvidia, "ABC0001"), Some(true), "one that says what it is");
+        let dock = (r"USB#VID_17E9&PID_6000&MI_00#7&1", r"USB\VID_17E9&PID_6000&MI_00\7&1");
+        assert_eq!(is(WIRED, dock, "DELA1E4"), Some(false), "a real monitor on a DisplayLink dock");
+    }
+
+    /// Picking a screen for someone, or telling them they have none, takes more than a guess.
+    #[test]
+    fn in_doubt_a_monitor_is_neither_virtual_nor_real() {
+        let basic = described(HDMI, r"ROOT#BASICDISPLAY#0000", "DELA1E4", r"ROOT\BASICDISPLAY\0000");
+        assert_eq!(basic.is_virtual(), None, "a real one while its graphics driver is missing");
+        let air = described(MIRACAST, r"PCI#VEN_8086#3&1", "ABC0001", r"PCI\VEN_8086\3&1");
+        assert_eq!(air.is_virtual(), None, "a television by Wi-Fi");
+        let bridge = described(WIRED, r"ROOT#DISPLAY#0001", "DELA1E4", r"ROOT\DISPLAY\0001");
+        assert_eq!(bridge.is_virtual(), None, "says it has a cable, and hangs on nothing");
+        let machine = described(HDMI, r"VMBUS#{da0a7802}#5&1", "HVX0001", r"VMBUS\{DA0A7802}\5&1");
+        assert_eq!(machine.is_virtual(), None, "a virtual machine's own");
+        let odd = described(HDMI, r"SWD#SOMETHING#1", "ABC0001", r"SWD\SOMETHING\1");
+        assert_eq!(odd.is_virtual(), None);
+        // Windows doesn't answer: one half isn't enough to call it real.
+        for (adapter, parent) in [(r"PCI#VEN_8086#3&1", ""), ("", r"PCI\VEN_8086\3&1"), ("", "")] {
+            assert_eq!(described(HDMI, adapter, "DELA1E4", parent).is_virtual(), None, "{adapter} {parent}");
+        }
+        assert_eq!(Path::default().is_virtual(), None);
+    }
+
+    #[test]
+    fn a_monitors_device_is_named_by_its_path() {
+        let path = r"\\?\DISPLAY#MTT1337#1&28a6823a&2&UID256#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}";
+        assert_eq!(instance_id(path).as_deref(), Some(r"DISPLAY\MTT1337\1&28a6823a&2&UID256"));
+        assert_eq!(instance_id(""), None);
+        assert_eq!(parent_of(r"\\?\DISPLAY#NOSUCH#1#{x}"), None);
+    }
+
+    #[test]
+    fn a_monitors_name_fits_in_the_list() {
+        assert_eq!(clean_name("  VDD by MTT\r\n").as_deref(), Some("VDD by MTT"));
+        assert_eq!(clean_name(" \u{7} "), None);
+        let long = clean_name(&"é".repeat(100)).unwrap();
+        assert!(long.len() <= MirrorDisplay::MAX_NAME && long.chars().all(|c| c == 'é'));
+    }
+
     #[test]
     fn this_pc_has_a_main_screen() {
         let displays = list();
+        let labels = labels(&displays);
+        assert_eq!(labels.len(), displays.len());
+        let mut numbers: Vec<_> = labels.iter().filter_map(|l| l.number).collect();
+        numbers.sort_unstable();
+        numbers.dedup();
+        assert!(numbers.is_empty() || numbers.len() == displays.len(), "each has its own: {labels:?}");
         // A CI runner may have none; a PC with screens has exactly one main one.
         if !displays.is_empty() {
             assert_eq!(displays.iter().filter(|d| d.primary).count(), 1);

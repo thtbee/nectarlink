@@ -133,13 +133,16 @@ pub struct SavedMonitor {
 
 /// One of another PC's screens, to know it by next time: its ID there is only
 /// good until it's unplugged or the PC restarts.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct TheirScreen {
     pub width: u32,
     pub height: u32,
     pub primary: bool,
     /// Its place in the list, between two that are the same otherwise.
     pub place: usize,
+    /// The monitor's name, by which it's known at another resolution too.
+    #[serde(default)]
+    pub name: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
@@ -170,6 +173,9 @@ pub(super) struct SavedWindows {
     /// Keyed by `<device>`: the PCs whose screen is a monitor of this one's.
     #[serde(default)]
     pub(super) monitors: HashMap<String, SavedMonitor>,
+    /// `<device>` of the PCs without a virtual monitor of which that was said.
+    #[serde(default)]
+    pub(super) copy_hints: HashSet<String>,
 }
 
 impl SavedWindows {
@@ -205,6 +211,7 @@ impl SavedWindows {
         let (id, theirs) = (device.to_string(), format!("{device}/"));
         self.recent.remove(&id);
         self.monitors.remove(&id);
+        self.copy_hints.remove(&id);
         self.geometry.retain(|key, _| !key.starts_with(&theirs));
         self.zoom.retain(|key, _| !key.starts_with(&theirs));
         self.fixed_zoom.retain(|key, _| !key.starts_with(&theirs));
@@ -221,6 +228,7 @@ impl SavedWindows {
             + self.fixed.len()
             + self.dark.len()
             + self.monitors.len()
+            + self.copy_hints.len()
     }
 
     pub(super) fn save(&self) {

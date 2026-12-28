@@ -69,6 +69,7 @@ unsafe extern "C" {
     // pointer or thread preconditions. It does not request Accessibility access.
     safe fn CGEventSourceSecondsSinceLastEventType(state_id: i32, event_type: u32) -> f64;
     fn CGMainDisplayID() -> u32;
+    fn CGDisplayIsAsleep(display: u32) -> u32;
     fn CGDisplayBounds(display: u32) -> CGRect;
     fn CGGetActiveDisplayList(max_displays: u32, active_displays: *mut u32, display_count: *mut u32) -> i32;
     fn CGEventSourceCreate(state_id: i32) -> *mut c_void;
@@ -117,6 +118,9 @@ unsafe extern "C" {
 #[allow(unsafe_code)]
 #[link(name = "IOKit", kind = "framework")]
 unsafe extern "C" {
+    fn IOPMAssertionCreateWithName(kind: *const c_void, level: u32, name: *const c_void, id: *mut u32)
+    -> i32;
+    fn IOPMAssertionRelease(id: u32) -> i32;
     fn IOPMAssertionDeclareUserActivity(name: *const c_void, user_type: u32, id: *mut u32) -> i32;
 }
 
@@ -151,6 +155,14 @@ pub(super) unsafe extern "C" fn layout_changed(units: *const u16, count: usize) 
         unsafe { std::slice::from_raw_parts(units, count) }
     };
     *layout() = KeyLayout::from_units(units);
+}
+
+/// Whether the main display is dark: the Mac sleeps, its lid is closed, or it woke
+/// for a moment by itself (Power Nap) with nobody there.
+#[allow(unsafe_code)]
+pub fn display_asleep() -> bool {
+    // SAFETY: both only read the display's state, from any thread.
+    unsafe { CGDisplayIsAsleep(CGMainDisplayID()) != 0 }
 }
 
 /// Runs `f` with a shared `CGEventSourceRef` configured with zero local-event
@@ -642,6 +654,51 @@ pub fn user_is_here() {
     };
     if result != 0 {
         tracing::debug!(result, "macOS didn't take that someone is here");
+    }
+}
+
+/// What keeps the Mac's display on, as `caffeinate -d` does; `why` shows in
+/// `pmset -g assertions`. macOS lets go of it when the app ends.
+#[allow(unsafe_code)]
+pub fn screen_keeper(why: &'static str) -> impl FnMut(bool) {
+    /// `kCFStringEncodingUTF8` and `kIOPMAssertionLevelOn`.
+    const UTF8: u32 = 0x0800_0100;
+    const ON: u32 = 255;
+    let mut held: Option<u32> = None;
+    move |on| {
+        if on == held.is_some() {
+            return;
+        }
+        if let Some(id) = held.take() {
+            // SAFETY: an assertion made below, released once.
+            unsafe { IOPMAssertionRelease(id) };
+            return;
+        }
+        let Ok(why) = std::ffi::CString::new(why) else { return };
+        // SAFETY: NUL-terminated text that the calls copy; both strings are released
+        // after the call, and the id is written before it's read.
+        unsafe {
+            let kind = super::CFStringCreateWithCString(
+                std::ptr::null(),
+                c"PreventUserIdleDisplaySleep".as_ptr(),
+                UTF8,
+            );
+            let name = super::CFStringCreateWithCString(std::ptr::null(), why.as_ptr(), UTF8);
+            if !kind.is_null() && !name.is_null() {
+                let mut id = 0;
+                let result = IOPMAssertionCreateWithName(kind, ON, name, &mut id);
+                if result == 0 {
+                    held = Some(id);
+                } else {
+                    tracing::debug!(result, "macOS doesn't keep the display on");
+                }
+            }
+            for string in [kind, name] {
+                if !string.is_null() {
+                    CFRelease(string);
+                }
+            }
+        }
     }
 }
 

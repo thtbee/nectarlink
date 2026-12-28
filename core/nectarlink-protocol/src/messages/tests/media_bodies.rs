@@ -212,6 +212,9 @@ mod tests {
                     height: 1080,
                     primary: id == 0,
                     preview: Vec::new(),
+                    number: None,
+                    name: None,
+                    is_virtual: None,
                 })
                 .collect(),
             ..Default::default()
@@ -221,6 +224,61 @@ mod tests {
         assert!(two.is_valid());
         two.displays[0].preview.resize(mirror::MAX_PREVIEW_BYTES + 1, 0);
         assert!(!two.is_valid(), "preview must fit the byte limit");
+        two.displays[0].preview.clear();
+        assert_eq!((two.displays[0].shown_number(0), two.displays[1].shown_number(1)), (1, 2));
+        for (number, name, fits) in [
+            (Some(4), Some("VDD by MTT".to_owned()), true),
+            (Some(0), None, false),
+            (Some(100), None, false),
+            (None, Some(String::new()), false),
+            (None, Some("two\nlines".to_owned()), false),
+            (None, Some("x".repeat(MirrorDisplay::MAX_NAME + 1)), false),
+        ] {
+            let shown = MirrorDisplay { number, name, ..two.displays[1].clone() };
+            assert!(!format!("{shown:?}").contains("VDD"), "a monitor's name stays out of the log");
+            assert_eq!(shown.shown_number(1), number.unwrap_or(2));
+            let list = MirrorDisplays { displays: vec![shown], ..Default::default() };
+            assert_eq!(list.is_valid(), fits, "{number:?}");
+        }
+        // Lists between this version and the ones before, which know none of the three.
+        #[derive(serde::Serialize, serde::Deserialize)]
+        struct OlderList {
+            displays: Vec<OlderDisplay>,
+        }
+        #[derive(serde::Serialize, serde::Deserialize, Debug, PartialEq)]
+        struct OlderDisplay {
+            id: u32,
+            width: u32,
+            height: u32,
+            #[serde(default)]
+            primary: bool,
+        }
+        let told = MirrorDisplay {
+            number: Some(4),
+            name: Some("VDD by MTT".into()),
+            is_virtual: Some(true),
+            ..two.displays[1].clone()
+        };
+        let list = MirrorDisplays { displays: vec![told], ..Default::default() };
+        let env = crate::Envelope::new(types::MIRROR_DISPLAYS, &list).unwrap();
+        assert_eq!(env.body::<MirrorDisplays>().unwrap(), list);
+        let older = env.body::<OlderList>().unwrap();
+        assert_eq!(older.displays, [OlderDisplay { id: 1, width: 1920, height: 1080, primary: false }]);
+        let env = crate::Envelope::new(types::MIRROR_DISPLAYS, &older).unwrap();
+        let from_older = env.body::<MirrorDisplays>().unwrap();
+        assert!(from_older.is_valid());
+        assert_eq!(
+            from_older.displays,
+            [two.displays[1].clone()],
+            "it says neither number, name nor virtual"
+        );
+        // What it doesn't know isn't sent at all: the bytes are those of before.
+        let plain_list = MirrorDisplays { displays: vec![two.displays[1].clone()], ..Default::default() };
+        let mut bytes = Vec::new();
+        ciborium::into_writer(&plain_list, &mut bytes).unwrap();
+        for key in ["number", "name", "virtual"] {
+            assert!(!bytes.windows(key.len()).any(|w| w == key.as_bytes()), "{key}");
+        }
         let mut windows = MirrorWindows {
             windows: vec![MirrorWindow {
                 id: "123:456:789".into(),

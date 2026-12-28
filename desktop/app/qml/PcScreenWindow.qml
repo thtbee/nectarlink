@@ -28,7 +28,7 @@ Window {
     readonly property string deviceName: info.name || ""
     readonly property string phase: info.phase || ""
     readonly property bool showing: phase === "showing" && video.frameSize.width > 0
-    readonly property string away: showing ? (pc.away || "") : ""
+    readonly property string away: showing || (pc.monitor === true && fullscreen) ? (pc.away || "") : ""
     readonly property alias menuOpen: menu.opened
     // One of the other PC's screens is a monitor here: it fills one of this PC's.
     readonly property bool asMonitor: pc.monitor === true
@@ -38,7 +38,14 @@ Window {
     // One line: why the picture stands still comes before a passing word.
     readonly property string notice: away === "locked" ? qsTr("%1 is locked. Unlock it there to go on.").arg(deviceName)
         : away === "secure" ? qsTr("Windows is asking for permission on %1. Answer it there to go on.").arg(deviceName)
-        : showing ? (info.notice || "") : ""
+        : showing ? (info.notice || localNotice) : ""
+    // A word of this window's own, for a moment.
+    property string localNotice: ""
+    Timer {
+        id: localNoticeTimer
+        interval: 5000
+        onTriggered: win.localNotice = ""
+    }
 
     visible: true
     title: [deviceName.length > 0 ? qsTranslate("MirrorWindow", "%1 · NectarLink").arg(deviceName) : "NectarLink",
@@ -78,9 +85,10 @@ Window {
         menu.close()
         shapeTimer.stop()
         moveTimer.stop()
-        if (!fullscreen)
+        if (!fullscreen) {
             restoreTimer.restart()
-        else if (asMonitor)
+            localNotice = ""
+        } else if (asMonitor)
             monitorTimer.restart()
         video.forceActiveFocus()
     }
@@ -153,6 +161,9 @@ Window {
             y = there.virtualY + Math.max(0, Math.round((there.height - height) / 2))
         }
         toggleFullscreen()
+        // The first thing to know about it, as nothing else is on the screen.
+        localNotice = qsTr("Esc leaves full screen")
+        localNoticeTimer.restart()
         // Out of full screen, the window is back where it was.
         if (boundsBefore.width > 0)
             boundsBefore = from
@@ -180,6 +191,10 @@ Window {
     onShowingChanged: Qt.callLater(fillMonitor)
     readonly property string screenShape: Screen.name + " " + Screen.width + "x" + Screen.height + "@" + Screen.devicePixelRatio
     onScreenShapeChanged: if (asMonitor && fullscreen) monitorTimer.restart()
+    // A monitor doesn't go dark while it's looked at: only without a picture, with
+    // its PC locked, or out of full screen this computer's own time counts again.
+    readonly property bool keepsScreenOn: asMonitor && fullscreen && showing && away !== "locked"
+    onKeepsScreenOnChanged: Mirror.keepScreenOn(mirrorKey, keepsScreenOn)
     // Once the window has settled on its monitor.
     Timer {
         id: monitorTimer
@@ -293,14 +308,21 @@ Window {
             acceptedButtons: Qt.LeftButton
             onTapped: video.forceActiveFocus()
         }
-    }
-
-    // Over the picture, so a monitor is black at once rather than fades.
-    Rectangle {
-        objectName: "pcScreenDark"
-        anchors.fill: video
-        color: "black"
-        visible: win.dark
+        // A monitor has one pointer, the other PC's: this computer's goes away once it rests.
+        HoverHandler {
+            id: ownPointer
+            property bool rests: false
+            cursorShape: rests && win.asMonitor && win.fullscreen ? Qt.BlankCursor : Qt.ArrowCursor
+            onPointChanged: {
+                rests = false
+                restTimer.restart()
+            }
+        }
+        Timer {
+            id: restTimer
+            interval: 2000
+            onTriggered: ownPointer.rests = true
+        }
     }
 
     PcScreenBar {
@@ -350,10 +372,11 @@ Window {
     // The same one notice, clear of the other PC's taskbar.
     Rectangle {
         objectName: "pcScreenFullscreenNotice"
+        z: 16
         visible: win.fullscreen && win.notice.length > 0
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 72
+        anchors.bottomMargin: 72 + (copyHint.visible ? copyHint.height + 12 : 0)
         width: Math.min(parent.width - 48, fullscreenNotice.implicitWidth + 32)
         height: 34
         radius: Theme.pill(height)
@@ -374,6 +397,29 @@ Window {
         objectName: "pcScreenStatus"
         anchors.fill: parent
         visible: !win.showing
+        win: win
+    }
+
+    // Over the picture, or over what would stand there without one: a monitor is
+    // black at once rather than fades.
+    Rectangle {
+        objectName: "pcScreenDark"
+        anchors.fill: parent
+        anchors.topMargin: win.strip
+        z: 10
+        color: "black"
+        visible: win.dark
+    }
+
+    // This monitor only copies a screen. Said once for each PC, and gone when closed.
+    PcScreenCopyHint {
+        id: copyHint
+        objectName: "pcScreenCopyHint"
+        z: 15
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 72
+        visible: win.pc.copyHint === true && win.showing && !win.dark
         win: win
     }
 

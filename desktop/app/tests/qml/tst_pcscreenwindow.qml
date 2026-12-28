@@ -136,7 +136,7 @@ Item {
         function test_screens_are_offered_only_when_there_are_several() {
             show()
             verify(!part("pcScreenPicker").visible)
-            show({ screens: [{ id: 7, shown: true }, { id: 9, shown: false }] })
+            show({ screens: [{ id: 7, shown: true, number: 1, name: "" }, { id: 9, shown: false, number: 2, name: "" }] })
             verify(part("pcScreenPicker").visible)
             const second = findChild(part("pcScreenStrip"), "pcScreen2")
             verify(!second.Accessible.checked)
@@ -145,6 +145,37 @@ Item {
             tryCompare(part("pcScreenPicker"), "width", 68)
             mouseClick(second)
             compare(Mirror.pcCalls, ["screen|pc/0|9"])
+        }
+
+        function test_a_screen_has_the_number_and_name_of_its_pcs_settings() {
+            show({ screens: [{ id: 7, shown: false, number: 1, name: "DELL" }, { id: 9, shown: true, number: 4, name: "VDD by MTT" }] })
+            const strip = part("pcScreenStrip")
+            const fourth = findChild(strip, "pcScreen4")
+            verify(fourth)
+            compare(fourth.Accessible.name, "Screen 4, VDD by MTT")
+            verify(!findChild(strip, "pcScreen2"))
+            compare(findChild(strip, "pcScreenMonitorName").text, "VDD by MTT")
+            show({ screens: [{ id: 7, shown: true, number: 1, name: "" }, { id: 9, shown: false, number: 2, name: "" }] })
+            verify(!findChild(strip, "pcScreenMonitorName").visible)
+        }
+
+        function test_a_monitor_that_lost_its_connection_waits_in_full_screen_and_comes_back() {
+            show({ monitor: true })
+            tryVerify(() => win.fullscreen)
+            say({ phase: "asking" }, { monitor: true, returning: true })
+            part("pcScreenVideo").frameSize = Qt.size(0, 0)
+            verify(part("pcScreenStatus").visible)
+            compare(part("pcScreenStatusTitle").text, "Waiting for Studio")
+            compare(part("pcScreenStatusText").text, "The connection was lost. The monitor comes back by itself.")
+            verify(part("pcScreenCancel").visible)
+            verify(win.fullscreen)
+            show({ monitor: true })
+            verify(!part("pcScreenStatus").visible)
+            verify(win.fullscreen)
+            say({ phase: "ended" }, { monitor: true, why: "ask_again" })
+            compare(part("pcScreenStatusText").text,
+                    "Try again asks on Studio. Choose Allow for this device there, and it comes back by itself next time.")
+            verify(part("pcScreenAgain").visible)
         }
 
         function test_its_sound_is_off_until_asked_for() {
@@ -205,6 +236,64 @@ Item {
             verify(!win.fullscreen, "while its user is asked, it's a window")
             show({ monitor: true })
             tryVerify(() => win.fullscreen)
+        }
+
+        function test_a_monitor_that_only_copies_says_so_until_closed() {
+            show({ monitor: true })
+            const hint = part("pcScreenCopyHint")
+            verify(!hint.visible)
+            say({}, { monitor: true, copyHint: true })
+            verify(hint.visible)
+            verify(findChild(hint, "pcScreenCopyHintLink").visible)
+            findChild(hint, "pcScreenCopyHintClose").clicked()
+            compare(Mirror.pcCalls[Mirror.pcCalls.length - 1], "copyHint|pc/0")
+            say({}, { monitor: true, copyHint: true, away: "locked" })
+            verify(!hint.visible, "a locked monitor is black")
+        }
+
+        function test_a_monitor_says_how_to_leave_full_screen() {
+            show({ monitor: true })
+            tryVerify(() => win.fullscreen)
+            compare(win.notice, "Esc leaves full screen")
+            const notice = part("pcScreenFullscreenNotice")
+            verify(notice.visible)
+            // Above the hint, not on it.
+            say({}, { monitor: true, copyHint: true })
+            const hint = part("pcScreenCopyHint")
+            tryVerify(() => notice.y + notice.height <= hint.y, 1000, notice.y + " " + hint.y)
+            win.toggleFullscreen()
+            tryVerify(() => !win.fullscreen)
+            compare(win.notice, "", "it's left")
+        }
+
+        function test_a_monitor_whose_pc_is_locked_when_it_comes_back_is_black() {
+            show({ monitor: true })
+            tryVerify(() => win.fullscreen)
+            part("pcScreenVideo").frameSize = Qt.size(0, 0)
+            say({ phase: "asking" }, { monitor: true, away: "locked" })
+            verify(part("pcScreenDark").visible)
+            compare(win.notice, "Studio is locked. Unlock it there to go on.")
+        }
+
+        function test_the_screen_stays_on_only_while_a_monitor_shows_a_picture() {
+            Mirror.screenOn = false
+            show()
+            win.toggleFullscreen()
+            tryVerify(() => win.fullscreen)
+            verify(!Mirror.screenOn, "a window in full screen isn't a monitor")
+            say({}, { monitor: true })
+            verify(Mirror.screenOn)
+            say({}, { monitor: true, away: "locked" })
+            verify(!Mirror.screenOn, "its PC is locked")
+            say({}, { monitor: true, away: "secure" })
+            verify(Mirror.screenOn, "a permission prompt is answered in a moment")
+            say({ phase: "asking" }, { monitor: true, returning: true })
+            verify(!Mirror.screenOn, "the connection is gone")
+            say({}, { monitor: true })
+            verify(Mirror.screenOn)
+            win.toggleFullscreen()
+            tryVerify(() => !win.fullscreen)
+            verify(!Mirror.screenOn)
         }
 
         function test_a_monitor_goes_black_at_once_when_its_pc_locks() {

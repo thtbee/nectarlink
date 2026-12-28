@@ -472,6 +472,14 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device doesn't share its screen".into())
     }
 
+    /// Whether a PC that was allowed to use this one's screen as a monitor once,
+    /// and lost its connection a moment ago, may have it back without a question:
+    /// only while the person who said yes can still be the one at this PC. `false`
+    /// when it's locked, or in any doubt.
+    fn monitor_may_come_back(&self) -> bool {
+        false
+    }
+
     /// This PC's app windows, for a phone to pick one to view (`mirror.windows`).
     fn mirror_windows(&self, _previews: bool) -> Vec<crate::MirrorWindow> {
         Vec::new()

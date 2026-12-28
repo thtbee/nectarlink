@@ -549,4 +549,9 @@ pub struct PcDisplay {
     /// The PC's main screen.
     pub primary: bool,
     pub preview: Vec<u8>,
+    /// What to call it: the number the PC's own display settings show, or its
+    /// place in the list from a PC that doesn't say.
+    pub number: u32,
+    /// The monitor's name, when the PC says it.
+    pub name: Option<String>,
 }

@@ -5,8 +5,12 @@
 //! answer to its question, so a no reaches it, and a question it gave up on
 //! goes away here. The capture itself is `pc_mirror`, for both.
 
+use std::time::Duration;
+
 use cxx_qt_lib::QString;
-use nectarlink_core::{DeviceId, MIRROR_NOTICE_PC_REFUSED, MIRROR_SCREEN, NodeEvent, PC_SCREEN_TOGGLE};
+use nectarlink_core::{
+    DeviceId, LinkState, MIRROR_NOTICE_PC_REFUSED, MIRROR_SCREEN, NodeEvent, PC_SCREEN_TOGGLE,
+};
 
 use crate::{core_host, state::AskKind};
 
@@ -70,6 +74,32 @@ pub fn allow(device: DeviceId, always: bool, control: bool) {
     }
 }
 
+/// Whether this PC is unlocked, for certain: a yes given for once is only worth
+/// something while the one who gave it can still be the one here.
+pub fn someone_is_here() -> bool {
+    crate::platform::session_lock_state() == Some(false) && !crate::platform::session_locked()
+}
+
+/// How often [`forget_once_away`] looks.
+const LOOK_EVERY: Duration = Duration::from_secs(1);
+
+/// While a monitor's connection is lost (`waits`), forgets its one-time yes as
+/// soon as nobody is `here`: locked, or with another user signed in, it doesn't
+/// come back by itself, also not once the PC is unlocked again.
+async fn forget_once_away(
+    every: Duration,
+    waits: impl Fn() -> bool,
+    here: impl Fn() -> bool,
+    forget: impl FnOnce(),
+) {
+    while waits() {
+        if !here() {
+            return forget();
+        }
+        tokio::time::sleep(every).await;
+    }
+}
+
 /// Follows what other PCs ask. After `pc_mirror`, which puts the question up.
 pub fn on_event(event: &NodeEvent) {
     match event {
@@ -78,6 +108,18 @@ pub fn on_event(event: &NodeEvent) {
             if is_pc(device) && !core_host::host().hub.read(|s| s.asks.waits(*device, AskKind::Screen)) {
                 refused(*device);
             }
+        }
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } => {
+            let device = *device;
+            let Some(node) = core_host::node().filter(|node| node.monitor_is_lost(device)) else { return };
+            core_host::spawn(async move {
+                let waits = || node.monitor_is_lost(device);
+                let forget = || {
+                    tracing::info!(peer = %device.short(), "nobody is here: a lost monitor has to ask again");
+                    node.forget_lost_monitor(device);
+                };
+                forget_once_away(LOOK_EVERY, waits, someone_is_here, forget).await;
+            });
         }
         // It closed its window before anyone answered.
         NodeEvent::Mirroring { device, session: MIRROR_SCREEN, on: false } if is_pc(device) => {
@@ -90,6 +132,30 @@ pub fn on_event(event: &NodeEvent) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Locked and unlocked again while the monitor is away: that yes is gone.
+    #[test]
+    fn a_lost_monitor_is_forgotten_once_the_pc_is_locked() {
+        use std::cell::Cell;
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap();
+        let every = Duration::from_millis(1);
+        let (looks, forgotten) = (Cell::new(0), Cell::new(false));
+        let here = || {
+            looks.set(looks.get() + 1);
+            looks.get() != 3
+        };
+        runtime.block_on(forget_once_away(every, || !forgotten.get(), here, || forgotten.set(true)));
+        assert!(forgotten.get());
+        assert_eq!(looks.get(), 3, "at the look that found it locked");
+        // Back in time, or its time is over: nothing is taken from it.
+        let (left, forgotten) = (Cell::new(3), Cell::new(false));
+        let waits = || {
+            left.set(left.get() - 1);
+            left.get() > 0
+        };
+        runtime.block_on(forget_once_away(every, waits, || true, || forgotten.set(true)));
+        assert!(!forgotten.get());
+    }
 
     #[test]
     fn the_question_mentions_control_only_where_there_is_some() {

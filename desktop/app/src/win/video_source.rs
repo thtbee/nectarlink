@@ -120,9 +120,7 @@ pub(crate) fn play(
                     timeEndPeriod(1)
                 };
             }
-            let needs = if awake { ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED } else { Default::default() };
-            // SAFETY: takes flags only, for the calling thread; it ends with it.
-            unsafe { SetThreadExecutionState(ES_CONTINUOUS | needs) };
+            keep_screen_on(awake);
         }),
         report,
     };
@@ -134,6 +132,18 @@ pub(crate) fn play(
         volume,
     )?;
     Ok(Box::new(engine))
+}
+
+/// Keeps the screen and the PC on, or not, for as long as the calling thread runs.
+fn keep_screen_on(on: bool) {
+    let needs = if on { ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED } else { Default::default() };
+    // SAFETY: takes flags only, for the calling thread; it ends with it.
+    unsafe { SetThreadExecutionState(ES_CONTINUOUS | needs) };
+}
+
+/// What keeps the screen on (`crate::screen_on`), on the thread that calls it.
+pub fn screen_keeper(_why: &'static str) -> impl FnMut(bool) {
+    keep_screen_on
 }
 
 struct Speakers(audio_out::Player);

@@ -272,6 +272,7 @@ impl Node {
             outgoing_mirror_sessions: Mutex::new(HashMap::new()),
             mirror_sends: Mutex::new(HashMap::new()),
             pc_mirror_sessions: Mutex::new(std::collections::HashSet::new()),
+            pc_monitors: Mutex::default(),
             pc_control_sessions: Mutex::new(std::collections::HashSet::new()),
             pc_views: Mutex::new(HashMap::new()),
             pc_camera_sessions: Mutex::new(std::collections::HashSet::new()),

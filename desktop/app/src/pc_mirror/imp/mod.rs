@@ -290,6 +290,8 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
     }
     #[cfg(target_os = "linux")]
     let use_portal = options.watch.is_none() && !options.camera && pipewire_screen();
+    #[cfg(target_os = "linux")]
+    let opens_dialog = use_portal && options.no_prompt && !shares_without_a_dialog(&options);
     let (previous, stop, force_keyframe) = {
         let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
         #[cfg(target_os = "linux")]
@@ -299,6 +301,9 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
                     active.wayland.as_mut().filter(|s| !s.closing && s.monitor == options.monitor.is_some())
             {
                 return wayland.replace_with(options);
+            }
+            if opens_dialog {
+                return Err("the system would ask which screen to share".into());
             }
             // Monitor IDs last for one grant, so one this phone names now is
             // from an earlier sharing: start on the default monitor, as a phone
@@ -2507,7 +2512,7 @@ fn end_one_time_allow_later(peer: DeviceId, camera: bool) {
         if camera {
             node.set_pc_camera_session_allowed(peer, false);
         } else {
-            node.set_pc_mirror_session_allowed(peer, false);
+            node.pc_view_over(peer);
         }
     });
 }

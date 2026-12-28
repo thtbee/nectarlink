@@ -197,11 +197,13 @@ impl std::fmt::Debug for dyn MirrorSink {
 }
 
 mod audio;
+mod monitor;
 mod pc;
 mod phone;
 mod stream;
 
 use audio::*;
+pub(crate) use monitor::MonitorViews;
 pub(crate) use pc::*;
 pub use phone::*;
 pub use stream::*;

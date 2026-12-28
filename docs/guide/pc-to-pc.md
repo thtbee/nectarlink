@@ -33,7 +33,7 @@ Other ways to send to it:
 **See its screen** on the other PC's page opens a window with what's on it. You look at it; its mouse and keyboard stay with that PC.
 
 1. The first time, the other PC asks: **Allow once** (until you close the window), **Allow for this device** (turns on **Share this PC's screen** for your PC there) or **Not now**. Your window waits for the answer. After a no, or when nobody answers, you can ask again a minute later.
-2. The bar above the picture has a number for each of the other PC's monitors when there are several, its sound, a screenshot, full screen and **More** with recording. The sound is off until you turn it on.
+2. The bar above the picture has a number for each of the other PC's monitors when there are several, the same numbers as in Windows' display settings, and the name of the one you see, its sound, a screenshot, full screen and **More** with recording. The sound is off until you turn it on.
 3. In full screen (**F11**), rest the pointer at the top edge and the bar comes down. **Esc** leaves full screen.
 
 While you look, the other PC shows it: a notification with **Stop sharing**, a mark on its tray icon with **Stop sharing the screen** in the menu, and **Sharing screen with** your PC in its window's title bar, with **Stop**.
@@ -52,6 +52,10 @@ A spare laptop can be one more monitor for your PC. On the laptop, open **See it
 - **On Windows** it shows one of the monitors Windows has. Pick the one you want by its number in the bar, before or after. For a monitor of its own you need a virtual display driver, such as [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver), which isn't part of NectarLink. In Windows' display settings, choose **Extend these displays**.
 - **The next time**, **See its screen** opens as a monitor again, in full screen where it was. **Esc** makes it a window, and **Use as a monitor** turns it off.
 - **When that PC is locked**, the monitor goes black until it's unlocked.
+- **When the connection is lost**, because you closed the laptop, a PC went to sleep or restarted, or the Wi-Fi dropped, the monitor waits and comes back by itself. It waits for up to an hour of the laptop being on, and at most a day; **Cancel** ends it. Choose **Allow for this device** on the other PC for that. With **Allow once** it only comes back by itself within 2 minutes, and not if that PC was locked since; otherwise **Try again** asks there. If you stopped it on either PC, it doesn't come back.
+- **A virtual monitor on Windows stays while the laptop is away**, so the mouse and windows can end up on it. To avoid that, choose **Disconnect this display** for it in Windows' display settings.
+- **Sharp text.** Give the virtual monitor a resolution close to the laptop's own screen. 1920 × 1080 looks soft on a MacBook with a Retina display: pick 2560 × 1600 or more in Windows' display settings, and a scale of 150% or 200%.
+- **HDR isn't sent.** Leave it off for that monitor; the picture is the same without it.
 - **Size.** Up to 3840 pixels wide where the sending PC's graphics card can encode that, otherwise 2560. On Linux more than 2560 needs an NVIDIA card. If your Linux desktop is scaled, a real monitor's picture is a little softer; a new virtual screen is not.
 - **Use a cable or good Wi-Fi.** The mouse pointer is part of the picture, so it's as late as the picture is. When the two PCs only reach each other through the relay, the picture gets smaller.
 - The laptop still turns its screen off when nobody uses it. Change that in its power settings if you need to.

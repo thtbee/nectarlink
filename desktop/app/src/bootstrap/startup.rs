@@ -100,6 +100,9 @@ impl Platform for DesktopPlatform {
         }
         pc_mirror::start(*peer, options.clone())
     }
+    fn monitor_may_come_back(&self) -> bool {
+        crate::pc_viewers::someone_is_here()
+    }
     #[cfg(windows)]
     fn mirror_windows(&self, previews: bool) -> Vec<nectarlink_core::MirrorWindow> {
         platform::browser::shareable_windows(previews)
@@ -114,15 +117,21 @@ impl Platform for DesktopPlatform {
         static SNAPSHOTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
         let capture = want_previews.then(|| SNAPSHOTS.try_lock().ok()).flatten();
         platform::browser::use_physical_pixels();
-        platform::displays::list()
+        let displays = platform::displays::list();
+        let labels = platform::displays::labels(&displays);
+        displays
             .into_iter()
+            .zip(labels)
             .take(nectarlink_protocol::messages::mirror::MAX_DISPLAYS)
-            .map(|d| nectarlink_core::MirrorDisplay {
+            .map(|(d, label)| nectarlink_core::MirrorDisplay {
                 id: d.id(),
                 width: d.width(),
                 height: d.height(),
                 primary: d.primary,
                 preview: if capture.is_some() { pc_mirror::display_thumbnail(d) } else { Vec::new() },
+                number: label.number,
+                name: label.name,
+                is_virtual: label.is_virtual,
             })
             .collect()
     }

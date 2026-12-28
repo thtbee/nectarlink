@@ -74,6 +74,7 @@ pub mod usb_driver;
 pub mod vcam;
 mod video_shader;
 pub(crate) mod video_source;
+pub(crate) use video_source::screen_keeper;
 pub mod wallpaper;
 pub mod widget;
 pub mod wifi;

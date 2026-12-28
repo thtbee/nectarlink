@@ -63,6 +63,7 @@ pub(crate) mod video_decoder;
 pub(crate) mod video_encoder;
 pub(crate) mod video_probe;
 pub(crate) mod video_source;
+pub(crate) use video_source::screen_keeper;
 pub mod vmic;
 pub(crate) mod wake;
 pub mod wallpaper;

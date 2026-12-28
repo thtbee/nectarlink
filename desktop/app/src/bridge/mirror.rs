@@ -36,8 +36,10 @@ pub mod qobject {
         /// keyMapping, inputBlocked (the phone can't take input at all,
         /// #541), hdc (its input goes through HDC instead, #541), sound, app,
         /// pc (null for a phone; for another PC's screen `{ why ("", "refused",
-        /// "views_this_pc"), away ("", "locked", "secure"), sound, screens:
-        /// [{ id, shown }], monitor }`), monitorScreen (the monitor of this
+        /// "views_this_pc", "ask_again"), away ("", "locked", "secure"),
+        /// sound, screens: [{ id, shown, number, name }], monitor, returning
+        /// (a monitor that waits for its lost connection), copyHint (say that
+        /// this monitor only copies a screen) }`), monitorScreen (the monitor of this
         /// PC it fills, as `setMonitor` said it) }]`.
         #[qproperty(QString, windows)]
         /// The phones that can be controlled through HDC (#541), as JSON by
@@ -102,6 +104,14 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setMonitor"]
         fn set_monitor(self: &Mirror, key: &QString, screen: &QString, width: u32, height: u32);
+        /// The hint that a monitor only copies a screen was closed.
+        #[qinvokable]
+        #[cxx_name = "closeCopyHint"]
+        fn close_copy_hint(self: &Mirror, key: &QString);
+        /// Keeps this computer's screen on for the window `key`, or not.
+        #[qinvokable]
+        #[cxx_name = "keepScreenOn"]
+        fn keep_screen_on(self: &Mirror, key: &QString, on: bool);
         /// Opens one of a phone's apps in a window of its own.
         #[qinvokable]
         #[cxx_name = "startApp"]
@@ -954,6 +964,18 @@ impl qobject::Mirror {
             let screen = String::from(screen);
             let size = nectarlink_core::MirrorMonitor { width, height };
             mirror::set_monitor(window, (!screen.is_empty()).then_some((screen, size)));
+        }
+    }
+
+    pub fn close_copy_hint(&self, key: &QString) {
+        if let Some(window) = Window::parse(&String::from(key)) {
+            mirror::close_copy_hint(window);
+        }
+    }
+
+    pub fn keep_screen_on(&self, key: &QString, on: bool) {
+        if let Some(window) = Window::parse(&String::from(key)) {
+            crate::screen_on::hold(window, on);
         }
     }
 

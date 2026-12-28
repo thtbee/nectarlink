@@ -111,7 +111,12 @@ pub(crate) async fn view_pc(
     if !options.is_valid() || !is_screen_view(&options) {
         return Err(Error::Protocol("invalid options for another PC's screen".into()));
     }
-    let options = without_unoffered_monitor(options, peer_offers(shared, &session.peer, mirror::MONITOR));
+    let serves = peer_offers(shared, &session.peer, mirror::MONITOR);
+    // One from before it would ask its user all the same.
+    if options.no_prompt && !serves {
+        return Err(Error::Denied);
+    }
+    let options = without_unoffered_monitor(options, serves);
     let view = shared.pc_view_asked(&session.peer);
     let answer = async {
         let env = Envelope::new(types::MIRROR_START, &options)?;

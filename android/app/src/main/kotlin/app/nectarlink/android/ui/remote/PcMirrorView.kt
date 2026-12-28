@@ -1083,7 +1083,7 @@ internal fun PcMirrorView(
     val qualityA11yLabel = stringResource(R.string.pc_mirror_quality_desc, qualityLabel)
     // The screen on show, or on its way after a swipe.
     val shownScreen = if (showScreens) swipe.anchor.coerceIn(0, displays.size - 1) else screenIndex
-    val screenLabel = stringResource(R.string.pc_mirror_screen, shownScreen + 1)
+    val screenLabel = stringResource(R.string.pc_mirror_screen, displays.shownNumber(shownScreen))
     val switchMonitorLabel = stringResource(R.string.screen_controls_monitor)
     val sendClipboardLabel = stringResource(R.string.action_send_clipboard)
     val canUseVideo = canView && hasRenderedFrame && !captureFailed
@@ -1252,9 +1252,9 @@ internal fun PcMirrorView(
                             RadioButton(selected = current, onClick = null)
                             Spacer(Modifier.width(12.dp))
                             Column {
-                                Text(stringResource(R.string.pc_mirror_screen, index + 1), style = MaterialTheme.typography.bodyLarge)
+                                Text(stringResource(R.string.pc_mirror_screen, displays.shownNumber(index)), style = MaterialTheme.typography.bodyLarge)
                                 Text(
-                                    "${screen.width} × ${screen.height}",
+                                    screen.detail(),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -1401,7 +1401,7 @@ internal fun PcMirrorView(
                 // A screen on its way shows its card, which stays under its picture as it fades in.
                 if (anchorScreen != null && (swipe.awaitingFrame || swipe.fade.value < 1f)) {
                     ScreenCard(
-                        number = swipe.anchor + 1,
+                        number = displays.shownNumber(swipe.anchor),
                         width = anchorScreen.width.toInt(),
                         height = anchorScreen.height.toInt(),
                         ring = swipe.ring,
@@ -1444,7 +1444,7 @@ internal fun PcMirrorView(
                         SnapshotPage(snap, neighbourModifier)
                     } else if (neighbourScreen != null) {
                         ScreenCard(
-                            number = neighbour + 1,
+                            number = displays.shownNumber(neighbour),
                             width = neighbourScreen.width.toInt(),
                             height = neighbourScreen.height.toInt(),
                             ring = false,

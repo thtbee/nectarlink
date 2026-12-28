@@ -519,6 +519,12 @@ async fn close(conn: &Connection, interface: &str, path: &OwnedObjectPath) {
     .await;
 }
 
+/// Whether a new screen of this size was chosen before, which the portal then
+/// makes again without its dialog.
+pub(crate) fn monitor_is_kept(size: (u32, u32), token_dir: &std::path::Path) -> bool {
+    read_restore_token(&token_dir.join(MONITOR_TOKEN)).is_some_and(|kept| token_for(size, &kept).is_some())
+}
+
 pub(super) fn read_restore_token(path: &std::path::Path) -> Option<String> {
     let token = std::fs::read_to_string(path).ok()?;
     usable_restore_token(&token).map(str::to_owned)
@@ -698,6 +704,8 @@ mod tests {
         let path = dir.path().join(MONITOR_TOKEN);
         save_restore_token(&path, &kept).unwrap();
         assert_eq!(read_restore_token(&path).as_deref(), Some(kept.as_str()));
+        assert!(monitor_is_kept((2560, 1600), dir.path()));
+        assert!(!monitor_is_kept((1920, 1080), dir.path()), "its dialog would open");
     }
 
     #[test]

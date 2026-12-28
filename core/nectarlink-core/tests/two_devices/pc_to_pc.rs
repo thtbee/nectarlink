@@ -266,6 +266,212 @@ async fn the_monitors_size_goes_only_to_a_pc_that_serves_as_one() {
     }
 }
 
+/// What a PC with a monitor offers.
+const MONITOR: &[&str] = &[MIRROR_CAPTURE_PC, MIRROR_VIEW, MIRROR_MONITOR];
+
+fn monitor_again() -> MirrorStart {
+    let monitor = Some(MirrorMonitor { width: 1920, height: 1080 });
+    MirrorStart { monitor, no_prompt: true, ..screen() }
+}
+
+/// Laptop goes without stopping anything, as when its lid is closed.
+async fn leaves(laptop: TestDevice, studio: &mut TestDevice) -> TempDir {
+    let laptop_id = laptop.node.device_id();
+    laptop.node.shutdown().await;
+    wait_for(studio, "Laptop is gone", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == laptop_id => {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    let TestDevice { node, dir, .. } = laptop;
+    drop(node);
+    dir
+}
+
+async fn comes_back(dir: TempDir, studio: &mut TestDevice) -> TestDevice {
+    let mut laptop = start_in(dir, "Laptop", DeviceKind::Laptop).await;
+    let caps = MONITOR.iter().map(|c| (*c).to_owned()).collect();
+    laptop.node.update_power(PowerLevel::NotApplicable, caps).await;
+    wait_online_after_start(&mut laptop, studio.node.device_id()).await;
+    wait_online(studio, laptop.node.device_id()).await;
+    laptop
+}
+
+fn nobody_was_asked(studio: &mut TestDevice) {
+    while let Ok(event) = studio.events.try_recv() {
+        assert!(!matches!(event, NodeEvent::PcMirrorRequested { .. }), "nobody is asked");
+    }
+}
+
+/// Studio and Laptop, whose monitor is one of Studio's screens. Studio's user said "Allow once".
+async fn a_monitor_allowed_once() -> (TestDevice, TestDevice) {
+    let mut studio = device_with("Studio", DeviceKind::Desktop, MONITOR).await;
+    let mut laptop = device_with("Laptop", DeviceKind::Laptop, MONITOR).await;
+    pair_qr(&mut studio, &mut laptop).await;
+    allow_monitor_once(&studio, &mut laptop).await;
+    (studio, laptop)
+}
+
+async fn allow_monitor_once(studio: &TestDevice, laptop: &mut TestDevice) {
+    let first = MirrorStart { no_prompt: false, ..monitor_again() };
+    assert_eq!(ask(laptop, studio, first).await.unwrap(), PcViewAnswer::Asking);
+    studio.node.set_pc_mirror_session_allowed(laptop.node.device_id(), true);
+    show(studio, laptop).await;
+}
+
+/// Asks as a monitor does by itself: it's turned down, and nobody is asked.
+async fn has_to_ask(laptop: &TestDevice, studio: &mut TestDevice) {
+    while studio.events.try_recv().is_ok() {}
+    assert!(matches!(ask(laptop, studio, monitor_again()).await, Err(Error::Denied)));
+    nobody_was_asked(studio);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_monitor_allowed_once_comes_back_after_a_lost_connection() {
+    let (mut studio, laptop) = a_monitor_allowed_once().await;
+    let laptop_id = laptop.node.device_id();
+    studio.node.set_pc_control_session_allowed(laptop_id, true);
+    let away = leaves(laptop, &mut studio).await;
+    assert!(studio.node.monitor_is_lost(laptop_id));
+    let laptop = comes_back(away, &mut studio).await;
+    // What the app does a while after a view ends without a stop.
+    studio.node.pc_view_over(laptop_id);
+    while studio.events.try_recv().is_ok() {}
+    assert_eq!(ask(&laptop, &studio, monitor_again()).await.unwrap(), PcViewAnswer::Starting);
+    nobody_was_asked(&mut studio);
+    assert!(!studio.node.control_allowed(laptop_id), "for seeing only");
+    assert!(!studio.node.monitor_is_lost(laptop_id));
+}
+
+/// It lost a monitor: that doesn't show it the screen in a window, which is another question.
+#[tokio::test(flavor = "multi_thread")]
+async fn only_the_monitor_comes_back_not_a_window() {
+    let (mut studio, laptop) = a_monitor_allowed_once().await;
+    let laptop = comes_back(leaves(laptop, &mut studio).await, &mut studio).await;
+    assert_eq!(ask(&laptop, &studio, screen()).await.unwrap(), PcViewAnswer::Asking);
+    has_to_ask(&laptop, &mut studio).await;
+}
+
+/// One allowed as a window has no monitor to come back to.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_window_allowed_once_does_not_come_back_as_a_monitor() {
+    let mut studio = device_with("Studio", DeviceKind::Desktop, MONITOR).await;
+    let mut laptop = device_with("Laptop", DeviceKind::Laptop, MONITOR).await;
+    pair_qr(&mut studio, &mut laptop).await;
+    has_to_ask(&laptop, &mut studio).await;
+    assert_eq!(ask(&laptop, &studio, screen()).await.unwrap(), PcViewAnswer::Asking);
+    studio.node.set_pc_mirror_session_allowed(laptop.node.device_id(), true);
+    show(&studio, &mut laptop).await;
+    let laptop = comes_back(leaves(laptop, &mut studio).await, &mut studio).await;
+    has_to_ask(&laptop, &mut studio).await;
+}
+
+/// The yes was about Studio's screen. Laptop never said one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_monitor_does_not_come_back_the_other_way_round() {
+    let (mut studio, laptop) = a_monitor_allowed_once().await;
+    let mut laptop = comes_back(leaves(laptop, &mut studio).await, &mut studio).await;
+    has_to_ask(&studio, &mut laptop).await;
+}
+
+/// Another paired PC that shows up in those two minutes gets nothing of it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_monitor_comes_back_to_its_own_pc_only() {
+    let (mut studio, laptop) = a_monitor_allowed_once().await;
+    let mut other = device_with("Other", DeviceKind::Laptop, MONITOR).await;
+    pair_qr(&mut studio, &mut other).await;
+    let _away = leaves(laptop, &mut studio).await;
+    has_to_ask(&other, &mut studio).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_monitor_stopped_on_either_side_does_not_come_back() {
+    let (mut studio, laptop) = a_monitor_allowed_once().await;
+    let (laptop_id, studio_id) = (laptop.node.device_id(), studio.node.device_id());
+    laptop.node.mirror_stop(studio_id, MIRROR_SCREEN).await;
+    has_to_ask(&laptop, &mut studio).await;
+    let mut laptop = comes_back(leaves(laptop, &mut studio).await, &mut studio).await;
+    has_to_ask(&laptop, &mut studio).await;
+
+    // Stop on Studio, as its app does it, also when Laptop is gone before it hears of it.
+    allow_monitor_once(&studio, &mut laptop).await;
+    studio.node.set_pc_mirror_session_allowed(laptop_id, false);
+    let laptop = comes_back(leaves(laptop, &mut studio).await, &mut studio).await;
+    has_to_ask(&laptop, &mut studio).await;
+}
+
+/// While Laptop is away, or by the time it's back.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_monitor_does_not_come_back_to_a_locked_pc() {
+    let (mut studio, laptop) = a_monitor_allowed_once().await;
+    let laptop_id = laptop.node.device_id();
+    let mut laptop = comes_back(leaves(laptop, &mut studio).await, &mut studio).await;
+    studio.platform.locked.store(true, std::sync::atomic::Ordering::SeqCst);
+    has_to_ask(&laptop, &mut studio).await;
+    // Unlocked again: that yes is gone all the same.
+    studio.platform.locked.store(false, std::sync::atomic::Ordering::SeqCst);
+    has_to_ask(&laptop, &mut studio).await;
+
+    // Locked and unlocked while it was away: the app says so (`pc_viewers`).
+    allow_monitor_once(&studio, &mut laptop).await;
+    let away = leaves(laptop, &mut studio).await;
+    studio.node.forget_lost_monitor(laptop_id);
+    let laptop = comes_back(away, &mut studio).await;
+    has_to_ask(&laptop, &mut studio).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_monitor_does_not_come_back_once_its_switch_or_its_connection_was_turned_off() {
+    let (mut studio, laptop) = a_monitor_allowed_once().await;
+    let laptop_id = laptop.node.device_id();
+    let away = leaves(laptop, &mut studio).await;
+    studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, false).unwrap();
+    assert!(!studio.node.monitor_is_lost(laptop_id));
+    let mut laptop = comes_back(away, &mut studio).await;
+    has_to_ask(&laptop, &mut studio).await;
+
+    // "Stop reconnecting" on Studio.
+    allow_monitor_once(&studio, &mut laptop).await;
+    let _away = leaves(laptop, &mut studio).await;
+    assert!(studio.node.monitor_is_lost(laptop_id));
+    studio.node.set_reconnect(laptop_id, false).unwrap();
+    assert!(!studio.node.monitor_is_lost(laptop_id));
+}
+
+/// Unpaired and paired again, with the same key: a new start.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_monitor_does_not_come_back_over_a_new_pairing() {
+    let (mut studio, laptop) = a_monitor_allowed_once().await;
+    let laptop_id = laptop.node.device_id();
+    let _away = leaves(laptop, &mut studio).await;
+    assert!(studio.node.monitor_is_lost(laptop_id));
+    studio.node.unpair(laptop_id).await.unwrap();
+    assert!(!studio.node.monitor_is_lost(laptop_id));
+}
+
+/// It's kept in memory only.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_monitor_does_not_come_back_once_the_app_that_said_yes_restarted() {
+    let (mut studio, laptop) = a_monitor_allowed_once().await;
+    let laptop_id = laptop.node.device_id();
+    let _away = leaves(laptop, &mut studio).await;
+    studio.node.shutdown().await;
+    let TestDevice { node, dir, .. } = studio;
+    drop(node);
+    let studio = start_in(dir, "Studio", DeviceKind::Desktop).await;
+    assert!(!studio.node.monitor_is_lost(laptop_id));
+}
+
+/// 0.1.8 would ask its user whatever it's told, so it isn't even sent.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_older_pc_is_not_asked_by_a_monitor_that_comes_back() {
+    let (laptop, mut studio) = two_pcs().await;
+    assert!(matches!(ask(&laptop, &studio, monitor_again()).await, Err(Error::Denied)));
+    nobody_was_asked(&mut studio);
+}
+
 /// The mouse goes through only to a PC that shows its screen to this one and
 /// lets it control it, always or this once, and in order.
 #[tokio::test(flavor = "multi_thread")]

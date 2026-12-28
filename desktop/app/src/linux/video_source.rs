@@ -79,30 +79,10 @@ impl Speaker for Speakers {
 fn keep_awake() -> Box<dyn Fn(bool) + Send> {
     let (ask, asked) = channel::<bool>();
     let started = std::thread::Builder::new().name("video-awake".into()).spawn(move || {
-        const NAME: &str = "org.freedesktop.ScreenSaver";
-        const PATH: &str = "/org/freedesktop/ScreenSaver";
-        let mut bus = None;
-        let mut cookie: Option<u32> = None;
+        let mut keep = screen_keeper("Playing a video");
         for awake in asked {
-            if awake == cookie.is_some() {
-                continue;
-            }
-            if bus.is_none() {
-                bus = super::session_bus().ok();
-            }
-            let Some(bus) = &bus else { continue };
-            let done = match cookie.take() {
-                None => bus
-                    .call_method(Some(NAME), PATH, Some(NAME), "Inhibit", &("NectarLink", "Playing a video"))
-                    .and_then(|reply| reply.body().deserialize::<u32>())
-                    .map(|new| cookie = Some(new)),
-                Some(old) => bus.call_method(Some(NAME), PATH, Some(NAME), "UnInhibit", &(old,)).map(|_| ()),
-            };
-            if let Err(e) = done {
-                tracing::debug!(error = %e, "the desktop doesn't say whether the screen stays on");
-            }
+            keep(awake);
         }
-        // The connection goes with the thread, and what it asked for with it.
     });
     if let Err(e) = started {
         tracing::debug!(error = %e, "the screen may go dark while a video plays");
@@ -110,6 +90,35 @@ fn keep_awake() -> Box<dyn Fn(bool) + Send> {
     Box::new(move |awake| {
         let _ = ask.send(awake);
     })
+}
+
+/// Asks the desktop to leave the screen on, and tells it when it needn't any
+/// more. `why` is what a desktop may show its user. The connection goes with it,
+/// and what it asked for with that.
+pub fn screen_keeper(why: &'static str) -> impl FnMut(bool) {
+    const NAME: &str = "org.freedesktop.ScreenSaver";
+    const PATH: &str = "/org/freedesktop/ScreenSaver";
+    let mut bus = None;
+    let mut cookie: Option<u32> = None;
+    move |on| {
+        if on == cookie.is_some() {
+            return;
+        }
+        if bus.is_none() {
+            bus = super::session_bus().ok();
+        }
+        let Some(bus) = &bus else { return };
+        let done = match cookie.take() {
+            None => bus
+                .call_method(Some(NAME), PATH, Some(NAME), "Inhibit", &("NectarLink", why))
+                .and_then(|reply| reply.body().deserialize::<u32>())
+                .map(|new| cookie = Some(new)),
+            Some(old) => bus.call_method(Some(NAME), PATH, Some(NAME), "UnInhibit", &(old,)).map(|_| ()),
+        };
+        if let Err(e) = done {
+            tracing::debug!(error = %e, "the desktop doesn't say whether the screen stays on");
+        }
+    }
 }
 
 // ---- FFmpeg ----

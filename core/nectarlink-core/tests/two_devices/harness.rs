@@ -79,6 +79,8 @@ pub(super) struct RecordingPlatform {
     pub(super) mirror_asks: Mutex<Vec<String>>,
     pub(super) display_asks: Mutex<Vec<DeviceId>>,
     pub(super) mirror_reject: std::sync::atomic::AtomicBool,
+    /// This PC is locked.
+    pub(super) locked: std::sync::atomic::AtomicBool,
     pub(super) ordered_pc_mirror_control: std::sync::atomic::AtomicBool,
     pub(super) mirror_stop_pause: Mutex<Option<MirrorStopPause>>,
     /// The new pen samples a phone sent, and how often it only repeated itself.
@@ -261,6 +263,9 @@ impl Platform for RecordingPlatform {
     fn ordered_pc_mirror_control(&self) -> bool {
         self.ordered_pc_mirror_control.load(std::sync::atomic::Ordering::Relaxed)
     }
+    fn monitor_may_come_back(&self) -> bool {
+        !self.locked.load(std::sync::atomic::Ordering::SeqCst)
+    }
     fn mirror_requested(
         &self,
         _peer: &nectarlink_core::DeviceId,
@@ -306,6 +311,9 @@ impl Platform for RecordingPlatform {
                 height,
                 primary,
                 preview: if want_previews { vec![17] } else { Vec::new() },
+                number: None,
+                name: None,
+                is_virtual: None,
             })
             .to_vec()
     }

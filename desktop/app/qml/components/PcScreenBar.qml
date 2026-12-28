@@ -59,7 +59,7 @@ Rectangle {
             color: "white"
             text: bar.win.deviceName
         }
-        // Its screens, numbered in its own order; only with several.
+        // Its screens, by the numbers its own settings show; only with several.
         Rectangle {
             objectName: "pcScreenPicker"
             visible: bar.win.screens.length > 1
@@ -77,8 +77,7 @@ Rectangle {
                     delegate: Rectangle {
                         id: screen
                         required property var modelData
-                        required property int index
-                        objectName: "pcScreen" + (index + 1)
+                        objectName: "pcScreen" + modelData.number
                         width: 32
                         height: 28
                         radius: Theme.pill(height)
@@ -87,7 +86,8 @@ Rectangle {
                         border.color: Theme.primaryOnDark
                         activeFocusOnTab: true
                         Accessible.role: Accessible.RadioButton
-                        Accessible.name: qsTranslate("PcScreenWindow", "Screen %1").arg(Format.digits(index + 1))
+                        Accessible.name: [qsTranslate("PcScreenWindow", "Screen %1").arg(Format.digits(modelData.number)),
+                                          modelData.name].filter(t => t.length > 0).join(", ")
                         Accessible.checkable: true
                         Accessible.checked: Boolean(modelData.shown)
                         Accessible.onPressAction: screen.pick()
@@ -102,7 +102,7 @@ Rectangle {
                         Txt {
                             anchors.centerIn: parent
                             role: "label"
-                            text: Format.digits(screen.index + 1)
+                            text: Format.digits(screen.modelData.number)
                             color: screen.modelData.shown ? "#121212" : "white"
                         }
                         HoverHandler { id: screenHover; cursorShape: Qt.PointingHandCursor }
@@ -110,6 +110,19 @@ Rectangle {
                     }
                 }
             }
+        }
+        // The monitor that shows, by name: a number alone can be hard to place.
+        Txt {
+            objectName: "pcScreenMonitorName"
+            readonly property var shown: bar.win.screens.find(s => s.shown) || ({})
+            visible: text.length > 0 && (bar.floating || bar.width > 640)
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, 160)
+            elide: Text.ElideRight
+            role: "caption"
+            verbatim: true
+            color: Qt.rgba(1, 1, 1, 0.72)
+            text: shown.name || ""
         }
     }
 

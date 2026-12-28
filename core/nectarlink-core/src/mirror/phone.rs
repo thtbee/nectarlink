@@ -109,6 +109,12 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 None if desktop => pc_mirror_allowed(shared, &peer),
                 None => shared.toggle_on(&peer, TOGGLE),
             };
+            // Lost a moment ago, not stopped: the yes it had counts on.
+            let takes_monitor = asks_for_screen && options.monitor.is_some() && options.is_valid();
+            let allowed = allowed || (takes_monitor && shared.monitor_comes_back(&peer).await);
+            if asks_for_screen {
+                shared.pc_monitors.lock().unwrap_or_else(|e| e.into_inner()).asked(&peer, takes_monitor);
+            }
             let reply = if !options.is_valid() || (!desktop && (options.window.is_some() || options.camera)) {
                 Envelope::error(ErrorCode::BadMessage, "invalid mirroring options")
             } else if options.camera && !shared.we_offer(needs) {
@@ -121,6 +127,9 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 // Both at once would show each other in each other, and one's
                 // stop (session 0) would end both.
                 Envelope::error(ErrorCode::Other(mirror::ERR_VIEWS_YOU.into()), "this PC views yours")
+            } else if !allowed && asks_for_screen && options.no_prompt {
+                // It comes back by itself, with nobody there who asked for anything.
+                Envelope::error(ErrorCode::Denied, "this PC would have to ask its user")
             } else if !allowed {
                 if desktop && options.app.is_none() && options.watch.is_none() {
                     shared.emit(NodeEvent::PcMirrorRequested { device: peer, options: options.clone() });

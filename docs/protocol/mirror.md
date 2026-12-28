@@ -71,7 +71,8 @@ t = "mirror.apps"      re = n   b = { apps: [{ pkg: text, label: text, ? icon: b
 t = "mirror.apps.manage" id = n b = { pkg: text, action: text }
 t = "mirror.displays"  id = n   b = { ? want_previews: bool }
 t = "mirror.displays"  re = n   b = { displays: [{ id: uint, width: uint, height: uint,
-                                                  ? primary: bool, ? preview: bytes }] }
+                                                  ? primary: bool, ? preview: bytes,
+                                                  ? number: uint, ? name: text, ? virtual: bool }] }
 t = "mirror.windows"   id = n   b = { ? want_previews: bool }
 t = "mirror.windows"   re = n   b = { windows: [{ id: text, title: text, ? preview: bytes }] }
 t = "ok"               re = n
@@ -186,6 +187,14 @@ means 0, so PCs and phones that predate sessions work as before.
   know instead of sharing a different screen. Sizes there may be logical
   rather than physical; the stream's config gives the video size. Older PCs
   may ignore `display`.
+  `number` (1 to 99) is what the PC's own display settings show for that
+  screen, and `name` the monitor's (at most 128 bytes, one line). Both are left
+  out where the PC can't tell; a viewer then counts by the place in the list,
+  as before them. `virtual` is true for a screen that only a driver made, with
+  no monitor behind it, and false for a real one; only Windows says it, and only when it's sure. A
+  viewer that uses the PC as a monitor takes such a screen first when its user
+  picked none. Windows says no `number` for any screen unless it knows
+  them all. Neither side logs a name.
 - `mirror.windows` (phone → PC): at most 64 app windows on a PC that allows
   screen sharing for that phone. The phone can select a window ID in
   `mirror.start`'s `window` for a view-only session 0 stream. Closing the
@@ -799,6 +808,20 @@ size of that monitor in its own pixels (each side 320 to 16384):
 - **Locked.** The viewer shows nothing of the picture from `pc_locked` until
   `pc_desktop_back`, rather than the last one dimmed. A PC on Linux sends both
   for a view with `monitor`, going by what logind says of its session.
+- **Back after a lost connection.** A viewer whose connection was lost, with
+  neither side having stopped the view, asks again by itself once the PC is
+  there, with `no_prompt`. The PC then never asks its user, nor opens the
+  system's sharing dialog: where it would have to, it answers `DENIED`, and the
+  viewer waits for its own user. `no_prompt` goes only to a PC that offers
+  `mirror.monitor`; an older one would ask all the same.
+- A yes given for this once ("Allow once") outlives a lost connection for 2
+  minutes, counted from the first loss, for that view only: the same paired PC,
+  its `mirror.start` with `monitor`, in the same direction, and for seeing only
+  (control ends with the connection). It's gone at once when either side stops
+  the view, when `pc_screen` or reconnecting is turned off for that PC, when
+  the pairing ends, when this PC is locked or its user switched, also if it's
+  unlocked again since, and when the app ends: it's kept in memory only. Where
+  the PC can't tell whether it's locked, there is no such time.
 - `mirror.start` again with another `monitor`, or without one, changes it, as
   for `display`. On Wayland, going from one to the other opens the sharing
   dialog again.

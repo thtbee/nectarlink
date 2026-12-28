@@ -599,9 +599,32 @@ pub struct MirrorDisplay {
     /// A small monitor snapshot when the requester asks for previews.
     #[serde(default, with = "serde_bytes", skip_serializing_if = "Vec::is_empty")]
     pub preview: Vec<u8>,
+    /// The number its system's own settings show for it, when the PC can tell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub number: Option<u32>,
+    /// The monitor's name, such as "DELL U2723QE", when it has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// Made by a driver, with no monitor behind it, so another PC can be that
+    /// monitor. `None` from a PC that can't tell.
+    #[serde(default, rename = "virtual", skip_serializing_if = "Option::is_none")]
+    pub is_virtual: Option<bool>,
 }
 
-/// Never prints the snapshot.
+impl MirrorDisplay {
+    /// The longest [`name`](Self::name), in bytes.
+    pub const MAX_NAME: usize = 128;
+    /// The highest [`number`](Self::number).
+    pub const MAX_NUMBER: u32 = 99;
+
+    /// What to call it: the number its system gives it, or its place in the
+    /// list (`index`, from 0) where the PC doesn't say.
+    pub fn shown_number(&self, index: usize) -> u32 {
+        self.number.unwrap_or(index as u32 + 1)
+    }
+}
+
+/// Never prints the snapshot, nor the monitor's name.
 impl std::fmt::Debug for MirrorDisplay {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("MirrorDisplay")
@@ -610,6 +633,9 @@ impl std::fmt::Debug for MirrorDisplay {
             .field("height", &self.height)
             .field("primary", &self.primary)
             .field("preview", &self.preview.len())
+            .field("number", &self.number)
+            .field("name", &self.name.is_some())
+            .field("virtual", &self.is_virtual)
             .finish()
     }
 }
@@ -633,6 +659,10 @@ impl MirrorDisplays {
                     && d.width <= 65_536
                     && d.height <= 65_536
                     && d.preview.len() <= mirror::MAX_PREVIEW_BYTES
+                    && d.number.is_none_or(|n| (1..=MirrorDisplay::MAX_NUMBER).contains(&n))
+                    && d.name.as_ref().is_none_or(|n| {
+                        (1..=MirrorDisplay::MAX_NAME).contains(&n.len()) && !n.chars().any(char::is_control)
+                    })
             })
     }
 }

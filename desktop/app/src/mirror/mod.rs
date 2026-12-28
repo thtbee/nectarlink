@@ -16,7 +16,7 @@ use std::{
         atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering},
         mpsc::{Receiver, RecvTimeoutError, SyncSender, TrySendError, sync_channel},
     },
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
 use cxx_qt_lib::{QList, QString, QStringList, QUrl};
@@ -205,7 +205,9 @@ pub use apps::*;
 pub use audio::*;
 pub use decode::*;
 pub use input::*;
-pub use pc::{monitor_screen, pc_json, pick_screen, set_monitor, toggle_pc_sound};
+#[cfg(all(test, windows))]
+pub(crate) use pc::first_choice_for_a_monitor;
+pub use pc::{close_copy_hint, monitor_screen, pc_json, pick_screen, set_monitor, toggle_pc_sound};
 pub use record::*;
 pub use state::*;
 pub use window::*;

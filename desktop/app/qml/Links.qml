@@ -17,6 +17,7 @@ QtObject {
     readonly property string releases: "https://github.com/thtbee/nectarlink/releases"
     readonly property string latestRelease: "https://github.com/thtbee/nectarlink/releases/latest"
     readonly property string privacy: "https://github.com/thtbee/nectarlink/blob/main/docs/guide/privacy-and-security.md"
+    readonly property string pcAsMonitor: "https://github.com/thtbee/nectarlink/blob/main/docs/guide/pc-to-pc.md#as-a-monitor"
     readonly property string androidSdkTerms: "https://developer.android.com/studio/terms"
     readonly property string oemUsb: "https://developer.android.com/studio/run/oem-usb"
 
@@ -33,6 +34,7 @@ QtObject {
         case "releases": return releases
         case "latestRelease": return latestRelease
         case "privacy": return privacy
+        case "pcAsMonitor": return pcAsMonitor
         case "androidSdkTerms": return androidSdkTerms
         case "oemUsb": return oemUsb
         default: return ""

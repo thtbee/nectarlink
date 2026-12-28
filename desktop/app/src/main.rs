@@ -139,6 +139,7 @@ mod ring_sound;
 mod same_copy;
 pub(crate) use nectarlink_desktop_logic::search;
 pub(crate) use nectarlink_desktop_logic::section_status;
+mod screen_on;
 mod second_phone;
 mod send_to;
 mod session_end;
@@ -1012,7 +1013,11 @@ fn main() -> ExitCode {
     media_interruptions::close();
     speakers::close();
     quit.at(Step::PcMirror);
-    pc_mirror::stop_all();
+    // A PC that restarts hasn't stopped sharing: another one's monitor waits for it.
+    // Its stream ends with the connection, or with this process.
+    if !session_end::is_ending() {
+        pc_mirror::stop_all();
+    }
     quit.at(Step::Photos);
     #[cfg(windows)]
     platform::clipboard::clear_photo_copy();

@@ -61,6 +61,9 @@ pub(super) fn wayland_displays(sources: &[ScreenSource]) -> Vec<nectarlink_core:
                 height,
                 primary: false,
                 preview: Vec::new(),
+                number: None,
+                name: None,
+                is_virtual: None,
             })
         })
         .take(nectarlink_protocol::messages::mirror::MAX_DISPLAYS)
@@ -1596,6 +1599,17 @@ pub(super) fn wayland_replacement_pending(stop: &Arc<AtomicBool>) -> bool {
         .filter(|s| Arc::ptr_eq(&s.stop, stop))
         .and_then(|s| s.wayland.as_ref())
         .is_some_and(|s| s.pending.is_some())
+}
+
+/// Whether the system's dialog stays away: Gamescope has none, and a new screen
+/// chosen for a monitor of this size was kept.
+#[cfg(target_os = "linux")]
+pub(super) fn shares_without_a_dialog(options: &MirrorStart) -> bool {
+    platform::gamescope::screen_source().is_some()
+        || options.monitor.is_some_and(|monitor| {
+            let size = (monitor.width, monitor.height);
+            platform::screen_portal::monitor_is_kept(size, &core_host::host().data_dir)
+        })
 }
 
 /// Tells a viewer that uses this PC's screen as a monitor when the session is
