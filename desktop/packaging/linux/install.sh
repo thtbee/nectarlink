@@ -239,7 +239,9 @@ check_system() {
         OS_NAME="$(. /etc/os-release && printf '%s' "${PRETTY_NAME:-${NAME:-Linux}}")"
     fi
 
-    GLIBC="$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $2}')"
+    # "glibc 2.39". Without awk, which a small openSUSE doesn't have.
+    GLIBC="$(getconf GNU_LIBC_VERSION 2>/dev/null || true)"
+    GLIBC="${GLIBC##* }"
     [ -n "$GLIBC" ] || fail "NectarLink needs glibc, and this system uses another C library (such as musl on Alpine)."
     version_at_least "$GLIBC" "$MIN_GLIBC" || fail "this system is too old for NectarLink (glibc $GLIBC; it needs $MIN_GLIBC or newer)." \
         "It runs on Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer, and other distributions from 2024 on."
@@ -342,7 +344,9 @@ download() {
     fetch "$BASE_URL/SHA256SUMS.txt" "$WORK/SHA256SUMS.txt" || fail "couldn't download SHA256SUMS.txt to check the download."
     size="$(du -h "$WORK/$ASSET" | cut -f1)"
     say "Downloaded $size"
-    expected="$(awk -v f="$ASSET" '$2 == f || $2 == "*"f {print $1}' "$WORK/SHA256SUMS.txt" | head -n 1)"
+    expected="$(while read -r sum name; do
+        case "$name" in "$ASSET" | "*$ASSET") printf '%s\n' "$sum" && break ;; esac
+    done < "$WORK/SHA256SUMS.txt")"
     [ -n "$expected" ] || fail "$ASSET isn't listed in SHA256SUMS.txt, so it can't be checked."
     actual="$(sha256sum "$WORK/$ASSET" | cut -d' ' -f1)"
     [ "$actual" = "$expected" ] || fail "the download doesn't match SHA256SUMS.txt; it may be damaged." \
