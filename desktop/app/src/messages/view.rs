@@ -232,6 +232,7 @@ pub fn view() -> View {
 pub fn choose_sim(sim: String) {
     state(|s| {
         let key = s.thread.clone().unwrap_or_default();
+        s.sim_of_kept &= !key.is_empty();
         s.chosen_sims.insert(key, sim);
     });
     changed();

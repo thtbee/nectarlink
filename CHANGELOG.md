@@ -486,8 +486,8 @@ change things that need a step from you, and its notes say so.
 - **A file that's gone before the Shelf sends it says so.** Its address went to the phone's clipboard as text
   instead.
 - **A home screen shortcut to a PC you unpaired no longer sends to your other PC.** It says that PC isn't paired.
-- **A reply that wasn't sent is no longer lost** when you pick another phone or close the window. It waits above the
-  conversations as **Not sent**, with its picture.
+- **A reply that wasn't sent is no longer lost** when you pick another phone or close the window. It comes back to
+  the box, or waits above the conversations as **Not sent**, with its picture and its SIM.
 - **A text on a SIM that's no longer in the phone says it wasn't sent.** It looked sent, and never went out. Update the
   phone.
 - **New messages in the open conversation count on the badge while the window is minimized.** They counted as read.

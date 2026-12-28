@@ -667,9 +667,13 @@ fn send_text(device: DeviceId, thread: Option<String>, to: Vec<String>, name: St
             name,
             body: body.clone(),
             attachment: s.staged_attachment.clone(),
+            sim: s.sim(),
             kind: KeptKind::Failed,
         };
-        let sim = s.sim();
+        let sim = unsent.sim.clone();
+        if s.thread.is_none() {
+            s.end_kept_sim();
+        }
         s.staged_attachment = None;
         s.sending = true;
         s.compose_to = None;
@@ -834,6 +838,8 @@ pub(super) struct Kept {
     pub(super) name: String,
     pub(super) body: String,
     pub(super) attachment: Option<StagedAttachment>,
+    /// The SIM it was to go out on, or `None` with only one: taken back, it's picked again.
+    pub(super) sim: Option<String>,
     pub(super) kind: KeptKind,
 }
 
@@ -913,16 +919,18 @@ pub(super) async fn drop_sent(node: &nectarlink_core::Node, device: DeviceId) {
 /// Sets a new message aside, unsent, as a draft to who it's for: the box is needed for
 /// someone else. The picture staged for it goes along.
 pub fn keep_draft(device: DeviceId, to: String, name: String, body: String) {
-    let attachment = state(|s| {
+    let (attachment, sim) = state(|s| {
         if !s.shows(device, None) {
-            return None;
+            return (None, None);
         }
-        s.staged_attachment.take().filter(|a| a.pending.is_none() && a.error.is_empty())
+        let sim = s.sim();
+        s.end_kept_sim();
+        (s.staged_attachment.take().filter(|a| a.pending.is_none() && a.error.is_empty()), sim)
     });
     if body.trim().is_empty() && attachment.is_none() {
         return;
     }
-    keep(Kept { id: 0, device, to, name, body, attachment, kind: KeptKind::Draft });
+    keep(Kept { id: 0, device, to, name, body, attachment, sim, kind: KeptKind::Draft });
     changed();
 }
 
@@ -940,6 +948,7 @@ pub fn take_kept(device: DeviceId, id: i32) -> Option<(String, String, String)> 
         if s.shows(device, None) {
             s.moved();
             s.staged_attachment = text.attachment;
+            s.resume_sim(text.sim);
         }
     });
     changed();

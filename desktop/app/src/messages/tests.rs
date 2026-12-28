@@ -172,6 +172,19 @@ fn a_text_goes_out_on_the_sim_picked_then_the_conversations_then_the_default() {
     s.thread = None;
     s.messages.clear();
     assert_eq!(s.sim().as_deref(), Some("2"), "a new conversation has its own");
+
+    // A kept text goes on with its own SIM, and the new message after it doesn't.
+    s.resume_sim(Some("1".into()));
+    assert_eq!(s.sim().as_deref(), Some("1"));
+    s.end_kept_sim();
+    assert_eq!(s.sim().as_deref(), Some("2"));
+    s.resume_sim(Some("1".into()));
+    s.resume_sim(None);
+    assert_eq!(s.sim().as_deref(), Some("2"), "another kept text without one");
+    // One picked by hand stays, as before.
+    s.chosen_sims.insert(String::new(), "1".into());
+    s.end_kept_sim();
+    assert_eq!(s.sim().as_deref(), Some("1"));
 }
 
 #[test]
@@ -519,6 +532,7 @@ fn a_reply_that_failed_outlives_the_conversation_shown() {
         name: "Sam".into(),
         body: body.into(),
         attachment: Some(StagedAttachment::default()),
+        sim: Some("2".into()),
         kind: KeptKind::Failed,
     };
     let mut s = sam_and_ada(phone);

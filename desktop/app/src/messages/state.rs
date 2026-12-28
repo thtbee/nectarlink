@@ -113,6 +113,8 @@ pub(super) struct State {
     pub(super) sims_loaded: bool,
     /// The SIM picked here, by conversation ("" for a new one).
     pub(super) chosen_sims: HashMap<String, String>,
+    /// The one for a new message came with a kept text ([`Kept::sim`]), and goes with it.
+    pub(super) sim_of_kept: bool,
     /// Counts where the user went here (a conversation opened, a message started, either
     /// closed), so what was asked for before doesn't take them elsewhere.
     pub(super) visit: u64,
@@ -230,6 +232,22 @@ pub(super) fn set_chat_messages(s: &mut State, thread: &str, mut messages: Vec<C
 }
 
 impl State {
+    /// The new message goes on with a kept text: on the SIM that was for, not the default.
+    pub(super) fn resume_sim(&mut self, sim: Option<String>) {
+        self.end_kept_sim();
+        if let Some(sim) = sim {
+            self.chosen_sims.insert(String::new(), sim);
+            self.sim_of_kept = true;
+        }
+    }
+
+    /// That message was sent or set aside: the next new one isn't for its SIM.
+    pub(super) fn end_kept_sim(&mut self) {
+        if std::mem::take(&mut self.sim_of_kept) {
+            self.chosen_sims.remove("");
+        }
+    }
+
     /// The SIM a text in the open conversation goes out on: the one picked
     /// here, else the one the conversation last used, else the phone's
     /// default, else the first. `None` with fewer than two SIMs.
@@ -520,6 +538,8 @@ fn is_seen_file(name: &str) -> bool {
 /// Clears cached SMS/MMS threads, messages, and downloaded attachment/avatar files on disk.
 pub fn clear_cache() {
     clear_files(&files_dir(), None);
+    // All of it goes, also what's marked "Not sent".
+    state(|s| s.unsent.clear());
     clear_shown(true);
 }
 
