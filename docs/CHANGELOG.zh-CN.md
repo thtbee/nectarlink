@@ -275,6 +275,8 @@ missing.
   已取消配对的电脑，其主屏幕快捷方式不再把文件发到另一台电脑
 - A reply that wasn't sent is no longer lost
   切换手机或关闭窗口后，未发出的回复会保留在对话列表上方
+- A text on a SIM that's no longer in the phone says it wasn't sent
+  手机中已取出或停用的 SIM 卡发短信时，会提示未发送（需更新手机应用）
 - A deleted clip stays deleted
   删除的剪贴板内容不会再在重启后重新出现
 - Clear everything on the PC clears more

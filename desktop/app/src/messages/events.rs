@@ -295,6 +295,8 @@ pub fn on_event(event: &NodeEvent) {
         NodeEvent::LinkChanged { device: d, link: LinkState::Online { .. } }
             if Some(*d) == device && core_host::link_is_news(d) =>
         {
+            // A SIM may have gone from it, or come.
+            state(|s| s.sims_loaded = false);
             READS.run(reload);
         }
         // Its texts were allowed, there or here.

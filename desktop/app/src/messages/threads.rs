@@ -151,7 +151,7 @@ pub fn load_threads() {
             Ok(threads) => save_photos(device, threads),
             Err(_) => HashMap::new(),
         };
-        // Which SIMs it texts from, asked once per phone shown.
+        // Which SIMs it texts from, unless that's known.
         let sims = if result.is_ok() && !state(|s| s.sims_loaded) {
             match node.sms_sims(device).await {
                 Ok(sims) => Some(sims),

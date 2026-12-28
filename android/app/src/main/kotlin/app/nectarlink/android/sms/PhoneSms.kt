@@ -662,6 +662,26 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
         private fun sendingSim(sim: String?): Int? = sim?.toIntOrNull()?.takeIf { it >= 0 }
             ?: runCatching { SmsManager.getDefaultSmsSubscriptionId() }.getOrNull()?.takeIf { it >= 0 }
 
+        /**
+         * Whether SIM [sim] is no longer in the phone, or off: Android drops a text sent on it
+         * without a word. False when the SIMs can't be read, or aren't yet after a restart.
+         */
+        @SuppressLint("MissingPermission")
+        private fun simGone(context: Context, sim: String?): Boolean {
+            if (sim == null || !canListSims(context)) return false
+            val active = runCatching {
+                context.getSystemService(SubscriptionManager::class.java)
+                    ?.activeSubscriptionInfoList.orEmpty().map { it.subscriptionId }
+            }.getOrDefault(emptyList())
+            return isGone(sim, active).also { if (it) Log.w(TAG, "the SIM to text on isn't in the phone") }
+        }
+
+        /** Whether [sim] is a SIM's ID that isn't among the [active] ones; never when there are none. */
+        internal fun isGone(sim: String, active: List<Int>): Boolean {
+            val id = sim.toIntOrNull()?.takeIf { it >= 0 } ?: return false
+            return active.isNotEmpty() && id !in active
+        }
+
         /** The SmsManager for SIM [sim] (a subscription ID), or the default one. */
         private fun managerFor(context: Context, sim: String?): SmsManager {
             val default = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -738,7 +758,8 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
 
         /**
          * Sends an SMS or MMS (when `attachments` is non-empty) to `to`, on
-         * SIM [sim] (a subscription ID) or the phone's default.
+         * SIM [sim] (a subscription ID) or the phone's default. Not at all when that SIM is
+         * gone: another one would text from a number nobody picked.
          */
         fun send(
             context: Context,
@@ -747,7 +768,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             attachments: List<SmsAttachment> = emptyList(),
             sim: String? = null,
         ): Boolean = try {
-            if (!granted(context, Manifest.permission.SEND_SMS)) {
+            if (!granted(context, Manifest.permission.SEND_SMS) || simGone(context, sim)) {
                 false
             } else {
                 val cleaned = to.map { it.trim() }.filter { it.isNotEmpty() }
@@ -840,7 +861,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             val cleaned = to.map { it.trim() }.filter { it.isNotEmpty() }
             val recipients = asStored(context, cleaned, sim, preferDirect = cleaned.size < 2).distinct()
             when {
-                !granted(context, Manifest.permission.SEND_SMS) -> false
+                !granted(context, Manifest.permission.SEND_SMS) || simGone(context, sim) -> false
                 recipients.size < 2 -> send(context, recipients, body, attachments, sim)
                 body.isBlank() && attachments.isEmpty() -> false
                 else -> sendMms(context, managerFor(context, sim), recipients, body, attachments)

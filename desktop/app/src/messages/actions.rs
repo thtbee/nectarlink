@@ -711,6 +711,7 @@ fn send_text(device: DeviceId, thread: Option<String>, to: Vec<String>, name: St
     let is_new = thread.is_none();
     core_host::spawn(async move {
         let group = to.len() > 1;
+        let on_sim = sim.is_some();
         let result = if group {
             node.send_group_sms(device, to.clone(), body, attachments, sim).await
         } else {
@@ -733,6 +734,10 @@ fn send_text(device: DeviceId, thread: Option<String>, to: Vec<String>, name: St
             );
             if result.is_ok() {
                 return None;
+            }
+            if on_sim {
+                // It may be the SIM that's gone: the next text needs one that's there.
+                s.sims_loaded = false;
             }
             if shown {
                 s.unsent.push((local_id, unsent));
@@ -760,7 +765,7 @@ fn send_text(device: DeviceId, thread: Option<String>, to: Vec<String>, name: St
             Err(e) => {
                 crate::bridge::app::show_message(send_problem(&e, group));
                 // Still connected: its list says now. Else it's read when it's back.
-                if unsure && node.session_epoch(&device).is_some() {
+                if (unsure || on_sim) && node.session_epoch(&device).is_some() {
                     reload();
                 }
             }

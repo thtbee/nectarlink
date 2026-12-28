@@ -109,6 +109,8 @@ doesn't offer `sms.send`, `INTERNAL` when it couldn't send.
 
 With `sim`, a phone that offers `sms.sims` sends on that SIM; without it, or
 on a phone that doesn't, the phone's default SIM sends it.
+A phone that has other SIMs but no longer this one sends nothing and answers
+`INTERNAL`: it never picks another.
 
 Without `group`, or with it false, each number gets its own copy. With
 `group: true` and two or more numbers, the phone sends one MMS addressed to all

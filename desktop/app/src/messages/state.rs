@@ -107,7 +107,8 @@ pub(super) struct State {
     /// When each conversation was last read here, by thread ID. Android lets only
     /// the default SMS app mark texts read, so the phone keeps counting them.
     pub(super) seen: HashMap<String, i64>,
-    /// The SIMs the phone texts from (#474), once asked.
+    /// The SIMs the phone texts from (#474), once asked: again on a new connection, and when a
+    /// text on one of them didn't go out.
     pub(super) sims: CallSims,
     pub(super) sims_loaded: bool,
     /// The SIM picked here, by conversation ("" for a new one).
