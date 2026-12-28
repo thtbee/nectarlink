@@ -94,9 +94,37 @@ fn virtual_monitor() -> Display {
             if display.primary { ", main" } else { "" }
         );
     }
-    let found = listed.into_iter().find(|d| !d.primary && (d.width(), d.height()) == size);
+    for said in displays::what_windows_says() {
+        println!("WINDOWS {said}");
+    }
+    let labels = displays::labels(&listed);
+    for (display, label) in listed.iter().zip(&labels) {
+        println!("RESULT monitor {} main={} {label:?}", display.id(), display.primary);
+    }
+    let found = listed.iter().copied().find(|d| !d.primary && (d.width(), d.height()) == size);
     let found = found.expect("the virtual monitor is in the list the app gives a viewer");
     assert_eq!(displays::for_capture(Some(found.id())), Some(found), "a viewer can pick it");
+    let of = |display: Display| labels[listed.iter().position(|d| *d == display).unwrap()].clone();
+    let label = of(found);
+    assert_eq!(label.is_virtual, Some(true), "the app knows it for a virtual one");
+    assert!(label.number.is_some() && label.name.is_some(), "it has a number and a name: {label:?}");
+    // The runner is a virtual machine: its own monitor can be anything but one of a driver's.
+    let own = listed.iter().copied().find(|d| d.primary).expect("the runner's own monitor");
+    assert_ne!(of(own).is_virtual, Some(true), "the runner's own isn't taken for one");
+    // Sent as the list goes to a viewer, which then picks a monitor as its window does.
+    let told = listed.iter().zip(&labels).map(|(d, label)| nectarlink_core::MirrorDisplay {
+        id: d.id(),
+        width: d.width(),
+        height: d.height(),
+        primary: d.primary,
+        preview: Vec::new(),
+        number: label.number,
+        name: label.name.clone(),
+        is_virtual: label.is_virtual,
+    });
+    let picked = crate::mirror::first_choice_for_a_monitor(told.collect());
+    println!("RESULT monitor mode picks {picked:?}, the virtual one is {}", found.id());
+    assert_eq!(picked, Some(found.id()), "monitor mode takes it");
     found
 }
 

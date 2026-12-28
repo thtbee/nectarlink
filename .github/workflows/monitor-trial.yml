@@ -108,7 +108,7 @@ jobs:
             $out = cargo test --locked -p nectarlink-desktop -- --ignored --nocapture --test-threads=1 a_virtual_monitor_is_listed 2>&1 | ForEach-Object { "$_" }
             if ($LASTEXITCODE -ne 0) { $failed += $size }
             $out
-            $results = @($out | Where-Object { $_ -match '^RESULT|test result' })
+            $results = @($out | Where-Object { $_ -match '^(RESULT|WINDOWS)|test result' })
             # A name that matches no test passes too.
             if (-not ($results -match '^RESULT')) { $failed += "$size (nothing measured)" }
             "### $size", '```', $results, '```' >> $env:GITHUB_STEP_SUMMARY
@@ -125,6 +125,6 @@ jobs:
           $out = cargo test --locked -p nectarlink-desktop -- --ignored --nocapture --test-threads=1 capture_ends_when 2>&1 | ForEach-Object { "$_" }
           $code = $LASTEXITCODE
           $out
-          $results = @($out | Where-Object { $_ -match '^RESULT|test result' })
+          $results = @($out | Where-Object { $_ -match '^(RESULT|WINDOWS)|test result' })
           "### Taken away", '```', $results, '```' >> $env:GITHUB_STEP_SUMMARY
           if ($code -ne 0 -or -not ($results -match '^RESULT')) { throw 'It did not survive that' }
