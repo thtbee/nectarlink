@@ -193,7 +193,7 @@ The desktop app's logic that needs no Qt, in a crate of its own so its tests bui
 - `search.rs`: folding search text, and pinyin for Chinese names.
 - `photo_exif.rs`: lossless JPEG rotation through the EXIF orientation tag.
 - `fonts.rs`, `icons.rs`, `menu_bar_island.rs`, `new_settings.rs`, `qr.rs`, `quit_watchdog.rs` and `version.rs`.
-- `pointer_flow/` (`motion.rs`, `watch.rs`, `zone.rs`, `positions.rs`): the PC's mouse crossing the screen edge onto a phone or PC beside or above it, and its keys by where they are on the keyboard.
+- `pointer_flow/` (`motion.rs`, `watch.rs`, `zone.rs`, `places.rs`, `owner.rs`, `positions.rs`): the PC's mouse crossing an edge of a monitor onto a phone or PC there, which edges are free, whose mouse is where, and its keys by where they are on the keyboard. `mac_tap.rs` has a Mac's keys and when its taps let go. In the app, `pointer_out/` decides, and `win/pointer_hooks.rs` and `mac/pointer_hooks.rs` take the mouse.
 - `mac_input.rs`: the pure part of macOS input injection: key codes, modifiers, clicks, scrolling and text chunks.
 - `link_change.rs`: what a core `LinkChanged` means to the app.
 - `section_status.rs`: the Settings section chips for a switch a paired device can't use yet, or uses with a limit.
