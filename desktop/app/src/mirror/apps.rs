@@ -3,6 +3,12 @@
 
 use super::*;
 
+/// How long a fetch of sharper icons waits for more of them to be needed, so
+/// what comes on screen together is asked for together.
+const ICON_COALESCE: Duration = Duration::from_millis(25);
+/// The wait after a request for icons failed.
+const ICON_RETRY: Duration = Duration::from_millis(200);
+
 /// Package names of recent apps on `device` (apps opened from this PC first,
 /// followed by apps with active or recent notifications), most recent first.
 pub fn recent_apps(device: &DeviceId) -> Vec<String> {
@@ -82,12 +88,144 @@ pub fn recent_app_entries(device: &DeviceId, recent_pkgs: &[String]) -> Vec<App>
     })
 }
 
+/// Monotonic version of the phones' sharper app icons.
+pub fn icons_version() -> u64 {
+    state(|s| s.icons_version)
+}
+
+/// `device`'s kept sharper icons with `icons_version()`, read atomically under
+/// the mirror state lock.
+pub fn hd_icons_with_version(device: &DeviceId) -> (u64, HashMap<String, PathBuf>) {
+    state(|s| (s.icons_version, s.app_icons.get(device).map(|i| i.have().clone()).unwrap_or_default()))
+}
+
+pub fn hd_icon(device: &DeviceId, key: &str) -> Option<PathBuf> {
+    state(|s| s.hd_icon(device, key).cloned())
+}
+
+/// Fetches the sharper icon of an app on screen if it isn't kept. Reads no
+/// file, so the window thread may call it for every app it draws.
+pub fn need_app_icon(device: DeviceId, key: String) {
+    if let Some(generation) = state(|s| s.app_icons.entry(device).or_default().need(key)) {
+        pump_app_icons(device, generation);
+    }
+}
+
+fn pump_app_icons(device: DeviceId, generation: u64) {
+    let Some(node) = core_host::node() else {
+        state(|s| {
+            if let Some(icons) = s.app_icons.get_mut(&device) {
+                icons.mark_disabled(generation);
+            }
+        });
+        return;
+    };
+    let data_dir = core_host::host().data_dir.clone();
+    core_host::spawn(async move {
+        loop {
+            tokio::time::sleep(ICON_COALESCE).await;
+            let next = state(|s| {
+                s.app_icons.get_mut(&device)?.next_batch(generation, nectarlink_core::MIRROR_MAX_ICON_BATCH)
+            });
+            let Some(batch) = next else { break };
+            let asked: Vec<AppIconKey> = batch
+                .iter()
+                .filter_map(|key| nectarlink_core::parse_app_key(key))
+                .map(|(pkg, user_id)| AppIconKey { pkg: pkg.to_owned(), user_id })
+                .collect();
+            let icons = match node.mirror_app_icons(device, asked).await {
+                Ok(icons) => icons,
+                // Asking again changes nothing until the phone's next list.
+                Err(
+                    e @ (Error::Unsupported
+                    | Error::Denied
+                    | Error::PhoneAway
+                    | Error::Offline
+                    | Error::NotPaired),
+                ) => {
+                    tracing::debug!(error = %e, "not fetching app icons");
+                    state(|s| {
+                        if let Some(icons) = s.app_icons.get_mut(&device) {
+                            icons.mark_disabled(generation);
+                        }
+                    });
+                    break;
+                }
+                Err(e) => {
+                    tracing::debug!(error = %e, "can't fetch app icons");
+                    let goes_on = state(|s| {
+                        s.app_icons.get_mut(&device).is_some_and(|i| i.fail_transient(generation, batch))
+                    });
+                    if !goes_on {
+                        break;
+                    }
+                    tokio::time::sleep(ICON_RETRY).await;
+                    continue;
+                }
+            };
+            let dir = data_dir.clone();
+            let saved = tokio::task::spawn_blocking(move || save_app_icons(&dir, &device, icons))
+                .await
+                .unwrap_or_default();
+            let finished = state(|s| {
+                let (changed, goes_on) =
+                    s.app_icons.get_mut(&device)?.finish_batch(generation, &batch, saved);
+                if changed {
+                    s.icons_changed();
+                }
+                Some((changed, goes_on))
+            });
+            let Some((changed, goes_on)) = finished else {
+                // The phone was forgotten while they were saved: leave nothing behind.
+                let dir = data_dir.clone();
+                let _ = tokio::task::spawn_blocking(move || {
+                    crate::app_icons::remove_device(&dir, &device.to_string());
+                })
+                .await;
+                break;
+            };
+            if changed {
+                core_host::host().hub.changed(Changes::MIRROR);
+            }
+            if !goes_on {
+                break;
+            }
+        }
+    });
+}
+
+/// Saves the icons that carry a revision (without one, a stale icon couldn't
+/// be told from a newer one): key, revision and file of each.
+pub(super) fn save_app_icons(
+    data_dir: &Path,
+    device: &DeviceId,
+    icons: Vec<PhoneAppIcon>,
+) -> Vec<(String, String, PathBuf)> {
+    let name = device.to_string();
+    icons
+        .into_iter()
+        .filter_map(|icon| {
+            let (rev, png) = (icon.rev?, icon.png?);
+            let key = nectarlink_core::app_key(&icon.pkg, icon.user_id);
+            let path = crate::app_icons::save(data_dir, &name, &key, &rev, &png)?;
+            crate::app_shortcuts::refresh_menu_icon(data_dir, *device, &key, &path);
+            Some((key, rev, path))
+        })
+        .collect()
+}
+
+fn icon_revs(apps: &[App]) -> HashMap<String, String> {
+    apps.iter().filter_map(|a| Some((a.key(), a.icon_rev.clone()?))).collect()
+}
+
 /// Loads (or reloads) a phone's apps, with their icons. A list already
 /// loaded (this run, or saved by an earlier one) shows at once and stays up
 /// while the phone sends a fresh one: only the first load ever waits.
 pub fn load_apps(device: DeviceId) {
     let data_dir = core_host::host().data_dir.clone();
     let ready = |s: &State| matches!(s.apps.get(&device), Some(Apps::Ready(_)));
+    // The revisions of a saved list that's shown, to find its sharper icons.
+    let mut saved_revs = None;
     let shown = state(|s| ready(s)) || {
         // Read without the lock, which every picture and key press needs.
         let saved = saved_apps(&data_dir, &device).map(|mut saved| {
@@ -100,24 +238,47 @@ pub fn load_apps(device: DeviceId) {
                 return true;
             }
             let found = saved.is_some();
+            saved_revs = saved.as_deref().map(icon_revs);
             s.apps.insert(device, saved.map_or(Apps::Loading, Apps::Ready));
             found
         })
     };
     core_host::host().hub.changed(Changes::MIRROR);
-    let Some(node) = core_host::node() else { return };
+    let node = core_host::node();
     // Turned-off apps too where the PC may turn them on again (#762).
     let with_off = core_host::host().hub.read(|s| {
         s.matrices.get(&device).and_then(|m| m.state("mirroring.app_manage"))
             == Some(nectarlink_core::FeatureState::Available)
     });
     core_host::spawn(async move {
+        // Before the phone is asked, so its list can't be overtaken by the saved one.
+        if let Some(revs) = saved_revs {
+            let dir = crate::app_icons::device_dir(&data_dir, &device.to_string());
+            let (revs, have) = tokio::task::spawn_blocking(move || {
+                let have = crate::app_icons::scan(&dir, &revs, false);
+                (revs, have)
+            })
+            .await
+            .unwrap_or_default();
+            let changed = state(|s| {
+                let changed = s.app_icons.entry(device).or_default().apply_saved(revs, have);
+                if changed {
+                    s.icons_changed();
+                }
+                changed
+            });
+            if changed {
+                core_host::host().hub.changed(Changes::MIRROR);
+            }
+        }
+        let Some(node) = node else { return };
         let started = Instant::now();
+        let mut live_icons = None;
         let listed =
             if with_off { node.mirror_apps_with_off(device).await } else { node.mirror_apps(device).await };
         let loaded = match listed {
             Ok(apps) => {
-                let apps = tokio::task::spawn_blocking(move || {
+                let (apps, revs, have, in_menu) = tokio::task::spawn_blocking(move || {
                     let mut apps: Vec<App> = apps
                         .into_iter()
                         .map(|a| {
@@ -126,6 +287,7 @@ pub fn load_apps(device: DeviceId) {
                             let key = nectarlink_core::app_key(&a.pkg, user_id);
                             App {
                                 icon: a.icon.and_then(|png| crate::icons::save(&data_dir, &key, &png).ok()),
+                                icon_rev: a.icon_rev,
                                 pkg: a.pkg,
                                 label: a.label,
                                 off: a.off && user_id.is_none(),
@@ -136,10 +298,24 @@ pub fn load_apps(device: DeviceId) {
                         .collect();
                     sort_apps(&mut apps);
                     save_apps(&data_dir, &device, &apps);
-                    apps
+                    let revs = icon_revs(&apps);
+                    let dir = crate::app_icons::device_dir(&data_dir, &device.to_string());
+                    // An empty list is no reason to throw every icon away.
+                    let have = crate::app_icons::scan(&dir, &revs, !apps.is_empty());
+                    let in_menu: Vec<String> = crate::app_shortcuts::menu_icon_keys(&data_dir, device)
+                        .into_iter()
+                        .filter(|key| revs.contains_key(key))
+                        .collect();
+                    for key in &in_menu {
+                        if let Some(png) = have.get(key) {
+                            crate::app_shortcuts::refresh_menu_icon(&data_dir, device, key, png);
+                        }
+                    }
+                    (apps, revs, have, in_menu)
                 })
                 .await
                 .unwrap_or_default();
+                live_icons = Some((revs, have, in_menu));
                 // Counts only: which apps a phone has is its user's business.
                 tracing::info!(
                     apps = apps.len(),
@@ -160,8 +336,27 @@ pub fn load_apps(device: DeviceId) {
             )),
             Err(e) => Apps::Failed(describe(&e)),
         };
-        state(|s| s.apps.insert(device, loaded));
+        let supported = node.peer_offers(device, nectarlink_protocol::capabilities::MIRROR_APPS_ICONS);
+        let fetch = state(|s| {
+            s.apps.insert(device, loaded);
+            let (revs, have, in_menu) = live_icons?;
+            let icons = s.app_icons.entry(device).or_default();
+            let (changed, mut fetch) = icons.apply_live(revs, have, supported);
+            // The app menu shows these whether or not a page draws them.
+            for key in in_menu {
+                if let Some(generation) = icons.need(key) {
+                    fetch = Some(generation);
+                }
+            }
+            if changed {
+                s.icons_changed();
+            }
+            fetch
+        });
         core_host::host().hub.changed(Changes::MIRROR);
+        if let Some(generation) = fetch {
+            pump_app_icons(device, generation);
+        }
     });
 }
 
@@ -242,6 +437,7 @@ pub(super) fn listed_apps(data_dir: &Path, apps: Vec<nectarlink_core::PhoneApp>)
         .map(|a| ListedApp {
             app: App {
                 icon: crate::icons::existing(data_dir, &nectarlink_core::app_key(&a.pkg, None)),
+                icon_rev: None,
                 label: if a.label.trim().is_empty() { a.pkg.clone() } else { a.label },
                 pkg: a.pkg,
                 user_id: None,
@@ -278,15 +474,20 @@ pub(super) fn saved_apps_path(data_dir: &Path, device: &DeviceId) -> PathBuf {
     data_dir.join("cache").join("apps").join(format!("{device}.json"))
 }
 
-/// Deletes the app list of a phone that isn't paired any more, and what its
-/// app windows were like.
+/// Deletes the app list and icons of a phone that isn't paired any more, and
+/// what its app windows were like.
 pub fn forget_apps(device: DeviceId) {
-    let _ = std::fs::remove_file(saved_apps_path(&core_host::host().data_dir, &device));
+    let data_dir = &core_host::host().data_dir;
+    let _ = std::fs::remove_file(saved_apps_path(data_dir, &device));
     state(|s| {
+        // Before the files go, so a fetch still saving sees the phone is gone.
+        s.forget_hd_icons(&device);
         if s.saved.forget(&device) {
             s.saved.save();
         }
     });
+    crate::app_icons::remove_device(data_dir, &device.to_string());
+    crate::app_shortcuts::remove_device_menu_icons(data_dir, device);
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -297,6 +498,8 @@ pub(super) struct SavedApp {
     pub(super) user_id: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) profile_kind: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) icon_rev: Option<String>,
 }
 
 /// What a phone calls `app_key`, as its saved app list says.
@@ -335,6 +538,7 @@ pub(super) fn saved_apps(data_dir: &Path, device: &DeviceId) -> Option<Vec<App>>
             let key = nectarlink_core::app_key(&a.pkg, user_id);
             Some(App {
                 icon: crate::icons::existing(data_dir, &key),
+                icon_rev: a.icon_rev.filter(|rev| nectarlink_core::is_icon_rev(rev)),
                 pkg: a.pkg,
                 label: a.label,
                 user_id,
@@ -358,6 +562,7 @@ pub(super) fn save_apps(data_dir: &Path, device: &DeviceId, apps: &[App]) {
             label: a.label.clone(),
             user_id: a.user_id,
             profile_kind: a.profile_kind.clone(),
+            icon_rev: a.icon_rev.clone(),
         })
         .collect();
     let written = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| {

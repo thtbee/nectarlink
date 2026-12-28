@@ -12,6 +12,7 @@
 mod adb_commands;
 mod agents;
 mod app_badge;
+pub(crate) use nectarlink_desktop_logic::app_icons;
 #[cfg(test)]
 mod app_links;
 mod app_shortcuts;

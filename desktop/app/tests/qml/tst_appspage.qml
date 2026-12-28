@@ -19,6 +19,8 @@ Item {
         deviceName: "Pixel 9"
     }
 
+    AppsSheet { id: sheet }
+
     TestCase {
         name: "AppsPage"
         when: windowShown
@@ -938,6 +940,123 @@ Item {
             button("hideButton").clicked()
             compare(page.hiddenCount, 1)
             verify(JSON.parse(Preferences.hiddenApps("dev-2")).indexOf("com.example.chat") >= 0)
+        }
+
+        // ---- Sharper icons (#1789) ----
+
+        // A one-pixel red picture and a one-pixel blue one.
+        readonly property string lowPng: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg=="
+        readonly property string sharpPng: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgYPj/HwADAgH/OSkZvgAAAABJRU5ErkJggg=="
+
+        function part(cell, name) {
+            const item = findChild(cell, name)
+            verify(item !== null, name)
+            return item
+        }
+        function asked(key) { return Mirror.neededIcons.indexOf(key) >= 0 }
+
+        function test_everyAppOnShowAsksForItsSharperIcon() {
+            Mirror.reset()
+            wait(0)
+            Preferences.setAppPinned("dev-1", "com.example.radio", true)
+            Mirror.recentApps = JSON.stringify([workChat])
+            showApps([chat, radio, workChat, services])
+            settle(grid())
+            // Grid, turned-off group, pinned and recent; a work app by its own key.
+            for (const key of ["com.example.chat", "com.example.radio", "com.example.chat@10", "com.google.android.gms"])
+                tryVerify(() => asked(key), 1000, key)
+
+            offer(true, true, true)
+            Mirror.neededIcons = []
+            page.showAll = true
+            // One no row has had: a pooled row that kept its app has asked already.
+            showAllApps([{ key: "com.example.fresh", pkg: "com.example.fresh", label: "Fresh", icon: "" }])
+            tryVerify(() => asked("com.example.fresh"))
+        }
+
+        function test_aSharperIconArrivingLeavesTheCellsAsTheyAre() {
+            Preferences.setAppPinned("dev-1", "com.example.chat", true)
+            showApps([Object.assign({}, chat, { icon: lowPng }), radio])
+            settle(grid())
+            const cell = findChild(page, "pinnedApp_0")
+            verify(cell !== null)
+            const low = part(cell, "baseIcon")
+            const sharp = part(cell, "sharpIcon")
+            tryCompare(low, "status", Image.Ready)
+            verify(low.visible)
+            verify(!sharp.visible)
+            verify(!part(cell, "iconInitial").visible)
+
+            const before = Mirror.apps
+            Mirror.appIcons = JSON.stringify({ "com.example.chat": sharpPng })
+            tryCompare(sharp, "status", Image.Ready)
+            verify(sharp.visible)
+            verify(!low.visible)
+            compare(Mirror.apps, before)
+            compare(findChild(page, "pinnedApp_0"), cell)
+
+            // Another phone's icons aren't this one's.
+            Mirror.appsDevice = "dev-2"
+            compare(Object.keys(page.hdIcons).length, 0)
+        }
+
+        function test_aBrokenSharperIconKeepsWhatThereIs() {
+            Preferences.setAppPinned("dev-1", "com.example.chat", true)
+            Preferences.setAppPinned("dev-1", "com.google.android.gms", true)
+            Mirror.appIcons = JSON.stringify({
+                "com.example.chat": "file:///nowhere/chat.png",
+                "com.google.android.gms": "file:///nowhere/gms.png"
+            })
+            showApps([Object.assign({}, chat, { icon: lowPng }), services])
+            settle(grid())
+            const withBase = findChild(page, "pinnedApp_0")
+            const without = findChild(page, "pinnedApp_1")
+            verify(withBase !== null && without !== null)
+            tryCompare(part(withBase, "sharpIcon"), "status", Image.Error)
+            tryCompare(part(withBase, "baseIcon"), "status", Image.Ready)
+            verify(part(withBase, "baseIcon").visible)
+            verify(!part(withBase, "iconInitial").visible)
+            tryCompare(part(without, "sharpIcon"), "status", Image.Error)
+            verify(part(without, "iconInitial").visible)
+
+            // Not JSON: the pictures the list came with.
+            Mirror.appIcons = "not json"
+            compare(Object.keys(page.hdIcons).length, 0)
+            tryCompare(part(withBase, "sharpIcon"), "status", Image.Null)
+        }
+
+        function test_aReusedCellNeverShowsTheLastAppsIcon() {
+            offer(true, true, true)
+            page.showAll = true
+            Mirror.appIcons = JSON.stringify({ "com.example.chat": sharpPng })
+            showAllApps([chatListed])
+            const list = button("allAppsList")
+            tryCompare(list, "count", 1)
+            list.forceLayout()
+            const row = list.itemAtIndex(0)
+            const sharp = part(row, "sharpIcon")
+            tryCompare(sharp, "status", Image.Ready)
+
+            // Another app takes the list's row: the last one's icon goes with it.
+            Mirror.neededIcons = []
+            showAllApps([{ key: "com.example.next", pkg: "com.example.next", label: "Next", icon: "" }])
+            list.forceLayout()
+            tryVerify(() => asked("com.example.next"))
+            const next = list.itemAtIndex(0)
+            compare(next.app.key, "com.example.next")
+            compare(part(next, "sharpIcon").source.toString(), "")
+            verify(!part(next, "sharpIcon").visible)
+            verify(part(next, "iconInitial").visible)
+        }
+
+        function test_theSheetShowsSharperIconsToo() {
+            Mirror.recentApps = JSON.stringify([chat])
+            sheet.openFor("dev-1", "Pixel 9")
+            tryVerify(() => asked("com.example.chat"))
+            tryVerify(() => asked("com.example.radio"))
+            Mirror.appIcons = JSON.stringify({ "com.example.chat": sharpPng })
+            compare(sheet.hdIcons["com.example.chat"], sharpPng)
+            sheet.close()
         }
     }
 }

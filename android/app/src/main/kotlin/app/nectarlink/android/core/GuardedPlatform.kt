@@ -4,6 +4,7 @@ package app.nectarlink.android.core
 
 import android.content.Context
 import app.nectarlink.android.diag.Crashes
+import app.nectarlink.core.AppIconKey
 import app.nectarlink.core.CallCommand
 import app.nectarlink.core.CallLogEntry
 import app.nectarlink.core.CallSim
@@ -16,6 +17,7 @@ import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.MirrorOptions
 import app.nectarlink.core.NotificationFailure
 import app.nectarlink.core.PhoneApp
+import app.nectarlink.core.PhoneAppIcon
 import app.nectarlink.core.PhoneToggleValue
 import app.nectarlink.core.Platform
 import app.nectarlink.core.PhotoAlbum
@@ -257,6 +259,7 @@ internal class GuardedPlatform internal constructor(
     override fun cameraCaptureCancelled(pcId: String, requestId: String) = guard("cameraCaptureCancelled", Unit) { inner.cameraCaptureCancelled(pcId, requestId) }
 
     override fun phoneApps(withOff: Boolean): List<PhoneApp> = guard("phoneApps", emptyList()) { inner.phoneApps(withOff) }
+    override fun phoneAppIcons(apps: List<AppIconKey>): List<PhoneAppIcon> = guard("phoneAppIcons", emptyList()) { inner.phoneAppIcons(apps) }
     override fun allPhoneApps(): List<PhoneApp> = guard("allPhoneApps", emptyList()) { inner.allPhoneApps() }
 
     override fun smsThreads(limit: UInt): List<SmsThread> = guardRead("smsThreads") { inner.smsThreads(limit) }

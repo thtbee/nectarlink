@@ -305,6 +305,7 @@ mod tests {
                 pkg: format!("com.example.app{n}"),
                 label: format!("App {n}"),
                 icon: None,
+                icon_rev: Some("0a1b2c3d4e5f6789".into()),
                 user_id: Some(10),
                 profile_kind: Some("work".into()),
                 off: true,
@@ -314,6 +315,15 @@ mod tests {
             })
             .collect();
         taken("apps", types::MIRROR_APPS, &PhoneApps { apps });
+        let icons = (0..mirror::MAX_ICON_BATCH)
+            .map(|n| PhoneAppIcon {
+                pkg: format!("com.example.app{n}"),
+                user_id: Some(10),
+                rev: Some("f".repeat(32)),
+                png: Some(vec![0xff; mirror::MAX_HD_ICON_BYTES]),
+            })
+            .collect();
+        taken("app icons", types::MIRROR_APP_ICONS_LIST, &AppIconsList { icons });
     }
 
     /// Lists without a count of their own end with the frame, so a full one is taken too.

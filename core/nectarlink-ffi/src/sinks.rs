@@ -345,6 +345,7 @@ impl core::Platform for PlatformAdapter {
                 pkg: a.pkg,
                 label: a.label,
                 icon: a.icon,
+                icon_rev: a.icon_rev,
                 user_id: a.user_id.filter(|&u| u > 0),
                 profile_kind: a.profile_kind,
                 off: with_off && a.off,
@@ -352,6 +353,15 @@ impl core::Platform for PlatformAdapter {
                 removed: false,
                 no_launcher: false,
             })
+            .collect())
+    }
+    fn phone_app_icons(&self, apps: &[core::AppIconKey]) -> Result<Vec<core::PhoneAppIcon>, String> {
+        let apps = apps.iter().map(|a| AppIconKey { pkg: a.pkg.clone(), user_id: a.user_id }).collect();
+        Ok(self
+            .0
+            .phone_app_icons(apps)
+            .into_iter()
+            .map(|a| core::PhoneAppIcon { pkg: a.pkg, user_id: a.user_id, rev: a.rev, png: a.png })
             .collect())
     }
     fn all_phone_apps(&self) -> Result<Vec<core::PhoneApp>, String> {
@@ -364,6 +374,7 @@ impl core::Platform for PlatformAdapter {
                 pkg: a.pkg,
                 label: a.label,
                 icon: None,
+                icon_rev: None,
                 user_id: None,
                 profile_kind: None,
                 off: a.off,

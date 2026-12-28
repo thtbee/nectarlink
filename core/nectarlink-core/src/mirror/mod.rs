@@ -25,11 +25,12 @@ use iroh::endpoint::{RecvStream, SendStream, VarInt};
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, MAX_FRAME_LEN, PacketKind,
     messages::{
-        AppManage, AppsQuery, MirrorAudioConfig, MirrorConfig, MirrorDisplay, MirrorDisplays, MirrorInput,
-        MirrorMouse, MirrorNotice, MirrorOpenNotification, MirrorPower, MirrorResize, MirrorRotate,
-        MirrorSession, MirrorSound, MirrorStart, MirrorStop, MirrorVolume, MirrorWindow, MirrorWindows,
-        PhoneApp, PhoneApps, PointerAt, PointerEdge, PointerEnter, PointerMove, PointerScreen, StreamHeader,
-        app_manage, mirror, types,
+        AppIconKey, AppIconsGet, AppIconsList, AppManage, AppsQuery, MirrorAudioConfig, MirrorConfig,
+        MirrorDisplay, MirrorDisplays, MirrorInput, MirrorMouse, MirrorNotice, MirrorOpenNotification,
+        MirrorPower, MirrorResize, MirrorRotate, MirrorSession, MirrorSound, MirrorStart, MirrorStop,
+        MirrorVolume, MirrorWindow, MirrorWindows, PhoneApp, PhoneAppIcon, PhoneApps, PointerAt, PointerEdge,
+        PointerEnter, PointerMove, PointerScreen, StreamHeader, app_manage, is_icon_rev, is_valid_hd_icon,
+        mirror, types,
     },
     read_sound_packet, read_video_packet, video_packet_header, write_frame,
 };

@@ -99,6 +99,7 @@ mod tests {
             types::MIRROR_START,
             types::MIRROR_INPUT,
             types::MIRROR_APPS,
+            types::MIRROR_APP_ICONS,
             types::POINTER_ENTER,
             types::WEBCAM_START,
             types::MIC_START,

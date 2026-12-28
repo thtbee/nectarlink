@@ -4,7 +4,7 @@
 //! shortcut that starts NectarLink with `--task open-app:<phone>:<package>`,
 //! which the running copy (or this one) answers by opening the app in an app
 //! window. The shortcut carries the app's own icon, from the icons NectarLink
-//! keeps for the Apps page.
+//! keeps for the Apps page: the phone's sharper one where there is one.
 
 use std::path::{Path, PathBuf};
 
@@ -59,8 +59,9 @@ pub fn relaunch(data_dir: &Path, device: DeviceId, pkg: &str) -> Option<(String,
     }
     let exe = std::env::current_exe().ok()?;
     let command = format!("\"{}\" {} {}", exe.display(), crate::platform::jumplist::ARG, task(&device, pkg));
-    let icon = crate::icons::existing(data_dir, pkg)
-        .and_then(|png| imp::current_ico(data_dir, pkg, &png))
+    let icon = crate::mirror::hd_icon(&device, pkg)
+        .and_then(|png| current_ico(data_dir, device, pkg, &png))
+        .or_else(|| current_ico(data_dir, device, pkg, &crate::icons::existing(data_dir, pkg)?))
         .map(|ico| format!("{},0", ico.display()))
         .unwrap_or_default();
     Some((command, icon))
@@ -80,6 +81,12 @@ pub fn remove(device: DeviceId, pkg: &str) -> Result<usize, String> {
     let found = existing(device, pkg);
     for path in &found {
         std::fs::remove_file(path).map_err(|e| e.to_string())?;
+    }
+    #[cfg(target_os = "linux")]
+    if let Some(data_dir) = crate::core_host::try_data_dir()
+        && let Some(path) = menu_icon(data_dir, device, pkg)
+    {
+        let _ = std::fs::remove_file(path);
     }
     Ok(found.len())
 }
@@ -118,7 +125,12 @@ pub fn add(
         return Err("not an app".into());
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let icon = crate::icons::existing(data_dir, pkg);
+    let sharp = crate::mirror::hd_icon(&device, pkg).filter(|png| png.is_file());
+    // An app menu entry names its icon's file, and a sharper one goes with
+    // the app's next revision: the entry gets a copy that stays.
+    #[cfg(target_os = "linux")]
+    let sharp = sharp.and_then(|png| keep_png(data_dir, device, pkg, &png));
+    let icon = sharp.or_else(|| crate::icons::existing(data_dir, pkg));
     let phone = file_stem(phone, "phone");
     imp::add(data_dir, &exe, &task(&device, pkg), &phone, pkg, label, icon.as_deref())
 }
@@ -142,7 +154,9 @@ mod imp {
         let own = |path: &Path| runs(path, task);
         let path = super::free_path(&desktop, &super::file_stem(label, pkg), phone, own)
             .ok_or("no free name for the shortcut")?;
-        let ico = icon.and_then(|png| write_ico(data_dir, pkg, png).ok());
+        let ico = super::parse_task(task)
+            .zip(icon)
+            .and_then(|((device, _), png)| super::current_ico(data_dir, device, pkg, png));
         let link = Shortcut {
             target: exe.to_path_buf(),
             arguments: format!("{} {task}", crate::platform::jumplist::ARG),
@@ -171,30 +185,6 @@ mod imp {
     /// Whether the shortcut at `path` runs `task`.
     pub fn runs(path: &Path, task: &str) -> bool {
         shortcut::arguments(path).is_some_and(|args| super::runs_task(&args, task))
-    }
-
-    /// The `.ico` for `png`, written only when it's missing or older than
-    /// the app's icon: the taskbar asks each time a window changes.
-    pub(super) fn current_ico(data_dir: &Path, pkg: &str, png_path: &Path) -> Option<PathBuf> {
-        let ico = data_dir.join("cache").join("shortcut-icons").join(format!("{pkg}.ico"));
-        let modified = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
-        match (modified(&ico), modified(png_path)) {
-            (Some(ico_at), Some(png_at)) if ico_at >= png_at => Some(ico),
-            _ => write_ico(data_dir, pkg, png_path).ok(),
-        }
-    }
-
-    /// The app's PNG icon as a one-image `.ico` (an ICO may hold a PNG as
-    /// is), which a shortcut needs.
-    pub(super) fn write_ico(data_dir: &Path, pkg: &str, png_path: &Path) -> std::io::Result<PathBuf> {
-        let png = std::fs::read(png_path)?;
-        let ico = super::ico_from_png(&png)
-            .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidData, "not a PNG"))?;
-        let dir = data_dir.join("cache").join("shortcut-icons");
-        std::fs::create_dir_all(&dir)?;
-        let path = dir.join(format!("{pkg}.ico"));
-        std::fs::write(&path, ico)?;
-        Ok(path)
     }
 }
 
@@ -289,6 +279,98 @@ mod imp {
     pub fn existing(_: &str, _: &str) -> Vec<PathBuf> {
         Vec::new()
     }
+}
+
+fn shortcut_icons(data_dir: &Path) -> PathBuf {
+    data_dir.join("cache").join("shortcut-icons")
+}
+
+/// Each phone's own, as their icons for an app can differ.
+fn menu_icons_dir(data_dir: &Path, device: DeviceId) -> PathBuf {
+    shortcut_icons(data_dir).join(device.to_string())
+}
+
+fn menu_icon(data_dir: &Path, device: DeviceId, pkg: &str) -> Option<PathBuf> {
+    nectarlink_core::is_app_key(pkg).then(|| menu_icons_dir(data_dir, device).join(format!("{pkg}.png")))
+}
+
+fn copy_icon(png: &Path, to: &Path) -> std::io::Result<()> {
+    let bytes = std::fs::read(png)?;
+    if std::fs::read(to).is_ok_and(|kept| kept == bytes) {
+        return Ok(());
+    }
+    crate::app_icons::write_atomic(to, &bytes)
+}
+
+#[cfg(target_os = "linux")]
+fn keep_png(data_dir: &Path, device: DeviceId, pkg: &str, png: &Path) -> Option<PathBuf> {
+    let path = menu_icon(data_dir, device, pkg)?;
+    copy_icon(png, &path).ok()?;
+    Some(path)
+}
+
+/// App keys whose Linux menu entries hold a sharper icon copy for `device`.
+pub fn menu_icon_keys(data_dir: &Path, device: DeviceId) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(menu_icons_dir(data_dir, device)) else { return Vec::new() };
+    entries
+        .flatten()
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
+        .filter_map(|e| {
+            let name = e.file_name().into_string().ok()?;
+            let key = name.strip_suffix(".png")?;
+            nectarlink_core::is_app_key(key).then(|| key.to_owned())
+        })
+        .collect()
+}
+
+/// Brings that copy up to `png`. An app without one gets none.
+pub fn refresh_menu_icon(data_dir: &Path, device: DeviceId, pkg: &str, png: &Path) {
+    let Some(path) = menu_icon(data_dir, device, pkg) else { return };
+    if path.is_file()
+        && let Err(e) = copy_icon(png, &path)
+    {
+        // The kind only: the path says which apps a phone has.
+        tracing::warn!(kind = ?e.kind(), "can't refresh an app menu icon");
+    }
+}
+
+/// Deletes every Linux menu icon copy kept for `device`.
+pub fn remove_device_menu_icons(data_dir: &Path, device: DeviceId) {
+    let _ = std::fs::remove_dir_all(menu_icons_dir(data_dir, device));
+}
+
+/// The `.ico` a Windows shortcut and the taskbar need for `png_path`, each
+/// phone's own, named like a Linux menu entry (`names`). Written
+/// only when it differs, as the taskbar asks each time a window changes. File
+/// times can't decide: a sharper icon may predate the `.ico`. A smaller picture
+/// never replaces a bigger one, since the sharper icon isn't always loaded.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn current_ico(data_dir: &Path, device: DeviceId, pkg: &str, png_path: &Path) -> Option<PathBuf> {
+    let ico = ico_from_png(&std::fs::read(png_path).ok()?)?;
+    let dir = shortcut_icons(data_dir);
+    let tag: String = device.to_string().chars().take(8).collect();
+    let path = dir.join(format!("{pkg}-{tag}.ico"));
+    if let Ok(kept) = std::fs::read(&path)
+        && (kept == ico || ico_side(&kept) > ico_side(&ico))
+    {
+        return Some(path);
+    }
+    std::fs::create_dir_all(&dir).ok()?;
+    std::fs::write(&path, ico).ok()?;
+    Some(path)
+}
+
+/// The width of a one-image ICO's picture, or `None` when it isn't a whole one.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn ico_side(ico: &[u8]) -> Option<u32> {
+    let length = u32::from_le_bytes(ico.get(14..18)?.try_into().ok()?);
+    if ico.len() != 22 + usize::try_from(length).ok()? {
+        return None;
+    }
+    Some(match ico[6] {
+        0 => 256,
+        side => u32::from(side),
+    })
 }
 
 /// Wraps a PNG in a one-image ICO file. The size comes from the PNG's header;
@@ -403,6 +485,88 @@ mod tests {
         assert_eq!(u32::from_le_bytes(ico[14..18].try_into().unwrap()) as usize, png.len());
         assert_eq!(&ico[22..], &png[..]);
         assert!(ico_from_png(b"GIF89a").is_none());
+    }
+
+    #[test]
+    fn an_ico_follows_the_picture_not_the_file_times() {
+        let dir = tempfile::tempdir().unwrap();
+        let png = |name: &str, side: u32, body: &[u8]| {
+            let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+            png.extend_from_slice(&side.to_be_bytes());
+            png.extend_from_slice(&side.to_be_bytes());
+            png.extend_from_slice(body);
+            let path = dir.path().join(name);
+            std::fs::write(&path, &png).unwrap();
+            (path, ico_from_png(&png).unwrap())
+        };
+        // The sharp one is on disk before there's an .ico at all.
+        let (sharp, sharp_ico) = png("sharp.png", 96, b"sharp");
+        let (small, small_ico) = png("small.png", 64, b"small");
+        let (newer, newer_ico) = png("newer.png", 96, b"newer");
+        let make = |png: &Path| current_ico(dir.path(), DeviceId([7; 32]), "com.example.app", png);
+        let ico = make(&small).unwrap();
+        assert_eq!(std::fs::read(&ico).unwrap(), small_ico);
+        make(&sharp).unwrap();
+        assert_eq!(std::fs::read(&ico).unwrap(), sharp_ico);
+        make(&small).unwrap();
+        assert_eq!(std::fs::read(&ico).unwrap(), sharp_ico, "a smaller one doesn't take its place");
+        let other = current_ico(dir.path(), DeviceId([8; 32]), "com.example.app", &small).unwrap();
+        assert_eq!(std::fs::read(other).unwrap(), small_ico, "another phone's icon is its own");
+        assert_eq!(std::fs::read(&ico).unwrap(), sharp_ico);
+        make(&newer).unwrap();
+        assert_eq!(std::fs::read(&ico).unwrap(), newer_ico, "the app's new icon does");
+        // One cut short is made again, also from a smaller picture.
+        std::fs::write(&ico, &newer_ico[..30]).unwrap();
+        make(&small).unwrap();
+        assert_eq!(std::fs::read(&ico).unwrap(), small_ico);
+        assert_eq!(make(&dir.path().join("gone.png")), None);
+        assert_eq!(std::fs::read(&ico).unwrap(), small_ico);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_menu_entrys_icon_outlives_the_one_it_was_copied_from() {
+        let dir = tempfile::tempdir().unwrap();
+        let revision = dir.path().join("com.example.app-1.png");
+        std::fs::write(&revision, "sharp").unwrap();
+        let keep = || keep_png(dir.path(), DeviceId([7; 32]), "com.example.app", &revision);
+        let kept = keep().unwrap();
+        std::fs::remove_file(&revision).unwrap();
+        assert_eq!(std::fs::read(kept).unwrap(), b"sharp");
+        assert_eq!(keep(), None);
+    }
+
+    #[test]
+    fn a_new_icon_replaces_only_a_menu_entrys_own_copy() {
+        let dir = tempfile::tempdir().unwrap();
+        let (phone, other) = (DeviceId([7; 32]), DeviceId([8; 32]));
+        let png = dir.path().join("new.png");
+        std::fs::write(&png, "new").unwrap();
+        let refresh = |device| refresh_menu_icon(dir.path(), device, "com.example.app", &png);
+        let copy = menu_icon(dir.path(), phone, "com.example.app").unwrap();
+
+        assert!(menu_icon_keys(dir.path(), phone).is_empty());
+        refresh(phone);
+        assert!(!shortcut_icons(dir.path()).exists(), "no entry, no copy");
+        assert_eq!(menu_icon(dir.path(), phone, "../escape"), None);
+        refresh_menu_icon(dir.path(), phone, "../escape", &png);
+
+        std::fs::create_dir_all(copy.parent().unwrap()).unwrap();
+        std::fs::write(&copy, "old").unwrap();
+        refresh(other);
+        assert_eq!(std::fs::read(&copy).unwrap(), b"old", "another phone's icon");
+        assert!(menu_icon_keys(dir.path(), other).is_empty());
+        assert_eq!(menu_icon_keys(dir.path(), phone), vec!["com.example.app"]);
+        refresh(phone);
+        assert_eq!(std::fs::read(&copy).unwrap(), b"new");
+
+        let long_ago = std::time::SystemTime::UNIX_EPOCH;
+        std::fs::File::options().write(true).open(&copy).unwrap().set_modified(long_ago).unwrap();
+        refresh(phone);
+        assert_eq!(std::fs::metadata(&copy).unwrap().modified().unwrap(), long_ago, "not written again");
+
+        remove_device_menu_icons(dir.path(), phone);
+        assert!(menu_icon_keys(dir.path(), phone).is_empty());
     }
 
     /// Shortcuts are found by what they run, so renaming one on the desktop

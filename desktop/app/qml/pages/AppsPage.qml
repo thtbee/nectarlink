@@ -62,6 +62,14 @@ Item {
         try { return JSON.parse(Mirror.recentApps) } catch (e) { return [] }
     }
     function appKey(app) { return app ? (app.key || app.pkg || "") : "" }
+    // Parsed once, and apart from the lists so an icon arriving doesn't rebuild cells.
+    readonly property var hdIcons: {
+        if (Mirror.appsDevice !== deviceId || !Mirror.appIcons)
+            return ({})
+        try { return JSON.parse(Mirror.appIcons) } catch (e) { return ({}) }
+    }
+    // Empty until the listed apps are this phone's.
+    readonly property string iconDevice: Mirror.appsDevice === deviceId ? deviceId : ""
     readonly property var recentShown: recent.filter(a => page.kept(a))
     // Packages with a window open on this PC.
     readonly property var openPkgs: {
@@ -1039,20 +1047,13 @@ Item {
                 width: 48; height: 48
                 // A turned-off app is shown faded, as the phone shows it, and a hidden one too.
                 opacity: cell.isOff || cell.isHidden ? 0.45 : 1
-                Image {
-                    id: icon
+                AppIcon {
                     anchors.fill: parent
-                    source: cell.app.icon || ""
-                    sourceSize: Qt.size(96, 96)
-                    asynchronous: true
-                    smooth: true
-                    mipmap: true
-                    visible: status === Image.Ready
-                }
-                Avatar {
-                    anchors.fill: parent
-                    visible: icon.status !== Image.Ready
+                    base: cell.app.icon || ""
+                    sharp: page.hdIcons[page.appKey(cell.app)] || ""
                     name: cell.app.label || ""
+                    device: page.iconDevice
+                    appKey: page.appKey(cell.app)
                 }
                 // Cloned / secondary user profile badge (#841). Work profiles already carry Android's briefcase badge.
                 Rectangle {
@@ -1183,28 +1184,19 @@ Item {
             border.width: Theme.focusVisible(row) ? 2 : 0
             border.color: Theme.primary
         }
-        Item {
+        AppIcon {
             id: rowIcon
             anchors.left: parent.left
             anchors.leftMargin: 12
             anchors.verticalCenter: parent.verticalCenter
             width: 32; height: 32
             opacity: row.faded ? 0.45 : 1
-            Image {
-                id: rowImage
-                anchors.fill: parent
-                source: row.app.icon || ""
-                sourceSize: Qt.size(64, 64)
-                asynchronous: true
-                smooth: true
-                mipmap: true
-                visible: status === Image.Ready
-            }
-            Avatar {
-                anchors.fill: parent
-                visible: rowImage.status !== Image.Ready
-                name: row.app.label || ""
-            }
+            sourcePixels: 64
+            base: row.app.icon || ""
+            sharp: page.hdIcons[page.appKey(row.app)] || ""
+            name: row.app.label || ""
+            device: page.iconDevice
+            appKey: page.appKey(row.app)
         }
         Column {
             anchors.left: rowIcon.right

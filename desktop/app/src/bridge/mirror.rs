@@ -64,6 +64,9 @@ pub mod qobject {
         #[qproperty(QString, apps_state, cxx_name = "appsState")]
         /// Why they couldn't be loaded.
         #[qproperty(QString, apps_error, cxx_name = "appsError")]
+        /// `appsDevice`'s kept sharper icons, as JSON:
+        /// `{ "<app key>": "<file URL>" }`.
+        #[qproperty(QString, app_icons, cxx_name = "appIcons")]
         /// Every app of `appsDevice`'s main user, once System apps loaded
         /// them (#762), as JSON: `[{ key, pkg, label, icon, off, system,
         /// removed, noLauncher }]`.
@@ -200,6 +203,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "loadAllApps"]
         fn load_all_apps(self: Pin<&mut Mirror>, device: &QString);
+        /// An app's icon is on screen: fetches its sharper version into `appIcons`.
+        #[qinvokable]
+        #[cxx_name = "needAppIcon"]
+        fn need_app_icon(self: &Mirror, device: &QString, key: &QString);
         /// A finger on a window's screen: "down", "move" or "up", at a
         /// fraction of its width and height.
         #[qinvokable]
@@ -339,12 +346,15 @@ pub struct MirrorRust {
     recent_apps: QString,
     apps_state: QString,
     apps_error: QString,
+    app_icons: QString,
     all_apps: QString,
     all_apps_state: QString,
     all_apps_error: QString,
     keyboard_device: QString,
     /// Cached `(device, mirror::apps_version())` last serialized into `apps`/`apps_*`.
     apps_cache_key: Option<(DeviceId, u64)>,
+    /// Cached `(device, mirror::icons_version())` last serialized into `app_icons`.
+    icons_cache_key: Option<(DeviceId, u64)>,
     /// Cached `(device, mirror::all_apps_version())` last serialized into `all_apps`/`all_apps_*`.
     all_apps_cache_key: Option<(DeviceId, u64)>,
     /// Cached `(device, mirror::apps_version(), recent_pkgs)` last serialized into `recent_apps`.
@@ -440,7 +450,10 @@ impl qobject::Mirror {
                     .flatten()
                     .or_else(|| user_id.map(|_| "clone".to_owned()));
                 let icon = (!app_key.is_empty())
-                    .then(|| crate::icons::existing(data_dir, &app_key))
+                    .then(|| {
+                        mirror::hd_icon(&window.device, &app_key)
+                            .or_else(|| crate::icons::existing(data_dir, &app_key))
+                    })
                     .flatten()
                     .as_deref()
                     .map(crate::icons::file_url)
@@ -575,6 +588,19 @@ impl qobject::Mirror {
                 }
                 self.as_mut().rust_mut().recent_cache_key = Some(recent_key);
             }
+        }
+
+        // Apart from `apps`: an icon arriving leaves the lists as they are.
+        let icons_ver = mirror::icons_version();
+        if self.icons_cache_key != Some((device, icons_ver)) {
+            let (icons_ver, have) = mirror::hd_icons_with_version(&device);
+            let icons: serde_json::Map<String, serde_json::Value> =
+                have.into_iter().map(|(key, path)| (key, crate::icons::file_url(&path).into())).collect();
+            let icons_qstr = QString::from(&serde_json::Value::Object(icons).to_string());
+            if *self.app_icons() != icons_qstr {
+                self.as_mut().set_app_icons(icons_qstr);
+            }
+            self.as_mut().rust_mut().icons_cache_key = Some((device, icons_ver));
         }
 
         let all_ver = mirror::all_apps_version();
@@ -847,6 +873,13 @@ impl qobject::Mirror {
         }
         mirror::load_all_apps(id);
         self.refresh();
+    }
+
+    pub fn need_app_icon(&self, device: &QString, key: &QString) {
+        let key = String::from(key);
+        if let (Some(device), true) = (super::parse_device(device), nectarlink_core::is_app_key(&key)) {
+            mirror::need_app_icon(device, key);
+        }
     }
 
     pub fn set_hdc_enabled(&self, device: &QString, on: bool) {

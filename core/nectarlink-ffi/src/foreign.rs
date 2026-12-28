@@ -357,6 +357,10 @@ pub trait Platform: Send + Sync {
     /// A PC asked for the apps it may open in windows (launchable ones);
     /// with `with_off`, also the launchable ones turned off, marked `off`.
     fn phone_apps(&self, with_off: bool) -> Vec<PhoneApp>;
+    /// A PC asked for sharper icons of up to 16 of those apps
+    /// (`mirror.apps.icons`), only when this phone offers it: one entry for
+    /// each, under the same `pkg` and `user_id`, blank when there's no icon.
+    fn phone_app_icons(&self, apps: Vec<AppIconKey>) -> Vec<PhoneAppIcon>;
     /// A PC asked for every app of the phone's main user (#762), only when
     /// this phone offers `mirror.apps.all`: preinstalled ones and ones
     /// without an icon too, turned off and removed ones, each marked. No

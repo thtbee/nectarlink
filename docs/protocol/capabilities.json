@@ -360,6 +360,11 @@
       "needed_by": ["mirroring.app_list_all: phone"]
     },
     {
+      "id": "mirror.apps.icons",
+      "doc": "Sends sharper app icons, a batch at a time (`mirror.apps.icons`), and marks each app in `mirror.apps` with its icon's `icon_rev`",
+      "sent_by": ["phone/android"]
+    },
+    {
       "id": "mirror.apps.manage",
       "doc": "Looks after its apps for a PC: `mirror.apps.manage`, and turned-off apps in `mirror.apps` when a PC asks for them",
       "sent_by": ["phone/android"],

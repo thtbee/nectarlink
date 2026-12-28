@@ -480,6 +480,10 @@ pub struct PhoneApp {
     pub label: String,
     /// A small PNG icon (at most 8 KiB).
     pub icon: Option<Vec<u8>>,
+    /// The revision of this app's sharper icon (1 to 32 lowercase hex digits):
+    /// it changes when the icon does.
+    #[uniffi(default = None)]
+    pub icon_rev: Option<String>,
     /// Android user profile owning this app (`None` for the main user `0`).
     pub user_id: Option<u32>,
     /// Secondary profile kind (`"work"` or `"clone"`), or `None` for the main user.
@@ -511,6 +515,36 @@ impl std::fmt::Debug for PhoneApp {
             .field("system", &self.system)
             .field("removed", &self.removed)
             .field("no_launcher", &self.no_launcher)
+            .finish_non_exhaustive()
+    }
+}
+
+/// One app whose sharper icon a PC asks for (`mirror.apps.icons`).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct AppIconKey {
+    /// Package name.
+    pub pkg: String,
+    /// As [`PhoneApp::user_id`].
+    pub user_id: Option<u32>,
+}
+
+/// One app's sharper icon.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PhoneAppIcon {
+    pub pkg: String,
+    /// As [`PhoneApp::user_id`].
+    pub user_id: Option<u32>,
+    /// The icon's revision, as [`PhoneApp::icon_rev`].
+    pub rev: Option<String>,
+    /// A PNG, at most 96 px a side and 48 KiB; `None` when there's none to send.
+    pub png: Option<Vec<u8>>,
+}
+
+impl std::fmt::Debug for PhoneAppIcon {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PhoneAppIcon")
+            .field("pkg", &self.pkg)
+            .field("user_id", &self.user_id)
             .finish_non_exhaustive()
     }
 }

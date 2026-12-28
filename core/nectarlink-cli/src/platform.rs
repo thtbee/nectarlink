@@ -150,6 +150,7 @@ impl Platform for TerminalPlatform {
                 pkg: (*pkg).into(),
                 label: (*label).into(),
                 icon: Some(sample_icon(i)),
+                icon_rev: None,
                 user_id: None,
                 profile_kind: None,
                 off: false,

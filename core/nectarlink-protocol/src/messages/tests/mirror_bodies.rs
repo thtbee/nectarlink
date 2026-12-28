@@ -200,6 +200,7 @@ mod tests {
             pkg: "com.example.chat".into(),
             label: "Chat".into(),
             icon: None,
+            icon_rev: None,
             user_id: None,
             profile_kind: None,
             off: false,
@@ -261,6 +262,7 @@ mod tests {
             pkg: "com.example.bloat".into(),
             label: "Bloat".into(),
             icon: None,
+            icon_rev: None,
             user_id: None,
             profile_kind: None,
             off: false,
@@ -426,5 +428,141 @@ mod tests {
         assert!(without_dpi.is_valid());
         let plain_env = Envelope::new(types::MIRROR_RESIZE, &without_dpi).unwrap();
         assert_eq!(plain_env.to_cbor(), old_env.to_cbor());
+    }
+
+    /// A PNG's signature and header, saying it is `width` by `height`.
+    fn png(width: u32, height: u32) -> Vec<u8> {
+        let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
+        png.extend_from_slice(&width.to_be_bytes());
+        png.extend_from_slice(&height.to_be_bytes());
+        png
+    }
+
+    #[test]
+    fn app_icons_round_trip() {
+        let key = |user_id| AppIconKey { pkg: "com.example.chat".into(), user_id };
+        let get = AppIconsGet { apps: vec![key(None), key(Some(10))] };
+        assert!(get.is_valid());
+        let env = Envelope::new(types::MIRROR_APP_ICONS, &get).unwrap();
+        let back: AppIconsGet = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back, get);
+        assert!(!AppIconsGet { apps: Vec::new() }.is_valid());
+        assert!(AppIconsGet { apps: vec![key(None); mirror::MAX_ICON_BATCH] }.is_valid());
+        assert!(!AppIconsGet { apps: vec![key(None); mirror::MAX_ICON_BATCH + 1] }.is_valid());
+        assert!(!AppIconsGet { apps: vec![key(Some(mirror::MAX_APP_USER + 1))] }.is_valid());
+        assert!(!AppIconsGet { apps: vec![AppIconKey { pkg: "../chat".into(), user_id: None }] }.is_valid());
+
+        let list = AppIconsList {
+            icons: vec![
+                PhoneAppIcon {
+                    pkg: "com.example.chat".into(),
+                    user_id: None,
+                    rev: Some("0a1b2c".into()),
+                    png: Some(png(96, 96)),
+                },
+                PhoneAppIcon { pkg: "com.example.chat".into(), user_id: Some(10), rev: None, png: None },
+            ],
+        };
+        let env = Envelope::new(types::MIRROR_APP_ICONS_LIST, &list).unwrap();
+        let back: AppIconsList = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back, list);
+        // The bytes stay out of logs: only how many there are.
+        assert!(format!("{:?}", list.icons[0]).contains("png: Some(24)"));
+        // The icon travels as bytes, not as a list of numbers.
+        let ciborium::Value::Map(fields) = ciborium::Value::serialized(&list.icons[0]).unwrap() else {
+            panic!("a map")
+        };
+        assert!(fields.iter().any(|(k, v)| k.as_text() == Some("png") && v.is_bytes()));
+    }
+
+    #[test]
+    fn icon_rev_travels_only_when_set_and_older_peers_read_the_list() {
+        let plain = PhoneApp {
+            pkg: "com.example.chat".into(),
+            label: "Chat".into(),
+            icon: None,
+            icon_rev: None,
+            user_id: None,
+            profile_kind: None,
+            off: false,
+            system: false,
+            removed: false,
+            no_launcher: false,
+        };
+        let marked = PhoneApp { icon_rev: Some("0a1b2c".into()), ..plain.clone() };
+        let apps = PhoneApps { apps: vec![plain.clone(), marked] };
+        let env = Envelope::new(types::MIRROR_APPS, &apps).unwrap();
+        let back: PhoneApps = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back, apps);
+        let ciborium::Value::Map(fields) = ciborium::Value::serialized(&plain).unwrap() else {
+            panic!("a map")
+        };
+        assert!(fields.iter().all(|(k, _)| k.as_text() != Some("icon_rev")));
+
+        // A PC from before `icon_rev` reads the same answer.
+        #[derive(Deserialize)]
+        struct OlderApp {
+            pkg: String,
+        }
+        #[derive(Deserialize)]
+        struct OlderApps {
+            apps: Vec<OlderApp>,
+        }
+        let older: OlderApps = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert!(older.apps.iter().all(|a| a.pkg == "com.example.chat"));
+    }
+
+    #[test]
+    fn an_icon_rev_is_short_lowercase_hex() {
+        let longest = "f".repeat(32);
+        for rev in ["0", "0a1b2c", "deadbeef", longest.as_str()] {
+            assert!(is_icon_rev(rev), "{rev}");
+        }
+        let too_long = "f".repeat(33);
+        for rev in ["", too_long.as_str(), "DEADBEEF", "0g", "../", "a/b", "a\\b", "ab-cd", "ab ", "é"] {
+            assert!(!is_icon_rev(rev), "{rev}");
+        }
+    }
+
+    #[test]
+    fn a_sharp_icon_is_a_small_png() {
+        assert!(is_valid_hd_icon(&png(mirror::HD_ICON_PX, mirror::HD_ICON_PX)));
+        assert!(is_valid_hd_icon(&png(1, 1)));
+        for (width, height) in [(97, 96), (96, 97), (0, 0), (0, 96), (96, 0), (u32::MAX, u32::MAX)] {
+            assert!(!is_valid_hd_icon(&png(width, height)), "{width}x{height}");
+        }
+        assert!(!is_valid_hd_icon(b""));
+        assert!(!is_valid_hd_icon(&png(96, 96)[..20]), "cut off inside the header");
+        assert!(!is_valid_hd_icon(&[0xff, 0xd8, 0xff, 0xe0]), "a JPEG");
+        let mut corrupt = png(96, 96);
+        corrupt[12] = b'X';
+        assert!(!is_valid_hd_icon(&corrupt), "no IHDR");
+
+        let mut padded = png(96, 96);
+        padded.resize(mirror::MAX_HD_ICON_BYTES, 0);
+        assert!(is_valid_hd_icon(&padded));
+        padded.push(0);
+        assert!(!is_valid_hd_icon(&padded));
+    }
+
+    #[test]
+    fn a_full_batch_of_the_largest_icons_fits_in_a_frame() {
+        // The longest package name there can be, and the largest of the rest.
+        let pkg = format!("a.{}", "a".repeat(253));
+        assert!(is_package_name(&pkg));
+        let icon = PhoneAppIcon {
+            pkg,
+            user_id: Some(mirror::MAX_APP_USER),
+            rev: Some("f".repeat(32)),
+            png: Some(vec![0xff; mirror::MAX_HD_ICON_BYTES]),
+        };
+        let list = AppIconsList { icons: vec![icon; mirror::MAX_ICON_BATCH] };
+        let env = Envelope::new(types::MIRROR_APP_ICONS_LIST, &list)
+            .unwrap()
+            .with_id(u64::MAX)
+            .reply_to(Some(u64::MAX));
+        let bytes = env.to_cbor();
+        assert!(bytes.len() < crate::MAX_FRAME_LEN - 16 * 1024, "{}", bytes.len());
+        assert!(crate::encode_frame(&bytes).is_ok());
     }
 }

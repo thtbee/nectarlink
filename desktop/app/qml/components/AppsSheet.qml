@@ -31,6 +31,13 @@ Sheet {
             return []
         try { return JSON.parse(Mirror.recentApps) } catch (e) { return [] }
     }
+    // Parsed once for all cells.
+    readonly property var hdIcons: {
+        if (!sheet.visible || Mirror.appsDevice !== deviceId || !Mirror.appIcons)
+            return ({})
+        try { return JSON.parse(Mirror.appIcons) } catch (e) { return ({}) }
+    }
+    readonly property string iconDevice: Mirror.appsDevice === deviceId ? deviceId : ""
     // Chinese names also match their pinyin (search.rs).
     readonly property string query: search.text.trim()
     readonly property var shown: query.length === 0 ? apps
@@ -178,20 +185,15 @@ Sheet {
                             Item {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 width: 38; height: 38
-                                Image {
-                                    id: recentIcon
+                                AppIcon {
+                                    readonly property string key: recentCell.modelData.key || recentCell.modelData.pkg || ""
                                     anchors.fill: parent
-                                    source: recentCell.modelData.icon
-                                    sourceSize: Qt.size(76, 76)
-                                    asynchronous: true
-                                    smooth: true
-                                    mipmap: true
-                                    visible: status === Image.Ready
-                                }
-                                Avatar {
-                                    anchors.fill: parent
-                                    visible: recentIcon.status !== Image.Ready
-                                    name: recentCell.modelData.label
+                                    sourcePixels: 76
+                                    base: recentCell.modelData.icon || ""
+                                    sharp: sheet.hdIcons[key] || ""
+                                    name: recentCell.modelData.label || ""
+                                    device: sheet.iconDevice
+                                    appKey: key
                                 }
                                 Rectangle {
                                     visible: recentCell.modelData.profileKind === "clone"
@@ -294,20 +296,15 @@ Sheet {
                     Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 44; height: 44
-                        Image {
-                            id: icon
+                        AppIcon {
+                            readonly property string key: cell.modelData.key || cell.modelData.pkg || ""
                             anchors.fill: parent
-                            source: cell.modelData.icon
-                            sourceSize: Qt.size(88, 88)
-                            asynchronous: true
-                            smooth: true
-                            mipmap: true
-                            visible: status === Image.Ready
-                        }
-                        Avatar {
-                            anchors.fill: parent
-                            visible: icon.status !== Image.Ready
-                            name: cell.modelData.label
+                            sourcePixels: 88
+                            base: cell.modelData.icon || ""
+                            sharp: sheet.hdIcons[key] || ""
+                            name: cell.modelData.label || ""
+                            device: sheet.iconDevice
+                            appKey: key
                         }
                         Rectangle {
                             visible: cell.modelData.profileKind === "clone"
