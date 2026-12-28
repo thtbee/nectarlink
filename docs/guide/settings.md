@@ -307,7 +307,7 @@ Per paired device:
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
-| **Accessibility** *(macOS)* | **Allowed** or **Allow…** | Shows whether macOS Accessibility permission is granted so another PC or phone can move this Mac's pointer and type here, and opens **System Settings › Privacy & Security › Accessibility** when needed. |
+| **Mouse and keyboard permission** *(macOS)* | **Allowed** or **Allow…** | Shows whether macOS lets NectarLink move this Mac's pointer and type here for another PC or phone, and opens System Settings when needed. The list there has a different name in each macOS: [where to find it](input-and-control.md#allow-it-on-a-mac). |
 | **OBS Studio** | Port `4455`, no password | Where Deck tiles with `obs:` commands (`obs:record`, `obs:stream`, `obs:scene:<name>`) reach OBS's WebSocket server on this PC. Enter the password from OBS's **Tools › WebSocket Server Settings** and click **Save**; it is stored encrypted with Windows DPAPI. **Test connection** checks the port and password. |
 
 ---

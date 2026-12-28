@@ -215,7 +215,7 @@ While zoomed, the view follows the pointer, so `move` input pans it.
   shortcuts (`view_zoom_in`, `view_zoom_out`, `view_actual_size`). Not
   offered on other desktops.
 - **macOS:** not offered. (A Mac takes pointer and keys once the user allowed
-  NectarLink under Accessibility, and answers `ACCESSIBILITY_REQUIRED` until then.)
+  NectarLink to use the mouse and keyboard, and answers `ACCESSIBILITY_REQUIRED` until then.)
 
 A PC that offers it but can't zoom right now (KWin's Zoom effect off)
 answers `UNSUPPORTED`; a phone says the magnifier isn't available on that

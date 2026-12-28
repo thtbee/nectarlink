@@ -20,7 +20,7 @@ use crate::{core_host, platform, state::Changes};
 
 /// Toast group for the one-time macOS Accessibility permission notice.
 pub const TOAST_GROUP: &str = "remote_accessibility";
-/// Toast button action that opens System Settings › Privacy & Security › Accessibility.
+/// Toast button action that opens System Settings where the user allows it.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub const ACTION_OPEN_SETTINGS: &str = "open_accessibility";
 
@@ -69,14 +69,26 @@ fn needs_input_permission(input: &RemoteInput) -> bool {
 #[cfg(target_os = "macos")]
 fn build_accessibility_toast() -> platform::toast::Toast {
     use crate::i18n::tr;
-    platform::toast::Toast {
-        device: TOAST_GROUP.into(),
-        key: "accessibility".into(),
-        title: tr!("Remote", "Allow NectarLink in Accessibility"),
-        body: tr!(
+    use nectarlink_desktop_logic::mac_permission::InputPane;
+    let body = match platform::input_pane() {
+        InputPane::Accessibility => tr!(
             "Remote",
             "Another device tried to use this Mac's mouse or keyboard. Turn on NectarLink in System Settings › Privacy & Security › Accessibility."
         ),
+        InputPane::DeviceControl => tr!(
+            "Remote",
+            "Another device tried to use this Mac's mouse or keyboard. Turn on NectarLink in System Settings › Privacy & Security › Device Control and Data Access."
+        ),
+        InputPane::ProtectionOverride => tr!(
+            "Remote",
+            "Another device tried to use this Mac's mouse or keyboard. In System Settings › Privacy & Security › System & App Protection Override, add NectarLink with + and choose Override System Protections."
+        ),
+    };
+    platform::toast::Toast {
+        device: TOAST_GROUP.into(),
+        key: "accessibility".into(),
+        title: tr!("Remote", "Let NectarLink use this Mac's mouse and keyboard"),
+        body,
         attribution: "NectarLink".into(),
         icon: None,
         image: None,

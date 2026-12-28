@@ -153,7 +153,17 @@ The same works between two paired PCs, with no phone needed: your mouse goes ove
 
 With several monitors on the other PC, the mouse reaches all of them. It comes in on the outermost monitor at that height and goes from one to the next as they're arranged in that PC's display settings, about as fast on each whatever its scaling. It comes back only where no other monitor is further out at that height. Plug in, remove or rearrange a monitor meanwhile, and the mouse goes on from the nearest one. Only the other PC needs NectarLink 0.1.8 or later for this. On Linux it needs X11: with Wayland, or in Steam's Game Mode, the mouse stays on the main screen.
 
-The other PC can be on Windows, Linux or a Mac. On a Mac, allow NectarLink under **System Settings › Privacy & Security › Accessibility** the first time (NectarLink notifies you with a button to open it, or click **Allow…** under **Settings › Control**). One device at a time can be beside a PC, a phone or another PC. This PC's cursor is out of sight while the mouse is over there, as with a phone. Keys are sent as they're pressed, not held, so it's for working across two PCs rather than for games.
+The other PC can be on Windows, Linux or a Mac. On a Mac, allow NectarLink to use the mouse and keyboard the first time (NectarLink notifies you with a button to open the right settings, or click **Allow…** under **Settings › Control**; [where it is on your macOS](#allow-it-on-a-mac)). One device at a time can be beside a PC, a phone or another PC. This PC's cursor is out of sight while the mouse is over there, as with a phone. Keys are sent as they're pressed, not held, so it's for working across two PCs rather than for games.
+
+<a id="allow-it-on-a-mac"></a>**Where a Mac allows it.** Apple renamed this permission twice. It's in **System Settings › Privacy & Security**:
+
+| macOS | Where | What to do |
+| :--- | :--- | :--- |
+| 26 and older | **Accessibility** | Turn on NectarLink. |
+| 27.0 to 27.2 | **Device Control and Data Access** | Turn on NectarLink. |
+| 27.3 and newer | **System & App Protection Override** | Click **+**, choose NectarLink, then **Override System Protections** (Apple's help calls it **Bypass System Protections**), and confirm each warning. With **Choose Apps** instead, the mouse and keyboard may not work, even though macOS shows NectarLink as allowed. The list still called **Accessibility** is for screen readers and similar apps. |
+
+If you allowed NectarLink before you updated macOS, it stays allowed.
 
 **Which key is which on a Mac.** With a Mac beside the PC, its card in **Settings › Control** has **Keys on that Mac**:
 

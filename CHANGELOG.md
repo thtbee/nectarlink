@@ -485,6 +485,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **On macOS 27, NectarLink leads you to the right permission** for the mouse and keyboard. Apple renamed it in
+  27.0 and moved it in 27.3, so our button and texts pointed to a list where NectarLink can't be allowed. If you
+  allowed it before, you don't have to do anything.
 - **A VPN or proxy in TUN mode, such as Clash, no longer interrupts the PC's sound on the phone.** NectarLink waited
   for its network adapter, up to 3 seconds each time, and sent nothing meanwhile. Sound that waited too long is left
   out now instead of coming late (#1803).

@@ -195,9 +195,11 @@ unsafe extern "C" {
     fn AXIsProcessTrustedWithOptions(options: CFTypeRef) -> u8;
 }
 
-/// System Settings URL for Privacy & Security › Accessibility.
-pub const ACCESSIBILITY_SETTINGS_URL: &str =
-    "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
+/// The list in Privacy & Security that lets NectarLink move the mouse and
+/// type, as this macOS calls it.
+pub fn input_pane() -> nectarlink_desktop_logic::mac_permission::InputPane {
+    nectarlink_desktop_logic::mac_permission::InputPane::of_version(&os_version())
+}
 
 /// System Settings URL for Privacy & Security, at who may read the clipboard.
 const CLIPBOARD_SETTINGS_URL: &str =
@@ -208,8 +210,9 @@ pub fn open_clipboard_settings() {
     let _ = shell::open_url(CLIPBOARD_SETTINGS_URL);
 }
 
-/// Prompts macOS so NectarLink appears in Privacy & Security › Accessibility,
-/// then opens that System Settings pane.
+/// Asks macOS for the permission to move the mouse and type, so NectarLink is
+/// in the list ([`input_pane`]) or, from 27.3, among the apps to add to it, and
+/// opens System Settings there.
 #[allow(unsafe_code)]
 pub fn open_accessibility_settings() {
     // SAFETY: `kAXTrustedCheckOptionPrompt` and `kCFBooleanTrue` are live CF
@@ -231,7 +234,7 @@ pub fn open_accessibility_settings() {
             CFRelease(opts);
         }
     }
-    let _ = shell::open_url(ACCESSIBILITY_SETTINGS_URL);
+    let _ = shell::open_url(input_pane().url());
 }
 
 /// A boolean entry of `dictionary`, or `None` when the key is absent or holds

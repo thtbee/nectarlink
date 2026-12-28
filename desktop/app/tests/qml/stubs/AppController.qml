@@ -172,6 +172,8 @@ QtObject {
     property bool accessibilityGrantedForTest: true
     property int openAccessibilitySettingsCalls: 0
     function accessibilityGranted() { return accessibilityGrantedForTest }
+    property string macInputPaneForTest: "accessibility"
+    function macInputPane() { return macInputPaneForTest }
     function openAccessibilitySettings() { openAccessibilitySettingsCalls++ }
     property bool clipboardBlockedForTest: false
     property int openClipboardSettingsCalls: 0

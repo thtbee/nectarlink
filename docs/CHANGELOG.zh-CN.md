@@ -269,6 +269,8 @@ missing.
 
 ### Fixed
 
+- On macOS 27, NectarLink leads you to the right permission
+  在 macOS 27 上，会引导你前往正确的鼠标和键盘权限
 - A VPN or proxy in TUN mode, such as Clash, no longer interrupts the PC's sound on the phone
   开启 Clash 等软件的 TUN 模式时，电脑声音在手机上播放不再中断
 - Tecno, Infinix and itel phones stay connected with the screen off

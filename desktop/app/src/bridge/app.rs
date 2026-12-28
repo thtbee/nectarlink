@@ -273,8 +273,13 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "accessibilityGranted"]
         fn accessibility_granted(self: &AppController) -> bool;
-        /// Prompts macOS for Accessibility trust and opens System Settings ›
-        /// Privacy & Security › Accessibility (no-op on other platforms).
+        /// Where this macOS has that permission: "accessibility",
+        /// "device_control" (27.0) or "protection_override" (27.3). Empty elsewhere.
+        #[qinvokable]
+        #[cxx_name = "macInputPane"]
+        fn mac_input_pane(self: &AppController) -> QString;
+        /// Asks macOS for that permission and opens System Settings there
+        /// (no-op on other platforms).
         #[qinvokable]
         #[cxx_name = "openAccessibilitySettings"]
         fn open_accessibility_settings(self: &AppController);
@@ -1224,6 +1229,14 @@ impl qobject::AppController {
 
     pub fn accessibility_granted(&self) -> bool {
         crate::remote::input_permission_ready()
+    }
+
+    pub fn mac_input_pane(&self) -> QString {
+        #[cfg(target_os = "macos")]
+        let pane = crate::platform::input_pane().key();
+        #[cfg(not(target_os = "macos"))]
+        let pane = "";
+        QString::from(pane)
     }
 
     pub fn open_accessibility_settings(&self) {
