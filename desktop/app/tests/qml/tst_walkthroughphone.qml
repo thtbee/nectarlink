@@ -39,6 +39,7 @@ Item {
             AppController.deviceTogglesFor = ({})
             Preferences.walkthroughStep = 0
             Preferences.sharePcStorage = false
+            Pairing.state = "hosting"
         }
 
         function add(id, kind, os, pairedAt) {
@@ -79,6 +80,26 @@ Item {
             DeviceList.move(1, 0, 1)
             page.refreshDeviceToggles()
             compare(page.activeDeviceId, "p2", "whichever is connected")
+        }
+
+        function test_a_code_to_compare_shows_from_any_step_data() {
+            return [{ tag: "install", step: 2 }, { tag: "last", step: 6 }]
+        }
+        function test_a_code_to_compare_shows_from_any_step(data) {
+            page.step = data.step
+            Pairing.state = "comparing"
+            compare(page.step, 3)
+            compare(Preferences.walkthroughStep, 3)
+            // Only when it comes up: going on from there stays possible.
+            page.goNext()
+            compare(page.step, 4)
+        }
+
+        function test_setup_opened_with_a_code_to_compare_starts_there() {
+            Pairing.state = "comparing"
+            Preferences.walkthroughStep = 2
+            const opened = createTemporaryObject(pageComponent, root)
+            compare(opened.step, 3)
         }
     }
 }

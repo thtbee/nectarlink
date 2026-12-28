@@ -1376,6 +1376,8 @@ change things that need a step from you, and its notes say so.
   says they go to the phone's trash.
 - **The PC no longer says a phone has no contacts or calls when it only couldn't read them.** It says so, and keeps the
   contacts it had.
+- **Setup on the PC shows the code when a phone starts pairing.** After **Install over USB** the phone showed a code to
+  compare and the PC none, so pairing ran out of time. It also shows when you skip setup at that moment.
 
 ## 0.1.7 (2026-12-14)
 

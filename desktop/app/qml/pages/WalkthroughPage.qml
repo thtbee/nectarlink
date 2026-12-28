@@ -210,6 +210,18 @@ FocusScope {
     Component.onCompleted: {
         refreshDeviceToggles()
         Appearance.refreshToastsEnabled()
+        showPairingCode()
+    }
+
+    // A pairing can start at any step (a phone on a cable pairs by itself): the
+    // code to compare is on the pairing step.
+    function showPairingCode() {
+        if (Pairing.state === "comparing")
+            step = 3
+    }
+    Connections {
+        target: Pairing
+        function onStateChanged() { walkthrough.showPairingCode() }
     }
 
     Connections {

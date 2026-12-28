@@ -1147,13 +1147,16 @@ NativeWindow {
         HomeDiscovery.setCallsOpen(false)
         HomeDiscovery.setNotificationsOpen(false)
     }
+    // During setup the code shows on its pairing step (WalkthroughPage); one still
+    // to compare when setup is skipped goes on here.
+    function showPairingCode() {
+        if (Pairing.state === "comparing" && !window.welcome && !pairingSheet.opened)
+            pairingSheet.open()
+    }
+    onWelcomeChanged: window.showPairingCode()
     Connections {
         target: Pairing
-        function onStateChanged() {
-            if (Pairing.state === "comparing" && !window.welcome && !pairingSheet.opened) {
-                pairingSheet.open()
-            }
-        }
+        function onStateChanged() { window.showPairingCode() }
     }
     Sheet {
         id: pairingSheet
