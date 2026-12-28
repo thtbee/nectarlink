@@ -212,6 +212,10 @@ missing.
 
 ### Changed
 
+- A PC you pair from now on asks on the phone
+  新配对的电脑查看手机屏幕前会先在手机上询问
+- The phone says who sees its screen, and since when
+  手机会显示谁在查看屏幕以及从何时开始
 - Unlock with phone waits until the PC has stayed unlocked for 30 seconds
   重启后，电脑需保持解锁 30 秒，之后才能用手机解锁
 - Apps you open from the PC no longer pile up in the phone's recent apps
