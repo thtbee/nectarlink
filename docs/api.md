@@ -15,6 +15,7 @@ NectarLink for Windows and Linux includes an opt-in, loopback-only HTTP/JSON API
 | --- | --- | --- |
 | 1 | 0.1.0 | Devices, send, clipboard, notify, ring, Play on phone, camera, timeline. Notifications and messages from 0.1.6. |
 | 2 | 0.1.7 | A phone's switches and sessions, typing on it, its Messages, Calls, Photos and Apps and this PC's Deck a page at a time, and the actions on them. Stopping a ring. |
+| 3 | after 0.1.8 | What a desktop widget shows, in one answer that waits for a change, and its buttons. |
 
 Level 2 was worked out with @vladikchi for the Noctalia plugin (Discussion #511).
 
@@ -65,7 +66,7 @@ Lists paired devices with connection state and battery status.
 ```json
 {
   "ok": true,
-  "api": 2,
+  "api": 3,
   "devicesReady": true,
   "privateMessages": true,
   "privateReadEpoch": "3",
@@ -470,6 +471,95 @@ Changes one of a phone's switches: `dnd`, `ringer`, `flashlight`, `wifi`, `bluet
 ```
 
 The phone reports its new state in `controls.state` of `GET /v1/devices`. Errors: `400` with `invalid_toggle` or `invalid_toggle_value`; `409` with `confirmation_required` or `unavailable` (see `controls.allowed`); `502` with `toggle_failed`.
+
+---
+
+### Widgets (level 3)
+
+For a widget on the desktop or in a panel: each device's battery and connection, and what's playing. It has no notifications, messages, calls or photos, and players of apps hidden in NectarLink stay out.
+
+### `GET /v1/widget`
+
+**Response (`200 OK`)**:
+```json
+{
+  "ok": true,
+  "api": 3,
+  "revision": "5f0c2b9e4d7a40c1",
+  "devicesReady": true,
+  "devices": [
+    {
+      "id": "a1b2c3...",
+      "name": "Work phone",
+      "platform": "android",
+      "online": true,
+      "link": "lan",
+      "lastSeen": null,
+      "battery": { "level": 84, "charging": true, "fullInMinutes": 35 },
+      "ringing": false
+    }
+  ],
+  "media": {
+    "device": "a1b2c3...",
+    "player": "org.example.music",
+    "app": "Music",
+    "title": "A song",
+    "artist": "A band",
+    "playing": true,
+    "durationMs": 180000,
+    "positionMs": 42000,
+    "positionAt": 1730000000123,
+    "actions": ["pause", "next", "previous"],
+    "artPath": "/home/you/.local/share/Nectarlink/cache/art/a1b2c3-0123456789abcdef.jpg"
+  }
+}
+```
+
+- `name` is the name the user gave the device, else its own. `link` and `battery` are as in `GET /v1/devices`. `lastSeen` is in Unix seconds, only while the device is offline (`null` if it never connected).
+- `media` is the player NectarLink's tray icon acts on, on a phone or this PC (`"device": null`), or `null` when there's none. `title`, `artist`, `durationMs`, `positionMs` and `artPath` can be `null`.
+- `positionMs` was right at `positionAt` (Unix milliseconds) and moves on by itself while `playing`.
+- `revision` changes when anything here does, apart from the position.
+
+**Don't ask on a timer.** Pass the last `revision` as `?since=5f0c2b9e4d7a40c1`: the answer comes when something is different, or after 20 seconds as it is then. Ask again with the `revision` it has. Up to 16 requests can wait at a time; more get `503` (`too_many_requests`). When the API is turned off meanwhile, the answer is `409` (`unavailable`) or the connection closes. After an error, wait a few seconds before you ask again.
+
+Names and titles were written by other people and apps: show them as plain text, and never put them in a command.
+
+### `POST /v1/widget`
+
+**Request Body**:
+```json
+{ "action": "pause", "device": "a1b2c3...", "player": "org.example.music" }
+```
+
+| `action` | What it does | Takes |
+| --- | --- | --- |
+| `ring`, `stop_ring` | Rings the device, or stops it | `device` |
+| `send_clipboard` | Sends what's copied on this PC, like **Send clipboard** in the app: NectarLink says how it went, and what's marked private or comes from an excluded app stays on the PC | `device` |
+| `play`, `pause`, `next`, `previous` | For the player it names, never another one | `player` and `device` from `media` (no `device` for this PC's) |
+| `open` | Shows NectarLink's window | |
+
+Without `device`, `ring`, `stop_ring` and `send_clipboard` go to the first online device, else the first paired one.
+
+**Response (`200 OK`)**:
+```json
+{ "ok": true, "accepted": true }
+```
+
+`accepted` means it was asked for; the next `GET /v1/widget` shows what came of it. Errors: `400` with `invalid_json` or `invalid_action`; `404` with `no_player` (it's gone); `409` with `no_device` or `unavailable` (NectarLink is starting, or the player can't do that now); `502` with `ring_failed`.
+
+### As a command
+
+A widget that can run a command but not read files, such as one for KDE Plasma, uses `nectarlink-agent`, which is installed next to the app. It finds the port and the token itself, and prints the same JSON on one line:
+
+```sh
+nectarlink-agent widget                            # now
+nectarlink-agent widget --since 5f0c2b9e4d7a40c1   # when something is different (up to 20 seconds)
+nectarlink-agent widget --follow                   # a line now and one for each change
+nectarlink-agent widget ring --device a1b2c3...
+nectarlink-agent widget pause --player org.example.music --device a1b2c3...
+```
+
+It also answers `{"ok":false,"error":"api_off"}` while the API is off, and `app_closed` while NectarLink isn't running, both with exit code 3. With `--since` it takes 5 seconds over an error, so a widget can run it again each time it ends. `--follow` says an error once and goes on when NectarLink is back.
 
 ---
 

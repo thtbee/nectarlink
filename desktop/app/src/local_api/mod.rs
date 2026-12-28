@@ -9,7 +9,8 @@
 //! API level 2 adds what a panel for a phone needs (first written for
 //! @vladikchi's Noctalia plugin, D511): a phone's switches and sessions, typing
 //! on it, and its Messages, Calls, Photos, Apps and the Deck a page at a time,
-//! with the actions on them (`local_api/`).
+//! with the actions on them (`local_api/`). Level 3 adds what a desktop widget
+//! shows, in one answer that can wait for a change (`widget.rs`).
 //!
 //! Security model:
 //! - Strictly bound to loopback (`127.0.0.1`).
@@ -25,6 +26,7 @@
 mod controls;
 mod pages;
 mod privacy;
+mod widget;
 
 use std::{
     collections::HashMap,
@@ -55,9 +57,9 @@ use crate::settings::{DEFAULT_LOCAL_API_PORT, Settings};
 pub const DEFAULT_PORT: u16 = DEFAULT_LOCAL_API_PORT;
 
 /// What this API offers, in `GET /v1/devices` (`api`): 2 added sessions,
-/// switches, typing and pages (docs/api.md). Routes and fields only ever get
+/// switches, typing and pages, 3 what a widget shows (docs/api.md). Routes and fields only ever get
 /// added within `/v1`.
-pub const API_LEVEL: u32 = 2;
+pub const API_LEVEL: u32 = 3;
 
 /// File name inside `<data_dir>` storing the active port and 256-bit bearer token.
 pub const TOKEN_FILE_NAME: &str = "api-token.json";

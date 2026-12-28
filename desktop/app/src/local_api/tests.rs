@@ -231,6 +231,13 @@ async fn enforces_bearer_auth_blocks_origin_header_and_serves_v1_routes() {
     let (code, body) = raw_http_call(addr, &post("/v1/page-action", &unconfirmed.to_string())).await;
     assert_eq!(code, 400);
     assert_eq!(body["error"], "invalid_action");
+    // A widget's answer has a revision, and an old one is answered at once.
+    for path in ["/v1/widget", "/v1/widget?since=0"] {
+        let (code, body) = raw_http_call(addr, &get(path)).await;
+        assert_eq!(code, 200, "{path}");
+        assert_eq!(body["devices"], json!([]), "{path}");
+        assert_eq!(body["revision"].as_str().map(str::len), Some(16), "{path}");
+    }
     let (code, body) = raw_http_call(addr, &post("/v1/page", &page("deck"))).await;
     assert_eq!(code, 200);
     assert_eq!(body["complete"], true);
@@ -467,7 +474,7 @@ async fn pending_starts_respect_immediate_stop_port_changes_and_same_port_restar
 
 /// Every route the API answers, by method and path. Routes only ever get
 /// added within `/v1` (docs/api.md), so a change here is a change to the API.
-const ROUTES: [(&str, &str); 17] = [
+const ROUTES: [(&str, &str); 19] = [
     ("GET", "/v1/devices"),
     ("POST", "/v1/send"),
     ("GET", "/v1/clipboard"),
@@ -485,11 +492,13 @@ const ROUTES: [(&str, &str); 17] = [
     ("POST", "/v1/phone-toggle"),
     ("POST", "/v1/page"),
     ("POST", "/v1/page-action"),
+    ("GET", "/v1/widget"),
+    ("POST", "/v1/widget"),
 ];
 
 #[tokio::test]
 async fn every_route_answers_and_nothing_else_does() {
-    assert_eq!(API_LEVEL, 2);
+    assert_eq!(API_LEVEL, 3);
     assert_eq!(DEFAULT_PORT, 53320);
     assert_eq!(TOKEN_FILE_NAME, "api-token.json");
 

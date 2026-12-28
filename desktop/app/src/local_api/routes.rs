@@ -20,6 +20,8 @@ pub(super) async fn route_request(req: HttpRequest) -> Reply {
         ("POST", "/v1/session") => controls::set_session(&req.body).await,
         ("POST", "/v1/type") => controls::type_text(&req.body),
         ("POST", "/v1/phone-toggle") => controls::set_toggle(&req.body).await,
+        ("GET", "/v1/widget") => widget::read(&req.query).await,
+        ("POST", "/v1/widget") => widget::press(&req.body).await,
         ("POST", "/v1/page") => pages::read(&req.body).await,
         ("POST", "/v1/page-action") => pages::act(&req.body).await,
         _ => (404, "Not Found", json!({ "ok": false, "error": "not_found" })),
@@ -35,6 +37,25 @@ pub(super) fn battery_json(battery: &nectarlink_core::Battery) -> Value {
     })
 }
 
+/// Whether a device is online, and how it's connected, as the API writes it.
+pub(super) fn link_name(link: &LinkState) -> (bool, &'static str) {
+    use nectarlink_core::ConnectionPath;
+    match link {
+        LinkState::Online { path, .. } => {
+            let path = match path {
+                ConnectionPath::Lan => "lan",
+                ConnectionPath::Usb => "usb",
+                ConnectionPath::Relay => "relay",
+                ConnectionPath::Bluetooth => "bluetooth",
+                ConnectionPath::UsbNetwork => "usbnet",
+            };
+            (true, path)
+        }
+        LinkState::Connecting => (false, "connecting"),
+        LinkState::Offline { .. } => (false, "offline"),
+    }
+}
+
 fn handle_get_devices() -> Reply {
     let epoch = private_epoch();
     let (ready, devices, policy) = with_state(|s| {
@@ -42,20 +63,7 @@ fn handle_get_devices() -> Reply {
             .devices
             .iter()
             .map(|d| {
-                let (online, link_kind) = match &d.link {
-                    LinkState::Online { path, .. } => (
-                        true,
-                        match path {
-                            nectarlink_core::ConnectionPath::Lan => "lan",
-                            nectarlink_core::ConnectionPath::Usb => "usb",
-                            nectarlink_core::ConnectionPath::Relay => "relay",
-                            nectarlink_core::ConnectionPath::Bluetooth => "bluetooth",
-                            nectarlink_core::ConnectionPath::UsbNetwork => "usbnet",
-                        },
-                    ),
-                    LinkState::Connecting => (false, "connecting"),
-                    LinkState::Offline { .. } => (false, "offline"),
-                };
+                let (online, link_kind) = link_name(&d.link);
                 json!({
                     "id": d.id.to_string(),
                     "name": d.info.name,

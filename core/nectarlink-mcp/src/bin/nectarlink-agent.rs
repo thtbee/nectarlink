@@ -3,6 +3,7 @@
 //! `nectarlink-agent`: what AI agents run to use NectarLink, shipped with the
 //! app. `mcp` serves MCP over stdio, `do` runs one action, `actions` lists
 //! them, `events` follows what happens. Everything goes through the running app (Settings > AI agents).
+//! `widget` is for desktop widgets and panels instead, over the local API.
 
 use clap::{Parser, Subcommand};
 
@@ -68,6 +69,24 @@ enum Command {
         #[arg(long)]
         pretty: bool,
     },
+    /// For desktop widgets: print devices, batteries and what's playing as
+    /// JSON, or press a button. Needs Settings > Connection > Local automation API.
+    Widget {
+        /// Print a line now and one for each change, until stopped.
+        #[arg(long, conflicts_with_all = ["since", "action"])]
+        follow: bool,
+        /// Wait until something is different from this `revision` (up to 20 seconds).
+        #[arg(long, conflicts_with = "action")]
+        since: Option<String>,
+        /// ring, stop_ring, send_clipboard, play, pause, next, previous or open.
+        action: Option<String>,
+        /// The device, by ID or name. For a player, the one it's on (none for this PC's).
+        #[arg(long, requires = "action")]
+        device: Option<String>,
+        /// The player, for play, pause, next and previous.
+        #[arg(long, requires = "action")]
+        player: Option<String>,
+    },
 }
 
 fn main() -> anyhow::Result<()> {
@@ -87,6 +106,12 @@ fn main() -> anyhow::Result<()> {
             Command::Events { agent, kinds, since, once } => {
                 nectarlink_mcp::cli::events(agent, kinds, *since, *once).await
             }
+            Command::Widget { follow: true, .. } => nectarlink_mcp::widget::follow().await,
+            Command::Widget { action: Some(action), device, player, .. } => {
+                let (device, player) = (device.as_deref(), player.as_deref());
+                nectarlink_mcp::widget::press(nectarlink_mcp::widget::Press { action, device, player }).await
+            }
+            Command::Widget { since, .. } => nectarlink_mcp::widget::show(since.as_deref()).await,
         }
     })?;
     std::process::exit(code);
