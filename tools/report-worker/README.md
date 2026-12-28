@@ -27,12 +27,15 @@ At most 50 a day count from one address (for IPv6, one /64 network). The first
 20 count under their own version and phone maker, the rest as version "other"
 and for no maker, so how a version or a maker did is never from one address
 alone. A device adds at most 1,000 to one outcome a day, and at most
-20 to what happens once each time the app runs (`crash`, `unclean_exit`,
-`background_kill`, `foreground`, `watchdog`); a higher number counts as that.
+20 to what happens at most once each time the app runs (`crash`, `unclean_exit`,
+`background_kill`, `foreground`, `watchdog`, `app_update`); a higher number counts as that.
 
 Only the feature and result names in `src/usage.ts` are counted, the ones in
 `core/nectarlink-core/src/diag/health.rs`. A new name goes in both, and the
 service is deployed before the app that sends it.
+
+`app_update` is the PC app updating itself: `ok`, or one of the reasons in that list
+why the update didn't stay. No versions, times or messages come with it.
 
 How features did is added up per day, platform and app version
 (`version_counts`, one row written per report). From each report the service

@@ -47,7 +47,7 @@ const OTHER = "other";
 const MOST = 1_000;
 /** The same for what happens at most once each time the app runs. */
 const MOST_ENDINGS = 20;
-const ENDINGS = ["crash", "unclean_exit", "background_kill", "foreground", "watchdog"];
+const ENDINGS = ["crash", "unclean_exit", "background_kill", "foreground", "watchdog", "app_update"];
 const KEEP_DAYS = 400;
 
 const PLATFORMS = ["windows", "linux", "macos", "android"];
@@ -65,6 +65,8 @@ const NAME = /^[a-z][a-z0-9_]{0,23}$/;
 export const FEATURES = [
   "connect", "drop", "pairing", "files", "mirror", "app_window", "webcam", "mic",
   "clipboard", "crash", "unclean_exit", "background_kill", "foreground", "watchdog",
+  // The PC app updating itself.
+  "app_update",
 ];
 export const CODES = [
   "ok", "lan", "usb", "relay", "bluetooth", "usbnet", "cancelled", "denied", "declined",
@@ -73,6 +75,8 @@ export const CODES = [
   "no_network", "other_network", "shut_out", "no_answer", "shutdown", "update", "power",
   // A connection that went without either device ending it (0.1.8); "drop/ok" is one a device ended.
   "cut",
+  // Why an update of the PC app didn't stay: the only thing said about it.
+  "no_folder", "download", "not_started", "in_use", "unpack", "trial", "went_back", "taken_back",
 ];
 /**
  * Phone makers told apart in `maker_counts`, by the first word of what the
