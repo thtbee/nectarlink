@@ -1512,7 +1512,7 @@
         <translation>일부 메시지를 지울 수 없습니다. 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="79"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="84"/>
         <location filename="rust_strings.h" line="115"/>
         <source>Stop sharing</source>
         <translation>공유 중지</translation>
@@ -1682,7 +1682,7 @@
         <translation>Island에서 숨기기</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="50"/>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="52"/>
         <location filename="rust_strings.h" line="88"/>
         <source>It can use the mouse and keyboard too.</source>
         <translation>마우스와 키보드도 사용할 수 있습니다.</translation>
@@ -11771,7 +11771,7 @@ What it needs
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="328"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="110"/>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="35"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="70"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="75"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="42"/>
         <location filename="../qml/components/ShelfEditSheet.qml" line="59"/>
         <source>Cancel</source>
@@ -14037,7 +14037,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MainPcAudioPromptSheet.qml" line="42"/>
-        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="73"/>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="76"/>
         <location filename="../qml/components/MainRemotePromptSheet.qml" line="42"/>
         <source>Not now</source>
         <translation>나중에</translation>
@@ -14048,38 +14048,43 @@ What it needs
         <translation>허용</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="37"/>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="38"/>
         <source>Allow %1 to view this PC&apos;s webcam?</source>
         <translation>%1에서 이 PC의 웹캠을 보도록 허용할까요?</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="38"/>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="39"/>
         <source>Allow %1 to view this PC&apos;s screen?</source>
         <translation>%1에서 이 PC의 화면을 보도록 허용할까요?</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="46"/>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="47"/>
         <source>%1 wants to see the video from this PC&apos;s webcam. It can only watch: no sound, no control.</source>
         <translation>%1에서 이 PC 웹캠의 영상을 보려고 합니다. 보기만 가능하며 소리와 제어는 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="48"/>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="49"/>
+        <source>It wants to use it as a monitor.</source>
+        <translation>이 화면을 모니터로 사용하려고 합니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="50"/>
         <source>It can also play this PC&apos;s sound, calls included.</source>
         <translation>통화를 포함한 이 PC의 소리도 재생할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="51"/>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="53"/>
         <source>%1 wants to view this PC&apos;s screen. It can also play this PC&apos;s sound, calls included. Control needs Remote mouse, keyboard and Deck in Settings.</source>
         <translation>%1에서 이 PC의 화면을 보려고 합니다. 통화를 포함한 이 PC의 소리도 재생할 수 있습니다. 제어하려면 설정에서 원격 마우스, 키보드 및 Deck을 켜야 합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="60"/>
-        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="63"/>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="62"/>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="65"/>
         <source>Mouse and keyboard too</source>
         <translation>마우스와 키보드도 허용</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="61"/>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="63"/>
         <source>It can then do anything you can do here.</source>
         <translation>허용하면 여기에서 할 수 있는 모든 작업을 할 수 있습니다.</translation>
     </message>
@@ -14089,7 +14094,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MainPcAudioPromptSheet.qml" line="48"/>
-        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="79"/>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="82"/>
         <source>Allow for this device</source>
         <translation>이 기기에 허용</translation>
     </message>
@@ -14132,7 +14137,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MainPcAudioPromptSheet.qml" line="53"/>
-        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="84"/>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="87"/>
         <source>Allow once</source>
         <translation>이번만 허용</translation>
     </message>
@@ -15264,207 +15269,212 @@ What it needs
         <translation>HDC가 받아들이지 않았습니다: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="884"/>
+        <location filename="rust_strings.h" line="883"/>
+        <source>If %1 asks, choose a new virtual screen there.</source>
+        <translation>%1에서 물어보면 거기에서 새 가상 화면을 선택하세요.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="885"/>
         <source>Lowering the picture so this PC keeps up</source>
         <translation>이 PC의 성능에 맞춰 화질을 낮추는 중</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="885"/>
+        <location filename="rust_strings.h" line="886"/>
         <source>Mirror recording</source>
         <translation>미러링 녹화</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="886"/>
+        <location filename="rust_strings.h" line="887"/>
         <source>Mirror screenshot</source>
         <translation>미러링 스크린샷</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="887"/>
+        <location filename="rust_strings.h" line="888"/>
         <source>Mirroring is turned off for this phone.</source>
         <translation>이 휴대폰에서 미러링이 꺼져 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="889"/>
+        <location filename="rust_strings.h" line="890"/>
         <source>Nothing was recorded, because no video arrived.</source>
         <translation>영상이 들어오지 않아 아무것도 녹화되지 않았습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="890"/>
+        <location filename="rust_strings.h" line="891"/>
         <source>On your phone, turn on Assist in NectarLink&apos;s settings</source>
         <translation>휴대폰의 NectarLink 설정에서 Assist를 켜세요</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="892"/>
+        <location filename="rust_strings.h" line="893"/>
         <source>Phone screen off while this mirror is open. To keep it off every time, turn on Keep phone screen off in this phone&apos;s settings.</source>
         <translation>이 미러링이 열려 있는 동안 휴대폰 화면이 꺼져 있습니다. 매번 끄려면 이 휴대폰 설정에서 휴대폰 화면 끈 상태 유지를 켜세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="893"/>
+        <location filename="rust_strings.h" line="894"/>
         <source>Phone screen off, as set for this phone in Settings. The phone screen button in the toolbar turns it back on.</source>
         <translation>이 휴대폰 설정에 따라 휴대폰 화면이 꺼져 있습니다. 도구 모음의 화면 버튼으로 다시 켤 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="894"/>
+        <location filename="rust_strings.h" line="895"/>
         <source>Phone screen off, as set for this phone in Settings. Touch the phone or press a volume key to light it.</source>
         <translation>이 휴대폰 설정에 따라 휴대폰 화면이 꺼져 있습니다. 휴대폰을 터치하거나 음량 버튼을 누르면 켜집니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="895"/>
+        <location filename="rust_strings.h" line="896"/>
         <source>Phone screen on for a call or an alarm.</source>
         <translation>전화나 알람 때문에 휴대폰 화면이 켜졌습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="896"/>
+        <location filename="rust_strings.h" line="897"/>
         <source>Phone screen on: it was picked up.</source>
         <translation>휴대폰 화면이 켜졌습니다: 휴대폰을 집어 들었습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="900"/>
+        <location filename="rust_strings.h" line="901"/>
         <source>Recording from %1 in %2 files, saved in Downloads/Nectarlink</source>
         <translation>%1의 녹화, 파일 %2개로 Downloads/Nectarlink에 저장됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="901"/>
+        <location filename="rust_strings.h" line="902"/>
         <source>Recording from %1 in %2 files, saved in Downloads\Nectarlink</source>
         <translation>%1의 녹화, 파일 %2개로 Downloads\Nectarlink에 저장됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="902"/>
+        <location filename="rust_strings.h" line="903"/>
         <source>Recording from %1, saved in Downloads/Nectarlink</source>
         <translation>%1의 녹화, Downloads/Nectarlink에 저장됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="903"/>
+        <location filename="rust_strings.h" line="904"/>
         <source>Recording from %1, saved in Downloads\Nectarlink</source>
         <translation>%1의 녹화, Downloads\Nectarlink에 저장됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="905"/>
+        <location filename="rust_strings.h" line="906"/>
         <source>Saved %1</source>
         <translation>%1 저장됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="906"/>
+        <location filename="rust_strings.h" line="907"/>
         <source>Saved %1 to Downloads/Nectarlink.</source>
         <translation>%1을(를) Downloads/Nectarlink에 저장했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="907"/>
+        <location filename="rust_strings.h" line="908"/>
         <source>Saved %1 to Downloads\Nectarlink.</source>
         <translation>%1을(를) Downloads\Nectarlink에 저장했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="908"/>
+        <location filename="rust_strings.h" line="909"/>
         <source>Saved the recording in %1 files to Downloads/Nectarlink.</source>
         <translation>녹화를 파일 %1개로 Downloads/Nectarlink에 저장했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="909"/>
+        <location filename="rust_strings.h" line="910"/>
         <source>Saved the recording in %1 files to Downloads\Nectarlink.</source>
         <translation>녹화를 파일 %1개로 Downloads\Nectarlink에 저장했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="911"/>
+        <location filename="rust_strings.h" line="912"/>
         <source>Screenshot copied to clipboard.</source>
         <translation>스크린샷을 클립보드에 복사했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="912"/>
+        <location filename="rust_strings.h" line="913"/>
         <source>Screenshot from %1, saved in Downloads/Nectarlink</source>
         <translation>%1의 스크린샷, Downloads/Nectarlink에 저장됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="913"/>
+        <location filename="rust_strings.h" line="914"/>
         <source>Screenshot from %1, saved in Downloads\Nectarlink</source>
         <translation>%1의 스크린샷, Downloads\Nectarlink에 저장됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="914"/>
+        <location filename="rust_strings.h" line="915"/>
         <source>Sending %1 files…</source>
         <translation>파일 %1개를 보내는 중…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="915"/>
+        <location filename="rust_strings.h" line="916"/>
         <source>Sending %1…</source>
         <translation>%1 보내는 중…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="916"/>
+        <location filename="rust_strings.h" line="917"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
         <translation>여기에서 휴대폰 앱을 열려면 휴대폰의 NectarLink에서 무선 디버깅을 설정하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="917"/>
+        <location filename="rust_strings.h" line="918"/>
         <source>Show in folder</source>
         <translation>폴더에서 보기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="919"/>
+        <location filename="rust_strings.h" line="920"/>
         <source>The app didn&apos;t open on the phone. Try again, or open NectarLink on the phone to check Wireless debugging.</source>
         <translation>휴대폰에서 앱이 열리지 않았습니다. 다시 시도하거나 휴대폰에서 NectarLink를 열어 무선 디버깅을 확인하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="920"/>
+        <location filename="rust_strings.h" line="921"/>
         <source>The connection to %1 was lost.</source>
         <translation>%1과(와)의 연결이 끊어졌습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="921"/>
+        <location filename="rust_strings.h" line="922"/>
         <source>The drive is almost full, so the recording stopped.</source>
         <translation>드라이브가 거의 가득 차서 녹화가 중지되었습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="923"/>
+        <location filename="rust_strings.h" line="924"/>
         <source>The phone ignores taps from this PC. In its Developer options, turn on USB debugging (Security settings).</source>
         <translation>휴대폰이 이 PC의 탭을 무시하고 있습니다. 휴대폰의 개발자 옵션에서 USB 디버깅(보안 설정)을 켜세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="924"/>
+        <location filename="rust_strings.h" line="925"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>휴대폰이 연결되어 있지 않습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="925"/>
+        <location filename="rust_strings.h" line="926"/>
         <source>The recording couldn&apos;t be finished and may not play. What was recorded is in %1.</source>
         <translation>녹화를 완료하지 못해 재생되지 않을 수 있습니다. 녹화된 부분은 %1에 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="926"/>
+        <location filename="rust_strings.h" line="927"/>
         <source>The recording couldn&apos;t be saved.</source>
         <translation>녹화를 저장할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="927"/>
+        <location filename="rust_strings.h" line="928"/>
         <source>The recording stopped, because its file can&apos;t be written.</source>
         <translation>파일에 쓸 수 없어 녹화가 중지되었습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="928"/>
+        <location filename="rust_strings.h" line="929"/>
         <source>The screenshot couldn&apos;t be copied to the clipboard.</source>
         <translation>스크린샷을 클립보드에 복사할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="929"/>
+        <location filename="rust_strings.h" line="930"/>
         <source>The screenshot couldn&apos;t be saved.</source>
         <translation>스크린샷을 저장할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="930"/>
+        <location filename="rust_strings.h" line="931"/>
         <source>The sound couldn&apos;t be put in the recording. It&apos;s in %1.</source>
         <translation>소리를 녹화에 넣을 수 없습니다. 소리는 %1에 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="931"/>
+        <location filename="rust_strings.h" line="932"/>
         <source>This PC can&apos;t decode %1 video.</source>
         <translation>이 PC에서 %1 동영상을 디코딩할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="932"/>
+        <location filename="rust_strings.h" line="933"/>
         <source>This PC can&apos;t decode the phone&apos;s video.</source>
         <translation>이 PC에서 휴대폰 영상을 디코딩할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="918"/>
+        <location filename="rust_strings.h" line="919"/>
         <source>Showing the phone&apos;s video needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>휴대폰 영상을 표시하려면 Windows의 Media Feature Pack이 필요합니다. 설정 › 시스템 › 선택적 기능에서 추가하세요.</translation>
     </message>
@@ -15479,42 +15489,42 @@ What it needs
         <translation>%1에서 화면을 표시하지 못했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="933"/>
+        <location filename="rust_strings.h" line="934"/>
         <source>This PC keeps up again: sharper picture</source>
         <translation>이 PC의 성능이 회복되어 화질을 높입니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="935"/>
+        <location filename="rust_strings.h" line="936"/>
         <source>This phone&apos;s app doesn&apos;t share its screen yet. Update NectarLink on the phone.</source>
         <translation>이 휴대폰의 앱은 아직 화면 공유를 지원하지 않습니다. 휴대폰에서 NectarLink를 업데이트하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="936"/>
+        <location filename="rust_strings.h" line="937"/>
         <source>Turning the phone to landscape</source>
         <translation>휴대폰을 가로 방향으로 전환하는 중</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="937"/>
+        <location filename="rust_strings.h" line="938"/>
         <source>Turning the phone to portrait</source>
         <translation>휴대폰을 세로 방향으로 전환하는 중</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="938"/>
+        <location filename="rust_strings.h" line="939"/>
         <source>Update NectarLink on %1 to see its screen.</source>
         <translation>화면을 보려면 %1에서 NectarLink를 업데이트하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="940"/>
+        <location filename="rust_strings.h" line="941"/>
         <source>Wait for the screen to appear first.</source>
         <translation>먼저 화면이 표시될 때까지 기다리세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="891"/>
+        <location filename="rust_strings.h" line="892"/>
         <source>Open</source>
         <translation>열기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="922"/>
+        <location filename="rust_strings.h" line="923"/>
         <source>The phone couldn&apos;t start the app: %1</source>
         <translation>휴대폰에서 앱을 시작할 수 없습니다: %1</translation>
     </message>
@@ -15544,7 +15554,7 @@ What it needs
         <translation>녹화를 시작할 수 없습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="883"/>
+        <location filename="rust_strings.h" line="884"/>
         <source>Keeping phone awake while mirroring</source>
         <translation>미러링 중 휴대폰 화면 켜짐 유지</translation>
     </message>
@@ -15553,42 +15563,42 @@ What it needs
         <translation type="vanished">휴대폰에서 허용을 탭하거나 NectarLink에서 PC에서 제어를 켜세요</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="897"/>
+        <location filename="rust_strings.h" line="898"/>
         <source>Phone screen turned back on</source>
         <translation>휴대폰 화면을 다시 켰습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="898"/>
+        <location filename="rust_strings.h" line="899"/>
         <source>Phone screen turned off</source>
         <translation>휴대폰 화면을 껐습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="899"/>
+        <location filename="rust_strings.h" line="900"/>
         <source>Phone sleep timeout restored</source>
         <translation>휴대폰 화면 자동 꺼짐 시간을 복원했습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="904"/>
+        <location filename="rust_strings.h" line="905"/>
         <source>Recording started</source>
         <translation>녹화를 시작했습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="910"/>
+        <location filename="rust_strings.h" line="911"/>
         <source>Screenshot copied to clipboard</source>
         <translation>스크린샷을 클립보드에 복사했습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="934"/>
+        <location filename="rust_strings.h" line="935"/>
         <source>This phone can&apos;t mirror at that quality, so it&apos;s using Balanced</source>
         <translation>이 휴대폰은 해당 화질로 미러링할 수 없어 균형 모드를 사용합니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="939"/>
+        <location filename="rust_strings.h" line="940"/>
         <source>Wait for the screen to appear first</source>
         <translation>먼저 화면이 표시될 때까지 기다리세요</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="888"/>
+        <location filename="rust_strings.h" line="889"/>
         <source>Mirroring stopped because %1 moved away.</source>
         <translation>%1이(가) 멀어져 미러링을 중지했습니다.</translation>
     </message>
@@ -15601,32 +15611,32 @@ What it needs
 <context>
     <name>MirrorDrag</name>
     <message>
-        <location filename="rust_strings.h" line="941"/>
+        <location filename="rust_strings.h" line="942"/>
         <source>That file couldn&apos;t be kept on this PC.</source>
         <translation>해당 파일을 이 PC에 저장할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="942"/>
+        <location filename="rust_strings.h" line="943"/>
         <source>That file is gone from the phone.</source>
         <translation>해당 파일이 휴대폰에 더 이상 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="943"/>
+        <location filename="rust_strings.h" line="944"/>
         <source>The phone couldn&apos;t send that file.</source>
         <translation>휴대폰에서 해당 파일을 보내지 못했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="944"/>
+        <location filename="rust_strings.h" line="945"/>
         <source>The phone doesn&apos;t share that with this PC. Allow it in NectarLink on the phone.</source>
         <translation>휴대폰에서 이 항목을 이 PC와 공유하지 않습니다. 휴대폰의 NectarLink에서 허용하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="945"/>
+        <location filename="rust_strings.h" line="946"/>
         <source>The phone is away from this PC.</source>
         <translation>휴대폰이 이 PC에서 멀리 떨어져 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="946"/>
+        <location filename="rust_strings.h" line="947"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>휴대폰이 연결되어 있지 않습니다.</translation>
     </message>
@@ -15753,7 +15763,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="113"/>
-        <location filename="../qml/PcScreenWindow.qml" line="40"/>
+        <location filename="../qml/PcScreenWindow.qml" line="51"/>
         <source>%1 · NectarLink</source>
         <translation>%1 · NectarLink</translation>
     </message>
@@ -15867,7 +15877,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="114"/>
-        <location filename="../qml/PcScreenWindow.qml" line="41"/>
+        <location filename="../qml/PcScreenWindow.qml" line="52"/>
         <source>Recording</source>
         <translation>녹음</translation>
     </message>
@@ -15954,20 +15964,20 @@ What it needs
         <translation>항상 위에 표시 안 함</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenMenu.qml" line="108"/>
+        <location filename="../qml/components/PcScreenMenu.qml" line="116"/>
         <location filename="../qml/MirrorWindow.qml" line="1514"/>
         <source>Keep on top</source>
         <translation>항상 위에 표시</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenBar.qml" line="178"/>
+        <location filename="../qml/components/PcScreenBar.qml" line="191"/>
         <location filename="../qml/components/PhotosVideoControls.qml" line="203"/>
         <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Enter fullscreen (F11)</source>
         <translation>전체 화면(F11)</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenBar.qml" line="177"/>
+        <location filename="../qml/components/PcScreenBar.qml" line="190"/>
         <location filename="../qml/components/PhotosVideoControls.qml" line="202"/>
         <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Exit fullscreen (F11)</source>
@@ -16110,8 +16120,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="46"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="42"/>
         <location filename="../qml/components/PcScreenStatus.qml" line="44"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="47"/>
         <source>Starting…</source>
         <translation>시작 중…</translation>
     </message>
@@ -16137,13 +16147,13 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="65"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="87"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="92"/>
         <source>Try again</source>
         <translation>다시 시도</translation>
     </message>
     <message>
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="104"/>
-        <location filename="../qml/components/PcScreenBar.qml" line="187"/>
+        <location filename="../qml/components/PcScreenBar.qml" line="200"/>
         <location filename="../qml/components/PcScreenMenu.qml" line="60"/>
         <location filename="../qml/MirrorWindow.qml" line="1550"/>
         <source>More</source>
@@ -16179,7 +16189,7 @@ What it needs
 <context>
     <name>Mp4</name>
     <message>
-        <location filename="rust_strings.h" line="947"/>
+        <location filename="rust_strings.h" line="948"/>
         <source>No video frames were recorded yet.</source>
         <translation>아직 녹화된 영상 프레임이 없습니다.</translation>
     </message>
@@ -16465,72 +16475,72 @@ What it needs
 <context>
     <name>Notifications</name>
     <message>
-        <location filename="rust_strings.h" line="948"/>
+        <location filename="rust_strings.h" line="949"/>
         <source>Code copied</source>
         <translation>코드를 복사했습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="949"/>
+        <location filename="rust_strings.h" line="950"/>
         <source>Copied</source>
         <translation>복사됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="950"/>
+        <location filename="rust_strings.h" line="951"/>
         <source>Copy code</source>
         <translation>코드 복사</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="951"/>
+        <location filename="rust_strings.h" line="952"/>
         <source>Dismiss</source>
         <translation>닫기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="952"/>
+        <location filename="rust_strings.h" line="953"/>
         <source>Dismissed %1 from %2</source>
         <translation>%2에서 %1을(를) 지웠습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="953"/>
+        <location filename="rust_strings.h" line="954"/>
         <source>Dismissed %1 notifications</source>
         <translation>알림 %1개를 지웠습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="954"/>
+        <location filename="rust_strings.h" line="955"/>
         <source>Dismissed from %1</source>
         <translation>%1에서 지웠습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="957"/>
+        <location filename="rust_strings.h" line="958"/>
         <source>Notification dismissed</source>
         <translation>알림을 지웠습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="958"/>
+        <location filename="rust_strings.h" line="959"/>
         <source>Open</source>
         <translation>열기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="959"/>
+        <location filename="rust_strings.h" line="960"/>
         <source>Reply</source>
         <translation>답장</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="961"/>
+        <location filename="rust_strings.h" line="962"/>
         <source>That notification is gone from the phone.</source>
         <translation>해당 알림이 휴대폰에서 사라졌습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="960"/>
+        <location filename="rust_strings.h" line="961"/>
         <source>Send</source>
         <translation>보내기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="956"/>
+        <location filename="rust_strings.h" line="957"/>
         <source>No code from the last 2 minutes.</source>
         <translation>최근 2분 이내에 받은 코드가 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="955"/>
+        <location filename="rust_strings.h" line="956"/>
         <source>Let go of the shortcut&apos;s keys to type the code.</source>
         <translation>코드를 입력하려면 바로 가기 키에서 손을 떼세요.</translation>
     </message>
@@ -16947,74 +16957,74 @@ What it needs
 <context>
     <name>Obs</name>
     <message>
-        <location filename="rust_strings.h" line="962"/>
+        <location filename="rust_strings.h" line="963"/>
         <source>OBS asks for a password. Add it in Settings › Control › OBS Studio.</source>
         <oldsource>OBS asks for a password. Add it in Settings › Shortcuts &amp; Rules › OBS Studio.</oldsource>
         <translation>OBS에서 비밀번호를 요청합니다. 설정 › 제어 › OBS Studio에서 추가하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="963"/>
+        <location filename="rust_strings.h" line="964"/>
         <source>OBS closed the connection.</source>
         <translation>OBS가 연결을 종료했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="964"/>
+        <location filename="rust_strings.h" line="965"/>
         <source>OBS didn&apos;t accept the connection.</source>
         <translation>OBS가 연결을 수락하지 않았습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="965"/>
+        <location filename="rust_strings.h" line="966"/>
         <source>OBS didn&apos;t answer in time.</source>
         <translation>OBS가 제시간에 응답하지 않았습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="966"/>
+        <location filename="rust_strings.h" line="967"/>
         <source>OBS isn&apos;t reachable on port %1. Turn on its WebSocket server.</source>
         <translation>포트 %1에서 OBS에 연결할 수 없습니다. OBS의 WebSocket 서버를 켜세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="967"/>
+        <location filename="rust_strings.h" line="968"/>
         <source>OBS refused the connection.</source>
         <translation>OBS가 연결을 거부했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="968"/>
+        <location filename="rust_strings.h" line="969"/>
         <source>OBS rejected the password. Check it in Settings › Control › OBS Studio.</source>
         <oldsource>OBS rejected the password. Check it in Settings › Shortcuts &amp; Rules › OBS Studio.</oldsource>
         <translation>OBS가 비밀번호를 거부했습니다. 설정 › 제어 › OBS Studio에서 확인하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="969"/>
+        <location filename="rust_strings.h" line="970"/>
         <source>OBS sent an oversized message.</source>
         <translation>OBS가 너무 큰 메시지를 보냈습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="970"/>
+        <location filename="rust_strings.h" line="971"/>
         <source>OBS sent an unexpected greeting.</source>
         <translation>OBS가 예상치 못한 인사 메시지를 보냈습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="971"/>
+        <location filename="rust_strings.h" line="972"/>
         <source>OBS sent an unreadable login challenge.</source>
         <translation>OBS가 보낸 로그인 인증 요청을 읽을 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="972"/>
+        <location filename="rust_strings.h" line="973"/>
         <source>OBS sent unreadable data.</source>
         <translation>OBS가 읽을 수 없는 데이터를 보냈습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="973"/>
+        <location filename="rust_strings.h" line="974"/>
         <source>OBS: %1</source>
         <translation>OBS: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="974"/>
+        <location filename="rust_strings.h" line="975"/>
         <source>The service on that port isn&apos;t OBS.</source>
         <translation>해당 포트의 서비스는 OBS가 아닙니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="975"/>
+        <location filename="rust_strings.h" line="976"/>
         <source>the request failed</source>
         <translation>요청 실패</translation>
     </message>
@@ -17309,17 +17319,17 @@ What it needs
 <context>
     <name>PcAudio</name>
     <message>
-        <location filename="rust_strings.h" line="976"/>
+        <location filename="rust_strings.h" line="977"/>
         <source>%1 isn&apos;t getting this PC&apos;s sound: Media is off for it. Turn it on in Settings, then try again.</source>
         <translation>%1에서 이 PC의 소리를 받지 못하고 있습니다. 이 기기의 미디어가 꺼져 있습니다. 설정에서 켠 다음 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="977"/>
+        <location filename="rust_strings.h" line="978"/>
         <source>Phone as speaker turned off: it needs parec or pw-record to record this PC&apos;s sound. Install pulseaudio-utils or pipewire-bin, then turn it on again.</source>
         <translation>&apos;휴대폰을 스피커로&apos;가 꺼졌습니다. 이 PC의 소리를 녹음하려면 parec 또는 pw-record가 필요합니다. pulseaudio-utils 또는 pipewire-bin을 설치한 다음 다시 켜세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="978"/>
+        <location filename="rust_strings.h" line="979"/>
         <source>Phone as speaker turned off: this PC&apos;s sound couldn&apos;t be recorded. Check that PipeWire or PulseAudio is running, then turn it on again.</source>
         <translation>&apos;휴대폰을 스피커로&apos;가 꺼졌습니다. 이 PC의 소리를 녹음할 수 없었습니다. PipeWire 또는 PulseAudio가 실행 중인지 확인한 다음 다시 켜세요.</translation>
     </message>
@@ -17327,7 +17337,7 @@ What it needs
 <context>
     <name>PcMirror</name>
     <message>
-        <location filename="rust_strings.h" line="979"/>
+        <location filename="rust_strings.h" line="980"/>
         <source>Can&apos;t find the player&apos;s window. Play the video on this PC again, then turn on Play on phone.</source>
         <translation>플레이어 창을 찾을 수 없습니다. 이 PC에서 동영상을 다시 재생한 다음 휴대폰에서 재생을 켜세요.</translation>
     </message>
@@ -17335,22 +17345,22 @@ What it needs
 <context>
     <name>PcScreenWindow</name>
     <message>
-        <location filename="../qml/components/PcScreenBar.qml" line="90"/>
+        <location filename="../qml/components/PcScreenBar.qml" line="89"/>
         <source>Screen %1</source>
         <translation>화면 %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenBar.qml" line="164"/>
+        <location filename="../qml/components/PcScreenBar.qml" line="177"/>
         <source>Stop playing its sound here</source>
         <translation>여기서 소리 재생 중지</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenBar.qml" line="165"/>
+        <location filename="../qml/components/PcScreenBar.qml" line="178"/>
         <source>Play its sound here</source>
         <translation>소리를 여기서 재생</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenBar.qml" line="171"/>
+        <location filename="../qml/components/PcScreenBar.qml" line="184"/>
         <source>Copy screenshot</source>
         <translation>스크린샷 복사</translation>
     </message>
@@ -17370,57 +17380,92 @@ What it needs
         <translation>스크린샷 저장</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="43"/>
+        <location filename="../qml/components/PcScreenMenu.qml" line="109"/>
+        <source>Use as a monitor</source>
+        <translation>모니터로 사용</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="46"/>
         <source>Allow it on %1</source>
         <translation>%1에서 허용하세요</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="45"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="48"/>
         <source>Not allowed on %1</source>
         <translation>%1에서 허용되지 않음</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="46"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="49"/>
         <source>%1 is looking at this PC</source>
         <translation>%1에서 이 PC를 보고 있습니다</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="47"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="50"/>
         <source>%1&apos;s screen has stopped</source>
         <translation>%1 화면 보기가 중지됨</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="59"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="62"/>
+        <source>The connection was lost. The monitor comes back by itself.</source>
+        <translation>연결이 끊어졌습니다. 모니터가 자동으로 돌아옵니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="63"/>
         <source>%1 asks whether this PC may see its screen.</source>
         <translation>%1에서 이 PC가 화면을 봐도 되는지 묻고 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="61"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="65"/>
         <source>You can ask again in a minute.</source>
         <translation>1분 후에 다시 요청할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="62"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="66"/>
+        <source>Try again asks on %1. Choose Allow for this device there, and it comes back by itself next time.</source>
+        <translation>&apos;다시 시도&apos;를 누르면 %1에서 묻습니다. 거기서 &apos;이 기기에 허용&apos;을 선택하면 다음부터 자동으로 돌아옵니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="67"/>
         <source>Stop that first, then you can see its screen.</source>
         <translation>먼저 중지하면 그 PC의 화면을 볼 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="57"/>
-        <location filename="../qml/PcScreenWindow.qml" line="35"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="60"/>
+        <location filename="../qml/PcScreenWindow.qml" line="39"/>
         <source>%1 is locked. Unlock it there to go on.</source>
         <translation>%1이(가) 잠겨 있습니다. 계속하려면 그 PC에서 잠금을 해제하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="58"/>
-        <location filename="../qml/PcScreenWindow.qml" line="36"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="45"/>
+        <source>Waiting for %1</source>
+        <translation>%1 기다리는 중</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="61"/>
+        <location filename="../qml/PcScreenWindow.qml" line="40"/>
         <source>Windows is asking for permission on %1. Answer it there to go on.</source>
         <translation>%1에서 Windows가 권한을 요청하고 있습니다. 계속하려면 그 PC에서 응답하세요.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PcScreenCopyHint.qml" line="37"/>
+        <source>This copies a screen %1 already has. For one more, %1 needs a virtual display driver.</source>
+        <translation>%1에 이미 있는 화면의 복사본입니다. 화면을 하나 더 쓰려면 %1에 가상 디스플레이 드라이버가 필요합니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PcScreenCopyHint.qml" line="46"/>
+        <source>How to set it up</source>
+        <translation>설정 방법</translation>
+    </message>
+    <message>
+        <location filename="../qml/PcScreenWindow.qml" line="165"/>
+        <source>Esc leaves full screen</source>
+        <translation>Esc를 누르면 전체 화면이 종료됩니다</translation>
     </message>
 </context>
 <context>
     <name>PcStorage</name>
     <message>
-        <location filename="rust_strings.h" line="980"/>
+        <location filename="rust_strings.h" line="981"/>
         <source>%1 can&apos;t see this PC&apos;s folders yet. Turn on “See this PC&apos;s folders” for it in Settings › Files.</source>
         <translation>%1에서 아직 이 PC의 폴더를 볼 수 없습니다. 설정 › 파일에서 이 기기의 “이 PC의 폴더 보기”를 켜세요.</translation>
     </message>
@@ -17690,207 +17735,207 @@ What it needs
 <context>
     <name>PhoneFiles</name>
     <message>
-        <location filename="rust_strings.h" line="981"/>
+        <location filename="rust_strings.h" line="982"/>
         <source>%1 could run a program on this PC, so it doesn&apos;t open from here. Save it to the PC first if you trust it.</source>
         <translation>%1은(는) 이 PC에서 프로그램을 실행할 수 있으므로 여기에서 열 수 없습니다. 신뢰할 수 있는 파일이라면 먼저 PC에 저장하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="982"/>
+        <location filename="rust_strings.h" line="983"/>
         <source>%1 couldn&apos;t be brought over.</source>
         <translation>%1을(를) 가져올 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="983"/>
+        <location filename="rust_strings.h" line="984"/>
         <source>%1 couldn&apos;t be deleted.</source>
         <translation>%1을(를) 삭제할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="984"/>
+        <location filename="rust_strings.h" line="985"/>
         <source>%1 couldn&apos;t be moved.</source>
         <translation>%1을(를) 이동할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="985"/>
+        <location filename="rust_strings.h" line="986"/>
         <source>%1 couldn&apos;t be sent.</source>
         <translation>%1을(를) 보낼 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="986"/>
+        <location filename="rust_strings.h" line="987"/>
         <source>%1 is too large to open from here. Save it to the PC instead.</source>
         <translation>%1은(는) 너무 커서 여기에서 열 수 없습니다. 대신 PC에 저장하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="987"/>
+        <location filename="rust_strings.h" line="988"/>
         <source>%1 isn&apos;t a kind of file that opens from here. Save it to the PC first if you trust it.</source>
         <translation>%1은(는) 여기에서 열 수 있는 종류의 파일이 아닙니다. 신뢰할 수 있는 파일이라면 먼저 PC에 저장하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="988"/>
+        <location filename="rust_strings.h" line="989"/>
         <source>A name can&apos;t have / or \ in it, or be . or ..</source>
         <translation>이름에 / 또는 \를 사용하거나 이름을 . 또는 ..으로 지정할 수 없습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="989"/>
+        <location filename="rust_strings.h" line="990"/>
         <source>Deleted %1 items.</source>
         <translation>항목 %1개를 삭제했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="990"/>
+        <location filename="rust_strings.h" line="991"/>
         <source>Deleted %1.</source>
         <translation>%1을(를) 삭제했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="991"/>
+        <location filename="rust_strings.h" line="992"/>
         <source>Deleted 1 item.</source>
         <translation>항목 1개를 삭제했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="992"/>
+        <location filename="rust_strings.h" line="993"/>
         <source>Moved %1 items to %2.</source>
         <translation>항목 %1개를 %2(으)로 이동했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="993"/>
+        <location filename="rust_strings.h" line="994"/>
         <source>Moved %1 items to the phone&apos;s trash and deleted %2.</source>
         <translation>항목 %1개를 휴대폰의 휴지통으로 이동하고 %2개를 삭제했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="994"/>
+        <location filename="rust_strings.h" line="995"/>
         <source>Moved %1 items to the phone&apos;s trash.</source>
         <translation>항목 %1개를 휴대폰의 휴지통으로 이동했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="995"/>
+        <location filename="rust_strings.h" line="996"/>
         <source>Moved %1 to %2.</source>
         <translation>%1을(를) %2(으)로 이동했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="996"/>
+        <location filename="rust_strings.h" line="997"/>
         <source>Moved %1 to the phone&apos;s trash.</source>
         <translation>%1을(를) 휴대폰 휴지통으로 이동했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="997"/>
+        <location filename="rust_strings.h" line="998"/>
         <source>Moved 1 item to %1.</source>
         <translation>항목 1개를 %1(으)로 이동했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="998"/>
+        <location filename="rust_strings.h" line="999"/>
         <source>Moved 1 item to the phone&apos;s trash.</source>
         <translation>항목 1개를 휴대폰 휴지통으로 이동했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="999"/>
+        <location filename="rust_strings.h" line="1000"/>
         <source>New folder</source>
         <translation>새 폴더</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1001"/>
+        <location filename="rust_strings.h" line="1002"/>
         <source>Nothing was saved.</source>
         <translation>저장된 항목이 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1002"/>
+        <location filename="rust_strings.h" line="1003"/>
         <source>Nothing was sent.</source>
         <translation>전송된 항목이 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1003"/>
+        <location filename="rust_strings.h" line="1004"/>
         <source>Saved %1 files to %2.</source>
         <translation>파일 %1개를 %2에 저장했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1004"/>
+        <location filename="rust_strings.h" line="1005"/>
         <source>Saved %1 to %2.</source>
         <translation>%1을(를) %2에 저장했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1005"/>
+        <location filename="rust_strings.h" line="1006"/>
         <source>Saved 1 file to %1.</source>
         <translation>파일 1개를 %1에 저장했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1006"/>
+        <location filename="rust_strings.h" line="1007"/>
         <source>Sent %1 files to the phone.</source>
         <translation>파일 %1개를 휴대폰으로 보냈습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1007"/>
+        <location filename="rust_strings.h" line="1008"/>
         <source>Sent %1 to the phone.</source>
         <translation>%1을(를) 휴대폰으로 보냈습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1008"/>
+        <location filename="rust_strings.h" line="1009"/>
         <source>Sent 1 file to the phone.</source>
         <translation>파일 1개를 휴대폰으로 보냈습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1009"/>
+        <location filename="rust_strings.h" line="1010"/>
         <source>Some were left out: one Save takes up to %1 files, %2 folders deep.</source>
         <translation>일부 항목이 제외되었습니다. 한 번에 최대 파일 %1개, 폴더 %2단계까지 저장할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1011"/>
+        <location filename="rust_strings.h" line="1012"/>
         <source>That isn&apos;t a path on the phone. Try one like /DCIM/Camera.</source>
         <translation>휴대폰의 경로가 아닙니다. /DCIM/Camera와 같은 경로를 입력하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1012"/>
+        <location filename="rust_strings.h" line="1013"/>
         <source>That&apos;s gone from the phone.</source>
         <translation>해당 항목이 더 이상 휴대폰에 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1013"/>
+        <location filename="rust_strings.h" line="1014"/>
         <source>The phone couldn&apos;t do that.</source>
         <translation>휴대폰에서 이 작업을 수행하지 못했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1014"/>
+        <location filename="rust_strings.h" line="1015"/>
         <source>The phone doesn&apos;t let this PC change its files.</source>
         <translation>휴대폰에서 이 PC의 파일 변경을 허용하지 않습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1015"/>
+        <location filename="rust_strings.h" line="1016"/>
         <source>The phone doesn&apos;t share its files with this PC.</source>
         <translation>휴대폰이 이 PC와 파일을 공유하지 않습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1016"/>
+        <location filename="rust_strings.h" line="1017"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>휴대폰이 연결되어 있지 않습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1018"/>
+        <location filename="rust_strings.h" line="1019"/>
         <source>There&apos;s already something called %1 here.</source>
         <translation>여기에 이름이 %1인 항목이 이미 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1019"/>
+        <location filename="rust_strings.h" line="1020"/>
         <source>There&apos;s no folder at %1 on the phone.</source>
         <translation>휴대폰의 %1에 폴더가 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1020"/>
+        <location filename="rust_strings.h" line="1021"/>
         <source>This PC couldn&apos;t write the file.</source>
         <translation>이 PC에서 파일을 쓰지 못했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1021"/>
+        <location filename="rust_strings.h" line="1022"/>
         <source>Type a name.</source>
         <translation>이름을 입력하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1000"/>
+        <location filename="rust_strings.h" line="1001"/>
         <source>Nothing could be brought over to drag.</source>
         <translation>끌어올 항목을 가져올 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1010"/>
+        <location filename="rust_strings.h" line="1011"/>
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation>일부 항목이 제외되었습니다. 한 번에 최대 파일 %1개, 폴더 %2단계까지 끌어올 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1017"/>
+        <location filename="rust_strings.h" line="1018"/>
         <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
         <translation>끌어오려면 이 PC에 공간이 부족합니다. %1이(가) 필요합니다. 공간을 확보한 뒤 다시 끌어오세요.</translation>
     </message>
@@ -18592,102 +18637,102 @@ What it needs
 <context>
     <name>PhoneInstall</name>
     <message>
-        <location filename="rust_strings.h" line="1022"/>
+        <location filename="rust_strings.h" line="1023"/>
         <source>Android said: %1</source>
         <translation>Android 메시지: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1023"/>
+        <location filename="rust_strings.h" line="1024"/>
         <source>Another build of NectarLink is on this phone</source>
         <translation>이 휴대폰에 다른 빌드의 NectarLink가 설치되어 있습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1024"/>
+        <location filename="rust_strings.h" line="1025"/>
         <source>Check this PC&apos;s internet connection and try again. (%1)</source>
         <translation>이 PC의 인터넷 연결을 확인한 후 다시 시도하세요. (%1)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1025"/>
+        <location filename="rust_strings.h" line="1026"/>
         <source>Couldn&apos;t download the phone app</source>
         <translation>휴대폰 앱을 다운로드하지 못했습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1026"/>
+        <location filename="rust_strings.h" line="1027"/>
         <source>Free up some storage on the phone, then try again.</source>
         <translation>휴대폰의 저장공간을 확보한 후 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1027"/>
+        <location filename="rust_strings.h" line="1028"/>
         <source>In Developer options, turn on Install via USB, then try again. On Xiaomi, Redmi and POCO phones it may ask you to sign in to a Xiaomi account first.</source>
         <translation>개발자 옵션에서 USB를 통해 설치를 켠 후 다시 시도하세요. Xiaomi, Redmi, POCO 휴대폰에서는 먼저 Xiaomi 계정에 로그인하라는 메시지가 표시될 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1028"/>
+        <location filename="rust_strings.h" line="1029"/>
         <source>It didn&apos;t match its checksum, so it wasn&apos;t installed. Try again.</source>
         <translation>체크섬이 일치하지 않아 설치하지 않았습니다. 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1029"/>
+        <location filename="rust_strings.h" line="1030"/>
         <source>It was signed differently (a test build, or one from another store), so Android won&apos;t update it. Replacing it removes it with its data, including the PCs it&apos;s paired with, then installs this one.</source>
         <translation>서명이 달라서(테스트 빌드 또는 다른 스토어의 빌드) Android에서 업데이트할 수 없습니다. 교체하면 페어링된 PC를 포함한 데이터와 함께 기존 앱을 삭제한 후 이 버전을 설치합니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1030"/>
+        <location filename="rust_strings.h" line="1031"/>
         <source>Keep it plugged in and unlocked until the install is done, then try again.</source>
         <translation>설치가 완료될 때까지 케이블을 연결하고 잠금 해제 상태를 유지한 채 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1031"/>
+        <location filename="rust_strings.h" line="1032"/>
         <source>NectarLink needs Android 8.0 or newer.</source>
         <translation>NectarLink를 사용하려면 Android 8.0 이상이 필요합니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1032"/>
+        <location filename="rust_strings.h" line="1033"/>
         <source>The download was damaged</source>
         <translation>다운로드한 파일이 손상되었습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1033"/>
+        <location filename="rust_strings.h" line="1034"/>
         <source>The install was stopped on the phone</source>
         <translation>휴대폰에서 설치가 중단되었습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1034"/>
+        <location filename="rust_strings.h" line="1035"/>
         <source>The phone already has a newer version</source>
         <translation>휴대폰에 이미 더 최신 버전이 설치되어 있습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1035"/>
+        <location filename="rust_strings.h" line="1036"/>
         <source>The phone asked whether to allow it and the answer was no, or Google Play Protect stopped it. Try again and allow it on the phone. If Play Protect stops it, turn off Verify apps over USB in Developer options for the install.</source>
         <translation>휴대폰에서 허용 여부를 묻는 메시지에 거부했거나 Google Play 프로텍트가 설치를 차단했습니다. 다시 시도하고 휴대폰에서 허용하세요. Play 프로텍트가 차단하면 설치하는 동안 개발자 옵션에서 USB를 통해 설치된 앱 확인을 끄세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1036"/>
+        <location filename="rust_strings.h" line="1037"/>
         <source>The phone blocks installs over USB</source>
         <translation>휴대폰에서 USB를 통한 설치를 차단합니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1037"/>
+        <location filename="rust_strings.h" line="1038"/>
         <source>The phone didn&apos;t install it</source>
         <translation>휴대폰에서 설치하지 않았습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1038"/>
+        <location filename="rust_strings.h" line="1039"/>
         <source>The phone is out of space</source>
         <translation>휴대폰 저장공간이 부족합니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1039"/>
+        <location filename="rust_strings.h" line="1040"/>
         <source>The phone stopped answering</source>
         <translation>휴대폰이 응답하지 않습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1040"/>
+        <location filename="rust_strings.h" line="1041"/>
         <source>There&apos;s nothing to install. Open NectarLink on the phone to pair it.</source>
         <translation>설치할 항목이 없습니다. 휴대폰에서 NectarLink를 열어 페어링하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1041"/>
+        <location filename="rust_strings.h" line="1042"/>
         <source>This phone&apos;s Android is too old</source>
         <translation>이 휴대폰의 Android 버전이 너무 낮습니다</translation>
     </message>
@@ -18970,19 +19015,19 @@ What it needs
 <context>
     <name>PhoneMic</name>
     <message>
-        <location filename="rust_strings.h" line="1042"/>
+        <location filename="rust_strings.h" line="1043"/>
         <source>Tap Start on %1 to use its microphone.</source>
         <translation>마이크를 사용하려면 %1에서 시작을 탭하세요.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="44"/>
-        <location filename="rust_strings.h" line="1043"/>
+        <location filename="rust_strings.h" line="1044"/>
         <source>The microphone is turned off for this PC on %1.</source>
         <translation>%1에서 이 PC에 대한 마이크가 꺼져 있습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
-        <location filename="rust_strings.h" line="1044"/>
+        <location filename="rust_strings.h" line="1045"/>
         <source>Update NectarLink on %1 to use its microphone.</source>
         <translation>마이크를 사용하려면 %1의 NectarLink를 업데이트하세요.</translation>
     </message>
@@ -18990,32 +19035,32 @@ What it needs
 <context>
     <name>PhonePicker</name>
     <message>
-        <location filename="rust_strings.h" line="1045"/>
+        <location filename="rust_strings.h" line="1046"/>
         <source>That file can&apos;t be attached.</source>
         <translation>해당 파일은 첨부할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1046"/>
+        <location filename="rust_strings.h" line="1047"/>
         <source>That file is gone from the phone.</source>
         <translation>해당 파일이 휴대폰에 더 이상 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1047"/>
+        <location filename="rust_strings.h" line="1048"/>
         <source>That file is too large to attach.</source>
         <translation>파일이 너무 커서 첨부할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1048"/>
+        <location filename="rust_strings.h" line="1049"/>
         <source>The phone couldn&apos;t send that file.</source>
         <translation>휴대폰에서 해당 파일을 보내지 못했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1049"/>
+        <location filename="rust_strings.h" line="1050"/>
         <source>The phone doesn&apos;t share that with this PC. Allow it in the NectarLink app on the phone.</source>
         <translation>휴대폰에서 이 PC와 해당 항목을 공유하지 않습니다. 휴대폰의 NectarLink 앱에서 허용하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1050"/>
+        <location filename="rust_strings.h" line="1051"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>휴대폰이 연결되어 있지 않습니다.</translation>
     </message>
@@ -19344,38 +19389,38 @@ What it needs
 <context>
     <name>PhoneSound</name>
     <message>
-        <location filename="rust_strings.h" line="1051"/>
+        <location filename="rust_strings.h" line="1052"/>
         <source>%1 couldn&apos;t ask to share its sound. Restart Elevated on the phone if it&apos;s running, or check that NectarLink can show notifications there.</source>
         <oldsource>%1 couldn&apos;t ask to share its sound. Check that NectarLink can show notifications on the phone.</oldsource>
         <translation>%1에서 소리 공유를 요청하지 못했습니다. 휴대폰에서 Elevated가 실행 중이면 다시 시작하거나, NectarLink가 알림을 표시할 수 있는지 확인하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1052"/>
+        <location filename="rust_strings.h" line="1053"/>
         <source>%1 didn&apos;t start sharing its sound. Try again.</source>
         <translation>%1에서 소리 공유를 시작하지 않았습니다. 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1053"/>
+        <location filename="rust_strings.h" line="1054"/>
         <source>Mirroring is turned off for this phone.</source>
         <translation>이 휴대폰에서 미러링이 꺼져 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1054"/>
+        <location filename="rust_strings.h" line="1055"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>휴대폰이 연결되어 있지 않습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1055"/>
+        <location filename="rust_strings.h" line="1056"/>
         <source>The phone&apos;s sound can&apos;t play on this PC: it needs pacat, pw-play or aplay. Install pulseaudio-utils or pipewire-bin, then try again.</source>
         <translation>이 PC에서 휴대폰 소리를 재생할 수 없습니다. pacat, pw-play 또는 aplay가 필요합니다. pulseaudio-utils 또는 pipewire-bin을 설치한 다음 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1056"/>
+        <location filename="rust_strings.h" line="1057"/>
         <source>The phone&apos;s sound can&apos;t play on this PC: its speakers couldn&apos;t be started.</source>
         <translation>이 PC에서 휴대폰 소리를 재생할 수 없습니다. 스피커를 시작할 수 없었습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1057"/>
+        <location filename="rust_strings.h" line="1058"/>
         <source>Update NectarLink on %1 to play its sound here.</source>
         <translation>이 PC에서 소리를 재생하려면 %1의 NectarLink를 업데이트하세요.</translation>
     </message>
@@ -19383,72 +19428,72 @@ What it needs
 <context>
     <name>PhotoBackup</name>
     <message>
-        <location filename="rust_strings.h" line="1058"/>
+        <location filename="rust_strings.h" line="1059"/>
         <source>Can&apos;t write to the backup folder.</source>
         <translation>백업 폴더에 쓸 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1059"/>
+        <location filename="rust_strings.h" line="1060"/>
         <source>Copying, %1 left</source>
         <translation>복사 중, %1 남음</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1060"/>
+        <location filename="rust_strings.h" line="1061"/>
         <source>Looking for new photos…</source>
         <translation>새 사진 찾는 중…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1061"/>
+        <location filename="rust_strings.h" line="1062"/>
         <source>Off</source>
         <translation>꺼짐</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1062"/>
+        <location filename="rust_strings.h" line="1063"/>
         <source>Photo backup couldn&apos;t save some items</source>
         <translation>사진 백업에서 일부 항목을 저장하지 못했습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1063"/>
+        <location filename="rust_strings.h" line="1064"/>
         <source>Photos are turned off for this PC on %1.</source>
         <translation>%1에서 이 PC에 대한 사진이 꺼져 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1064"/>
+        <location filename="rust_strings.h" line="1065"/>
         <source>The backup folder&apos;s drive is full.</source>
         <translation>백업 폴더가 있는 드라이브가 가득 찼습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1065"/>
+        <location filename="rust_strings.h" line="1066"/>
         <source>The backup stopped. It tries again in a few minutes.</source>
         <translation>백업이 중지되었습니다. 몇 분 후에 다시 시도합니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1066"/>
+        <location filename="rust_strings.h" line="1067"/>
         <source>They&apos;re still on %1. The backup tries them again later.</source>
         <translation>%1에 그대로 남아 있습니다. 나중에 다시 백업을 시도합니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1067"/>
+        <location filename="rust_strings.h" line="1068"/>
         <source>Up to date</source>
         <translation>최신 상태</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1068"/>
+        <location filename="rust_strings.h" line="1069"/>
         <source>Up to date, %1 backed up</source>
         <translation>최신 상태, %1 백업됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1069"/>
+        <location filename="rust_strings.h" line="1070"/>
         <source>Update NectarLink on %1 to back up its photos.</source>
         <translation>사진을 백업하려면 %1의 NectarLink를 업데이트하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1070"/>
+        <location filename="rust_strings.h" line="1071"/>
         <source>Waiting for %1</source>
         <translation>%1 기다리는 중</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1071"/>
+        <location filename="rust_strings.h" line="1072"/>
         <source>Waiting for Wi-Fi</source>
         <translation>Wi-Fi 대기 중</translation>
     </message>
@@ -19456,172 +19501,172 @@ What it needs
 <context>
     <name>Photos</name>
     <message>
-        <location filename="rust_strings.h" line="1075"/>
+        <location filename="rust_strings.h" line="1076"/>
         <source>Copied to clipboard.</source>
         <translation>클립보드에 복사했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1077"/>
+        <location filename="rust_strings.h" line="1078"/>
         <source>Couldn&apos;t download all selected items. The phone originals were kept.</source>
         <translation>선택한 항목을 모두 다운로드하지 못했습니다. 휴대폰의 원본은 유지되었습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1078"/>
+        <location filename="rust_strings.h" line="1079"/>
         <source>Couldn&apos;t open the share window. Try Save instead.</source>
         <translation>공유 창을 열 수 없습니다. 대신 저장을 사용해 보세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1079"/>
+        <location filename="rust_strings.h" line="1080"/>
         <source>Couldn&apos;t prepare the clipboard. Downloaded items are in Downloads.</source>
         <translation>클립보드를 준비하지 못했습니다. 다운로드한 항목은 다운로드 폴더에 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1080"/>
+        <location filename="rust_strings.h" line="1081"/>
         <source>Couldn&apos;t set the clipboard. The phone originals were kept.</source>
         <translation>클립보드를 설정하지 못했습니다. 휴대폰의 원본은 유지되었습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1082"/>
+        <location filename="rust_strings.h" line="1083"/>
         <source>From %1</source>
         <translation>%1에서</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1083"/>
+        <location filename="rust_strings.h" line="1084"/>
         <source>Move stopped after saving %1 of %2 items. The phone originals were kept.</source>
         <translation>항목 %2개 중 %1개를 저장한 후 이동이 중지되었습니다. 휴대폰의 원본은 유지되었습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1084"/>
+        <location filename="rust_strings.h" line="1085"/>
         <source>Moved %1 items to %2.</source>
         <translation>항목 %1개를 %2(으)로 이동했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1085"/>
+        <location filename="rust_strings.h" line="1086"/>
         <source>Moved 1 item to %1.</source>
         <translation>항목 1개를 %1(으)로 이동했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1086"/>
+        <location filename="rust_strings.h" line="1087"/>
         <source>New photo</source>
         <translation>새 사진</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1087"/>
+        <location filename="rust_strings.h" line="1088"/>
         <source>New screenshot</source>
         <translation>새 스크린샷</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1088"/>
+        <location filename="rust_strings.h" line="1089"/>
         <source>No recent photos found on the phone.</source>
         <translation>휴대폰에서 최근 사진을 찾을 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1089"/>
+        <location filename="rust_strings.h" line="1090"/>
         <source>Opening latest photo…</source>
         <translation>최신 사진 여는 중…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1091"/>
+        <location filename="rust_strings.h" line="1092"/>
         <source>Saved %1 items to %2.</source>
         <translation>항목 %1개를 %2에 저장했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1094"/>
+        <location filename="rust_strings.h" line="1095"/>
         <source>Saved to %1. Confirm on your phone to move the originals to the trash.</source>
         <translation>%1에 저장했습니다. 원본을 휴지통으로 이동하려면 휴대폰에서 확인하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1104"/>
+        <location filename="rust_strings.h" line="1105"/>
         <source>Update NectarLink on the phone to move originals. You can still save a copy.</source>
         <translation>원본을 이동하려면 휴대폰의 NectarLink를 업데이트하세요. 사본 저장은 계속 가능합니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1105"/>
+        <location filename="rust_strings.h" line="1106"/>
         <source>What came isn&apos;t a photo or video, so it didn&apos;t open. It&apos;s shown in its folder.</source>
         <translation>받은 파일이 사진이나 동영상이 아니어서 열지 않았습니다. 저장된 폴더에 표시했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1101"/>
+        <location filename="rust_strings.h" line="1102"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>휴대폰에 원본이 유지되었습니다. PC에서 삭제하려면 휴대폰에 모든 파일 접근 권한이 필요합니다(Android 11 이상).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1081"/>
+        <location filename="rust_strings.h" line="1082"/>
         <source>Deleted %1 of %2.</source>
         <translation>%2개 중 %1개를 삭제했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1072"/>
+        <location filename="rust_strings.h" line="1073"/>
         <source>%1 saved · %2 failed to save · %3 not fetched</source>
         <translation>%1개 저장됨 · %2개 저장 실패 · %3개 가져오지 못함</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1073"/>
+        <location filename="rust_strings.h" line="1074"/>
         <source>Bringing the photo over. Drag it again in a moment.</source>
         <translation>사진을 가져오는 중입니다. 잠시 후 다시 끌어 주세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1074"/>
+        <location filename="rust_strings.h" line="1075"/>
         <source>Confirm on your phone to move them to the trash.</source>
         <translation>휴지통으로 이동하려면 휴대폰에서 확인하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1092"/>
+        <location filename="rust_strings.h" line="1093"/>
         <source>Saved 1 item to %1.</source>
         <translation>항목 1개를 %1에 저장했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1093"/>
+        <location filename="rust_strings.h" line="1094"/>
         <source>Saved to %1. Check the phone&apos;s trash to confirm which originals were moved.</source>
         <translation>%1에 저장했습니다. 이동된 원본은 휴대폰 휴지통에서 확인하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1095"/>
+        <location filename="rust_strings.h" line="1096"/>
         <source>Saved to %1. Moved %2 of %3 originals to the phone&apos;s trash.</source>
         <translation>%1에 저장했습니다. 원본 %3개 중 %2개를 휴대폰 휴지통으로 이동했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1096"/>
+        <location filename="rust_strings.h" line="1097"/>
         <source>Select at most %1 items at once.</source>
         <translation>한 번에 최대 %1개 항목을 선택할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1097"/>
+        <location filename="rust_strings.h" line="1098"/>
         <source>Select at most %1 items to share at once.</source>
         <translation>한 번에 최대 %1개 항목을 공유할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1098"/>
+        <location filename="rust_strings.h" line="1099"/>
         <source>That photo isn&apos;t on the phone anymore.</source>
         <translation>해당 사진이 더 이상 휴대폰에 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1099"/>
+        <location filename="rust_strings.h" line="1100"/>
         <source>The phone doesn&apos;t share photos or files with this PC.</source>
         <translation>휴대폰에서 이 PC와 사진이나 파일을 공유하지 않습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1100"/>
+        <location filename="rust_strings.h" line="1101"/>
         <source>The phone isn&apos;t connected right now.</source>
         <translation>현재 휴대폰이 연결되어 있지 않습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1102"/>
+        <location filename="rust_strings.h" line="1103"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>사진을 클립보드에 복사할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1103"/>
+        <location filename="rust_strings.h" line="1104"/>
         <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
         <translation>사진을 복사하지 못했습니다. 사진은 %1에 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1076"/>
+        <location filename="rust_strings.h" line="1077"/>
         <source>Copy</source>
         <translation>복사</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1090"/>
+        <location filename="rust_strings.h" line="1091"/>
         <source>Save</source>
         <translation>저장</translation>
     </message>
@@ -20359,32 +20404,32 @@ What it needs
 <context>
     <name>PlayOnPhone</name>
     <message>
-        <location filename="rust_strings.h" line="1106"/>
+        <location filename="rust_strings.h" line="1107"/>
         <source>Connect your phone to play on it.</source>
         <translation>휴대폰에서 재생하려면 휴대폰을 연결하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1107"/>
+        <location filename="rust_strings.h" line="1108"/>
         <source>Media is turned off for %1.</source>
         <translation>%1의 미디어 기능이 꺼져 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1108"/>
+        <location filename="rust_strings.h" line="1109"/>
         <source>Opening in %1 on %2. Tap the notification there.</source>
         <translation>%2의 %1에서 여는 중입니다. 해당 기기에서 알림을 탭하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1109"/>
+        <location filename="rust_strings.h" line="1110"/>
         <source>Sent to %1. Tap the notification there.</source>
         <translation>%1에 보냈습니다. 해당 기기에서 알림을 탭하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1110"/>
+        <location filename="rust_strings.h" line="1111"/>
         <source>Tap the notification on %1 to watch.</source>
         <translation>시청하려면 %1에서 알림을 탭하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1111"/>
+        <location filename="rust_strings.h" line="1112"/>
         <source>Update NectarLink on %1 to play on it.</source>
         <translation>재생하려면 %1의 NectarLink를 업데이트하세요.</translation>
     </message>
@@ -20392,67 +20437,67 @@ What it needs
 <context>
     <name>Prefs</name>
     <message>
-        <location filename="rust_strings.h" line="1112"/>
+        <location filename="rust_strings.h" line="1113"/>
         <source>Connected to OBS.</source>
         <translation>OBS에 연결되었습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1113"/>
+        <location filename="rust_strings.h" line="1114"/>
         <source>Couldn&apos;t change this. Your system didn&apos;t allow it.</source>
         <translation>변경할 수 없습니다. 시스템에서 허용하지 않았습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1114"/>
+        <location filename="rust_strings.h" line="1115"/>
         <source>Couldn&apos;t read this file.</source>
         <translation>이 파일을 읽을 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1115"/>
+        <location filename="rust_strings.h" line="1116"/>
         <source>Couldn&apos;t save the password.</source>
         <translation>비밀번호를 저장할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1116"/>
+        <location filename="rust_strings.h" line="1117"/>
         <source>Couldn&apos;t save the settings.</source>
         <translation>설정을 저장할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1117"/>
+        <location filename="rust_strings.h" line="1118"/>
         <source>Files can&apos;t be saved in that folder. Choose another one.</source>
         <translation>해당 폴더에 파일을 저장할 수 없습니다. 다른 폴더를 선택하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1118"/>
+        <location filename="rust_strings.h" line="1119"/>
         <source>Move NectarLink to the Applications folder first.</source>
         <translation>먼저 NectarLink를 응용 프로그램 폴더로 옮기세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1119"/>
+        <location filename="rust_strings.h" line="1120"/>
         <source>Settings imported.</source>
         <translation>설정을 가져왔습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1120"/>
+        <location filename="rust_strings.h" line="1121"/>
         <source>Settings saved to a file.</source>
         <translation>설정을 파일로 저장했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1121"/>
+        <location filename="rust_strings.h" line="1122"/>
         <source>That isn&apos;t a folder on this PC. Choose a folder on one of its drives.</source>
         <translation>이 PC의 폴더가 아닙니다. 이 PC 드라이브에 있는 폴더를 선택하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1122"/>
+        <location filename="rust_strings.h" line="1123"/>
         <source>These are a phone&apos;s settings. Export a file from a PC instead.</source>
         <translation>휴대폰의 설정입니다. 대신 PC에서 파일을 내보내세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1123"/>
+        <location filename="rust_strings.h" line="1124"/>
         <source>These settings are from a newer NectarLink. Update NectarLink to import them.</source>
         <translation>이 설정은 더 새로운 NectarLink에서 만든 것입니다. 가져오려면 NectarLink를 업데이트하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1124"/>
+        <location filename="rust_strings.h" line="1125"/>
         <source>This isn&apos;t a NectarLink settings file.</source>
         <translation>NectarLink 설정 파일이 아닙니다.</translation>
     </message>
@@ -20851,37 +20896,37 @@ What it needs
 <context>
     <name>Recordings</name>
     <message>
-        <location filename="rust_strings.h" line="1130"/>
+        <location filename="rust_strings.h" line="1131"/>
         <source>Recording from %1 saved</source>
         <translation>%1의 녹음을 저장했습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1129"/>
+        <location filename="rust_strings.h" line="1130"/>
         <source>Open</source>
         <translation>열기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1131"/>
+        <location filename="rust_strings.h" line="1132"/>
         <source>Show in folder</source>
         <translation>폴더에서 보기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1126"/>
+        <location filename="rust_strings.h" line="1127"/>
         <source>%1 · %2 markers</source>
         <translation>%1 · 마커 %2개</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1127"/>
+        <location filename="rust_strings.h" line="1128"/>
         <source>%1 · 1 marker</source>
         <translation>%1 · 마커 1개</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1125"/>
+        <location filename="rust_strings.h" line="1126"/>
         <source>%1 markers</source>
         <translation>마커 %1개</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1128"/>
+        <location filename="rust_strings.h" line="1129"/>
         <source>1 marker</source>
         <translation>마커 1개</translation>
     </message>
@@ -21092,27 +21137,27 @@ What it needs
         <translation type="vanished">손쉬운 사용에서 NectarLink를 허용하세요</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1132"/>
+        <location filename="rust_strings.h" line="1133"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. In System Settings › Privacy &amp; Security › System &amp; App Protection Override, add NectarLink with + and choose Override System Protections.</source>
         <translation>다른 기기가 이 Mac의 마우스나 키보드를 쓰려고 했어요. 시스템 설정 › 개인정보 보호 및 보안 › 시스템 및 앱 보호 기능 오버라이드에서 +로 NectarLink를 추가하고 Override System Protections를 선택하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1133"/>
+        <location filename="rust_strings.h" line="1134"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. Turn on NectarLink in System Settings › Privacy &amp; Security › Accessibility.</source>
         <translation>다른 기기가 이 Mac의 마우스나 키보드를 쓰려고 했어요. 시스템 설정 › 개인정보 보호 및 보안 › 손쉬운 사용에서 NectarLink를 켜세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1134"/>
+        <location filename="rust_strings.h" line="1135"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. Turn on NectarLink in System Settings › Privacy &amp; Security › Device Control and Data Access.</source>
         <translation>다른 기기가 이 Mac의 마우스나 키보드를 쓰려고 했어요. 시스템 설정 › 개인정보 보호 및 보안 › Device Control and Data Access에서 NectarLink를 켜세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1135"/>
+        <location filename="rust_strings.h" line="1136"/>
         <source>Let NectarLink use this Mac&apos;s mouse and keyboard</source>
         <translation>NectarLink가 이 Mac의 마우스와 키보드를 쓰도록 허용하세요</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1136"/>
+        <location filename="rust_strings.h" line="1137"/>
         <source>Open System Settings</source>
         <translation>시스템 설정 열기</translation>
     </message>
@@ -21120,52 +21165,52 @@ What it needs
 <context>
     <name>ReportRequests</name>
     <message>
-        <location filename="rust_strings.h" line="1137"/>
+        <location filename="rust_strings.h" line="1138"/>
         <source>%1 asks for this PC&apos;s log</source>
         <translation>%1에서 이 PC의 로그를 요청합니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1139"/>
+        <location filename="rust_strings.h" line="1140"/>
         <source>Don&apos;t share</source>
         <translation>공유 안 함</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1140"/>
+        <location filename="rust_strings.h" line="1141"/>
         <source>For a problem report you&apos;re making. The log has no names, messages, files, numbers or addresses. You see the whole report before it&apos;s sent.</source>
         <translation>작성 중인 문제 보고에 사용됩니다. 로그에는 이름, 메시지, 파일, 번호, 주소가 포함되지 않습니다. 보내기 전에 전체 보고서를 확인할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1143"/>
+        <location filename="rust_strings.h" line="1144"/>
         <source>Share</source>
         <translation>공유</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1145"/>
+        <location filename="rust_strings.h" line="1146"/>
         <source>There&apos;s a reply to your report</source>
         <translation>보고에 답변이 달렸습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1148"/>
+        <location filename="rust_strings.h" line="1149"/>
         <source>Your phone</source>
         <translation>내 휴대폰</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1150"/>
+        <location filename="rust_strings.h" line="1151"/>
         <source>Your report was closed</source>
         <translation>보고가 종료되었습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1142"/>
+        <location filename="rust_strings.h" line="1143"/>
         <source>Report #%1. Open it to read it.</source>
         <translation>보고 #%1. 열어서 확인하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1141"/>
+        <location filename="rust_strings.h" line="1142"/>
         <source>Reply</source>
         <translation>답장</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1147"/>
+        <location filename="rust_strings.h" line="1148"/>
         <source>You</source>
         <translation>나</translation>
     </message>
@@ -21174,22 +21219,22 @@ What it needs
         <translation type="vanished">같은 문제를 겪는 사용자</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1149"/>
+        <location filename="rust_strings.h" line="1150"/>
         <source>Your reply wasn&apos;t sent</source>
         <translation>답변을 보내지 못했습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1144"/>
+        <location filename="rust_strings.h" line="1145"/>
         <source>That&apos;s the most replies for today. Try again tomorrow.</source>
         <translation>오늘 보낼 수 있는 답변 수를 초과했습니다. 내일 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1146"/>
+        <location filename="rust_strings.h" line="1147"/>
         <source>This report can&apos;t take replies any more.</source>
         <translation>이 보고에는 더 이상 답변할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1138"/>
+        <location filename="rust_strings.h" line="1139"/>
         <source>Check the connection, then send it again from Your reports.</source>
         <translation>연결을 확인한 다음 내 보고에서 다시 보내세요.</translation>
     </message>
@@ -21407,27 +21452,27 @@ What it needs
 <context>
     <name>SendTo</name>
     <message>
-        <location filename="rust_strings.h" line="1158"/>
+        <location filename="rust_strings.h" line="1159"/>
         <source>Copied to your phone&apos;s clipboard.</source>
         <translation>휴대폰 클립보드에 복사했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1159"/>
+        <location filename="rust_strings.h" line="1160"/>
         <source>Couldn&apos;t reach %1.</source>
         <translation>%1에 연결할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1161"/>
+        <location filename="rust_strings.h" line="1162"/>
         <source>Couldn&apos;t send %1</source>
         <translation>%1을(를) 보내지 못했습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1162"/>
+        <location filename="rust_strings.h" line="1163"/>
         <source>Couldn&apos;t send to %1</source>
         <translation>%1에 보내지 못했습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1163"/>
+        <location filename="rust_strings.h" line="1164"/>
         <source>Couldn&apos;t share with %1</source>
         <translation>%1와(과) 공유하지 못했습니다</translation>
     </message>
@@ -21436,122 +21481,122 @@ What it needs
         <translation type="vanished">파일 무결성 검사에 실패했습니다. 이어받기를 위해 일부 파일을 보관했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1169"/>
+        <location filename="rust_strings.h" line="1170"/>
         <source>Send to %1 with NectarLink</source>
         <translation>NectarLink로 %1에 보내기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1170"/>
+        <location filename="rust_strings.h" line="1171"/>
         <source>Send with NectarLink</source>
         <translation>NectarLink로 보내기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1171"/>
+        <location filename="rust_strings.h" line="1172"/>
         <source>Sending to %1…</source>
         <translation>%1에 보내는 중…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1172"/>
+        <location filename="rust_strings.h" line="1173"/>
         <source>Sent to %1</source>
         <translation>%1에 보냄</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1176"/>
+        <location filename="rust_strings.h" line="1177"/>
         <source>The transfer didn&apos;t go through.</source>
         <translation>전송하지 못했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1179"/>
+        <location filename="rust_strings.h" line="1180"/>
         <source>Waiting for %1…</source>
         <translation>%1 기다리는 중…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1151"/>
+        <location filename="rust_strings.h" line="1152"/>
         <source>%1 doesn&apos;t accept files from this PC.</source>
         <translation>%1에서 이 PC의 파일을 받지 않습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1153"/>
+        <location filename="rust_strings.h" line="1154"/>
         <source>%1 is offline. Will send when it&apos;s back.</source>
         <translation>%1이(가) 오프라인 상태입니다. 다시 연결되면 보냅니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1154"/>
+        <location filename="rust_strings.h" line="1155"/>
         <source>%1 is out of space.</source>
         <translation>%1의 저장공간이 부족합니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1156"/>
+        <location filename="rust_strings.h" line="1157"/>
         <source>Cancel</source>
         <translation>취소</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1164"/>
+        <location filename="rust_strings.h" line="1165"/>
         <source>Files are turned off for this device. Turn them on in NectarLink.</source>
         <translation>이 기기의 파일 기능이 꺼져 있습니다. NectarLink에서 켜세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1167"/>
+        <location filename="rust_strings.h" line="1168"/>
         <source>Paused</source>
         <translation>일시 중지됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1155"/>
+        <location filename="rust_strings.h" line="1156"/>
         <source>%1 of %2</source>
         <translation>%1/%2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1152"/>
+        <location filename="rust_strings.h" line="1153"/>
         <source>%1 files</source>
         <translation>파일 %1개</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1157"/>
+        <location filename="rust_strings.h" line="1158"/>
         <source>Copied to the clipboard there.</source>
         <translation>해당 기기의 클립보드에 복사했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1160"/>
+        <location filename="rust_strings.h" line="1161"/>
         <source>Couldn&apos;t send</source>
         <translation>보내지 못함</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1165"/>
+        <location filename="rust_strings.h" line="1166"/>
         <source>No phone paired</source>
         <translation>페어링된 휴대폰 없음</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1166"/>
+        <location filename="rust_strings.h" line="1167"/>
         <source>Pair your phone in NectarLink to share with it.</source>
         <translation>공유하려면 NectarLink에서 휴대폰을 페어링하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1168"/>
+        <location filename="rust_strings.h" line="1169"/>
         <source>Preparing…</source>
         <translation>준비 중…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1173"/>
+        <location filename="rust_strings.h" line="1174"/>
         <source>That device isn&apos;t paired with this PC anymore.</source>
         <translation>해당 기기는 더 이상 이 PC와 페어링되어 있지 않습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1174"/>
+        <location filename="rust_strings.h" line="1175"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>한 번에 보내기에는 파일이 너무 많습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1175"/>
+        <location filename="rust_strings.h" line="1176"/>
         <source>The file arrived damaged. Send it again.</source>
         <translation>파일이 손상된 상태로 도착했습니다. 다시 보내세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1177"/>
+        <location filename="rust_strings.h" line="1178"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>보낼 항목이 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1178"/>
+        <location filename="rust_strings.h" line="1179"/>
         <source>Those files can&apos;t be read.</source>
         <translation>해당 파일을 읽을 수 없습니다.</translation>
     </message>
@@ -26587,6 +26632,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/LanguageSheet.qml" line="150"/>
+        <location filename="../qml/components/PcScreenCopyHint.qml" line="65"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1058"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2474"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2583"/>
@@ -27532,287 +27578,287 @@ What it needs
 <context>
     <name>SettingsSearch</name>
     <message>
-        <location filename="rust_strings.h" line="1180"/>
+        <location filename="rust_strings.h" line="1181"/>
         <source>DND, silent, focus</source>
         <translation>무음, 집중 모드, 알림 끄기, DND</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1181"/>
+        <location filename="rust_strings.h" line="1182"/>
         <source>Wake-on-LAN, WoL, turn on PC</source>
         <translation>Wake-on-LAN, WoL, PC 켜기, 컴퓨터 켜기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1182"/>
+        <location filename="rust_strings.h" line="1183"/>
         <source>Wi-Fi, internet, firewall, can&apos;t connect</source>
         <translation>와이파이, 인터넷, 네트워크, 방화벽, 연결 안 됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1183"/>
+        <location filename="rust_strings.h" line="1184"/>
         <source>accent color, wallpaper color</source>
         <translation>강조 색, 배경화면 색, 테마 색</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1184"/>
+        <location filename="rust_strings.h" line="1185"/>
         <source>add phone, connect phone, QR code, new device</source>
         <translation>휴대폰 추가, 폰 연결, QR 코드, 새 휴대폰</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1185"/>
+        <location filename="rust_strings.h" line="1186"/>
         <source>address book, phone book</source>
         <translation>주소록, 전화번호부</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1186"/>
+        <location filename="rust_strings.h" line="1187"/>
         <source>animations, effects</source>
         <translation>애니메이션, 효과, 움직임</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1187"/>
+        <location filename="rust_strings.h" line="1188"/>
         <source>audio delay, latency, stutter</source>
         <translation>소리 지연, 끊김, 싱크, 딜레이</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1188"/>
+        <location filename="rust_strings.h" line="1189"/>
         <source>audio, music, speakers, volume</source>
         <translation>오디오, 음악, 스피커, 볼륨, 음량</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1189"/>
+        <location filename="rust_strings.h" line="1190"/>
         <source>automation, routines, when phone leaves</source>
         <translation>자동화, 루틴, 자동 실행</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1190"/>
+        <location filename="rust_strings.h" line="1191"/>
         <source>autostart, startup, boot</source>
         <translation>자동 시작, 시작 프로그램, 부팅</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1191"/>
+        <location filename="rust_strings.h" line="1192"/>
         <source>bug, feedback, not working</source>
         <translation>버그, 오류, 피드백, 작동 안 함</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1192"/>
+        <location filename="rust_strings.h" line="1193"/>
         <source>call audio, headset, speakerphone</source>
         <translation>통화 소리, 헤드셋, 스피커폰</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1193"/>
+        <location filename="rust_strings.h" line="1194"/>
         <source>camera upload, sync photos</source>
         <translation>사진 업로드, 사진 동기화, 카메라 업로드</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1194"/>
+        <location filename="rust_strings.h" line="1195"/>
         <source>cast, scrcpy, phone screen</source>
         <translation>폰 화면, 캐스트, 화면 보기, scrcpy</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1195"/>
+        <location filename="rust_strings.h" line="1196"/>
         <source>changelog, release notes</source>
         <translation>변경 사항, 릴리스 노트, 업데이트 내용</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1196"/>
+        <location filename="rust_strings.h" line="1197"/>
         <source>charging, low battery, full battery</source>
         <translation>충전, 배터리 부족, 완전 충전</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1197"/>
+        <location filename="rust_strings.h" line="1198"/>
         <source>clear cache, delete everything, reset</source>
         <translation>캐시 삭제, 전체 삭제, 초기화</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1198"/>
+        <location filename="rust_strings.h" line="1199"/>
         <source>clear cache, free up space</source>
         <translation>캐시 삭제, 공간 확보, 용량 확보</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1199"/>
+        <location filename="rust_strings.h" line="1200"/>
         <source>copy and paste</source>
         <translation>복사 붙여넣기, 복사, 붙여넣기, 복붙</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1200"/>
+        <location filename="rust_strings.h" line="1201"/>
         <source>dark mode, light mode, dark theme, night mode</source>
         <translation>다크 모드, 라이트 모드, 어두운 테마, 야간 모드</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1201"/>
+        <location filename="rust_strings.h" line="1202"/>
         <source>disk space, data, delete</source>
         <translation>디스크 공간, 용량, 데이터, 삭제</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1202"/>
+        <location filename="rust_strings.h" line="1203"/>
         <source>donate, sponsor</source>
         <translation>기부, 후원금, 스폰서</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1203"/>
+        <location filename="rust_strings.h" line="1204"/>
         <source>download folder, save location</source>
         <translation>다운로드 폴더, 저장 폴더, 다운로드</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1204"/>
+        <location filename="rust_strings.h" line="1205"/>
         <source>drive, browse phone storage</source>
         <translation>드라이브, 폰 저장공간, 폰 파일</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1205"/>
+        <location filename="rust_strings.h" line="1206"/>
         <source>export, import, backup, restore, move to another PC</source>
         <translation>내보내기, 가져오기, 백업, 복원, 다른 PC로 옮기기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1206"/>
+        <location filename="rust_strings.h" line="1207"/>
         <source>fingerprint, sign in, password</source>
         <translation>지문, 로그인, 비밀번호</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1207"/>
+        <location filename="rust_strings.h" line="1208"/>
         <source>fingerprint, sign in, sleep, Wake-on-LAN</source>
         <translation>지문, 로그인, 절전, Wake-on-LAN</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1208"/>
+        <location filename="rust_strings.h" line="1209"/>
         <source>font size, bigger text, larger</source>
         <translation>글꼴 크기, 폰트 크기, 큰 글씨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1209"/>
+        <location filename="rust_strings.h" line="1210"/>
         <source>hide page, reorder pages, menu</source>
         <translation>페이지 숨기기, 순서 바꾸기, 메뉴</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1210"/>
+        <location filename="rust_strings.h" line="1211"/>
         <source>hotkeys, keyboard shortcuts, key bindings, automation</source>
         <translation>핫키, 바로 가기 키, 키보드 단축키, 자동화</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1211"/>
+        <location filename="rust_strings.h" line="1212"/>
         <source>louder, volume</source>
         <translation>더 크게, 볼륨, 음량 키우기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1212"/>
+        <location filename="rust_strings.h" line="1213"/>
         <source>mark as read, unread</source>
         <translation>읽음으로 표시, 안 읽음</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1213"/>
+        <location filename="rust_strings.h" line="1214"/>
         <source>minimize to tray, run in background</source>
         <translation>트레이로 최소화, 백그라운드 실행</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1214"/>
+        <location filename="rust_strings.h" line="1215"/>
         <source>mirroring, cast, screen share</source>
         <translation>미러링, 캐스트, 화면 공유</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1215"/>
+        <location filename="rust_strings.h" line="1216"/>
         <source>mobile data, save data</source>
         <translation>모바일 데이터, 데이터 절약</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1216"/>
+        <location filename="rust_strings.h" line="1217"/>
         <source>mouse, keyboard, remote control, touchpad</source>
         <translation>마우스, 키보드, 원격 제어, 리모컨, 터치패드</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1217"/>
+        <location filename="rust_strings.h" line="1218"/>
         <source>mute, silent, ringtone</source>
         <translation>음소거, 무음, 벨소리</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1218"/>
+        <location filename="rust_strings.h" line="1219"/>
         <source>phone as speaker, headphones</source>
         <translation>휴대폰을 스피커로, 헤드폰, 이어폰</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1219"/>
+        <location filename="rust_strings.h" line="1220"/>
         <source>pictures, gallery, camera roll</source>
         <translation>이미지, 갤러리, 그림</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1220"/>
+        <location filename="rust_strings.h" line="1221"/>
         <source>pop-ups, banners, alerts</source>
         <translation>팝업, 배너, 푸시</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1221"/>
+        <location filename="rust_strings.h" line="1222"/>
         <source>remote, internet, LTE, 5G</source>
         <translation>외부에서, 원격, 인터넷, LTE, 5G</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1222"/>
+        <location filename="rust_strings.h" line="1223"/>
         <source>rename computer, device name</source>
         <translation>컴퓨터 이름 바꾸기, 기기 이름</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1223"/>
+        <location filename="rust_strings.h" line="1224"/>
         <source>resolution, bitrate, blurry</source>
         <translation>해상도, 비트레이트, 흐림</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1224"/>
+        <location filename="rust_strings.h" line="1225"/>
         <source>right-click menu, context menu</source>
         <translation>마우스 오른쪽 버튼, 우클릭 메뉴</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1225"/>
+        <location filename="rust_strings.h" line="1226"/>
         <source>ringtone, find phone</source>
         <translation>휴대폰 찾기, 내 폰 찾기, 벨 울리기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1226"/>
+        <location filename="rust_strings.h" line="1227"/>
         <source>share mouse, second screen, Universal Control</source>
         <translation>마우스 공유, 보조 화면, 듀얼 모니터, Universal Control</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1227"/>
+        <location filename="rust_strings.h" line="1228"/>
         <source>skin, style, look</source>
         <translation>스킨, 스타일, 모양</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1228"/>
+        <location filename="rust_strings.h" line="1229"/>
         <source>telemetry, analytics, tracking, usage data</source>
         <translation>원격 분석, 통계, 추적, 사용 데이터</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1229"/>
+        <location filename="rust_strings.h" line="1230"/>
         <source>tethering, mobile hotspot, share internet</source>
         <translation>테더링, 모바일 핫스팟, 인터넷 공유</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1230"/>
+        <location filename="rust_strings.h" line="1231"/>
         <source>touchpad, remote control</source>
         <translation>터치패드, 원격 제어, 리모컨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1231"/>
+        <location filename="rust_strings.h" line="1232"/>
         <source>transfers, share files, downloads</source>
         <translation>전송, 파일 공유, 다운로드</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1232"/>
+        <location filename="rust_strings.h" line="1233"/>
         <source>translation, change language</source>
         <translation>번역, 언어 변경, 한국어</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1233"/>
+        <location filename="rust_strings.h" line="1234"/>
         <source>troubleshoot, firewall, can&apos;t connect, VPN</source>
         <translation>문제 해결, 방화벽, 연결 안 됨, VPN</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1234"/>
+        <location filename="rust_strings.h" line="1235"/>
         <source>unpair, remove phone, forget device, disconnect</source>
         <translation>페어링 해제, 휴대폰 삭제, 기기 삭제, 연결 끊기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1235"/>
+        <location filename="rust_strings.h" line="1236"/>
         <source>webcam, video calls, Zoom, Teams</source>
         <translation>웹캠, 영상 통화, 화상 회의, Zoom, Teams</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1236"/>
+        <location filename="rust_strings.h" line="1237"/>
         <source>zoom, scale, bigger, DPI</source>
         <translation>확대, 배율, 크게, DPI</translation>
     </message>
@@ -27820,17 +27866,17 @@ What it needs
 <context>
     <name>Setup</name>
     <message>
-        <location filename="rust_strings.h" line="1239"/>
+        <location filename="rust_strings.h" line="1240"/>
         <source>Choose a folder on a drive inside this PC, not a USB or network drive.</source>
         <translation>USB 또는 네트워크 드라이브가 아닌 이 PC 내부 드라이브의 폴더를 선택하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1240"/>
+        <location filename="rust_strings.h" line="1241"/>
         <source>Choose a folder on one of this PC&apos;s drives.</source>
         <translation>이 PC의 드라이브 중 하나에서 폴더를 선택하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1243"/>
+        <location filename="rust_strings.h" line="1244"/>
         <source>Couldn&apos;t start setup: %1</source>
         <translation>설치를 시작할 수 없습니다: %1</translation>
     </message>
@@ -27839,42 +27885,42 @@ What it needs
         <translation type="vanished">NectarLink를 제거할 수 없습니다: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1247"/>
+        <location filename="rust_strings.h" line="1248"/>
         <source>Setup can&apos;t use that folder. Choose another one.</source>
         <translation>설치 프로그램에서 해당 폴더를 사용할 수 없습니다. 다른 폴더를 선택하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1248"/>
+        <location filename="rust_strings.h" line="1249"/>
         <source>Setup is taking too long. Try again after restarting the PC.</source>
         <translation>설치가 너무 오래 걸립니다. PC를 다시 시작한 후 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1250"/>
+        <location filename="rust_strings.h" line="1251"/>
         <source>Setup stopped with code %1.</source>
         <translation>설치가 중지되었습니다(코드 %1).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1251"/>
+        <location filename="rust_strings.h" line="1252"/>
         <source>That drive can&apos;t keep the app&apos;s files safe (it isn&apos;t NTFS). Choose another drive.</source>
         <translation>해당 드라이브는 앱 파일을 안전하게 보관할 수 없습니다(NTFS가 아님). 다른 드라이브를 선택하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1252"/>
+        <location filename="rust_strings.h" line="1253"/>
         <source>That folder&apos;s path is too long. Choose one closer to the top of a drive.</source>
         <translation>폴더 경로가 너무 깁니다. 드라이브 최상위에 더 가까운 폴더를 선택하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1253"/>
+        <location filename="rust_strings.h" line="1254"/>
         <source>The uninstaller is missing. Reinstall NectarLink, then uninstall it.</source>
         <translation>제거 프로그램이 없습니다. NectarLink를 다시 설치한 후 제거하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1254"/>
+        <location filename="rust_strings.h" line="1255"/>
         <source>There&apos;s a file named %1 there. Choose another place.</source>
         <translation>해당 위치에 이름이 %1인 파일이 있습니다. 다른 위치를 선택하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1255"/>
+        <location filename="rust_strings.h" line="1256"/>
         <source>There&apos;s already a %1 folder there with files in it. Choose another place.</source>
         <translation>해당 위치에 이미 파일이 들어 있는 %1 폴더가 있습니다. 다른 위치를 선택하세요.</translation>
     </message>
@@ -27883,37 +27929,37 @@ What it needs
         <translation type="vanished">제거가 중지되었습니다(코드 %1).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1257"/>
+        <location filename="rust_strings.h" line="1258"/>
         <source>Updates here will ask for your permission each time.</source>
         <translation>이 위치에서는 업데이트할 때마다 권한을 요청합니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1237"/>
+        <location filename="rust_strings.h" line="1238"/>
         <source>Adding shortcuts</source>
         <translation>바로 가기 추가 중</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1238"/>
+        <location filename="rust_strings.h" line="1239"/>
         <source>Allowing through Windows Firewall</source>
         <translation>Windows 방화벽에서 허용 중</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1241"/>
+        <location filename="rust_strings.h" line="1242"/>
         <source>Closing NectarLink</source>
         <translation>NectarLink 종료 중</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1242"/>
+        <location filename="rust_strings.h" line="1243"/>
         <source>Copying files</source>
         <translation>파일 복사 중</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1244"/>
+        <location filename="rust_strings.h" line="1245"/>
         <source>Not enough space on the disk.</source>
         <translation>디스크 공간이 부족합니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1245"/>
+        <location filename="rust_strings.h" line="1246"/>
         <source>Removing files</source>
         <translation>파일 삭제 중</translation>
     </message>
@@ -27922,22 +27968,22 @@ What it needs
         <translation type="vanished">방화벽 설정 중</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1246"/>
+        <location filename="rust_strings.h" line="1247"/>
         <source>Setting up updates</source>
         <translation>업데이트 설정 중</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1249"/>
+        <location filename="rust_strings.h" line="1250"/>
         <source>Setup needs your permission to install. Nothing was changed.</source>
         <translation>설치하려면 권한이 필요합니다. 변경된 내용은 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1256"/>
+        <location filename="rust_strings.h" line="1257"/>
         <source>Uninstalling needs your permission. Nothing was changed.</source>
         <translation>제거하려면 권한이 필요합니다. 변경된 내용은 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1258"/>
+        <location filename="rust_strings.h" line="1259"/>
         <source>Waiting for permission</source>
         <translation>권한 대기 중</translation>
     </message>
@@ -28637,62 +28683,62 @@ What it needs
 <context>
     <name>Shortcuts</name>
     <message>
-        <location filename="rust_strings.h" line="1259"/>
+        <location filename="rust_strings.h" line="1260"/>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
         <translation>“이 PC 옆에”가 꺼져 있습니다. 설정 › 제어에서 휴대폰의 방향을 선택하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1260"/>
+        <location filename="rust_strings.h" line="1261"/>
         <source>Lock phone</source>
         <translation>휴대폰 잠금</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1261"/>
+        <location filename="rust_strings.h" line="1262"/>
         <source>Open Command Palette</source>
         <translation>명령 팔레트 열기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1262"/>
+        <location filename="rust_strings.h" line="1263"/>
         <source>Open File Shelf</source>
         <translation>파일 Shelf 열기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1263"/>
+        <location filename="rust_strings.h" line="1264"/>
         <source>Scan document with phone</source>
         <translation>휴대폰으로 문서 스캔</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1264"/>
+        <location filename="rust_strings.h" line="1265"/>
         <source>Take photo with phone</source>
         <translation>휴대폰으로 사진 촬영</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1265"/>
+        <location filename="rust_strings.h" line="1266"/>
         <source>The mouse can&apos;t go over to %1 yet</source>
         <translation>마우스가 아직 %1(으)로 넘어갈 수 없음</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1266"/>
+        <location filename="rust_strings.h" line="1267"/>
         <source>The phone asks before it shares its screen. Mirror it first, then try again.</source>
         <translation>휴대폰이 화면을 공유하기 전에 확인을 요청합니다. 먼저 화면을 미러링한 다음 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1267"/>
+        <location filename="rust_strings.h" line="1268"/>
         <source>The phone can&apos;t take the mouse right now. Check that Elevated is on.</source>
         <translation>지금은 휴대폰으로 마우스를 옮길 수 없습니다. Elevated가 켜져 있는지 확인하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1268"/>
+        <location filename="rust_strings.h" line="1269"/>
         <source>To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it.</source>
         <translation>이 PC에서 휴대폰을 잠그려면 휴대폰에서 Assist 또는 Elevated를 켜고 이 PC의 미러링을 허용하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1269"/>
+        <location filename="rust_strings.h" line="1270"/>
         <source>Update NectarLink on the other device to use the mouse there from the top edge.</source>
         <translation>위쪽 가장자리에서 다른 기기로 마우스를 옮겨 사용하려면 그 기기의 NectarLink를 업데이트하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1270"/>
+        <location filename="rust_strings.h" line="1271"/>
         <source>Update NectarLink on the phone to lock it from this PC.</source>
         <translation>이 PC에서 휴대폰을 잠그려면 휴대폰의 NectarLink를 업데이트하세요.</translation>
     </message>
@@ -28732,72 +28778,72 @@ What it needs
 <context>
     <name>Storage</name>
     <message>
-        <location filename="rust_strings.h" line="1271"/>
+        <location filename="rust_strings.h" line="1272"/>
         <source>%1 changed on both devices</source>
         <translation>%1이(가) 두 기기에서 모두 변경됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1272"/>
+        <location filename="rust_strings.h" line="1273"/>
         <source>%1 couldn&apos;t be saved on %2</source>
         <translation>%1을(를) %2에 저장할 수 없음</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1273"/>
+        <location filename="rust_strings.h" line="1274"/>
         <source>%1 files are waiting for %2</source>
         <translation>파일 %1개가 %2(으)로 전송 대기 중</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1274"/>
+        <location filename="rust_strings.h" line="1275"/>
         <source>%1 files never reached %2</source>
         <translation>파일 %1개가 %2에 전송되지 않음</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1275"/>
+        <location filename="rust_strings.h" line="1276"/>
         <source>%1&apos;s files aren&apos;t shared with this PC</source>
         <translation>%1의 파일이 이 PC와 공유되지 않음</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1276"/>
+        <location filename="rust_strings.h" line="1277"/>
         <source>%1&apos;s folders can&apos;t be changed from here</source>
         <translation>%1의 폴더는 여기에서 변경할 수 없음</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1277"/>
+        <location filename="rust_strings.h" line="1278"/>
         <source>1 file is waiting for %1</source>
         <translation>파일 1개가 %1(으)로 전송 대기 중</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1278"/>
+        <location filename="rust_strings.h" line="1279"/>
         <source>1 file never reached %1</source>
         <translation>파일 1개가 %1에 전송되지 않음</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1279"/>
+        <location filename="rust_strings.h" line="1280"/>
         <source>Both versions are kept. The one from this PC is now “%1”.</source>
         <translation>두 버전을 모두 보관했습니다. 이 PC의 버전은 이제 “%1”입니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1280"/>
+        <location filename="rust_strings.h" line="1281"/>
         <source>NectarLink sends what&apos;s waiting as soon as the phone can take it.</source>
         <translation>휴대폰이 받을 수 있게 되는 즉시 NectarLink가 대기 중인 파일을 보냅니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1281"/>
+        <location filename="rust_strings.h" line="1282"/>
         <source>On that PC, open Settings › Files. Turn on “Your PC in your pocket”, and “See this PC&apos;s folders” for this one.</source>
         <translation>해당 PC에서 설정 › 파일을 여세요. “주머니 속의 PC”를 켜고, 지금 사용 중인 PC의 “이 PC의 폴더 보기”를 켜세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1282"/>
+        <location filename="rust_strings.h" line="1283"/>
         <source>On the phone, allow All files access for NectarLink.</source>
         <translation>휴대폰에서 NectarLink에 모든 파일 접근 권한을 허용하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1283"/>
+        <location filename="rust_strings.h" line="1284"/>
         <source>On the phone, turn on Browse this phone&apos;s storage for this PC in NectarLink.</source>
         <translation>휴대폰의 NectarLink에서 이 PC의 &apos;이 휴대폰 저장공간 보기&apos;를 켜세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1284"/>
+        <location filename="rust_strings.h" line="1285"/>
         <source>Some files weren&apos;t copied. Make room on the phone, then copy them again.</source>
         <translation>일부 파일이 복사되지 않았습니다. 휴대폰에 공간을 확보한 다음 다시 복사하세요.</translation>
     </message>
@@ -28806,32 +28852,32 @@ What it needs
         <translation type="vanished">휴대폰의 NectarLink에서 &apos;이 휴대폰 저장공간 보기&apos;를 켜세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1285"/>
+        <location filename="rust_strings.h" line="1286"/>
         <source>Still on this PC, in %1.</source>
         <translation>아직 이 PC의 %1에 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1286"/>
+        <location filename="rust_strings.h" line="1287"/>
         <source>The phone&apos;s folder isn&apos;t available</source>
         <translation>휴대폰의 폴더를 사용할 수 없습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1287"/>
+        <location filename="rust_strings.h" line="1288"/>
         <source>There&apos;s no room left on %1</source>
         <translation>%1에 남은 공간이 없습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1288"/>
+        <location filename="rust_strings.h" line="1289"/>
         <source>Unsaved file</source>
         <translation>저장되지 않은 파일</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1289"/>
+        <location filename="rust_strings.h" line="1290"/>
         <source>What you wrote is in %1 on this PC.</source>
         <translation>작성한 내용은 이 PC의 %1에 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1290"/>
+        <location filename="rust_strings.h" line="1291"/>
         <source>You can open and copy its files. What you add or change stays on this PC.</source>
         <translation>파일을 열고 복사할 수 있습니다. 추가하거나 변경한 내용은 이 PC에만 남습니다.</translation>
     </message>
@@ -28843,52 +28889,52 @@ What it needs
 <context>
     <name>StoredData</name>
     <message>
-        <location filename="rust_strings.h" line="1291"/>
+        <location filename="rust_strings.h" line="1292"/>
         <source>Check your settings</source>
         <translation>설정을 확인하세요</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1292"/>
+        <location filename="rust_strings.h" line="1293"/>
         <source>NectarLink went back to its copy from the last update. Check your devices in Settings.</source>
         <translation>NectarLink가 마지막 업데이트 때의 사본으로 돌아갔습니다. 설정에서 기기를 확인하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1293"/>
+        <location filename="rust_strings.h" line="1294"/>
         <source>NectarLink&apos;s database was damaged</source>
         <translation>NectarLink의 데이터베이스가 손상되었습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1294"/>
+        <location filename="rust_strings.h" line="1295"/>
         <source>Please pair your devices again.</source>
         <translation>기기를 다시 페어링하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1295"/>
+        <location filename="rust_strings.h" line="1296"/>
         <source>Some history couldn&apos;t be cleared</source>
         <translation>일부 기록을 지우지 못했습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1296"/>
+        <location filename="rust_strings.h" line="1297"/>
         <source>Some of them couldn&apos;t be read and were reset.</source>
         <translation>일부를 읽을 수 없어 초기화했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1297"/>
+        <location filename="rust_strings.h" line="1298"/>
         <source>The file was damaged, so NectarLink went back to its last copy.</source>
         <translation>파일이 손상되어 NectarLink가 마지막 사본으로 돌아갔습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1298"/>
+        <location filename="rust_strings.h" line="1299"/>
         <source>The file was damaged, so they were reset, with clipboard sharing off.</source>
         <translation>파일이 손상되어 설정을 초기화했으며, 클립보드 공유는 꺼져 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1299"/>
+        <location filename="rust_strings.h" line="1300"/>
         <source>You can clear it in Settings, under Storage and privacy.</source>
         <translation>설정의 저장공간 및 개인정보 보호에서 지울 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1300"/>
+        <location filename="rust_strings.h" line="1301"/>
         <source>Your devices are still paired, but some history may be gone.</source>
         <translation>기기는 여전히 페어링되어 있지만 기록 일부가 사라졌을 수 있습니다.</translation>
     </message>
@@ -28896,102 +28942,102 @@ What it needs
 <context>
     <name>TextsBackup</name>
     <message>
-        <location filename="rust_strings.h" line="1301"/>
+        <location filename="rust_strings.h" line="1302"/>
         <source>%1 picture messages couldn&apos;t be read this time. The next backup tries them again.</source>
         <translation>이번에는 MMS %1개를 읽지 못했습니다. 다음 백업 때 다시 시도합니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1302"/>
+        <location filename="rust_strings.h" line="1303"/>
         <source>A phone no longer paired</source>
         <translation>더 이상 페어링되지 않은 휴대폰</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1303"/>
+        <location filename="rust_strings.h" line="1304"/>
         <source>Backing up call history, %1 looked at</source>
         <translation>통화 기록 백업 중, %1개 확인함</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1304"/>
+        <location filename="rust_strings.h" line="1305"/>
         <source>Backing up picture messages, %1 looked at</source>
         <translation>MMS 백업 중, %1개 확인함</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1305"/>
+        <location filename="rust_strings.h" line="1306"/>
         <source>Backing up texts, %1 looked at</source>
         <translation>문자 백업 중, %1개 확인함</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1306"/>
+        <location filename="rust_strings.h" line="1307"/>
         <source>Call history was left out: the phone doesn&apos;t let NectarLink read it, or Calls is off for it.</source>
         <translation>통화 기록이 제외되었습니다: 휴대폰이 NectarLink의 읽기를 허용하지 않거나 이 휴대폰의 전화가 꺼져 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1307"/>
+        <location filename="rust_strings.h" line="1308"/>
         <source>Couldn&apos;t delete the backup. Try again.</source>
         <translation>백업을 삭제하지 못했습니다. 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1308"/>
+        <location filename="rust_strings.h" line="1309"/>
         <source>Couldn&apos;t save the file there. Try another folder.</source>
         <translation>그곳에 파일을 저장하지 못했습니다. 다른 폴더를 선택하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1309"/>
+        <location filename="rust_strings.h" line="1310"/>
         <source>No longer paired. The backup stays on this PC until you delete it.</source>
         <translation>더 이상 페어링되어 있지 않습니다. 백업은 삭제할 때까지 이 PC에 남습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1310"/>
+        <location filename="rust_strings.h" line="1311"/>
         <source>Not backed up yet</source>
         <translation>아직 백업되지 않음</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1311"/>
+        <location filename="rust_strings.h" line="1312"/>
         <source>Off. Turn on Back up texts and calls for %1 above.</source>
         <translation>꺼짐. 위에서 %1의 문자와 통화 백업을 켜세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1312"/>
+        <location filename="rust_strings.h" line="1313"/>
         <source>Part of the backup couldn&apos;t be read, so the file wasn&apos;t saved.</source>
         <translation>백업 일부를 읽지 못해 파일을 저장하지 않았습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1313"/>
+        <location filename="rust_strings.h" line="1314"/>
         <source>Part of the last backup didn&apos;t finish. It tries again later.</source>
         <translation>마지막 백업의 일부가 완료되지 않았습니다. 나중에 다시 시도합니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1314"/>
+        <location filename="rust_strings.h" line="1315"/>
         <source>Saved to %1</source>
         <translation>%1에 저장됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1315"/>
+        <location filename="rust_strings.h" line="1316"/>
         <source>Saving the file…</source>
         <translation>파일 저장 중…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1316"/>
+        <location filename="rust_strings.h" line="1317"/>
         <source>Texts were left out: the phone doesn&apos;t let NectarLink read them, or Messages is off for it.</source>
         <translation>문자가 제외되었습니다: 휴대폰이 NectarLink의 읽기를 허용하지 않거나 이 휴대폰의 메시지가 꺼져 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1317"/>
+        <location filename="rust_strings.h" line="1318"/>
         <source>Texts: %1 · Picture messages: %2 · Calls: %3</source>
         <translation>문자: %1 · MMS: %2 · 통화: %3</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1318"/>
+        <location filename="rust_strings.h" line="1319"/>
         <source>The last backup didn&apos;t finish. It tries again later.</source>
         <translation>마지막 백업이 완료되지 않았습니다. 나중에 다시 시도합니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1319"/>
+        <location filename="rust_strings.h" line="1320"/>
         <source>This backup was made under another account or before the system&apos;s keys were reset, so this PC can&apos;t open it. Delete it to start a new one.</source>
         <translation>이 백업은 다른 계정에서 또는 시스템 키가 재설정되기 전에 만들어져 이 PC에서 열 수 없습니다. 삭제하고 새로 시작하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1320"/>
+        <location filename="rust_strings.h" line="1321"/>
         <source>Waiting for %1</source>
         <translation>%1 기다리는 중</translation>
     </message>
@@ -28999,202 +29045,202 @@ What it needs
 <context>
     <name>Timeline</name>
     <message>
-        <location filename="rust_strings.h" line="1321"/>
+        <location filename="rust_strings.h" line="1322"/>
         <source>%1h %2m</source>
         <translation>%1시간 %2분</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1322"/>
+        <location filename="rust_strings.h" line="1323"/>
         <source>%1m %2s</source>
         <translation>%1분 %2초</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1323"/>
+        <location filename="rust_strings.h" line="1324"/>
         <source>%1s</source>
         <translation>%1초</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1324"/>
+        <location filename="rust_strings.h" line="1325"/>
         <source>App window #%1</source>
         <translation>앱 창 #%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1325"/>
+        <location filename="rust_strings.h" line="1326"/>
         <source>Clip (removed from clipboard history)</source>
         <translation>클립(클립보드 기록에서 삭제됨)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1326"/>
+        <location filename="rust_strings.h" line="1327"/>
         <source>Copied image</source>
         <translation>복사한 이미지</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1327"/>
+        <location filename="rust_strings.h" line="1328"/>
         <source>Copied link to clipboard.</source>
         <translation>링크를 클립보드에 복사했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1328"/>
+        <location filename="rust_strings.h" line="1329"/>
         <source>Copied to clipboard.</source>
         <translation>클립보드에 복사했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1329"/>
+        <location filename="rust_strings.h" line="1330"/>
         <source>Document</source>
         <translation>문서</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1330"/>
+        <location filename="rust_strings.h" line="1331"/>
         <source>File</source>
         <translation>파일</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1331"/>
+        <location filename="rust_strings.h" line="1332"/>
         <source>Files: %1</source>
         <translation>파일: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1332"/>
+        <location filename="rust_strings.h" line="1333"/>
         <source>Folder</source>
         <translation>폴더</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1333"/>
+        <location filename="rust_strings.h" line="1334"/>
         <source>From %1</source>
         <translation>%1에서</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1334"/>
+        <location filename="rust_strings.h" line="1335"/>
         <source>In progress</source>
         <translation>진행 중</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1335"/>
+        <location filename="rust_strings.h" line="1336"/>
         <source>Markers: %1</source>
         <translation>마커: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1336"/>
+        <location filename="rust_strings.h" line="1337"/>
         <source>No phone is paired yet.</source>
         <translation>아직 페어링된 휴대폰이 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1337"/>
+        <location filename="rust_strings.h" line="1338"/>
         <source>Only %1 of %2 files</source>
         <translation>파일 %2개 중 %1개만</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1338"/>
+        <location filename="rust_strings.h" line="1339"/>
         <source>Opened from %1</source>
         <translation>%1에서 받아 열림</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1339"/>
+        <location filename="rust_strings.h" line="1340"/>
         <source>Opened on %1</source>
         <translation>%1에서 열림</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1340"/>
+        <location filename="rust_strings.h" line="1341"/>
         <source>Phone microphone</source>
         <translation>휴대폰 마이크</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1341"/>
+        <location filename="rust_strings.h" line="1342"/>
         <source>Phone webcam</source>
         <translation>휴대폰 웹캠</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1342"/>
+        <location filename="rust_strings.h" line="1343"/>
         <source>Photo</source>
         <translation>사진</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1343"/>
+        <location filename="rust_strings.h" line="1344"/>
         <source>Recorded on %1</source>
         <translation>%1에서 녹음됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1344"/>
+        <location filename="rust_strings.h" line="1345"/>
         <source>Saved from %1</source>
         <translation>%1에서 저장됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1345"/>
+        <location filename="rust_strings.h" line="1346"/>
         <source>Screen mirroring</source>
         <translation>화면 미러링</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1346"/>
+        <location filename="rust_strings.h" line="1347"/>
         <source>Sending to %1…</source>
         <translation>%1에 보내는 중…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1347"/>
+        <location filename="rust_strings.h" line="1348"/>
         <source>Sent clip to %1.</source>
         <translation>%1에 클립을 보냈습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1349"/>
+        <location filename="rust_strings.h" line="1350"/>
         <source>Sent to %1</source>
         <translation>%1에 보냄</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1350"/>
+        <location filename="rust_strings.h" line="1351"/>
         <source>Session</source>
         <translation>세션</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1351"/>
+        <location filename="rust_strings.h" line="1352"/>
         <source>That clip is no longer in clipboard history.</source>
         <translation>해당 항목이 더 이상 클립보드 기록에 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1352"/>
+        <location filename="rust_strings.h" line="1353"/>
         <source>That entry couldn&apos;t be removed. Try again.</source>
         <translation>항목을 삭제하지 못했습니다. 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1353"/>
+        <location filename="rust_strings.h" line="1354"/>
         <source>That file was moved or deleted.</source>
         <translation>파일이 이동되었거나 삭제되었습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1354"/>
+        <location filename="rust_strings.h" line="1355"/>
         <source>That isn&apos;t a web link.</source>
         <translation>웹 링크가 아닙니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1355"/>
+        <location filename="rust_strings.h" line="1356"/>
         <source>That photo was moved or deleted.</source>
         <translation>사진이 이동되었거나 삭제되었습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1356"/>
+        <location filename="rust_strings.h" line="1357"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
         <translation>Timeline을 지우지 못했습니다. 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1357"/>
+        <location filename="rust_strings.h" line="1358"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>사진을 클립보드에 복사할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1358"/>
+        <location filename="rust_strings.h" line="1359"/>
         <source>Voice recording</source>
         <translation>음성 녹음</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1359"/>
+        <location filename="rust_strings.h" line="1360"/>
         <source>With %1</source>
         <translation>%1와(과) 함께</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1360"/>
+        <location filename="rust_strings.h" line="1361"/>
         <source>device</source>
         <translation>기기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1348"/>
+        <location filename="rust_strings.h" line="1349"/>
         <source>Sent note to %1.</source>
         <translation>%1에 메모를 보냈습니다.</translation>
     </message>
@@ -29371,31 +29417,31 @@ What it needs
     <name>TransferItem</name>
     <message>
         <location filename="../qml/Format.qml" line="69"/>
-        <location filename="rust_strings.h" line="1361"/>
+        <location filename="rust_strings.h" line="1362"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="70"/>
-        <location filename="rust_strings.h" line="1363"/>
+        <location filename="rust_strings.h" line="1364"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="70"/>
-        <location filename="rust_strings.h" line="1364"/>
+        <location filename="rust_strings.h" line="1365"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="71"/>
-        <location filename="rust_strings.h" line="1362"/>
+        <location filename="rust_strings.h" line="1363"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="71"/>
-        <location filename="rust_strings.h" line="1365"/>
+        <location filename="rust_strings.h" line="1366"/>
         <source>%1 TB</source>
         <translation>%1 TB</translation>
     </message>
@@ -29576,7 +29622,7 @@ What it needs
         <translation type="vanished">BLAKE3 무결성 검사 실패</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1373"/>
+        <location filename="rust_strings.h" line="1374"/>
         <source>Camera request</source>
         <translation>카메라 요청</translation>
     </message>
@@ -29589,37 +29635,37 @@ What it needs
         <translation type="vanished">원본 파일을 읽을 수 없음</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1374"/>
+        <location filename="rust_strings.h" line="1375"/>
         <source>Clipboard text</source>
         <translation>클립보드 텍스트</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1375"/>
+        <location filename="rust_strings.h" line="1376"/>
         <source>Copied image</source>
         <translation>복사한 이미지</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1380"/>
+        <location filename="rust_strings.h" line="1381"/>
         <source>Device unreachable</source>
         <translation>기기에 연결할 수 없음</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1381"/>
+        <location filename="rust_strings.h" line="1382"/>
         <source>Document handoff</source>
         <translation>문서 핸드오프</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1382"/>
+        <location filename="rust_strings.h" line="1383"/>
         <source>Expired (camera requests expire after 2 minutes)</source>
         <translation>만료됨 (카메라 요청은 2분 후 만료됩니다)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1383"/>
+        <location filename="rust_strings.h" line="1384"/>
         <source>Expired (waited more than 24 hours)</source>
         <translation>만료됨 (24시간 넘게 대기함)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1384"/>
+        <location filename="rust_strings.h" line="1385"/>
         <source>Expired (waited more than 7 days)</source>
         <translation>만료됨 (7일 넘게 대기함)</translation>
     </message>
@@ -29628,52 +29674,52 @@ What it needs
         <translation type="vanished">전송 실패</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1385"/>
+        <location filename="rust_strings.h" line="1386"/>
         <source>File sharing is disabled for this device</source>
         <translation>이 기기에서는 파일 공유가 비활성화되어 있습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1386"/>
+        <location filename="rust_strings.h" line="1387"/>
         <source>File was deleted before sending: %1</source>
         <translation>전송 전에 파일이 삭제됨: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1387"/>
+        <location filename="rust_strings.h" line="1388"/>
         <source>File was modified before sending: %1</source>
         <translation>전송 전에 파일이 수정됨: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1388"/>
+        <location filename="rust_strings.h" line="1389"/>
         <source>Files are turned off for that device.</source>
         <translation>해당 기기에서 파일 기능이 꺼져 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1389"/>
+        <location filename="rust_strings.h" line="1390"/>
         <source>Folder · %1 files</source>
         <translation>폴더 · 파일 %1개</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1390"/>
+        <location filename="rust_strings.h" line="1391"/>
         <source>Folder · 1 file</source>
         <translation>폴더 · 파일 1개</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1391"/>
+        <location filename="rust_strings.h" line="1392"/>
         <source>From %1, opened from %2</source>
         <translation>%1에서 받음, %2에서 열림</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1392"/>
+        <location filename="rust_strings.h" line="1393"/>
         <source>From %1, saved in %2</source>
         <translation>%1에서 받음, %2에 저장됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1393"/>
+        <location filename="rust_strings.h" line="1394"/>
         <source>Interrupted by shutdown</source>
         <translation>시스템 종료로 중단됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1394"/>
+        <location filename="rust_strings.h" line="1395"/>
         <source>Nearby device</source>
         <translation>근처 기기</translation>
     </message>
@@ -29686,168 +29732,168 @@ What it needs
         <translation type="vanished">수신 기기에서 거부함</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1400"/>
+        <location filename="rust_strings.h" line="1401"/>
         <source>Scan document with phone</source>
         <translation>휴대폰으로 문서 스캔</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1402"/>
+        <location filename="rust_strings.h" line="1403"/>
         <source>Take photo with phone</source>
         <translation>휴대폰으로 사진 촬영</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1403"/>
+        <location filename="rust_strings.h" line="1404"/>
         <source>Task finished</source>
         <translation>작업 완료</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1404"/>
+        <location filename="rust_strings.h" line="1405"/>
         <source>Task started</source>
         <translation>작업 시작</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1405"/>
+        <location filename="rust_strings.h" line="1406"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>한 번에 보내기에는 파일이 너무 많습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1406"/>
+        <location filename="rust_strings.h" line="1407"/>
         <source>The file arrived damaged. Send it again.</source>
         <translation>파일이 손상된 상태로 도착했습니다. 다시 보내세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1407"/>
+        <location filename="rust_strings.h" line="1408"/>
         <source>The file picker didn&apos;t open. You can drag files onto this window instead.</source>
         <translation>파일 선택기가 열리지 않았습니다. 대신 이 창으로 파일을 끌어다 놓을 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1409"/>
+        <location filename="rust_strings.h" line="1410"/>
         <source>The other device refused it</source>
         <translation>다른 기기에서 거부함</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1410"/>
+        <location filename="rust_strings.h" line="1411"/>
         <source>The transfer didn&apos;t go through.</source>
         <translation>전송되지 않았습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1411"/>
+        <location filename="rust_strings.h" line="1412"/>
         <source>There&apos;s no space on this PC to keep a copy for later. Send it again.</source>
         <translation>나중에 보낼 사본을 보관할 공간이 이 PC에 없습니다. 다시 보내세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1412"/>
+        <location filename="rust_strings.h" line="1413"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>보낼 항목이 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1413"/>
+        <location filename="rust_strings.h" line="1414"/>
         <source>These files are already on their way. Cancel stops them all.</source>
         <translation>이 파일들은 이미 전송 중입니다. 취소하면 모두 중단됩니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1414"/>
+        <location filename="rust_strings.h" line="1415"/>
         <source>Voice recording</source>
         <translation>음성 녹음</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1415"/>
+        <location filename="rust_strings.h" line="1416"/>
         <source>Voice recording · %1 markers</source>
         <translation>음성 녹음 · 마커 %1개</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1416"/>
+        <location filename="rust_strings.h" line="1417"/>
         <source>Voice recording · 1 marker</source>
         <translation>음성 녹음 · 마커 1개</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1399"/>
+        <location filename="rust_strings.h" line="1400"/>
         <source>Open</source>
         <translation>열기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1395"/>
+        <location filename="rust_strings.h" line="1396"/>
         <source>NectarLink was closed before this was sent. Send it again.</source>
         <translation>이 항목을 보내기 전에 NectarLink가 종료되었습니다. 다시 보내세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1396"/>
+        <location filename="rust_strings.h" line="1397"/>
         <source>Not a paired device. Accept to save to %1.</source>
         <translation>페어링된 기기가 아닙니다. 수락하면 %1에 저장됩니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1397"/>
+        <location filename="rust_strings.h" line="1398"/>
         <source>Not enough space on the other device</source>
         <translation>다른 기기의 공간이 부족함</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1398"/>
+        <location filename="rust_strings.h" line="1399"/>
         <source>Not your paired %1: a device nearby uses the same name. Accept only if you expect this. It saves to %2.</source>
         <translation>페어링된 %1이(가) 아닙니다. 근처 기기가 같은 이름을 사용하고 있습니다. 예상한 전송인 경우에만 수락하세요. %2에 저장됩니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1401"/>
+        <location filename="rust_strings.h" line="1402"/>
         <source>Show in folder</source>
         <translation>폴더에서 보기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1408"/>
+        <location filename="rust_strings.h" line="1409"/>
         <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files.</source>
         <oldsource>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</oldsource>
         <translation>받은 파일용으로 선택한 폴더를 사용할 수 없어 %1에 저장됩니다. 설정 › 파일을 확인하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1368"/>
+        <location filename="rust_strings.h" line="1369"/>
         <source>%1 files</source>
         <translation>파일 %1개</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1366"/>
+        <location filename="rust_strings.h" line="1367"/>
         <source>%1 (+%2 more)</source>
         <translation>%1 외 %2개</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1367"/>
+        <location filename="rust_strings.h" line="1368"/>
         <source>%1 and %2 more</source>
         <translation>%1 외 %2개</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1369"/>
+        <location filename="rust_strings.h" line="1370"/>
         <source>%1 items</source>
         <translation>항목 %1개</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1370"/>
+        <location filename="rust_strings.h" line="1371"/>
         <source>%1 wants to send %2</source>
         <translation>%1에서 %2을(를) 보내려고 합니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1371"/>
+        <location filename="rust_strings.h" line="1372"/>
         <source>1 file</source>
         <translation>파일 1개</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1372"/>
+        <location filename="rust_strings.h" line="1373"/>
         <source>Accept</source>
         <translation>수락</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1376"/>
+        <location filename="rust_strings.h" line="1377"/>
         <source>Couldn&apos;t read the file: %1</source>
         <translation>파일을 읽을 수 없습니다: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1377"/>
+        <location filename="rust_strings.h" line="1378"/>
         <source>Couldn&apos;t read the files</source>
         <translation>파일을 읽을 수 없음</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1378"/>
+        <location filename="rust_strings.h" line="1379"/>
         <source>Couldn&apos;t send</source>
         <translation>보내지 못함</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1379"/>
+        <location filename="rust_strings.h" line="1380"/>
         <source>Decline</source>
         <translation>거절</translation>
     </message>
@@ -30027,12 +30073,12 @@ What it needs
 <context>
     <name>Unlock</name>
     <message>
-        <location filename="rust_strings.h" line="1417"/>
+        <location filename="rust_strings.h" line="1418"/>
         <source>Set up unlocking with %1 again</source>
         <translation>%1(으)로 잠금 해제를 다시 설정하세요</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1418"/>
+        <location filename="rust_strings.h" line="1419"/>
         <source>Windows didn&apos;t accept the password saved for it, so it was probably changed. Set it up again under Unlock this PC with the phone.</source>
         <translation>Windows에서 저장된 비밀번호를 받아들이지 않았습니다. 비밀번호가 변경된 것 같습니다. &apos;휴대폰으로 이 PC 잠금 해제&apos;에서 다시 설정하세요.</translation>
     </message>
@@ -30040,107 +30086,107 @@ What it needs
 <context>
     <name>Updater</name>
     <message>
-        <location filename="rust_strings.h" line="1420"/>
+        <location filename="rust_strings.h" line="1421"/>
         <source>Couldn&apos;t check for updates. Check your internet connection.</source>
         <translation>업데이트를 확인할 수 없습니다. 인터넷 연결을 확인하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1421"/>
+        <location filename="rust_strings.h" line="1422"/>
         <source>NectarLink %1 is available</source>
         <translation>NectarLink %1 사용 가능</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1422"/>
+        <location filename="rust_strings.h" line="1423"/>
         <source>NectarLink %1 is available.</source>
         <translation>NectarLink %1을(를) 사용할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1423"/>
+        <location filename="rust_strings.h" line="1424"/>
         <source>NectarLink is still on the version you had. Try again from Settings.</source>
         <translation>NectarLink가 이전 버전 그대로입니다. 설정에서 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1424"/>
+        <location filename="rust_strings.h" line="1425"/>
         <source>NectarLink is up to date.</source>
         <translation>NectarLink가 최신 버전입니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1425"/>
+        <location filename="rust_strings.h" line="1426"/>
         <source>NectarLink is updated to %1</source>
         <translation>NectarLink가 %1(으)로 업데이트됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1426"/>
+        <location filename="rust_strings.h" line="1427"/>
         <source>Nightly %1</source>
         <translation>Nightly %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1427"/>
+        <location filename="rust_strings.h" line="1428"/>
         <source>Nightly %1 (%2)</source>
         <translation>Nightly %1 (%2)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1428"/>
+        <location filename="rust_strings.h" line="1429"/>
         <source>The download was damaged, so it wasn&apos;t installed. Try again.</source>
         <translation>다운로드한 파일이 손상되어 설치하지 않았습니다. 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1429"/>
+        <location filename="rust_strings.h" line="1430"/>
         <source>The update couldn&apos;t be downloaded. Check your internet connection and try again.</source>
         <translation>업데이트를 다운로드하지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1430"/>
+        <location filename="rust_strings.h" line="1431"/>
         <source>The update couldn&apos;t be saved. Check that there&apos;s free space and try again.</source>
         <translation>업데이트를 저장하지 못했습니다. 여유 공간이 있는지 확인하고 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1431"/>
+        <location filename="rust_strings.h" line="1432"/>
         <source>The update couldn&apos;t be started. Try again.</source>
         <translation>업데이트를 시작하지 못했습니다. 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1432"/>
+        <location filename="rust_strings.h" line="1433"/>
         <source>The update didn&apos;t install</source>
         <translation>업데이트가 설치되지 않음</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1433"/>
+        <location filename="rust_strings.h" line="1434"/>
         <source>The update is installed. Restart NectarLink to use it.</source>
         <translation>업데이트가 설치되었습니다. 적용하려면 NectarLink를 다시 시작하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1434"/>
+        <location filename="rust_strings.h" line="1435"/>
         <source>There isn&apos;t enough free space on your drive. Free some up, then try again from Settings.</source>
         <translation>드라이브의 여유 공간이 부족합니다. 공간을 확보한 다음 설정에서 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1437"/>
+        <location filename="rust_strings.h" line="1438"/>
         <source>Update now, or later from Settings.</source>
         <translation>지금 업데이트하거나 나중에 설정에서 업데이트하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1438"/>
+        <location filename="rust_strings.h" line="1439"/>
         <source>Updates for this copy come from your package manager.</source>
         <translation>이 설치본의 업데이트는 패키지 관리자를 통해 제공됩니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1439"/>
+        <location filename="rust_strings.h" line="1440"/>
         <source>Your phone reconnects on its own.</source>
         <translation>휴대폰은 자동으로 다시 연결됩니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1436"/>
+        <location filename="rust_strings.h" line="1437"/>
         <source>Update</source>
         <translation>업데이트</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1419"/>
+        <location filename="rust_strings.h" line="1420"/>
         <source>Another program was using NectarLink&apos;s files. Restart your PC, then try again from Settings.</source>
         <translation>다른 프로그램이 NectarLink의 파일을 사용하고 있었습니다. PC를 다시 시작한 다음 설정에서 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1435"/>
+        <location filename="rust_strings.h" line="1436"/>
         <source>There&apos;s no update to install.</source>
         <translation>설치할 업데이트가 없습니다.</translation>
     </message>
@@ -30897,87 +30943,87 @@ What it needs
 <context>
     <name>WebShare</name>
     <message>
-        <location filename="rust_strings.h" line="1440"/>
+        <location filename="rust_strings.h" line="1441"/>
         <source>Choose files</source>
         <translation>파일 선택</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1443"/>
+        <location filename="rust_strings.h" line="1444"/>
         <source>Didn&apos;t go through</source>
         <translation>전송되지 않음</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1444"/>
+        <location filename="rust_strings.h" line="1445"/>
         <source>Download</source>
         <translation>다운로드</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1445"/>
+        <location filename="rust_strings.h" line="1446"/>
         <source>Files</source>
         <translation>파일</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1446"/>
+        <location filename="rust_strings.h" line="1447"/>
         <source>Files from %1</source>
         <translation>%1의 파일</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1447"/>
+        <location filename="rust_strings.h" line="1448"/>
         <source>Not enough room on %1</source>
         <translation>%1의 공간이 부족합니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1448"/>
+        <location filename="rust_strings.h" line="1449"/>
         <source>Nothing to download yet.</source>
         <translation>아직 다운로드할 항목이 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1449"/>
+        <location filename="rust_strings.h" line="1450"/>
         <source>Reconnecting…</source>
         <translation>다시 연결하는 중…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1451"/>
+        <location filename="rust_strings.h" line="1452"/>
         <source>Send files to %1</source>
         <translation>%1에 파일 보내기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1452"/>
+        <location filename="rust_strings.h" line="1453"/>
         <source>Sending…</source>
         <translation>보내는 중…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1453"/>
+        <location filename="rust_strings.h" line="1454"/>
         <source>Sent</source>
         <translation>보냄</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1455"/>
+        <location filename="rust_strings.h" line="1456"/>
         <source>This share has ended. Ask for a new QR code.</source>
         <translation>이 공유는 끝났습니다. 새 QR 코드를 요청하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1456"/>
+        <location filename="rust_strings.h" line="1457"/>
         <source>or drop them here</source>
         <translation>또는 여기에 놓기</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1441"/>
+        <location filename="rust_strings.h" line="1442"/>
         <source>Copied</source>
         <translation>복사됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1442"/>
+        <location filename="rust_strings.h" line="1443"/>
         <source>Copy</source>
         <translation>복사</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1450"/>
+        <location filename="rust_strings.h" line="1451"/>
         <source>Selected. Copy it from your browser&apos;s menu.</source>
         <translation>선택되었습니다. 브라우저 메뉴에서 복사하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1454"/>
+        <location filename="rust_strings.h" line="1455"/>
         <source>Text</source>
         <translation>텍스트</translation>
     </message>
@@ -31280,209 +31326,209 @@ What it needs
 <context>
     <name>Webcam</name>
     <message>
-        <location filename="rust_strings.h" line="1457"/>
+        <location filename="rust_strings.h" line="1458"/>
         <source>%1 is away from this PC. Bring it closer to use its screen.</source>
         <translation>%1이(가) 이 PC에서 멀리 있습니다. 화면을 사용하려면 가까이 가져오세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1458"/>
+        <location filename="rust_strings.h" line="1459"/>
         <source>Allow NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions, then try again.</source>
         <translation>시스템 설정 › 일반 › 로그인 항목 및 확장 프로그램 › 카메라 확장 프로그램에서 NectarLink Webcam을 허용한 다음 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1461"/>
+        <location filename="rust_strings.h" line="1462"/>
         <source>Choose a video file before starting the webcam.</source>
         <translation>웹캠을 시작하기 전에 동영상 파일을 선택하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1462"/>
+        <location filename="rust_strings.h" line="1463"/>
         <source>Choose a window before starting the webcam.</source>
         <translation>웹캠을 시작하기 전에 창을 선택하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1464"/>
+        <location filename="rust_strings.h" line="1465"/>
         <source>Couldn&apos;t open that video file. Try an MP4, MOV, or WMV video.</source>
         <oldsource>Couldn&apos;t decode that video file.</oldsource>
         <translation>해당 동영상 파일을 열지 못했습니다. MP4, MOV 또는 WMV 동영상을 사용해 보세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1466"/>
+        <location filename="rust_strings.h" line="1467"/>
         <source>Couldn&apos;t start that webcam source.</source>
         <oldsource>Couldn&apos;t read frames from ffmpeg.</oldsource>
         <translation>해당 웹캠 소스를 시작하지 못했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1465"/>
+        <location filename="rust_strings.h" line="1466"/>
         <source>Couldn&apos;t start capturing that window.</source>
         <translation>해당 창의 캡처를 시작하지 못했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1459"/>
+        <location filename="rust_strings.h" line="1460"/>
         <source>Another app&apos;s virtual camera is running. NectarLink&apos;s will be removed when you restart your PC.</source>
         <translation>다른 앱의 가상 카메라가 실행 중입니다. NectarLink의 가상 카메라는 PC를 다시 시작하면 제거됩니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1460"/>
+        <location filename="rust_strings.h" line="1461"/>
         <source>Another app&apos;s virtual camera is running. Restart your PC to add NectarLink&apos;s.</source>
         <translation>다른 앱의 가상 카메라가 실행 중입니다. NectarLink의 가상 카메라를 추가하려면 PC를 다시 시작하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1463"/>
+        <location filename="rust_strings.h" line="1464"/>
         <source>Couldn&apos;t get administrator rights for this.</source>
         <translation>이 작업에 필요한 관리자 권한을 얻지 못했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1467"/>
+        <location filename="rust_strings.h" line="1468"/>
         <source>If other apps only show a still image after updating, restart your PC.</source>
         <translation>업데이트 후 다른 앱에서 정지 화면만 보이면 PC를 다시 시작하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1468"/>
+        <location filename="rust_strings.h" line="1469"/>
         <source>Looping %1 · %2 × %3 · %4 fps</source>
         <translation>%1 반복 재생 중 · %2 × %3 · %4 fps</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1469"/>
+        <location filename="rust_strings.h" line="1470"/>
         <source>Move NectarLink.app to the Applications folder, then try again.</source>
         <translation>NectarLink.app을 응용 프로그램 폴더로 옮긴 다음 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1470"/>
+        <location filename="rust_strings.h" line="1471"/>
         <source>Opening video file…</source>
         <translation>동영상 파일 여는 중…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1471"/>
+        <location filename="rust_strings.h" line="1472"/>
         <source>PC window</source>
         <translation>PC 창</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1472"/>
+        <location filename="rust_strings.h" line="1473"/>
         <source>Phone camera</source>
         <translation>휴대폰 카메라</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1473"/>
+        <location filename="rust_strings.h" line="1474"/>
         <source>Phone screen</source>
         <translation>휴대폰 화면</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1474"/>
+        <location filename="rust_strings.h" line="1475"/>
         <source>Playing a video file needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>동영상 파일을 재생하려면 Windows Media Feature Pack이 필요합니다. 설정 › 시스템 › 선택적 기능에서 추가하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1475"/>
+        <location filename="rust_strings.h" line="1476"/>
         <source>Screen mirroring is turned off for this phone.</source>
         <translation>이 휴대폰의 화면 미러링이 꺼져 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1476"/>
+        <location filename="rust_strings.h" line="1477"/>
         <source>Starting camera on %1…</source>
         <translation>%1에서 카메라 시작 중…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1477"/>
+        <location filename="rust_strings.h" line="1478"/>
         <source>Starting window capture…</source>
         <translation>창 캡처 시작 중…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1478"/>
+        <location filename="rust_strings.h" line="1479"/>
         <source>Stopped reading the video file.</source>
         <translation>동영상 파일 읽기를 중지했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1479"/>
+        <location filename="rust_strings.h" line="1480"/>
         <source>Streaming %1 · %2 × %3 · %4 fps</source>
         <translation>%1 스트리밍 중 · %2 × %3 · %4 fps</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1480"/>
+        <location filename="rust_strings.h" line="1481"/>
         <source>Streaming %1 × %2 · %3 fps from %4</source>
         <translation>%4에서 %1 × %2 · %3 fps로 스트리밍 중</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1481"/>
+        <location filename="rust_strings.h" line="1482"/>
         <source>Streaming %1&apos;s screen · %2 × %3 · %4 fps</source>
         <translation>%1 화면 스트리밍 중 · %2 × %3 · %4 fps</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1482"/>
+        <location filename="rust_strings.h" line="1483"/>
         <source>That file didn&apos;t produce any video frames.</source>
         <translation>해당 파일에서 동영상 프레임이 나오지 않았습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1483"/>
+        <location filename="rust_strings.h" line="1484"/>
         <source>That file doesn&apos;t have a video track this PC can read.</source>
         <translation>해당 파일에 이 PC가 읽을 수 있는 동영상 트랙이 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1484"/>
+        <location filename="rust_strings.h" line="1485"/>
         <source>That window is no longer open.</source>
         <translation>해당 창이 더 이상 열려 있지 않습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1485"/>
+        <location filename="rust_strings.h" line="1486"/>
         <source>The camera extension isn&apos;t inside this copy of NectarLink.app.</source>
         <translation>이 NectarLink.app 안에 카메라 확장 프로그램이 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1486"/>
+        <location filename="rust_strings.h" line="1487"/>
         <source>The camera extension request failed (%1).</source>
         <translation>카메라 확장 프로그램 요청이 실패했습니다(%1).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1487"/>
+        <location filename="rust_strings.h" line="1488"/>
         <source>The camera extension request failed: %1</source>
         <translation>카메라 확장 프로그램 요청이 실패했습니다: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1488"/>
+        <location filename="rust_strings.h" line="1489"/>
         <source>The camera extension request was canceled.</source>
         <translation>카메라 확장 프로그램 요청이 취소되었습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1489"/>
+        <location filename="rust_strings.h" line="1490"/>
         <source>The camera extension wasn&apos;t approved in time. Click Set up again, then turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>카메라 확장 프로그램이 제시간에 허용되지 않았습니다. 설정을 다시 클릭한 다음 시스템 설정 › 일반 › 로그인 항목 및 확장 프로그램 › 카메라 확장 프로그램에서 NectarLink Webcam을 켜세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1490"/>
+        <location filename="rust_strings.h" line="1491"/>
         <source>The camera extension will be ready after you restart your Mac.</source>
         <translation>Mac을 재시동하면 카메라 확장 프로그램을 사용할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1491"/>
+        <location filename="rust_strings.h" line="1492"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>휴대폰이 연결되어 있지 않습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1492"/>
+        <location filename="rust_strings.h" line="1493"/>
         <source>The selected video file couldn&apos;t be found.</source>
         <translation>선택한 동영상 파일을 찾을 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1493"/>
+        <location filename="rust_strings.h" line="1494"/>
         <source>The selected window was closed.</source>
         <translation>선택한 창이 닫혔습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1494"/>
+        <location filename="rust_strings.h" line="1495"/>
         <source>The v4l2loopback module didn&apos;t load. Install it with your package manager, then try again.</source>
         <translation>v4l2loopback 모듈을 불러오지 못했습니다. 패키지 관리자로 설치한 다음 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1495"/>
+        <location filename="rust_strings.h" line="1496"/>
         <source>The virtual camera couldn&apos;t be removed. Try again.</source>
         <translation>가상 카메라를 제거할 수 없습니다. 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1496"/>
+        <location filename="rust_strings.h" line="1497"/>
         <source>The virtual camera couldn&apos;t be set up. Try again.</source>
         <translation>가상 카메라를 설정할 수 없습니다. 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1497"/>
+        <location filename="rust_strings.h" line="1498"/>
         <source>This PC can&apos;t decode that video file&apos;s format.</source>
         <translation>이 PC에서 해당 동영상 파일 형식을 디코딩할 수 없습니다.</translation>
     </message>
@@ -31491,67 +31537,67 @@ What it needs
         <translation type="vanished">이 PC에서 휴대폰 카메라 영상을 디코딩할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1498"/>
+        <location filename="rust_strings.h" line="1499"/>
         <source>This copy of NectarLink doesn&apos;t include the camera extension. Install NectarLink from its DMG into the Applications folder.</source>
         <translation>이 NectarLink에는 카메라 확장 프로그램이 들어 있지 않습니다. DMG에서 응용 프로그램 폴더로 NectarLink를 설치하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1499"/>
+        <location filename="rust_strings.h" line="1500"/>
         <source>This phone can&apos;t share its screen. Update NectarLink on the phone.</source>
         <translation>이 휴대폰은 화면을 공유할 수 없습니다. 휴대폰의 NectarLink를 업데이트하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1500"/>
+        <location filename="rust_strings.h" line="1501"/>
         <source>This phone&apos;s app doesn&apos;t support Webcam yet. Update NectarLink on the phone.</source>
         <translation>이 휴대폰의 앱은 아직 웹캠을 지원하지 않습니다. 휴대폰의 NectarLink를 업데이트하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1501"/>
+        <location filename="rust_strings.h" line="1502"/>
         <source>To use this phone&apos;s screen as a webcam, turn on Screen mirroring and Webcam for it.</source>
         <translation>이 휴대폰의 화면을 웹캠으로 사용하려면 화면 미러링과 웹캠을 켜세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1502"/>
+        <location filename="rust_strings.h" line="1503"/>
         <source>Video file</source>
         <translation>동영상 파일</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1503"/>
+        <location filename="rust_strings.h" line="1504"/>
         <source>Waiting for %1 to share its screen…</source>
         <translation>%1이(가) 화면을 공유하기를 기다리는 중…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1504"/>
+        <location filename="rust_strings.h" line="1505"/>
         <source>Waiting for your approval: turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>허용을 기다리는 중: 시스템 설정 › 일반 › 로그인 항목 및 확장 프로그램 › 카메라 확장 프로그램에서 NectarLink Webcam을 켜세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1505"/>
+        <location filename="rust_strings.h" line="1506"/>
         <source>Webcam is turned off for this phone.</source>
         <translation>이 휴대폰의 웹캠이 꺼져 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1506"/>
+        <location filename="rust_strings.h" line="1507"/>
         <source>Window capture isn&apos;t available on macOS yet.</source>
         <translation>창 캡처는 아직 macOS에서 사용할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1507"/>
+        <location filename="rust_strings.h" line="1508"/>
         <source>macOS didn&apos;t let this copy of NectarLink install the camera extension: its signature or provisioning profile doesn&apos;t allow system extensions.</source>
         <translation>macOS에서 이 NectarLink가 카메라 확장 프로그램을 설치하도록 허용하지 않았습니다: 서명이나 프로비저닝 프로파일이 시스템 확장 프로그램을 허용하지 않습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1508"/>
+        <location filename="rust_strings.h" line="1509"/>
         <source>macOS rejected the camera extension: %1</source>
         <translation>macOS에서 카메라 확장 프로그램을 거부했습니다: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1509"/>
+        <location filename="rust_strings.h" line="1510"/>
         <source>video file</source>
         <translation>동영상 파일</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1510"/>
+        <location filename="rust_strings.h" line="1511"/>
         <source>window</source>
         <translation>창</translation>
     </message>
@@ -31703,192 +31749,192 @@ What it needs
 <context>
     <name>WifiShare</name>
     <message>
-        <location filename="rust_strings.h" line="1511"/>
+        <location filename="rust_strings.h" line="1512"/>
         <source>%1 already has %2</source>
         <translation>%1에 이미 %2이(가) 있습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1512"/>
+        <location filename="rust_strings.h" line="1513"/>
         <source>%1 can&apos;t take a network now. Try again later.</source>
         <translation>%1에서 지금은 네트워크를 받을 수 없습니다. 나중에 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1513"/>
+        <location filename="rust_strings.h" line="1514"/>
         <source>%1 couldn&apos;t save it</source>
         <translation>%1에서 저장할 수 없었습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1514"/>
+        <location filename="rust_strings.h" line="1515"/>
         <source>%1 didn&apos;t save it</source>
         <translation>%1에서 저장하지 않았습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1515"/>
+        <location filename="rust_strings.h" line="1516"/>
         <source>%1 had already got the password.</source>
         <translation>%1에서 이미 비밀번호를 받았습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1516"/>
+        <location filename="rust_strings.h" line="1517"/>
         <source>%1 has %2 now</source>
         <translation>이제 %1에 %2이(가) 있습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1517"/>
+        <location filename="rust_strings.h" line="1518"/>
         <source>%1 is on this PC already.</source>
         <translation>%1은(는) 이미 이 PC에 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1518"/>
+        <location filename="rust_strings.h" line="1519"/>
         <source>%1 is saved.</source>
         <translation>%1을(를) 저장했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1519"/>
+        <location filename="rust_strings.h" line="1520"/>
         <source>%1 is sharing a Wi-Fi network</source>
         <translation>%1에서 Wi-Fi 네트워크를 공유합니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1520"/>
+        <location filename="rust_strings.h" line="1521"/>
         <source>%1 isn&apos;t connected any more</source>
         <translation>%1 연결이 끊어졌습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1521"/>
+        <location filename="rust_strings.h" line="1522"/>
         <source>%1 isn&apos;t connected.</source>
         <translation>%1이(가) 연결되어 있지 않습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1522"/>
+        <location filename="rust_strings.h" line="1523"/>
         <source>A work or school network can&apos;t be shared.</source>
         <translation>회사나 학교 네트워크는 공유할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1523"/>
+        <location filename="rust_strings.h" line="1524"/>
         <source>Can&apos;t be shared. Add it by hand.</source>
         <translation>공유할 수 없습니다. 직접 추가하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1524"/>
+        <location filename="rust_strings.h" line="1525"/>
         <source>Connected</source>
         <translation>연결됨</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1525"/>
+        <location filename="rust_strings.h" line="1526"/>
         <source>Couldn&apos;t copy the password.</source>
         <translation>비밀번호를 복사할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1526"/>
+        <location filename="rust_strings.h" line="1527"/>
         <source>Couldn&apos;t reach %1. Try again.</source>
         <translation>%1에 연결할 수 없습니다. 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1527"/>
+        <location filename="rust_strings.h" line="1528"/>
         <source>Couldn&apos;t read the password. Type it instead.</source>
         <translation>비밀번호를 읽을 수 없습니다. 대신 입력하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1528"/>
+        <location filename="rust_strings.h" line="1529"/>
         <source>Enter the name, and a password of 8 to 63 letters, digits or signs.</source>
         <translation>이름과 8~63자의 영문자, 숫자 또는 기호로 된 비밀번호를 입력하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1529"/>
+        <location filename="rust_strings.h" line="1530"/>
         <source>It got the password, but says it didn&apos;t save it.</source>
         <translation>상대 기기가 비밀번호를 받았지만 저장하지 않았다고 합니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1530"/>
+        <location filename="rust_strings.h" line="1531"/>
         <source>It hasn&apos;t said whether it saved it.</source>
         <translation>저장했는지는 알 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1531"/>
+        <location filename="rust_strings.h" line="1532"/>
         <source>It stays there until someone removes it.</source>
         <translation>누군가 삭제할 때까지 남아 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1532"/>
+        <location filename="rust_strings.h" line="1533"/>
         <source>Joined %1.</source>
         <translation>%1에 연결했습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1533"/>
+        <location filename="rust_strings.h" line="1534"/>
         <source>No answer from %1</source>
         <translation>%1에서 응답이 없습니다</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1534"/>
+        <location filename="rust_strings.h" line="1535"/>
         <source>No password</source>
         <translation>비밀번호 없음</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1535"/>
+        <location filename="rust_strings.h" line="1536"/>
         <source>Nothing was changed.</source>
         <translation>아무것도 바뀌지 않았습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1536"/>
+        <location filename="rust_strings.h" line="1537"/>
         <source>Open NectarLink to answer.</source>
         <translation>NectarLink를 열어 답하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1537"/>
+        <location filename="rust_strings.h" line="1538"/>
         <source>Password copied. It leaves the clipboard in a minute.</source>
         <translation>비밀번호를 복사했습니다. 1분 후 클립보드에서 사라집니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1538"/>
+        <location filename="rust_strings.h" line="1539"/>
         <source>Saved %1, but couldn&apos;t join it: it&apos;s out of reach, or the password is wrong.</source>
         <translation>%1을(를) 저장했지만 연결하지 못했습니다. 범위를 벗어났거나 비밀번호가 틀립니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1539"/>
+        <location filename="rust_strings.h" line="1540"/>
         <source>Sent to %1</source>
         <translation>%1에 보냄</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1540"/>
+        <location filename="rust_strings.h" line="1541"/>
         <source>That didn&apos;t work. Share it again from %1.</source>
         <translation>실패했습니다. %1에서 다시 공유하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1541"/>
+        <location filename="rust_strings.h" line="1542"/>
         <source>The password wasn&apos;t sent.</source>
         <translation>비밀번호는 전송되지 않았습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1542"/>
+        <location filename="rust_strings.h" line="1543"/>
         <source>This PC can&apos;t save it. Pick %1 in its Wi-Fi list.</source>
         <translation>이 PC에서는 저장할 수 없습니다. Wi-Fi 목록에서 %1을(를) 선택하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1543"/>
+        <location filename="rust_strings.h" line="1544"/>
         <source>This PC can&apos;t use WPA3, which %1 needs.</source>
         <translation>이 PC는 %1에 필요한 WPA3를 사용할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1544"/>
+        <location filename="rust_strings.h" line="1545"/>
         <source>This PC kept its own %1, which has other security. If the new one is right, remove the old one first.</source>
         <translation>이 PC는 보안 방식이 다른 기존 %1을(를) 유지했습니다. 새 네트워크가 맞으면 기존 것을 먼저 삭제하세요.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1545"/>
+        <location filename="rust_strings.h" line="1546"/>
         <source>To share %1 with %2</source>
         <translation>%1을(를) %2와(과) 공유하려면</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1546"/>
+        <location filename="rust_strings.h" line="1547"/>
         <source>Turned off on %1.</source>
         <translation>%1에서 꺼져 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1547"/>
+        <location filename="rust_strings.h" line="1548"/>
         <source>Turned off on this PC.</source>
         <translation>이 PC에서 꺼져 있습니다.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1548"/>
+        <location filename="rust_strings.h" line="1549"/>
         <source>Update NectarLink on %1.</source>
         <translation>%1에서 NectarLink를 업데이트하세요.</translation>
     </message>
