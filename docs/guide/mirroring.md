@@ -15,6 +15,7 @@ NectarLink streams your phone's screen to your PC in a dedicated window at up to
 | **Turn off physical phone screen while mirroring** | `Elevated` power level. |
 | **Phone apps in individual PC windows (`app window`)** | `Elevated` power level on Android 11 or newer. |
 | **Look after the phone's apps from the PC** | `Elevated` power level. Clear storage, Turn off or on, Remove and Restore also need **Manage apps from this PC**, in the phone's settings for that PC (off by default). |
+| **Another phone's or tablet's screen (See screen)** | The same network, and a tap on **Allow** on the other device each time. To touch it: `Assist` or `Elevated` there. |
 | **Reverse mirroring (PC screen on phone)** | Per-device **Share PC screen to phone** (`pc_mirror`) toggle in PC **Settings › Screen** (off by default), or one-time approval on the PC's consent dialog when requested from the phone. Controlling the PC from the reverse-mirror view also requires **Remote mouse, keyboard and Deck** (`remote_input`, off by default). |
 
 ## Step-by-Step Use
@@ -263,6 +264,28 @@ On Linux Wayland, NectarLink automatically tries the CUDA/NVENC capture path for
 Game Mode on Bazzite, SteamOS and other Gamescope sessions works too. There's no screen sharing dialog there: the PC shares the picture Gamescope shows, read straight from PipeWire, so it needs the same GStreamer PipeWire plugin (`gst-launch-1.0` and `pipewiresrc`) as Wayland.
 
 Gamescope takes input only from input devices, so in Game Mode taps and moves from the phone go through a virtual pointer, **NectarLink Virtual Pointer**, which needs the same access to `/dev/uinput` as the touchpad. Gamescope's picture comes without its pointer, so the PC draws one in while the pointer moves, and hides it a few seconds after it stops, as Gamescope does.
+
+### Seeing Another Phone or Tablet
+
+One of your phones or tablets can show the screen of another one, and use it. Both need NectarLink with this feature, and both have to be on the same network.
+
+1. On the device in your hand, open the other one's tab on **Home** and tap **See screen**.
+2. On the other device, tap **Allow**. Android asks there too, unless Elevated took care of that in the GitHub build.
+3. Its screen opens. Touch it as if you held it. **Back**, **Home**, **Recents**, **Keyboard** and **Close** are under the picture, or beside it when you hold the device sideways. Your own back gesture is Back on the other device; **Close** leaves.
+
+It's for your own devices, so it's never quiet or automatic:
+
+- **Someone taps Allow each time**, on the device that is shown, while it's unlocked. There's no setting that skips the question, and Elevated doesn't either.
+- **The shown device says who sees it**, with **Stop**: in a notification, on Home, and in Android's own sign. Where NectarLink may show over other apps, a small sign at the top and a line around the screen say so too.
+- **It ends when the shown device is locked** or its screen goes off, when either one leaves the network, and when you leave the picture for another app. Coming back asks again.
+- **One device looks at a time**, and never both ways.
+- After **Not now**, the next question from that device waits a minute, then five, then half an hour. To stop its questions altogether, turn off **Can ask to see this screen** on its page in **Settings › Your devices** on the shown device.
+
+What you can do in the picture depends on the shown device: with `Elevated`, several fingers, live; with `Assist`, a tap or a swipe plays once your finger lifts; with neither, you only see it. Apps that hide their screen, such as banking apps, are black. Sound stays on the shown device, and there are no screenshots or recordings.
+
+If **See screen** says the other device can't ask, turn on NectarLink's notifications there: without them it couldn't say who sees the screen.
+
+To move a pointer on a tablet you're looking at anyway, use [Touchpad](input-and-control.md#the-phone-as-a-touchpad-and-keyboard-for-a-tablet) instead.
 
 ## What the Options Do
 

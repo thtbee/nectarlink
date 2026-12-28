@@ -123,10 +123,10 @@
     <string name="media_seek">Position in the track</string>
     <string name="action_send_files">Send files</string>
     <string name="action_send_folder">Send a folder</string>
-    <string name="input_service_label">NectarLink: control from your PC</string>
-    <string name="input_service_description">Lets your PC\'s mouse and keyboard tap, swipe and type on this phone while you share its screen with a paired PC or type on it from the PC. To type, it reads the text field you\'re typing in and finds the Send button. It doesn\'t collect or share what\'s on your screen.</string>
+    <string name="input_service_label">NectarLink: control from your devices</string>
+    <string name="input_service_description">Lets your own paired PC, phone or tablet tap, swipe and type on this phone while you share its screen with it, or type on it from the PC. To type, it reads the text field you\'re typing in and finds the Send button. It doesn\'t collect or share what\'s on your screen.</string>
     <string name="control_title">Use your PC\'s mouse and keyboard</string>
-    <string name="control_off">Tap, swipe and type from your PC while it shows this screen. Turn on NectarLink in Accessibility.</string>
+    <string name="control_off">Tap, swipe and type from your PC, or your other phone or tablet, while it shows this screen. Turn on NectarLink in Accessibility.</string>
     <string name="control_harmony_blocked">Not available on HarmonyOS. HarmonyOS doesn\'t let Android apps control the screen.</string>
     <string name="elevated_harmony_unavailable">Needs Android\'s Wireless debugging, which HarmonyOS doesn\'t offer to Android apps.</string>
     <string name="dnd_access_title">Do Not Disturb and silent mode</string>
@@ -1175,7 +1175,7 @@
     <string name="mirror_allow_pc_control">Allow PC mouse control</string>
     <string name="action_open_controls">Controls</string>
     <string name="remote_input_requested_title">Your PC tried to control this phone</string>
-    <string name="remote_input_requested_text">Turn on “NectarLink: control from your PC” in Accessibility to use your PC\'s mouse and keyboard on this phone.</string>
+    <string name="remote_input_requested_text">Turn on “NectarLink: control from your devices” in Accessibility to use your PC\'s mouse and keyboard on this phone.</string>
     <string name="permissions_setup_title">Permissions and setup (%1$d remaining)</string>
     <string name="permissions_setup_subtitle">Notifications, calls, texts, photos and background access</string>
     <string name="permissions_setup_optional_title">Optional permissions</string>
@@ -1610,6 +1610,7 @@
     <string name="guide_mirror_phone_2">Tap Stop on the Home banner anytime to end screen sharing.</string>
     <string name="guide_mirror_pc_1">Start Screen mirroring on your PC to open a live window of your phone.</string>
     <string name="guide_mirror_opt_1">Stop: Ends screen sharing from Home or the notification.</string>
+    <string name="guide_mirror_opt_2">See screen: Shows this phone on your other phone or tablet, or that one here. It\'s on that device\'s Home card, and someone allows it each time.</string>
     <string name="guide_mirror_privacy">Asks on your phone each time, unless Elevated can share the screen by itself. Ask before sharing my screen makes it ask then too.</string>
     <string name="guide_mirror_limits">Apps that block screenshots, such as banking apps, show black.</string>
 
@@ -1681,14 +1682,14 @@
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>
-    <string name="guide_assist_summary">Lets your PC\'s mouse and keyboard tap, swipe and type on this phone.</string>
+    <string name="guide_assist_summary">Lets your PC\'s mouse and keyboard, or your other phone or tablet, tap, swipe and type on this phone.</string>
     <string name="guide_assist_where">Settings › Power and permissions › Assist</string>
     <string name="guide_assist_needs">Assist, turned on in Android\'s Accessibility settings</string>
     <string name="guide_assist_need_1">NectarLink turned on in Android\'s Accessibility settings.</string>
     <string name="guide_assist_phone_1">Open Settings › Power and permissions and tap Allow under Assist.</string>
     <string name="guide_assist_pc_1">Click, drag, scroll, and type inside the phone mirror window on your PC.</string>
     <string name="guide_assist_opt_1">Stop typing: Ends typing from the PC, on the Home banner.</string>
-    <string name="guide_assist_privacy">Reads the text field you\'re typing in, to put text there and press Send. It only acts on what you do on the PC, and doesn\'t collect or share what\'s on your screen.</string>
+    <string name="guide_assist_privacy">Reads the text field you\'re typing in, to put text there and press Send. It only acts on what you do on your own devices, and doesn\'t collect or share what\'s on your screen.</string>
     <string name="guide_assist_limits">If you installed the app from a file, Android 13+ asks you to Allow restricted settings in App info first.</string>
 
     <!-- 22. Elevated -->
@@ -2435,8 +2436,8 @@
     <string name="disclosure_notifications_text">NectarLink reads the notifications on this phone and sends them to your paired PCs while they\'re connected, so they show there and you can reply to or dismiss them from the PC.</string>
     <string name="disclosure_apps_title">Your apps on your PC</string>
     <string name="disclosure_apps_text">NectarLink sends the names and icons of the apps on this phone to your paired PCs, so you can see which app a notification is from, open apps from the PC and uninstall them there. With Elevated, that includes apps in work and cloned profiles.</string>
-    <string name="disclosure_control_title">Control this phone from your PC</string>
-    <string name="disclosure_control_text">NectarLink uses Android\'s Accessibility service so a paired PC can control this phone: taps, swipes, scrolling and typing from the PC\'s mouse and keyboard, and reading the text field you\'re typing in to put text there and press Send. It only acts on what you do on the PC, never on its own, and doesn\'t collect or share what\'s on your screen. It also hides this phone\'s keyboard while you type from the PC, unless you turn that off in Settings.</string>
+    <string name="disclosure_control_title">Control this phone from your other devices</string>
+    <string name="disclosure_control_text">NectarLink uses Android\'s Accessibility service so your own paired devices can control this phone: taps, swipes, scrolling and typing from your PC\'s mouse and keyboard, or from your other phone or tablet while you let it see this screen, and reading the text field you\'re typing in to put text there and press Send. It only acts on what you do on those devices, never on its own, and doesn\'t collect or share what\'s on your screen. It also hides this phone\'s keyboard while you type from the PC, unless you turn that off in Settings.</string>
     <string name="disclosure_elevated_text">Elevated gives NectarLink powers ordinary apps don\'t have. It uses this phone\'s own Wireless debugging, or Shizuku or root if you pick them, and runs only on this phone. With it, NectarLink can share the screen and sound without asking each time, show the PC\'s pointer, open apps in their own windows on the PC, carry call sound to the PC (never recorded), control calls, turn Wi-Fi, Bluetooth, hotspot and location on or off, and set brightness and rotation. It also gives itself Do Not Disturb and Write settings access. It can read what you copy on this phone while NectarLink is in the background, to send it to your PCs. It turns Wireless debugging back on after a restart only if you switch that on in Settings. You turn Elevated on yourself and can turn it off in Settings at any time. On Android 13 and older, Android still asks before each screen share unless Elevated uses root.</string>
     <string name="disclosure_elevated_pause">If you turn on Assist only while a PC uses the phone, or Pause for banking apps, it gives itself usage access to see which app is open and switches its own Accessibility service off and back on for them. It never turns on one you switched off.</string>
     <string name="disclosure_usage_text">To pause while a banking app is open, NectarLink needs to see which app is in front. It checks this on the phone only and never sends it anywhere.</string>
@@ -2458,7 +2459,7 @@
     <string name="guide_storage_need_1_play">Folders picked in Settings › Files and photos.</string>
     <string name="guide_storage_phone_1_play">Pick folders in Settings › Files and photos.</string>
     <string name="guide_storage_opt_1_play">Selected folders: share only the folders you pick with Android\'s folder picker.</string>
-    <string name="guide_assist_limits_play">It acts only on what you do in the phone\'s window on your PC, never on its own.</string>
+    <string name="guide_assist_limits_play">It acts only on what you do on your own paired devices, never on its own.</string>
     <string name="report_limited_play">Too many reports came from this network today. Send it tomorrow.</string>
     <string name="report_failed_play">The report couldn\'t be sent. Try again in a while.</string>
     <string name="elevated_steps_play">1. Turn on Developer options: in Settings › About phone, tap Build number 7 times.\n2. In Developer options, turn on Wireless debugging (on Wi-Fi), open it and tap Pair device with pairing code.\n3. Type the 6-digit code into NectarLink\'s notification, without closing the code.</string>

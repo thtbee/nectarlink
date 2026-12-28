@@ -530,6 +530,7 @@ A switch that needs Elevated or Assist says so (*Needs Elevated* with **Set up**
 | **Screen and control › Ask before sharing my screen** *(PC)* | **Off** | Each time this PC wants to see your screen or open an app in a window, it waits for your tap. One tap covers its app windows until the last of them closes. The PC can use **Type on phone** and **Beside this PC** only while it sees your screen. Without this, Elevated shares it at once; where Elevated can't, Android itself still needs your OK, and the notification says so. It stays on for a PC you pair again. |
 | **Screen and control › Manage apps from this PC** *(PC, not Play)* | **Off** | Lets this PC clear an app's storage and turn apps off or on. Needs Elevated. **App info** and **Force stop** work without it. |
 | **Screen and control › Let it control this device** *(phone or tablet)* | **Off** | That device can use this one as its touchpad and keyboard target. Needs Elevated here. |
+| **Screen and control › Can ask to see this screen** *(phone or tablet)* | **On** | That device can ask to [see this one's screen](mirroring.md#seeing-another-phone-or-tablet). You answer each time, here; turned off, it can't ask. |
 | **Microphone and camera › Use this phone as a microphone** *(PC)* | **On** | This PC can ask for the microphone. It turns on only when you tap **Start**, or right away with the next setting on. |
 | **Microphone and camera › Start the camera and microphone without asking** *(PC, not Play)* | **Off** | When this PC asks, they turn on with no tap on the phone. Needs Elevated. |
 | **Clipboard and links › Share my clipboard with it** | **On** | What you copy goes there by itself while Elevated is on. Sending it by hand works without. Off stays off for a device you pair again. |
@@ -666,7 +667,7 @@ The power level as one thing, with a bar of three steps lit up to where the phon
 
 #### Customizing Home on Android
 
-Each paired device keeps its own Home layout. The PC card comes first, with the PC's name as its title, how it's connected, its battery, and **Disconnect**, **Wake** or **Reconnect**. Under it:
+Each paired device keeps its own Home layout. The PC card comes first, with the PC's name as its title, how it's connected, its battery, and **Disconnect**, **Wake** or **Reconnect**. On a phone's or tablet's Home, its card has **See screen**, **Touchpad**, **Send files**, **Send clipboard**, **Ring** and **Chat**. Under a PC's card:
 
 - **Control**: Control PC, Deck, Desk clock and Webcam.
 - **Now playing**: what your PCs and this phone play.
