@@ -222,7 +222,7 @@
     <string name="phone_screen_seen_see">Your screen was seen by %1$s</string>
     <string name="phone_screen_seen_text">From %1$s to %2$s</string>
     <string name="phone_screen_never">Don\'t let it ask again</string>
-    <string name="phone_screen_tap_here">Only someone holding this phone can tap or type here.</string>
+    <string name="phone_screen_tap_here">This has to be tapped on the phone itself. Whoever is holding it can do that.</string>
     <string name="phone_screen_toggle">Can ask to see this screen</string>
     <string name="phone_screen_toggle_hint">You\'re asked each time, on this phone. Turn it off and it can\'t ask.</string>
     <string name="timeline_your_screen">Your screen on another device</string>

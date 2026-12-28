@@ -844,6 +844,7 @@ phone_refused | phone_no_answer | phone_locked | phone_stopped
   most 800 a second; the viewer merges a finger's moves. A finger other than the
   first needs `mirror.touch.multi`, as from a PC.
 - Whether the phone takes `mirror.input` at all is what its question said, for
-  the whole view. It isn't applied on NectarLink's own screens, nor where Android
-  installs an app or gives one a permission; `back`, `home` and `recents` are.
-  While a phone sees another one's screen, its `remote.input` does nothing there.
+  the whole view. It isn't applied on NectarLink's own screens, in Android's
+  Settings, in app stores, nor where Android installs an app or gives one a
+  permission; `back`, `home` and `recents` are. While a phone's screen is shown,
+  `remote.input` does nothing there, whichever device sends it.

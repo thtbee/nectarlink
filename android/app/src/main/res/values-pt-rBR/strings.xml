@@ -207,7 +207,7 @@
     <string name="phone_screen_seen_see">Sua tela foi vista por %1$s</string>
     <string name="phone_screen_seen_text">De %1$s a %2$s</string>
     <string name="phone_screen_never">Não deixar perguntar de novo</string>
-    <string name="phone_screen_tap_here">Só quem está com este celular na mão pode tocar ou digitar aqui.</string>
+    <string name="phone_screen_tap_here">Isto precisa ser tocado no próprio celular, por quem está com ele na mão.</string>
     <string name="phone_screen_toggle">Pode pedir para ver esta tela</string>
     <string name="phone_screen_toggle_hint">Você responde a cada vez, neste celular. Desativado, ele não pode pedir.</string>
     <string name="timeline_your_screen">Sua tela em outro dispositivo</string>

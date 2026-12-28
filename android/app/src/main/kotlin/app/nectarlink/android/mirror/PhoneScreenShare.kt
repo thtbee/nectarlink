@@ -52,6 +52,7 @@ object PhoneScreenShare {
     private const val ACTION_NEVER = "app.nectarlink.android.PHONE_SCREEN_NEVER"
     private const val EXTRA_ASK = "ask"
     private const val EXTRA_PEER = "peer"
+    private const val EXTRA_NOTE = "note"
     /** The longest part of a name the other device chose that a title takes. */
     private const val NAME_CHARS = 24
 
@@ -87,7 +88,7 @@ object PhoneScreenShare {
     fun look(context: Context): PhoneScreenLook = when {
         locked(context) -> PhoneScreenLook.LOCKED
         !canTell(context) -> PhoneScreenLook.NO_SIGN
-        ViewerTouches.isOver(context) -> PhoneScreenLook.UNTOUCHED
+        ViewerTouches.isOver() -> PhoneScreenLook.UNTOUCHED
         else -> PhoneScreenLook.READY
     }
 
@@ -164,8 +165,8 @@ object PhoneScreenShare {
 
     /** Someone said yes to [question] here and Android did too: it's shared from now on. */
     internal fun started(context: Context, question: Question) {
-        ViewerTouches.viewStarts()
-        _state.value = State(shown = question, since = System.currentTimeMillis())
+        _state.value = State(shown = question, since = clock())
+        ViewerTouches.viewStarts(context)
         dismissQuestion(context)
     }
 
@@ -173,9 +174,13 @@ object PhoneScreenShare {
     @SuppressLint("MissingPermission") // Without it there's the Timeline.
     private fun tellAfter(context: Context, seen: Question, since: Long) {
         createChannels(context)
-        val note = seenNotification(context, seen, ViewerTouches.used, since, System.currentTimeMillis())
-        runCatching { NotificationManagerCompat.from(context).notify(SEEN_TAG, seen.ask.toInt(), note) }
+        val now = clock()
+        val note = seenNotification(context, seen, ViewerTouches.used, since, now)
+        runCatching { NotificationManagerCompat.from(context).notify(SEEN_TAG, seenId(now), note) }
     }
+
+    /** By when the view ended, so no note takes an earlier one's place, also after a restart. */
+    private fun seenId(endedAt: Long): Int = (endedAt / 1000).toInt()
 
     /** Buzzes and comes up again: [question] still sees the screen. */
     @SuppressLint("MissingPermission") // The view ends without it.
@@ -196,6 +201,9 @@ object PhoneScreenShare {
         link(context)?.end?.invoke(null, PhoneScreenStop.STOPPED)
     }
 
+    /** The time of day, for the note afterwards. Tests set their own. */
+    internal var clock: () -> Long = System::currentTimeMillis
+
     /** What this asks of the core. */
     internal class Link(
         /** Whether someone's yes or no to a question counts. */
@@ -213,13 +221,15 @@ object PhoneScreenShare {
         }
     }
 
-    /** Whether both notifications would show: the question, and who sees the screen. That one not silently. */
+    /** Whether the notifications would show: the question, who sees the screen, not silently, and afterwards who saw it. */
     internal fun canTell(context: Context): Boolean {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
         val manager = context.getSystemService(NotificationManager::class.java) ?: return false
         // Not made yet: it will be as [createChannels] makes it.
         fun atLeast(channel: String, importance: Int) = (manager.getNotificationChannel(channel)?.importance ?: importance) >= importance
-        return atLeast(ASK_CHANNEL, NotificationManager.IMPORTANCE_MIN) && atLeast(SHOWN_CHANNEL, NotificationManager.IMPORTANCE_DEFAULT)
+        return atLeast(ASK_CHANNEL, NotificationManager.IMPORTANCE_MIN) &&
+            atLeast(SHOWN_CHANNEL, NotificationManager.IMPORTANCE_DEFAULT) &&
+            atLeast(SEEN_CHANNEL, NotificationManager.IMPORTANCE_LOW)
     }
 
     /**
@@ -313,8 +323,8 @@ object PhoneScreenShare {
         fun time(at: Long) = DateUtils.formatDateTime(context, at, DateUtils.FORMAT_SHOW_TIME)
         val never = PendingIntent.getBroadcast(
             context,
-            seen.ask.toInt(),
-            Intent(context, Receiver::class.java).setAction(ACTION_NEVER).putExtra(EXTRA_ASK, seen.ask).putExtra(EXTRA_PEER, seen.peerId),
+            seenId(to),
+            Intent(context, Receiver::class.java).setAction(ACTION_NEVER).putExtra(EXTRA_NOTE, seenId(to)).putExtra(EXTRA_PEER, seen.peerId),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         return NotificationCompat.Builder(context, SEEN_CHANNEL)
@@ -356,7 +366,7 @@ object PhoneScreenShare {
                 ACTION_STOP -> end(context, ask, PhoneScreenStop.STOPPED)
                 ACTION_NEVER -> {
                     intent.getStringExtra(EXTRA_PEER)?.let { link(context)?.never?.invoke(it) }
-                    NotificationManagerCompat.from(context).cancel(SEEN_TAG, ask.toInt())
+                    NotificationManagerCompat.from(context).cancel(SEEN_TAG, intent.getIntExtra(EXTRA_NOTE, 0))
                 }
                 ACTION_AGAIN -> _state.value.shown?.takeIf { it.ask == ask }?.let { shown ->
                     runCatching { NotificationManagerCompat.from(context).notify(SHOWN_ID, shownNotification(context, shown)) }

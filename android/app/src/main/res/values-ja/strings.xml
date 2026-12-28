@@ -207,7 +207,7 @@
     <string name="phone_screen_seen_see">画面が表示されました：%1$s</string>
     <string name="phone_screen_seen_text">%1$s から %2$s まで</string>
     <string name="phone_screen_never">今後は確認させない</string>
-    <string name="phone_screen_tap_here">ここをタップ・入力できるのは、このスマートフォンを持っている人だけです。</string>
+    <string name="phone_screen_tap_here">ここはスマートフォン本体でタップする必要があります。手に持っている人が操作できます。</string>
     <string name="phone_screen_toggle">この画面を見る許可を求められるようにする</string>
     <string name="phone_screen_toggle_hint">毎回このスマートフォンで確認します。オフにすると、相手は許可を求められません。</string>
     <string name="timeline_your_screen">別のデバイスでの画面表示</string>

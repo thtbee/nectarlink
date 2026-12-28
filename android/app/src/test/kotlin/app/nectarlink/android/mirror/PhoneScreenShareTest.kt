@@ -7,6 +7,9 @@ import android.app.AlertDialog
 import android.app.Application
 import android.app.NotificationManager
 import android.media.projection.MediaProjectionManager
+import app.nectarlink.android.elevated.DeviceControl
+import app.nectarlink.android.elevated.InputServer
+import app.nectarlink.core.DeviceInput
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.PhoneScreenAsk
 import app.nectarlink.core.PhoneScreenLook
@@ -112,6 +115,17 @@ class PhoneScreenShareTest {
         }
     }
 
+    /** Nor without the note that stays afterwards. */
+    @Test
+    fun withoutTheNoteAfterwardsNobodyIsAsked() {
+        manager.createNotificationChannel(
+            android.app.NotificationChannel("phone_screen_seen", "off", NotificationManager.IMPORTANCE_NONE),
+        )
+        assertEquals(PhoneScreenAsk.CANT_ASK, ask())
+        assertEquals(PhoneScreenLook.NO_SIGN, PhoneScreenShare.look(app))
+        assertTrue(notifications().isEmpty())
+    }
+
     /** Asked, allowed, and shown to the tablet. */
     private fun show(canUse: Boolean = true) {
         ask(canUse = canUse)
@@ -139,6 +153,8 @@ class PhoneScreenShareTest {
             PcInput.takesFromViewer(app, "tablet", tap)
         }
         assertEquals(PhoneScreenLook.READY, PhoneScreenShare.look(app))
+        // The viewer can't give itself more time in Android's settings.
+        android.provider.Settings.System.putLong(app.contentResolver, android.provider.Settings.System.SCREEN_OFF_TIMEOUT, 600_000)
         // What a window feels right after the viewer's tap is that tap.
         ViewerTouches.felt(android.os.SystemClock.uptimeMillis())
         pass(2_000)
@@ -162,6 +178,101 @@ class PhoneScreenShareTest {
         assertFalse(touch.isOver(1_060_000, 30_000))
         touch.viewer(1_061_000, 30_000)
         assertTrue(touch.isOver(1_090_000, 30_000))
+    }
+
+    /** One touch per screen timeout, with a video that keeps the screen on: that ends too. */
+    @Test
+    fun aViewersBreaksRunOutUntilSomeoneHereTouchesThePhone() {
+        val stays = 30_000L
+        val touch = OwnTouch()
+        var now = 1_000_000L
+        fun wait() { now += stays }
+        repeat(OwnTouch.BREAKS) {
+            touch.viewer(now, stays)
+            assertFalse(touch.isOver(now, stays))
+            wait()
+        }
+        touch.viewer(now, stays)
+        assertTrue(touch.isOver(now, stays))
+        // Someone here goes on: the breaks count from there.
+        touch.own(now)
+        assertFalse(touch.isOver(now, stays))
+        wait()
+        touch.viewer(now, stays)
+        assertFalse(touch.isOver(now, stays))
+    }
+
+    /** Where the helper can't read the touchscreen our windows are asked, and only there. */
+    @Test
+    fun theWindowsAreAskedUnlessTheHelperWatches() {
+        android.provider.Settings.System.putLong(app.contentResolver, android.provider.Settings.System.SCREEN_OFF_TIMEOUT, 30_000)
+        val tap = MirrorInputEvent.Touch(TouchPhase.DOWN, 0.5f, 0.5f, 0u)
+        fun now() = android.os.SystemClock.uptimeMillis()
+        fun onlyTheViewerFor30s() {
+            PcInput.takesFromViewer(app, "tablet", tap)
+            repeat(10) {
+                pass(3_000)
+                PcInput.takesFromViewer(app, "tablet", tap)
+            }
+            pass(2_000)
+            assertEquals(PhoneScreenLook.UNTOUCHED, PhoneScreenShare.look(app))
+        }
+        show()
+        onlyTheViewerFor30s()
+        assertTrue(ViewerTouches.helperSaid(InputServer.WATCHING))
+        ViewerTouches.felt(now())
+        assertEquals("the helper would have said so", PhoneScreenLook.UNTOUCHED, PhoneScreenShare.look(app))
+        assertTrue(ViewerTouches.helperSaid(InputServer.TOUCHED_HERE))
+        assertEquals(PhoneScreenLook.READY, PhoneScreenShare.look(app))
+
+        onlyTheViewerFor30s()
+        ViewerTouches.helperGone()
+        // A touch that waited at the helper is the viewer's when it's played, however late.
+        assertTrue(ViewerTouches.helperSaid(InputServer.VIEWER_PLAYS))
+        ViewerTouches.felt(now())
+        assertEquals(PhoneScreenLook.UNTOUCHED, PhoneScreenShare.look(app))
+        pass(2_000)
+        ViewerTouches.felt(now())
+        assertEquals(PhoneScreenLook.READY, PhoneScreenShare.look(app))
+        assertFalse(ViewerTouches.helperSaid("BLOCKED"))
+        PcInput.viewerGone()
+    }
+
+    /** A PC's app windows may keep the phone awake again after a view, but don't light a locked one. */
+    @Test
+    fun theEndOfAViewDoesntLightThePhone() {
+        fun wakes(): Boolean {
+            val lock = org.robolectric.shadows.ShadowPowerManager.getLatestWakeLock()
+            assertTrue(lock.isHeld)
+            val flags = org.robolectric.util.ReflectionHelpers.getField<Int>(lock, "mFlags")
+            return flags and android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP != 0
+        }
+        StreamPower.set(app, StreamPower.APPS, streaming = true, stayAwake = true)
+        assertTrue(wakes())
+        StreamPower.set(app, "phone_screen", streaming = true, needsPanelOn = true, mayLock = true)
+        StreamPower.set(app, "phone_screen", streaming = false)
+        assertFalse(wakes())
+        // A stream that starts afterwards lights it as ever.
+        StreamPower.set(app, StreamPower.SCREEN, streaming = true, stayAwake = true)
+        assertTrue(wakes())
+        StreamPower.set(app, StreamPower.SCREEN, streaming = false)
+        StreamPower.set(app, StreamPower.APPS, streaming = false)
+    }
+
+    /** One device sees, another one with its touchpad allowed could tap for it. */
+    @Test
+    fun everyTouchpadRestsWhileTheScreenIsShown() {
+        val click = DeviceInput.Button("left", "click")
+        val move = DeviceInput.Move(3f, 3f)
+        fun rests(input: DeviceInput) = DeviceControl.handle(app, input)
+        // Without Elevated an input that's tried comes back undone; one that rests isn't tried.
+        assertFalse(rests(click) || rests(move))
+        ask()
+        assertFalse("a question alone shows nothing", rests(move))
+        PhoneScreenShare.started(app, PhoneScreenShare.question(7)!!)
+        assertTrue(rests(click) && rests(move))
+        PhoneScreenShare.over(app, 7)
+        assertFalse(rests(click))
     }
 
     @Test
@@ -188,10 +299,6 @@ class PhoneScreenShareTest {
         for (input in listOf(MirrorInputEvent.Touch(TouchPhase.DOWN, 0.5f, 0.5f, 0u), MirrorInputEvent.Text("a"), MirrorInputEvent.Key("back"))) {
             assertFalse("$input", PcInput.takesFromViewer(app, "tablet", input))
         }
-        assertTrue("nor with its touchpad", PcInput.touchpadRests("tablet"))
-        assertFalse("another one's isn't touched by it", PcInput.touchpadRests("other"))
-        PhoneScreenShare.over(app, 7)
-        assertFalse(PcInput.touchpadRests("tablet"))
     }
 
     @Test
@@ -249,6 +356,23 @@ class PhoneScreenShareTest {
         PhoneScreenShare.Receiver().onReceive(app, shadowOf(never.actionIntent).savedIntent)
         assertEquals(listOf("tablet"), stopped)
         assertTrue(notifications().isEmpty())
+
+        // The app started anew counts its questions from the beginning: the first note stays.
+        val clock = PhoneScreenShare.clock
+        var time = 1_800_000_000_000L
+        PhoneScreenShare.clock = { time }
+        try {
+            repeat(2) {
+                show()
+                time += 60_000
+                PhoneScreenShare.over(app, 7)
+            }
+        } finally {
+            PhoneScreenShare.clock = clock
+        }
+        assertEquals(2, notifications().size)
+        PhoneScreenShare.Receiver().onReceive(app, shadowOf(notifications().last().actions.single().actionIntent).savedIntent)
+        assertEquals("only its own note goes", 1, notifications().size)
 
         val from = 1_800_000_000_000L
         val seen = PhoneScreenShare.seenNotification(app, PhoneScreenShare.Question(9, "tablet", "Tab S9", true, 0, 0, 0), true, from, from + 29 * 60_000)

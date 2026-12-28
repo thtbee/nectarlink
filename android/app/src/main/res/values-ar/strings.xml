@@ -203,7 +203,7 @@
     <string name="phone_screen_seen_see">تمت رؤية شاشتك من %1$s</string>
     <string name="phone_screen_seen_text">من %1$s إلى %2$s</string>
     <string name="phone_screen_never">عدم السماح له بالسؤال مجددًا</string>
-    <string name="phone_screen_tap_here">لا يمكن النقر أو الكتابة هنا إلا لمن يمسك هذا الهاتف.</string>
+    <string name="phone_screen_tap_here">يجب النقر على هذا في الهاتف نفسه، ويمكن لمن يمسكه أن يفعل ذلك.</string>
     <string name="phone_screen_toggle">يمكنه طلب رؤية هذه الشاشة</string>
     <string name="phone_screen_toggle_hint">تُسأل في كل مرة، على هذا الهاتف. إذا أوقفت ذلك، فلن يمكنه الطلب.</string>
     <string name="timeline_your_screen">شاشتك على جهاز آخر</string>

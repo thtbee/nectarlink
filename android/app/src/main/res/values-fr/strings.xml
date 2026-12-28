@@ -203,7 +203,7 @@
     <string name="phone_screen_seen_see">Votre écran a été vu par %1$s</string>
     <string name="phone_screen_seen_text">De %1$s à %2$s</string>
     <string name="phone_screen_never">Ne plus le laisser demander</string>
-    <string name="phone_screen_tap_here">Seule la personne qui tient ce téléphone peut toucher ou écrire ici.</string>
+    <string name="phone_screen_tap_here">Il faut toucher ceci sur le téléphone lui-même : c\'est à la personne qui le tient de le faire.</string>
     <string name="phone_screen_toggle">Peut demander à voir cet écran</string>
     <string name="phone_screen_toggle_hint">La question vous est posée à chaque fois, sur ce téléphone. Si c\'est désactivé, il ne peut pas demander.</string>
     <string name="timeline_your_screen">Votre écran sur un autre appareil</string>

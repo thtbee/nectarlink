@@ -201,7 +201,7 @@
     <string name="phone_screen_seen_see">你的屏幕曾被查看：%1$s</string>
     <string name="phone_screen_seen_text">%1$s 至 %2$s</string>
     <string name="phone_screen_never">不再允许它询问</string>
-    <string name="phone_screen_tap_here">只有拿着这部手机的人才能在这里点按或输入。</string>
+    <string name="phone_screen_tap_here">这里必须在手机本身上点按，由拿着手机的人来操作。</string>
     <string name="phone_screen_toggle">可以请求查看此屏幕</string>
     <string name="phone_screen_toggle_hint">每次都会在此手机上询问你。关闭后，它无法请求。</string>
     <string name="timeline_your_screen">你的屏幕显示在其他设备上</string>

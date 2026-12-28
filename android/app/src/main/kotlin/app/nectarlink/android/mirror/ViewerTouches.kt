@@ -5,32 +5,43 @@ package app.nectarlink.android.mirror
 import android.content.Context
 import android.os.SystemClock
 import android.provider.Settings
-import app.nectarlink.android.BuildConfig
-import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.elevated.DeviceControl
+import app.nectarlink.android.elevated.InputServer
 
 /**
  * Whether someone here still touches this phone, while another device touches it too. To Android
  * every touch is one, so with a viewer at work the screen would never go off by itself. This
  * keeps its own time: the viewer's touches don't count.
  *
- * Without a viewer's touch for as long as the screen stays on, Android's own time is right
- * again: the screen would have gone off, had nobody here used the phone.
+ * After a break of the viewer's as long as the screen stays on, somebody or something here kept
+ * it on: the time starts over. A video does that too, so only [BREAKS] times between two touches
+ * of someone here.
  */
 internal class OwnTouch {
     private var viewerAt = 0L
     private var ownAt = 0L
+    private var breaks = 0
 
     fun viewer(now: Long, staysOnMs: Long) {
-        if (viewerAt == 0L || now - viewerAt >= staysOnMs) ownAt = maxOf(ownAt, now)
+        if ((viewerAt == 0L || now - viewerAt >= staysOnMs) && breaks < BREAKS) {
+            breaks++
+            ownAt = maxOf(ownAt, now)
+        }
         viewerAt = now
     }
 
     fun own(now: Long) {
+        breaks = 0
         ownAt = maxOf(ownAt, now)
     }
 
     /** Whether only the viewer touched the phone for [staysOnMs]. */
     fun isOver(now: Long, staysOnMs: Long): Boolean = viewerAt > ownAt && now - ownAt >= staysOnMs
+
+    companion object {
+        /** The viewer's first touch is one of them. */
+        const val BREAKS = 3
+    }
 }
 
 /** [OwnTouch] for the view there is now, and whether its viewer touched anything. */
@@ -44,6 +55,12 @@ internal object ViewerTouches {
     private var touch = OwnTouch()
     @Volatile private var fromElsewhereAt = 0L
 
+    /** How long the screen stays on by itself, as it was when the view began: the viewer could change it. */
+    private var staysOnMs = DEFAULT_MS
+
+    /** Whether the helper reads the touchscreen itself, which is surer than what our windows feel. */
+    @Volatile private var helperWatches = false
+
     /** Whether another phone sees this screen now. */
     @Volatile var viewed = false
         private set
@@ -53,9 +70,13 @@ internal object ViewerTouches {
         private set
 
     @Synchronized
-    fun viewStarts() {
+    fun viewStarts(context: Context) {
         touch = OwnTouch()
+        staysOnMs = screenStaysOnMs(context)
         used = false
+        helperWatches = false
+        // A touchpad's pointer goes, with a button it holds: it rests from here on.
+        DeviceControl.stop()
         viewed = true
         InputService.feelTouches()
     }
@@ -67,10 +88,10 @@ internal object ViewerTouches {
 
     /** The viewer touches or types. */
     @Synchronized
-    fun viewer(context: Context, now: Long = SystemClock.uptimeMillis()) {
+    fun viewer(now: Long = SystemClock.uptimeMillis()) {
         used = true
         fromElsewhereAt = now
-        touch.viewer(now, staysOnMs(context))
+        touch.viewer(now, staysOnMs)
     }
 
     /** Another device's touch is played now, later than it came. */
@@ -84,19 +105,34 @@ internal object ViewerTouches {
 
     /**
      * A touch somewhere on the screen at [at], as a window of ours feels it: it doesn't say whose.
-     * Not asked where the helper knows better.
+     * Not asked while the helper watches.
      */
     fun felt(at: Long) {
-        if (!BuildConfig.PLAY && Elevated.supportsMultiTouch && Elevated.takesInput(InputService.running)) return
+        if (helperWatches) return
         if (at - fromElsewhereAt >= MAYBE_THEIRS_MS) own(at)
     }
 
-    @Synchronized
-    fun isOver(context: Context, now: Long = SystemClock.uptimeMillis()): Boolean =
-        viewed && touch.isOver(now, staysOnMs(context))
+    /** What the helper says of touches, in a [line] of its own; false for any other line. */
+    fun helperSaid(line: String): Boolean {
+        when (line) {
+            InputServer.TOUCHED_HERE -> own()
+            InputServer.WATCHING -> helperWatches = true
+            InputServer.VIEWER_PLAYS -> played()
+            else -> return false
+        }
+        return true
+    }
 
-    /** How long the screen stays on by itself, by Android's setting. */
-    private fun staysOnMs(context: Context): Long =
+    /** The helper is gone: our windows are asked again. */
+    fun helperGone() {
+        helperWatches = false
+    }
+
+    @Synchronized
+    fun isOver(now: Long = SystemClock.uptimeMillis()): Boolean = viewed && touch.isOver(now, staysOnMs)
+
+    /** By Android's setting. */
+    private fun screenStaysOnMs(context: Context): Long =
         runCatching { Settings.System.getLong(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, DEFAULT_MS) }
             .getOrDefault(DEFAULT_MS).takeIf { it > 0 }?.coerceAtLeast(SHORTEST_MS) ?: DEFAULT_MS
 }

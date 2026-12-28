@@ -119,6 +119,10 @@ object InputServer {
     internal const val VIEWER_GONE = "VX"
     /** Told to the app: someone touched the phone itself, at most once a second. Never where. */
     internal const val TOUCHED_HERE = "VT"
+    /** Told to the app: the helper reads the phone's touchscreen now, and says [TOUCHED_HERE]. */
+    internal const val WATCHING = "VO"
+    /** Told to the app where the helper can't: a viewer's touch, key or text is played now. */
+    internal const val VIEWER_PLAYS = "VP"
     /** Told to the app: a [VIEWER] line wasn't played. */
     internal const val VIEWER_REFUSED = "VR"
     private const val TOUCHED_EVERY_MS = 1_000L
@@ -2193,7 +2197,7 @@ object InputServer {
     }
 
     /** Reading the phone's touchscreen while another phone uses its screen; under [panelLock]. */
-    private var viewerWatch: PhysicalInput.Watch? = null
+    @Volatile private var viewerWatch: PhysicalInput.Watch? = null
     /** Tried since the last viewer came; the input thread's. */
     @Volatile private var viewerWatched = false
     @Volatile private var touchedToldAt = 0L
@@ -2216,6 +2220,7 @@ object InputServer {
             return
         }
         synchronized(panelLock) { viewerWatch = watch }
+        tellApp(WATCHING)
     }
 
     private fun stopWatchingForHands() {
@@ -3561,10 +3566,14 @@ object InputServer {
             // Only what a viewer sends: fingers, keys and text, on the phone's own screen.
             if (line.substringBefore(' ') !in VIEWER_LINES) return
             watchForHands()
-            if (GuardedScreens.matters(line) && guardedInFront()) {
-                liftFingers(-1)
-                reply(VIEWER_REFUSED)
-                return
+            if (GuardedScreens.matters(line)) {
+                if (guardedInFront()) {
+                    liftFingers(-1)
+                    reply(VIEWER_REFUSED)
+                    return
+                }
+                // Lines can wait here: the app's windows feel the touch when it's played.
+                if (viewerWatch == null) reply(VIEWER_PLAYS)
             }
             handle(line)
         }

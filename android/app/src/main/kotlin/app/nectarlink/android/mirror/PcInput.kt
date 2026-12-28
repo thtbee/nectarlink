@@ -215,7 +215,7 @@ internal object PcInput {
         }
         if (verdict == Verdict.TAKE) {
             playsFor = peerId
-            ViewerTouches.viewer(context)
+            ViewerTouches.viewer()
             if (presses(input)) noteTap(peerId)
         }
         if (verdict == Verdict.OWN_SCREEN) sayHere(context)
@@ -227,12 +227,6 @@ internal object PcInput {
         if (fingersDown.isNotEmpty()) liftFingers()
         Elevated.viewerGone()
     }
-
-    /**
-     * Whether [peerId]'s touchpad page works here now: not while it sees this screen, which it
-     * uses with the picture, or only sees.
-     */
-    fun touchpadRests(peerId: String): Boolean = PhoneScreenShare.shownTo(peerId)
 
     /** Another phone clicked or typed here with its touchpad page. */
     fun tappedFromTouchpad(peerId: String) = noteTap(peerId)

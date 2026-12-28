@@ -43,6 +43,8 @@ object StreamPower {
 
     private val wants = HashMap<String, Want>()
     private var screen: PowerManager.WakeLock? = null
+    /** Whether taking [screen] lights the phone. */
+    private var screenWakes = true
     /** [screen]'s stand-in for a stream in use for long ([used]). */
     private var screenRenewed: PowerManager.WakeLock? = null
     private val renewal = AwakeRenewal()
@@ -67,8 +69,9 @@ object StreamPower {
         needsPanelOn: Boolean = false,
         mayLock: Boolean = false,
     ) {
-        if (streaming) wants[source] = Want(stayAwake, screenOff, needsPanelOn, mayLock) else wants.remove(source)
-        apply(context.applicationContext)
+        val before = if (streaming) wants.put(source, Want(stayAwake, screenOff, needsPanelOn, mayLock)) else wants.remove(source)
+        // What the others hold comes back after it. The phone may have been locked meanwhile, which ended it.
+        apply(context.applicationContext, wake = streaming || before?.mayLock != true)
     }
 
     /**
@@ -94,7 +97,7 @@ object StreamPower {
     }
 
     @Suppress("DEPRECATION")
-    private fun apply(context: Context) {
+    private fun apply(context: Context, wake: Boolean) {
         val streaming = wants.isNotEmpty()
         app.nectarlink.android.banking.AssistOnDemand.streaming(context, streaming)
         val off = wants.values.any { it.screenOff } && wants.values.none { it.needsPanelOn }
@@ -104,9 +107,12 @@ object StreamPower {
         // Renewed on every change and while packets go out ([used]); one that hangs lets go by itself.
         if (streaming) renewal.taken(SystemClock.elapsedRealtime())
         if (streaming) NetworkAwake.hold(context, HOLD, HOLD_MAX_MS) else NetworkAwake.release(context, HOLD)
+        // One that was taken without waking the phone is made anew for a stream that starts.
+        if (wake && !screenWakes) screen = hold(screen, false) { null }
+        if (screen == null) screenWakes = wake
         screen = hold(screen, awake) {
             power?.newWakeLock(
-                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or (if (wake) PowerManager.ACQUIRE_CAUSES_WAKEUP else 0),
                 "nectarlink:mirror",
             )
         }

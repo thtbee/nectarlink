@@ -207,7 +207,7 @@
     <string name="phone_screen_seen_see">صفحهٔ شما دیده شد: %1$s</string>
     <string name="phone_screen_seen_text">از %1$s تا %2$s</string>
     <string name="phone_screen_never">دیگر اجازهٔ پرسیدن نده</string>
-    <string name="phone_screen_tap_here">فقط کسی که این گوشی را در دست دارد می‌تواند اینجا بزند یا بنویسد.</string>
+    <string name="phone_screen_tap_here">باید روی خود گوشی به این بزنید؛ کسی که گوشی را در دست دارد می‌تواند این کار را بکند.</string>
     <string name="phone_screen_toggle">می‌تواند برای دیدن این صفحه بپرسد</string>
     <string name="phone_screen_toggle_hint">هر بار روی همین گوشی از شما پرسیده می‌شود. اگر خاموشش کنید، نمی‌تواند بپرسد.</string>
     <string name="timeline_your_screen">صفحهٔ شما روی دستگاه دیگر</string>

@@ -102,29 +102,32 @@ class GuardedScreensTest {
         assertEquals(0, gestures())
     }
 
+    /** Apps get in from a store unasked, and Settings is where they're given more. */
     @Test
-    fun permissionPagesAreGuardedAndTheRestOfSettingsIsnt() {
-        val settings = "com.android.settings"
-        for (page in listOf(
-            "$settings.Settings\$AppDrawOverlaySettingsActivity",
-            "$settings.Settings\$ManageAppExternalSourcesActivity",
-            "$settings.Settings\$ManageExternalSourcesActivity",
-            "$settings.Settings\$UsageAccessSettingsActivity",
-            "$settings.Settings\$NotificationAccessSettingsActivity",
-            "$settings.Settings\$AccessibilityDetailsSettingsActivity",
-            "$settings.Settings\$AppManageExternalStorageActivity",
-            "$settings.applications.specialaccess.deviceadmin.DeviceAdminAdd",
-        )) assertTrue(page, GuardedScreens.guards(settings, page))
-        for (page in listOf(
-            "$settings.Settings",
-            "$settings.Settings\$WifiSettingsActivity",
-            "$settings.Settings\$DisplaySettingsActivity",
-            "$settings.SubSettings",
-            null,
-        )) assertFalse("$page", GuardedScreens.guards(settings, page))
-        assertTrue(GuardedScreens.guards("com.android.systemui", "com.android.systemui.mediaprojection.permission.MediaProjectionPermissionActivity"))
-        assertTrue(GuardedScreens.guards("com.android.systemui", "com.android.systemui.usb.UsbDebuggingActivity"))
-        assertFalse(GuardedScreens.guards("com.android.systemui", "android.widget.FrameLayout"))
+    fun settingsAndAppStoresAreForThePersonThere() {
+        val closed = listOf(
+            "com.android.settings", "com.samsung.accessibility", "com.miui.securitycenter", "com.coloros.safecenter",
+            "com.oplus.safecenter", "com.iqoo.secure", "com.huawei.systemmanager", "com.hihonor.systemmanager", "com.transsion.phonemaster",
+            "com.android.vending", "com.sec.android.app.samsungapps", "com.xiaomi.mipicks", "com.heytap.market", "com.vivo.appstore",
+            "com.huawei.appmarket", "com.hihonor.appmarket", "com.transsnet.store", "org.fdroid.fdroid",
+        )
+        for (pkg in closed) assertTrue(pkg, GuardedScreens.guards(pkg, "$pkg.SubSettings") && GuardedScreens.guards(pkg, null))
+        for (pkg in listOf("com.android.settings", "com.android.vending")) {
+            inFront(pkg)
+            assertFalse(pkg, touch(TouchPhase.DOWN))
+            assertFalse(pkg, PcInput.takesFromViewer(app, "tablet", MirrorInputEvent.Text("a")))
+            for (key in listOf("back", "home", "recents")) assertTrue(key, PcInput.takesFromViewer(app, "tablet", MirrorInputEvent.Key(key)))
+        }
+        assertEquals(0, gestures())
+    }
+
+    @Test
+    fun ofAndroidsSystemScreensOnlyItsQuestionsAre() {
+        val system = "com.android.systemui"
+        assertTrue(GuardedScreens.guards(system, "$system.mediaprojection.permission.MediaProjectionPermissionActivity"))
+        assertTrue(GuardedScreens.guards(system, "$system.usb.UsbDebuggingActivity"))
+        assertFalse(GuardedScreens.guards(system, "android.widget.FrameLayout"))
+        assertFalse(GuardedScreens.guards(system, null))
         // An app of any name isn't Android's.
         assertFalse(GuardedScreens.guards("com.example.notes", "com.example.notes.PermissionActivity"))
         assertFalse(GuardedScreens.guards(null, null))

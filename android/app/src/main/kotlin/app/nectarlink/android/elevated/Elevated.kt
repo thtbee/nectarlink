@@ -1568,10 +1568,7 @@ object Elevated {
                         onScreenLitHere()
                         return@forEach
                     }
-                    if (line == InputServer.TOUCHED_HERE) {
-                        app.nectarlink.android.mirror.ViewerTouches.own()
-                        return@forEach
-                    }
+                    if (app.nectarlink.android.mirror.ViewerTouches.helperSaid(line)) return@forEach
                     if (line == InputServer.VIEWER_REFUSED) {
                         app.nectarlink.android.mirror.PcInput.sayHere(context)
                         return@forEach
@@ -1615,6 +1612,7 @@ object Elevated {
                 input = null
                 helper = null
                 pickupSocket = null
+                app.nectarlink.android.mirror.ViewerTouches.helperGone()
                 shizukuActive = false
                 rootActive = false
                 clipReads.values.forEach { it.complete(ClipboardRead.Unavailable) }
@@ -1756,6 +1754,7 @@ object Elevated {
         val writer = input
         input = null
         helper = null
+        app.nectarlink.android.mirror.ViewerTouches.helperGone()
         callAudioSupported = false
         // A helper that stays when its connection closes (#1246) is told to stop. One that hangs
         // may not take even that: its connection closes all the same, and never holds this up.

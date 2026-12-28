@@ -201,7 +201,7 @@
     <string name="phone_screen_seen_see">Ваш экран видели: %1$s</string>
     <string name="phone_screen_seen_text">С %1$s до %2$s</string>
     <string name="phone_screen_never">Больше не разрешать спрашивать</string>
-    <string name="phone_screen_tap_here">Нажимать и печатать здесь может только тот, у кого телефон в руках.</string>
+    <string name="phone_screen_tap_here">Нажать здесь можно только на самом телефоне: это может сделать тот, у кого он в руках.</string>
     <string name="phone_screen_toggle">Может просить показать этот экран</string>
     <string name="phone_screen_toggle_hint">Вас спросят каждый раз, на этом телефоне. Если выключить, просить будет нельзя.</string>
     <string name="timeline_your_screen">Ваш экран на другом устройстве</string>

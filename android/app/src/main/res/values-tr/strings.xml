@@ -207,7 +207,7 @@
     <string name="phone_screen_seen_see">Ekranınız görüldü: %1$s</string>
     <string name="phone_screen_seen_text">%1$s - %2$s arası</string>
     <string name="phone_screen_never">Bir daha sormasına izin verme</string>
-    <string name="phone_screen_tap_here">Buraya yalnızca bu telefonu elinde tutan dokunabilir veya yazabilir.</string>
+    <string name="phone_screen_tap_here">Buraya telefonun kendisinde dokunmak gerekir: bunu telefonu elinde tutan kişi yapabilir.</string>
     <string name="phone_screen_toggle">Bu ekranı görmek için sorabilir</string>
     <string name="phone_screen_toggle_hint">Her seferinde bu telefonda size sorulur. Kapatırsanız soramaz.</string>
     <string name="timeline_your_screen">Ekranınız başka bir cihazda</string>

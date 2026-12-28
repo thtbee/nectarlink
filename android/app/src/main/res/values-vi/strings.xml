@@ -201,7 +201,7 @@
     <string name="phone_screen_seen_see">Màn hình của bạn đã được xem bởi %1$s</string>
     <string name="phone_screen_seen_text">Từ %1$s đến %2$s</string>
     <string name="phone_screen_never">Không cho hỏi nữa</string>
-    <string name="phone_screen_tap_here">Chỉ người đang cầm điện thoại này mới chạm hoặc gõ được ở đây.</string>
+    <string name="phone_screen_tap_here">Mục này phải được chạm trên chính điện thoại đó, bởi người đang cầm máy.</string>
     <string name="phone_screen_toggle">Được hỏi để xem màn hình này</string>
     <string name="phone_screen_toggle_hint">Bạn được hỏi mỗi lần, trên điện thoại này. Tắt đi thì thiết bị đó không thể hỏi.</string>
     <string name="timeline_your_screen">Màn hình của bạn trên thiết bị khác</string>

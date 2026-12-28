@@ -1678,7 +1678,7 @@
     <string name="phone_screen_seen_see">Layar Anda tadi dilihat oleh %1$s</string>
     <string name="phone_screen_seen_text">Dari %1$s sampai %2$s</string>
     <string name="phone_screen_never">Jangan biarkan bertanya lagi</string>
-    <string name="phone_screen_tap_here">Hanya orang yang memegang ponsel ini yang bisa mengetuk atau mengetik di sini.</string>
+    <string name="phone_screen_tap_here">Ini harus diketuk di ponsel itu sendiri, oleh orang yang memegangnya.</string>
     <string name="phone_screen_toggle">Boleh meminta melihat layar ini</string>
     <string name="phone_screen_toggle_hint">Anda ditanya setiap kali, di ponsel ini. Jika dimatikan, perangkat itu tidak dapat meminta.</string>
     <string name="timeline_your_screen">Layar Anda di perangkat lain</string>

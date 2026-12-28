@@ -461,8 +461,6 @@ internal class PhonePlatform(
     // Another phone using this tablet as its touchpad and keyboard target (#651);
     // the core lets in only a device this one allowed.
     override fun deviceInput(peer: String, input: app.nectarlink.core.DeviceInput): Boolean {
-        // It sees this screen: only what the question said, and only with the picture.
-        if (PcInput.touchpadRests(peer)) return true
         // Its click isn't this device's owner answering one of NectarLink's questions.
         if (input !is app.nectarlink.core.DeviceInput.Move && input !is app.nectarlink.core.DeviceInput.Scroll) PcInput.tappedFromTouchpad(peer)
         return app.nectarlink.android.elevated.DeviceControl.handle(context, input)
