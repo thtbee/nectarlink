@@ -206,6 +206,8 @@ fn serve_one(pipe: HANDLE, session: u32, user: &str) {
                 (wire::Status::PasswordFirst, Vec::new())
             }
             Some(asked) if asked == user && session_locked(session) => answer(user, None),
+            // Not locked, or Windows doesn't say: the account may well be set up.
+            Some(asked) if asked == user => (wire::Status::Failed, Vec::new()),
             Some(_) => (wire::Status::NotEnrolled, Vec::new()),
             None => (wire::Status::Failed, Vec::new()),
         }

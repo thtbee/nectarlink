@@ -130,7 +130,8 @@ What each side holds:
   is locked. A Windows restart always asks for the real password once: when
   Windows signs in by itself after an update and locks the session ("use my
   sign-in info to finish setting up"), NectarLink answers only once Windows
-  has reported the session unlocked since that sign-in. It remembers that for
+  has reported the session unlocked for 30 seconds in a row since that sign-in
+  (it says "unlocked" for a moment before it locks by itself). It remembers that for
   the logon in a volatile registry value (gone at sign-out or restart) holding
   the session, its logon time and the user's SID, so a NectarLink restart or
   update inside the same logon doesn't ask again. It's noted only when Windows

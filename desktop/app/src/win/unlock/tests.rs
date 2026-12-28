@@ -86,6 +86,13 @@ fn only_windows_saying_unlocked_is_noted() {
 }
 
 #[test]
+fn only_windows_saying_unlocked_is_a_look_that_counts() {
+    assert_eq!(unlocked_logon(SessionState::Unlocked, LOGON), Some(LOGON));
+    assert_eq!(unlocked_logon(SessionState::Locked, LOGON), None);
+    assert_eq!(unlocked_logon(SessionState::Unknown, LOGON), None);
+}
+
+#[test]
 fn a_phone_hears_which_unlock_check_failed() {
     use FromPhoneRefusal::*;
     use SessionState::{Locked, Unknown, Unlocked};
