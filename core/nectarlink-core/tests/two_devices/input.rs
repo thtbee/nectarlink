@@ -840,3 +840,79 @@ async fn a_key_goes_by_its_position_only_to_a_pc_that_offers_it() {
         }
     }
 }
+
+/// What a phone holds (`input.hold`) reaches a PC that offers it, whole, numbered
+/// and in order, and the keys that came with it go nowhere else.
+#[tokio::test(flavor = "multi_thread")]
+async fn what_a_phone_holds_goes_only_to_a_pc_that_offers_it() {
+    use nectarlink_core::{INPUT_HOLD, INPUT_INJECT, MouseButton, RemoteInput};
+    let keys = |names: &[&str]| names.iter().map(|k| (*k).to_owned()).collect::<Vec<_>>();
+    let insert = RemoteInput::Key { key: "insert".into(), mods: vec![] };
+    for offers in [false, true] {
+        let caps: &[&str] = if offers { &[INPUT_INJECT, INPUT_HOLD] } else { &[INPUT_INJECT] };
+        let mut pc = device_with("Desktop", DeviceKind::Desktop, caps).await;
+        let mut phone = device("Pixel", DeviceKind::Phone).await;
+        pair_qr(&mut pc, &mut phone).await;
+        let pc_id = pc.node.device_id();
+        pc.node.set_device_toggle(phone.node.device_id(), "remote_input", true).unwrap();
+        // What the phone's screens go by.
+        let state = phone.node.capabilities(pc_id).ok().and_then(|m| m.state("input.hold"));
+        assert_eq!(state == Some(FeatureState::Available), offers, "{state:?}");
+        let held = || pc.platform.remote_holds.lock().unwrap().clone();
+        if !offers {
+            assert!(matches!(
+                phone.node.remote_hold(pc_id, keys(&["w"]), vec![]).await,
+                Err(Error::Unsupported)
+            ));
+            assert!(matches!(phone.node.remote_input(pc_id, insert.clone()).await, Err(Error::Unsupported)));
+            // Neither left the phone: an older PC calls such a message broken.
+            let sent = phone.node.link_traffic(&pc_id);
+            assert!(!sent.iter().any(|kind| kind.kind == "remote.input"), "{sent:?}");
+            // What it took before, it still takes.
+            let enter = RemoteInput::Key { key: "enter".into(), mods: vec![] };
+            with_timeout("enter", phone.node.remote_input(pc_id, enter)).await.unwrap();
+            assert!(held().is_empty());
+            continue;
+        }
+        // A name this PC doesn't know is left out, the rest counts.
+        phone.node.remote_hold(pc_id, keys(&["shift", "hyper", "w"]), vec![MouseButton::Left]).await.unwrap();
+        phone.node.remote_hold(pc_id, vec![], vec![]).await.unwrap();
+        eventually("both holds", || held().len() == 2).await;
+        let holds = held();
+        assert_eq!(holds[0].keys, ["shift", "w"]);
+        assert_eq!(holds[0].buttons, [MouseButton::Left]);
+        assert!(holds[1].keys.is_empty() && holds[1].buttons.is_empty());
+        assert_eq!((holds[0].n, holds[1].n), (1, 2));
+        assert_eq!(holds[0].session, holds[1].session);
+        // More than eight never leaves the phone.
+        assert!(phone.node.remote_hold(pc_id, vec!["w".to_owned(); 9], vec![]).await.is_err());
+        // The keys that came with it.
+        with_timeout("insert", phone.node.remote_input(pc_id, insert.clone())).await.unwrap();
+        assert_eq!(*pc.platform.remote_inputs.lock().unwrap(), std::slice::from_ref(&insert));
+        assert_eq!(held().len(), 2, "nothing else was held");
+    }
+}
+
+/// With remote input off, nothing is held, and the phone hears so from the
+/// answer to an earlier call.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_hold_is_refused_while_remote_input_is_off() {
+    use nectarlink_core::{INPUT_HOLD, INPUT_INJECT};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[INPUT_INJECT, INPUT_HOLD]).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+    let mut refused = false;
+    for _ in 0..100 {
+        match phone.node.remote_hold(pc_id, vec!["w".to_owned()], vec![]).await {
+            Ok(()) => tokio::time::sleep(std::time::Duration::from_millis(50)).await,
+            Err(Error::Denied) => {
+                refused = true;
+                break;
+            }
+            Err(other) => panic!("{other}"),
+        }
+    }
+    assert!(refused, "the phone never heard of it");
+    assert!(pc.platform.remote_holds.lock().unwrap().is_empty());
+}

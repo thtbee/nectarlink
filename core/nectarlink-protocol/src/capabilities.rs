@@ -187,6 +187,11 @@ pub const INPUT_GAMEPAD: &str = "input.gamepad";
 /// pc/linux. Needed by input.gestures: desktop.
 pub const INPUT_GESTURES: &str = "input.gestures";
 
+/// With `input.inject`: keeps keys and mouse buttons down for a phone (`hold`), and takes Insert,
+/// Print Screen, the volume and media keys and signs as `key`. Sent by pc/windows, pc/linux,
+/// pc/macos. Needed by input.hold: desktop.
+pub const INPUT_HOLD: &str = "input.hold";
+
 /// Accepts pointer, keyboard and presentation input. A phone or tablet offers it with Elevated, for
 /// another phone's touchpad and keyboard (pointer, buttons, wheel, keys and text, no presentation
 /// or controller). Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by input.remote:
@@ -660,6 +665,7 @@ pub const ALL: &[&str] = &[
     INPUT_ASSIST_BLOCKED,
     INPUT_GAMEPAD,
     INPUT_GESTURES,
+    INPUT_HOLD,
     INPUT_INJECT,
     INPUT_MAGNIFIER,
     INPUT_POSITIONS,

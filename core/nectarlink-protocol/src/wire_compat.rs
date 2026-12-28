@@ -588,8 +588,11 @@ fn remote_inputs(rng: &mut Rng) -> Result<Vec<RemoteInput>, String> {
         out.push(RemoteInput::PadOff);
         out.push(RemoteInput::Gesture { gesture: arb::<TouchGesture>(rng)? });
         out.push(RemoteInput::Magnify { action: arb::<MagnifyAction>(rng)? });
+        let keys = (0..rng.below(4)).map(|_| rng.text()).collect();
+        let buttons = (0..rng.below(4)).map(|_| arb::<MouseButton>(rng)).collect::<Result<Vec<_>, _>>()?;
+        out.push(RemoteInput::Hold { n: rng.below(1 << 16) as u32, keys, buttons });
     }
-    let mut seen = [false; 12];
+    let mut seen = [false; 13];
     for input in &out {
         seen[match input {
             RemoteInput::Move { .. } => 0,
@@ -604,6 +607,7 @@ fn remote_inputs(rng: &mut Rng) -> Result<Vec<RemoteInput>, String> {
             RemoteInput::Gesture { .. } => 9,
             RemoteInput::Magnify { .. } => 10,
             RemoteInput::Press { .. } => 11,
+            RemoteInput::Hold { .. } => 12,
         }] = true;
     }
     if seen.contains(&false) {

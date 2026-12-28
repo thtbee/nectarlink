@@ -258,9 +258,9 @@ pub use proximity::{
 };
 pub use remote::{
     ACCESSIBILITY_REQUIRED, ButtonAction, ERR_ACCESSIBILITY_REQUIRED, INPUT_GAMEPAD, INPUT_GESTURES,
-    INPUT_INJECT, INPUT_MAGNIFIER, INPUT_POSITIONS, KeyMod, MAGNIFIER_UNAVAILABLE, MagnifyAction,
-    MouseButton, PAD_DRIVER_MISSING, PadState, RemoteInput, SlideAction, TouchGesture, key_positions,
-    remote_keys,
+    INPUT_HOLD, INPUT_INJECT, INPUT_MAGNIFIER, INPUT_POSITIONS, KeyMod, MAGNIFIER_UNAVAILABLE, MagnifyAction,
+    MouseButton, PAD_DRIVER_MISSING, PadState, RemoteHold, RemoteInput, SlideAction, TouchGesture, held_keys,
+    key_positions, remote_keys,
 };
 pub use resync::Resync;
 pub use session::is_lan_ip;

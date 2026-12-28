@@ -1577,6 +1577,7 @@ Input
   input.remote                   🔒 update the app on the PC · ~2 min
   input.gamepad                  🔒 update the app on the PC · ~2 min
   input.gestures                 🔒 update the app on the PC · ~2 min
+  input.hold                     🔒 update the app on the PC · ~2 min
   input.magnifier                🔒 update the app on the PC · ~2 min
   input.deck                     ✓ available
   input.pen                      🔒 update the app on the PC · ~2 min

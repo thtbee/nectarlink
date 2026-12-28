@@ -3,7 +3,10 @@
 
 use std::{
     collections::{HashMap, HashSet},
-    sync::Arc,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU32, Ordering},
+    },
     time::{Duration, Instant},
 };
 
@@ -11,10 +14,10 @@ use bytes::Bytes;
 use iroh::endpoint::{RecvStream, SendStream};
 pub use nectarlink_protocol::messages::{
     ButtonAction, KeyMod, MagnifyAction, MouseButton, PadState, RemoteInput, SlideAction, TouchGesture,
-    key_positions, remote_keys,
+    held_keys, key_positions, remote_keys,
 };
 use nectarlink_protocol::{
-    DeviceId, Envelope, ErrorCode,
+    DeviceId, Envelope, ErrorCode, ProtocolError,
     messages::{StreamHeader, remote, types},
     read_frame, write_frame,
 };
@@ -39,6 +42,37 @@ pub const INPUT_MAGNIFIER: &str = "input.magnifier";
 /// its own keyboard language (`docs/protocol/remote.md` §3.4), under the same
 /// per-device toggle.
 pub const INPUT_POSITIONS: &str = "input.positions";
+/// A PC that keeps keys and mouse buttons down for a phone (`hold` input) and
+/// takes the keys that came with it (`docs/protocol/remote.md` §3.5), under the
+/// same per-device toggle.
+pub const INPUT_HOLD: &str = "input.hold";
+
+/// Everything a phone has down on this PC, as its last `hold` said.
+#[derive(Clone, PartialEq, Eq)]
+pub struct RemoteHold {
+    /// The session it came through. A later one has a higher number.
+    pub session: u64,
+    /// Counts up within the session: an older one must not change anything.
+    pub n: u32,
+    /// Names of [`held_keys`], without those this version doesn't know.
+    pub keys: Vec<&'static str>,
+    pub buttons: Vec<MouseButton>,
+}
+
+/// Never prints the keys: they're what was typed (protocol v0 §11).
+impl std::fmt::Debug for RemoteHold {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "RemoteHold({} keys, {} buttons)", self.keys.len(), self.buttons.len())
+    }
+}
+
+/// The `hold` messages this device sent in one session.
+#[derive(Debug, Default)]
+pub(crate) struct HoldSent {
+    n: AtomicU32,
+    /// Why the PC refused one, until the next [`hold`] tells.
+    refused: Mutex<Option<(ErrorCode, String)>>,
+}
 
 /// What a PC's platform answers (and the PC sends back as `unsupported`)
 /// when its magnifier can't be used right now: on a Mac whose zoom
@@ -276,16 +310,33 @@ fn takes(shared: &Shared, event: &RemoteInput) -> bool {
         && (!matches!(event, RemoteInput::Gesture { .. }) || shared.we_offer(INPUT_GESTURES))
         && (!matches!(event, RemoteInput::Magnify { .. }) || shared.we_offer(INPUT_MAGNIFIER))
         && (!matches!(event, RemoteInput::Press { .. }) || shared.we_offer(INPUT_POSITIONS))
+        && (!came_with_hold(event) || shared.we_offer(INPUT_HOLD))
 }
 
-/// Hands `event` to the platform; `wait` for a reliable request.
+/// Whether only a PC that offers [`INPUT_HOLD`] takes `event`.
+fn came_with_hold(event: &RemoteInput) -> bool {
+    match event {
+        RemoteInput::Hold { .. } => true,
+        RemoteInput::Key { key, .. } => remote_keys::needs_hold(key),
+        _ => false,
+    }
+}
+
+/// Hands `event` to the platform. `session` is the number of the session a
+/// reliable request came through, and `None` for a datagram.
 fn inject(
     shared: &Shared,
     peer: &DeviceId,
     event: RemoteInput,
-    wait: bool,
+    session: Option<u64>,
 ) -> std::result::Result<(), String> {
+    let wait = session.is_some();
     match event {
+        RemoteInput::Hold { n, keys, buttons } => {
+            let keys = keys.iter().filter_map(|key| held_keys::known(key)).collect();
+            let session = session.unwrap_or_default();
+            shared.platform.remote_hold(peer, RemoteHold { session, n, keys, buttons })
+        }
         RemoteInput::Pad { pad } => shared.platform.remote_pad(peer, Some(pad), wait),
         RemoteInput::PadOff => shared.platform.remote_pad(peer, None, wait),
         event => shared.platform.remote_input(peer, event),
@@ -320,6 +371,7 @@ pub(crate) async fn input(shared: &Arc<Shared>, session: &Arc<Session>, event: R
         || (matches!(event, RemoteInput::Gesture { .. }) && !offers(INPUT_GESTURES))
         || (matches!(event, RemoteInput::Magnify { .. }) && !offers(INPUT_MAGNIFIER))
         || (matches!(event, RemoteInput::Press { .. }) && !offers(INPUT_POSITIONS))
+        || (came_with_hold(&event) && !offers(INPUT_HOLD))
     {
         return Err(Error::Unsupported);
     }
@@ -339,6 +391,48 @@ pub(crate) async fn input(shared: &Arc<Shared>, session: &Arc<Session>, event: R
             }
             done => return Ok(done?),
         }
+    }
+}
+
+/// Tells `peer` (a PC) everything this device has down on it now. The caller
+/// repeats it every 100 ms while anything is down; the PC lets go of it all a
+/// second after the last one.
+///
+/// Returns once it's queued, in the order of the calls: waiting for each answer
+/// would hold up the pointer's moves behind it. So an error can be the PC's
+/// answer to the one before.
+pub(crate) fn hold(
+    shared: &Arc<Shared>,
+    session: &Arc<Session>,
+    keys: Vec<String>,
+    buttons: Vec<MouseButton>,
+) -> Result<()> {
+    let offers = shared
+        .store
+        .peer(&session.peer)?
+        .is_some_and(|peer| peer.caps.contains(INPUT_HOLD) && peer.caps.contains(INPUT_INJECT));
+    if !offers {
+        return Err(Error::Unsupported);
+    }
+    let n = session.hold.n.fetch_add(1, Ordering::Relaxed) + 1;
+    let event = RemoteInput::Hold { n, keys, buttons };
+    if !event.is_valid() {
+        return Err(Error::Protocol("too much is held at once".into()));
+    }
+    let answer = session.ask(Envelope::new(types::REMOTE_INPUT, &event)?, TIMEOUT)?;
+    let refused = session.hold.refused.lock().unwrap_or_else(|e| e.into_inner()).take();
+    let asked = session.clone();
+    tokio::spawn(async move {
+        let Ok(reply) = answer.await else { return };
+        if let Err(ProtocolError::Remote { code, msg }) = reply.expect(types::OK)
+            && msg != RATE_LIMITED
+        {
+            *asked.hold.refused.lock().unwrap_or_else(|e| e.into_inner()) = Some((code, msg));
+        }
+    });
+    match refused {
+        Some((code, msg)) => Err(ProtocolError::Remote { code, msg }.into()),
+        None => Ok(()),
     }
 }
 
@@ -459,6 +553,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                         match event {
                             RemoteInput::Magnify { .. } => MAGNIFIER_UNAVAILABLE,
                             RemoteInput::Press { .. } => "keys by position aren't taken here",
+                            RemoteInput::Hold { .. } => "held keys aren't taken here",
+                            RemoteInput::Key { .. } => "that key isn't taken here",
                             _ => "no game controller here",
                         },
                     )
@@ -474,8 +570,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                         Envelope::error(ErrorCode::Denied, RATE_LIMITED)
                     } else {
                         let shared = shared.clone();
-                        let peer = session.peer;
-                        match tokio::task::spawn_blocking(move || inject(&shared, &peer, event, true)).await {
+                        let (peer, from) = (session.peer, Some(session.epoch));
+                        match tokio::task::spawn_blocking(move || inject(&shared, &peer, event, from)).await {
                             Ok(Ok(())) => Envelope::empty(types::OK),
                             Ok(Err(e)) if e == PAD_DRIVER_MISSING || e == MAGNIFIER_UNAVAILABLE => {
                                 Envelope::error(ErrorCode::Unsupported, e)
@@ -520,7 +616,7 @@ pub(crate) fn handle_datagram(shared: &Arc<Shared>, peer: DeviceId, bytes: &[u8]
         input_drops::dropped(&peer, DROP_KIND, "rate_limited");
         return;
     }
-    let _ = inject(shared, &peer, event, false);
+    let _ = inject(shared, &peer, event, None);
 }
 
 /// Handles a fallback `remote/motion` stream when QUIC datagrams aren't used.
@@ -544,7 +640,7 @@ pub(crate) async fn receive_motion(
         let allowed =
             shared.remote.lock().unwrap_or_else(|e| e.into_inner()).allow_datagram(peer, Instant::now());
         if allowed {
-            let _ = inject(&shared, &peer, event, false);
+            let _ = inject(&shared, &peer, event, None);
         } else {
             input_drops::dropped(&peer, DROP_KIND, "rate_limited");
         }

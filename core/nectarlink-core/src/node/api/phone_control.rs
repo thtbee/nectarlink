@@ -40,6 +40,20 @@ impl Node {
         crate::remote::pad(&self.shared, &session, pad).await
     }
 
+    /// Tells a paired PC every key ([`crate::held_keys`]) and mouse button this
+    /// phone has down on it now (`docs/protocol/remote.md` §3.5). To be called on
+    /// every change and again every 100 ms while anything is down. Returns once
+    /// it's queued; an error can be the PC's answer to the one before.
+    pub async fn remote_hold(
+        &self,
+        peer: DeviceId,
+        keys: Vec<String>,
+        buttons: Vec<crate::MouseButton>,
+    ) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::remote::hold(&self.shared, &session, keys, buttons)
+    }
+
     /// Sends a laser pointer update to a paired PC (`x`, `y` in `0.0..=1.0`).
     pub async fn remote_laser(&self, peer: DeviceId, on: bool, x: f32, y: f32) -> Result<()> {
         let session = self.connected(&peer)?;

@@ -854,6 +854,13 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[desktop(cap::INPUT_GESTURES, UPDATE)],
         partial: None,
     },
+    // Keys and mouse buttons that stay down on the PC.
+    FeatureDef {
+        id: "input.hold",
+        group: FeatureGroup::Input,
+        requires: &[desktop(cap::INPUT_HOLD, UPDATE)],
+        partial: None,
+    },
     // The PC's screen magnifier, zoomed from the phone's remote.
     FeatureDef {
         id: "input.magnifier",

@@ -4,6 +4,15 @@ use nectarlink_core as core;
 
 use super::*;
 
+fn mouse_button(name: &str) -> Result<core::MouseButton> {
+    Ok(match name {
+        "left" => core::MouseButton::Left,
+        "right" => core::MouseButton::Right,
+        "middle" => core::MouseButton::Middle,
+        _ => return Err(NectarlinkError::Internal { reason: format!("invalid mouse button: {name}") }),
+    })
+}
+
 #[uniffi::export]
 impl NectarlinkNode {
     /// Requests an unlock prompt for an already signed-in, locked Windows session.
@@ -114,12 +123,7 @@ impl NectarlinkNode {
     /// `"middle"`; `action`: `"down"`, `"up"` or `"click"`) on a paired PC.
     pub async fn remote_button(&self, id: String, button: String, action: String) -> Result<()> {
         let id = parse_id(&id)?;
-        let button = match button.as_str() {
-            "left" => core::MouseButton::Left,
-            "right" => core::MouseButton::Right,
-            "middle" => core::MouseButton::Middle,
-            _ => return Err(NectarlinkError::Internal { reason: format!("invalid mouse button: {button}") }),
-        };
+        let button = mouse_button(&button)?;
         let action = match action.as_str() {
             "down" => core::ButtonAction::Down,
             "up" => core::ButtonAction::Up,
@@ -162,6 +166,19 @@ impl NectarlinkNode {
             Ok(node.remote_input(id, core::RemoteInput::Key { key, mods: parsed_mods }).await?)
         })
         .await
+    }
+
+    /// Tells a paired PC that offers `input.hold` everything this phone has down
+    /// on it now: `keys` by name (`"w"`, `"ctrl"`, `"left"`, at most 8) and
+    /// `buttons` (`"left"`, `"right"`, `"middle"`). To be called on every change
+    /// and again every 100 ms while anything is down; the PC lets go of it all a
+    /// second after the last one. Doesn't wait for the PC: an error can be its
+    /// answer to the call before.
+    pub async fn remote_hold(&self, id: String, keys: Vec<String>, buttons: Vec<String>) -> Result<()> {
+        let id = parse_id(&id)?;
+        let buttons = buttons.iter().map(|name| mouse_button(name)).collect::<Result<Vec<_>>>()?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.remote_hold(id, keys, buttons).await?) }).await
     }
 
     /// Sends a touchpad gesture to a paired PC that offers `input.gestures`:

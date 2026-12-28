@@ -236,7 +236,7 @@ const _: () =
 
 /// Appends macOS remote-input capabilities: `mirror.pointer` is always offered
 /// so another PC can move its mouse across the screen edge (D432), any of them, while
-/// `input.inject` is offered once `remote_input` is enabled for at least one
+/// `input.inject` and `input.hold` are offered once `remote_input` is enabled for at least one
 /// paired device. Gestures, gamepad, magnifier, Deck actions and reverse screen
 /// mirroring stay omitted on macOS.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -246,6 +246,7 @@ fn append_macos_input_capabilities(caps: &mut Vec<String>, remote_input_enabled:
     caps.push(cap::MIRROR_POINTER_MOTION.into());
     if remote_input_enabled {
         caps.push(cap::INPUT_INJECT.into());
+        caps.push(cap::INPUT_HOLD.into());
     }
 }
 
@@ -528,6 +529,8 @@ fn push_switch_capabilities(
         caps.push(cap::INPUT_GESTURES.into());
         if checks.positions_available() {
             caps.push(cap::INPUT_POSITIONS.into());
+            // A key code can go down and up on its own too, which `wtype` can't do.
+            caps.push(cap::INPUT_HOLD.into());
         }
         if checks.magnifier_available() {
             caps.push(cap::INPUT_MAGNIFIER.into());
@@ -2040,7 +2043,10 @@ mod capability_tests {
         assert_eq!(off, ["mirror.pointer", "mirror.pointer.edges", "mirror.pointer.motion"]);
         let mut on = Vec::new();
         append_macos_input_capabilities(&mut on, true);
-        assert_eq!(on, ["mirror.pointer", "mirror.pointer.edges", "mirror.pointer.motion", "input.inject"]);
+        assert_eq!(
+            on,
+            ["mirror.pointer", "mirror.pointer.edges", "mirror.pointer.motion", "input.inject", "input.hold"]
+        );
     }
 
     /// Offered only once a device's switch allows it, which takes a running
@@ -2058,6 +2064,7 @@ mod capability_tests {
             (nectarlink_core::INPUT_GAMEPAD, "input.gamepad"),
             (nectarlink_core::INPUT_GESTURES, "input.gestures"),
             (nectarlink_core::INPUT_POSITIONS, "input.positions"),
+            (nectarlink_core::INPUT_HOLD, "input.hold"),
             (nectarlink_core::INPUT_MAGNIFIER, "input.magnifier"),
             (nectarlink_core::MIRROR_PEN, "mirror.pen"),
         ];
@@ -2235,6 +2242,7 @@ mod capability_tests {
                 "input.gamepad",
                 "input.gestures",
                 "input.positions",
+                "input.hold",
                 "input.magnifier",
                 "mirror.pen"
             ]
@@ -2271,6 +2279,7 @@ mod capability_tests {
             "input.gamepad",
             "input.gestures",
             "input.positions",
+            "input.hold",
             "input.magnifier",
             "mirror.pen",
         ]);

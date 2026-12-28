@@ -854,6 +854,19 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device has no game controller".into())
     }
 
+    /// Everything a paired phone has down on this PC now
+    /// (`docs/protocol/remote.md` §3.5). It comes again every 100 ms while
+    /// anything is down. The platform ignores one that isn't newer, by session and
+    /// then `n`, and lets go of everything a second after the last. Must not
+    /// block: the session's next message waits for it.
+    fn remote_hold(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _hold: crate::RemoteHold,
+    ) -> Result<(), String> {
+        Err("this device holds no keys".into())
+    }
+
     /// This phone's home-screen wallpaper for a PC's Home
     /// (`docs/protocol/wallpaper.md`): a JPEG of [`crate::wallpaper::MAX_SIDE`]
     /// pixels and [`crate::wallpaper::MAX_BYTES`] at most, or no picture and

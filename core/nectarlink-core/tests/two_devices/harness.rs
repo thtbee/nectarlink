@@ -110,6 +110,8 @@ pub(super) struct RecordingPlatform {
     /// Game controller updates: the state (`None` = unplug) and whether the
     /// sender waits for it (a reliable request).
     pub(super) remote_pads: Mutex<Vec<(Option<nectarlink_core::PadState>, bool)>>,
+    /// What a phone held, each time it said so.
+    pub(super) remote_holds: Mutex<Vec<nectarlink_core::RemoteHold>>,
     /// Answers controller updates as if the PC's driver were missing.
     pub(super) pad_driver_missing: std::sync::atomic::AtomicBool,
     /// Answers magnifier steps as if this PC couldn't zoom right now.
@@ -1017,6 +1019,14 @@ impl Platform for RecordingPlatform {
             return Err(nectarlink_core::PAD_DRIVER_MISSING.into());
         }
         self.remote_pads.lock().unwrap().push((pad, wait));
+        Ok(())
+    }
+    fn remote_hold(
+        &self,
+        _peer: &nectarlink_core::DeviceId,
+        hold: nectarlink_core::RemoteHold,
+    ) -> Result<(), String> {
+        self.remote_holds.lock().unwrap().push(hold);
         Ok(())
     }
     fn set_phone_toggle(&self, id: &str, value: &nectarlink_core::PhoneToggleValue) -> Result<(), String> {

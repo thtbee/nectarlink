@@ -615,6 +615,17 @@ impl Platform for TerminalPlatform {
         }
         Ok(())
     }
+    fn remote_hold(&self, _peer: &DeviceId, hold: nectarlink_core::RemoteHold) -> Result<(), String> {
+        // Only changes, as for the controller.
+        static LAST: std::sync::Mutex<(usize, usize)> = std::sync::Mutex::new((0, 0));
+        let now = (hold.keys.len(), hold.buttons.len());
+        let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+        if *last != now {
+            say!("Held: {hold:?}");
+            *last = now;
+        }
+        Ok(())
+    }
     fn set_phone_toggle(
         &self,
         id: &str,

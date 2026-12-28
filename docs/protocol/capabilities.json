@@ -278,6 +278,12 @@
       "needed_by": ["input.gestures: desktop"]
     },
     {
+      "id": "input.hold",
+      "doc": "With `input.inject`: keeps keys and mouse buttons down for a phone (`hold`), and takes Insert, Print Screen, the volume and media keys and signs as `key`",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["input.hold: desktop"]
+    },
+    {
       "id": "input.inject",
       "doc": "Accepts pointer, keyboard and presentation input. A phone or tablet offers it with Elevated, for another phone's touchpad and keyboard (pointer, buttons, wheel, keys and text, no presentation or controller)",
       "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
