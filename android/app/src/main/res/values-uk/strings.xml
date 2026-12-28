@@ -180,13 +180,17 @@
     <string name="elevated_wrong_code">Цей код не підійшов. Перевірте його й введіть знову.</string>
     <string name="channel_mirroring">Показ екрана</string>
     <string name="channel_mirror_requests">Запити на показ екрана</string>
+    <string name="channel_screen_seen">Коли ПК бачить ваш екран</string>
     <string name="app_clone_label">%1$s (Клон %2$d)</string>
     <string name="mirror_request_title">%1$s хоче бачити ваш екран</string>
     <string name="mirror_request_title_sound">%1$s хоче відтворювати звук телефона</string>
-    <string name="mirror_request_text">Натисніть, щоб показати. Зупинити можна будь-коли.</string>
+    <string name="mirror_request_text">«Дозволити» діє для екрана й вікон застосунків, доки цей ПК не закінчить. Із «Завжди» запитань більше не буде, а миша й клавіатура цього ПК працюють тут будь-коли.</string>
     <string name="mirror_request_text_android">Натисніть, щоб показати. Android потребує вашої згоди, навіть якщо запит вимкнено.</string>
     <string name="mirror_request_explain_sound">Android попросить дозволу на показ екрана. На комп\'ютер передається лише звук, що грає на цьому телефоні, а не екран чи мікрофон. Щоб завершити, натисніть «Зупинити» у сповіщенні.</string>
     <string name="mirror_request_text_sound">Натисніть, щоб поділитися. Android попросить дозволу на показ екрана; на ПК піде лише звук.</string>
+    <string name="mirror_ask_sound_text">«Дозволити» діє лише для цього звуку. Із «Завжди» запитань більше не буде, зокрема про екран, вікна застосунків, мишу й клавіатуру.</string>
+    <string name="action_always_allow_pc">Завжди</string>
+    <string name="mirror_since">З %1$s</string>
     <string name="mirror_sharing">Екран показується на %1$s</string>
     <string name="mirror_sharing_sound">Звук телефона передається на %1$s</string>
     <string name="mirror_start_failed">Не вдалося почати показ екрана. Спробуйте ще раз.</string>
@@ -201,7 +205,8 @@
     </plurals>
     <string name="app_windows_text">Показано на %1$s. Вони працюють тут, поруч із тим, що на екрані.</string>
     <string name="app_window_ask_title">%1$s хоче відкрити %2$s</string>
-    <string name="app_window_ask_text">Натисніть, щоб показати його у вікні на ПК.</string>
+    <string name="app_window_no_answer">Телефон спершу запитує. Натисніть «Дозволити» у сповіщенні на ньому, а потім знову відкрийте застосунок.</string>
+    <string name="app_window_allowed_late">Дозволено. Знову відкрийте застосунок на %1$s.</string>
     <string name="pc_input_own_screen">Натискати можна лише на телефоні або з ПК з USB-налагодженням.</string>
     <string name="pc_input_answer_here">Натисніть це на телефоні або з ПК з доступом через USB-налагодження.</string>
     <string name="pc_own_screens_note">Екрани й запитання самого NectarLink на цьому телефоні приймають натискання з цього ПК, лише поки він має доступ до телефона через USB-налагодження: кабелем або бездротовим налагодженням. Це допомагає, якщо екран телефона розбитий. Натискати тут нічого не потрібно.</string>

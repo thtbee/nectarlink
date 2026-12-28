@@ -182,13 +182,17 @@
     <string name="elevated_wrong_code">Ese código no funcionó. Compruébalo y escríbelo nuevamente.</string>
     <string name="channel_mirroring">Compartir pantalla</string>
     <string name="channel_mirror_requests">Solicitudes para compartir pantalla</string>
+    <string name="channel_screen_seen">Cuando un PC ve tu pantalla</string>
     <string name="app_clone_label">%1$s (Clon %2$d)</string>
     <string name="mirror_request_title">%1$s quiere ver tu pantalla</string>
     <string name="mirror_request_title_sound">%1$s quiere reproducir el sonido de tu teléfono</string>
-    <string name="mirror_request_text">Toca para compartirlo. Puedes parar en cualquier momento.</string>
+    <string name="mirror_request_text">«Permitir» vale para tu pantalla y las ventanas de aplicaciones hasta que este PC termine. Con «Permitir siempre» no se vuelve a preguntar, y el ratón y el teclado de este PC funcionan aquí en cualquier momento.</string>
     <string name="mirror_request_text_android">Toca para compartirla. Android necesita tu permiso, aunque la opción de preguntar esté desactivada.</string>
     <string name="mirror_request_explain_sound">Android pide compartir tu pantalla. Solo el sonido que se reproduce en este teléfono llega al PC, no tu pantalla ni tu micrófono. Toca Detener en la notificación para dejar de compartir.</string>
     <string name="mirror_request_text_sound">Toca para compartirlo. Android pide compartir la pantalla, pero solo se envía el sonido al PC.</string>
+    <string name="mirror_ask_sound_text">«Permitir» vale solo para este sonido. Con «Permitir siempre» no se vuelve a preguntar, tampoco por la pantalla, las ventanas de aplicaciones, el ratón y el teclado.</string>
+    <string name="action_always_allow_pc">Permitir siempre</string>
+    <string name="mirror_since">Desde las %1$s</string>
     <string name="mirror_sharing">Compartiendo tu pantalla con %1$s</string>
     <string name="mirror_sharing_sound">Compartiendo el sonido de tu teléfono con %1$s</string>
     <string name="mirror_start_failed">No se pudo empezar a compartir la pantalla. Vuelve a intentarlo.</string>
@@ -202,7 +206,8 @@
     </plurals>
     <string name="app_windows_text">Se muestran en %1$s. Se ejecutan aquí, junto a lo que hay en tu pantalla.</string>
     <string name="app_window_ask_title">%1$s quiere abrir %2$s</string>
-    <string name="app_window_ask_text">Toca para mostrarla en una ventana en el PC.</string>
+    <string name="app_window_no_answer">El teléfono pregunta primero. Toca Permitir en su notificación y vuelve a abrir la aplicación.</string>
+    <string name="app_window_allowed_late">Permitido. Vuelve a abrir la aplicación en %1$s.</string>
     <string name="pc_input_own_screen">Toca aquí solo en el teléfono o desde un PC con depuración USB.</string>
     <string name="pc_input_answer_here">Toca esto en el teléfono o desde un PC con acceso por depuración USB.</string>
     <string name="pc_own_screens_note">Las pantallas y preguntas de NectarLink en este teléfono solo aceptan toques de este PC mientras tenga acceso por depuración USB al teléfono, por cable o por depuración inalámbrica. Sirve si la pantalla del teléfono está rota. Aquí no hay que tocar nada para ello.</string>

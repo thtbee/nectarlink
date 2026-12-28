@@ -165,6 +165,7 @@
 <string name="elevated_pair_action">Nhập mã</string>
 <string name="elevated_pair_collapsed">Vuốt thông báo này xuống (trên điện thoại Xiaomi, nhấn giữ thông báo), rồi chạm Nhập mã.</string>
     <string name="elevated_pair_dnd">Chế độ Không làm phiền đang bật nên thông báo mã ghép nối có thể không hiện. Hãy tắt nó cho đến khi ghép nối xong.</string>
+    <string name="channel_screen_seen">Khi PC xem màn hình của bạn</string>
 <string name="elevated_pair_hint">Mã ghép nối 6 chữ số</string>
 <string name="elevated_pair_type">Nhập trong ứng dụng</string>
 <string name="elevated_pair_type_code">Nhập mã</string>
@@ -180,9 +181,12 @@
     <string name="app_clone_label">%1$s (Nhân bản %2$d)</string>
 <string name="mirror_request_title">%1$s muốn xem màn hình của bạn</string>
 <string name="mirror_request_title_sound">%1$s muốn phát âm thanh của điện thoại bạn</string>
-<string name="mirror_request_text">Chạm để chia sẻ. Bạn có thể dừng bất cứ lúc nào.</string>
+<string name="mirror_request_text">“Cho phép” áp dụng cho màn hình và các cửa sổ ứng dụng đến khi PC này dùng xong. Với “Luôn cho phép”, điện thoại không hỏi nữa, và chuột cùng bàn phím của PC này dùng được ở đây bất cứ lúc nào.</string>
     <string name="mirror_request_text_android">Chạm để chia sẻ. Android cần bạn đồng ý, ngay cả khi đã tắt hỏi trước.</string>
     <string name="mirror_request_explain_sound">Android sẽ hỏi để chia sẻ màn hình. Chỉ âm thanh đang phát trên điện thoại này được gửi tới PC, không phải màn hình hay micrô của bạn. Nhấn Dừng trong thông báo để ngừng chia sẻ.</string>
+    <string name="mirror_ask_sound_text">“Cho phép” chỉ áp dụng cho âm thanh này. Với “Luôn cho phép”, điện thoại không hỏi nữa, kể cả với màn hình, cửa sổ ứng dụng, chuột và bàn phím.</string>
+    <string name="action_always_allow_pc">Luôn cho phép</string>
+    <string name="mirror_since">Từ %1$s</string>
 <string name="mirror_request_text_sound">Chạm để chia sẻ. Android yêu cầu chia sẻ màn hình; chỉ âm thanh được gửi tới PC.</string>
 <string name="mirror_sharing">Đang chia sẻ màn hình với %1$s</string>
 <string name="mirror_sharing_sound">Đang chia sẻ âm thanh của điện thoại với %1$s</string>
@@ -196,7 +200,8 @@
     </plurals>
 <string name="app_windows_text">Được hiển thị trên %1$s. Chúng chạy ở đây, bên cạnh những gì trên màn hình của bạn.</string>
     <string name="app_window_ask_title">%1$s muốn mở %2$s</string>
-    <string name="app_window_ask_text">Chạm để hiện trong cửa sổ trên PC.</string>
+    <string name="app_window_no_answer">Điện thoại sẽ hỏi trước. Hãy nhấn Cho phép trong thông báo trên điện thoại, rồi mở lại ứng dụng.</string>
+    <string name="app_window_allowed_late">Đã cho phép. Hãy mở lại ứng dụng trên %1$s.</string>
     <string name="pc_input_own_screen">Chỉ điện thoại, hoặc PC có quyền gỡ lỗi USB, mới chạm được ở đây.</string>
     <string name="pc_input_answer_here">Hãy chạm vào đây trên điện thoại hoặc từ PC có quyền gỡ lỗi USB.</string>
     <string name="pc_own_screens_note">Các màn hình và câu hỏi của chính NectarLink trên điện thoại này chỉ nhận thao tác chạm từ PC này khi PC có quyền gỡ lỗi USB với điện thoại, qua cáp hoặc Gỡ lỗi không dây. Điều này hữu ích khi màn hình điện thoại bị hỏng. Bạn không cần chạm gì ở đây.</string>

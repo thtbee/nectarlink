@@ -176,13 +176,17 @@
     <string name="elevated_wrong_code">لم ينجح هذا الرمز. تحقق منه واكتبه مرة أخرى.</string>
     <string name="channel_mirroring">مشاركة الشاشة</string>
     <string name="channel_mirror_requests">طلبات مشاركة الشاشة</string>
+    <string name="channel_screen_seen">عندما يرى كمبيوتر شاشتك</string>
     <string name="app_clone_label">‏%1$s (نسخة %2$d)</string>
     <string name="mirror_request_title">يريد %1$s رؤية شاشتك</string>
     <string name="mirror_request_title_sound">يريد %1$s تشغيل صوت هاتفك</string>
-    <string name="mirror_request_text">انقر لمشاركتها. يمكنك التوقف في أي وقت.</string>
+    <string name="mirror_request_text">يشمل «السماح» شاشتك ونوافذ التطبيقات حتى ينتهي هذا الكمبيوتر. ومع «السماح دائمًا» لن تُسأل مجددًا، ويعمل ماوس هذا الكمبيوتر ولوحة مفاتيحه هنا في أي وقت.</string>
     <string name="mirror_request_text_android">انقر لمشاركتها. يحتاج Android إلى موافقتك، حتى مع إيقاف السؤال.</string>
     <string name="mirror_request_explain_sound">يطلب Android مشاركة شاشتك. يصل إلى جهاز الكمبيوتر الصوت الذي يعمل على هذا الهاتف فقط، وليس شاشتك أو الميكروفون. انقر على إيقاف في الإشعار لإنهاء المشاركة.</string>
     <string name="mirror_request_text_sound">انقر للمشاركة. يطلب Android مشاركة شاشتك، لكن الصوت وحده ينتقل إلى الكمبيوتر.</string>
+    <string name="mirror_ask_sound_text">يخص «السماح» هذا الصوت فقط. ومع «السماح دائمًا» لن تُسأل مجددًا، ولا عن الشاشة ونوافذ التطبيقات والماوس ولوحة المفاتيح.</string>
+    <string name="action_always_allow_pc">السماح دائمًا</string>
+    <string name="mirror_since">منذ %1$s</string>
     <string name="mirror_sharing">جارٍ مشاركة شاشتك مع %1$s</string>
     <string name="mirror_sharing_sound">جارٍ مشاركة صوت هاتفك مع %1$s</string>
     <string name="mirror_start_failed">تعذّر بدء مشاركة الشاشة. حاول مرة أخرى.</string>
@@ -199,7 +203,8 @@
     </plurals>
     <string name="app_windows_text">تظهر على %1$s. وتعمل هنا، بجانب ما يظهر على شاشتك.</string>
     <string name="app_window_ask_title">يريد %1$s فتح %2$s</string>
-    <string name="app_window_ask_text">انقر لعرضه في نافذة على الكمبيوتر.</string>
+    <string name="app_window_no_answer">يسأل الهاتف أولاً. انقر على «السماح» في الإشعار الظاهر عليه، ثم افتح التطبيق مرة أخرى.</string>
+    <string name="app_window_allowed_late">تم السماح. افتح التطبيق مرة أخرى على %1$s.</string>
     <string name="pc_input_own_screen">لا يُقبل النقر هنا إلا من الهاتف أو من كمبيوتر يُسمح له بتصحيح أخطاء USB.</string>
     <string name="pc_input_answer_here">انقر على هذا من الهاتف، أو من كمبيوتر يُسمح له بتصحيح أخطاء USB.</string>
     <string name="pc_own_screens_note">\u200FNectarLink لا يقبل النقر من هذا الكمبيوتر على شاشاته وأسئلته في هذا الهاتف إلا ما دام للكمبيوتر وصول إلى الهاتف عبر تصحيح أخطاء USB، بالكابل أو بتصحيح الأخطاء اللاسلكي. وهذا يفيد إذا كانت شاشة الهاتف مكسورة، ولا يحتاج إلى أي نقرة هنا.</string>

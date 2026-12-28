@@ -174,13 +174,17 @@
     <string name="elevated_wrong_code">配对码无效，请核对后重新输入。</string>
     <string name="channel_mirroring">屏幕共享</string>
     <string name="channel_mirror_requests">屏幕共享请求</string>
+    <string name="channel_screen_seen">电脑看到你的屏幕时</string>
     <string name="app_clone_label">%1$s（分身 %2$d）</string>
     <string name="mirror_request_title">%1$s 想要查看你的屏幕</string>
     <string name="mirror_request_title_sound">%1$s 想播放你手机的声音</string>
-    <string name="mirror_request_text">点按即可共享，随时可以停止。</string>
+    <string name="mirror_request_text">“允许”适用于你的屏幕和应用窗口，直到这台电脑用完为止。选择“始终允许”后不再询问，这台电脑的鼠标和键盘也可以随时在这里使用。</string>
     <string name="mirror_request_text_android">点按即可共享。即使已关闭询问，Android 仍需要你的许可。</string>
     <string name="mirror_request_explain_sound">Android 会请求共享屏幕。发送到电脑的只有这部手机正在播放的声音，不包括屏幕和麦克风。点按通知中的“停止”即可结束共享。</string>
     <string name="mirror_request_text_sound">点按即可共享。Android 会请求共享屏幕；只有声音会发送到电脑。</string>
+    <string name="mirror_ask_sound_text">“允许”仅适用于这次的声音。选择“始终允许”后不再询问，屏幕、应用窗口、鼠标和键盘也一样。</string>
+    <string name="action_always_allow_pc">始终允许这台电脑</string>
+    <string name="mirror_since">开始时间：%1$s</string>
     <string name="mirror_sharing">正在与 %1$s 共享屏幕</string>
     <string name="mirror_sharing_sound">正在与 %1$s 共享手机声音</string>
     <string name="mirror_start_failed">无法开始屏幕共享。请重试。</string>
@@ -193,7 +197,8 @@
     </plurals>
     <string name="app_windows_text">显示在 %1$s 上。它们在这里运行，与屏幕上的内容并排显示。</string>
     <string name="app_window_ask_title">%1$s 想要打开 %2$s</string>
-    <string name="app_window_ask_text">点按即可在电脑的窗口中显示。</string>
+    <string name="app_window_no_answer">手机会先询问。请在手机的通知中点按“允许”，然后再次打开应用。</string>
+    <string name="app_window_allowed_late">已允许。请在 %1$s 上再次打开应用。</string>
     <string name="pc_input_own_screen">只有手机本身或已获 USB 调试授权的电脑可以点按这里。</string>
     <string name="pc_input_answer_here">请在手机上，或从已获 USB 调试授权的电脑点按此处。</string>
     <string name="pc_own_screens_note">只有当这台电脑通过数据线或无线调试拥有对手机的 USB 调试权限时，这部手机上 NectarLink 自身的界面和询问才接受来自它的点按。手机屏幕损坏时会很有用，无需在这里进行任何操作。</string>

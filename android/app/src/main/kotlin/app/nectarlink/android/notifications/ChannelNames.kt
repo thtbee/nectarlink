@@ -43,6 +43,7 @@ internal object ChannelNames {
         "report_replies" to R.string.channel_report_replies,
         "report_requests" to R.string.channel_report_requests,
         "ringing" to R.string.channel_ringing,
+        "screen_seen" to R.string.channel_screen_seen,
         "transfers" to R.string.channel_transfers,
         "unlock_requests" to R.string.channel_unlock_requests,
         "webcam" to R.string.channel_webcam,

@@ -302,7 +302,10 @@ class AppWindows(
             applyPower()
             true
         }
-        if (removed) updateNotification()
+        if (removed) {
+            if (!hasOpen(window.pc)) ScreenYes.ended(window.pc)
+            updateNotification()
+        }
     }
 
     fun closeAll() {
@@ -501,22 +504,35 @@ class AppWindows(
         )
     }
 
+    /** Since when app windows are open, and whether their notification came up loud ([ScreenNotice]). */
+    private var openSince = 0L
+    private var loud = false
+
+    @Synchronized
     private fun updateNotification() {
         val manager = NotificationManagerCompat.from(context)
         if (windows.isEmpty()) {
             manager.cancel(NOTIFICATION_ID)
+            openSince = 0L
+            loud = false
             return
         }
+        if (openSince == 0L) openSince = System.currentTimeMillis()
         val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         if (!allowed) return
         MirrorService.createChannel(context)
-        val pcs = windows.values.map { it.pc }.distinct().map(nameOf).filter { it.isNotEmpty() }
+        val ids = windows.values.map { it.pc }.distinct()
+        val first = ScreenNotice.firstToday(context, ids)
+        loud = loud || first
+        val pcs = ids.map(nameOf).filter { it.isNotEmpty() }
         val closeAll = PendingIntent.getBroadcast(
             context, 0, Intent(context, CloseReceiver::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val notification = NotificationCompat.Builder(context, MirrorService.CHANNEL)
+        val notification = ScreenNotice.builder(context, loud, openSince)
+            // Another window of a PC that was noticed already isn't news.
+            .setOnlyAlertOnce(!first)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(
                 context.resources.getQuantityString(R.plurals.app_windows_title, windows.size, windows.size),
@@ -525,7 +541,6 @@ class AppWindows(
                 context.getString(R.string.app_windows_text, pcs.joinToString().ifEmpty { context.getString(R.string.your_pc) }),
             )
             .setOngoing(true)
-            .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .addAction(0, context.getString(R.string.action_close_all), closeAll)
             .build()
@@ -539,6 +554,8 @@ class AppWindows(
     /** The notification's Close all. */
     class CloseReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            // Ended here: the PC asks again.
+            instance?.windows?.keys?.forEach { ScreenYes.takeBack(it.first) }
             instance?.closeAll()
         }
     }
@@ -566,6 +583,9 @@ class AppWindows(
         /** Whether [display] is one an app runs on for a PC. */
         fun isWindowDisplay(display: Int): Boolean =
             display > 0 && instance?.windows?.values?.any { it.display == display } == true
+
+        /** Whether [pc] has an app window open. */
+        fun openFor(pc: String): Boolean = instance?.hasOpen(pc) == true
 
         /** Whether any PC has an app window open. */
         fun anyOpen(): Boolean = instance?.windows?.isNotEmpty() == true

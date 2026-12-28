@@ -119,8 +119,8 @@ internal class PhonePlatform(
     private val typingFrom: (String) -> Boolean = { false },
     /** Ends a PC's typing on this phone and tells the PC. */
     private val onKeyboardRefused: (String) -> Unit = {},
-    /** Tells a PC that the app window it waits for won't open. */
-    private val onAppWindowRefused: (String, UInt) -> Unit = { _, _ -> },
+    /** Tells a PC that the app window it waits for won't open, and why if that helps. */
+    private val onAppWindowRefused: (String, UInt, String?) -> Unit = { _, _, _ -> },
     /** Notifies when a clip from a paired device was written to this phone's clipboard (#1315). */
     private val onClipboardSynced: () -> Unit = {},
     /** True while [Core.copyClipboardHistory] is re-copying an existing local history clip (#1361). */
@@ -305,8 +305,8 @@ internal class PhonePlatform(
                 options.soundOnly,
                 noPrompt = options.soundOnly && options.noPrompt,
             )
-            // Elevated shares at once, unless the user wants this PC to ask each time.
-            val ask = app.nectarlink.android.mirror.MirrorAsk.isOn(context, pcId)
+            // Elevated shares at once, unless this PC has to ask each time.
+            val ask = app.nectarlink.android.mirror.MirrorAsk.mustAsk(context, pcId)
             val elevated = Elevated.running && !ask
             // The sound alone, once the helper couldn't record it (#1061).
             val sound = if (request.soundOnly && elevated) {
@@ -328,7 +328,7 @@ internal class PhonePlatform(
 
     /** An app in a window on [pcId]: at once, or after a tap when this PC has to ask for the screen. */
     private fun openAppWindow(pcId: String, options: MirrorOptions): Boolean {
-        val ask = app.nectarlink.android.mirror.MirrorAsk.isOn(context, pcId) &&
+        val ask = app.nectarlink.android.mirror.MirrorAsk.mustAsk(context, pcId) &&
             !MirrorService.sharesScreenWith(pcId) && !appWindows.hasOpen(pcId)
         if (!ask) return appWindows.open(pcId, options)
         val pkg = options.app
@@ -337,9 +337,10 @@ internal class PhonePlatform(
             val manager = context.packageManager
             manager.getApplicationLabel(manager.getApplicationInfo(pkg, 0)).toString()
         }.getOrDefault(pkg)
-        return AppWindowRequests.ask(context, pcId, options.session, nameOf(pcId), label) {
-            // The PC waits for a picture: it's told when there won't be one.
-            if (!appWindows.open(pcId, options)) onAppWindowRefused(pcId, options.session)
+        // The PC waits for a picture: it's told when there won't be one, and why.
+        val refused = { reason: String? -> onAppWindowRefused(pcId, options.session, reason) }
+        return AppWindowRequests.ask(context, pcId, options.session, nameOf(pcId), label, refused) {
+            if (!appWindows.open(pcId, options)) refused(null)
         }
     }
 

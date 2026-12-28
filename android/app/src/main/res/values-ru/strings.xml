@@ -174,13 +174,17 @@
     <string name="elevated_wrong_code">Этот код не подошёл. Проверьте его и введите снова.</string>
     <string name="channel_mirroring">Показ экрана</string>
     <string name="channel_mirror_requests">Запросы на показ экрана</string>
+    <string name="channel_screen_seen">Когда ПК видит ваш экран</string>
     <string name="app_clone_label">%1$s (Клон %2$d)</string>
     <string name="mirror_request_title">%1$s хочет видеть ваш экран</string>
     <string name="mirror_request_title_sound">%1$s хочет воспроизводить звук вашего телефона</string>
-    <string name="mirror_request_text">Нажмите, чтобы показать. Остановить можно в любой момент.</string>
+    <string name="mirror_request_text">«Разрешить» действует для экрана и окон приложений, пока этот ПК не закончит. С «Всегда» вопросов больше не будет, а мышь и клавиатура этого ПК работают здесь в любое время.</string>
     <string name="mirror_request_text_android">Нажмите, чтобы показать. Android требует вашего согласия, даже если запрос отключён.</string>
     <string name="mirror_request_explain_sound">Android попросит разрешения на показ экрана. На компьютер передаётся только звук, который играет на этом телефоне, а не экран и не микрофон. Чтобы закончить, нажмите «Остановить» в уведомлении.</string>
     <string name="mirror_request_text_sound">Нажмите, чтобы поделиться. Android спросит про показ экрана, но на ПК пойдёт только звук.</string>
+    <string name="mirror_ask_sound_text">«Разрешить» действует только для этого звука. С «Всегда» вопросов больше не будет, в том числе про экран, окна приложений, мышь и клавиатуру.</string>
+    <string name="action_always_allow_pc">Всегда</string>
+    <string name="mirror_since">С %1$s</string>
     <string name="mirror_sharing">Экран показывается на %1$s</string>
     <string name="mirror_sharing_sound">Звук телефона передаётся на %1$s</string>
     <string name="mirror_start_failed">Не удалось начать показ экрана. Попробуйте снова.</string>
@@ -195,7 +199,8 @@
     </plurals>
     <string name="app_windows_text">Показываются на %1$s. Они работают здесь, рядом с тем, что на вашем экране.</string>
     <string name="app_window_ask_title">%1$s хочет открыть %2$s</string>
-    <string name="app_window_ask_text">Нажмите, чтобы показать его в окне на ПК.</string>
+    <string name="app_window_no_answer">Телефон сначала спрашивает. Нажмите «Разрешить» в уведомлении на нём, затем снова откройте приложение.</string>
+    <string name="app_window_allowed_late">Разрешено. Снова откройте приложение на %1$s.</string>
     <string name="pc_input_own_screen">Нажимать можно только на телефоне или с ПК с USB-отладкой.</string>
     <string name="pc_input_answer_here">Нажмите это на телефоне или с ПК с доступом по USB-отладке.</string>
     <string name="pc_own_screens_note">Экраны и вопросы самого NectarLink на этом телефоне принимают нажатия с этого ПК, только пока у него есть доступ к телефону по USB-отладке: через кабель или отладку по Wi-Fi. Это помогает, если экран телефона разбит. Нажимать здесь ничего не нужно.</string>

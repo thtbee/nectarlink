@@ -76,13 +76,33 @@ class MirrorConsentTest {
         assertEquals(R.string.mirror_request_text, MirrorRequests.requestText(soundOnly = false, askOn = true))
         // The sound's line says already that Android asks.
         assertEquals(R.string.mirror_request_text_sound, MirrorRequests.requestText(soundOnly = true, askOn = false))
-        assertEquals(R.string.mirror_request_text_sound, MirrorRequests.requestText(soundOnly = true, askOn = true))
+        assertEquals(R.string.mirror_ask_sound_text, MirrorRequests.requestText(soundOnly = true, askOn = true))
     }
 
     @Test
     fun aTappedRequestGoesStraightToAndroidsPrompt() {
         assertEquals(Step.Share, MirrorRequests.firstStep(audio = false, openedUnasked = false, byHelper = false, askOn = true))
         assertEquals(Step.Share, MirrorRequests.firstStep(audio = false, openedUnasked = false, byHelper = false, askOn = false))
+    }
+
+    @Test
+    fun aTapOnTheRequestAsksWhereAndroidDoesnt() {
+        assertEquals(
+            Step.Ask,
+            MirrorRequests.firstStep(audio = false, openedUnasked = false, byHelper = false, askOn = true, promptWaived = true),
+        )
+    }
+
+    @Test
+    fun anAnswerInTheNotificationIsntAskedForAgain() {
+        fun answered(audio: Boolean, canCaptureSound: Boolean = true, play: Boolean = false) = MirrorRequests.firstStep(
+            audio, openedUnasked = false, byHelper = false, askOn = false, canCaptureSound = canCaptureSound, play = play, answered = true,
+        )
+        assertEquals(Step.Share, answered(audio = false))
+        assertEquals(Step.Share, answered(audio = true))
+        // Android asks for the sound's permission next, so it's explained first.
+        assertEquals(Step.ExplainSound, answered(audio = true, canCaptureSound = false))
+        assertEquals(Step.ExplainSound, answered(audio = true, play = true))
     }
 
     @Test

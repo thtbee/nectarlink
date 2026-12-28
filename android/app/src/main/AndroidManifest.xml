@@ -416,6 +416,14 @@
             </intent-filter>
         </service>
 
+        <!-- The question for an app in a window on a PC. -->
+        <activity
+            android:name=".mirror.AppWindowRequests$AppWindowAskActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Nectarlink.Overlay" />
+
         <!-- Shows Android's screen capture prompt for a PC's request. -->
         <activity
             android:name=".mirror.MirrorConsentActivity"
@@ -511,7 +519,10 @@
             android:name=".mirror.AppWindows$CloseReceiver"
             android:exported="false" />
         <receiver
-            android:name=".mirror.AppWindowRequests$OpenReceiver"
+            android:name=".mirror.AppWindowRequests$NotNowReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".mirror.MirrorRequests$NotNowReceiver"
             android:exported="false" />
         <receiver
             android:name=".mirror.TypingNotice$StopReceiver"

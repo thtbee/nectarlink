@@ -5,14 +5,16 @@ package app.nectarlink.android.mirror
 import android.content.Context
 import androidx.core.content.edit
 import app.nectarlink.android.core.movedIds
+import app.nectarlink.android.settings.NewPcSwitches
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Ask before sharing the screen: PCs whose requests to see this phone's screen always
- * wait for a tap, even while Elevated could share it at once. Off for every PC unless
- * the user turns it on, so screen sharing works as it always has.
+ * wait for a tap, even while Elevated could share it at once. On for a PC paired since
+ * 0.1.8 until the user taps Always allow ([NewPcSwitches]); one paired before keeps what
+ * it had. Only this phone's user turns it off: no PC, settings file or script can.
  */
 object MirrorAsk {
     private const val PREFS = "mirror_ask"
@@ -29,9 +31,17 @@ object MirrorAsk {
 
     fun isOn(context: Context, pcId: String): Boolean = pcId in pcs(context).value
 
+    /**
+     * Whether a request of [pcId] for the screen or an app window waits for a tap now: it
+     * asks each time (also one so new that it has no switches yet), and no yes covers it.
+     */
+    fun mustAsk(context: Context, pcId: String): Boolean =
+        (isOn(context, pcId) || NewPcSwitches.isNew(context, pcId)) && !ScreenYes.covers(pcId)
+
     @Synchronized
     fun set(context: Context, pcId: String, on: Boolean) {
         load(context)
+        ScreenYes.takeBack(pcId)
         val next = if (on) _pcs.value + pcId else _pcs.value - pcId
         prefs(context).edit { putStringSet(KEY, next) }
         _pcs.value = next

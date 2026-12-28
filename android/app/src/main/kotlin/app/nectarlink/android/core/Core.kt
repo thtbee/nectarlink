@@ -244,8 +244,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         onKeyboardFromPc = { pc, on -> setKeyboardFromPc(pc, on) },
         typingFrom = { pc -> pc in _state.value.keyboardFromPc },
         onKeyboardRefused = { pc -> stopKeyboardFromPc(pc) },
-        onAppWindowRefused = { pc, session ->
-            scope.launch(Dispatchers.IO) { runCatching { node?.mirrorStop(pc, session) } }
+        onAppWindowRefused = { pc, session, reason ->
+            scope.launch(Dispatchers.IO) { runCatching { node?.mirrorEnd(pc, session, reason) } }
         },
         onClipboardSynced = { clipboard.onClipboardSynced() },
         isLocalHistoryCopy = { clipboard.isLocalHistoryCopy() },
@@ -1531,7 +1531,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 refreshNotificationAccess()
                 val added = event.device.id
                 launchEvent("DeviceAdded", Dispatchers.IO) {
-                    if (node?.let(::settleNewPcs) == true) refreshNotificationAccess()
+                    node?.let {
+                        moveKept(it)
+                        if (settleNewPcs(it)) refreshNotificationAccess()
+                    }
                     val limits = node?.proximitySettings(added) ?: return@launchEvent
                     _state.update { it.withProximitySettings(added, limits) }
                 }

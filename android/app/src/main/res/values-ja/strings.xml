@@ -180,13 +180,17 @@
     <string name="elevated_wrong_code">そのコードはうまくいきませんでした。確認してもう一度入力してください。</string>
     <string name="channel_mirroring">画面共有</string>
     <string name="channel_mirror_requests">画面共有リクエスト</string>
+    <string name="channel_screen_seen">PC が画面を見ているとき</string>
     <string name="app_clone_label">%1$s (クローン %2$d)</string>
     <string name="mirror_request_title">%1$s が画面を表示しようとしています</string>
     <string name="mirror_request_title_sound">%1$s がお使いのスマートフォンのサウンドを再生しようとしています</string>
-    <string name="mirror_request_text">タップして共有してください。いつでも中止できます。</string>
+    <string name="mirror_request_text">「許可」は、この PC が見終わるまで、画面とアプリのウィンドウに適用されます。「常に許可」にすると確認しなくなり、この PC のマウスとキーボードもここでいつでも使えます。</string>
     <string name="mirror_request_text_android">タップして共有してください。確認をオフにしていても、Android では許可が必要です。</string>
     <string name="mirror_request_explain_sound">Android が画面の共有を求めます。PC に送られるのはこのスマートフォンで再生中の音声だけで、画面やマイクは送られません。共有を終えるには通知の［停止］をタップします。</string>
     <string name="mirror_request_text_sound">タップして共有します。Androidから画面共有を求められますが、PCには音声のみ伝わります。</string>
+    <string name="mirror_ask_sound_text">「許可」はこの音声だけに適用されます。「常に許可」にすると、画面、アプリのウィンドウ、マウス、キーボードについても確認しなくなります。</string>
+    <string name="action_always_allow_pc">この PC を常に許可</string>
+    <string name="mirror_since">%1$s から</string>
     <string name="mirror_sharing">%1$s と画面を共有</string>
     <string name="mirror_sharing_sound">スマートフォンの音声を%1$sと共有する</string>
     <string name="mirror_start_failed">画面共有を開始できませんでした。もう一度お試しください。</string>
@@ -198,7 +202,8 @@
     </plurals>
     <string name="app_windows_text">%1$sに表示されます。画面の内容と並んで、ここで動作します。</string>
     <string name="app_window_ask_title">%1$s が %2$s を開こうとしています</string>
-    <string name="app_window_ask_text">タップすると、PCのウィンドウに表示します。</string>
+    <string name="app_window_no_answer">スマートフォンが先に確認します。スマートフォンの通知で［許可］をタップしてから、もう一度アプリを開いてください。</string>
+    <string name="app_window_allowed_late">許可しました。%1$s でもう一度アプリを開いてください。</string>
     <string name="pc_input_own_screen">スマートフォンか USB デバッグ許可済みの PC でのみ操作できます。</string>
     <string name="pc_input_answer_here">これはスマートフォン本体か、USB デバッグを許可した PC からタップしてください。</string>
     <string name="pc_own_screens_note">このスマートフォンの NectarLink 自体の画面や確認は、この PC がケーブルまたはワイヤレス デバッグで USB デバッグのアクセスを持っている間だけ、PC からのタップを受け付けます。画面が壊れたスマートフォンで役立ちます。ここで操作する必要はありません。</string>

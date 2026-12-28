@@ -20,6 +20,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import android.text.format.DateUtils
 import android.util.Log
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
@@ -135,7 +136,7 @@ class MirrorService : Service() {
         if (isElevated) {
             val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
             val startedFg = runCatching {
-                ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(name), type)
+                ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(name, pc), type)
             }.onFailure {
                 Log.w(TAG, "can't enter mirror foreground service", it)
             }.isSuccess
@@ -170,7 +171,7 @@ class MirrorService : Service() {
         // The screen capture needs the service in the foreground first.
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0
         val startedFg = runCatching {
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(name), type)
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(name, pc), type)
         }.onFailure {
             Log.w(TAG, "can't enter mirror foreground service", it)
         }.isSuccess
@@ -644,12 +645,15 @@ class MirrorService : Service() {
         MirrorRequests.show(this, request, "")
     }
 
-    private fun notification(pcName: String): Notification {
+    /** Who is shown the screen or sent the sound, since when, with Stop. [pc] when it starts now. */
+    private fun notification(pcName: String, pc: String? = null): Notification {
         val stop = PendingIntent.getService(
             this, 0, Intent(this, MirrorService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        return NotificationCompat.Builder(this, CHANNEL)
+        val since = System.currentTimeMillis()
+        val loud = pc != null && !soundOnly && ScreenNotice.firstToday(this, listOf(pc))
+        return ScreenNotice.builder(this, loud, since)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(
                 getString(
@@ -657,8 +661,12 @@ class MirrorService : Service() {
                     pcName.ifEmpty { getString(R.string.your_pc) },
                 ),
             )
+            .setContentText(
+                getString(R.string.mirror_since, DateUtils.formatDateTime(this, since, DateUtils.FORMAT_SHOW_TIME)),
+            )
             .setOngoing(true)
-            .setSilent(true)
+            // Android otherwise holds it back for ten seconds with Elevated.
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .addAction(0, getString(R.string.action_stop), stop)
             .build()
@@ -668,6 +676,13 @@ class MirrorService : Service() {
     private fun stopSharing(reason: MirrorEndReason = MirrorEndReason.STOPPED) {
         if (stoppedFor == null) stoppedFor = reason
         val stoppedPc = pcId
+        // Stopped here, the PC asks again. Otherwise the yes lasts a little longer ([ScreenYes]).
+        stoppedPc?.let {
+            when (stoppedFor) {
+                MirrorEndReason.STOPPED_HERE, MirrorEndReason.CAPTURE_ENDED -> ScreenYes.takeBack(it)
+                else -> ScreenYes.ended(it)
+            }
+        }
         // Cleared and closed before the slow cleanup below, so the reader knows at
         // once the end came from here. pcId and current stay set until the end:
         // a start that arrives meanwhile still queues behind this session (#893).
@@ -786,6 +801,7 @@ class MirrorService : Service() {
             context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
                 NotificationChannel(CHANNEL, context.getString(R.string.channel_mirroring), NotificationManager.IMPORTANCE_LOW),
             )
+            ScreenNotice.createChannel(context)
         }
 
         /** Starts sharing with `request`'s PC, with the user's consent (from the capture prompt). */

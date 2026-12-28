@@ -180,13 +180,17 @@
     <string name="elevated_wrong_code">Dieser Code hat nicht funktioniert. Prüfe ihn und gib ihn erneut ein.</string>
     <string name="channel_mirroring">Bildschirmspiegelung</string>
     <string name="channel_mirror_requests">Anfragen zur Bildschirmspiegelung</string>
+    <string name="channel_screen_seen">Wenn ein PC deinen Bildschirm sieht</string>
     <string name="app_clone_label">%1$s (Klon %2$d)</string>
     <string name="mirror_request_title">%1$s möchte deinen Bildschirm sehen</string>
     <string name="mirror_request_title_sound">%1$s möchte den Ton deines Telefons abspielen</string>
-    <string name="mirror_request_text">Tippe zum Teilen. Du kannst die Übertragung jederzeit beenden.</string>
+    <string name="mirror_request_text">„Erlauben“ gilt für deinen Bildschirm und App-Fenster, bis dieser PC fertig ist. Mit „Immer erlauben“ wird nicht mehr gefragt, und Maus und Tastatur dieses PCs funktionieren hier jederzeit.</string>
     <string name="mirror_request_text_android">Tippe zum Teilen. Android braucht deine Zustimmung, auch wenn die Nachfrage aus ist.</string>
     <string name="mirror_request_explain_sound">Android fragt, ob du deinen Bildschirm teilen willst. Nur der Ton, der auf diesem Telefon läuft, geht an den PC, nicht dein Bildschirm oder Mikrofon. Tippe in der Benachrichtigung auf Beenden, um das Teilen zu beenden.</string>
     <string name="mirror_request_text_sound">Tippe, um ihn zu teilen. Android fragt nach der Bildschirmfreigabe; nur der Ton geht an den PC.</string>
+    <string name="mirror_ask_sound_text">„Erlauben“ gilt nur für diesen Ton. Mit „Immer erlauben“ wird nicht mehr gefragt, auch nicht für Bildschirm, App-Fenster, Maus und Tastatur.</string>
+    <string name="action_always_allow_pc">Immer erlauben</string>
+    <string name="mirror_since">Seit %1$s</string>
     <string name="mirror_sharing">Bildschirm wird mit %1$s geteilt</string>
     <string name="mirror_sharing_sound">Ton deines Telefons wird mit %1$s geteilt</string>
     <string name="mirror_start_failed">Die Bildschirmfreigabe konnte nicht gestartet werden. Versuche es erneut.</string>
@@ -199,7 +203,8 @@
     </plurals>
     <string name="app_windows_text">Angezeigt auf %1$s. Sie laufen hier unabhängig neben deinem Gerätebildschirm.</string>
     <string name="app_window_ask_title">%1$s möchte %2$s öffnen</string>
-    <string name="app_window_ask_text">Tippe, um es in einem Fenster auf dem PC anzuzeigen.</string>
+    <string name="app_window_no_answer">Das Telefon fragt zuerst. Tippe dort in der Benachrichtigung auf „Erlauben“ und öffne die App dann noch einmal.</string>
+    <string name="app_window_allowed_late">Erlaubt. Öffne die App noch einmal auf %1$s.</string>
     <string name="pc_input_own_screen">Hier tippen kann nur das Telefon oder ein PC mit Zugriff per USB-Debugging.</string>
     <string name="pc_input_answer_here">Tippe hier auf dem Telefon oder an einem PC mit Zugriff per USB-Debugging.</string>
     <string name="pc_own_screens_note">Die eigenen Bildschirme und Fragen von NectarLink auf diesem Telefon nehmen Tippen von diesem PC nur an, solange er per USB-Debugging Zugriff auf das Telefon hat, über das Kabel oder das Kabellose Debugging. Das hilft, wenn der Bildschirm des Telefons kaputt ist. Hier musst du dafür nichts antippen.</string>

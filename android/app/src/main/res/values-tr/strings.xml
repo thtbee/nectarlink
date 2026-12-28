@@ -180,13 +180,17 @@
     <string name="elevated_wrong_code">Bu kod çalışmadı. Kontrol edip yeniden yazın.</string>
     <string name="channel_mirroring">Ekran paylaşımı</string>
     <string name="channel_mirror_requests">Ekran paylaşımı istekleri</string>
+    <string name="channel_screen_seen">Bir bilgisayar ekranınızı gördüğünde</string>
     <string name="app_clone_label">%1$s (Klon %2$d)</string>
     <string name="mirror_request_title">%1$s ekranınızı görmek istiyor</string>
     <string name="mirror_request_title_sound">%1$s telefonunuzun sesini çalmak istiyor</string>
-    <string name="mirror_request_text">Paylaşmak için dokunun. İstediğiniz zaman durdurabilirsiniz.</string>
+    <string name="mirror_request_text">“İzin ver”, bu bilgisayarın işi bitene kadar ekranınız ve uygulama pencereleri için geçerlidir. “Her zaman” seçilirse bir daha sorulmaz; bu bilgisayarın faresi ve klavyesi de burada her an çalışır.</string>
     <string name="mirror_request_text_android">Paylaşmak için dokunun. Sorma kapalı olsa bile Android onayınızı ister.</string>
     <string name="mirror_request_explain_sound">Android, ekranınızı paylaşmak için izin ister. Bilgisayara yalnızca bu telefonda çalan ses gider, ekranınız veya mikrofonunuz gitmez. Paylaşımı bitirmek için bildirimdeki Durdur\'a dokunun.</string>
     <string name="mirror_request_text_sound">Paylaşmak için dokunun. Android ekranınızı paylaşmak için izin ister; bilgisayara yalnızca ses gider.</string>
+    <string name="mirror_ask_sound_text">“İzin ver” yalnızca bu ses için geçerlidir. “Her zaman” seçilirse ekran, uygulama pencereleri, fare ve klavye için de bir daha sorulmaz.</string>
+    <string name="action_always_allow_pc">Her zaman</string>
+    <string name="mirror_since">Başlangıç: %1$s</string>
     <string name="mirror_sharing">Ekranınız %1$s ile paylaşılıyor</string>
     <string name="mirror_sharing_sound">Telefonunuzun sesi %1$s ile paylaşılıyor</string>
     <string name="mirror_start_failed">Ekran paylaşımı başlatılamadı. Tekrar deneyin.</string>
@@ -199,7 +203,8 @@
     </plurals>
     <string name="app_windows_text">%1$s cihazında gösteriliyor. Burada, ekranınızdakilerin yanında çalışırlar.</string>
     <string name="app_window_ask_title">%1$s, %2$s uygulamasını açmak istiyor</string>
-    <string name="app_window_ask_text">Bilgisayarda bir pencerede göstermek için dokunun.</string>
+    <string name="app_window_no_answer">Telefon önce soruyor. Telefondaki bildirimde İzin ver\'e dokunun, ardından uygulamayı yeniden açın.</string>
+    <string name="app_window_allowed_late">İzin verildi. Uygulamayı %1$s cihazında yeniden açın.</string>
     <string name="pc_input_own_screen">Yalnızca telefondan ya da USB hata ayıklamalı bilgisayardan dokunulur.</string>
     <string name="pc_input_answer_here">Buna telefondan veya USB hata ayıklama erişimi olan bir bilgisayardan dokunun.</string>
     <string name="pc_own_screens_note">NectarLink\'in bu telefondaki kendi ekranları ve soruları, bu bilgisayardan gelen dokunuşları yalnızca bilgisayarın telefona kabloyla veya Kablosuz hata ayıklama ile USB hata ayıklama erişimi varken kabul eder. Telefonun ekranı kırıksa işe yarar. Bunun için burada bir şeye dokunmanız gerekmez.</string>

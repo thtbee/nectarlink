@@ -180,13 +180,17 @@
     <string name="elevated_wrong_code">Esse código não deu certo. Confira e digite de novo.</string>
     <string name="channel_mirroring">Compartilhamento de tela</string>
     <string name="channel_mirror_requests">Pedidos de compartilhamento de tela</string>
+    <string name="channel_screen_seen">Quando um PC vê sua tela</string>
     <string name="app_clone_label">%1$s (Clone %2$d)</string>
     <string name="mirror_request_title">%1$s quer ver sua tela</string>
     <string name="mirror_request_title_sound">%1$s quer tocar o som do seu celular</string>
-    <string name="mirror_request_text">Toque para compartilhar. Você pode parar quando quiser.</string>
+    <string name="mirror_request_text">“Permitir” vale para sua tela e as janelas de apps até este PC terminar. Com “Permitir sempre”, ele não pergunta mais, e o mouse e o teclado deste PC funcionam aqui a qualquer momento.</string>
     <string name="mirror_request_text_android">Toque para compartilhar. O Android precisa da sua permissão, mesmo com a pergunta desativada.</string>
     <string name="mirror_request_explain_sound">O Android pede para compartilhar sua tela. Só o som que toca neste celular vai para o PC, não sua tela nem seu microfone. Toque em Parar na notificação para encerrar o compartilhamento.</string>
     <string name="mirror_request_text_sound">Toque para compartilhar o áudio. O Android vai pedir para compartilhar a tela, mas só o som será enviado ao PC.</string>
+    <string name="mirror_ask_sound_text">“Permitir” vale só para este som. Com “Permitir sempre”, ele não pergunta mais, nem para a tela, as janelas de apps, o mouse e o teclado.</string>
+    <string name="action_always_allow_pc">Permitir sempre</string>
+    <string name="mirror_since">Desde %1$s</string>
     <string name="mirror_sharing">Compartilhando sua tela com %1$s</string>
     <string name="mirror_sharing_sound">Compartilhando o som do seu celular com %1$s</string>
     <string name="mirror_start_failed">Não foi possível iniciar o compartilhamento de tela. Tente novamente.</string>
@@ -199,7 +203,8 @@
     </plurals>
     <string name="app_windows_text">Aparecem em %1$s, mas rodam aqui, ao lado do que está na sua tela.</string>
     <string name="app_window_ask_title">%1$s quer abrir %2$s</string>
-    <string name="app_window_ask_text">Toque para mostrar em uma janela no PC.</string>
+    <string name="app_window_no_answer">O celular pergunta antes. Toque em Permitir na notificação dele e abra o app de novo.</string>
+    <string name="app_window_allowed_late">Permitido. Abra o app de novo em %1$s.</string>
     <string name="pc_input_own_screen">Aqui só dá para tocar no celular ou de um PC com acesso por depuração USB.</string>
     <string name="pc_input_answer_here">Toque nisto no celular ou de um PC com acesso por depuração USB.</string>
     <string name="pc_own_screens_note">As telas e perguntas do próprio NectarLink neste celular só aceitam toques deste PC enquanto ele tiver acesso ao celular por depuração USB, pelo cabo ou pela depuração por Wi-Fi. Isso ajuda quando a tela do celular está quebrada. Não é preciso tocar em nada aqui.</string>

@@ -189,17 +189,22 @@
     <string name="elevated_wrong_code">That code didn\'t work. Check it and type it again.</string>
     <string name="channel_mirroring">Screen sharing</string>
     <string name="channel_mirror_requests">Screen sharing requests</string>
+    <string name="channel_screen_seen">When a PC sees your screen</string>
     <!-- One of several clones of an app in the PC's list: "WhatsApp (Clone 2)". The app itself is the first. -->
     <string name="app_clone_label">%1$s (Clone %2$d)</string>
     <string name="mirror_request_title">%1$s wants to see your screen</string>
     <string name="mirror_request_title_both">Share your screen and sound with %1$s?</string>
     <string name="mirror_request_text_both">The PC gets your screen and the sound playing on this phone, not your microphone. Tap Stop in the notification to end sharing.</string>
     <string name="mirror_request_title_sound">%1$s wants to play your phone\'s sound</string>
-    <string name="mirror_request_text">Tap to share it. You can stop anytime.</string>
+    <string name="mirror_request_text">Allow covers your screen and app windows until this PC is done. With Always allow it doesn\'t ask again, and its mouse and keyboard work here anytime.</string>
     <!-- Instead of the line above when "Ask before sharing my screen" is off for the PC: it's Android that wants the tap. -->
     <string name="mirror_request_text_android">Tap to share it. Android needs your OK, even with asking off.</string>
     <string name="mirror_request_explain_sound">Android asks to share your screen. Only the sound playing on this phone goes to the PC, not your screen or microphone. Tap Stop in the notification to end sharing.</string>
     <string name="mirror_request_text_sound">Tap to share it. Android asks to share your screen; only the sound goes to the PC.</string>
+    <string name="mirror_ask_sound_text">Allow is for this sound only. With Always allow it doesn\'t ask again, also for your screen, app windows, mouse and keyboard.</string>
+    <!-- One of three buttons in a notification whose title names the PC: at most about 20 letters. -->
+    <string name="action_always_allow_pc">Always allow this PC</string>
+    <string name="mirror_since">Since %1$s</string>
     <string name="mirror_sharing">Sharing your screen with %1$s</string>
     <string name="mirror_sharing_sound">Sharing your phone\'s sound with %1$s</string>
     <string name="mirror_start_failed">Couldn\'t start screen sharing. Try again.</string>
@@ -212,7 +217,8 @@
     </plurals>
     <string name="app_windows_text">Shown on %1$s. They run here, beside what\'s on your screen.</string>
     <string name="app_window_ask_title">%1$s wants to open %2$s</string>
-    <string name="app_window_ask_text">Tap to show it in a window on the PC.</string>
+    <string name="app_window_no_answer">The phone asks first. Tap Allow in its notification there, then open the app again.</string>
+    <string name="app_window_allowed_late">Allowed. Open the app again on %1$s.</string>
     <string name="pc_input_own_screen">Only the phone, or a PC with USB debugging access to it, can tap here.</string>
     <string name="pc_input_answer_here">Tap this on the phone, or from a PC with USB debugging access to it.</string>
     <string name="pc_own_screens_note">NectarLink\'s own screens and questions on this phone take taps from this PC only while it has USB debugging access to the phone, over its cable or Wireless debugging. That helps when the phone\'s screen is broken. There\'s nothing to tap here for it.</string>

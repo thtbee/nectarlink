@@ -219,7 +219,7 @@ class PcStartActivity : Activity() {
     private fun startMirror(request: PcAutoStart.Pending) {
         val mirror = request.mirror ?: return
         val locked = getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true
-        if (locked || MirrorAsk.isOn(this, request.pcId)) {
+        if (locked || MirrorAsk.mustAsk(this, request.pcId)) {
             MirrorRequests.ask(applicationContext, mirror, request.pcName, open = false)
             return
         }

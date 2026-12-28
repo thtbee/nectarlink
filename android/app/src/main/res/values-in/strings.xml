@@ -1650,13 +1650,17 @@
     <string name="elevated_wrong_code">Kode tersebut tidak berhasil. Periksa dan ketik ulang.</string>
     <string name="channel_mirroring">Berbagi layar</string>
     <string name="channel_mirror_requests">Permintaan berbagi layar</string>
+    <string name="channel_screen_seen">Saat PC melihat layar Anda</string>
     <string name="app_clone_label">%1$s (Klon %2$d)</string>
     <string name="mirror_request_title">%1$s ingin melihat layar Anda</string>
     <string name="mirror_request_title_sound">%1$s ingin memutar suara ponsel Anda</string>
-    <string name="mirror_request_text">Ketuk untuk membagikannya. Anda dapat berhenti kapan saja.</string>
+    <string name="mirror_request_text">“Izinkan” berlaku untuk layar dan jendela aplikasi sampai PC ini selesai. Dengan “Selalu izinkan”, tidak ada pertanyaan lagi, dan mouse serta keyboard PC ini bisa dipakai di sini kapan saja.</string>
     <string name="mirror_request_text_android">Ketuk untuk membagikannya. Android memerlukan persetujuan Anda, meskipun pertanyaan dinonaktifkan.</string>
     <string name="mirror_request_explain_sound">Android meminta izin untuk berbagi layar. Hanya suara yang diputar di ponsel ini yang dikirim ke PC, bukan layar atau mikrofon Anda. Ketuk Hentikan di notifikasi untuk mengakhiri berbagi.</string>
     <string name="mirror_request_text_sound">Ketuk untuk membagikannya. Android meminta izin berbagi layar; hanya suara yang dikirim ke PC.</string>
+    <string name="mirror_ask_sound_text">“Izinkan” hanya berlaku untuk suara ini. Dengan “Selalu izinkan”, tidak ada pertanyaan lagi, juga untuk layar, jendela aplikasi, mouse, dan keyboard.</string>
+    <string name="action_always_allow_pc">Selalu izinkan</string>
+    <string name="mirror_since">Sejak %1$s</string>
     <string name="mirror_sharing">Berbagi layar dengan %1$s</string>
     <string name="mirror_sharing_sound">Berbagi suara ponsel dengan %1$s</string>
     <string name="mirror_start_failed">Tidak dapat memulai berbagi layar. Coba lagi.</string>
@@ -1668,7 +1672,8 @@
     </plurals>
     <string name="app_windows_text">Ditampilkan di %1$s. Aplikasi tetap berjalan di sini di samping tampilan layar Anda.</string>
     <string name="app_window_ask_title">%1$s ingin membuka %2$s</string>
-    <string name="app_window_ask_text">Ketuk untuk menampilkannya di jendela pada PC.</string>
+    <string name="app_window_no_answer">Ponsel bertanya dulu. Ketuk Izinkan di notifikasinya, lalu buka aplikasinya lagi.</string>
+    <string name="app_window_allowed_late">Diizinkan. Buka lagi aplikasinya di %1$s.</string>
     <string name="pc_input_own_screen">Hanya ponsel, atau PC dengan akses debug USB, yang bisa mengetuk di sini.</string>
     <string name="pc_input_answer_here">Ketuk ini di ponsel, atau dari PC dengan akses debug USB.</string>
     <string name="pc_own_screens_note">Layar dan pertanyaan NectarLink di ponsel ini hanya menerima ketukan dari PC ini selama PC punya akses debug USB ke ponsel, lewat kabel atau Wireless debugging. Ini membantu saat layar ponsel rusak. Tidak ada yang perlu diketuk di sini.</string>
