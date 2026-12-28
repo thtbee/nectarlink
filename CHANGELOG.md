@@ -8,6 +8,13 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Several devices around your monitors.** Drag phones and PCs to the edge of the monitor they sit at, on a page
+  that shows your monitors, and the mouse goes over to each. A device waits when its monitor is unplugged and comes
+  back with it. Drag the ends of the part of the edge where the mouse crosses, and leave out a monitor you don't
+  want in it. In **Settings › Control**, **Arrange…**. Thanks to [@herman925](https://github.com/herman925) for the
+  idea ([#1807](https://github.com/thtbee/nectarlink/issues/1807)).
+- **Devices below a monitor** too, at its bottom edge. The taskbar still gets its clicks first
+  ([#1807](https://github.com/thtbee/nectarlink/issues/1807)).
 - **NectarLink asks once whether Enter should send:** when you type in a chat app from a mirroring or app window and
   Enter leaves your text beside the app's **Send** button, the window asks. You can change it later in **Settings ›
   Screen**. Needs **Assist** on the phone.
@@ -565,6 +572,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A second PC's mouse no longer takes over from the first without a word** on a phone or PC that has one already.
+  It stays where it is, and NectarLink says why. Two PCs beside each other never swap their mice either
+  ([#1807](https://github.com/thtbee/nectarlink/issues/1807)).
 - **Unlock with phone no longer says that an account isn't set up** when Windows couldn't tell whether the PC was
   locked.
 - **Text in app windows is sharp again on a screen at 100% scaling,** and sharper at 125% and 150%, at the same

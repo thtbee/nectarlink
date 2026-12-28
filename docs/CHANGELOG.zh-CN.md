@@ -15,6 +15,10 @@ missing.
 
 ### New
 
+- Several devices around your monitors
+  显示器周围可以放置多台设备
+- Devices below a monitor
+  设备也可以放在显示器下方
 - NectarLink asks once whether Enter should send:
   首次按 Enter 时会询问是否发送消息
 - Persian and Arabic have a font of their own
@@ -311,6 +315,8 @@ missing.
 
 ### Fixed
 
+- A second PC's mouse no longer takes over from the first without a word
+  第二台电脑的鼠标不再悄悄取代第一台的
 - Unlock with phone no longer says that an account isn't set up
   无法判断电脑是否锁定时，手机解锁不再提示账户未设置
 - Text in app windows is sharp again on a screen at 100% scaling
