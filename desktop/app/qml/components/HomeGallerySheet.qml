@@ -66,13 +66,6 @@ Sheet {
             role: "headline"
             text: qsTr("Add cards")
         }
-        Txt {
-            width: parent.width
-            role: "bodySmall"
-            muted: true
-            wrapMode: Text.WordWrap
-            text: qsTr("A card you hide keeps its size and settings for when you add it back.")
-        }
 
         Txt {
             width: parent.width

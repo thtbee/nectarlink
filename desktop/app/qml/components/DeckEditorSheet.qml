@@ -135,10 +135,11 @@ Sheet {
                 }
                 Txt {
                     width: parent.width
+                    visible: page.onMac
                     wrapMode: Text.WordWrap
                     role: "bodySmall"
                     muted: true
-                    text: page.onMac ? page.macNote : qsTranslate("DeckPage", "Phones see only each tile's label, icon and picture. Paths and commands stay on this PC.")
+                    text: page.macNote
                 }
             }
 
@@ -405,6 +406,16 @@ Sheet {
                                 text: qsTranslate("DeckPage", "Browse…")
                                 onClicked: appFilePicker.open()
                             }
+                        }
+
+                        Txt {
+                            objectName: "deckStaysHereNote"
+                            visible: !page.onMac && (editorSheet.actionKind === "launch_app" || editorSheet.actionKind === "run_command")
+                            width: parent.width
+                            wrapMode: Text.WordWrap
+                            role: "bodySmall"
+                            muted: true
+                            text: qsTranslate("DeckPage", "The path or command stays on this PC.")
                         }
 
                         Txt {

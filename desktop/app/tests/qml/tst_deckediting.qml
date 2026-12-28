@@ -62,6 +62,22 @@ Item {
             sheet.close()
         }
 
+        function test_that_a_path_stays_here_is_said_only_under_a_path_or_command() {
+            const sheet = editor()
+            sheet.open()
+            const note = findChild(sheet, "deckStaysHereNote")
+            verify(note !== null)
+            for (const kind of ["launch_app", "run_command"]) {
+                sheet.actionKind = kind
+                tryCompare(note, "visible", true, 1000, kind)
+            }
+            for (const kind of ["shortcut", "open_url", "type_text", "volume_up"]) {
+                sheet.actionKind = kind
+                tryCompare(note, "visible", false, 1000, kind)
+            }
+            sheet.close()
+        }
+
         function test_a_wait_is_kept_as_it_is_typed_and_held_to_ten_seconds() {
             const sheet = editor()
             sheet.actionKind = "macro"

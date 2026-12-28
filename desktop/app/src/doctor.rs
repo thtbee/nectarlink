@@ -585,14 +585,10 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
             checks.push(check(
                 &id,
                 outcome,
-                tr!("Doctor", "%1 is on this Wi-Fi at an address outside the usual home ranges", name),
+                tr!("Doctor", "%1 is on this Wi-Fi, at an unusual address: %2", name, d.mdns_addrs[0].ip()),
                 tr!(
                     "Doctor",
-                    "%1 announces itself at %2, which isn't in a private range such as 192.168.x.x. \
-                     NectarLink connects on such a network once both apps are up to date. Until then, \
-                     turn on Connect over mobile data on both, or connect with a USB cable.",
-                    name,
-                    d.mdns_addrs[0].ip()
+                    "Update NectarLink on both. Until then, turn on Connect over mobile data on both, or use a USB cable."
                 ),
                 Some("reconnect"),
             ));
@@ -1056,7 +1052,7 @@ mod tests {
         let outside =
             checks_public.iter().find(|c| c.id == "outside-private").expect("outside-private check present");
         assert_eq!(outside.outcome, Outcome::Fail);
-        assert!(outside.detail.contains("192.1.1.208"), "{}", outside.detail);
+        assert!(outside.title.contains("192.1.1.208"), "{}", outside.title);
         // Once it's connected on this network, there's nothing to report.
         f.devices[0].link = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 };
         assert!(!diagnose(&f, 1_000).iter().any(|c| c.id == "outside-private"));

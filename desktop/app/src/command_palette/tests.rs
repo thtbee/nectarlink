@@ -746,6 +746,24 @@ mod built {
         assert_eq!(ids, expected);
     }
 
+    /// The pages have no line under their names, but what's on them still finds them.
+    #[test]
+    fn a_page_is_found_by_whats_on_it() {
+        let files = Files::new("pages");
+        let built = candidates(representative(&files));
+        assert!(built.iter().filter(|c| c.id.starts_with("nav:")).all(|c| c.subtitle.is_empty()));
+        for (query, page) in [
+            ("dialpad", "Go to Calls"),
+            ("mms", "Go to Messages"),
+            ("inline replies", "Go to Notifications"),
+            ("hotkeys", "Go to Settings"),
+            ("tiles", "Go to Deck"),
+            ("recordings that went between", "Go to Timeline"),
+        ] {
+            assert_eq!(filter_and_rank(&built, query).first().unwrap().title, page, "{query}");
+        }
+    }
+
     #[test]
     fn the_adb_page_is_listed_only_while_adb_commands_are_on() {
         let files = Files::new("adb-page");

@@ -20,29 +20,13 @@ pub const ARG: &str = "--task";
 /// app's language when the launcher file is written (at start).
 /// Kept in parity with the Windows Jump List (`win/jumplist.rs`) and
 /// `bridge::app::NectarLinkApp::dispatch_jump_task`.
-pub fn tasks() -> [(&'static str, String, String); 5] {
+pub fn tasks() -> [(&'static str, String); 5] {
     [
-        (
-            "send-files",
-            tr!("JumpList", "Send files to phone"),
-            tr!("JumpList", "Open the file picker to send files to your phone"),
-        ),
-        (
-            "send-clipboard",
-            tr!("JumpList", "Send clipboard to phone"),
-            tr!("JumpList", "Send what's currently copied on this PC to your phone"),
-        ),
-        ("find-phone", tr!("JumpList", "Find phone"), tr!("JumpList", "Make your paired phone ring")),
-        (
-            "take-photo",
-            tr!("JumpList", "Take photo with phone"),
-            tr!("JumpList", "Capture a photo with your phone camera and paste it here"),
-        ),
-        (
-            "open-timeline",
-            tr!("JumpList", "Open Timeline"),
-            tr!("JumpList", "Open the chronological activity feed in NectarLink"),
-        ),
+        ("send-files", tr!("JumpList", "Send files to phone")),
+        ("send-clipboard", tr!("JumpList", "Send clipboard to phone")),
+        ("find-phone", tr!("JumpList", "Find phone")),
+        ("take-photo", tr!("JumpList", "Take photo with phone")),
+        ("open-timeline", tr!("JumpList", "Open Timeline")),
     ]
 }
 
@@ -130,7 +114,7 @@ pub fn build_desktop_file(
         let task = crate::app_shortcuts::task(device, crate::mirror::SCREEN_GEOMETRY);
         (format!("screen-{id}"), task, name.clone())
     });
-    let tasks = tasks().into_iter().map(|(id, title, _)| (id.to_owned(), id.to_owned(), title));
+    let tasks = tasks().into_iter().map(|(id, title)| (id.to_owned(), id.to_owned(), title));
     let tasks: Vec<_> = tasks.chain(screens).collect();
     let actions_list: Vec<&str> = tasks.iter().map(|(id, _, _)| id.as_str()).collect();
     let mut content = format!(
@@ -235,12 +219,11 @@ mod tests {
     #[test]
     fn all_defined_tasks_have_non_empty_metadata() {
         let tasks = tasks();
-        let ids: Vec<&str> = tasks.iter().map(|(id, _, _)| *id).collect();
+        let ids: Vec<&str> = tasks.iter().map(|(id, _)| *id).collect();
         assert_eq!(ids, vec!["send-files", "send-clipboard", "find-phone", "take-photo", "open-timeline"]);
-        for (action, title, tip) in &tasks {
+        for (action, title) in &tasks {
             assert!(!action.is_empty());
             assert!(!title.is_empty());
-            assert!(!tip.is_empty());
         }
     }
 
@@ -277,7 +260,7 @@ mod tests {
         assert!(text.contains("Actions=send-files;send-clipboard;find-phone;take-photo;open-timeline;"));
         assert!(text.contains(&format!("Icon={}", icon.display())));
 
-        for (action, title, _) in tasks() {
+        for (action, title) in tasks() {
             assert!(text.contains(&format!("[Desktop Action {action}]")), "missing section for {action}");
             assert!(text.contains(&format!("Name={title}")), "missing title for {action}");
             assert!(

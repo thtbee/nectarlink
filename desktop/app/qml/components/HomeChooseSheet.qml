@@ -60,13 +60,6 @@ Sheet {
             wrapMode: Text.WordWrap
             text: choose.controller ? qsTr("What %1 shows").arg(choose.controller.title(choose.cardId)) : ""
         }
-        Txt {
-            width: parent.width
-            role: "bodySmall"
-            muted: true
-            wrapMode: Text.WordWrap
-            text: qsTr("Check what the card shows and put it in the order you want. At least one stays on.")
-        }
 
         Column {
             width: parent.width

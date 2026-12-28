@@ -22,10 +22,11 @@ Card {
                 Txt { width: parent.width; text: qsTranslate("DeckPage", "Control Deck"); role: "title" }
                 Txt {
                     width: parent.width
+                    visible: page.onMac
                     wrapMode: Text.WordWrap
                     role: "bodySmall"
                     muted: true
-                    text: page.onMac ? page.macNote : qsTranslate("DeckPage", "Click a tile to run it. The pencil edits it, and dragging moves it.")
+                    text: page.macNote
                 }
             }
             Row {

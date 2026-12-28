@@ -39,10 +39,10 @@ HomeCardFrame {
         width: parent.width
         spacing: 10
 
-        // Medium says what was sent; both say what it waits for.
+        // Says what was sent, or what it waits for.
         Txt {
             width: parent.width
-            visible: typeOnPhoneCard.size === "m" || typeOnPhoneCard.activeHere || !home.online
+            visible: typeOnPhoneCard.activeHere || !home.online
             role: "bodySmall"
             muted: true
             elide: Text.ElideRight
@@ -50,8 +50,7 @@ HomeCardFrame {
                 ? (typeOnPhoneCard.sent
                     ? qsTranslate("HomePage", "Sent to %1").arg(home.name)
                     : qsTranslate("HomePage", "Tap a text box on the phone, then type"))
-                : !home.online ? qsTranslate("HomePage", "When connected")
-                : qsTranslate("HomePage", "Keys you type here go to %1").arg(home.name)
+                : qsTranslate("HomePage", "When connected")
         }
 
         LockChip {

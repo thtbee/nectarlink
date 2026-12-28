@@ -306,15 +306,18 @@ fn push_shelf_and_continuity_actions(out: &mut Vec<PaletteCandidate>, settings: 
         } else {
             tr!("CommandPalette", "Open Shelf")
         },
-        subtitle: tr!(
-            "CommandPalette",
-            "Slide-out edge panel with latest photo, screenshot, clipboard, and recent files"
-        ),
+        subtitle: String::new(),
         category: tr!("CommandPalette", "Actions"),
         icon: "folder".into(),
         badge: tr!("CommandPalette", "Shelf"),
         shortcut: settings.shelf_hotkey.clone(),
-        keywords: "shelf panel edge drop zone latest photo screenshot clipboard recent files drag".into(),
+        keywords: format!(
+            "shelf panel edge drop zone latest photo screenshot clipboard recent files drag {}",
+            tr!(
+                "CommandPalette",
+                "Slide-out edge panel with latest photo, screenshot, clipboard, and recent files"
+            )
+        ),
         base_boost: 91,
     });
     out.push(PaletteCandidate {
@@ -589,12 +592,15 @@ fn push_pc_actions(out: &mut Vec<PaletteCandidate>, wake_subtitle: String, has_p
     out.push(PaletteCandidate {
         id: "action:doctor".into(),
         title: tr!("CommandPalette", "Connection Doctor"),
-        subtitle: tr!("CommandPalette", "Diagnose and fix firewall, discovery, or network issues"),
+        subtitle: String::new(),
         category: tr!("CommandPalette", "Actions"),
         icon: "bolt".into(),
         badge: String::new(),
         shortcut: String::new(),
-        keywords: "connection doctor diagnose troubleshoot firewall network fix repair".into(),
+        keywords: format!(
+            "connection doctor diagnose troubleshoot firewall network fix repair {}",
+            tr!("CommandPalette", "Diagnose and fix firewall, discovery, or network issues")
+        ),
         base_boost: 68,
     });
     out.push(PaletteCandidate {
@@ -611,26 +617,29 @@ fn push_pc_actions(out: &mut Vec<PaletteCandidate>, wake_subtitle: String, has_p
     out.push(PaletteCandidate {
         id: "action:pair".into(),
         title: tr!("CommandPalette", "Pair a new phone"),
-        subtitle: tr!("CommandPalette", "Show QR code and pairing code to link another phone"),
+        subtitle: String::new(),
         category: tr!("CommandPalette", "Actions"),
         icon: "plus".into(),
         badge: String::new(),
         shortcut: String::new(),
-        keywords: "pair new phone add device qr code link connect".into(),
+        keywords: format!(
+            "pair new phone add device qr code link connect {}",
+            tr!("CommandPalette", "Show QR code and pairing code to link another phone")
+        ),
         base_boost: 64,
     });
     out.push(PaletteCandidate {
         id: "action:features_guide".into(),
         title: tr!("CommandPalette", "Features guide"),
-        subtitle: tr!(
-            "CommandPalette",
-            "Browse every feature, live capability status, and where to find them"
-        ),
+        subtitle: String::new(),
         category: tr!("CommandPalette", "Actions"),
         icon: "book".into(),
         badge: tr!("CommandPalette", "Guide"),
         shortcut: String::new(),
-        keywords: "features guide help documentation handbook how to capabilities show me".into(),
+        keywords: format!(
+            "features guide help documentation handbook how to capabilities show me {}",
+            tr!("CommandPalette", "Browse every feature, live capability status, and where to find them")
+        ),
         base_boost: 67,
     });
     out.push(PaletteCandidate {
@@ -648,12 +657,15 @@ fn push_pc_actions(out: &mut Vec<PaletteCandidate>, wake_subtitle: String, has_p
         out.push(PaletteCandidate {
             id: "action:customize_home".into(),
             title: tr!("CommandPalette", "Customize Home"),
-            subtitle: tr!("CommandPalette", "Move, resize, hide or add the cards on Home"),
+            subtitle: String::new(),
             category: tr!("CommandPalette", "Actions"),
             icon: "edit".into(),
             badge: String::new(),
             shortcut: "Ctrl+E".into(),
-            keywords: "customize home arrange layout cards edit move resize hide add dashboard".into(),
+            keywords: format!(
+                "customize home arrange layout cards edit move resize hide add dashboard {}",
+                tr!("CommandPalette", "Move, resize, hide or add the cards on Home")
+            ),
             base_boost: 62,
         });
     }
@@ -856,8 +868,8 @@ fn push_navigation(
     multi: bool,
     adb_commands: bool,
 ) {
-    // The English title stays in the keywords, so English words find a page
-    // in any language.
+    // Each has what's on it as words to find it by, in the app's language. The
+    // English title is there too, so English words find a page in any language.
     let nav_pages = [
         (
             "home",
@@ -950,16 +962,16 @@ fn push_navigation(
             "terminal",
         )
     });
-    for (page, english, title, subtitle, icon) in nav_pages.into_iter().chain(adb) {
+    for (page, english, title, words, icon) in nav_pages.into_iter().chain(adb) {
         out.push(PaletteCandidate {
             id: format!("nav:{page}"),
             title,
-            subtitle,
+            subtitle: String::new(),
             category: tr!("CommandPalette", "Navigation"),
             icon: icon.into(),
             badge: tr!("CommandPalette", "Page"),
             shortcut: String::new(),
-            keywords: format!("navigate go to open page {page} {english}"),
+            keywords: format!("navigate go to open page {page} {english} {words}"),
             base_boost: 50,
         });
     }

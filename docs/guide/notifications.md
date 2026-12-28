@@ -57,7 +57,7 @@ On a Mac, phone notifications are Mac notifications, with the phone app's icon o
 - Progress, like a download or a delivery, updates the same notification in Notification Center without popping up again.
 - macOS asks once, the first time NectarLink shows one. If you choose **Don't Allow**, NectarLink shows none (they're still in the feed), and Home and **Notifications** say so, with **Turn on** to open **System Settings › Notifications**.
 - Until you've answered, and when NectarLink isn't run as an app (built from source and started from a terminal), notifications are plain ones without buttons.
-- With `Nectar Island`'s **Alerts** on as a floating pill, a new notification shows in the pill instead of as a notification; in the menu bar, notifications stay notifications.
+- With `Nectar Island`'s **Notifications** on as a floating pill, a new notification shows in the pill instead of as a notification; in the menu bar, notifications stay notifications.
 
 ### One-Time Verification Codes (OTPs)
 

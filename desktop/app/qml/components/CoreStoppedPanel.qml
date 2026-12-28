@@ -41,11 +41,8 @@ Column {
         wrapMode: Text.WordWrap
         role: "body"
         muted: true
-        text: panel.reopening
-              ? qsTr("Your settings are saved. Your phones reconnect on their own.")
-              : panel.outOfResources
-              ? qsTr("Reopen NectarLink, and your phones reconnect on their own. If it keeps happening, restart the PC.")
-              : qsTr("Reopen NectarLink, and your phones reconnect on their own.")
+        visible: panel.outOfResources && !panel.reopening
+        text: qsTr("If it keeps happening, restart the PC.")
     }
     Spinner {
         anchors.horizontalCenter: parent.horizontalCenter

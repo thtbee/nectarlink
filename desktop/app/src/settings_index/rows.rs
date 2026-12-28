@@ -74,13 +74,16 @@ pub(super) const SETTINGS: &[Setting] = &[
         .words(noop!("SettingsSearch", "call audio, headset, speakerphone")),
     row("calls", "Contacts").with_device().words(noop!("SettingsSearch", "address book, phone book")),
     row("calls", "Media during calls").from("CallMediaRows").english("pause music, lower volume"),
-    row("calls", "Not for calls my phone keeps quiet").from("CallMediaRows"),
+    row("calls", "Not for calls my phone keeps quiet")
+        .from("CallMediaRows")
+        .words(noop!("SettingsSearch", "DND, silent, focus"))
+        .english("vibrate"),
     row("calls", "Microphone for calls").on(WINDOWS | MAC),
     row("calls", "Speaker for calls")
         .on(WINDOWS | MAC)
         .words(noop!("SettingsSearch", "call audio, headset, speakerphone")),
     row("calls", "Test call audio"),
-    row("calls", "Also use the Mac's Contacts").on(MAC),
+    row("calls", "Also use the Mac's Contacts").on(MAC).english("names, pictures, suggestions"),
     // ---- Messages ----
     row("messages", "Back up texts and calls").with_device().english("SMS backup, export messages"),
     row("messages", "Back up contacts").with_device().english("vCard, export contacts"),
@@ -152,18 +155,20 @@ pub(super) const SETTINGS: &[Setting] = &[
     // ---- Clipboard ----
     row("clipboard", "Sync clipboard").words(noop!("SettingsSearch", "copy and paste")),
     row("clipboard", "Keep trying to send to offline devices for"),
-    row("clipboard", "Clipboard follows control"),
+    row("clipboard", "Clipboard follows control").english("send clipboard to phone"),
     row("clipboard", "Suggest clipboard actions"),
     row("clipboard", "Copy one-time codes").english("OTP, 2FA, verification code"),
     row("clipboard", "Clear copied codes").english("OTP, 2FA, verification code"),
     row("clipboard", "Sync copied passwords").on(PC),
-    row("clipboard", "Make copied photos smaller for apps that only take PNG").on(LINUX),
+    row("clipboard", "Make copied photos smaller for apps that only take PNG")
+        .on(LINUX)
+        .english("JPEG, picture size"),
     row("clipboard", "Incognito mode").english("private, pause history"),
     row("clipboard", "Move a copied item to the top"),
     row("clipboard", "Maximum saved clips"),
     row("clipboard", "Keep clipboard history for"),
     row("clipboard", "Apps kept out of clipboard history").from("ClipboardExcludedAppsRow").on(WINDOWS),
-    row("clipboard", "Paste clip on double-click"),
+    row("clipboard", "Paste clip on double-click").english("restore clipboard"),
     row("clipboard", "Close Shelf after copying"),
     row("clipboard", "Close Shelf after leaving it"),
     row("clipboard", "Show which device each clip came from"),
@@ -211,7 +216,9 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("sound", "Now playing layout"),
     row("sound", "Active player at bottom"),
     row("sound", "Show Open app button"),
-    row("sound", "Stream PC audio to phone").words(noop!("SettingsSearch", "phone as speaker, headphones")),
+    row("sound", "Stream PC audio to phone")
+        .words(noop!("SettingsSearch", "phone as speaker, headphones"))
+        .english("listen"),
     row("sound", "Boost sound for phone speakers").words(noop!("SettingsSearch", "louder, volume")),
     row("sound", "Mute this PC while a phone plays its sound").on(PC),
     row("sound", "Phone sound buffer").words(noop!("SettingsSearch", "audio delay, latency, stutter")),
@@ -250,7 +257,8 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("lock_wake", "Unlock this PC with the phone")
         .on(PC)
         .with_device()
-        .words(noop!("SettingsSearch", "fingerprint, sign in, password")),
+        .words(noop!("SettingsSearch", "fingerprint, sign in, password"))
+        .english("Microsoft account, PIN, Windows Hello"),
     row("lock_wake", "Wake from your phone")
         .on(PC)
         .words(noop!("SettingsSearch", "Wake-on-LAN, WoL, turn on PC")),
@@ -295,11 +303,11 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("general", "Tray middle-click").from("TrayClickRows").on(PC),
     row("general", "Tray middle double-click").from("TrayClickRows").on(PC),
     row("general", "Skip by").from("TrayClickRows").on(PC).english("seek, rewind, fast forward, seconds"),
-    row("general", "Tray hover").on(WINDOWS),
+    row("general", "Tray hover").on(WINDOWS).english("tooltip, Now playing"),
     row("general", "Tray mouse wheel").on(WINDOWS).english("scroll, volume"),
     row("general", "Media tray icon").from("MediaTrayRows").on(PC).english("Now playing, music"),
     row("general", "Keep it when nothing plays").from("MediaTrayRows").on(PC),
-    row("general", "Media icon hover").from("MediaTrayRows").on(WINDOWS),
+    row("general", "Media icon hover").from("MediaTrayRows").on(WINDOWS).english("tooltip, Now playing"),
     row("general", "Media icon left-click").from("TrayClickRows").on(PC),
     row("general", "Media icon double-click").from("TrayClickRows").on(PC),
     row("general", "Media icon middle-click").from("TrayClickRows").on(PC),
@@ -307,7 +315,7 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("general", "Nectar Island").english("Dynamic Island, pill, overlay"),
     row("general", "Island style").key("island-style").on(MAC),
     row("general", "Island shows").key("island-show"),
-    row("general", "Island triggers"),
+    row("general", "Island triggers").english("alerts, media, calls, transfers"),
     row("general", "Island edge"),
     row("general", "Island position"),
     row("general", "Keep out of the way"),
@@ -329,7 +337,8 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("shortcuts", "Beside this PC: right").on(WINDOWS).with_device(),
     row("shortcuts", "Beside this PC: top").on(WINDOWS).with_device(),
     row("shortcuts", "Trigger-action rules")
-        .words(noop!("SettingsSearch", "automation, routines, when phone leaves")),
+        .words(noop!("SettingsSearch", "automation, routines, when phone leaves"))
+        .english("trigger-action rules, when this then that"),
     // ---- AI agents ----
     row("agents", "Let AI agents use NectarLink")
         .from("AgentsSection")
@@ -344,9 +353,9 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("storage", "Start empty").english("clear history, delete history, wipe"),
     row("storage", "What to clear"),
     row("storage", "Clipboard history"),
-    row("storage", "Notification history"),
+    row("storage", "Notification history").english("alerts"),
     row("storage", "Keep notification history for"),
-    row("storage", "Cross-device timeline"),
+    row("storage", "Cross-device timeline").english("cross-device timeline, recent activity"),
     row("storage", "Delete chat notes after"),
     row("storage", "Cached messages").words(noop!("SettingsSearch", "clear cache, free up space")),
     row("storage", "Photo thumbnails").words(noop!("SettingsSearch", "clear cache, free up space")),

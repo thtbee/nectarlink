@@ -20,7 +20,7 @@ top dialog unless it needs an answer. Focus returns to the control that opened i
 | **`Command Palette` (`Ctrl+Alt+Space`)** | The PC app running (window open or in the system tray). |
 | **Rich `Handoff` (links, maps, video timestamps, documents)** | `Standard` power level. **Files** toggle enabled in PC **Settings › Files**. |
 | **`notify-when` task alerts & CLI (`nectarlink`)** | The PC app running in the same user session. |
-| **Trigger-action automations** | Configured in PC **Settings › Shortcuts and rules › Trigger-action rules**. |
+| **Automations** | Configured in PC **Settings › Shortcuts and rules › Automations**. |
 | **Local automation API (`127.0.0.1:53320`)** | Turn on **Local automation API** in PC **Settings › Connection** (off by default). |
 
 ## Step-by-Step Use
@@ -71,7 +71,7 @@ full-screen app or game is in front, and costs nothing while it's off.
 
 Docked this way they're layers, not windows, so window rules you made for them no longer apply. On Hyprland and Niri, layer rules can name them: `nectarlink-island`, `nectarlink-shelf` and `nectarlink-laser`. To have regular windows again, start NectarLink with `NECTARLINK_DISABLE_LAYER_SHELL=1`. The laser dot then stays off on Wayland, and on Hyprland, which would tile the Island's window, NectarLink asks Hyprland (through `hyprctl`) to float it, pin it to every workspace, switch off its blur, shadow, border and dimming, and keep it at the edge and position picked in Settings. A build from source docks them when LayerShellQt is installed for the Qt it runs with.
 
-On a Mac, with **Floating** picked under **Island style**, the pill sits just below the menu bar (or just above the Dock when set to **Bottom**), on every Space, and stays there when another app is in front and when NectarLink has no window open. It never covers the menu bar, a menu or the camera housing, even with the menu bar set to hide, and it doesn't show over a full-screen app. With **Alerts** on, a new phone notification shows in the pill instead of as a banner, so it never shows twice; while a call, a transfer or a song is on the pill, notifications come as banners as usual.
+On a Mac, with **Floating** picked under **Island style**, the pill sits just below the menu bar (or just above the Dock when set to **Bottom**), on every Space, and stays there when another app is in front and when NectarLink has no window open. It never covers the menu bar, a menu or the camera housing, even with the menu bar set to hide, and it doesn't show over a full-screen app. With **Notifications** on, a new phone notification shows in the pill instead of as a banner, so it never shows twice; while a call, a transfer or a song is on the pill, notifications come as banners as usual.
 
 To set it up:
 
@@ -80,7 +80,7 @@ To set it up:
    - **Calls** (on by default): Incoming caller ID with Answer/Decline buttons and live call duration.
    - **Transfers** (on by default): Live file transfer progress bars and `Waiting to send` count.
    - **Media** (on by default): Now-playing track artwork, title, and transport controls.
-   - **Alerts** (off by default): Phone notifications, one-time verification codes, active timers/Live Updates, and incoming voice recordings.
+   - **Notifications** (off by default): Phone notifications, one-time verification codes, active timers/Live Updates, and incoming voice recordings.
 3. Hover over or click `Nectar Island` to expand its interactive controls, or let it collapse back into a minimal pill when idle.
 4. Pick where it sits under **Island edge** (**Top** or **Bottom**, just above the taskbar) and **Island position** (**Left**, **Center** or **Right**). On Wayland without layer-shell, such as GNOME, drag the pill instead.
 
@@ -97,7 +97,7 @@ Right-click the pill (or press **`Shift+F10`** or the **`Menu`** key when focuse
 - **Media**: **Play** / **Pause**, **Next track**, **Open Now playing**, **Phone sound on this PC** or **Phone as speaker** when available, and **Hide until the next song**.
 - **Calls**: **Answer call**, **Silence**, **Decline call**, **Mute microphone** / **Unmute microphone**, **On PC** / **Back to phone**, **End call** (as applicable), and **Hide during this call**.
 - **Transfers**: **Cancel transfer** and **Hide** while running, or **Open**, **Show in folder**, and **Hide** when an incoming transfer finishes.
-- **Alerts**: **Open** (opens **Notifications**) and **Dismiss**.
+- **Notifications**: **Open** (opens **Notifications**) and **Dismiss**.
 - **Idle / Ready** (when set to **Always**): **Open NectarLink** and **Pause** / **Resume phone notifications**.
 
 While Nectar Island is hidden, right-click the tray icon and pick **Show Nectar Island**, or pick it in the Command Palette, to bring it back early (or wait for the next song, call, or timer to finish). A new incoming call always shows again even while the Island is hidden, so a ringing call is never missed.
@@ -176,11 +176,11 @@ When you start a long build, test run, render, or download on your PC and want t
 2. While the command or process is running on your PC, your phone displays a live ongoing notification (**Running on `<PC>`**) with a ticking chronometer timer.
 3. As soon as the process exits, your phone receives a completion alert showing whether it succeeded or failed, its exit code, and how long it took (for example, `cargo test finished / Took 1m 42s` or `cargo build failed (exit 101)`). If your phone briefly goes offline while the task finishes, the completion alert waits in the `Waiting to send` queue and arrives on reconnect.
 
-### 7. Trigger-Action Automations (Rules Engine)
+### 7. Automations
 
 You can automate routine actions between your phone and PC without writing scripts:
 
-1. Open PC **Settings › Shortcuts and rules** and scroll to the **Trigger-action rules** card.
+1. Open PC **Settings › Shortcuts and rules** and scroll to the **Automations** card.
 2. Click a ready-made rule to add it: **Lock PC on disconnect**, **Lock PC when phone moves away** or **Pause media on ring** (Windows and Linux).
 3. For anything else, click **New rule** and choose what happens on the phone (it connects, disconnects, moves away, comes back, rings, ends a call, runs low or starts charging) and what the PC does then: lock, pause what plays, mute or unmute, run a command, run a Deck tile, or run a saved [adb command](input-and-control.md#7-run-adb-commands-on-your-phone-from-the-pc) on that phone while **adb commands** are on. With more than one phone paired, choose which phone it's for. A command runs as you, without asking.
 4. Toggle individual rules on or off or click **Remove** to delete a rule at any time.
@@ -261,11 +261,11 @@ The main tray icon keeps its own ways to open **Now playing**: its menu, a click
 
 ## What the Options Do
 
-- **Nectar Island** and **Island triggers** (`Settings › General` on PC, default: **Off**, on a Mac **On** in the menu bar): Enables the activity pill (on a Mac, the live status on the menu bar icon) and selects which triggers (`Calls`, `Transfers`, `Media`, `Alerts`) show. In the Mac's menu bar there's no `Alerts`: notifications stay banners.
+- **Nectar Island** and **Island triggers** (`Settings › General` on PC, default: **Off**, on a Mac **On** in the menu bar): Enables the activity pill (on a Mac, the live status on the menu bar icon) and selects which triggers (`Calls`, `Transfers`, `Media`, `Notifications`) show. In the Mac's menu bar there's no `Notifications`: notifications stay banners.
 - **Island style** (`Settings › General` on a Mac, default: **In the menu bar**): The live status on the menu bar icon with the Island's card under it, or **Floating** for the pill below the menu bar.
 - **Command palette / Shelf / Take photo / Scan document shortcuts** (`Settings › Shortcuts and rules` on PC): Customizes the global Windows hotkeys (`Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, `Ctrl+Alt+D`), with a **Reset** button next to each.
-- **Trigger-action rules** (`Settings › Shortcuts and rules` on PC): Manages "When X, Do Y" automation rules.
-- **Cross-device timeline** (`Settings › Storage and privacy` on PC and `Settings › Storage and privacy` on Android, default: **90d**): Sets auto-purge retention (**30d**, **90d**, **1y**, or **All** up to 5,000 items) and provides a **Clear** button.
+- **Automations** (`Settings › Shortcuts and rules` on PC): Manages the "When X, do Y" rules.
+- **Timeline** (`Settings › Storage and privacy` on PC and `Settings › Storage and privacy` on Android, default: **90d**): Sets auto-purge retention (**30d**, **90d**, **1y**, or **All** up to 5,000 items) and provides a **Clear** button.
 - **Tray left-click / double-click / middle-click / middle double-click / hover / mouse wheel** (`Settings › General` on PC, defaults: **Open NectarLink**, **Open NectarLink**, **Nothing**, **Nothing**, **Off**, **Nothing**): What the tray icon does besides its right-click menu.
 - **Hide tray icon** (`Settings › General` on PC, **Hide menu bar icon** on macOS, default: **Off**): Takes the tray icon away, with its clicks, hover and menu, while NectarLink keeps running. The **Media tray icon** stays if it's on.
 - **Media tray icon** and **Keep it when nothing plays** (`Settings › General` on PC, Windows and Linux, default: **Off** for both): A second tray icon for what's playing, and whether it stays when nothing plays.
