@@ -402,20 +402,22 @@ remove_root_copy() {
     ROOT_DIR=""
 }
 
+# With --version, an older release may take a newer one's place, which apt and
+# zypper only do when told. dnf puts in the very version it's given.
 install_app() {
     step "Installing NectarLink"
     root_copy
     case "$PACKAGE" in
         deb)
             admin env DEBIAN_FRONTEND=noninteractive apt-get update || note "Couldn't refresh the package lists; trying with what's there."
-            admin env DEBIAN_FRONTEND=noninteractive apt-get install -y "$INSTALL_DIR/$ASSET" \
+            admin env DEBIAN_FRONTEND=noninteractive apt-get install -y ${WANT_VERSION:+--allow-downgrades} "$INSTALL_DIR/$ASSET" \
                 || fail "apt couldn't install the package." "The messages above say why."
             ;;
         rpm)
             if has dnf; then
                 admin dnf install -y --nogpgcheck "$INSTALL_DIR/$ASSET" || fail "dnf couldn't install the package." "The messages above say why."
             else
-                admin zypper --non-interactive install --allow-unsigned-rpm "$INSTALL_DIR/$ASSET" \
+                admin zypper --non-interactive install --allow-unsigned-rpm ${WANT_VERSION:+--oldpackage} "$INSTALL_DIR/$ASSET" \
                     || fail "zypper couldn't install the package." "The messages above say why."
             fi
             ;;

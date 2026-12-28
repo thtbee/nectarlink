@@ -147,6 +147,13 @@ if [ "${1:-}" = "LONG_BIT" ] && [ -n "${FAKE_LONG_BIT:-}" ]; then echo "${FAKE_L
 exec /usr/bin/getconf "$@"
 STANDIN
 chmod +x "${DIST_ARM}/bin/uname" "${DIST_ARM}/bin/getconf"
+# An older release beside this one, to go back to.
+DIST_BOTH="${WORK}/dist-both"
+mkdir -p "${DIST_BOTH}"
+cp "${DIST}"/*.deb "${DIST}"/*.rpm "${SCRIPT_DIR}/install.sh" "${DIST_BOTH}/"
+VERSION=9.9.8 OUT_DIR="${DIST_BOTH}" "${SCRIPT_DIR}/build-deb.sh" >/dev/null
+VERSION=9.9.8 OUT_DIR="${DIST_BOTH}" "${SCRIPT_DIR}/build-rpm.sh" >/dev/null
+(cd "${DIST_BOTH}" && sha256sum ./*.deb ./*.rpm | sed 's| \./| |' > SHA256SUMS.txt)
 chmod -R a+rX "${WORK}"
 
 check() {
@@ -179,6 +186,21 @@ ROOT_ROUND_TRIP='
 check deb docker.io/library/ubuntu:24.04 "${ROOT_ROUND_TRIP}"
 check rpm registry.fedoraproject.org/fedora:40 "${ROOT_ROUND_TRIP}"
 check tarball docker.io/library/archlinux:latest "${ROOT_ROUND_TRIP}"
+# --version puts an older release in a newer one's place.
+# shellcheck disable=SC2016
+check older-deb docker.io/library/ubuntu:24.04 '
+    sh /dist/install.sh --no-extras --version 9.9.9
+    test "$(dpkg-query -W -f "\${Version}" nectarlink)" = 9.9.9
+    sh /dist/install.sh --no-extras --version 9.9.8
+    test "$(dpkg-query -W -f "\${Version}" nectarlink)" = 9.9.8' "${DIST_BOTH}"
+# shellcheck disable=SC2016
+OLDER_RPM='
+    sh /dist/install.sh --no-extras --version 9.9.9
+    test "$(rpm -q --queryformat "%{VERSION}" nectarlink)" = 9.9.9
+    sh /dist/install.sh --no-extras --version 9.9.8
+    test "$(rpm -q --queryformat "%{VERSION}" nectarlink)" = 9.9.8'
+check older-rpm registry.fedoraproject.org/fedora:40 "${OLDER_RPM}" "${DIST_BOTH}"
+check older-zypper registry.opensuse.org/opensuse/tumbleweed:latest "${OLDER_RPM}" "${DIST_BOTH}"
 # The firewall: open for the ports the app really has, and closed again after.
 cat > "${DIST}/ufw" <<'STANDIN'
 #!/bin/sh

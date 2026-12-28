@@ -493,6 +493,8 @@ change things that need a step from you, and its notes say so.
 - **New messages in the open conversation count on the badge while the window is minimized.** They counted as read.
 - **The Connection Doctor no longer gives a phone's advice for another PC.** It told you to open NectarLink on the phone
   and change its battery settings.
+- **Going back to an older version with `install.sh --version` works on Debian, Ubuntu and openSUSE too.** apt refused
+  it.
 - **A deleted clip stays deleted.** If the PC can't save that, it says so and keeps the clip. Before, it was back
   after a restart.
 - **Clear everything on the PC clears more:** photos of callers and contacts, and album art. One thing it can't clear

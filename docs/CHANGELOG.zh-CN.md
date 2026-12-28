@@ -281,6 +281,8 @@ missing.
   窗口最小化时，已打开对话中的新消息也会计入角标
 - The Connection Doctor no longer gives a phone's advice for another PC
   连接诊断检查另一台电脑时，不再给出手机的建议
+- Going back to an older version with `install.sh --version` works on Debian, Ubuntu and openSUSE too
+  在 Debian、Ubuntu 和 openSUSE 上，也可以用 `install.sh --version` 装回旧版本
 - A deleted clip stays deleted
   删除的剪贴板内容不会再在重启后重新出现
 - Clear everything on the PC clears more
