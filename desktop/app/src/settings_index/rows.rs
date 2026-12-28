@@ -76,6 +76,9 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("calls", "Media during calls").from("CallMediaRows").english("pause music, lower volume"),
     row("calls", "Not for calls my phone keeps quiet").from("CallMediaRows"),
     row("calls", "Microphone for calls").on(WINDOWS | MAC),
+    row("calls", "Speaker for calls")
+        .on(WINDOWS | MAC)
+        .words(noop!("SettingsSearch", "call audio, headset, speakerphone")),
     row("calls", "Test call audio"),
     row("calls", "Also use the Mac's Contacts").on(MAC),
     // ---- Messages ----

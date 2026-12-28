@@ -54,10 +54,23 @@ struct State {
     /// the one going on.
     attempt: u64,
     source: Option<Source>,
+    /// It plays on the default output, whatever is chosen: the person pressed
+    /// Play here.
+    anywhere: bool,
+    /// Whose sound stays on the phone because the device chosen for calls
+    /// isn't there, until it is or the person says where to play.
+    waiting: Option<(DeviceId, Source)>,
     /// The PC's microphone, going into the call.
     #[cfg(any(windows, target_os = "macos"))]
     recorder: Option<crate::platform::audio_in::Recorder>,
     uplink: Option<Arc<nectarlink_core::MirrorStream>>,
+}
+
+impl Source {
+    /// Whether it's the call `id`, the phone's or an app's.
+    fn is_call(&self, id: &str) -> bool {
+        matches!(self, Source::Call(from) | Source::AppCall(from) if from == id)
+    }
 }
 
 impl State {
@@ -67,6 +80,8 @@ impl State {
             return None;
         }
         self.source = Some(source);
+        self.anywhere = false;
+        self.waiting = None;
         self.phase = Phase::Starting(device);
         self.attempt += 1;
         Some(self.attempt)
@@ -74,8 +89,23 @@ impl State {
 
     /// Whether the sound here, or on its way, is `device`'s call `id`.
     fn is_from_call(&self, device: DeviceId, id: &str) -> bool {
-        self.phase.device() == Some(device)
-            && matches!(&self.source, Some(Source::Call(from) | Source::AppCall(from)) if from == id)
+        self.phase.device() == Some(device) && self.source.as_ref().is_some_and(|s| s.is_call(id))
+    }
+
+    /// The device chosen for calls isn't there for start number `attempt`: its
+    /// sound waits, on the phone. That phone, if it was the one going on.
+    fn wait(&mut self, attempt: u64) -> Option<DeviceId> {
+        if !self.is_current(attempt) {
+            return None;
+        }
+        let device = self.phase.device()?;
+        self.waiting = self.source.clone().map(|source| (device, source));
+        Some(device)
+    }
+
+    /// Nothing of `device`'s waits any more: its call `id`, or anything.
+    fn done_waiting(&mut self, device: DeviceId, id: Option<&str>) {
+        self.waiting.take_if(|(d, source)| *d == device && id.is_none_or(|id| source.is_call(id)));
     }
 
     /// Whether start number `attempt` is the one going on.
@@ -147,6 +177,7 @@ pub fn chat_here(device: DeviceId) -> Option<(String, bool)> {
 /// `device`'s call `id` is over: its sound ends. Another call's, or a picked
 /// voice chat's, goes on.
 pub fn call_over(device: DeviceId, id: &str) {
+    state(|s| s.done_waiting(device, Some(id)));
     if state(|s| s.is_from_call(device, id)) {
         end(device);
     }
@@ -155,6 +186,7 @@ pub fn call_over(device: DeviceId, id: &str) {
 /// `device` went offline or was removed: nothing of it sounds here any more,
 /// a picked voice chat included, and its voice chats as last asked are stale.
 pub fn gone(device: DeviceId) {
+    state(|s| s.done_waiting(device, None));
     end(device);
     let mut chats = CHATS.lock().unwrap_or_else(|e| e.into_inner());
     if chats.as_ref().is_some_and(|(d, _)| *d == device) {
@@ -168,7 +200,69 @@ pub fn start(device: DeviceId) {
     if !available(device) {
         return;
     }
-    begin(device, if call.app.is_some() { Source::AppCall(call.id) } else { Source::Call(call.id) });
+    begin(device, if call.app.is_some() { Source::AppCall(call.id) } else { Source::Call(call.id) }, false);
+}
+
+/// Whether `device`'s call in progress stays on the phone because the device
+/// chosen for calls isn't there.
+pub fn call_waiting(device: DeviceId) -> bool {
+    let Some(call) = crate::calls::active(device) else { return false };
+    state(|s| s.waiting.as_ref().is_some_and(|(d, source)| *d == device && source.is_call(&call.id)))
+}
+
+/// Whether a voice chat picked from `device`'s list does.
+pub fn chat_waiting(device: DeviceId) -> bool {
+    state(|s| matches!(&s.waiting, Some((d, Source::Chat { .. })) if *d == device))
+}
+
+/// Play here: the sound that waits for the device chosen for calls comes to
+/// the default output, this once.
+pub fn play_here(device: DeviceId) {
+    let waiting = state(|s| s.waiting.clone().filter(|(d, _)| *d == device));
+    if let Some((_, source)) = waiting {
+        begin(device, source, true);
+    }
+}
+
+/// This PC's outputs may have changed. Costs nothing unless a call's sound is
+/// here or waits. Blocks a moment.
+pub fn outputs_changed() {
+    let (waiting, playing) =
+        state(|s| (s.waiting.is_some(), (s.phase != Phase::Off && !s.anywhere).then_some(s.attempt)));
+    if !waiting && playing.is_none() {
+        return;
+    }
+    if crate::call_output::missing() {
+        // The player says so too, but may take longer.
+        if let Some(attempt) = playing {
+            output_gone(attempt, true);
+        }
+    } else if state(|s| s.waiting.take()).is_some() {
+        // It's back, or another one is chosen. The call stays on the phone:
+        // whoever talks into it now keeps it until they press On PC.
+        core_host::host().hub.changed(Changes::CALLS);
+    }
+}
+
+/// Another output was chosen: it counts for the call here now too.
+pub fn output_chosen() {
+    state(|s| s.anywhere = false);
+}
+
+/// The device chosen for calls isn't there: the sound of start number
+/// `attempt` stays on the phone, or goes back to it when it was `asked` for.
+fn output_gone(attempt: u64, asked: bool) {
+    let Some(device) = state(|s| s.wait(attempt)) else { return };
+    tracing::info!("the device chosen for calls isn't there; the sound is on the phone");
+    let ended = if asked { stop_attempt(device, Some(attempt)) } else { end_attempt(device, Some(attempt)) };
+    if ended {
+        show_message(waiting_message());
+    }
+}
+
+/// What the call's card, Nectar Island and the message say meanwhile.
+pub fn waiting_message() -> String {
+    tr!("Calls", "Your headset isn't there. The sound is on the phone.")
 }
 
 /// The phone's voice chats as last asked, for one phone at a time.
@@ -196,6 +290,7 @@ pub fn find_chats(device: DeviceId) {
     if !offers(device, "calls.audio_app") {
         return;
     }
+    state(|s| s.waiting.take_if(|(d, source)| *d == device && matches!(source, Source::Chat { .. })));
     let asked = CHATS_ASKED.fetch_add(1, Ordering::Relaxed) + 1;
     set_chats(device, Chats::Loading);
     core_host::spawn(async move {
@@ -240,10 +335,12 @@ pub fn start_chat(device: DeviceId, package: &str) {
     let chats = CHATS.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let Some((_, Chats::Ready(apps))) = chats.filter(|(d, _)| *d == device) else { return };
     let Some(app) = apps.into_iter().find(|a| a.package == package) else { return };
-    begin(device, Source::Chat { package: app.package, name: app.name });
+    begin(device, Source::Chat { package: app.package, name: app.name }, false);
 }
 
-fn begin(device: DeviceId, source: Source) {
+/// Moves `source`'s sound here: to the output chosen for calls, or `anywhere`
+/// (the default one).
+fn begin(device: DeviceId, source: Source, anywhere: bool) {
     let Some(node) = core_host::node() else { return };
     if phase() != Phase::Off {
         return;
@@ -252,9 +349,18 @@ fn begin(device: DeviceId, source: Source) {
     crate::call_audio_test::stop();
     let app = !matches!(source, Source::Call(_));
     // Taken in one go, so two asks at once can't both start.
-    let Some(attempt) = state(|s| s.claim(device, source.clone())) else { return };
+    let claimed = state(|s| {
+        let attempt = s.claim(device, source.clone())?;
+        s.anywhere = anywhere;
+        Some(attempt)
+    });
+    let Some(attempt) = claimed else { return };
     core_host::host().hub.changed(Changes::CALLS);
     core_host::spawn(async move {
+        // Before the phone is asked: a call for a headset that isn't there stays on it.
+        if !anywhere && tokio::task::spawn_blocking(crate::call_output::missing).await.unwrap_or(false) {
+            return output_gone(attempt, false);
+        }
         // Ask for the microphone before the call's sound moves here: macOS asks the first time
         // and waits, and the other party would hear nothing meanwhile.
         if let Some(e) = microphone_refused().await {
@@ -623,45 +729,36 @@ pub fn lost(device: DeviceId) {
 
 /// Where the other party plays: only while this PC asked `peer` for the call.
 pub fn sink(peer: &DeviceId) -> Option<Arc<dyn MicSink>> {
-    if phase().device() != Some(*peer) {
-        return None;
-    }
-    Some(Arc::new(Sink { peer: *peer, player: Mutex::new(None) }))
+    let (attempt, anywhere) =
+        state(|s| (s.phase.device() == Some(*peer)).then_some((s.attempt, s.anywhere)))?;
+    let speaker = crate::call_output::Speaker::open(anywhere, move || {
+        // Not here: giving the sound back stops the player that says so.
+        core_host::spawn(async move { output_gone(attempt, true) });
+    });
+    Some(Arc::new(Sink { peer: *peer, speaker }))
 }
 
 struct Sink {
     peer: DeviceId,
-    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-    player: Mutex<Option<crate::platform::audio_out::Player>>,
-    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
-    player: Mutex<Option<()>>,
+    speaker: Arc<crate::call_output::Speaker>,
 }
 
 impl MicSink for Sink {
     fn config(&self, config: MirrorAudioConfig) {
-        // Plays on the default output; on speakers the microphone hears
-        // the other party too (no echo cancelling), so headphones work best.
-        #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-        match crate::platform::audio_out::Player::start(config.rate, u16::from(config.channels)) {
-            Ok(player) => *self.player.lock().unwrap_or_else(|e| e.into_inner()) = Some(player),
-            Err(e) => tracing::warn!(error = %e, "can't play the call"),
+        // On speakers the microphone hears the other party too (no echo
+        // cancelling), so headphones work best.
+        if let Err(e) = self.speaker.start(config.rate, u16::from(config.channels)) {
+            tracing::warn!(error = %e, "can't play the call");
         }
-        #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
-        let _ = config;
     }
 
     fn audio(&self, _time_us: u64, data: Vec<u8>) {
-        #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-        if let Some(player) = self.player.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
-            player.push(data);
-        }
-        #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
-        let _ = data;
+        self.speaker.push(data);
     }
 
     /// The phone stopped sending: the call ended or it took the sound back.
     fn ended(&self) {
-        self.player.lock().unwrap_or_else(|e| e.into_inner()).take();
+        self.speaker.stop();
         end(self.peer);
     }
 }
@@ -709,5 +806,42 @@ mod tests {
         assert!(s.is_current(second));
         s.phase = Phase::Live(device);
         assert!(s.is_current(second));
+    }
+
+    #[test]
+    fn a_missing_device_leaves_the_sound_on_the_phone_until_that_call_is_over() {
+        let (phone, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
+        let mut s = State::default();
+        let attempt = s.claim(phone, Source::Call("1".into())).unwrap();
+        assert_eq!(s.wait(attempt + 1), None, "another start's");
+        assert_eq!(s.wait(attempt), Some(phone));
+        s.phase = Phase::Off;
+        assert_eq!(s.wait(attempt), None, "told once more by the player");
+        assert_eq!(s.waiting, Some((phone, Source::Call("1".into()))));
+        s.done_waiting(phone, Some("2"));
+        s.done_waiting(other, None);
+        assert!(s.waiting.is_some(), "another call, another phone");
+        s.done_waiting(phone, Some("1"));
+        assert!(s.waiting.is_none());
+    }
+
+    #[test]
+    fn a_device_gone_during_a_call_waits_until_the_sound_is_taken_again() {
+        let phone = DeviceId([1; 32]);
+        let mut s = State::default();
+        let first = s.claim(phone, Source::Chat { package: "chat".into(), name: "Chat".into() }).unwrap();
+        s.phase = Phase::Live(phone);
+        s.anywhere = true;
+        assert_eq!(s.wait(first), Some(phone));
+        s.phase = Phase::Off;
+        // On PC again, with the device back: nothing waits, and the chosen one counts.
+        let second = s.claim(phone, Source::Call("1".into())).unwrap();
+        assert!(s.waiting.is_none() && !s.anywhere);
+        assert_eq!(s.wait(first), None, "the player from before");
+        assert!(s.waiting.is_none());
+        assert_eq!(s.wait(second), Some(phone));
+        // The phone goes away: nothing is left to say.
+        s.done_waiting(phone, None);
+        assert!(s.waiting.is_none());
     }
 }

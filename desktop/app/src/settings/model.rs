@@ -763,6 +763,10 @@ pub struct Settings {
     /// `None`: Windows' default communications microphone).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub call_mic: Option<String>,
+    /// What a phone call plays on here (an output endpoint ID, or
+    /// [`crate::call_output::COMMUNICATIONS`]; `None`: the default output).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub call_speaker: Option<String>,
     /// Which phone camera lens to stream (`"back"` or `"front"`).
     #[serde(default = "default_webcam_camera", alias = "webcam_camera")]
     pub webcam_camera: String,
@@ -1239,6 +1243,7 @@ impl Default for Settings {
             phone_mic_output: None,
             phone_mic_gain: crate::phone_mic::DEFAULT_GAIN,
             call_mic: None,
+            call_speaker: None,
             timeline_retention_days: 90,
             chat_retention_days: 0,
             start_empty: String::new(),

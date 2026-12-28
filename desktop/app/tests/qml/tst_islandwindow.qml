@@ -2046,6 +2046,14 @@ Item {
                 ])
                 island.runMenuAction("call:mute")
                 verify(PhoneCall.muted)
+                // The headset chosen for calls isn't there: Play here, and why.
+                PhoneCall.playsHere = 0
+                PhoneCall.callAudioWaiting = true
+                verify(entryKeys(island.menuEntries()).indexOf("call:playHere") > 0)
+                verify(island.secondaryLabel.indexOf("headset") > 0)
+                island.runMenuAction("call:playHere")
+                compare(PhoneCall.playsHere, 1)
+                PhoneCall.callAudioWaiting = false
                 island.runMenuAction("call:audio")
                 verify(PhoneCall.callAudio)
 

@@ -384,6 +384,7 @@ Item {
                 ["notifications", "battery", "Battery alerts"],
                 ["photos", "photo-backup", "Photo backup"],
                 ["calls", "calls", "Microphone for calls"],
+                ["calls", "callSpeakerRow", "Speaker for calls"],
                 // By its New key.
                 ["devices", "own-name", "This PC's name"],
                 ["files", "received-folder", "Save received files in"],
@@ -397,7 +398,7 @@ Item {
                 const row = page.findRow(cases[i][0], cases[i][1])
                 if ((Qt.platform.os === "osx" && (cases[i][0] === "shortcuts" || cases[i][1] === "passwords"
                                                    || cases[i][1] === "wol"))
-                        || (Qt.platform.os === "linux" && cases[i][1] === "calls")) {
+                        || (Qt.platform.os === "linux" && (cases[i][1] === "calls" || cases[i][1] === "callSpeakerRow"))) {
                     compare(row, null)
                     continue
                 }
@@ -792,10 +793,10 @@ Item {
             addPhone()
             const page = make()
             const parts = onDemandParts(page)
-            // 15 sheets, 5 folder pickers, the ring sound picker, the webcam video picker,
+            // 16 sheets, 5 folder pickers, the ring sound picker, the webcam video picker,
             // the texts and calls backup's save dialog (#755), and the settings file's
             // two dialogs and its import sheet (#1607).
-            compare(parts.length, 26)
+            compare(parts.length, 27)
             for (let i = 0; i < parts.length; i++)
                 compare(parts[i].item, null, "nothing built when Settings opens")
             for (let i = 0; i < parts.length; i++) {

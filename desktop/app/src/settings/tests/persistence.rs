@@ -555,6 +555,7 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
         webcam_phone: Some("abc".to_owned()),
         phone_mic_output: Some("{0.0.0.00000000}.{cable}".into()),
         call_mic: Some("{0.0.1.00000000}.{headset}".into()),
+        call_speaker: Some("{0.0.0.00000000}.{headset}".into()),
         webcam_file: Some("clip.mp4".into()),
         received_folder: Some(PathBuf::from("received")),
         clipboard_excluded_apps: vec!["KeePassXC.exe".into()],

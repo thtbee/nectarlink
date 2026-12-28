@@ -422,6 +422,31 @@ Card {
             text: qsTr("The call's sound stays on the phone: this phone doesn't let apps reach it.")
         }
 
+        // The output chosen for calls isn't there (#1811): nothing plays aloud unasked.
+        Row {
+            objectName: "callAudioWaiting"
+            visible: !card.ringing && PhoneCall.callAudioWaiting
+            width: parent.width
+            spacing: 10
+            Txt {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - playHere.width - parent.spacing
+                role: "caption"
+                muted: true
+                wrapMode: Text.WordWrap
+                text: qsTranslate("Calls", "Your headset isn't there. The sound is on the phone.")
+            }
+            Button {
+                id: playHere
+                objectName: "callPlayHere"
+                anchors.verticalCenter: parent.verticalCenter
+                variant: "tonal"
+                size: "sm"
+                text: qsTranslate("Calls", "Play here")
+                onClicked: PhoneCall.playCallHere()
+            }
+        }
+
         // ---- Bluetooth HFP / PC call audio (Linux only) ----
         Row {
             visible: !card.ringing && PhoneCall.hfpDetail.length > 0

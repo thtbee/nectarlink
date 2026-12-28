@@ -29,6 +29,7 @@ mod bootstrap;
 mod bridge;
 mod call_audio;
 mod call_audio_test;
+mod call_output;
 mod call_volume;
 mod calls;
 #[cfg(windows)]
@@ -766,6 +767,7 @@ fn main() -> ExitCode {
     camera_window::init();
     phone_mic::init(&settings);
     call_audio::init(&settings);
+    call_output::init(&settings);
     local_api::init(&settings);
     agents::init(&settings);
     platform::widget::write_state_snapshot(&data_dir);

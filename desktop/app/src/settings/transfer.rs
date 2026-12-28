@@ -225,6 +225,7 @@ pub const EXCLUDED_KEYS: &[(&str, &str)] = &[
     ("webcamPhone", "devices"),
     // This PC: its name, folders, files, sound devices, network and screens.
     ("callMic", "this PC's microphone"),
+    ("callSpeaker", "this PC's sound output"),
     ("networkInterface", "this PC's network"),
     ("ownName", "this PC's name"),
     ("phoneMicOutput", "this PC's sound output"),

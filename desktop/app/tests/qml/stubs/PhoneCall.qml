@@ -47,6 +47,17 @@ QtObject {
     property bool callAudioTestAvailable: false
     property string callMic: ""
     property string callMics: "[]"
+    property string callSpeaker: ""
+    property string callSpeakers: "[]"
+    property bool callSpeakerMissing: false
+    property string callsDevice: ""
+    property bool callAudioWaiting: false
+    property bool voiceChatWaiting: false
+    property int playsHere: 0
+    function playCallHere() { playsHere++ }
+    function playVoiceChatHere() { playsHere++ }
+    function chooseCallSpeaker(id) { callSpeaker = id }
+    function refreshCallSpeakers() {}
     property string callerPhoto: ""
     property bool canHold: false
     function chooseCallMic(id) {}

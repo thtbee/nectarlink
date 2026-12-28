@@ -119,6 +119,20 @@ Item {
             PhoneCall.callAudioKept = false
         }
 
+        function test_a_missing_headset_says_so_and_plays_here_only_when_asked() {
+            const note = part("callAudioWaiting")
+            verify(!note.visible)
+            PhoneCall.callAudioWaiting = true
+            verify(note.visible)
+            waitForPolish(card.Window.window)
+            PhoneCall.playsHere = 0
+            mouseClick(part("callPlayHere"))
+            compare(PhoneCall.playsHere, 1)
+            PhoneCall.ringing = true
+            verify(!note.visible, "not while it rings")
+            PhoneCall.callAudioWaiting = false
+        }
+
         function test_the_menu_holds_and_steps_the_volume() {
             PhoneCall.canHold = true
             compare(card.moreEntries.map(e => e.key).join(), "hold,volumeUp,volumeDown")

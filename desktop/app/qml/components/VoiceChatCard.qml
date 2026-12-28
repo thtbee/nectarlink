@@ -26,11 +26,20 @@ Card {
             text: card.here ? (PhoneCall.voiceChatStarting
                     ? qsTr("Moving %1 to this PC…").arg(PhoneCall.voiceChat)
                     : qsTr("%1 sounds on this PC.").arg(PhoneCall.voiceChat))
+                : PhoneCall.voiceChatWaiting ? qsTranslate("Calls", "Your headset isn't there. The sound is on the phone.")
                 : card.status === "loading" ? qsTr("Asking the phone…")
                 : card.status === "failed" ? qsTr("The phone didn't answer.")
                 : card.status === "ready" && card.chats.length === 0 ? qsTr("No app is in a voice chat on the phone.")
                 : card.status === "ready" ? qsTr("Pick one to hear and talk on this PC.")
                 : qsTr("Hear and talk in a game party or app chat from this PC.")
+        }
+
+        Button {
+            visible: !card.here && PhoneCall.voiceChatWaiting
+            size: "sm"
+            variant: "tonal"
+            text: qsTranslate("Calls", "Play here")
+            onClicked: PhoneCall.playVoiceChatHere()
         }
 
         Repeater {

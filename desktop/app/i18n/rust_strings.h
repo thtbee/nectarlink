@@ -199,6 +199,8 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Calls", "Unknown caller"), // desktop/app/src/bridge/calls.rs
     QT_TRANSLATE_NOOP("Calls", "Unmute"), // desktop/app/src/calls/state.rs
     QT_TRANSLATE_NOOP("Calls", "Windows keeps NectarLink off the microphone. Turn on Settings › Privacy & security › Microphone › Let desktop apps access your microphone, then try again."), // desktop/app/src/call_audio.rs
+    QT_TRANSLATE_NOOP("Calls", "Your headset isn't there. Plug it in, or choose another speaker for calls."), // desktop/app/src/call_output.rs
+    QT_TRANSLATE_NOOP("Calls", "Your headset isn't there. The sound is on the phone."), // desktop/app/src/call_audio.rs
     QT_TRANSLATE_NOOP("Calls", "macOS keeps NectarLink off the microphone. Turn on System Settings › Privacy & Security › Microphone › NectarLink, then try again."), // desktop/app/src/call_audio.rs
     QT_TRANSLATE_NOOP("CallsPage", "%1 is connected over Bluetooth, but this PC can't play its call audio."), // desktop/app/src/linux/bt_hfp.rs
     QT_TRANSLATE_NOOP("CallsPage", "Bluetooth connected (%1)."), // desktop/app/src/linux/bt_hfp.rs

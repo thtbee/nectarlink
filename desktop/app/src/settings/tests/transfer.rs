@@ -37,6 +37,7 @@ fn with_everything() -> Settings {
         webcam_file: Some("C:/Users/me/clip.mp4".into()),
         phone_mic_output: Some("{0.0.0.00000000}.{cable}".into()),
         call_mic: Some("{0.0.1.00000000}.{headset}".into()),
+        call_speaker: Some("{0.0.0.00000000}.{headset}".into()),
         clipboard_excluded_apps: vec!["KeePassXC.exe".into()],
         phone_beside: "abc".into(),
         phone_beside_side: "left".into(),

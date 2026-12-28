@@ -8,6 +8,7 @@ SettingsSection {
     required property Item page
     required property SettingsLogic settingsLogic
     required property OnDemand callMicSheet
+    required property OnDemand callSpeakerSheet
     required property OnDemand callAudioTestSheet
 
     settingsSection: "calls"
@@ -71,6 +72,36 @@ SettingsSection {
                         onClicked: {
                             PhoneCall.refreshCallMics()
                             callMicSheet.open()
+                        }
+                    }
+                }
+                Divider { width: parent.width }
+                ListRow {
+                    id: callSpeakerRow
+                    objectName: "callSpeakerRow"
+                    width: parent.width
+                    iconPath: StrokeIcons.speaker
+                    title: qsTranslate("SettingsPage", "Speaker for calls")
+                    readonly property var speakers: { try { return JSON.parse(PhoneCall.callSpeakers) } catch (e) { return [] } }
+                    readonly property string speakerName: {
+                        if (PhoneCall.callSpeaker.length > 0 && PhoneCall.callSpeaker === PhoneCall.callsDevice)
+                            return qsTranslate("SettingsPage", "Windows' device for calls")
+                        const speaker = speakers.find(s => s.id === PhoneCall.callSpeaker)
+                        return speaker ? speaker.name : qsTranslate("SettingsPage", "System default")
+                    }
+                    description: PhoneCall.callSpeakerMissing
+                        ? qsTranslate("Calls", "Your headset isn't there. Plug it in, or choose another speaker for calls.")
+                        : qsTranslate("SettingsPage", "Talking through this PC on a call plays on %1.").arg(speakerName)
+                    readonly property bool listWanted: page.active && page.sectionShown("calls")
+                    onListWantedChanged: if (listWanted) PhoneCall.refreshCallSpeakers()
+                    Component.onCompleted: if (listWanted) PhoneCall.refreshCallSpeakers()
+                    Button {
+                        variant: "outline"
+                        size: "sm"
+                        text: qsTranslate("SettingsPage", "Speaker")
+                        onClicked: {
+                            PhoneCall.refreshCallSpeakers()
+                            callSpeakerSheet.open()
                         }
                     }
                 }

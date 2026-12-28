@@ -976,6 +976,13 @@ Window {
                         icon: PhoneCall.callAudio ? Icons.phone : Icons.desktop
                     })
                 }
+                if (PhoneCall.callAudioWaiting) {
+                    items.push({
+                        key: "call:playHere",
+                        label: qsTranslate("Calls", "Play here"),
+                        icon: Icons.speaker
+                    })
+                }
                 if (PhoneCall.canEnd) {
                     items.push({
                         key: "call:end",
@@ -1101,6 +1108,8 @@ Window {
             PhoneCall.setMute(!PhoneCall.muted)
         } else if (key === "call:audio") {
             PhoneCall.moveCallAudio(!PhoneCall.callAudio)
+        } else if (key === "call:playHere") {
+            PhoneCall.playCallHere()
         } else if (key === "call:end") {
             PhoneCall.end()
         } else if (key === "call:hide") {
@@ -1870,6 +1879,8 @@ Window {
     readonly property string secondaryLabel: {
         if (mode === "call") {
             if (PhoneCall.ringing) return qsTr("Incoming call")
+            if (PhoneCall.callAudioWaiting)
+                return qsTranslate("Calls", "Your headset isn't there. The sound is on the phone.")
             // How long, where the sound is, and whether the other side hears this end.
             const parts = []
             if (callClock.length > 0) parts.push(callClock)
