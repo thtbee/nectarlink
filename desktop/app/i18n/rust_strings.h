@@ -859,6 +859,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Messages", "The text wasn't sent: this conversation isn't loaded yet. Try again in a moment."), // desktop/app/src/messages/actions.rs
     QT_TRANSLATE_NOOP("Messages", "To reply to a group, update NectarLink on the phone."), // desktop/app/src/messages/actions.rs
     QT_TRANSLATE_NOOP("Messages", "To text a group, update NectarLink on the phone."), // desktop/app/src/messages/actions.rs
+    QT_TRANSLATE_NOOP("Mirror", "%1 couldn't ask to share its screen. Check that NectarLink can show notifications on the phone, or open NectarLink there, then try again."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "%1 couldn't show its screen."), // desktop/app/src/mirror/pc.rs
     QT_TRANSLATE_NOOP("Mirror", "%1 is away from this PC. Bring it closer to mirror its screen."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "Controlling through HDC"), // desktop/app/src/hdc/input.rs
