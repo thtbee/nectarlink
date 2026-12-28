@@ -494,6 +494,10 @@ change things that need a step from you, and its notes say so.
 - **Typing from the PC works on vivo and iQOO phones.** Only the first letter arrived, because these phones hold the
   rest back while their keyboard is hidden. It now stays, unless you turn on **Hide the phone's keyboard while
   typing from your PC**. Thanks to [@Nisarg62](https://github.com/Nisarg62), who found out why (#1813).
+- **The PC no longer shows the wrong wallpaper for a phone.** With a style such as **Blur** on it, some phones give
+  NectarLink their first wallpaper instead of yours. The PC then shows the lock screen's, if it's the same picture,
+  or keeps the theme's look. Thanks to Del on Discord.
+- **Appearance's icon in Settings looks like the others.** It was greyer. Thanks to Del on Discord.
 - **Files over a USB cable go faster.** NectarLink lost packets when a fast cable brought more than it could hold for a
   moment, and slowed down. Thanks to [@lxf1992521](https://github.com/lxf1992521), who measured it (#1805).
 - **The phone says all of what a PC may do with its files.** The question on Home only said "browse", but **Allow** also

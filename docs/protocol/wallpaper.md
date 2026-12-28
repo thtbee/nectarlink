@@ -51,7 +51,7 @@ Either a picture or a reason, never both:
   pixels, at most 80 KiB (81,920 bytes). The phone lowers the quality until
   it fits, and sends a reason instead if it never does.
 - `why`, with no picture:
-  - `live`: a live wallpaper. It has no picture, so the PC keeps its own look.
+  - `live`: a live wallpaper, or one the phone's maker draws itself. It has no picture, so the PC keeps its own look.
   - `access`: the phone needs a permission its user can give. On Android 13
     and later only an app with All files access may read the wallpaper; before
     Android 13 the photos permission is enough.
