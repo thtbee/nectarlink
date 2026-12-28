@@ -118,10 +118,10 @@
     <string name="media_seek">Position im Titel</string>
     <string name="action_send_files">Dateien senden</string>
     <string name="action_send_folder">Ordner senden</string>
-    <string name="input_service_label">NectarLink: Steuerung vom PC</string>
-    <string name="input_service_description">Lässt Maus und Tastatur deines PCs auf diesem Telefon tippen, wischen und schreiben, während du seinen Bildschirm mit einem gekoppelten PC teilst oder vom PC aus darauf schreibst. Zum Schreiben liest es das Textfeld, in das du tippst, und findet die Senden-Schaltfläche. Es sammelt oder teilt nicht, was auf deinem Bildschirm ist.</string>
+    <string name="input_service_label">NectarLink: Steuerung von deinen Geräten</string>
+    <string name="input_service_description">Lässt deinen eigenen gekoppelten PC, dein Telefon oder Tablet auf diesem Telefon tippen, wischen und schreiben, während du seinen Bildschirm damit teilst oder vom PC aus darauf schreibst. Zum Schreiben liest es das Textfeld, in das du tippst, und findet die Senden-Schaltfläche. Es sammelt oder teilt nicht, was auf deinem Bildschirm ist.</string>
     <string name="control_title">Maus und Tastatur deines PCs verwenden</string>
-    <string name="control_off">Tippe, wische und schreibe von deinem PC aus, während er diesen Bildschirm anzeigt. Aktiviere NectarLink in den Bedienungshilfen.</string>
+    <string name="control_off">Tippe, wische und schreibe von deinem PC oder deinem anderen Telefon oder Tablet aus, während es diesen Bildschirm anzeigt. Aktiviere NectarLink in den Bedienungshilfen.</string>
     <string name="control_harmony_blocked">Auf HarmonyOS nicht verfügbar. HarmonyOS lässt Android-Apps den Bildschirm nicht steuern.</string>
     <string name="elevated_harmony_unavailable">Braucht das Kabellose Debugging von Android, das HarmonyOS Android-Apps nicht anbietet.</string>
     <string name="dnd_access_title">Nicht stören und Lautlos-Modus</string>
@@ -189,6 +189,56 @@
     <string name="mirror_request_text_sound">Tippe, um ihn zu teilen. Android fragt nach der Bildschirmfreigabe; nur der Ton geht an den PC.</string>
     <string name="mirror_sharing">Bildschirm wird mit %1$s geteilt</string>
     <string name="mirror_sharing_sound">Ton deines Telefons wird mit %1$s geteilt</string>
+    <string name="channel_phone_screen_asks">Dein Bildschirm auf einem anderen Telefon: Fragen</string>
+    <string name="channel_phone_screen">Dein Bildschirm auf einem anderen Telefon</string>
+    <string name="phone_screen_a_device">Ein anderes Gerät</string>
+    <string name="phone_screen_ask_use">%1$s möchte deinen Bildschirm sehen und bedienen</string>
+    <string name="phone_screen_ask_see">%1$s möchte deinen Bildschirm sehen</string>
+    <string name="phone_screen_ask_text">Alles darauf ist dort zu sehen, bis du es beendest oder dieses Telefon sperrst.</string>
+    <string name="phone_screen_no_prompt">Die Bildschirmfreigabe dieses Telefons fehlt oder ist deaktiviert. Daher kann sein Bildschirm nicht gezeigt werden.</string>
+    <string name="phone_screen_shown_use">%1$s sieht und bedient deinen Bildschirm</string>
+    <string name="phone_screen_shown_see">%1$s sieht deinen Bildschirm</string>
+    <string name="phone_screen_shown_text">Wenn du dieses Telefon sperrst, endet es auch.</string>
+    <string name="phone_screen_sign">%1$s sieht das · Beenden</string>
+    <string name="phone_screen_sign_stop">%1$s sieht diesen Bildschirm. Beenden</string>
+    <string name="phone_screen_toggle">Darf fragen, ob es diesen Bildschirm sehen kann</string>
+    <string name="phone_screen_toggle_hint">Du wirst jedes Mal gefragt, auf diesem Telefon. Ist das aus, kann es nicht fragen.</string>
+    <string name="see_screen">Bildschirm sehen</string>
+    <string name="see_screen_waiting">Tippe auf %1$s auf „Erlauben“</string>
+    <string name="see_screen_picture">Der Bildschirm von %1$s</string>
+    <string name="see_screen_back">Zurück</string>
+    <string name="see_screen_home">Startbildschirm</string>
+    <string name="see_screen_recents">Letzte Apps</string>
+    <string name="see_screen_keyboard">Tastatur</string>
+    <string name="see_screen_close">Schließen</string>
+    <string name="see_screen_type">Auf %1$s schreiben</string>
+    <string name="see_screen_view_only">Nur ansehen. Schalte die Steuerung auf %1$s ein</string>
+    <string name="see_screen_ask_again">Noch einmal fragen</string>
+    <string name="see_screen_stop_mine">Freigabe beenden</string>
+    <string name="see_screen_refused">%1$s hat abgelehnt</string>
+    <string name="see_screen_refused_text">Es wurde nichts gezeigt.</string>
+    <string name="see_screen_no_answer">Auf %1$s hat niemand geantwortet</string>
+    <string name="see_screen_locked">%1$s ist gesperrt</string>
+    <string name="see_screen_locked_text">Entsperre es dort und frag dann noch einmal.</string>
+    <string name="see_screen_stopped">%1$s hat die Freigabe beendet</string>
+    <string name="see_screen_left">Du hast den Bildschirm von %1$s verlassen</string>
+    <string name="see_screen_lost">Verbindung zu %1$s verloren</string>
+    <string name="see_screen_again_text">Es muss dort erneut erlaubt werden.</string>
+    <string name="see_screen_far">Nutzt dasselbe WLAN</string>
+    <string name="see_screen_far_text">Das geht nur, solange beide im selben Netzwerk sind.</string>
+    <string name="see_screen_failed">%1$s konnte seinen Bildschirm nicht zeigen</string>
+    <string name="see_screen_paused">Warte, bevor du noch einmal fragst</string>
+    <string name="see_screen_paused_text">Nach einem Nein fragt %1$s eine Weile nicht.</string>
+    <string name="see_screen_busy">%1$s ist beschäftigt</string>
+    <string name="see_screen_busy_text">Es zeigt seinen Bildschirm einem anderen Gerät oder sieht selbst einen.</string>
+    <string name="see_screen_sees_yours">%1$s sieht deinen Bildschirm</string>
+    <string name="see_screen_sees_yours_text">Es kann immer nur einer zusehen. Beende es zuerst hier.</string>
+    <string name="see_screen_cant_ask">%1$s kann gerade nicht fragen</string>
+    <string name="see_screen_cant_ask_text">Schalte dort die Benachrichtigungen von NectarLink ein und frag dann noch einmal.</string>
+    <string name="see_screen_off">%1$s nimmt diese Frage nicht an</string>
+    <string name="see_screen_off_text">Das ist dort für dieses Gerät ausgeschaltet, unter Einstellungen › Deine Geräte.</string>
+    <string name="see_screen_old">Aktualisiere NectarLink auf %1$s</string>
+    <string name="see_screen_old_text">Die Version dort kann ihren Bildschirm noch nicht auf einem Telefon zeigen.</string>
     <string name="mirror_start_failed">Die Bildschirmfreigabe konnte nicht gestartet werden. Versuche es erneut.</string>
     <string name="mirror_no_prompt">Die Bildschirmfreigabe dieses Telefons fehlt oder ist deaktiviert. Daher kann ein PC den Bildschirm nicht zeigen.</string>
     <string name="no_file_picker">Androids eigene App „Dateien“ fehlt auf diesem Telefon oder ist deaktiviert. Daher lassen sich keine Dateien und Ordner auswählen.</string>
@@ -1089,7 +1139,7 @@
     <string name="mirror_allow_pc_control">PC-Maussteuerung erlauben</string>
     <string name="action_open_controls">Steuerung</string>
     <string name="remote_input_requested_title">Dein PC hat versucht, dieses Telefon zu steuern</string>
-    <string name="remote_input_requested_text">Aktiviere „NectarLink: Steuerung vom PC“ in den Bedienungshilfen, um Maus und Tastatur deines PCs auf diesem Telefon zu nutzen.</string>
+    <string name="remote_input_requested_text">Aktiviere „NectarLink: Steuerung von deinen Geräten“ in den Bedienungshilfen, um Maus und Tastatur deines PCs auf diesem Telefon zu nutzen.</string>
     <string name="permissions_setup_title">Berechtigungen und Einrichtung (%1$d offen)</string>
     <string name="permissions_setup_subtitle">Benachrichtigungen, Anrufe, SMS, Fotos und Hintergrundzugriff</string>
     <string name="permissions_setup_optional_title">Optionale Berechtigungen</string>
@@ -1522,6 +1572,7 @@
     <string name="guide_mirror_phone_2">Tippe jederzeit im Banner auf der Startseite auf „Stopp“, um die Bildschirmfreigabe zu beenden.</string>
     <string name="guide_mirror_pc_1">Starte „Bildschirmspiegelung“ auf deinem PC, um ein Live-Fenster deines Telefons zu öffnen.</string>
     <string name="guide_mirror_opt_1">Beenden: Beendet die Bildschirmfreigabe über die Startseite oder die Benachrichtigung.</string>
+    <string name="guide_mirror_opt_2">Bildschirm sehen: Zeigt dieses Telefon auf deinem anderen Telefon oder Tablet, oder umgekehrt. Es steht auf der Karte des Geräts auf der Startseite, und jemand erlaubt es jedes Mal.</string>
     <string name="guide_mirror_privacy">Fragt jedes Mal auf deinem Telefon, außer Elevated kann den Bildschirm von selbst teilen. Mit „Vor dem Teilen des Bildschirms fragen“ fragt es auch dann.</string>
     <string name="guide_mirror_limits">Apps, die Screenshots blockieren, zum Beispiel Banking-Apps, werden schwarz angezeigt.</string>
 
@@ -1590,14 +1641,14 @@
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>
-    <string name="guide_assist_summary">Lässt Maus und Tastatur deines PCs auf diesem Telefon tippen, wischen und schreiben.</string>
+    <string name="guide_assist_summary">Lässt Maus und Tastatur deines PCs oder dein anderes Telefon oder Tablet auf diesem Telefon tippen, wischen und schreiben.</string>
     <string name="guide_assist_where">Einstellungen › Funktionsstufe und Berechtigungen › Assist</string>
     <string name="guide_assist_needs">Assist, eingeschaltet in den Bedienungshilfen von Android</string>
     <string name="guide_assist_need_1">NectarLink in den Bedienungshilfen von Android eingeschaltet.</string>
     <string name="guide_assist_phone_1">Öffne Einstellungen › Funktionsstufe und Berechtigungen und tippe unter „Assist“ auf „Erlauben“.</string>
     <string name="guide_assist_pc_1">Klicke, ziehe, scrolle und tippe direkt im Fenster der Telefonspiegelung auf deinem PC.</string>
     <string name="guide_assist_opt_1">Tippen beenden: Beendet das Tippen vom PC aus, im Banner auf der Startseite.</string>
-    <string name="guide_assist_privacy">Liest das Textfeld, in das du tippst, um dort Text einzufügen und „Senden“ zu drücken. Es reagiert nur auf das, was du am PC tust, und sammelt oder teilt nicht, was auf deinem Bildschirm ist.</string>
+    <string name="guide_assist_privacy">Liest das Textfeld, in das du tippst, um dort Text einzufügen und „Senden“ zu drücken. Es reagiert nur auf das, was du auf deinen eigenen Geräten tust, und sammelt oder teilt nicht, was auf deinem Bildschirm ist.</string>
     <string name="guide_assist_limits">Wenn du die App aus einer Datei installiert hast, verlangt Android ab Version 13 zuerst „Eingeschränkte Einstellungen zulassen“ in der App-Info.</string>
 
     <!-- 22. Elevated -->
@@ -2111,7 +2162,7 @@
     <string name="device_control_request_text">Erlaube ihm, hier einen Zeiger zu bewegen und mit seiner Tastatur zu tippen. Du kannst das unter Einstellungen › Deine Geräte ausschalten.</string>
     <string name="device_control_toggle">Darf dieses Gerät steuern</string>
     <string name="device_control_toggle_hint">%1$s kann dieses Gerät mit Touchpad und Tastatur bedienen. Braucht hier Elevated.</string>
-    <string name="peer_control">Steuern</string>
+    <string name="peer_control">Touchpad</string>
     <string name="remote_unsupported_device_text">Schalte Elevated auf %1$s ein, um es von diesem Telefon aus zu steuern.</string>
     <string name="settings_own_name">Name dieses Telefons</string>
     <string name="settings_own_name_hint">So erscheint dieses Telefon auf deinen PCs. Leer lassen, um %1$s zu verwenden.</string>
@@ -2338,8 +2389,8 @@
     <string name="disclosure_notifications_text">NectarLink liest die Benachrichtigungen auf diesem Telefon und sendet sie an deine gekoppelten PCs, solange sie verbunden sind, damit sie dort erscheinen und du sie vom PC aus beantworten oder verwerfen kannst.</string>
     <string name="disclosure_apps_title">Deine Apps auf deinem PC</string>
     <string name="disclosure_apps_text">NectarLink sendet die Namen und Symbole der Apps auf diesem Telefon an deine gekoppelten PCs, damit du siehst, von welcher App eine Benachrichtigung kommt, Apps vom PC aus öffnen und sie dort deinstallieren kannst. Mit Elevated gehören auch Apps in Arbeits- und geklonten Profilen dazu.</string>
-    <string name="disclosure_control_title">Dieses Telefon vom PC aus steuern</string>
-    <string name="disclosure_control_text">NectarLink nutzt den Bedienungshilfendienst von Android, damit ein gekoppelter PC dieses Telefon steuern kann: Tippen, Wischen, Scrollen und Schreiben mit Maus und Tastatur des PCs, und das Lesen des Textfelds, in dem du schreibst, um dort Text einzufügen und auf Senden zu tippen. Es reagiert nur auf das, was du am PC tust, nie von selbst, und sammelt oder teilt nicht, was auf deinem Bildschirm ist. Außerdem blendet es die Tastatur dieses Telefons aus, während du am PC schreibst, außer du schaltest das in den Einstellungen aus.</string>
+    <string name="disclosure_control_title">Dieses Telefon von deinen anderen Geräten aus steuern</string>
+    <string name="disclosure_control_text">NectarLink nutzt den Bedienungshilfendienst von Android, damit deine eigenen gekoppelten Geräte dieses Telefon steuern können: Tippen, Wischen, Scrollen und Schreiben mit Maus und Tastatur deines PCs oder von deinem anderen Telefon oder Tablet aus, während du es diesen Bildschirm sehen lässt, und das Lesen des Textfelds, in dem du schreibst, um dort Text einzufügen und auf Senden zu tippen. Es reagiert nur auf das, was du auf diesen Geräten tust, nie von selbst, und sammelt oder teilt nicht, was auf deinem Bildschirm ist. Außerdem blendet es die Tastatur dieses Telefons aus, während du am PC schreibst, außer du schaltest das in den Einstellungen aus.</string>
     <string name="disclosure_elevated_text">Elevated gibt NectarLink Möglichkeiten, die normale Apps nicht haben. Es nutzt das kabellose Debugging dieses Telefons oder Shizuku oder Root, wenn du sie auswählst, und läuft nur auf diesem Telefon. Damit kann NectarLink den Bildschirm und den Ton teilen, ohne jedes Mal zu fragen, den Mauszeiger des PCs zeigen, Apps in eigenen Fenstern auf dem PC öffnen, den Anrufton zum PC übertragen (nie aufgezeichnet), Anrufe steuern, WLAN, Bluetooth, Hotspot und Standort ein- oder ausschalten sowie Helligkeit und Drehung einstellen. Außerdem gibt es sich selbst Zugriff auf „Nicht stören“ und Systemeinstellungen. Es kann lesen, was du auf diesem Telefon kopierst, während NectarLink im Hintergrund läuft, um es an deine PCs zu senden. Kabelloses Debugging schaltet es nach einem Neustart nur wieder ein, wenn du das in den Einstellungen aktivierst. Du schaltest Elevated selbst ein und kannst es jederzeit in den Einstellungen ausschalten. Unter Android 13 und älter fragt Android trotzdem vor jeder Bildschirmfreigabe, außer Elevated nutzt Root.</string>
     <string name="disclosure_elevated_pause">Wenn du „Assist nur, während ein PC das Telefon nutzt“ oder „Für Banking-Apps pausieren“ einschaltest, gibt es sich Nutzungszugriff, um zu sehen, welche App geöffnet ist, und schaltet dafür seinen eigenen Bedienungshilfendienst aus und wieder ein. Einen Dienst, den du ausgeschaltet hast, schaltet es nie ein.</string>
     <string name="disclosure_usage_text">Um zu pausieren, während eine Banking-App geöffnet ist, muss NectarLink sehen, welche App im Vordergrund ist. Das prüft es nur auf dem Telefon und sendet es nie irgendwohin.</string>
@@ -2361,7 +2412,7 @@
     <string name="guide_storage_need_1_play">Ordner, die unter Einstellungen › Dateien und Fotos ausgewählt sind.</string>
     <string name="guide_storage_phone_1_play">Wähle Ordner unter Einstellungen › Dateien und Fotos aus.</string>
     <string name="guide_storage_opt_1_play">Ausgewählte Ordner: Gib nur die Ordner frei, die du mit der Ordnerauswahl von Android auswählst.</string>
-    <string name="guide_assist_limits_play">Es reagiert nur auf das, was du im Fenster des Telefons auf deinem PC tust, nie von selbst.</string>
+    <string name="guide_assist_limits_play">Es reagiert nur auf das, was du auf deinen eigenen gekoppelten Geräten tust, nie von selbst.</string>
     <string name="report_limited_play">Aus diesem Netzwerk kamen heute zu viele Berichte. Sende ihn morgen.</string>
     <string name="report_failed_play">Der Bericht konnte nicht gesendet werden. Versuche es später noch einmal.</string>
     <string name="elevated_steps_play">1. Entwickleroptionen aktivieren: Tippe in „Einstellungen › Über das Telefon“ 7-mal auf „Build-Nummer“.\n2. Aktiviere in den Entwickleroptionen „Kabelloses Debugging“ (im WLAN), öffne es und tippe auf „Gerät mit Kopplungscode koppeln“.\n3. Gib den 6-stelligen Code in die Benachrichtigung von NectarLink ein, ohne den Code-Dialog zu schließen.</string>

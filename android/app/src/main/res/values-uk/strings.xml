@@ -117,10 +117,10 @@
     <string name="media_seek">Позиція в треку</string>
     <string name="action_send_files">Надіслати файли</string>
     <string name="action_send_folder">Надіслати папку</string>
-    <string name="input_service_label">NectarLink: керування з ПК</string>
-    <string name="input_service_description">Дає змогу миші та клавіатурі ПК торкатися, проводити й вводити текст на цьому телефоні, поки ви показуєте його екран спареному ПК або вводите на ньому текст із ПК. Щоб вводити текст, читає текстове поле, у якому ви друкуєте, і знаходить кнопку «Надіслати». Не збирає та не передає вміст екрана.</string>
+    <string name="input_service_label">NectarLink: керування з ваших пристроїв</string>
+    <string name="input_service_description">Дає змогу вашому спареному ПК, телефону чи планшету торкатися, проводити й вводити текст на цьому телефоні, поки ви показуєте йому екран, або вводити текст із ПК. Щоб вводити текст, читає текстове поле, у якому ви друкуєте, і знаходить кнопку «Надіслати». Не збирає та не передає вміст екрана.</string>
     <string name="control_title">Миша й клавіатура ПК</string>
-    <string name="control_off">Торкайтеся, гортайте й друкуйте з ПК, поки він показує цей екран. Увімкніть NectarLink у спеціальних можливостях.</string>
+    <string name="control_off">Торкайтеся, гортайте й друкуйте з ПК або з іншого вашого телефона чи планшета, поки він показує цей екран. Увімкніть NectarLink у спеціальних можливостях.</string>
     <string name="control_harmony_blocked">Недоступно в HarmonyOS. HarmonyOS не дає застосункам Android керувати екраном.</string>
     <string name="elevated_harmony_unavailable">Потрібне бездротове налагодження Android, якого HarmonyOS не надає застосункам Android.</string>
     <string name="dnd_access_title">«Не турбувати» й беззвучний режим</string>
@@ -189,6 +189,56 @@
     <string name="mirror_request_text_sound">Натисніть, щоб поділитися. Android попросить дозволу на показ екрана; на ПК піде лише звук.</string>
     <string name="mirror_sharing">Екран показується на %1$s</string>
     <string name="mirror_sharing_sound">Звук телефона передається на %1$s</string>
+    <string name="channel_phone_screen_asks">Ваш екран на іншому телефоні: запитання</string>
+    <string name="channel_phone_screen">Ваш екран на іншому телефоні</string>
+    <string name="phone_screen_a_device">Інший пристрій</string>
+    <string name="phone_screen_ask_use">%1$s хоче бачити ваш екран і керувати ним</string>
+    <string name="phone_screen_ask_see">%1$s хоче бачити ваш екран</string>
+    <string name="phone_screen_ask_text">Усе, що на екрані, видно й там, поки ви це не зупините або не заблокуєте цей телефон.</string>
+    <string name="phone_screen_no_prompt">На цьому телефоні немає системного показу екрана або його вимкнено, тому його екран не можна показати.</string>
+    <string name="phone_screen_shown_use">%1$s бачить ваш екран і керує ним</string>
+    <string name="phone_screen_shown_see">%1$s бачить ваш екран</string>
+    <string name="phone_screen_shown_text">Блокування цього телефона теж зупинить показ.</string>
+    <string name="phone_screen_sign">%1$s бачить це · Зупинити</string>
+    <string name="phone_screen_sign_stop">%1$s бачить цей екран. Зупинити</string>
+    <string name="phone_screen_toggle">Може просити показати цей екран</string>
+    <string name="phone_screen_toggle_hint">Вас запитають щоразу, на цьому телефоні. Якщо вимкнути, просити не можна буде.</string>
+    <string name="see_screen">Дивитися екран</string>
+    <string name="see_screen_waiting">Натисніть «Дозволити» на %1$s</string>
+    <string name="see_screen_picture">Екран %1$s</string>
+    <string name="see_screen_back">Назад</string>
+    <string name="see_screen_home">Головний екран</string>
+    <string name="see_screen_recents">Останні застосунки</string>
+    <string name="see_screen_keyboard">Клавіатура</string>
+    <string name="see_screen_close">Закрити</string>
+    <string name="see_screen_type">Друкувати на %1$s</string>
+    <string name="see_screen_view_only">Лише перегляд. Увімкніть керування на %1$s</string>
+    <string name="see_screen_ask_again">Запитати ще раз</string>
+    <string name="see_screen_stop_mine">Зупинити показ</string>
+    <string name="see_screen_refused">%1$s: відмова</string>
+    <string name="see_screen_refused_text">Нічого не було показано.</string>
+    <string name="see_screen_no_answer">На %1$s ніхто не відповів</string>
+    <string name="see_screen_locked">%1$s: екран заблоковано</string>
+    <string name="see_screen_locked_text">Розблокуйте його там і запитайте ще раз.</string>
+    <string name="see_screen_stopped">%1$s: показ зупинено</string>
+    <string name="see_screen_left">Ви закрили екран %1$s</string>
+    <string name="see_screen_lost">Втрачено зв\'язок із %1$s</string>
+    <string name="see_screen_again_text">Там потрібно дозволити ще раз.</string>
+    <string name="see_screen_far">Підключіться до однієї мережі Wi-Fi</string>
+    <string name="see_screen_far_text">Це працює, лише поки обидва пристрої в одній мережі.</string>
+    <string name="see_screen_failed">%1$s: не вдалося показати екран</string>
+    <string name="see_screen_paused">Зачекайте, перш ніж запитати знову</string>
+    <string name="see_screen_paused_text">Після відмови %1$s деякий час не ставить запитання.</string>
+    <string name="see_screen_busy">%1$s: пристрій зайнятий</string>
+    <string name="see_screen_busy_text">Він показує свій екран іншому пристрою або дивиться чужий.</string>
+    <string name="see_screen_sees_yours">%1$s бачить ваш екран</string>
+    <string name="see_screen_sees_yours_text">Дивитися може лише один пристрій. Спершу зупиніть показ тут.</string>
+    <string name="see_screen_cant_ask">%1$s зараз не може запитати</string>
+    <string name="see_screen_cant_ask_text">Увімкніть там сповіщення NectarLink і запитайте ще раз.</string>
+    <string name="see_screen_off">%1$s не приймає це запитання</string>
+    <string name="see_screen_off_text">Для цього пристрою це там вимкнено: «Налаштування › Ваші пристрої».</string>
+    <string name="see_screen_old">Оновіть NectarLink на %1$s</string>
+    <string name="see_screen_old_text">Ця версія ще не вміє показувати екран на телефоні.</string>
     <string name="mirror_start_failed">Не вдалося почати показ екрана. Спробуйте ще раз.</string>
     <string name="mirror_no_prompt">На цьому телефоні немає системного показу екрана або його вимкнено, тому ПК не може показати його екран.</string>
     <string name="no_file_picker">На цьому телефоні немає системного застосунку «Файли» або його вимкнено, тому вибрати файли й папки не можна.</string>
@@ -1102,7 +1152,7 @@
     <string name="mirror_allow_pc_control">Дозволити керування мишею ПК</string>
     <string name="action_open_controls">Керування</string>
     <string name="remote_input_requested_title">ПК намагався керувати цим телефоном</string>
-    <string name="remote_input_requested_text">Увімкніть «NectarLink: керування з ПК» у спеціальних можливостях, щоб користуватися мишею й клавіатурою ПК на цьому телефоні.</string>
+    <string name="remote_input_requested_text">Увімкніть «NectarLink: керування з ваших пристроїв» у спеціальних можливостях, щоб користуватися мишею й клавіатурою ПК на цьому телефоні.</string>
     <string name="permissions_setup_title">Дозволи й налаштування (залишилося: %1$d)</string>
     <string name="permissions_setup_subtitle">Сповіщення, дзвінки, SMS, фото й робота у фоні</string>
     <string name="permissions_setup_optional_title">Необов\'язкові дозволи</string>
@@ -1537,6 +1587,7 @@
     <string name="guide_mirror_phone_2">Натисніть «Зупинити» на банері головної будь-коли, щоб припинити показ екрана.</string>
     <string name="guide_mirror_pc_1">Запустіть дублювання екрана на ПК, щоб відкрити живе вікно телефона.</string>
     <string name="guide_mirror_opt_1">Зупинити: Завершує показ екрана з головної або зі сповіщення.</string>
+    <string name="guide_mirror_opt_2">Дивитися екран: показує цей телефон на іншому вашому телефоні чи планшеті або навпаки. Кнопка на картці цього пристрою на головній, і щоразу хтось це дозволяє.</string>
     <string name="guide_mirror_privacy">Запитує на телефоні щоразу, якщо тільки Elevated не може показати екран сам. З «Питати перед показом екрана» він запитує і тоді.</string>
     <string name="guide_mirror_limits">Застосунки, які забороняють знімки екрана, наприклад банківські, показуються чорними.</string>
 
@@ -1605,14 +1656,14 @@
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>
-    <string name="guide_assist_summary">Дає змогу миші та клавіатурі ПК торкатися, проводити й вводити текст на цьому телефоні.</string>
+    <string name="guide_assist_summary">Дає змогу миші та клавіатурі ПК або іншому вашому телефону чи планшету торкатися, проводити й вводити текст на цьому телефоні.</string>
     <string name="guide_assist_where">Налаштування › Можливості й дозволи › Assist</string>
     <string name="guide_assist_needs">Assist, увімкнений у налаштуваннях спеціальних можливостей Android</string>
     <string name="guide_assist_need_1">NectarLink увімкнено в налаштуваннях спеціальних можливостей Android.</string>
     <string name="guide_assist_phone_1">Відкрийте Налаштування › Можливості й дозволи і натисніть «Дозволити» під «Assist».</string>
     <string name="guide_assist_pc_1">Клацайте, перетягуйте, прокручуйте й друкуйте у вікні дублювання телефона на ПК.</string>
     <string name="guide_assist_opt_1">Припинити друк: Завершує введення з ПК, на банері на головній.</string>
-    <string name="guide_assist_privacy">Читає текстове поле, у якому ви друкуєте, щоб вставити туди текст і натиснути «Надіслати». Діє лише у відповідь на те, що ви робите на ПК, і не збирає та не передає вміст екрана.</string>
+    <string name="guide_assist_privacy">Читає текстове поле, у якому ви друкуєте, щоб вставити туди текст і натиснути «Надіслати». Діє лише у відповідь на те, що ви робите на своїх пристроях, і не збирає та не передає вміст екрана.</string>
     <string name="guide_assist_limits">Якщо ви встановили застосунок із файлу, на Android 13+ спочатку потрібно вибрати «Дозволити налаштування з обмеженнями» в розділі «Про додаток».</string>
 
     <!-- 22. Elevated -->
@@ -2132,7 +2183,7 @@
     <string name="device_control_request_text">Дозвольте йому рухати тут вказівник і друкувати своєю клавіатурою. Це можна вимкнути в «Налаштування › Ваші пристрої».</string>
     <string name="device_control_toggle">Дозволити керувати цим пристроєм</string>
     <string name="device_control_toggle_hint">%1$s зможе керувати цим пристроєм своїм тачпадом і клавіатурою. Потрібен Elevated на цьому пристрої.</string>
-    <string name="peer_control">Керувати</string>
+    <string name="peer_control">Тачпад</string>
     <string name="remote_unsupported_device_text">Увімкніть Elevated на %1$s, щоб керувати ним із цього телефона.</string>
     <string name="settings_own_name">Назва цього телефона</string>
     <string name="settings_own_name_hint">Як цей телефон показується на ваших ПК. Залиште порожнім, щоб використовувати %1$s.</string>
@@ -2359,8 +2410,8 @@
     <string name="disclosure_notifications_text">NectarLink читає сповіщення на цьому телефоні й надсилає їх на спарені ПК, поки вони підключені, щоб вони з\'являлися там і ви могли відповідати на них чи закривати їх з ПК.</string>
     <string name="disclosure_apps_title">Ваші застосунки на ПК</string>
     <string name="disclosure_apps_text">NectarLink надсилає назви й значки застосунків цього телефона на спарені ПК, щоб ви бачили, від якого застосунку сповіщення, відкривали застосунки з ПК і видаляли їх звідти. З Elevated сюди входять і застосунки в робочому та клонованому профілях.</string>
-    <string name="disclosure_control_title">Керування телефоном з ПК</string>
-    <string name="disclosure_control_text">NectarLink використовує службу спеціальних можливостей Android, щоб спарений ПК міг керувати цим телефоном: дотики, свайпи, гортання й введення з миші та клавіатури ПК, а також читання поля, у якому ви друкуєте, щоб вставити туди текст і натиснути «Надіслати». Він діє лише за вашими діями на ПК, ніколи сам, і не збирає та не передає те, що на екрані. Також він ховає клавіатуру цього телефона, поки ви друкуєте з ПК, якщо ви не вимкнете це в налаштуваннях.</string>
+    <string name="disclosure_control_title">Керування телефоном з інших ваших пристроїв</string>
+    <string name="disclosure_control_text">NectarLink використовує службу спеціальних можливостей Android, щоб ваші спарені пристрої могли керувати цим телефоном: дотики, свайпи, гортання й введення з миші та клавіатури ПК або з іншого вашого телефона чи планшета, поки ви дозволяєте йому бачити цей екран, а також читання поля, у якому ви друкуєте, щоб вставити туди текст і натиснути «Надіслати». Він діє лише за вашими діями на цих пристроях, ніколи сам, і не збирає та не передає те, що на екрані. Також він ховає клавіатуру цього телефона, поки ви друкуєте з ПК, якщо ви не вимкнете це в налаштуваннях.</string>
     <string name="disclosure_elevated_text">Elevated дає NectarLink можливості, яких немає у звичайних застосунків. Він використовує бездротове налагодження цього телефона або Shizuku чи root, якщо ви їх виберете, і працює лише на цьому телефоні. З ним NectarLink може показувати екран і передавати звук без запиту щоразу, показувати вказівник ПК, відкривати застосунки в окремих вікнах на ПК, передавати звук дзвінка на ПК (ніколи не записується), керувати дзвінками, вмикати й вимикати Wi-Fi, Bluetooth, точку доступу й геолокацію, а також змінювати яскравість і поворот екрана. Ще він дає собі доступ до режиму «Не турбувати» й змінення системних налаштувань. Він може читати те, що ви копіюєте на цьому телефоні, поки NectarLink працює у фоні, щоб надіслати це на ваші ПК. Бездротове налагодження після перезапуску він вмикає знову, лише якщо ви ввімкнете це в налаштуваннях. Elevated ви вмикаєте самі й можете вимкнути в налаштуваннях будь-коли. На Android 13 і старіших Android однаково питає перед кожним показом екрана, якщо Elevated не використовує root.</string>
     <string name="disclosure_elevated_pause">Якщо ви ввімкнете «Assist лише тоді, коли ПК використовує телефон» або «Пауза для банківських застосунків», він дає собі доступ до статистики використання, щоб бачити, який застосунок відкрито, і для цього вимикає та знову вмикає свою службу спеціальних можливостей. Службу, яку ви вимкнули, він ніколи не вмикає.</string>
     <string name="disclosure_usage_text">Щоб ставити паузу, поки відкрито банківський застосунок, NectarLink має бачити, який застосунок на екрані. Він перевіряє це лише на телефоні й нікуди це не надсилає.</string>
@@ -2382,7 +2433,7 @@
     <string name="guide_storage_need_1_play">Папки, вибрані в Налаштування › Файли й фото.</string>
     <string name="guide_storage_phone_1_play">Виберіть папки в Налаштування › Файли й фото.</string>
     <string name="guide_storage_opt_1_play">Вибрані папки: відкривати лише папки, вибрані у вікні вибору папок Android.</string>
-    <string name="guide_assist_limits_play">Він діє лише за вашими діями у вікні телефона на ПК, ніколи сам.</string>
+    <string name="guide_assist_limits_play">Він діє лише за вашими діями на ваших спарених пристроях, ніколи сам.</string>
     <string name="report_limited_play">Із цієї мережі сьогодні надійшло забагато звітів. Надішліть завтра.</string>
     <string name="report_failed_play">Не вдалося надіслати звіт. Спробуйте ще раз трохи згодом.</string>
     <string name="elevated_steps_play">1. Увімкніть параметри розробника: у Налаштування › Про телефон натисніть «Номер збірки» 7 разів.\n2. У параметрах розробника ввімкніть «Бездротове налагодження» (у мережі Wi-Fi), відкрийте його й натисніть «Підключити пристрій за допомогою коду».\n3. Введіть 6-значний код у сповіщенні NectarLink, не закриваючи вікно з кодом.</string>

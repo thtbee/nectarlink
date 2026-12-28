@@ -118,10 +118,10 @@
     <string name="media_seek">Posição na faixa</string>
     <string name="action_send_files">Enviar arquivos</string>
     <string name="action_send_folder">Enviar uma pasta</string>
-    <string name="input_service_label">NectarLink: controle pelo PC</string>
-    <string name="input_service_description">Permite que o mouse e o teclado do PC toquem, deslizem e digitem neste celular enquanto você compartilha a tela dele com um PC pareado ou digita nele pelo PC. Para digitar, ele lê o campo de texto em que você está digitando e encontra o botão Enviar. Ele não coleta nem compartilha o que está na tela.</string>
+    <string name="input_service_label">NectarLink: controle pelos seus dispositivos</string>
+    <string name="input_service_description">Permite que seu próprio PC, celular ou tablet pareado toque, deslize e digite neste celular enquanto você compartilha a tela com ele, ou digita nele pelo PC. Para digitar, ele lê o campo de texto em que você está digitando e encontra o botão Enviar. Ele não coleta nem compartilha o que está na tela.</string>
     <string name="control_title">Usar o mouse e o teclado do PC</string>
-    <string name="control_off">Toque, deslize e digite pelo PC enquanto ele mostra esta tela. Ative o NectarLink em Acessibilidade.</string>
+    <string name="control_off">Toque, deslize e digite pelo PC, ou pelo seu outro celular ou tablet, enquanto ele mostra esta tela. Ative o NectarLink em Acessibilidade.</string>
     <string name="control_harmony_blocked">Indisponível no HarmonyOS. O HarmonyOS não deixa apps Android controlarem a tela.</string>
     <string name="elevated_harmony_unavailable">Precisa da Depuração por Wi-Fi do Android, que o HarmonyOS não oferece a apps Android.</string>
     <string name="dnd_access_title">Não perturbe e modo silencioso</string>
@@ -189,6 +189,56 @@
     <string name="mirror_request_text_sound">Toque para compartilhar o áudio. O Android vai pedir para compartilhar a tela, mas só o som será enviado ao PC.</string>
     <string name="mirror_sharing">Compartilhando sua tela com %1$s</string>
     <string name="mirror_sharing_sound">Compartilhando o som do seu celular com %1$s</string>
+    <string name="channel_phone_screen_asks">Sua tela em outro celular: perguntas</string>
+    <string name="channel_phone_screen">Sua tela em outro celular</string>
+    <string name="phone_screen_a_device">Outro dispositivo</string>
+    <string name="phone_screen_ask_use">%1$s quer ver e usar sua tela</string>
+    <string name="phone_screen_ask_see">%1$s quer ver sua tela</string>
+    <string name="phone_screen_ask_text">Tudo o que está nela aparece lá, até você parar ou bloquear este celular.</string>
+    <string name="phone_screen_no_prompt">O compartilhamento de tela deste celular não existe ou está desativado, por isso a tela dele não pode ser mostrada.</string>
+    <string name="phone_screen_shown_use">%1$s vê e usa sua tela</string>
+    <string name="phone_screen_shown_see">%1$s vê sua tela</string>
+    <string name="phone_screen_shown_text">Bloquear este celular também encerra.</string>
+    <string name="phone_screen_sign">%1$s vê isto · Parar</string>
+    <string name="phone_screen_sign_stop">%1$s vê esta tela. Parar</string>
+    <string name="phone_screen_toggle">Pode pedir para ver esta tela</string>
+    <string name="phone_screen_toggle_hint">Você responde a cada vez, neste celular. Desativado, ele não pode pedir.</string>
+    <string name="see_screen">Ver tela</string>
+    <string name="see_screen_waiting">Toque em Permitir em %1$s</string>
+    <string name="see_screen_picture">A tela de %1$s</string>
+    <string name="see_screen_back">Voltar</string>
+    <string name="see_screen_home">Início</string>
+    <string name="see_screen_recents">Recentes</string>
+    <string name="see_screen_keyboard">Teclado</string>
+    <string name="see_screen_close">Fechar</string>
+    <string name="see_screen_type">Digite em %1$s</string>
+    <string name="see_screen_view_only">Só visualização. Ative o controle em %1$s</string>
+    <string name="see_screen_ask_again">Perguntar de novo</string>
+    <string name="see_screen_stop_mine">Parar de compartilhar</string>
+    <string name="see_screen_refused">%1$s disse não</string>
+    <string name="see_screen_refused_text">Nada foi mostrado.</string>
+    <string name="see_screen_no_answer">Ninguém respondeu em %1$s</string>
+    <string name="see_screen_locked">%1$s está bloqueado</string>
+    <string name="see_screen_locked_text">Desbloqueie lá e pergunte de novo.</string>
+    <string name="see_screen_stopped">%1$s parou de compartilhar</string>
+    <string name="see_screen_left">Você saiu da tela de %1$s</string>
+    <string name="see_screen_lost">Conexão com %1$s perdida</string>
+    <string name="see_screen_again_text">É preciso permitir de novo lá.</string>
+    <string name="see_screen_far">Use o mesmo Wi-Fi</string>
+    <string name="see_screen_far_text">Isso só funciona enquanto os dois estão na mesma rede.</string>
+    <string name="see_screen_failed">%1$s não conseguiu mostrar a tela</string>
+    <string name="see_screen_paused">Espere antes de perguntar de novo</string>
+    <string name="see_screen_paused_text">Depois de um não, %1$s fica um tempo sem perguntar.</string>
+    <string name="see_screen_busy">%1$s está ocupado</string>
+    <string name="see_screen_busy_text">Está mostrando a tela a outro dispositivo, ou vendo a de outro.</string>
+    <string name="see_screen_sees_yours">%1$s vê sua tela</string>
+    <string name="see_screen_sees_yours_text">Só um pode olhar por vez. Pare aqui primeiro.</string>
+    <string name="see_screen_cant_ask">%1$s não pode perguntar agora</string>
+    <string name="see_screen_cant_ask_text">Ative lá as notificações do NectarLink e pergunte de novo.</string>
+    <string name="see_screen_off">%1$s não aceita essa pergunta</string>
+    <string name="see_screen_off_text">Está desativado lá para este dispositivo, em Configurações › Seus dispositivos.</string>
+    <string name="see_screen_old">Atualize o NectarLink em %1$s</string>
+    <string name="see_screen_old_text">A versão dele ainda não consegue mostrar a tela em um celular.</string>
     <string name="mirror_start_failed">Não foi possível iniciar o compartilhamento de tela. Tente novamente.</string>
     <string name="mirror_no_prompt">O compartilhamento de tela deste celular não existe ou está desativado, por isso um PC não pode mostrar a tela dele.</string>
     <string name="no_file_picker">O app Arquivos do Android não existe ou está desativado neste celular, por isso não é possível escolher arquivos nem pastas.</string>
@@ -1089,7 +1139,7 @@
     <string name="mirror_allow_pc_control">Permitir controle pelo mouse do PC</string>
     <string name="action_open_controls">Controles</string>
     <string name="remote_input_requested_title">Seu PC tentou controlar este celular</string>
-    <string name="remote_input_requested_text">Ative “NectarLink: controle pelo PC” em Acessibilidade para usar o mouse e o teclado do PC neste celular.</string>
+    <string name="remote_input_requested_text">Ative “NectarLink: controle pelos seus dispositivos” em Acessibilidade para usar o mouse e o teclado do PC neste celular.</string>
     <string name="permissions_setup_title">Permissões e configuração (faltam %1$d)</string>
     <string name="permissions_setup_subtitle">Notificações, chamadas, mensagens, fotos e acesso em segundo plano</string>
     <string name="permissions_setup_optional_title">Permissões opcionais</string>
@@ -1523,6 +1573,7 @@
     <string name="guide_mirror_phone_2">Toque em Parar no aviso da tela Início a qualquer momento para encerrar o compartilhamento da tela.</string>
     <string name="guide_mirror_pc_1">Inicie o espelhamento de tela no PC para abrir uma janela ao vivo do celular.</string>
     <string name="guide_mirror_opt_1">Parar: Encerra o compartilhamento de tela pela tela Início ou pela notificação.</string>
+    <string name="guide_mirror_opt_2">Ver tela: mostra este celular no seu outro celular ou tablet, ou o contrário. Fica no cartão desse dispositivo na tela Início, e alguém permite a cada vez.</string>
     <string name="guide_mirror_privacy">Pergunta no celular a cada vez, a menos que o Elevated possa compartilhar a tela sozinho. Perguntar antes de compartilhar a tela faz perguntar nesse caso também.</string>
     <string name="guide_mirror_limits">Apps que bloqueiam capturas de tela, como os de banco, aparecem em preto.</string>
 
@@ -1591,14 +1642,14 @@
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>
-    <string name="guide_assist_summary">Permite que o mouse e o teclado do PC toquem, deslizem e digitem neste celular.</string>
+    <string name="guide_assist_summary">Permite que o mouse e o teclado do PC, ou seu outro celular ou tablet, toquem, deslizem e digitem neste celular.</string>
     <string name="guide_assist_where">Configurações › Acesso e permissões › Assist</string>
     <string name="guide_assist_needs">Assist, ativado nas configurações de Acessibilidade do Android</string>
     <string name="guide_assist_need_1">NectarLink ativado nas configurações de Acessibilidade do Android.</string>
     <string name="guide_assist_phone_1">Abra Configurações › Acesso e permissões e toque em Permitir em Assist.</string>
     <string name="guide_assist_pc_1">Clique, arraste, role e digite na janela de espelhamento do celular no PC.</string>
     <string name="guide_assist_opt_1">Parar de digitar: Encerra a digitação pelo PC, na faixa da tela Início.</string>
-    <string name="guide_assist_privacy">Lê o campo de texto em que você está digitando, para colocar o texto ali e tocar em Enviar. Ele só age conforme o que você faz no PC e não coleta nem compartilha o que está na tela.</string>
+    <string name="guide_assist_privacy">Lê o campo de texto em que você está digitando, para colocar o texto ali e tocar em Enviar. Ele só age conforme o que você faz nos seus próprios dispositivos e não coleta nem compartilha o que está na tela.</string>
     <string name="guide_assist_limits">Se você instalou o app por um arquivo, o Android 13 ou posterior pede primeiro para Permitir configurações restritas em Informações do app.</string>
 
     <!-- 22. Elevated -->
@@ -2114,7 +2165,7 @@
     <string name="device_control_request_text">Permita que ele mova um ponteiro aqui e digite com o teclado dele. Você pode desativar em Configurações › Seus dispositivos.</string>
     <string name="device_control_toggle">Permitir que controle este dispositivo</string>
     <string name="device_control_toggle_hint">%1$s pode usar este dispositivo com o touchpad e o teclado dele. Precisa do Elevated aqui.</string>
-    <string name="peer_control">Controlar</string>
+    <string name="peer_control">Touchpad</string>
     <string name="remote_unsupported_device_text">Ative o Elevated em %1$s para controlá-lo deste celular.</string>
     <string name="settings_own_name">Nome deste celular</string>
     <string name="settings_own_name_hint">Como este celular aparece nos seus PCs. Deixe em branco para usar %1$s.</string>
@@ -2341,8 +2392,8 @@
     <string name="disclosure_notifications_text">O NectarLink lê as notificações deste celular e as envia aos seus PCs pareados enquanto estão conectados, para elas aparecerem por lá e você responder ou dispensá-las pelo PC.</string>
     <string name="disclosure_apps_title">Seus apps no PC</string>
     <string name="disclosure_apps_text">O NectarLink envia os nomes e ícones dos apps deste celular aos seus PCs pareados, para você ver de qual app é uma notificação, abrir apps pelo PC e desinstalá-los por lá. Com o Elevated, isso inclui apps nos perfis de trabalho e clonados.</string>
-    <string name="disclosure_control_title">Controle este celular pelo PC</string>
-    <string name="disclosure_control_text">O NectarLink usa o serviço de Acessibilidade do Android para que um PC pareado controle este celular: toques, deslizes, rolagem e digitação com o mouse e o teclado do PC, e a leitura do campo de texto em que você está digitando para colocar o texto lá e tocar em Enviar. Ele só age conforme o que você faz no PC, nunca sozinho, e não coleta nem compartilha o que está na sua tela. Ele também oculta o teclado deste celular enquanto você digita pelo PC, a menos que você desative isso nas Configurações.</string>
+    <string name="disclosure_control_title">Controle este celular pelos seus outros dispositivos</string>
+    <string name="disclosure_control_text">O NectarLink usa o serviço de Acessibilidade do Android para que seus próprios dispositivos pareados controlem este celular: toques, deslizes, rolagem e digitação com o mouse e o teclado do PC, ou pelo seu outro celular ou tablet enquanto você o deixa ver esta tela, e a leitura do campo de texto em que você está digitando para colocar o texto lá e tocar em Enviar. Ele só age conforme o que você faz nesses dispositivos, nunca sozinho, e não coleta nem compartilha o que está na sua tela. Ele também oculta o teclado deste celular enquanto você digita pelo PC, a menos que você desative isso nas Configurações.</string>
     <string name="disclosure_elevated_text">O Elevated dá ao NectarLink recursos que apps comuns não têm. Ele usa a depuração por Wi-Fi deste celular, ou o Shizuku ou root se você escolher, e funciona só neste celular. Com ele, o NectarLink pode compartilhar a tela e o som sem perguntar toda vez, mostrar o ponteiro do PC, abrir apps em janelas próprias no PC, levar o som das chamadas ao PC (nunca gravado), controlar chamadas, ligar ou desligar Wi-Fi, Bluetooth, ponto de acesso e localização, e ajustar o brilho e a rotação. Ele também se dá acesso ao Não perturbe e às configurações do sistema. Ele pode ler o que você copia neste celular enquanto o NectarLink está em segundo plano, para enviar aos seus PCs. Ele só religa a depuração por Wi-Fi depois de reiniciar se você ativar isso nas Configurações. Você mesmo ativa o Elevated e pode desativá-lo nas Configurações quando quiser. No Android 13 e anteriores, o Android ainda pergunta antes de cada compartilhamento de tela, a menos que o Elevated use root.</string>
     <string name="disclosure_elevated_pause">Se você ativar Assist só enquanto um PC usa o celular ou Pausar para apps bancários, ele se dá acesso aos dados de uso para ver qual app está aberto e desliga e religa o próprio serviço de Acessibilidade para isso. Ele nunca liga um serviço que você desligou.</string>
     <string name="disclosure_usage_text">Para pausar enquanto um app bancário está aberto, o NectarLink precisa ver qual app está em primeiro plano. Ele verifica isso só no celular e nunca envia para lugar nenhum.</string>
@@ -2364,7 +2415,7 @@
     <string name="guide_storage_need_1_play">Pastas escolhidas em Configurações › Arquivos e fotos.</string>
     <string name="guide_storage_phone_1_play">Escolha pastas em Configurações › Arquivos e fotos.</string>
     <string name="guide_storage_opt_1_play">Pastas selecionadas: compartilhe só as pastas que você escolher no seletor de pastas do Android.</string>
-    <string name="guide_assist_limits_play">Ele só age conforme o que você faz na janela do celular no PC, nunca sozinho.</string>
+    <string name="guide_assist_limits_play">Ele só age conforme o que você faz nos seus próprios dispositivos pareados, nunca sozinho.</string>
     <string name="report_limited_play">Muitos relatórios vieram desta rede hoje. Envie amanhã.</string>
     <string name="report_failed_play">Não foi possível enviar o relatório. Tente de novo daqui a pouco.</string>
     <string name="elevated_steps_play">1. Ative as Opções do desenvolvedor: em Configurações › Sobre o telefone, toque 7 vezes em Número da versão.\n2. Em Opções do desenvolvedor, ative a Depuração por Wi-Fi (conectado a um Wi-Fi), abra a opção e toque em Parear o dispositivo com um código de pareamento.\n3. Digite o código de 6 dígitos na notificação do NectarLink, sem fechar a janela do código.</string>
