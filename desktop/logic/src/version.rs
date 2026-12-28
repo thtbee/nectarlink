@@ -145,6 +145,17 @@ mod tests {
         assert_eq!(compare("0.1.5+abc", "0.1.5+def"), Some(Ordering::Equal));
     }
 
+    /// A build for someone to try: no nightly is offered over it, its release is.
+    #[test]
+    fn a_test_build_waits_for_its_release() {
+        for nightly in ["0.1.8-nightly.9", "0.1.8-nightly.10"] {
+            assert!(!is_newer(nightly, "0.1.8-test.2"));
+        }
+        assert!(is_newer("0.1.8", "0.1.8-test.2"));
+        assert!(is_newer("0.1.8-test.3", "0.1.8-test.2"));
+        assert!(is_newer("0.1.8-test.2", "0.1.7"));
+    }
+
     #[test]
     fn channels_come_from_the_version() {
         assert_eq!(channel_of("0.1.5-nightly.3"), Channel::Nightly);
