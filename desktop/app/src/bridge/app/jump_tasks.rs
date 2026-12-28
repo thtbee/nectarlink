@@ -27,7 +27,15 @@ pub(super) fn dispatch_jump_task(qt: &CxxQtThread<qobject::AppController>, actio
         let fallback = nectarlink_core::parse_app_key(&pkg)
             .map_or_else(|| pkg.clone(), |(raw_pkg, _)| raw_pkg.to_owned());
         let label = crate::mirror::saved_label(data_dir, &device, &pkg).unwrap_or(fallback);
-        crate::mirror::start_app(device, pkg, label);
+        crate::app_shortcuts::when_connected(device, action, move || {
+            crate::mirror::start_app(device, pkg, label)
+        });
+        return;
+    }
+    // A phone's whole screen, from a pin, a shortcut or the taskbar icon's
+    // menu (#1829): as from Home, so the phone asks as it always does.
+    if let Some(device) = crate::app_shortcuts::parse_screen_task(&action) {
+        crate::app_shortcuts::when_connected(device, action, move || crate::mirror::show(device));
         return;
     }
     let _ = qt.queue(move |mut object| match action.as_str() {

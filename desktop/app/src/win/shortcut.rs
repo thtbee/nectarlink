@@ -8,10 +8,14 @@ use std::path::{Path, PathBuf};
 
 use windows::{
     Win32::{
-        System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, CoTaskMemFree, IPersistFile},
+        Storage::EnhancedStorage::PKEY_AppUserModel_ID,
+        System::Com::{
+            CLSCTX_INPROC_SERVER, CoCreateInstance, CoTaskMemFree, IPersistFile,
+            StructuredStorage::PROPVARIANT,
+        },
         UI::Shell::{
             FOLDERID_Desktop, FOLDERID_PublicDesktop, FOLDERID_Recent, FOLDERID_SendTo, IShellLinkW,
-            KF_FLAG_DEFAULT, SHGetKnownFolderPath, ShellLink,
+            KF_FLAG_DEFAULT, PropertiesSystem::IPropertyStore, SHGetKnownFolderPath, ShellLink,
         },
     },
     core::{HSTRING, Interface},
@@ -30,11 +34,17 @@ pub struct Shortcut {
 
 /// Writes (or replaces) a shortcut at `path`, with the target's own icon.
 pub fn write(path: &Path, shortcut: &Shortcut) -> windows::core::Result<()> {
-    write_with_icon(path, shortcut, None)
+    write_with_icon(path, shortcut, None, None)
 }
 
-/// [`write`], with the icon from `icon` (an `.ico`) when given.
-pub fn write_with_icon(path: &Path, shortcut: &Shortcut, icon: Option<&Path>) -> windows::core::Result<()> {
+/// [`write`], with the icon from `icon` (an `.ico`) and the taskbar ID of the
+/// window it opens, when given.
+pub fn write_with_icon(
+    path: &Path,
+    shortcut: &Shortcut,
+    icon: Option<&Path>,
+    app_id: Option<&str>,
+) -> windows::core::Result<()> {
     let icon = icon.map_or_else(|| shortcut.target.clone(), Path::to_path_buf);
     with_com(|| {
         // SAFETY: plain COM calls on a live ShellLink object; the strings
@@ -45,7 +55,29 @@ pub fn write_with_icon(path: &Path, shortcut: &Shortcut, icon: Option<&Path>) ->
             link.SetArguments(&HSTRING::from(shortcut.arguments.as_str()))?;
             link.SetDescription(&HSTRING::from(shortcut.description.as_str()))?;
             link.SetIconLocation(&HSTRING::from(icon.as_os_str()), 0)?;
+            if let Some(app_id) = app_id {
+                let store: IPropertyStore = link.cast()?;
+                store.SetValue(&PKEY_AppUserModel_ID, &PROPVARIANT::from(app_id))?;
+                store.Commit()?;
+            }
             link.cast::<IPersistFile>()?.Save(&HSTRING::from(path.as_os_str()), true)
+        }
+    })
+}
+
+/// The taskbar ID a shortcut has.
+#[cfg(test)]
+pub fn app_id(path: &Path) -> Option<String> {
+    with_com(|| {
+        // SAFETY: as in `write`.
+        unsafe {
+            let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).ok()?;
+            link.cast::<IPersistFile>()
+                .ok()?
+                .Load(&HSTRING::from(path.as_os_str()), Default::default())
+                .ok()?;
+            let store: IPropertyStore = link.cast().ok()?;
+            Some(store.GetValue(&PKEY_AppUserModel_ID).ok()?.to_string()).filter(|id| !id.is_empty())
         }
     })
 }

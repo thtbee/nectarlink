@@ -551,6 +551,21 @@ Item {
             verify(!shown("moveRow"), "the only pin")
         }
 
+        // The phone's whole screen gets a shortcut where apps do (#1829).
+        function test_thePhonesScreenGetsAShortcutToo() {
+            compare(page.viewEntries().length, 4, "not where apps get none")
+            Mirror.appShortcuts = true
+            const entry = () => page.viewEntries()[4]
+            compare(entry().key, "screen")
+            compare(entry().checked, false)
+            page.pickView("screen")
+            compare(Mirror.shortcuts, ["dev-1/#screen"])
+            compare(entry().checked, true)
+            page.pickView("screen")
+            compare(Mirror.shortcuts, [])
+            Mirror.appShortcuts = false
+        }
+
         // The More menu's other switch shares the pins and their order with
         // every phone (#1628); the app's menu says so.
         function test_pinningAppsOnAllPhones() {

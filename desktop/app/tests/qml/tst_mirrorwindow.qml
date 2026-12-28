@@ -108,6 +108,35 @@ Item {
         // Keep on top only adds the hint (#1613). Windows takes the title bar,
         // its buttons and the place to drag from off a window whose flags are
         // anything but a bare Qt.Window unless they are named, so they are.
+        // Pinned to the taskbar, a window opens itself again, not NectarLink:
+        // the phone's screen (#1829) as an app's window does (#465).
+        function test_the_taskbar_knows_how_to_open_this_window_again() {
+            const windows = Mirror.windows
+            const screen = { command: "nl --task open-screen:phone", icon: "a.ico,0", appId: "Nectarlink.Screen.phone",
+                             name: "Pixel's screen", picture: "file:///a.png" }
+            compare(video().windowRelaunch, "", "where there are no pins")
+            compare(video().windowAppId, "")
+            try {
+                const info = JSON.parse(windows)[0]
+                info.device = "phoneid-long"
+                Mirror.relaunches = { "phoneid-long/#screen": JSON.stringify(screen),
+                                      "phoneid-long/com.maps": JSON.stringify({ command: "nl --task open-app", icon: "" }) }
+                Mirror.windows = JSON.stringify([info])
+                compare(JSON.parse(video().windowRelaunch), screen)
+                compare(video().windowAppId, "Nectarlink.Screen.phone")
+                compare(video().windowIcon, "file:///a.png")
+
+                Mirror.windows = JSON.stringify([Object.assign({}, info, { app: true, pkg: "com.maps", appKey: "com.maps",
+                                                                           title: "@Maps", icon: "file:///maps.png" })])
+                compare(JSON.parse(video().windowRelaunch).name, "Maps")
+                compare(video().windowAppId, "Nectarlink.App.phoneid-.com.maps")
+                compare(video().windowIcon, "file:///maps.png")
+            } finally {
+                Mirror.windows = windows
+                Mirror.relaunches = ({})
+            }
+        }
+
         function test_keep_on_top_keeps_the_title_bar() {
             const framed = Qt.Window | Qt.WindowTitleHint | Qt.WindowSystemMenuHint
                 | Qt.WindowMinMaxButtonsHint | Qt.WindowCloseButtonHint

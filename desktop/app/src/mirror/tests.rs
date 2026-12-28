@@ -669,6 +669,7 @@ fn an_unpaired_phones_windows_are_forgotten() {
         saved.monitors.insert(device.to_string(), monitor);
         saved.copy_hints.insert(device.to_string());
     }
+    saved.last_screen = Some(gone.to_string());
     assert!(saved.forget(&gone));
     let json = serde_json::to_string(&saved).unwrap();
     assert!(!json.contains(&gone.to_string()), "{json}");

@@ -44,6 +44,8 @@ pub struct CoreHost {
 }
 
 static HOST: OnceLock<CoreHost> = OnceLock::new();
+/// When the host started (see [`up_for`]).
+static STARTED_AT: OnceLock<std::time::Instant> = OnceLock::new();
 /// Wakes [`run`] while it waits with a device key it can't open.
 static KEY_WAKE: Notify = Notify::const_new();
 /// Wakes background tasks that sleep while no paired device is online.
@@ -113,6 +115,11 @@ pub fn wake_received_folder() {
 
 /// The notice shown while the core waits for the keyring.
 pub const KEYRING_TOAST_GROUP: &str = "keyring";
+
+/// How long ago the host started.
+pub fn up_for() -> std::time::Duration {
+    STARTED_AT.get().map(std::time::Instant::elapsed).unwrap_or_default()
+}
 
 /// The running host. Panics if called before [`start`].
 pub fn host() -> &'static CoreHost {
@@ -221,6 +228,7 @@ fn set_host(runtime: Runtime, data_dir: PathBuf, status: CoreStatus) -> &'static
     if HOST.set(host).is_err() {
         panic!("core host started twice");
     }
+    let _ = STARTED_AT.set(std::time::Instant::now());
     let host = self::host();
     host.hub.update(|s| {
         s.status = Some(status);

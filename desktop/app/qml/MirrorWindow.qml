@@ -25,6 +25,19 @@ Window {
         }
     }
     readonly property string deviceName: info.name || ""
+    // What this window shows, for the taskbar: the app, or the phone's screen.
+    readonly property string taskbarKey: !info.device ? ""
+        : info.app ? (info.appKey || info.pkg || "") : "#screen"
+    // How the taskbar opens it again once it's pinned (#465, #1829): the
+    // command, the name and the icon, or nothing where there's no such thing.
+    readonly property var taskbar: {
+        const relaunch = taskbarKey.length > 0 ? Mirror.relaunch(info.device, taskbarKey) : ""
+        if (relaunch.length === 0)
+            return ({})
+        const r = JSON.parse(relaunch)
+        r.name = r.name || (info.title || info.pkg).replace(/^@+/, "")
+        return r
+    }
     readonly property string phase: info.phase || ""
     readonly property bool canControl: info.canControl === true
     // The phone's system won't take this PC's taps and keys (HarmonyOS 5 and
@@ -664,24 +677,16 @@ Window {
         stream: win.mirrorKey
         keepShape: win.info.app === true && !win.flexible
         fillsNearShape: win.info.app === true
-        windowIcon: win.info.icon || ""
+        windowIcon: win.taskbar.picture || win.info.icon || ""
         layer.enabled: win.dark && win.visible && win.visibility !== Window.Minimized && frameSize.width > 0
         layer.effect: ShaderEffect {
             fragmentShader: "qrc:/shaders/darken.frag.qsb"
         }
-        windowAppId: win.info.app && (win.info.appKey || win.info.pkg || "").length > 0
-            ? "Nectarlink.App." + (win.info.device || "").slice(0, 8) + "." + (win.info.appKey || win.info.pkg)
-            : ""
-        // Pinned to the taskbar, it opens this app again (#465).
-        windowRelaunch: {
-            const k = win.info.appKey || win.info.pkg || ""
-            if (!win.info.app || k.length === 0) return ""
-            const relaunch = Mirror.relaunch(win.info.device || "", k)
-            if (relaunch.length === 0) return ""
-            const r = JSON.parse(relaunch)
-            r.name = (win.info.title || win.info.pkg).replace(/^@+/, "")
-            return JSON.stringify(r)
-        }
+        // A taskbar button of its own; the phone's screen has one too, where a pin works.
+        windowAppId: win.taskbarKey.length === 0 ? ""
+            : win.info.app ? "Nectarlink.App." + win.info.device.slice(0, 8) + "." + win.taskbarKey
+            : (win.taskbar.appId || "")
+        windowRelaunch: win.taskbar.command ? JSON.stringify(win.taskbar) : ""
         focus: true
         // Keys let go while something else has the keyboard never come back here (#739).
         onActiveFocusChanged: {

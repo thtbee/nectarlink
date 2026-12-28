@@ -288,6 +288,8 @@ QtObject {
     }
     readonly property bool startMinimized: Qt.application.arguments.indexOf("--minimized") >= 0
         || Qt.application.arguments.indexOf("--send-to") >= 0
+        // A pin or shortcut of a phone's app or screen opens only that window (#1829).
+        || /^open-(app|screen):/.test(Qt.application.arguments[Qt.application.arguments.indexOf("--task") + 1])
 
     readonly property Timer trayTrimTimer: Timer {
         interval: 350

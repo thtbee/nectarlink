@@ -180,6 +180,9 @@ pub(super) struct SavedWindows {
     /// `<device>` of the PCs without a virtual monitor of which that was said.
     #[serde(default)]
     pub(super) copy_hints: HashSet<String>,
+    /// The phone whose screen was shown last, for the taskbar icon's menu (#1829).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) last_screen: Option<String>,
 }
 
 impl SavedWindows {
@@ -221,6 +224,7 @@ impl SavedWindows {
         self.fixed_zoom.retain(|key, _| !key.starts_with(&theirs));
         self.fixed.retain(|key| !key.starts_with(&theirs));
         self.dark.retain(|key| !key.starts_with(&theirs));
+        self.last_screen.take_if(|last| *last == id);
         self.len() != before
     }
 
@@ -233,6 +237,7 @@ impl SavedWindows {
             + self.dark.len()
             + self.monitors.len()
             + self.copy_hints.len()
+            + usize::from(self.last_screen.is_some())
     }
 
     pub(super) fn save(&self) {

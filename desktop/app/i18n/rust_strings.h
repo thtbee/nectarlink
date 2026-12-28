@@ -871,6 +871,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Mirror", "%1 couldn't ask to share its screen. Check that NectarLink can show notifications on the phone, or open NectarLink there, then try again."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "%1 couldn't show its screen."), // desktop/app/src/mirror/pc.rs
     QT_TRANSLATE_NOOP("Mirror", "%1 is away from this PC. Bring it closer to mirror its screen."), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "%1's screen"), // desktop/app/src/app_shortcuts.rs
     QT_TRANSLATE_NOOP("Mirror", "Controlling through HDC"), // desktop/app/src/hdc/input.rs
     QT_TRANSLATE_NOOP("Mirror", "Couldn't copy screenshot"), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("Mirror", "Couldn't read the phone's screen size through HDC."), // desktop/app/src/hdc/worker.rs

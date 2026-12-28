@@ -7,6 +7,12 @@ use super::*;
 /// apps': not a package name, so no app can have it.
 pub const SCREEN_GEOMETRY: &str = "#screen";
 
+/// The phone whose screen was shown last, if it's still paired.
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
+pub fn last_screen() -> Option<DeviceId> {
+    state(|s| s.saved.last_screen.as_ref()?.parse().ok())
+}
+
 /// Remembered window position and size for `(device, pkg)` (or the phone's
 /// screen, [`SCREEN_GEOMETRY`]).
 pub fn geometry(device: &DeviceId, pkg: &str) -> Option<WindowGeometry> {

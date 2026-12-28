@@ -140,6 +140,7 @@ mod ring_sound;
 mod same_copy;
 pub(crate) use nectarlink_desktop_logic::search;
 pub(crate) use nectarlink_desktop_logic::section_status;
+mod screen_icon;
 mod screen_on;
 mod second_phone;
 mod send_to;
@@ -870,12 +871,8 @@ fn main() -> ExitCode {
     i18n::apply_text_rendering(&settings.text_rendering, &language, settings.theme.name());
     // Before the QML engine, so its first animation is already on it.
     bridge::native::ffi::pace_animations(settings.smooth_motion);
-    // In the app's language, so after it's installed. It takes a moment and
-    // nothing waits for it: the Jump List is the shell's.
-    let jump_list_data_dir = options.data_dir.clone();
-    nectarlink_core::threads::spawn("jump-list", move || {
-        platform::jumplist::register(jump_list_data_dir.as_deref())
-    });
+    // In the app's language, so after it's installed.
+    app_shortcuts::keep_menu(options.data_dir.is_some());
     bridge::native::ffi::keep_running_without_windows();
     bridge::native::ffi::watch_app_quit();
     bridge::native::ffi::guard_closing_clicks();
@@ -1226,6 +1223,17 @@ mod tests {
         );
         assert_eq!(timeline_opts.task.as_deref(), Some("open-timeline"));
         assert!(!timeline_opts.minimized);
+
+        // A pin opens its own window, not the main one.
+        let phone = nectarlink_core::DeviceId([7; 32]);
+        for (task, only_its_own) in [
+            (format!("open-screen:{phone}"), true),
+            (format!("open-app:{phone}:com.example.app"), true),
+            ("open-screen:nobody".to_owned(), false),
+        ] {
+            let opts = parse_options_from(["--task".to_owned(), task].into_iter().map(OsString::from));
+            assert_eq!(opts.minimized, only_its_own);
+        }
     }
 
     #[test]

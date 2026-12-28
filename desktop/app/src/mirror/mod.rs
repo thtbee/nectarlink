@@ -428,6 +428,18 @@ pub fn start(device: DeviceId) {
         pc::start(device);
         return;
     }
+    let another = state(|s| {
+        let id = Some(device.to_string());
+        let another = s.saved.last_screen != id;
+        if another {
+            s.saved.last_screen = id;
+            s.saved.save();
+        }
+        another
+    });
+    if another {
+        crate::app_shortcuts::sync_menu();
+    }
     // The webcam was sharing this screen itself (#1351): that share ends
     // first and the window asks once it has, as a restart does, or the old
     // stream's end would end the new window. The webcam then shows the
@@ -639,7 +651,11 @@ fn request(window: Window, mut options: MirrorStart) {
         None
     };
     core_host::host().hub.changed(Changes::MIRROR);
-    let Some(node) = core_host::node() else { return };
+    let Some(node) = core_host::node() else {
+        // Not started yet, or it couldn't: Try again instead of waiting for good.
+        set_phase(window, Phase::Ended(Some(tr!("Mirror", "The phone isn't connected."))));
+        return;
+    };
     let app = options.app.is_some();
     core_host::spawn(async move {
         // The phone's sound session ends before its screen is asked for (#893).

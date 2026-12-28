@@ -132,7 +132,8 @@ pub mod qobject {
             notification_key: &QString,
         );
         /// Puts a shortcut to a phone app on the desktop (Windows) or in the
-        /// app menu (Linux), #370. Says how it went.
+        /// app menu (Linux), #370. Says how it went. For these three and
+        /// `relaunch`, "#screen" as `pkg` is the phone's whole screen (#1829).
         #[qinvokable]
         #[cxx_name = "addAppShortcut"]
         fn add_app_shortcut(self: &Mirror, device: &QString, pkg: &QString, label: &QString) -> bool;
@@ -167,7 +168,8 @@ pub mod qobject {
         #[cxx_name = "appShortcutsSupported"]
         fn app_shortcuts_supported(self: &Mirror) -> bool;
         /// How the taskbar starts an app window again once it's pinned, as
-        /// JSON (`command`, `icon`), or "" for a window that has none (#465).
+        /// JSON (`command`, `icon`, and for the phone's screen its `appId`,
+        /// `name` and `picture`), or "" for a window that has none (#465).
         #[qinvokable]
         fn relaunch(self: &Mirror, device: &QString, pkg: &QString) -> QString;
         /// Reopens an ended window (the screen or an app window).
@@ -373,6 +375,15 @@ impl cxx_qt::Initialize for qobject::Mirror {
             Self::refresh,
         );
     }
+}
+
+/// What a shortcut of `pkg` is called: the app's `label`, or for the phone's
+/// screen a name with the phone's in it.
+fn shortcut_label(device: DeviceId, pkg: &QString, label: &QString) -> String {
+    if String::from(pkg) == mirror::SCREEN_GEOMETRY {
+        return crate::core_host::host().hub.read(|s| crate::app_shortcuts::screen_name(s, &device));
+    }
+    String::from(label)
 }
 
 fn recent_apps_json(recent_pkgs: &[String], apps: &[App]) -> QString {
@@ -652,7 +663,7 @@ impl qobject::Mirror {
     pub fn add_app_shortcut(&self, device: &QString, pkg: &QString, label: &QString) -> bool {
         let Some(device) = super::parse_device(device) else { return false };
         let data_dir = &crate::core_host::host().data_dir;
-        let label = String::from(label);
+        let label = shortcut_label(device, pkg, label);
         let phone = crate::core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_default();
         match crate::app_shortcuts::add(data_dir, device, &phone, &String::from(pkg), &label) {
             Ok(path) => {
@@ -679,7 +690,7 @@ impl qobject::Mirror {
 
     pub fn remove_app_shortcut(&self, device: &QString, pkg: &QString, label: &QString) -> bool {
         let Some(device) = super::parse_device(device) else { return false };
-        let label = String::from(label);
+        let label = shortcut_label(device, pkg, label);
         match crate::app_shortcuts::remove(device, &String::from(pkg)) {
             Ok(_) => {
                 crate::bridge::app::show_message(if cfg!(windows) {
@@ -791,7 +802,20 @@ impl qobject::Mirror {
             && let Some((command, icon)) =
                 crate::app_shortcuts::relaunch(&crate::core_host::host().data_dir, device, &String::from(pkg))
         {
-            return QString::from(&serde_json::json!({ "command": command, "icon": icon }).to_string());
+            let mut relaunch = serde_json::json!({ "command": command, "icon": icon });
+            // The phone's screen brings its own name and picture; an app's
+            // window knows the app's.
+            if String::from(pkg) == mirror::SCREEN_GEOMETRY {
+                let host = crate::core_host::host();
+                relaunch["appId"] = crate::app_shortcuts::screen_app_id(&device).into();
+                relaunch["name"] = host.hub.read(|s| crate::app_shortcuts::screen_name(s, &device)).into();
+                relaunch["picture"] = crate::app_shortcuts::screen_picture(&host.data_dir)
+                    .as_deref()
+                    .map(crate::icons::file_url)
+                    .unwrap_or_default()
+                    .into();
+            }
+            return QString::from(&relaunch.to_string());
         }
         #[cfg(not(windows))]
         let _ = (device, pkg);

@@ -89,10 +89,12 @@ QtObject {
         return apks.length
     }
     function uninstallApp(device, pkg, label) { uninstalled = uninstalled.concat([pkg]) }
-    function appShortcutsSupported() { return false }
-    function hasAppShortcut(device, key) { return false }
-    function addAppShortcut(device, key, label) {}
-    function removeAppShortcut(device, key, label) {}
+    property bool appShortcuts: false
+    property var shortcuts: []
+    function appShortcutsSupported() { return appShortcuts }
+    function hasAppShortcut(device, key) { return shortcuts.indexOf(device + "/" + key) >= 0 }
+    function addAppShortcut(device, key, label) { shortcuts = shortcuts.concat([device + "/" + key]) }
+    function removeAppShortcut(device, key, label) { shortcuts = shortcuts.filter(s => s !== device + "/" + key) }
     function startAppFromNotification(device, app, label, notificationKey) {
         startedApps = startedApps.concat([{ device: device, app: app, label: label, notificationKey: notificationKey }])
     }
@@ -102,7 +104,9 @@ QtObject {
     function saveGeometry(key, x, y, w, h) { savedGeometry = { width: w, height: h } }
     function changeZoom(key, steps) { return false }
     function zoomDisplay(key, w, h) {}
-    function relaunch(device, pkg) { return "" }
+    // What the taskbar gets for a window, by "<device>/<app>" ("#screen" for the screen).
+    property var relaunches: ({})
+    function relaunch(device, pkg) { return relaunches[device + "/" + pkg] || "" }
     function syncClipboardOnFocus(key) {}
     function setInFront(key, inFront) {}
     function dropFiles(key, urls) { return true }

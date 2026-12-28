@@ -347,13 +347,18 @@ Item {
 
     // The More menu's entries (#1606).
     function viewEntries() {
-        return [
+        const list = [
             { key: "off", label: qsTr("Show turned-off apps"), icon: Icons.toggleOff, checked: !hideOff },
             { key: "hidden", label: hiddenCount > 0 ? qsTr("Show hidden apps (%1)").arg(hiddenCount) : qsTr("Show hidden apps"),
               icon: Icons.eyeOff, checked: showHidden, enabled: hiddenCount > 0 },
             { key: "everywhere", label: qsTr("Hide the same apps on all phones"), icon: Icons.phone, checked: hidesEverywhere },
             { key: "pinsEverywhere", label: qsTr("Pin the same apps on all phones"), icon: Icons.pin, checked: pinsEverywhere }
         ]
+        // The whole screen, beside the apps' own shortcuts (#1829).
+        if (Mirror.appShortcutsSupported())
+            list.push({ key: "screen", label: Qt.platform.os === "windows" ? qsTr("Phone screen on the desktop") : qsTr("Phone screen in the app menu"),
+                        icon: Icons.mirror, checked: Mirror.hasAppShortcut(deviceId, "#screen") })
+        return list
     }
     function pickView(key) {
         if (key === "off")
@@ -364,6 +369,10 @@ Item {
             Preferences.setHidesAppsEverywhere(!hidesEverywhere)
         else if (key === "pinsEverywhere")
             Preferences.setPinsAppsEverywhere(!pinsEverywhere)
+        else if (key === "screen" && Mirror.hasAppShortcut(deviceId, "#screen"))
+            Mirror.removeAppShortcut(deviceId, "#screen", "")
+        else if (key === "screen")
+            Mirror.addAppShortcut(deviceId, "#screen", "")
     }
 
     // An app file sent to the phone, which offers to install it (#442).

@@ -347,6 +347,10 @@ pub(crate) fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(ite
     if matches!(options.task.as_deref(), Some("send-clipboard" | "find-phone" | "take-photo")) {
         options.minimized = true;
     }
+    // A pin or shortcut of a phone's app or screen opens only that window.
+    if options.task.as_deref().is_some_and(crate::app_shortcuts::is_task) {
+        options.minimized = true;
+    }
     if !share_targets.is_empty() {
         let payload = platform::share_target::parse_targets(&share_targets);
         if !payload.is_empty() {
