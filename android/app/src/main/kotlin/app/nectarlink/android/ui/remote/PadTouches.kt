@@ -28,7 +28,7 @@ internal class PadTouches(private val layout: PadLayout) {
     private val lastStickUp = HashMap<Boolean, Pair<Long, Offset>>()
 
     fun down(id: Long, at: Offset, now: Long) {
-        touches[id] = press(at, now)
+        press(at, now)?.let { touches[id] = it }
     }
 
     fun move(id: Long, at: Offset) {
@@ -88,12 +88,14 @@ internal class PadTouches(private val layout: PadLayout) {
         return PadSnapshot(buttons, lt, rt, lx, ly, rx, ry)
     }
 
-    private fun press(at: Offset, now: Long): Touch {
+    private fun press(at: Offset, now: Long): Touch? {
         layout.buttonAt(at)?.let { return Touch.Button(it) }
         if (layout.inDpad(at)) return Touch.Dpad(dpadBits(at))
         if (layout.inFaces(at)) return Touch.Face(layout.nearestFace(at))
         // Anywhere else on a side moves that side's stick, from where the thumb lands.
         val left = at.x < layout.w / 2f
+        // A thumb has it already: a finger that just missed a button doesn't take it away.
+        if (stickOrigin(left) != null) return null
         val clicked = lastStickUp[left]?.let { (time, where) ->
             now - time <= STICK_CLICK_MS && (where - at).getDistance() <= layout.stickRadius
         } == true
