@@ -10,7 +10,7 @@ NectarLink streams your phone's screen to your PC in a dedicated window at up to
 
 | Feature | Requirements |
 | :--- | :--- |
-| **View phone screen and audio on PC (`mirror`)** | `Standard` power level. **Screen mirroring** toggle enabled in PC **Settings › Screen** (on by default). At `Standard` or `Assist`, Android displays a system **Start recording or casting** prompt on your phone each time mirroring starts. With `Elevated`, NectarLink grants `PROJECT_MEDIA` automatically so mirroring starts without a phone prompt (not in the Google Play build, where Android asks whenever Elevated can't share the screen itself). |
+| **View phone screen and audio on PC (`mirror`)** | `Standard` power level. **Screen mirroring** toggle enabled in PC **Settings › Screen** (on by default). At `Standard` or `Assist`, Android displays a system **Start recording or casting** prompt on your phone each time mirroring starts. With `Elevated`, NectarLink grants `PROJECT_MEDIA` automatically so mirroring starts without Android's prompt; a PC paired since 0.1.8 is asked about by NectarLink itself until you tap **Always allow this PC** (not in the Google Play build, where Android asks whenever Elevated can't share the screen itself). |
 | **Tap, swipe, scroll, and type from PC** | `Assist` (Android Accessibility Service enabled in **Settings › Power and permissions**) or `Elevated` (Wireless Debugging). `Elevated` adds real-time touch dragging, XInput gamepad passthrough, and stylus pressure/tilt. |
 | **Turn off physical phone screen while mirroring** | `Elevated` power level. |
 | **Phone apps in individual PC windows (`app window`)** | `Elevated` power level on Android 11 or newer. |
@@ -22,9 +22,23 @@ NectarLink streams your phone's screen to your PC in a dedicated window at up to
 ### Mirroring Your Phone Screen to Your PC
 
 1. On your PC, click **Mirror screen** on the **Home** screen (or press `Ctrl+Alt+Space` and choose **Mirror phone screen**).
-2. If your phone is at `Standard` or `Assist`, tap the notification on your phone and approve Android's screen-sharing dialog. If your phone is at `Elevated`, the `mirror` window opens immediately on your PC without a prompt on the phone.
+2. If your phone is at `Standard` or `Assist`, tap the notification on your phone and approve Android's screen-sharing dialog. If your phone is at `Elevated`, the `mirror` window opens immediately on your PC once you've tapped **Always allow this PC** ([more](#when-the-phone-asks-first)).
 3. Your phone's screen streams at up to 1920 pixels on the long edge and 60 fps by default. NectarLink uses H.265 when both devices can and H.264 otherwise (always H.264 from the Redmi Note 12 Pro 4G, whose H.265 picture arrives broken), and adapts when you rotate your phone between portrait and landscape. If the phone's hardware encoder can't take that size (some tablets stop at 1920 x 1088), the picture is scaled down to the largest size it takes, keeping its shape.
 4. On Android 10 and newer, your phone's media and game audio plays through your PC's speakers automatically during mirroring. Click the speaker icon in the `mirror` window toolbar at any time to mute or unmute the phone's audio on your PC. While the phone's own speaker would play it, the phone goes quiet so the sound isn't heard twice; connecting earbuds or a Bluetooth speaker restores the phone's volume. Some audio (apps that opt out of playback capture, navigation voice, the Assistant, and apps targeting Android 9 or older) can't be captured by Android and won't play on the PC.
+
+### When the Phone Asks First
+
+A PC you pair with 0.1.8 or newer has to ask before it sees the phone's screen or opens an app in a window. The phone says which PC it is and offers:
+
+- **Always allow this PC**: it isn't asked about again. For your own PC, tap this once. It then connects again, opens its pinned app windows and works with the phone locked in a pocket, and its mouse and keyboard can come over without mirroring. Without `Elevated`, Android still shows its own prompt.
+- **Allow**: covers the screen and app windows alike, while the PC shows either and for a minute after, so changing from one to the other doesn't ask again. **Stop** or **Close all** on the phone ends it at once. If only the phone's sound was asked for, it covers only that.
+- **Not now**: the PC stops waiting.
+
+If nobody answers, the PC says to tap **Allow** in the notification on the phone. A PC gives an app window 15 seconds, but its question stays on the phone for two minutes: tap **Allow**, then open the app again.
+
+PCs paired before 0.1.8 stay as they were. So does a PC you unpair and pair again within 7 days. Change it anytime under **Settings › `<PC>` › Ask before sharing my screen** on the phone.
+
+While a PC sees the screen or an app window, a notification on the phone says which one and since when, with **Stop** or **Close all**. It comes up with a sound the first time each day for each PC, and quietly after that.
 
 ### Controlling Your Phone from the Mirror Window
 

@@ -151,7 +151,7 @@ With the phone on a stand beside your monitor, on Windows, the PC's mouse can go
 
 **At the top edge** the PC keeps what's up there. Over a maximized window, or anything else that reaches the top, the mouse goes over only when you keep pushing for about 0.3 s (or your **Edge delay**, if that's longer), so throwing it up to a browser tab, a menu or the title bar leaves it on the PC. The ends of the edge, where a window's buttons are, never cross. Where a taskbar hides at the top, it takes about 0.7 s, so the taskbar comes out first. After a click or a drag up there, move away from the edge before you push. The bottom edge works the same: over the taskbar the mouse goes over only when you keep pushing. In a remote desktop session or a virtual machine, Windows may not say how hard you push against the edge: there the mouse stays on the PC over a maximized window. Cross over the desktop, or use the **Mouse to the phone and back** shortcut.
 
-With **Ask before sharing my screen** on for this PC on the phone, the mouse goes over only while the phone's screen is mirrored; otherwise a notification on the PC says so.
+With **Ask before sharing my screen** on for this PC on the phone (as it is for a PC paired since 0.1.8, until you tap **Always allow this PC**), the mouse goes over only while the phone's screen is mirrored; otherwise a notification on the PC says so.
 
 **Shortcuts.** In **Settings › Shortcuts and rules** you can give these keys of your own, for the keyboard or a Stream Deck. They're empty until you do, and they work while the mouse is on the phone too:
 

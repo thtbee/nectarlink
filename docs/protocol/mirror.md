@@ -120,7 +120,8 @@ means 0, so PCs and phones that predate sessions work as before.
   the phone stops sharing, restores normal display power, and finishes it.
   A phone ending an app window (§6) may say why in `reason` (at most 300
   bytes), when its app couldn't start: Android's own words, such as
-  `Error: Activity class {...} does not exist.` It sends this before it
+  `Error: Activity class {...} does not exist.` Or its own, when its user was
+  asked for the window and didn't answer within 13 seconds: where to tap. It sends this before it
   ends the video stream, and the PC shows it in the window instead of "the
   app closed". A PC never sends `reason`; one from before it ignores it.
 - `mirror.sound` (PC → phone, `on`): stop sending the phone's sound to the PC
@@ -349,7 +350,8 @@ A phone takes `mirror.input` for `session` 0 only:
   shortcut for it sends it to a phone without that only while one of the
   above holds.
 
-With **Ask before sharing my screen** on for that PC, the second and third
+With **Ask before sharing my screen** on for that PC (as it is for one paired
+since 0.1.8 until its user chooses otherwise), the second and third
 count only while the first holds: the phone refuses `pointer.enter` with
 `UNSUPPORTED` and `msg` "asks before sharing its screen", which a PC tells its
 user (an older one reads it as any other `UNSUPPORTED`), and answers
