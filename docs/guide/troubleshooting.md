@@ -207,11 +207,19 @@ An update can change the database so that older versions can't open it. The PC a
 
 1. Quit NectarLink from its tray icon.
 2. Open its data folder: `%LOCALAPPDATA%\Nectarlink` on Windows, `~/.local/share/Nectarlink` on Linux, `~/Library/Application Support/Nectarlink` on a Mac.
-3. Move `nectarlink.db`, `nectarlink.db-wal` and `nectarlink.db-shm` somewhere else (the last two may not be there).
+3. Move `nectarlink.db`, `nectarlink.db-wal` and `nectarlink.db-shm` somewhere else (the last two may not be there). Going back to 0.1.7, also move `clipboard_history.enc` and the folder `clipboard_images`: 0.1.7 can't open them, and wouldn't keep new copies while they're there.
 4. Rename `nectarlink.db.v12` to `nectarlink.db`. The number is the older version's: 12 is 0.1.7.
 5. Install the older version, and turn off automatic updates there.
 
 Devices you paired after the update have to be paired again.
+
+Back on 0.1.7:
+
+- Clipboard history starts empty, with its limits and incognito mode at their defaults.
+- Photo backup, if it's on, looks at all your photos again and copies them once more. Photos still in its folder under their own names aren't doubled. Ones you deleted, renamed or moved come back.
+- Rules made for one phone run for any phone there. Check them in **Settings › Shortcuts and rules**.
+
+The phone can stay on 0.1.8: it works with a PC on 0.1.7. Android doesn't install an older version over a newer one, and removing the app means pairing again.
 
 ## 9. NectarLink Says It Stopped or Reopened Itself
 
