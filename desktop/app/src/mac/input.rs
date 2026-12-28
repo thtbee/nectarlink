@@ -109,6 +109,12 @@ unsafe extern "C" {
     fn CFRelease(value: *const c_void);
 }
 
+#[allow(unsafe_code)]
+#[link(name = "IOKit", kind = "framework")]
+unsafe extern "C" {
+    fn IOPMAssertionDeclareUserActivity(name: *const c_void, user_type: u32, id: *mut u32) -> i32;
+}
+
 struct EventSource(*mut c_void);
 
 // SAFETY: Access to the underlying `CGEventSourceRef` is serialized by `EVENT_SOURCE`.
@@ -566,6 +572,37 @@ pub fn send_cmd_v() -> bool {
         return false;
     };
     post_key(code, flags)
+}
+
+/// Tells macOS someone is using this Mac, as `caffeinate -u` does: a display
+/// that sleeps lights up, on the lock screen if it's locked, and sleeps again
+/// after its usual time. Asks another process, so never on the way of a move.
+#[allow(unsafe_code)]
+pub fn user_is_here() {
+    /// `kCFStringEncodingUTF8`.
+    const UTF8: u32 = 0x0800_0100;
+    /// `kIOPMUserActiveLocal`.
+    const LOCAL: u32 = 0;
+    /// What macOS called it last time, 0 at first: it wants that back.
+    static ASSERTION: Mutex<u32> = Mutex::new(0);
+    // One that's still being told is enough.
+    let Ok(mut id) = ASSERTION.try_lock() else { return };
+    // SAFETY: a NUL-terminated literal, which the call copies.
+    let name = unsafe {
+        super::CFStringCreateWithCString(std::ptr::null(), c"Another PC's mouse is here".as_ptr(), UTF8)
+    };
+    if name.is_null() {
+        return;
+    }
+    // SAFETY: a live CFString, released after the call, and an id to read and write.
+    let result = unsafe {
+        let result = IOPMAssertionDeclareUserActivity(name, LOCAL, &mut *id);
+        CFRelease(name);
+        result
+    };
+    if result != 0 {
+        tracing::debug!(result, "macOS didn't take that someone is here");
+    }
 }
 
 /// Whether the session received keyboard, mouse or trackpad input recently.

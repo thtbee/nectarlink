@@ -77,6 +77,13 @@ fn desk() -> Option<Desk> {
     Desk::new(platform::input::pointer_screens())
 }
 
+/// Lights a Mac's display that sleeps: the moves alone don't. Can take a
+/// moment, so not on the way of one.
+fn light_screens() {
+    #[cfg(target_os = "macos")]
+    platform::input::user_is_here();
+}
+
 /// Whether input reaches this PC now: not while Windows shows its secure
 /// desktop (a UAC prompt, Ctrl+Alt+Del, the lock screen).
 fn input_ready() -> bool {
@@ -129,7 +136,15 @@ pub fn enter(from: &DeviceId, edge: PointerEdge, along: f32) -> Result<PointerSc
         from,
         edge,
         along,
-        crate::remote::input_permission_ready,
+        || {
+            let ready = crate::remote::input_permission_ready();
+            if ready {
+                crate::core_host::spawn(async {
+                    let _ = tokio::task::spawn_blocking(light_screens).await;
+                });
+            }
+            ready
+        },
         crate::remote::notify_accessibility_needed_once,
         desk,
         let_go,
@@ -190,7 +205,11 @@ pub fn moved(from: &DeviceId, moved: PointerMove) {
         // Never here: the moves behind this one would wait for it.
         let from = *from;
         crate::core_host::spawn(async move {
-            let _ = tokio::task::spawn_blocking(move || looked(&from, came, desk())).await;
+            let look = move || {
+                looked(&from, came, desk());
+                light_screens();
+            };
+            let _ = tokio::task::spawn_blocking(look).await;
         });
     }
     if !input_ready() {

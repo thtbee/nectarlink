@@ -837,6 +837,9 @@ change things that need a step from you, and its notes say so.
   the first time.
 - **A game controller drives the phone only while its window is in front.**
 - **With a phone beside the PC, keys follow the keyboard layout in use.**
+- **A Mac's display wakes up when your PC's mouse comes over.** A locked Mac shows its lock screen. Thanks to
+  [@ManuZhu0728](https://github.com/ManuZhu0728) for the idea
+  ([#432](https://github.com/thtbee/nectarlink/discussions/432)).
 - **With two PCs, one that disconnects no longer takes the other's mouse off your phone.**
 - **The keyboard works on another PC beside this one after NectarLink restarts,** not only the mouse
   ([#1450](https://github.com/thtbee/nectarlink/issues/1450)).
