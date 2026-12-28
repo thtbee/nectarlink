@@ -124,6 +124,18 @@ fn a_notification_for_an_open_app_window_opens_in_it() {
 }
 
 #[test]
+fn a_phone_that_cannot_ask_for_its_screen_says_what_to_do() {
+    use super::screen_problem;
+    use nectarlink_core::Error;
+    // What core makes of the phone's `INTERNAL: the phone couldn't ask`.
+    let said = screen_problem(&Error::Protocol("INTERNAL: the phone couldn't ask".into()), "GT Pro");
+    assert!(said.starts_with("GT Pro couldn't ask") && said.contains("notifications"), "{said}");
+    assert!(!said.contains("INTERNAL"), "{said}");
+    // Anything else has nothing to do with its notifications.
+    assert!(!screen_problem(&Error::Timeout, "GT Pro").contains("notifications"));
+}
+
+#[test]
 fn a_phones_end_reason_shows_as_one_plain_line() {
     use super::{END_REASON_CHARS, end_reason};
     assert_eq!(

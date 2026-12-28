@@ -260,7 +260,7 @@ fn start_phone_screen(device: Option<DeviceId>, before: Option<RemoteStop>) {
                     tr!("Webcam", "This phone can't share its screen. Update NectarLink on the phone.")
                 }
                 Error::Offline | Error::NotPaired => tr!("Webcam", "The phone isn't connected."),
-                e => describe(&e),
+                e => crate::mirror::screen_problem(&e, &phone_name_for(Some(device))),
             };
             state(|s| {
                 if matches!(

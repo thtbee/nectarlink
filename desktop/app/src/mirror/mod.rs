@@ -656,6 +656,7 @@ fn request(window: Window, mut options: MirrorStart) {
                     )
                 }
                 Error::Offline | Error::NotPaired => tr!("Mirror", "The phone isn't connected."),
+                e if !app => screen_problem(&e, &phone_name(window.device)),
                 e => describe(&e),
             };
             set_phase(window, Phase::Ended(Some(reason)));
@@ -693,6 +694,20 @@ fn request(window: Window, mut options: MirrorStart) {
             crate::webcam::on_mirror_stream_ended(window.device);
         }
     });
+}
+
+/// Why the phone called `name` didn't start sharing its screen, in a window or as
+/// webcam. One whose notifications are off can't ask unless NectarLink is open there.
+pub(crate) fn screen_problem(e: &Error, name: &str) -> String {
+    if !crate::phone_sound::could_not_ask(e) {
+        return describe(e);
+    }
+    tracing::warn!(error = %e, "the phone couldn't ask to share its screen");
+    tr!(
+        "Mirror",
+        "%1 couldn't ask to share its screen. Check that NectarLink can show notifications on the phone, or open NectarLink there, then try again.",
+        name
+    )
 }
 
 /// Whether a screen's window still waits for the phone's user: not one that only

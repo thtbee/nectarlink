@@ -343,9 +343,14 @@ fn start(device: DeviceId, name: String, quiet: bool) {
     });
 }
 
-/// The phone's answer to `mirror.start` when it shares no sound and asks
+/// The phone's answer to `mirror.start` when it shares nothing and asks
 /// nobody for it: core's `mirror.rs` sends this when the phone's app said no.
 const COULD_NOT_ASK: &str = "the phone couldn't ask";
+
+/// Whether the phone said it couldn't ask its user to share its sound or screen.
+pub(crate) fn could_not_ask(e: &Error) -> bool {
+    matches!(e, Error::Protocol(reason) if reason.ends_with(COULD_NOT_ASK))
+}
 
 /// What the person is told when `name` didn't start sharing its sound. Only
 /// the phone's own "couldn't ask" says so: a timeout or a dropped link has
@@ -355,7 +360,7 @@ fn start_problem(e: &Error, name: &str) -> String {
         Error::Denied => tr!("PhoneSound", "Mirroring is turned off for this phone."),
         Error::Unsupported => tr!("PhoneSound", "Update NectarLink on %1 to play its sound here.", name),
         Error::Offline | Error::NotPaired => tr!("PhoneSound", "The phone isn't connected."),
-        Error::Protocol(reason) if reason.ends_with(COULD_NOT_ASK) => {
+        e if could_not_ask(e) => {
             tracing::warn!(error = %e, "the phone couldn't ask to share its sound");
             tr!(
                 "PhoneSound",

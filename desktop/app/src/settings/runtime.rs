@@ -274,7 +274,7 @@ pub fn set_stream_pc_audio_to_phone(on: bool) {
 /// Whether Phone as speaker starts as it was saved, and for which phone: only
 /// the one that turned it on, also while it's away, and off when that can't be read.
 pub(super) fn pc_audio_at_start(on: bool, phone: Option<&str>) -> (bool, Option<nectarlink_core::DeviceId>) {
-    match phone.map(str::parse) {
+    match phone.map(str::parse::<nectarlink_core::DeviceId>) {
         _ if !on => (false, None),
         None => (true, None),
         Some(Ok(phone)) => (true, Some(phone)),

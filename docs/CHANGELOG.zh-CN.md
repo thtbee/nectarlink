@@ -311,6 +311,8 @@ missing.
   电脑重启后，声音只会回到原来那部手机上播放；“允许一次”在重启后也不再有效
 - A no on the phone ends the wait on the PC
   在手机上拒绝投屏，或两分钟内无人应答后，电脑不再一直等待，并可重试
+- Mirroring says what to do when the phone can't show its request
+  手机关闭 NectarLink 通知、无法显示投屏请求时，电脑会说明该怎么做，不再显示内部错误
 - Phone sound you turn off stays off, also while it's just starting
   手机声音刚开始传到电脑时将其关闭，现在会保持关闭
 - A mirror recording ends and tells you when the drive is almost full
