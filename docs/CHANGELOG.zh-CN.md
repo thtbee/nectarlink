@@ -15,6 +15,8 @@ missing.
 
 ### New
 
+- Hold keys down on your PC from the phone
+  在手机上按住电脑的按键
 - See how far an adb command is
   可以查看 adb 命令的进度
 - Your phone's battery and what's playing in your own desktop panel

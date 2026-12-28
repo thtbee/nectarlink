@@ -8,6 +8,9 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Hold keys down on your PC from the phone.** In **Control PC**, a button set to **While held** or **Stays on**
+  really keeps its key or mouse button down on a Windows or Linux PC, for games and drawing. The PC lets go by
+  itself when the phone goes quiet. Both apps need this version.
 - **See how far an adb command is.** The adb page shows how long a command has been running. An install, a push or a
   pull has a bar with how much is copied and how fast, and an install says when the phone goes on to install it. The
   command goes on when you leave the page: **adb** in the sidebar has a dot meanwhile, and a notification says when
