@@ -34,6 +34,9 @@ internal class ControlPcScene(context: Context) {
         override suspend fun remoteMove(id: String, dx: Float, dy: Float) { got += "move" }
         override suspend fun remoteScroll(id: String, dx: Float, dy: Float, fast: Boolean) { got += "scroll" }
         override suspend fun remoteLaser(id: String, on: Boolean, x: Float, y: Float) { got += "laser $on" }
+        override suspend fun remoteHold(id: String, keys: List<String>, buttons: List<String>) {
+            got += "hold ${keys.joinToString("+")}|${buttons.joinToString("+")}"
+        }
         override suspend fun deckPress(id: String, tile: String) { got += "deck $tile" }
     }
 
@@ -62,12 +65,15 @@ internal class ControlPcScene(context: Context) {
         }
         val got = node.got.toList()
         node.got.clear()
-        return got.filterIndexed { i, it -> i == 0 || got[i - 1] != it || (!it.startsWith("move") && !it.startsWith("scroll")) }
+        return got.filterIndexed { i, it -> i == 0 || got[i - 1] != it || listOf("move", "scroll", "hold").none(it::startsWith) }
     }
 
     private fun field(name: String) = Core::class.java.getDeclaredField(name).apply { isAccessible = true }
 
     companion object {
+        /** A Windows PC where keys can stay down too. */
+        fun holding(): Device = pc().let { it.copy(features = it.features + Feature("input.hold", FeatureStatus.Available)) }
+
         /** A Windows PC with everything 0.1.8 has. */
         fun pc(
             features: List<String> = listOf("input.remote", "input.gamepad", "input.gestures", "input.magnifier", "mirror.windows", "mirror.displays"),
