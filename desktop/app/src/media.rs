@@ -516,8 +516,15 @@ fn pick_current_view<'a>(
 /// The player tray actions target right now (on a phone or this PC), which
 /// the media tray icon shows (#911).
 pub fn current_player() -> Option<PlayerView> {
-    let phones = core_host::host().hub.read(|s| s.media.clone());
-    let locals = local_views();
+    current_player_of(|_| true)
+}
+
+/// As [`current_player`], of the players `keep` lets through.
+pub fn current_player_of(keep: impl Fn(&PlayerView) -> bool) -> Option<PlayerView> {
+    let mut phones = core_host::host().hub.read(|s| s.media.clone());
+    phones.retain(&keep);
+    let mut locals = local_views();
+    locals.retain(&keep);
     let remembered = remembered();
     pick_current_view(&phones, &locals, remembered.as_ref().map(|(device, id)| (*device, id.as_str())))
         .cloned()

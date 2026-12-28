@@ -190,7 +190,7 @@ Media paused by **Pause media on ring** plays again when the call ends, as media
 For power users who use **PowerToys Command Palette**, **AutoHotkey**, **Raycast**, **Flow Launcher**, or custom PowerShell/Python scripts, NectarLink includes an opt-in local HTTP/JSON API:
 
 1. Open PC **Settings › Connection** and turn on **Local automation API** (default port `53320`).
-2. NectarLink binds strictly to loopback (`127.0.0.1:53320`, never exposed on LAN) and writes a random 256-bit Bearer token to `%LOCALAPPDATA%\Nectarlink\api-token.json`, a new one each time it starts.
+2. NectarLink binds strictly to loopback (`127.0.0.1:53320`, never exposed on LAN) and writes a random 256-bit Bearer token to `%LOCALAPPDATA%\Nectarlink\api-token.json`. The token stays the same until you turn the API off, or until another program has its port when NectarLink starts.
 3. Every request must include `Authorization: Bearer <token>`, and any request carrying a browser `Origin` header is rejected with `403 Forbidden` to prevent cross-site browser attacks.
 4. Available endpoints (see [`docs/api.md`](../api.md) for full request/response schemas and PowerShell/`curl` examples):
    - `GET /v1/devices`: List paired devices, connection status, and battery level.
@@ -201,7 +201,30 @@ For power users who use **PowerToys Command Palette**, **AutoHotkey**, **Raycast
    - `POST /v1/play-on-phone`: Play what this PC plays on the phone.
    - `POST /v1/camera`: Ask the phone for a photo or scan (`"photo"` or `"scan"`).
    - `GET /v1/timeline`: Query recent cross-device `Timeline` entries.
+   - `GET /v1/widget` and `POST /v1/widget`: What a desktop widget shows, and its buttons.
 5. To call it from a launcher such as the PowerToys Command Palette, start from the [PowerToys example](examples/powertoys/README.md), a small command-line program in Rust.
+
+#### Your phone in a panel or widget
+
+With the **Local automation API** on, any panel that can show a command's output can show your phone's battery and what's playing. `nectarlink-agent`, installed next to the app, prints it as JSON, a line for each change:
+
+```sh
+nectarlink-agent widget --follow
+```
+
+It isn't on your `PATH`: with the `.deb` and `.rpm` packages it's `/usr/lib/nectarlink/nectarlink-agent`, on a Mac `/Applications/NectarLink.app/Contents/MacOS/nectarlink-agent`, and on Windows `nectarlink-agent.exe` in NectarLink's install folder. The AppImage has it inside, where a panel can't reach it.
+
+For example, the first phone's battery in [Waybar](https://github.com/Alexays/Waybar) (it needs `jq`), where a click rings it:
+
+```json
+"custom/phone": {
+    "exec": "/usr/lib/nectarlink/nectarlink-agent widget --follow | jq --unbuffered -r '.devices[0].battery.level // \"-\"'",
+    "format": "Phone {}%",
+    "on-click": "/usr/lib/nectarlink/nectarlink-agent widget ring"
+}
+```
+
+What the JSON holds and the buttons it takes are in [`docs/api.md`](../api.md#widgets-level-3).
 
 ### 9. Now Playing from the Tray Icon
 
@@ -255,6 +278,6 @@ The main tray icon keeps its own ways to open **Now playing**: its menu, a click
 ## Limits
 
 - **Global Hotkey Conflicts**: If another Windows application has already registered `Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, or `Ctrl+Alt+D` as a system-wide hotkey, you can assign any non-conflicting `Ctrl`/`Alt`/`Shift`/`Win` key combination in **Settings › Shortcuts and rules**.
-- **No Windows Widgets board widget yet**: NectarLink doesn't offer a widget in the Windows 11 `Win+W` Widgets board. The taskbar **Jump List** works on all installs, and on Android the **PC at a glance**, **Now playing**, **Quick actions** and **From your PC** home-screen widgets work on all devices.
+- **No widget for the Windows Widgets board or the Mac's desktop yet**: Windows shows only widgets from a signed package (or with Developer Mode on), and a Mac needs the app signed with a paid Apple account. To make your own, see [Your phone in a panel or widget](#your-phone-in-a-panel-or-widget). The taskbar **Jump List** works on all installs, and on Android the **PC at a glance**, **Now playing**, **Quick actions** and **From your PC** home-screen widgets work on all devices.
 - **Tray hover and mouse wheel are Windows only**: On Linux the tray icon reports clicks but not hover or scrolling, so those two settings aren't shown. The tray settings aren't on macOS yet.
 - **The media tray icon has no wheel action yet**: Scrolling over it does nothing. Hovering opens **Now playing**, and **Media icon hover** shows, only on Windows, since Linux tray icons don't report hover. **Open the player's app** can bring up the app only on Windows. It isn't on macOS, where the menu bar icon is changing.

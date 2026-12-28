@@ -11,6 +11,7 @@ pub mod cli;
 pub mod client;
 pub mod resources;
 pub mod server;
+pub mod widget;
 
 pub use client::{AppClient, ClientError};
 pub use server::{Connect, Mode, serve_stdio};

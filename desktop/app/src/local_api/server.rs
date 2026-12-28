@@ -81,6 +81,13 @@ pub(super) struct ServerSlot {
 }
 
 pub(super) static RUNNING: OnceLock<Mutex<ServerSlot>> = OnceLock::new();
+impl ServerSlot {
+    /// Which start this is: it changes when the API is turned off, or starts again.
+    pub(super) fn generation(&self) -> u64 {
+        self.generation
+    }
+}
+
 static TOKEN_LOCK: Mutex<()> = Mutex::new(());
 static LIFECYCLE_LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
 

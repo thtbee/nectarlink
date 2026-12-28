@@ -171,7 +171,7 @@ fn retry_after(reply: &Value) -> Option<Duration> {
 
 /// Prints one line of JSON. Whoever reads it may stop (`| head -1`): that ends
 /// the command quietly.
-fn print(v: &Value, pretty: bool) -> Result<()> {
+pub(crate) fn print(v: &Value, pretty: bool) -> Result<()> {
     use std::io::Write;
     let text = if pretty { serde_json::to_string_pretty(v) } else { serde_json::to_string(v) };
     let mut out = std::io::stdout().lock();
