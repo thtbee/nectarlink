@@ -483,6 +483,64 @@ async fn a_monitor_whose_connection_was_replaced_has_lost_it_too() {
     old_gone.release();
 }
 
+/// What Windows offers beside that while it shares its screen, or with a screen switch
+/// on for any device. `MONITOR` is all of it otherwise.
+const MONITOR_AND_LIST: &[&str] = &[MIRROR_CAPTURE_PC, MIRROR_VIEW, MIRROR_MONITOR, MIRROR_DISPLAYS];
+
+async fn offer(studio: &TestDevice, laptop: &TestDevice, offers: &[&str]) {
+    let caps = offers.iter().map(|c| (*c).to_owned()).collect();
+    studio.node.update_power(PowerLevel::NotApplicable, caps).await;
+    let (studio_id, lists) = (studio.node.device_id(), offers.contains(&MIRROR_DISPLAYS));
+    eventually("Laptop hears what Studio offers", || {
+        laptop.node.peer_offers(studio_id, MIRROR_DISPLAYS) == lists
+    })
+    .await;
+}
+
+async fn list(laptop: &TestDevice, studio: &TestDevice) -> Result<usize, Error> {
+    let list = laptop.node.mirror_displays(studio.node.device_id());
+    with_timeout("the list of screens", list).await.map(|l| l.len())
+}
+
+/// A window here asks for the list before it asks for a screen it was before. After
+/// "Allow once" there's none on offer, and that has to read as "ask its user first": it
+/// was an empty list, on which the window waited for good.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_monitor_allowed_once_opens_and_comes_back_though_no_list_is_on_offer() {
+    let (mut studio, mut laptop) = a_monitor_allowed_once().await;
+    let laptop_id = laptop.node.device_id();
+    let by_id = |no_prompt| MirrorStart { display: Some(1), no_prompt, ..monitor_again() };
+    // It shares now. The offer comes a moment later than the picture.
+    offer(&studio, &laptop, MONITOR_AND_LIST).await;
+    assert_eq!(list(&laptop, &studio).await.unwrap(), 2);
+
+    // The Wi-Fi drops: the sharing ends, and with it the offer.
+    let away = leaves(laptop, &mut studio).await;
+    let caps = MONITOR.iter().map(|c| (*c).to_owned()).collect();
+    studio.node.update_power(PowerLevel::NotApplicable, caps).await;
+    laptop = comes_back(away, &mut studio).await;
+    assert!(!laptop.node.peer_offers(studio.node.device_id(), MIRROR_DISPLAYS));
+    assert!(matches!(list(&laptop, &studio).await, Err(Error::Denied)));
+    while studio.events.try_recv().is_ok() {}
+    assert_eq!(ask(&laptop, &studio, by_id(true)).await.unwrap(), PcViewAnswer::Starting);
+    nobody_was_asked(&mut studio);
+    let asked = studio.platform.mirror_asks.lock().unwrap().last().cloned().unwrap();
+    assert!(asked.contains("on screen 1"), "{asked}");
+
+    // Closed, and opened again: its user is asked, and lists its screens after a yes.
+    laptop.node.mirror_stop(studio.node.device_id(), MIRROR_SCREEN).await;
+    assert!(matches!(list(&laptop, &studio).await, Err(Error::Denied)));
+    let by_hand = MirrorStart { no_prompt: false, ..monitor_again() };
+    assert_eq!(ask(&laptop, &studio, by_hand).await.unwrap(), PcViewAnswer::Asking);
+    studio.node.set_pc_mirror_session_allowed(laptop_id, true);
+    offer(&studio, &laptop, MONITOR_AND_LIST).await;
+    assert_eq!(list(&laptop, &studio).await.unwrap(), 2);
+
+    // On offer because of another device's switch: the same no.
+    studio.node.set_pc_mirror_session_allowed(laptop_id, false);
+    assert!(matches!(list(&laptop, &studio).await, Err(Error::Denied)));
+}
+
 /// Stop, with the connection gone but nobody aware of it yet: Laptop takes it for a
 /// lost connection, and the switch would let it in.
 #[tokio::test(flavor = "multi_thread")]

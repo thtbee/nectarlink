@@ -178,6 +178,9 @@ impl Sink {
 
 impl MirrorSink for Sink {
     fn config(&self, config: MirrorConfig) {
+        if self.pc {
+            pc::streams(&self.window, config.display);
+        }
         // A picture is coming: this quality works on this phone.
         if self.window.session == MIRROR_SCREEN {
             set_unproven(self.window.device, false);

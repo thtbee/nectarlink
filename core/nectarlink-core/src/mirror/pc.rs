@@ -512,6 +512,12 @@ pub(crate) async fn displays(
     want_previews: bool,
 ) -> Result<Vec<MirrorDisplay>> {
     if !shared.offers(&session.peer, mirror::DISPLAYS)? {
+        // A PC offers its list only while it shares or a screen switch is on there, for
+        // any device. To another PC that's a no like the one it gives with the list on
+        // offer: it lists them once its user said yes.
+        if is_local_desktop(shared) && shared.is_desktop(&session.peer) {
+            return Err(Error::Denied);
+        }
         return Ok(Vec::new());
     }
     // An empty body asks for the list without previews (#1024).
