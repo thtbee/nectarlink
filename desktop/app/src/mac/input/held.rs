@@ -4,12 +4,14 @@
 //! down until its release is posted, by this process or another, and macOS
 //! repeats only what a real keyboard sends.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use nectarlink_desktop_logic::held_input::mac_repeats;
 
 use super::*;
-use crate::mac_input::{FIELD_KEYBOARD_AUTOREPEAT, MacKey, held_flags, media_key, resolve_held};
+use crate::mac_input::{
+    FIELD_KEYBOARD_AUTOREPEAT, LET_GO_SHOWS_AFTER, MacKey, held_flags, media_key, mouse_flags, resolve_held,
+};
 
 #[allow(unsafe_code)]
 unsafe extern "C" {
@@ -29,6 +31,15 @@ fn down() -> std::sync::MutexGuard<'static, Vec<MacKey>> {
 /// The modifiers phones have down, for every other event this app makes.
 pub(super) fn flags_held() -> u64 {
     held_flags(&down())
+}
+
+/// The modifiers let go of last, and when.
+static LET_GO: Mutex<Option<(u64, Instant)>> = Mutex::new(None);
+
+/// The flags for a mouse event macOS made with `made`.
+pub(super) fn flags_for_mouse(made: u64) -> u64 {
+    let let_go = *LET_GO.lock().unwrap_or_else(|e| e.into_inner());
+    mouse_flags(made, flags_held(), let_go.map(|(flags, at)| (flags, at.elapsed())))
 }
 
 /// Whether a phone has the key `code` down.
@@ -112,6 +123,12 @@ pub fn repeat_held_key(held: &HeldKey) {
 /// Lets go of `held`.
 pub fn let_go_of_key(held: &HeldKey) {
     down().retain(|key| *key != held.0);
+    if let MacKey::Modifier { flag, .. } = held.0 {
+        let mut last = LET_GO.lock().unwrap_or_else(|e| e.into_inner());
+        // Several at once are let go of one after the other.
+        let others = last.filter(|(_, at)| at.elapsed() < LET_GO_SHOWS_AFTER).map_or(0, |(flags, _)| flags);
+        *last = Some((others | flag, Instant::now()));
+    }
     post(held.0, false, false);
 }
 

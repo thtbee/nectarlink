@@ -517,11 +517,33 @@ impl MacKey {
         let low = (code & 0xFFFF) as u16;
         match code & !0xFFFF {
             0 => Some(Self::Key { code: low, flags: 0 }),
-            Self::MODIFIER => Some(Self::Modifier { code: low, flag: 0 }),
+            Self::MODIFIER => Some(Self::Modifier { code: low, flag: flag_of(low)? }),
             Self::MEDIA => Some(Self::Media(i32::from(low))),
             _ => None,
         }
     }
+}
+
+/// The flag of the modifier with this key code.
+fn flag_of(code: u16) -> Option<u64> {
+    Some(match code {
+        VK_COMMAND => FLAG_COMMAND,
+        VK_SHIFT => FLAG_SHIFT,
+        VK_OPTION => FLAG_ALTERNATE,
+        VK_CONTROL => FLAG_CONTROL,
+        _ => return None,
+    })
+}
+
+/// How long macOS may still count a modifier as down after its release was posted.
+pub const LET_GO_SHOWS_AFTER: Duration = Duration::from_millis(200);
+
+/// The flags for a mouse event that macOS made with `made`: with the modifiers phones
+/// have `held`, and without one whose release is on its way (`let_go`, and how long
+/// ago). macOS reads the modifiers off every event, so that one would be down again.
+pub fn mouse_flags(made: u64, held: u64, let_go: Option<(u64, Duration)>) -> u64 {
+    let gone = let_go.filter(|(_, ago)| *ago < LET_GO_SHOWS_AFTER).map_or(0, |(flags, _)| flags);
+    (made & !gone) | held
 }
 
 /// The flags of the modifiers among `keys`.
@@ -1210,6 +1232,26 @@ mod tests {
         // With Option there, which another sign's key would type instead.
         assert_eq!(resolve_held("[", &french), None);
         assert_eq!(resolve_held("[", &KeyLayout::us()), key(0x21, 0));
+    }
+
+    #[test]
+    fn a_mouse_event_never_brings_back_a_modifier_that_was_just_let_go() {
+        let soon = Some((FLAG_COMMAND, Duration::from_millis(1)));
+        assert_eq!(mouse_flags(FLAG_COMMAND, 0, soon), 0);
+        assert_eq!(
+            mouse_flags(FLAG_COMMAND | FLAG_SHIFT, 0, soon),
+            FLAG_SHIFT,
+            "Shift of the Mac's keyboard"
+        );
+        assert_eq!(mouse_flags(0, FLAG_COMMAND, soon), FLAG_COMMAND, "held again since");
+        // Later macOS knows, and one that's down is the Mac's own.
+        assert_eq!(mouse_flags(FLAG_COMMAND, 0, Some((FLAG_COMMAND, LET_GO_SHOWS_AFTER))), FLAG_COMMAND);
+        assert_eq!(mouse_flags(FLAG_COMMAND, 0, None), FLAG_COMMAND);
+        // The second copy knows which flag it lets go of.
+        for name in ["ctrl", "alt", "shift", "win"] {
+            let key = resolve_held(name, &KeyLayout::us()).unwrap();
+            assert_eq!(MacKey::of_code(key.code()), Some(key), "{name}");
+        }
     }
 
     #[test]

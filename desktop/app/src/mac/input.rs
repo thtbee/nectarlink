@@ -193,17 +193,20 @@ pub fn accessibility_granted() -> bool {
     unsafe { AXIsProcessTrusted() != 0 }
 }
 
-/// Adds the modifiers phones have down to `event`: a click or a scroll with Command
-/// held is one with Command.
+/// Adds the modifiers phones have down to the mouse event `event`: a click or a scroll
+/// with Command held is one with Command. One just let go of is taken out.
 ///
 /// # Safety
 /// `event` is a live CGEventRef.
 #[allow(unsafe_code)]
 unsafe fn add_held_flags(event: *mut c_void) {
-    let held = flags_held();
-    if held != 0 {
-        // SAFETY: this function's contract.
-        unsafe { CGEventSetFlags(event, CGEventGetFlags(event.cast_const()) | held) };
+    // SAFETY: this function's contract.
+    unsafe {
+        let made = CGEventGetFlags(event.cast_const());
+        let flags = flags_for_mouse(made);
+        if flags != made {
+            CGEventSetFlags(event, flags);
+        }
     }
 }
 
