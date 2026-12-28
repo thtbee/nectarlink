@@ -30,6 +30,9 @@ const UNPLUG_AFTER: Duration = Duration::from_secs(60);
 const TICK: Duration = Duration::from_millis(250);
 /// How long a reliable update waits for the controller to be plugged in.
 const PLUG_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long after a phone unplugged its controller an update in a datagram is one that was
+/// still on its way, and plugs nothing in. A phone that comes back asks reliably.
+const LATE_AFTER_OFF: Duration = Duration::from_millis(500);
 /// One controller per phone, and never more than this (XInput has 4 slots).
 const MAX_PADS: usize = 4;
 
@@ -97,10 +100,12 @@ struct Slot<D> {
 /// The controllers plugged in, one per phone.
 struct Pads<D> {
     slots: HashMap<DeviceId, Slot<D>>,
+    /// When a phone unplugged its controller, for [`LATE_AFTER_OFF`].
+    left: HashMap<DeviceId, Instant>,
 }
 
 fn run(rx: &Receiver<Cmd>) {
-    let mut pads = Pads { slots: HashMap::new() };
+    let mut pads = Pads { slots: HashMap::new(), left: HashMap::new() };
     loop {
         // Nothing to look after while there's no controller.
         let next = if pads.slots.is_empty() {
@@ -110,7 +115,7 @@ fn run(rx: &Receiver<Cmd>) {
         };
         match next {
             Ok(Cmd::Set { peer, pad, reply }) => {
-                let result = pads.set(peer, pad, backend::Pad::plug_in, Instant::now);
+                let result = pads.set(peer, pad, reply.is_some(), backend::Pad::plug_in, Instant::now);
                 if let Err(e) = &result {
                     tracing::debug!(peer = %peer.short(), error = %e, "controller not set");
                 }
@@ -118,7 +123,7 @@ fn run(rx: &Receiver<Cmd>) {
                     let _ = reply.send(result);
                 }
             }
-            Ok(Cmd::Off { peer }) => pads.off(&peer),
+            Ok(Cmd::Off { peer }) => pads.off(peer, Instant::now()),
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return,
         }
@@ -127,11 +132,13 @@ fn run(rx: &Receiver<Cmd>) {
 }
 
 impl<D: Controller> Pads<D> {
-    /// Sets `peer`'s controller to `pad`, with `plug_in` for a new one.
+    /// Sets `peer`'s controller to `pad`, with `plug_in` for a new one. `reliable` when the
+    /// phone waits for the answer, rather than a datagram.
     fn set(
         &mut self,
         peer: DeviceId,
         pad: PadState,
+        reliable: bool,
         plug_in: impl FnOnce() -> Result<D, String>,
         clock: impl Fn() -> Instant,
     ) -> Result<(), String> {
@@ -153,6 +160,10 @@ impl<D: Controller> Pads<D> {
             }
             return Ok(());
         }
+        self.left.retain(|_, at| now.saturating_duration_since(*at) < LATE_AFTER_OFF);
+        if !reliable && self.left.contains_key(&peer) {
+            return Ok(());
+        }
         if self.slots.len() >= MAX_PADS {
             return Err("already as many controllers as the PC takes".into());
         }
@@ -165,13 +176,16 @@ impl<D: Controller> Pads<D> {
         }
         let mut device = device?;
         device.update(&pad)?;
+        self.left.remove(&peer);
         self.slots.insert(peer, Slot { device, pad, seen: now, released: false });
         Ok(())
     }
 
     /// Unplugs `peer`'s controller.
-    fn off(&mut self, peer: &DeviceId) {
-        self.slots.remove(peer);
+    fn off(&mut self, peer: DeviceId, now: Instant) {
+        if self.slots.remove(&peer).is_some() {
+            self.left.insert(peer, now);
+        }
     }
 
     /// Lets go of everything on a controller whose phone went quiet, and in the end unplugs it.
@@ -629,7 +643,7 @@ mod tests {
     impl Pc {
         fn new() -> Self {
             Self {
-                pads: Pads { slots: HashMap::new() },
+                pads: Pads { slots: HashMap::new(), left: HashMap::new() },
                 now: Cell::new(Instant::now()),
                 shown: HashMap::new(),
             }
@@ -639,8 +653,12 @@ mod tests {
             self.now.set(self.now.get() + Duration::from_millis(ms));
         }
 
-        /// An update from `peer`, where plugging a new controller in takes `plug_ms`.
+        /// A datagram from `peer`, where plugging a new controller in takes `plug_ms`.
         fn set(&mut self, peer: DeviceId, pad: PadState, plug_ms: u64) {
+            self.update(peer, pad, false, plug_ms);
+        }
+
+        fn update(&mut self, peer: DeviceId, pad: PadState, reliable: bool, plug_ms: u64) {
             let shown = Rc::new(Cell::new(PadState::default()));
             let now = &self.now;
             let mut plugged = false;
@@ -649,7 +667,7 @@ mod tests {
                 now.set(now.get() + Duration::from_millis(plug_ms));
                 Ok(Fake(shown.clone()))
             };
-            self.pads.set(peer, pad, plug_in, || now.get()).unwrap();
+            self.pads.set(peer, pad, reliable, plug_in, || now.get()).unwrap();
             if plugged {
                 self.shown.insert(peer, shown);
             }
@@ -712,5 +730,33 @@ mod tests {
         pc.wait(1);
         pc.quiet();
         assert!(!pc.has(ONE));
+    }
+    #[test]
+    fn an_update_still_on_its_way_plugs_nothing_back_in() {
+        let mut pc = Pc::new();
+        pc.update(ONE, PadState::default(), true, 0);
+        pc.pads.off(ONE, pc.now.get());
+        pc.wait(499);
+        pc.set(ONE, holding_a(), 0);
+        assert!(!pc.has(ONE), "a datagram from before it left");
+        // Another phone isn't held up by it.
+        pc.set(TWO, holding_a(), 0);
+        assert!(pc.has(TWO));
+        pc.wait(1);
+        pc.set(ONE, holding_a(), 0);
+        assert!(pc.has(ONE), "half a second later it's one of a phone that plays");
+    }
+
+    #[test]
+    fn a_phone_that_comes_straight_back_plays_at_once() {
+        let mut pc = Pc::new();
+        pc.update(ONE, PadState::default(), true, 0);
+        pc.pads.off(ONE, pc.now.get());
+        pc.wait(10);
+        pc.update(ONE, PadState::default(), true, 0);
+        assert!(pc.has(ONE));
+        pc.wait(10);
+        pc.set(ONE, holding_a(), 0);
+        assert_eq!(pc.shows(ONE), holding_a());
     }
 }
