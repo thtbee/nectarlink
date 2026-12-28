@@ -75,6 +75,26 @@ internal object AdbState {
         }
     }.distinctUntilChanged()
 
+    /** Whether USB debugging is on; false when it can't be read. */
+    fun usbDebugging(context: Context): Boolean = runCatching {
+        Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1
+    }.getOrDefault(false)
+
+    /** [usbDebugging], now and each time it changes. */
+    fun usbDebuggingChanges(context: Context): Flow<Boolean> = callbackFlow {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                trySend(usbDebugging(context))
+            }
+        }
+        val resolver = context.contentResolver
+        runCatching {
+            resolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ADB_ENABLED), false, observer)
+        }
+        trySend(usbDebugging(context))
+        awaitClose { runCatching { resolver.unregisterContentObserver(observer) } }
+    }.distinctUntilChanged()
+
     fun mayBeConnected(context: Context): Boolean {
         val resolver = context.contentResolver
         val usbDebugging = runCatching { Settings.Global.getInt(resolver, Settings.Global.ADB_ENABLED, 0) == 1 }
@@ -96,12 +116,7 @@ internal object AdbState {
      * Whether a PC could be reaching this phone over a USB cable: USB debugging on
      * with a cable in. Elevated asks such a PC before Wireless debugging (#1272).
      */
-    fun usbCableToPc(context: Context): Boolean {
-        val usbDebugging = runCatching {
-            Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1
-        }.getOrDefault(false)
-        return usbCable(usbDebugging, cableIn(context))
-    }
+    fun usbCableToPc(context: Context): Boolean = usbCable(usbDebugging(context), cableIn(context))
 
     /** USB debugging with a cable in; an unknown cable counts as in, as in [decide]. */
     internal fun usbCable(usbDebugging: Boolean, cableIn: Boolean?): Boolean = usbDebugging && cableIn != false

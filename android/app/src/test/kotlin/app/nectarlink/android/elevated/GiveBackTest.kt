@@ -72,6 +72,14 @@ class GiveBackTest {
     }
 
     @Test
+    fun usbDebuggingGoesOffApartFromTheRest() {
+        // #1791: Android may end the helper with it, so it's never among the others.
+        assertFalse(GiveBack.USB_DEBUGGING_OFF in GiveBack.commands(pkg, sdk = 35, given = all))
+        assertTrue(InputServer.isGiveBackCommand(GiveBack.USB_DEBUGGING_OFF))
+        assertFalse(InputServer.isGiveBackCommand("settings put global adb_enabled 1"))
+    }
+
+    @Test
     fun olderAndroidGetsOnlyWhatItHas() {
         val android11 = GiveBack.commands(pkg, sdk = 30, given = all)
         assertFalse(android11.any { "MANAGE_ONGOING_CALLS" in it })

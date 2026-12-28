@@ -129,6 +129,8 @@
     <string name="elevated_not_set_up">从电脑实现实时触控、全部按键，以及通话中的静音、保持和拨号盘。</string>
     <string name="elevated_turn_on_wireless">自动开启无线调试</string>
     <string name="elevated_turn_on_wireless_hint">Elevated 需要它，所以发现它关闭时会重新开启，但仅限于以前成功使用过的网络。关闭此项后，请自行在开发者选项中开启。</string>
+    <string name="elevated_without_wifi">没有 Wi-Fi 时保持 Elevated 开启</string>
+    <string name="elevated_without_wifi_hint">开启 USB 调试，这样 Wi-Fi 断开时 Android 不会停止 Elevated。手机重启后，Elevated 需要 Wi-Fi 才能启动。</string>
     <string name="elevated_watchdog_title">手机关闭 NectarLink 时自动拉起</string>
     <string name="elevated_watchdog_hint">Elevated 运行期间，如果手机在后台关闭了 NectarLink，会自动将其重新启动。手动退出或强行停止 NectarLink 时会保持关闭。</string>
     <string name="elevated_waiting">正在等待无线调试，请在开发者选项中开启。</string>

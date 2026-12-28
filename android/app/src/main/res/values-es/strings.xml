@@ -135,6 +135,8 @@
     <string name="elevated_not_set_up">Control táctil en tiempo real, todas las teclas y controles para silenciar, poner en espera y usar el teclado en las llamadas desde tu PC.</string>
     <string name="elevated_turn_on_wireless">Activar automáticamente la depuración inalámbrica</string>
     <string name="elevated_turn_on_wireless_hint">Elevated la necesita, así que la vuelve a activar cuando la encuentra desactivada, pero solo en redes donde ya ha funcionado. Desactiva esto para activarla tú en Opciones de desarrollador.</string>
+    <string name="elevated_without_wifi">Mantener Elevated activo sin Wi-Fi</string>
+    <string name="elevated_without_wifi_hint">Activa la depuración por USB para que Android no detenga Elevated cuando se corta el Wi-Fi. Tras reiniciar el teléfono, Elevated necesita Wi-Fi para iniciarse.</string>
     <string name="elevated_watchdog_title">Volver a abrir NectarLink si el teléfono lo cierra</string>
     <string name="elevated_watchdog_hint">Mientras Elevated está en marcha, vuelve a iniciar NectarLink si el teléfono lo cierra en segundo plano. Si sales de NectarLink o fuerzas su detención, permanece cerrado.</string>
     <string name="elevated_waiting">Esperando la depuración inalámbrica. Actívala en Opciones de desarrollador.</string>

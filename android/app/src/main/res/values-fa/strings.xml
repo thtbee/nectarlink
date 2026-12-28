@@ -133,6 +133,8 @@
     <string name="elevated_not_set_up">لمس بی‌تأخیر، همه کلیدها، و بی‌صدا کردن، نگه داشتن و صفحه شماره‌گیری تماس‌ها از کامپیوتر.</string>
     <string name="elevated_turn_on_wireless">روشن کردن خودکار اشکال‌زدایی بی‌سیم</string>
     <string name="elevated_turn_on_wireless_hint">‏Elevated به آن نیاز دارد، برای همین اگر خاموش باشد دوباره روشنش می‌کند، ولی فقط در شبکه‌هایی که قبلاً در آن‌ها کار کرده است. اگر می‌خواهید خودتان از «گزینه‌های توسعه‌دهندگان» روشنش کنید، این را خاموش کنید.</string>
+    <string name="elevated_without_wifi">روشن ماندن Elevated بدون Wi-Fi</string>
+    <string name="elevated_without_wifi_hint">اشکال‌زدایی USB را روشن می‌کند تا وقتی Wi-Fi قطع می‌شود، اندروید Elevated را متوقف نکند. پس از راه‌اندازی دوبارهٔ گوشی، Elevated برای شروع به Wi-Fi نیاز دارد.</string>
     <string name="elevated_watchdog_title">برگرداندن NectarLink اگر گوشی آن را ببندد</string>
     <string name="elevated_watchdog_hint">تا وقتی Elevated در حال اجراست، اگر گوشی NectarLink را در پس‌زمینه ببندد، دوباره بازش می‌کند. اگر خودتان از NectarLink خارج شوید یا «توقف اجباری» بزنید، بسته می‌ماند.</string>
     <string name="elevated_waiting">در انتظار اشکال‌زدایی بی‌سیم. آن را در «گزینه‌های توسعه‌دهندگان» روشن کنید.</string>
