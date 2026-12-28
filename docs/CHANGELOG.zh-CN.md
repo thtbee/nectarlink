@@ -305,6 +305,8 @@ missing.
   手机声音停止在电脑上播放，或手机应用重启后，“在手机上输入”会继续工作
 - Mirror brings the phone's window to the front when it's open already
   投屏窗口已打开时，再次点按“投屏”会将其置于最前，不再中断投屏和录制
+- Phone sound on this PC plays again after a mirror window was muted
+  投屏窗口曾静音后，“在此电脑上播放手机声音”现在能正常出声
 - Phone sound you turn off stays off, also while it's just starting
   手机声音刚开始传到电脑时将其关闭，现在会保持关闭
 - A mirror recording ends and tells you when the drive is almost full

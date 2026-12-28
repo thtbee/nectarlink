@@ -243,10 +243,20 @@ pub fn for_app_windows(device: DeviceId, open: bool) {
     }
 }
 
+/// Turned on here, the phone's sound has to be heard here. Sound that only comes
+/// along with app windows stays muted.
+fn ends_mute(quiet: bool, muted: bool) -> bool {
+    muted && !quiet
+}
+
 /// Asks `device` for its sound. `quiet`: for app windows, which work without
 /// it, so a phone that can't share it only says so in the log.
 fn start(device: DeviceId, name: String, quiet: bool) {
     let Some(node) = core_host::node() else { return };
+    // The mute of a mirror window may be long forgotten, and nothing on Home ends it.
+    if ends_mute(quiet, crate::mirror::muted()) {
+        crate::mirror::set_muted(false);
+    }
     let session = {
         let mut active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(current) = *active {
@@ -626,6 +636,14 @@ mod tests {
         let asked = Session { quiet: false, ..quiet };
         assert!(!asked.waiting_quietly());
         assert_eq!(state_for(Some(asked), &SECOND), "asking");
+    }
+
+    #[test]
+    fn turning_the_sound_on_ends_an_old_mute() {
+        assert!(ends_mute(false, true));
+        // Coming along with app windows, it stays as their button says.
+        assert!(!ends_mute(true, true));
+        assert!(!ends_mute(false, false));
     }
 
     #[test]
