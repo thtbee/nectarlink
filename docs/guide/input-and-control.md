@@ -197,7 +197,7 @@ If you allowed NectarLink before you updated macOS, it stays allowed.
 
 #### The phone as a touchpad and keyboard for a tablet
 
-A paired tablet (or another phone) with Elevated shows **Control** on its card on the phone's Home: the touchpad moves a pointer on the tablet, clicks and scrolls, and the keyboard types there. The tablet asks the first time; **Let it control this device** on the phone's page in its **Settings › Your devices** turns it off again.
+A paired tablet (or another phone) with Elevated shows **Touchpad** on its card on the phone's Home. The page moves a pointer on the tablet, clicks and scrolls, and its **Keyboard** button types there. It sends no picture and doesn't ask each time: it's for a tablet you're looking at. The tablet asks the first time; **Let it control this device** on the phone's page in its **Settings › Your devices** turns it off again.
 
 The pointer crosses the tablet's screen about as fast as it crosses a PC's. Both speed settings count: **Touchpad speed** on the phone, and the tablet's own pointer speed in its Android settings.
 

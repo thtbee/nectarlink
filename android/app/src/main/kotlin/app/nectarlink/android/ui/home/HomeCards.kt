@@ -298,7 +298,7 @@ internal fun PeerDeviceCardBody(
                 HomeTile(
                     id = id,
                     label = controlLabel,
-                    icon = NectarIcons.Desktop,
+                    icon = NectarIcons.Touchpad,
                     enabled = device.online,
                     onClick = { onRemote(device.id) },
                 )
