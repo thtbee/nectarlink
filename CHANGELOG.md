@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Use a laptop as one more monitor for your PC.** On the laptop, open **See its screen** for that PC and pick
+  **Use as a monitor** under **More**. It fills the screen pixel for pixel, comes back by itself after a lost
+  connection, and goes black while that PC is locked. On Linux with GNOME or KDE Plasma the system makes a new
+  virtual screen for it. On Windows that needs a virtual display driver, which isn't part of NectarLink. Thanks to
+  [@herman925](https://github.com/herman925) for trying it early
+  ([#1808](https://github.com/thtbee/nectarlink/issues/1808)).
 - **Hold keys down on your PC from the phone.** In **Control PC**, a button set to **While held** or **Stays on**
   really keeps its key or mouse button down on a Windows or Linux PC, for games and drawing. The PC lets go by
   itself when the phone goes quiet. Both apps need this version.
@@ -531,6 +537,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A PC's screen is sharp on your phone.** A 1920 × 1080 screen went out as 1920 × 1072, so all its text was drawn
+  again a little smaller, and softer. Every pixel now goes over as it is, up to 2560 pixels wide. Update the PC
+  whose screen you look at.
 - **Scroll phone apps from your PC like with a finger.** With a comment section open, the feed behind it no longer
   scrolls too, and scrolling to the end of a chat no longer pulls on what's behind it as hard. Needs Elevated. To
   get the plain mouse wheel back, turn off **Scroll apps like a finger** in the phone's **Settings › Screen and

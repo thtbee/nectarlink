@@ -15,6 +15,8 @@ missing.
 
 ### New
 
+- Use a laptop as one more monitor for your PC
+  把笔记本电脑用作 PC 的另一台显示器
 - Hold keys down on your PC from the phone
   在手机上按住电脑的按键
 - See how far an adb command is
@@ -291,6 +293,8 @@ missing.
 
 ### Fixed
 
+- A PC's screen is sharp on your phone
+  在手机上查看电脑屏幕时画面更清晰
 - Scroll phone apps from your PC like with a finger
   在电脑上像用手指一样滚动手机应用
 - A file changed on the phone isn't lost when you save it on Linux or a Mac
