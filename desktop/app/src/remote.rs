@@ -145,6 +145,8 @@ pub(crate) enum ButtonSource {
     Remote,
     MirrorTouch,
     PointerIn,
+    /// `hold` input, which [`crate::held_down`] looks after.
+    Hold,
 }
 
 #[derive(Debug, Default)]
@@ -182,6 +184,19 @@ impl HeldButtons {
     #[cfg_attr(target_os = "macos", allow(dead_code))]
     fn mask(&self, peer: DeviceId, source: ButtonSource) -> u8 {
         self.held.get(&(peer, source)).copied().unwrap_or(0)
+    }
+
+    /// What anyone holds, not counting `peer` through `source`.
+    fn others_mask(&self, peer: DeviceId, source: ButtonSource) -> u8 {
+        self.held.iter().filter(|(who, _)| **who != (peer, source)).fold(0, |all, (_, &bits)| all | bits)
+    }
+
+    /// What phones hold down with `hold` input.
+    fn hold_mask(&self) -> u8 {
+        self.held
+            .iter()
+            .filter(|((_, source), _)| *source == ButtonSource::Hold)
+            .fold(0, |all, (_, &b)| all | b)
     }
 
     pub(crate) fn any_held_mask(&self) -> u8 {
@@ -258,6 +273,69 @@ pub(crate) fn stale_down_buttons(down_mask: u8) -> u8 {
     HELD_BUTTONS.lock().unwrap_or_else(|e| e.into_inner()).stale_down_mask(down_mask)
 }
 
+/// Presses, lets go of or clicks a button for any other way of using the mouse than
+/// `hold` input, which keeps what it has down.
+pub(crate) fn mouse_button(button: MouseButton, action: ButtonAction) {
+    if action == ButtonAction::Down || !is_button_held(button) {
+        platform::input::mouse_button(button, action);
+    }
+}
+
+/// Whether a phone holds `button` down with `hold` input.
+pub(crate) fn is_button_held(button: MouseButton) -> bool {
+    HELD_BUTTONS.lock().unwrap_or_else(|e| e.into_inner()).hold_mask() & button_bit(button) != 0
+}
+
+fn apply_hold(
+    owned: &Mutex<HeldButtons>,
+    peer: DeviceId,
+    before: u8,
+    now: u8,
+    press: impl FnMut(MouseButton),
+    release: impl FnMut(MouseButton),
+) {
+    let others = {
+        let mut guard = owned.lock().unwrap_or_else(|e| e.into_inner());
+        guard.set_mask(peer, ButtonSource::Hold, now);
+        guard.others_mask(peer, ButtonSource::Hold)
+    };
+    // Never hold `HELD_BUTTONS` across OS/portal I/O. What someone else has down is
+    // down already, and theirs to let go of.
+    release_button_mask(before & !now & !others, release);
+    release_button_mask(now & !before & !others, press);
+}
+
+/// `peer` had the buttons `before` down with `hold` input, and has `now`.
+pub(crate) fn hold_buttons(peer: DeviceId, before: u8, now: u8) {
+    if now & !before != 0 {
+        note_pointer_peer(peer);
+    }
+    apply_hold(
+        &HELD_BUTTONS,
+        peer,
+        before,
+        now,
+        |button| platform::input::mouse_button(button, ButtonAction::Down),
+        platform::input::release_button,
+    );
+}
+
+/// A phone said everything it has down on this PC now.
+pub fn hold(peer: &DeviceId, hold: nectarlink_core::RemoteHold) -> Result<(), String> {
+    if !hold.keys.is_empty() || !hold.buttons.is_empty() {
+        #[cfg(target_os = "macos")]
+        if !input_permission_ready() {
+            nectarlink_core::input_drops::dropped(peer, DROP_KIND, "no_accessibility");
+            notify_accessibility_needed_once();
+            return Err(nectarlink_core::ACCESSIBILITY_REQUIRED.into());
+        }
+        let _ = crate::input_share::enter_remote(*peer);
+        #[cfg(windows)]
+        platform::hidden_admin::input_comes();
+    }
+    crate::held_down::set(*peer, hold)
+}
+
 fn apply_button(
     owned: &Mutex<HeldButtons>,
     peer: DeviceId,
@@ -301,8 +379,15 @@ fn apply_mirror_touch(
             release_button_mask(stale, release_button);
         }
         TouchAction::Up => {
-            owned.lock().unwrap_or_else(|e| e.into_inner()).clear_bit(peer, ButtonSource::MirrorTouch, bit);
-            inject();
+            let held = {
+                let mut guard = owned.lock().unwrap_or_else(|e| e.into_inner());
+                guard.clear_bit(peer, ButtonSource::MirrorTouch, bit);
+                guard.hold_mask() & bit != 0
+            };
+            // A phone keeps the button down with `hold` input.
+            if !held {
+                inject();
+            }
         }
         TouchAction::Move => inject(),
     }
@@ -354,13 +439,7 @@ fn apply_mirror_mouse(
 pub fn handle_mirror_mouse(peer: DeviceId, held: u8, place: impl FnOnce()) {
     note_pointer_peer(peer);
     place();
-    apply_mirror_mouse(
-        &HELD_BUTTONS,
-        peer,
-        held,
-        platform::input::mouse_button,
-        platform::input::release_button,
-    );
+    apply_mirror_mouse(&HELD_BUTTONS, peer, held, mouse_button, platform::input::release_button);
 }
 
 /// The side buttons of another PC's mouse, by device, as last heard.
@@ -544,14 +623,7 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) -> Result<(), String> {
     match input {
         RemoteInput::Move { dx, dy } => platform::input::move_relative(dx, dy),
         RemoteInput::Button { button, action } => {
-            apply_button(
-                &HELD_BUTTONS,
-                *peer,
-                button,
-                action,
-                platform::input::mouse_button,
-                platform::input::release_button,
-            );
+            apply_button(&HELD_BUTTONS, *peer, button, action, mouse_button, platform::input::release_button);
         }
         RemoteInput::Scroll { dx, dy } => platform::input::scroll(dx, dy),
         RemoteInput::Text { text } => platform::input::type_text(&text),
@@ -606,6 +678,8 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) -> Result<(), String> {
         // These go to `gamepad` through the platform's `remote_pad`, and
         // the magnifier through `magnify`, which answers whether it could.
         RemoteInput::Pad { .. } | RemoteInput::PadOff => {}
+        // Through the platform's `remote_hold`, with its session.
+        RemoteInput::Hold { .. } => {}
         RemoteInput::Magnify { action } => {
             let _ = magnify(peer, action);
         }
@@ -843,6 +917,7 @@ pub fn magnify(peer: &DeviceId, action: nectarlink_core::MagnifyAction) -> Resul
 /// Clears any active remote-input state owned by `peer` (e.g. when
 /// `remote_input` is turned off).
 pub fn stop_all(peer: DeviceId) {
+    crate::held_down::not_allowed(peer);
     crate::magnifier::reset_for(peer);
     crate::pointer_in::leave(&peer);
     let _ = crate::input_share::leave_remote_for(peer);
@@ -862,6 +937,7 @@ pub fn on_event(event: &NodeEvent) {
     match event {
         NodeEvent::LinkChanged { link: LinkState::Offline { .. }, device, .. }
         | NodeEvent::DeviceRemoved(device) => {
+            crate::held_down::gone(*device);
             crate::magnifier::reset_for(*device);
             crate::pointer_in::leave(device);
             let _ = crate::input_share::leave_remote_for(*device);
@@ -1063,6 +1139,56 @@ mod tests {
             },
         );
         assert_eq!((released, closed), (1, 1));
+    }
+
+    #[test]
+    fn a_button_held_by_one_is_never_let_go_by_another() {
+        let owned = Mutex::new(HeldButtons::default());
+        let (one, two) = (DeviceId([0x61; 32]), DeviceId([0x62; 32]));
+        let done = std::cell::RefCell::new(Vec::new());
+        let hold = |peer, before, now| {
+            let free = || assert!(owned.try_lock().is_ok(), "no lock is held across I/O");
+            apply_hold(
+                &owned,
+                peer,
+                before,
+                now,
+                |button| {
+                    free();
+                    done.borrow_mut().push((button, true));
+                },
+                |button| {
+                    free();
+                    done.borrow_mut().push((button, false));
+                },
+            );
+        };
+        let left = (MouseButton::Left, true);
+        hold(one, 0, 1);
+        hold(two, 0, 1);
+        hold(one, 1, 0);
+        assert_eq!(done.take(), [left], "the second phone still has it");
+        hold(two, 1, 0);
+        assert_eq!(done.take(), [(MouseButton::Left, false)]);
+
+        // Another PC's mouse drags with it: that PC's to let go of.
+        owned.lock().unwrap().set_mask(two, ButtonSource::PointerIn, 1);
+        hold(one, 0, 3);
+        hold(one, 3, 0);
+        assert_eq!(done.take(), [(MouseButton::Right, true), (MouseButton::Right, false)]);
+        owned.lock().unwrap().clear_all();
+
+        // A phone's touch and a leaving phone don't let go of a held one either.
+        hold(one, 0, 1);
+        apply_mirror_touch(&owned, two, TouchAction::Up, || panic!("lets go of it"), |_| {});
+        let switcher = Mutex::new(Vec::new());
+        release_peer(&owned, &switcher, one, |_| panic!("it isn't `release_peer`'s"), || {});
+        assert_eq!(owned.lock().unwrap().hold_mask(), 1);
+        // Owed from the lock screen, where the ownership was cleared: sent again.
+        owned.lock().unwrap().clear_all();
+        done.take();
+        hold(one, 1, 0);
+        assert_eq!(done.take(), [(MouseButton::Left, false)]);
     }
 
     #[test]

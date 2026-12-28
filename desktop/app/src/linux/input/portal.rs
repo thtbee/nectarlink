@@ -376,6 +376,11 @@ fn retire(portal: &Arc<RemoteDesktopPortal>, wait: std::time::Duration) {
     let _ = portal.conn.clone().close();
 }
 
+/// Ends `portal`, which didn't take something: the desktop lets go of what it had down.
+pub(super) fn end_session(portal: &Arc<RemoteDesktopPortal>) {
+    retire(portal, std::time::Duration::from_secs(5));
+}
+
 /// Lets go of `portal` when the desktop closes its session: the user pressed
 /// Stop there, or the screen was locked (GNOME), which is no refusal.
 fn follow_end(portal: Arc<RemoteDesktopPortal>) {
@@ -402,7 +407,7 @@ fn follow_end(portal: Arc<RemoteDesktopPortal>) {
     });
 }
 
-fn standalone_portal() -> Option<Arc<RemoteDesktopPortal>> {
+pub(super) fn standalone_portal() -> Option<Arc<RemoteDesktopPortal>> {
     use std::time::{Duration, Instant};
     if let Some(portal) = open_portal() {
         return Some(portal);

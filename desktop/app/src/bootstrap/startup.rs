@@ -230,6 +230,13 @@ impl Platform for DesktopPlatform {
             }
         }
     }
+    fn remote_hold(
+        &self,
+        peer: &nectarlink_core::DeviceId,
+        hold: nectarlink_core::RemoteHold,
+    ) -> Result<(), String> {
+        remote::hold(peer, hold)
+    }
     fn deck_press(&self, peer: &nectarlink_core::DeviceId, tile: &str) -> Result<(), String> {
         deck::handle_press(peer, tile)
     }

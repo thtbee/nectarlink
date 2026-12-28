@@ -57,6 +57,7 @@ pub(crate) use nectarlink_desktop_logic::fonts;
 mod gamepad;
 mod graphics;
 mod hdc;
+mod held_down;
 pub(crate) use nectarlink_desktop_logic::home_layout;
 // Shared by the Windows and Linux shortcut parsers; the Mac has no global shortcuts yet.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
@@ -358,6 +359,10 @@ fn main() -> ExitCode {
     }
     #[cfg(linux_gst_nvenc)]
     if let Some(code) = platform::gst_nvenc::worker_main() {
+        return code;
+    }
+    // The copy that lets go of held keys when the app dies.
+    if let Some(code) = held_down::second_copy_main() {
         return code;
     }
     // The GPU is opened in a short-lived process of its own (#1179).
@@ -974,6 +979,8 @@ fn main() -> ExitCode {
     SHUTTING_DOWN.store(true, Ordering::Release);
     core_stop::quitting();
     tracing::info!(code, "shutting down");
+    // First: the rest takes seconds, and a phone may have a key down.
+    held_down::end();
     disconnect_alerts::shutdown();
     // What the user runs through adb ends with the app.
     adb_commands::shutdown();

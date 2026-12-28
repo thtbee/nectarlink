@@ -103,6 +103,42 @@ nw_path_monitor_t gPathMonitor = nil;
 
 extern "C" {
 
+// Posts one of the media and volume keys (NX_KEYTYPE_*): system events, as the
+// keyboard's own are, since they have no key code. Any thread.
+void nl_mac_media_key(int32_t key, bool down, bool repeat)
+{
+    @autoreleasepool {
+        const NSInteger state = down ? 0xA : 0xB;
+        // 8 is NX_SUBTYPE_AUX_CONTROL_BUTTONS.
+        NSEvent *event = [NSEvent otherEventWithType:NSEventTypeSystemDefined
+                                            location:NSZeroPoint
+                                       modifierFlags:static_cast<NSEventModifierFlags>(state << 8)
+                                           timestamp:0
+                                        windowNumber:0
+                                             context:nil
+                                             subtype:8
+                                               data1:(static_cast<NSInteger>(key) << 16) | (state << 8) | (repeat ? 1 : 0)
+                                               data2:-1];
+        if (event.CGEvent)
+            CGEventPost(kCGHIDEventTap, event.CGEvent);
+    }
+}
+
+// How long a key is down before it repeats, and how often then, in units of 15 ms.
+// -1 for one the user never set. Any thread.
+void nl_mac_key_repeat(int64_t *delay, int64_t *every)
+{
+    @autoreleasepool {
+        NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+        const auto read = [defaults](NSString *name) -> int64_t {
+            id value = [defaults objectForKey:name];
+            return [value isKindOfClass:NSNumber.class] ? [value longLongValue] : -1;
+        };
+        *delay = read(@"InitialKeyRepeat");
+        *every = read(@"KeyRepeat");
+    }
+}
+
 // Reads the keyboard layout and watches it, dark mode, Reduce motion, Low Power
 // Mode and waking up, for as long as the app runs. Main thread, once.
 void nl_mac_system_watch(NLKeyLayoutChanged layoutChanged)

@@ -95,9 +95,14 @@ impl UinputDevice {
         ok && self.syn()
     }
 
+    /// Presses `keycode` with `mods`, except what a phone has down, which stays so.
     pub(super) fn key_combo(&self, keycode: u16, mods: &[u16]) -> bool {
+        if is_held(keycode) {
+            return true;
+        }
+        let mods: Vec<u16> = mods.iter().copied().filter(|&m| !is_held(m)).collect();
         let mut ok = true;
-        for &m in mods {
+        for &m in &mods {
             ok &= self.emit(EV_KEY, m, 1);
         }
         ok &= self.emit(EV_KEY, keycode, 1);

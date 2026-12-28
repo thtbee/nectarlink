@@ -117,6 +117,7 @@ pub(super) fn open_uinput() -> Option<c_int> {
     None
 }
 
+mod held;
 mod idle;
 mod keys;
 mod pointer;
@@ -128,6 +129,7 @@ mod uinput;
 use super::{
     dbus_name_has_owner, gamescope, keymap, non_tokio, portal_response, portal_responses, screen_portal,
 };
+pub use held::*;
 pub use idle::*;
 pub use keys::*;
 pub use pointer::*;
@@ -507,7 +509,10 @@ const KEY_LEFTMETA: u16 = 125;
 
 /// Presses and releases keys in order (`true` down), through uinput, the
 /// Remote Desktop portal or, on X11, XTest.
+///
+/// Not those a phone has down: they stay as they are.
 fn keys(events: &[(u16, bool)]) -> bool {
+    let events = &without_held(events)[..];
     if with_uinput(|u| {
         let mut ok = true;
         for &(code, down) in events {

@@ -225,7 +225,7 @@ pub fn moved(from: &DeviceId, moved: PointerMove) {
         from,
         moved,
         platform::input::put_pointer_at,
-        platform::input::mouse_button,
+        crate::remote::mouse_button,
         platform::input::scroll,
         let_go,
     );

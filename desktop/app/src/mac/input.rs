@@ -27,6 +27,10 @@ use crate::mac_input::{
 };
 use crate::pointer_desk::Screen;
 
+mod held;
+
+pub use held::*;
+
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 struct CGPoint {
@@ -92,6 +96,7 @@ unsafe extern "C" {
         unicode_string: *const u16,
     );
     fn CGEventSetFlags(event: *mut c_void, flags: u64);
+    fn CGEventGetFlags(event: *const c_void) -> u64;
     fn CGEventSetIntegerValueField(event: *mut c_void, field: u32, value: i64);
     fn CGEventPost(tap: u32, event: *mut c_void);
 }
@@ -174,6 +179,20 @@ fn with_event_source<R>(f: impl FnOnce(*const c_void) -> R) -> R {
 pub fn accessibility_granted() -> bool {
     // SAFETY: read-only system query with no preconditions.
     unsafe { AXIsProcessTrusted() != 0 }
+}
+
+/// Adds the modifiers phones have down to `event`: a click or a scroll with Command
+/// held is one with Command.
+///
+/// # Safety
+/// `event` is a live CGEventRef.
+#[allow(unsafe_code)]
+unsafe fn add_held_flags(event: *mut c_void) {
+    let held = flags_held();
+    if held != 0 {
+        // SAFETY: this function's contract.
+        unsafe { CGEventSetFlags(event, CGEventGetFlags(event.cast_const()) | held) };
+    }
 }
 
 /// Checks Accessibility permission before injecting input, logging once at debug
@@ -261,6 +280,7 @@ fn post_mouse_event(
                 CGEventSetIntegerValueField(ev, FIELD_MOUSE_DELTA_X, dx);
                 CGEventSetIntegerValueField(ev, FIELD_MOUSE_DELTA_Y, dy);
             }
+            add_held_flags(ev);
             CGEventPost(HID_EVENT_TAP, ev);
             CFRelease(ev.cast_const());
         }
@@ -269,6 +289,11 @@ fn post_mouse_event(
 
 #[allow(unsafe_code)]
 fn post_key(virtual_key: u16, flags: u64) -> bool {
+    // A phone has it down: it stays so.
+    if is_code_held(virtual_key) {
+        return true;
+    }
+    let flags = flags | flags_held();
     with_event_source(|source| {
         // SAFETY: CoreGraphics keyboard event creation, flag assignment, posting,
         // and release with null-checked pointers.
@@ -511,6 +536,7 @@ pub fn scroll(dx: f32, dy: f32) {
             if ev.is_null() {
                 return;
             }
+            add_held_flags(ev);
             CGEventPost(HID_EVENT_TAP, ev);
             CFRelease(ev.cast_const());
         }
@@ -522,6 +548,17 @@ pub fn scroll(dx: f32, dy: f32) {
 pub fn type_text(text: &str) {
     if !can_inject() {
         return;
+    }
+    let held = flags_held();
+    if held != 0 {
+        // With Command or Shift held on a phone, a letter is that key with it.
+        let pressed: Option<Vec<_>> = text.chars().map(|ch| layout().typed_with(ch, held)).collect();
+        if let Some(pressed) = pressed {
+            for (code, flags) in pressed {
+                let _ = post_key(code, flags);
+            }
+            return;
+        }
     }
     for segment in split_text_chunks(text) {
         match segment {
@@ -536,6 +573,9 @@ pub fn type_text(text: &str) {
 /// Presses a named key or shortcut with optional modifiers.
 pub fn press_key(key: &str, mods: &[KeyMod]) {
     if !can_inject() {
+        return;
+    }
+    if tap_media_key(key) {
         return;
     }
     let action = resolve_key(key, mods, &layout());

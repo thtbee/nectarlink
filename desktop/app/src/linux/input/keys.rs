@@ -89,6 +89,7 @@ pub fn type_text(text: &str) {
             steps.push((c_uint::from(kc), needs_shift));
         }
         for (kc, shift) in steps {
+            let shift = shift && !is_held(KEY_LEFTSHIFT);
             if shift && shift_kc != 0 {
                 let _ = (api.fake_key)(dpy, shift_kc, 1, 0);
             }
@@ -152,7 +153,7 @@ pub(crate) fn resolve_key(key: &str) -> Option<(String, &'static [KeyMod])> {
         "end" => ("End", NONE),
         "page_up" | "pageup" | "pgup" | "prior" => ("Prior", NONE),
         "page_down" | "pagedown" | "pgdn" | "next" => ("Next", NONE),
-        "print" | "printscreen" | "sysrq" => ("Print", NONE),
+        "print" | "print_screen" | "printscreen" | "sysrq" => ("Print", NONE),
         "f1" => ("F1", NONE),
         "f2" => ("F2", NONE),
         "f3" => ("F3", NONE),
@@ -168,9 +169,9 @@ pub(crate) fn resolve_key(key: &str) -> Option<(String, &'static [KeyMod])> {
         "volume_up" | "xf86audioraisevolume" => ("XF86AudioRaiseVolume", NONE),
         "volume_down" | "xf86audiolowervolume" => ("XF86AudioLowerVolume", NONE),
         "volume_mute" | "xf86audiomute" => ("XF86AudioMute", NONE),
-        "play_pause" | "xf86audioplay" => ("XF86AudioPlay", NONE),
-        "next_track" | "xf86audionext" => ("XF86AudioNext", NONE),
-        "prev_track" | "xf86audioprev" => ("XF86AudioPrev", NONE),
+        "play_pause" | "media_play_pause" | "xf86audioplay" => ("XF86AudioPlay", NONE),
+        "next_track" | "media_next" | "xf86audionext" => ("XF86AudioNext", NONE),
+        "prev_track" | "media_previous" | "xf86audioprev" => ("XF86AudioPrev", NONE),
         s if s.len() == 1 => {
             let b = s.as_bytes()[0];
             if b.is_ascii_lowercase() || b.is_ascii_digit() {
@@ -225,6 +226,16 @@ pub fn press_key(key: &str, mods: &[KeyMod]) {
         let _ = crate::links::power(PowerAction::Lock);
         return;
     }
+    if nectarlink_core::remote_keys::SIGNS.contains(&key) {
+        // Where this layout has it, with the Shift or AltGr it takes.
+        if let Some((code, mut with)) = key_and_mods(key) {
+            with.extend(mods.iter().map(|&m| evdev_key_for_mod(m)));
+            with.sort_unstable();
+            with.dedup();
+            press_code(code, &with);
+        }
+        return;
+    }
     let Some((sym, preset_mods)) = resolve_key(key) else {
         return;
     };
@@ -234,8 +245,13 @@ pub fn press_key(key: &str, mods: &[KeyMod]) {
             all_mods.push(m);
         }
     }
+    // Those a phone has down do for this too, and stay down.
+    all_mods.retain(|&m| !is_held(evdev_key_for_mod(m)));
 
     if let Some(evdev_code) = key_code_for_sym(&sym) {
+        if is_held(evdev_code) {
+            return;
+        }
         let mod_codes: Vec<u16> = all_mods.iter().map(|&m| evdev_key_for_mod(m)).collect();
         if with_uinput(|u| u.key_combo(evdev_code, &mod_codes)) {
             return;
