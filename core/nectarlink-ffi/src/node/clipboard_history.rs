@@ -190,6 +190,12 @@ impl NectarlinkNode {
         Ok(self.node.clear_received_file_history()?)
     }
 
+    /// Whether something `NodeOptions::start_empty` names couldn't be deleted at this start:
+    /// once, for the app to say.
+    pub fn take_start_empty_failed(&self) -> bool {
+        self.node.take_start_empty_failed()
+    }
+
     /// Wipes all local history and caches (encrypted clipboard history, timeline, and message cache)
     /// while preserving device identity, paired devices, and per-device feature toggles.
     pub fn clear_all_local_data(&self) -> Result<()> {

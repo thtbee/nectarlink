@@ -865,6 +865,14 @@
     <string name="data_desk_tasks_subtitle">Sua lista de tarefas fica só neste celular. Ela nunca é enviada a um PC nem incluída em backups.</string>
     <string name="data_desk_tasks_clear_title">Excluir suas tarefas?</string>
     <string name="data_desk_tasks_clear_text">Toda a lista de tarefas do relógio de mesa é excluída, concluídas ou não.</string>
+    <string name="start_empty_title">Começar sem histórico</string>
+    <string name="start_empty_hint">Limpa o histórico deste celular sempre que o NectarLink inicia.</string>
+    <string name="start_empty_kinds">O que limpar</string>
+    <string name="start_empty_kinds_hint">Clipes fixados, arquivos e o que ainda não foi enviado ficam.</string>
+    <string name="start_empty_transfers">Histórico de transferências</string>
+    <string name="start_empty_chats">Chats</string>
+    <string name="start_empty_ask_title">Começar sem histórico todas as vezes?</string>
+    <string name="start_empty_ask_text">A partir do próximo início, o NectarLink exclui o histórico da área de transferência, o histórico de transferências, os chats e a Timeline deste celular sempre que inicia: depois de sair, de uma reinicialização ou falha, e quando o Android o fechou em segundo plano. Isso não pode ser desfeito. Clipes fixados, arquivos e o que ainda não foi enviado ficam, e seus outros dispositivos mantêm as cópias deles.</string>
     <string name="data_clear_everything_hint">Apaga o histórico da área de transferência, a Timeline, as mensagens do chat, as tarefas do relógio de mesa, os registros de transferência e os caches deste celular. Os dispositivos pareados e as configurações são mantidos.</string>
     <string name="data_clear_everything_button">Limpar tudo…</string>
     <string name="data_clear_everything_dialog_title">Limpar todos os dados locais?</string>

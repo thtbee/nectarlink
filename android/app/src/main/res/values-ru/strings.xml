@@ -852,6 +852,14 @@
     <string name="data_desk_tasks_subtitle">Ваш список дел хранится только на этом телефоне. Он никогда не отправляется на ПК и не попадает в резервные копии.</string>
     <string name="data_desk_tasks_clear_title">Удалить ваши задачи?</string>
     <string name="data_desk_tasks_clear_text">Весь список дел на настольных часах будет удалён, выполненные и невыполненные задачи.</string>
+    <string name="start_empty_title">Начинать с пустой историей</string>
+    <string name="start_empty_hint">Очищает историю этого телефона при каждом запуске NectarLink.</string>
+    <string name="start_empty_kinds">Что очищать</string>
+    <string name="start_empty_kinds_hint">Закреплённые клипы, файлы и то, что ещё не отправлено, остаются.</string>
+    <string name="start_empty_transfers">История передач</string>
+    <string name="start_empty_chats">Чаты</string>
+    <string name="start_empty_ask_title">Начинать каждый раз с пустой историей?</string>
+    <string name="start_empty_ask_text">Со следующего запуска NectarLink при каждом запуске удаляет историю буфера обмена, историю передач, чаты и Timeline этого телефона: после выхода, перезагрузки или сбоя, а также если Android закрыл его в фоне. Это нельзя отменить. Закреплённые клипы, файлы и то, что ещё не отправлено, остаются, а другие ваши устройства сохраняют свои копии.</string>
     <string name="data_clear_everything_hint">Удаляет на этом телефоне историю буфера обмена, Timeline, сообщения чатов, задачи настольных часов, записи о передачах и кэш. Связанные устройства и настройки сохраняются.</string>
     <string name="data_clear_everything_button">Очистить всё…</string>
     <string name="data_clear_everything_dialog_title">Очистить все локальные данные?</string>

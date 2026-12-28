@@ -462,6 +462,9 @@ pub(crate) struct Shared {
     pub(crate) storage: Mutex<crate::storage::StorageState>,
     /// Encrypted-at-rest history of the last 50 clips exchanged with peers.
     pub(crate) clipboard_history: crate::clipboard_history::ClipboardHistoryStore,
+    /// Something the user wants gone at each start is still here
+    /// ([`Node::take_start_empty_failed`]).
+    pub(crate) start_empty_failed: std::sync::atomic::AtomicBool,
     /// Smart suggestion for the most recently received text clip, if any.
     pub(crate) last_clip_suggestion: Mutex<Option<(DeviceId, crate::ClipSuggestion)>>,
     /// The pictures copied to and from other devices lately, so none goes round.

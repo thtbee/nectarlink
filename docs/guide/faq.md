@@ -89,4 +89,5 @@ No. Password managers on both Windows (such as 1Password, Bitwarden, and KeePass
 ### How do I delete my local history or unpair a device?
 
 - To wipe your local history and caches while keeping your paired devices and settings, open **Settings › Storage and privacy** on either device and click **Clear everything…** (or click **Clear** next to any individual category such as **Clipboard history**, **Notification history**, **Cross-device timeline**, **Cached messages**, or **Photo thumbnails**).
+- To begin with an empty history each time NectarLink starts, turn on **Start empty** there. Each device has its own switch.
 - To unpair a device, open **Settings › Devices** on the PC, or the device in **Settings › Your devices** on the phone, and click **Unpair**. Both devices remove each other from their trust store and drop any queued items for that peer.

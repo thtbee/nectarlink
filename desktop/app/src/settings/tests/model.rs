@@ -297,6 +297,7 @@ fn round_trips_and_defaults() {
         call_mic: Some("{0.0.1.00000000}.{headset}".into()),
         timeline_retention_days: 30,
         chat_retention_days: 7,
+        start_empty: "clipboard,chats".into(),
         continuity_photo_hotkey: "Ctrl+Alt+P".into(),
         continuity_scan_hotkey: "Ctrl+Alt+S".into(),
         command_palette_hotkey: "Ctrl+Shift+Space".into(),
@@ -1081,4 +1082,35 @@ fn a_missing_or_unknown_value_is_the_default_and_a_chosen_one_is_kept() {
     assert_eq!(read_and_saved(json!({ "mediaTray": true, "trayHover": "off" }), "mediaTrayHover"), "flyout");
     // Its key in snake case is read too.
     assert_eq!(read_and_saved(json!({ "disconnect_alerts": true }), "disconnectAlerts"), true);
+}
+
+#[test]
+fn starting_empty_is_off_until_chosen_and_takes_only_what_it_knows() {
+    use nectarlink_core::StartEmpty;
+    let old: Settings = serde_json::from_str("{}").unwrap();
+    assert_eq!(start_empty(&old.start_empty), StartEmpty::default());
+    assert!(!start_empty(&old.start_empty).any());
+
+    let all = StartEmpty { clipboard: true, transfers: true, chats: true, timeline: true };
+    assert_eq!(start_empty(&START_EMPTY_KINDS.join(",")), all);
+    for (kind, expected) in [
+        ("clipboard", StartEmpty { clipboard: true, ..StartEmpty::default() }),
+        ("transfers", StartEmpty { transfers: true, ..StartEmpty::default() }),
+        ("chats", StartEmpty { chats: true, ..StartEmpty::default() }),
+        ("timeline", StartEmpty { timeline: true, ..StartEmpty::default() }),
+    ] {
+        assert_eq!(start_empty(kind), expected);
+    }
+    // The core has no notification history: this app deletes its own.
+    assert!(!start_empty("notifications").any());
+    for kind in START_EMPTY_KINDS {
+        assert!(starts_without(kind, kind) && !starts_without("", kind) && !starts_without("all", kind));
+    }
+    assert_eq!(normalize_start_empty("timeline,notifications"), "notifications,timeline");
+    // A later version's kind, or a broken value, deletes nothing here.
+    let odd = Settings { start_empty: "photos, timeline,,all".into(), ..Settings::default() }.sanitized();
+    assert_eq!(odd.start_empty, "timeline");
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join(FILE_NAME), r#"{ "startEmpty": true, "uiScale": 125 }"#).unwrap();
+    assert_eq!(Settings::load(dir.path()).start_empty, "");
 }

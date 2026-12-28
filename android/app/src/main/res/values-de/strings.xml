@@ -864,6 +864,14 @@
     <string name="data_desk_tasks_subtitle">Deine Aufgabenliste bleibt nur auf diesem Telefon. Sie wird nie an einen PC gesendet oder gesichert.</string>
     <string name="data_desk_tasks_clear_title">Deine Aufgaben löschen?</string>
     <string name="data_desk_tasks_clear_text">Die ganze Aufgabenliste der Tischuhr wird gelöscht, ob erledigt oder nicht.</string>
+    <string name="start_empty_title">Leer starten</string>
+    <string name="start_empty_hint">Löscht den Verlauf dieses Telefons bei jedem Start von NectarLink.</string>
+    <string name="start_empty_kinds">Was gelöscht wird</string>
+    <string name="start_empty_kinds_hint">Angeheftete Clips, Dateien und noch nicht Gesendetes bleiben.</string>
+    <string name="start_empty_transfers">Übertragungsverlauf</string>
+    <string name="start_empty_chats">Chats</string>
+    <string name="start_empty_ask_title">Jedes Mal leer starten?</string>
+    <string name="start_empty_ask_text">Ab dem nächsten Start löscht NectarLink bei jedem Start den Zwischenablageverlauf, den Übertragungsverlauf, die Chats und die Timeline dieses Telefons: nach dem Beenden, einem Neustart oder Absturz, und wenn Android es im Hintergrund geschlossen hat. Das lässt sich nicht rückgängig machen. Angeheftete Clips, Dateien und noch nicht Gesendetes bleiben, und deine anderen Geräte behalten ihre Kopien.</string>
     <string name="data_clear_everything_hint">Löscht Zwischenablageverlauf, Timeline, Chatnachrichten, Aufgaben der Tischuhr, Übertragungsprotokolle und Caches auf diesem Telefon. Gekoppelte Geräte und Einstellungen bleiben erhalten.</string>
     <string name="data_clear_everything_button">Alles löschen…</string>
     <string name="data_clear_everything_dialog_title">Alle lokalen Daten löschen?</string>

@@ -405,6 +405,12 @@ impl Node {
         self.shared.store.take_restored()
     }
 
+    /// Whether something [`NodeConfig::start_empty`](crate::NodeConfig::start_empty) names
+    /// couldn't be deleted at this start: once, for the app to say.
+    pub fn take_start_empty_failed(&self) -> bool {
+        self.shared.start_empty_failed.swap(false, std::sync::atomic::Ordering::AcqRel)
+    }
+
     /// Wipes all local history and caches (encrypted clipboard history + image files,
     /// timeline entries, and `MessagingStyle` conversation cache) while preserving
     /// device identity, paired devices, per-device feature toggles, and the outgoing send queue.

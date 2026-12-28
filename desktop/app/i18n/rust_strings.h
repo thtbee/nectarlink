@@ -1231,9 +1231,11 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("StoredData", "NectarLink went back to its copy from the last update. Check your devices in Settings."), // desktop/app/src/stored_data.rs
     QT_TRANSLATE_NOOP("StoredData", "NectarLink's database was damaged"), // desktop/app/src/stored_data.rs
     QT_TRANSLATE_NOOP("StoredData", "Please pair your devices again."), // desktop/app/src/stored_data.rs
+    QT_TRANSLATE_NOOP("StoredData", "Some history couldn't be cleared"), // desktop/app/src/stored_data.rs
     QT_TRANSLATE_NOOP("StoredData", "Some of them couldn't be read and were reset."), // desktop/app/src/stored_data.rs
     QT_TRANSLATE_NOOP("StoredData", "The file was damaged, so NectarLink went back to its last copy."), // desktop/app/src/stored_data.rs
     QT_TRANSLATE_NOOP("StoredData", "The file was damaged, so they were reset, with clipboard sharing off."), // desktop/app/src/stored_data.rs
+    QT_TRANSLATE_NOOP("StoredData", "You can clear it in Settings, under Storage and privacy."), // desktop/app/src/stored_data.rs
     QT_TRANSLATE_NOOP("StoredData", "Your devices are still paired, but some history may be gone."), // desktop/app/src/stored_data.rs
     QT_TRANSLATE_NOOP("TextsBackup", "%1 picture messages couldn't be read this time. The next backup tries them again."), // desktop/app/src/bridge/texts_backup.rs
     QT_TRANSLATE_NOOP("TextsBackup", "A phone no longer paired"), // desktop/app/src/bridge/texts_backup.rs

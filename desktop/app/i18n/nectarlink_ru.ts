@@ -22484,8 +22484,8 @@ What it needs
         <translation>Открыть</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="32"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="35"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="51"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="54"/>
         <source>Hide from screen sharing</source>
         <translation>Скрывать при демонстрации экрана</translation>
     </message>
@@ -22494,13 +22494,13 @@ What it needs
         <translation type="vanished">Окна NectarLink, зеркалируемые экраны и всплывающие окна не попадают в демонстрацию экрана и на снимки экрана.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="413"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="416"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="432"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="435"/>
         <source>Clear photo thumbnails when disconnected</source>
         <translation>Очищать миниатюры фото при отключении</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="414"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="433"/>
         <source>Remove cached photo thumbnails from this PC as soon as a phone disconnects.</source>
         <translation>Удалять кэшированные миниатюры фото с этого ПК сразу после отключения телефона.</translation>
     </message>
@@ -23168,7 +23168,7 @@ What it needs
         <location filename="../qml/components/SettingsHelpSection.qml" line="123"/>
         <location filename="../qml/components/SettingsHelpSection.qml" line="137"/>
         <location filename="../qml/components/SettingsPhotosSection.qml" line="79"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="262"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="281"/>
         <location filename="../qml/components/SettingsUpdatesSection.qml" line="71"/>
         <source>Open</source>
         <translation>Открыть</translation>
@@ -23337,7 +23337,7 @@ What it needs
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="472"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="413"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="234"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="290"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="309"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1605"/>
         <source>Off</source>
         <translation>Выкл.</translation>
@@ -24463,8 +24463,9 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="199"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="106"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="139"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="125"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="158"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="472"/>
         <source>Clipboard history</source>
         <translation>История буфера обмена</translation>
     </message>
@@ -24475,18 +24476,18 @@ What it needs
     <message>
         <location filename="../qml/components/ConfirmSheet.qml" line="48"/>
         <location filename="../qml/components/SettingsCameraSection.qml" line="234"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="128"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="186"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="250"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="327"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="362"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="400"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="147"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="205"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="269"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="346"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="381"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="419"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="47"/>
         <source>Clear</source>
         <translation>Очистить</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="130"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="149"/>
         <source>Clear clipboard history?</source>
         <translation>Очистить историю буфера обмена?</translation>
     </message>
@@ -24495,8 +24496,9 @@ What it needs
         <translation type="vanished">Удаляет фрагменты, сохранённые на этом ПК. То, что сейчас в буфере обмена, останется.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="172"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="194"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="191"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="213"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="475"/>
         <source>Notification history</source>
         <translation>История уведомлений</translation>
     </message>
@@ -24505,47 +24507,62 @@ What it needs
         <translation type="vanished">Оповещений: %1 · %2 · хранятся 24 ч</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="32"/>
+        <source>Start empty each time?</source>
+        <translation>Начинать каждый раз с пустой историей?</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="33"/>
+        <source>From the next start on, NectarLink deletes this PC&apos;s clipboard history, transfer history, chats, notification history and Timeline whenever it starts, also after a restart or a crash. This can&apos;t be undone. Pinned clips, files and what hasn&apos;t been sent yet stay, and your other devices keep their copies.</source>
+        <translation>Со следующего запуска NectarLink при каждом запуске удаляет историю буфера обмена, историю передач, чаты, историю уведомлений и Timeline этого ПК, в том числе после перезагрузки или сбоя. Это нельзя отменить. Закреплённые клипы, файлы и то, что ещё не отправлено, остаются, а другие ваши устройства сохраняют свои копии.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="35"/>
+        <source>Turn on</source>
+        <translation>Включить</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="52"/>
         <source>Keep NectarLink&apos;s windows, mirrored screens and pop-ups out of screen shares and screenshots.</source>
         <translation>Окна NectarLink, экраны телефона и всплывающие окна не попадают в демонстрацию экрана и на скриншоты.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="67"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="86"/>
         <source>This PC&apos;s key</source>
         <translation>Ключ этого ПК</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="88"/>
         <source>Your keyring encrypts it. NectarLink waits at each start until the keyring is unlocked.</source>
         <translation>Его шифрует связка ключей. При каждом запуске NectarLink ждёт, пока она не будет разблокирована.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="71"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="90"/>
         <source>Your keyring encrypts it after this PC restarts, once the keyring is unlocked.</source>
         <translation>Связка ключей зашифрует его после перезагрузки этого ПК, когда будет разблокирована.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="73"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="92"/>
         <source>It leaves your keyring the next time NectarLink starts.</source>
         <translation>Он покинет связку ключей при следующем запуске NectarLink.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="74"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="93"/>
         <source>Encrypt it with your keyring, which then has to be unlocked at each start, also if you sign in without a password. NectarLink 0.1.7 can&apos;t open it.</source>
         <translation>Зашифруйте его связкой ключей. Тогда её нужно будет разблокировать при каждом запуске, даже если вы входите в систему без пароля. NectarLink 0.1.7 не сможет его открыть.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="77"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="96"/>
         <source>Encrypt this PC&apos;s key with your keyring</source>
         <translation>Шифровать ключ этого ПК связкой ключей</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="110"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="129"/>
         <source>1 clip</source>
         <translation>1 фрагмент</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsStorageSection.qml" line="110"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="129"/>
         <source>%n clips</source>
         <translation>
             <numerusform>Фрагментов: %n</numerusform>
@@ -24554,12 +24571,12 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="113"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="132"/>
         <source>%1 · %2 · kept until deleted</source>
         <translation>%1 · %2 · хранятся до удаления</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsStorageSection.qml" line="117"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="136"/>
         <source>kept %n days</source>
         <translation>
             <numerusform>хранится %n день</numerusform>
@@ -24568,17 +24585,17 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="119"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="138"/>
         <source>%1 · %2 · %3</source>
         <translation>%1 · %2 · %3</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="176"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="195"/>
         <source>1 alert</source>
         <translation>1 оповещение</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsStorageSection.qml" line="176"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="195"/>
         <source>%n alerts</source>
         <translation>
             <numerusform>Оповещений: %n</numerusform>
@@ -24587,27 +24604,27 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="188"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="207"/>
         <source>Clear notification history?</source>
         <translation>Очистить историю уведомлений?</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="189"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="208"/>
         <source>Deletes the notifications kept after they went away. Ones still showing stay.</source>
         <translation>Удаляет уведомления, сохранённые после их исчезновения. Те, что ещё показываются, останутся.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="236"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="255"/>
         <source>Cross-device timeline</source>
         <translation>Timeline для всех устройств</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="240"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="259"/>
         <source>1 item stored (max 5,000).</source>
         <translation>Сохранён 1 элемент (максимум 5 000).</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsStorageSection.qml" line="312"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="331"/>
         <source>%n chats</source>
         <translation>
             <numerusform>Чатов: %n</numerusform>
@@ -24616,7 +24633,7 @@ What it needs
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsStorageSection.qml" line="313"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="332"/>
         <source>%n messages</source>
         <translation>
             <numerusform>Сообщений: %n</numerusform>
@@ -24625,7 +24642,7 @@ What it needs
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsStorageSection.qml" line="356"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="375"/>
         <source>%n cached · %1 · kept 30 days</source>
         <translation>
             <numerusform>В кэше: %n · %1 · хранятся 30 дней</numerusform>
@@ -24634,12 +24651,12 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="393"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="412"/>
         <source>1 record · kept with timeline</source>
         <translation>1 запись · хранится вместе с Timeline</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsStorageSection.qml" line="394"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="413"/>
         <source>%n records · kept with timeline</source>
         <translation>
             <numerusform>Записей: %n · хранятся вместе с Timeline</numerusform>
@@ -24648,7 +24665,38 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="427"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="446"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="451"/>
+        <source>Start empty</source>
+        <translation>Начинать с пустой историей</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="448"/>
+        <source>Clear this PC&apos;s history each time NectarLink starts.</source>
+        <translation>Очищает историю этого ПК при каждом запуске NectarLink.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="465"/>
+        <source>What to clear</source>
+        <translation>Что очищать</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="466"/>
+        <source>Pinned clips, files and what hasn&apos;t been sent yet stay.</source>
+        <translation>Закреплённые клипы, файлы и то, что ещё не отправлено, остаются.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="474"/>
+        <source>Chats</source>
+        <translation>Чаты</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="476"/>
+        <source>Timeline</source>
+        <translation>Timeline</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="498"/>
         <source>Clear all local history and caches</source>
         <translation>Очистить всю локальную историю и кэш</translation>
     </message>
@@ -24657,12 +24705,12 @@ What it needs
         <translation type="vanished">Сохранено элементов: %1 (максимум 5 000).</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="252"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="271"/>
         <source>Clear the Timeline?</source>
         <translation>Очистить Timeline?</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="253"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="272"/>
         <source>Deletes the Timeline&apos;s entries on this PC. Files stay where they were saved.</source>
         <translation>Удаляет записи Timeline на этом ПК. Файлы остаются там, где были сохранены.</translation>
     </message>
@@ -24679,17 +24727,17 @@ What it needs
         <translation type="vanished">1 год</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="270"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="289"/>
         <source>All</source>
         <translation>Все</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="304"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="323"/>
         <source>Cached messages</source>
         <translation>Кэш сообщений</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="312"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="331"/>
         <source>1 chat</source>
         <translation>1 чат</translation>
     </message>
@@ -24698,7 +24746,7 @@ What it needs
         <translation type="vanished">Чатов: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="313"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="332"/>
         <source>1 message</source>
         <translation>1 сообщение</translation>
     </message>
@@ -24707,22 +24755,22 @@ What it needs
         <translation type="vanished">Сообщений: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="314"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="333"/>
         <source>%1 · %2 · %3 · kept 90 days</source>
         <translation>%1 · %2 · %3 · хранятся 90 дней</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="329"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="348"/>
         <source>Clear the messages kept on this PC?</source>
         <translation>Очистить сообщения, сохранённые на этом ПК?</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="330"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="349"/>
         <source>Text messages can be read from the phone again. Chats from apps can&apos;t: they were collected from notifications.</source>
         <translation>SMS можно снова прочитать с телефона. Чаты из приложений нельзя: они собраны из уведомлений.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="352"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="371"/>
         <source>Photo thumbnails</source>
         <translation>Миниатюры фото</translation>
     </message>
@@ -24731,7 +24779,8 @@ What it needs
         <translation type="vanished">В кэше: %1 · %2 · хранятся 30 дней</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="390"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="409"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="473"/>
         <source>Transfer history</source>
         <translation>История передач</translation>
     </message>
@@ -24740,12 +24789,12 @@ What it needs
         <translation type="vanished">Записей: %1 · хранятся вместе с Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="402"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="421"/>
         <source>Clear transfer history?</source>
         <translation>Очистить историю передач?</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="403"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="422"/>
         <source>Deletes the list of past transfers. The files stay where they were saved.</source>
         <translation>Удаляет список прошлых передач. Файлы остаются там, где были сохранены.</translation>
     </message>
@@ -24754,12 +24803,12 @@ What it needs
         <translation type="vanished">Очистить всю локальную историю и кэш</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="428"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="499"/>
         <source>Wipes local history and caches; keeps paired devices and settings.</source>
         <translation>Стирает локальную историю и кэш; связанные устройства и настройки сохраняются.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="433"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="504"/>
         <source>Clear everything…</source>
         <translation>Очистить всё…</translation>
     </message>
@@ -24845,41 +24894,41 @@ What it needs
         <translation type="vanished">Оповещений: %1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="211"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="230"/>
         <source>Keep notification history for</source>
         <translation>Хранить историю уведомлений</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="213"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="232"/>
         <source>Notifications that went away stay in the feed&apos;s history this long.</source>
         <translation>Исчезнувшие уведомления остаются в истории столько времени.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="68"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="259"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="216"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="291"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="235"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="310"/>
         <source>1 day</source>
         <translation>1 день</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="217"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="236"/>
         <source>3 days</source>
         <translation>3 дня</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="69"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="260"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="218"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="292"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="237"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="311"/>
         <source>1 week</source>
         <translation>1 неделя</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="261"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="219"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="267"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="293"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="238"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="286"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="312"/>
         <source>30 days</source>
         <translation>30 дней</translation>
     </message>
@@ -24944,8 +24993,8 @@ What it needs
         <translation>Нет адаптера</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="48"/>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="52"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="67"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="71"/>
         <location filename="../qml/pages/SettingsPage.qml" line="880"/>
         <source>Send a daily count</source>
         <translation>Отправлять ежедневный счётчик</translation>
@@ -26867,7 +26916,7 @@ What it needs
         <translation type="vanished">«Чёткий» выравнивает буквы по пикселям экрана. «Плавный» сохраняет их точную форму. «Автоматически» использует «Чёткий» для китайского и японского в Windows при масштабе ниже 150%.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="50"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
         <translation>Раз в день: версия приложения, платформа и модель, сколько раз каждая функция сработала или нет, и случайный ID, созданный только для подсчёта установок. Без личных данных.</translation>
     </message>
@@ -26876,17 +26925,17 @@ What it needs
         <translation type="vanished">Фрагментов: %1 · %2 · хранятся до удаления</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="114"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="133"/>
         <source>kept 1 hour</source>
         <translation>хранятся 1 час</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="115"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="134"/>
         <source>kept 1 day</source>
         <translation>хранятся 1 день</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="116"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="135"/>
         <source>kept 30 days</source>
         <translation>хранятся 30 дней</translation>
     </message>
@@ -26895,7 +26944,7 @@ What it needs
         <translation type="vanished">хранятся (дней: %1)</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="118"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="137"/>
         <source>kept 7 days</source>
         <translation>хранятся 7 дней</translation>
     </message>
@@ -26904,12 +26953,12 @@ What it needs
         <translation type="vanished">Фрагментов: %1 · %2 · %3</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="131"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="150"/>
         <source>Deletes the clips kept on this PC. Pinned clips and what&apos;s on the clipboard now stay.</source>
         <translation>Удаляет фрагменты, сохранённые на этом ПК. Закреплённые фрагменты и то, что сейчас в буфере обмена, останутся.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsStorageSection.qml" line="241"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="260"/>
         <source>%n items stored (max 5,000).</source>
         <translation>
             <numerusform>Сохранено элементов: %n (максимум 5 000).</numerusform>
@@ -26918,22 +26967,22 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="268"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="287"/>
         <source>90 days</source>
         <translation>90 дней</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="269"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="288"/>
         <source>1 year</source>
         <translation>1 год</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="286"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="305"/>
         <source>Delete chat notes after</source>
         <translation>Удалять заметки чата через</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="287"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="306"/>
         <source>Notes in chats on this PC. The Timeline&apos;s limit still applies, and your other devices keep their copies.</source>
         <translation>Заметки в чатах на этом ПК. Лимит Timeline по-прежнему действует, а на других устройствах сохранятся их копии.</translation>
     </message>
@@ -29179,21 +29228,31 @@ What it needs
     </message>
     <message>
         <location filename="rust_strings.h" line="1234"/>
+        <source>Some history couldn&apos;t be cleared</source>
+        <translation>Не удалось очистить часть истории</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1235"/>
         <source>Some of them couldn&apos;t be read and were reset.</source>
         <translation>Некоторые не удалось прочитать, и они сброшены.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1235"/>
+        <location filename="rust_strings.h" line="1236"/>
         <source>The file was damaged, so NectarLink went back to its last copy.</source>
         <translation>Файл был повреждён, поэтому NectarLink вернулся к последней копии.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1236"/>
+        <location filename="rust_strings.h" line="1237"/>
         <source>The file was damaged, so they were reset, with clipboard sharing off.</source>
         <translation>Файл был повреждён, поэтому настройки сброшены, а обмен буфером обмена выключен.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1237"/>
+        <location filename="rust_strings.h" line="1238"/>
+        <source>You can clear it in Settings, under Storage and privacy.</source>
+        <translation>Её можно очистить в настройках, в разделе «Хранение и конфиденциальность».</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1239"/>
         <source>Your devices are still paired, but some history may be gone.</source>
         <translation>Ваши устройства по-прежнему связаны, но часть истории могла пропасть.</translation>
     </message>
@@ -29201,102 +29260,102 @@ What it needs
 <context>
     <name>TextsBackup</name>
     <message>
-        <location filename="rust_strings.h" line="1238"/>
+        <location filename="rust_strings.h" line="1240"/>
         <source>%1 picture messages couldn&apos;t be read this time. The next backup tries them again.</source>
         <translation>Не удалось прочитать MMS (%1) в этот раз. Следующее копирование попробует снова.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1239"/>
+        <location filename="rust_strings.h" line="1241"/>
         <source>A phone no longer paired</source>
         <translation>Телефон, который больше не связан</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1240"/>
+        <location filename="rust_strings.h" line="1242"/>
         <source>Backing up call history, %1 looked at</source>
         <translation>Копирование журнала вызовов, просмотрено: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1241"/>
+        <location filename="rust_strings.h" line="1243"/>
         <source>Backing up picture messages, %1 looked at</source>
         <translation>Копирование MMS, просмотрено: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1242"/>
+        <location filename="rust_strings.h" line="1244"/>
         <source>Backing up texts, %1 looked at</source>
         <translation>Копирование SMS, просмотрено: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1243"/>
+        <location filename="rust_strings.h" line="1245"/>
         <source>Call history was left out: the phone doesn&apos;t let NectarLink read it, or Calls is off for it.</source>
         <translation>Журнал вызовов пропущен: телефон не даёт NectarLink его читать, или для него выключены Вызовы.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1244"/>
+        <location filename="rust_strings.h" line="1246"/>
         <source>Couldn&apos;t delete the backup. Try again.</source>
         <translation>Не удалось удалить резервную копию. Попробуйте снова.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1245"/>
+        <location filename="rust_strings.h" line="1247"/>
         <source>Couldn&apos;t save the file there. Try another folder.</source>
         <translation>Не удалось сохранить файл туда. Попробуйте другую папку.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1246"/>
+        <location filename="rust_strings.h" line="1248"/>
         <source>No longer paired. The backup stays on this PC until you delete it.</source>
         <translation>Больше не связан. Резервная копия остаётся на этом ПК, пока вы её не удалите.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1247"/>
+        <location filename="rust_strings.h" line="1249"/>
         <source>Not backed up yet</source>
         <translation>Копии ещё нет</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1248"/>
+        <location filename="rust_strings.h" line="1250"/>
         <source>Off. Turn on Back up texts and calls for %1 above.</source>
         <translation>Выключено. Включите «Резервная копия SMS и вызовов» для %1 выше.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1249"/>
+        <location filename="rust_strings.h" line="1251"/>
         <source>Part of the backup couldn&apos;t be read, so the file wasn&apos;t saved.</source>
         <translation>Часть резервной копии не удалось прочитать, поэтому файл не сохранён.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1250"/>
+        <location filename="rust_strings.h" line="1252"/>
         <source>Part of the last backup didn&apos;t finish. It tries again later.</source>
         <translation>Часть последнего копирования не завершилась. Повтор будет позже.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1251"/>
+        <location filename="rust_strings.h" line="1253"/>
         <source>Saved to %1</source>
         <translation>Сохранено в %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1252"/>
+        <location filename="rust_strings.h" line="1254"/>
         <source>Saving the file…</source>
         <translation>Сохранение файла…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1253"/>
+        <location filename="rust_strings.h" line="1255"/>
         <source>Texts were left out: the phone doesn&apos;t let NectarLink read them, or Messages is off for it.</source>
         <translation>SMS пропущены: телефон не даёт NectarLink их читать, или для него выключены Сообщения.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1254"/>
+        <location filename="rust_strings.h" line="1256"/>
         <source>Texts: %1 · Picture messages: %2 · Calls: %3</source>
         <translation>SMS: %1 · MMS: %2 · Вызовы: %3</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1255"/>
+        <location filename="rust_strings.h" line="1257"/>
         <source>The last backup didn&apos;t finish. It tries again later.</source>
         <translation>Последнее копирование не завершилось. Повтор будет позже.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1256"/>
+        <location filename="rust_strings.h" line="1258"/>
         <source>This backup was made under another account or before the system&apos;s keys were reset, so this PC can&apos;t open it. Delete it to start a new one.</source>
         <translation>Эта копия сделана под другой учётной записью или до сброса системных ключей, поэтому этот ПК не может её открыть. Удалите её, чтобы начать новую.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1257"/>
+        <location filename="rust_strings.h" line="1259"/>
         <source>Waiting for %1</source>
         <translation>Ожидание %1</translation>
     </message>
@@ -29304,202 +29363,202 @@ What it needs
 <context>
     <name>Timeline</name>
     <message>
-        <location filename="rust_strings.h" line="1258"/>
+        <location filename="rust_strings.h" line="1260"/>
         <source>%1h %2m</source>
         <translation>%1 ч %2 мин</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1259"/>
+        <location filename="rust_strings.h" line="1261"/>
         <source>%1m %2s</source>
         <translation>%1 мин %2 с</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1260"/>
+        <location filename="rust_strings.h" line="1262"/>
         <source>%1s</source>
         <translation>%1 с</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1261"/>
+        <location filename="rust_strings.h" line="1263"/>
         <source>App window #%1</source>
         <translation>Окно приложения №%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1262"/>
+        <location filename="rust_strings.h" line="1264"/>
         <source>Clip (removed from clipboard history)</source>
         <translation>Фрагмент (удалён из истории буфера обмена)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1263"/>
+        <location filename="rust_strings.h" line="1265"/>
         <source>Copied image</source>
         <translation>Изображение скопировано</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1264"/>
+        <location filename="rust_strings.h" line="1266"/>
         <source>Copied link to clipboard.</source>
         <translation>Ссылка скопирована в буфер обмена.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1265"/>
+        <location filename="rust_strings.h" line="1267"/>
         <source>Copied to clipboard.</source>
         <translation>Скопировано в буфер обмена.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1266"/>
+        <location filename="rust_strings.h" line="1268"/>
         <source>Document</source>
         <translation>Документ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1267"/>
+        <location filename="rust_strings.h" line="1269"/>
         <source>File</source>
         <translation>Файл</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1268"/>
+        <location filename="rust_strings.h" line="1270"/>
         <source>Files: %1</source>
         <translation>Файлы: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1269"/>
+        <location filename="rust_strings.h" line="1271"/>
         <source>Folder</source>
         <translation>Папка</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1270"/>
+        <location filename="rust_strings.h" line="1272"/>
         <source>From %1</source>
         <translation>С %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1271"/>
+        <location filename="rust_strings.h" line="1273"/>
         <source>In progress</source>
         <translation>В процессе</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1272"/>
+        <location filename="rust_strings.h" line="1274"/>
         <source>Markers: %1</source>
         <translation>Метки: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1273"/>
+        <location filename="rust_strings.h" line="1275"/>
         <source>No phone is paired yet.</source>
         <translation>Телефон ещё не связан.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1274"/>
+        <location filename="rust_strings.h" line="1276"/>
         <source>Only %1 of %2 files</source>
         <translation>Только %1 из %2 файлов</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1275"/>
+        <location filename="rust_strings.h" line="1277"/>
         <source>Opened from %1</source>
         <translation>Открыто с %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1276"/>
+        <location filename="rust_strings.h" line="1278"/>
         <source>Opened on %1</source>
         <translation>Открыто на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1277"/>
+        <location filename="rust_strings.h" line="1279"/>
         <source>Phone microphone</source>
         <translation>Микрофон телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1278"/>
+        <location filename="rust_strings.h" line="1280"/>
         <source>Phone webcam</source>
         <translation>Веб-камера телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1279"/>
+        <location filename="rust_strings.h" line="1281"/>
         <source>Photo</source>
         <translation>Фото</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1280"/>
+        <location filename="rust_strings.h" line="1282"/>
         <source>Recorded on %1</source>
         <translation>Записано на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1281"/>
+        <location filename="rust_strings.h" line="1283"/>
         <source>Saved from %1</source>
         <translation>Сохранено с %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1282"/>
+        <location filename="rust_strings.h" line="1284"/>
         <source>Screen mirroring</source>
         <translation>Экран телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1283"/>
+        <location filename="rust_strings.h" line="1285"/>
         <source>Sending to %1…</source>
         <translation>Отправка на %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1284"/>
+        <location filename="rust_strings.h" line="1286"/>
         <source>Sent clip to %1.</source>
         <translation>Фрагмент отправлен на %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1286"/>
+        <location filename="rust_strings.h" line="1288"/>
         <source>Sent to %1</source>
         <translation>Отправлено на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1287"/>
+        <location filename="rust_strings.h" line="1289"/>
         <source>Session</source>
         <translation>Сеанс</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1288"/>
+        <location filename="rust_strings.h" line="1290"/>
         <source>That clip is no longer in clipboard history.</source>
         <translation>Этого фрагмента больше нет в истории буфера обмена.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1289"/>
+        <location filename="rust_strings.h" line="1291"/>
         <source>That entry couldn&apos;t be removed. Try again.</source>
         <translation>Не удалось удалить запись. Попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1290"/>
+        <location filename="rust_strings.h" line="1292"/>
         <source>That file was moved or deleted.</source>
         <translation>Этот файл перемещён или удалён.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1291"/>
+        <location filename="rust_strings.h" line="1293"/>
         <source>That isn&apos;t a web link.</source>
         <translation>Это не веб-ссылка.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1292"/>
+        <location filename="rust_strings.h" line="1294"/>
         <source>That photo was moved or deleted.</source>
         <translation>Это фото перемещено или удалено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1293"/>
+        <location filename="rust_strings.h" line="1295"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
         <translation>Не удалось очистить Timeline. Попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1294"/>
+        <location filename="rust_strings.h" line="1296"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>Не удалось скопировать фото в буфер обмена.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1295"/>
+        <location filename="rust_strings.h" line="1297"/>
         <source>Voice recording</source>
         <translation>Голосовая запись</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1296"/>
+        <location filename="rust_strings.h" line="1298"/>
         <source>With %1</source>
         <translation>С %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1297"/>
+        <location filename="rust_strings.h" line="1299"/>
         <source>device</source>
         <translation>устройство</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1285"/>
+        <location filename="rust_strings.h" line="1287"/>
         <source>Sent note to %1.</source>
         <translation>Заметка отправлена на %1.</translation>
     </message>
@@ -29676,31 +29735,31 @@ What it needs
     <name>TransferItem</name>
     <message>
         <location filename="../qml/Format.qml" line="69"/>
-        <location filename="rust_strings.h" line="1298"/>
+        <location filename="rust_strings.h" line="1300"/>
         <source>%1 B</source>
         <translation>%1 Б</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="70"/>
-        <location filename="rust_strings.h" line="1300"/>
+        <location filename="rust_strings.h" line="1302"/>
         <source>%1 KB</source>
         <translation>%1 КБ</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="70"/>
-        <location filename="rust_strings.h" line="1301"/>
+        <location filename="rust_strings.h" line="1303"/>
         <source>%1 MB</source>
         <translation>%1 МБ</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="71"/>
-        <location filename="rust_strings.h" line="1299"/>
+        <location filename="rust_strings.h" line="1301"/>
         <source>%1 GB</source>
         <translation>%1 ГБ</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="71"/>
-        <location filename="rust_strings.h" line="1302"/>
+        <location filename="rust_strings.h" line="1304"/>
         <source>%1 TB</source>
         <translation>%1 ТБ</translation>
     </message>
@@ -29881,7 +29940,7 @@ What it needs
         <translation type="vanished">Не удалось подтвердить целостность по хешу BLAKE3</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1310"/>
+        <location filename="rust_strings.h" line="1312"/>
         <source>Camera request</source>
         <translation>Запрос камеры</translation>
     </message>
@@ -29894,52 +29953,52 @@ What it needs
         <translation type="vanished">Не удаётся прочитать исходные файлы</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1311"/>
+        <location filename="rust_strings.h" line="1313"/>
         <source>Clipboard text</source>
         <translation>Текст из буфера обмена</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1312"/>
+        <location filename="rust_strings.h" line="1314"/>
         <source>Copied image</source>
         <translation>Скопированное изображение</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1313"/>
+        <location filename="rust_strings.h" line="1315"/>
         <source>Couldn&apos;t read the file: %1</source>
         <translation>Не удалось прочитать файл: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1314"/>
+        <location filename="rust_strings.h" line="1316"/>
         <source>Couldn&apos;t read the files</source>
         <translation>Не удалось прочитать файлы</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1315"/>
+        <location filename="rust_strings.h" line="1317"/>
         <source>Couldn&apos;t send</source>
         <translation>Не удалось отправить</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1317"/>
+        <location filename="rust_strings.h" line="1319"/>
         <source>Device unreachable</source>
         <translation>Устройство недоступно</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1318"/>
+        <location filename="rust_strings.h" line="1320"/>
         <source>Document handoff</source>
         <translation>Передача документа</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1319"/>
+        <location filename="rust_strings.h" line="1321"/>
         <source>Expired (camera requests expire after 2 minutes)</source>
         <translation>Истекло (срок действия запросов камеры истекает через 2 минуты)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1320"/>
+        <location filename="rust_strings.h" line="1322"/>
         <source>Expired (waited more than 24 hours)</source>
         <translation>Истекло (ожидание более 24 часов)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1321"/>
+        <location filename="rust_strings.h" line="1323"/>
         <source>Expired (waited more than 7 days)</source>
         <translation>Истекло (ожидание более 7 дней)</translation>
     </message>
@@ -29948,52 +30007,52 @@ What it needs
         <translation type="vanished">Не удалось отправить</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1322"/>
+        <location filename="rust_strings.h" line="1324"/>
         <source>File sharing is disabled for this device</source>
         <translation>Обмен файлами для этого устройства отключён</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1323"/>
+        <location filename="rust_strings.h" line="1325"/>
         <source>File was deleted before sending: %1</source>
         <translation>Файл удалён до отправки: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1324"/>
+        <location filename="rust_strings.h" line="1326"/>
         <source>File was modified before sending: %1</source>
         <translation>Файл изменён до отправки: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1325"/>
+        <location filename="rust_strings.h" line="1327"/>
         <source>Files are turned off for that device.</source>
         <translation>Файлы выключены для этого устройства.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1326"/>
+        <location filename="rust_strings.h" line="1328"/>
         <source>Folder · %1 files</source>
         <translation>Папка · Файлов: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1327"/>
+        <location filename="rust_strings.h" line="1329"/>
         <source>Folder · 1 file</source>
         <translation>Папка · 1 файл</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1328"/>
+        <location filename="rust_strings.h" line="1330"/>
         <source>From %1, opened from %2</source>
         <translation>С %1, открыто из %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1329"/>
+        <location filename="rust_strings.h" line="1331"/>
         <source>From %1, saved in %2</source>
         <translation>С %1, сохранено в %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1330"/>
+        <location filename="rust_strings.h" line="1332"/>
         <source>Interrupted by shutdown</source>
         <translation>Прервано из-за выключения</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1331"/>
+        <location filename="rust_strings.h" line="1333"/>
         <source>Nearby device</source>
         <translation>Устройство рядом</translation>
     </message>
@@ -30006,127 +30065,127 @@ What it needs
         <translation type="vanished">Отклонено принимающим устройством</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1337"/>
+        <location filename="rust_strings.h" line="1339"/>
         <source>Scan document with phone</source>
         <translation>Сканировать документ телефоном</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1339"/>
+        <location filename="rust_strings.h" line="1341"/>
         <source>Take photo with phone</source>
         <translation>Сделать фото телефоном</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1340"/>
+        <location filename="rust_strings.h" line="1342"/>
         <source>Task finished</source>
         <translation>Задача завершена</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1341"/>
+        <location filename="rust_strings.h" line="1343"/>
         <source>Task started</source>
         <translation>Задача запущена</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1342"/>
+        <location filename="rust_strings.h" line="1344"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>Слишком много файлов, чтобы отправить за раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1343"/>
+        <location filename="rust_strings.h" line="1345"/>
         <source>The file arrived damaged. Send it again.</source>
         <translation>Файл пришёл повреждённым. Отправьте его ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1344"/>
+        <location filename="rust_strings.h" line="1346"/>
         <source>The file picker didn&apos;t open. You can drag files onto this window instead.</source>
         <translation>Окно выбора файлов не открылось. Вместо этого можно перетащить файлы в это окно.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1346"/>
+        <location filename="rust_strings.h" line="1348"/>
         <source>The other device refused it</source>
         <translation>Другое устройство отказало</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1347"/>
+        <location filename="rust_strings.h" line="1349"/>
         <source>The transfer didn&apos;t go through.</source>
         <translation>Передача не удалась.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1348"/>
+        <location filename="rust_strings.h" line="1350"/>
         <source>There&apos;s no space on this PC to keep a copy for later. Send it again.</source>
         <translation>На этом ПК нет места, чтобы сохранить копию на потом. Отправьте снова.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1349"/>
+        <location filename="rust_strings.h" line="1351"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>Там нечего отправлять.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1350"/>
+        <location filename="rust_strings.h" line="1352"/>
         <source>These files are already on their way. Cancel stops them all.</source>
         <translation>Эти файлы уже отправляются. Отмена остановит их все.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1351"/>
+        <location filename="rust_strings.h" line="1353"/>
         <source>Voice recording</source>
         <translation>Голосовая запись</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1352"/>
+        <location filename="rust_strings.h" line="1354"/>
         <source>Voice recording · %1 markers</source>
         <translation>Голосовая запись · меток: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1353"/>
+        <location filename="rust_strings.h" line="1355"/>
         <source>Voice recording · 1 marker</source>
         <translation>Голосовая запись · 1 метка</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1336"/>
+        <location filename="rust_strings.h" line="1338"/>
         <source>Open</source>
         <translation>Открыть</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1303"/>
+        <location filename="rust_strings.h" line="1305"/>
         <source>%1 (+%2 more)</source>
         <translation>%1 (ещё %2)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1304"/>
+        <location filename="rust_strings.h" line="1306"/>
         <source>%1 and %2 more</source>
         <translation>%1 и ещё %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1308"/>
+        <location filename="rust_strings.h" line="1310"/>
         <source>1 file</source>
         <translation>1 файл</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1332"/>
+        <location filename="rust_strings.h" line="1334"/>
         <source>NectarLink was closed before this was sent. Send it again.</source>
         <translation>NectarLink закрыли до отправки. Отправьте снова.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1333"/>
+        <location filename="rust_strings.h" line="1335"/>
         <source>Not a paired device. Accept to save to %1.</source>
         <translation>Это не связанное устройство. Примите, чтобы сохранить в %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1334"/>
+        <location filename="rust_strings.h" line="1336"/>
         <source>Not enough space on the other device</source>
         <translation>На другом устройстве недостаточно места</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1335"/>
+        <location filename="rust_strings.h" line="1337"/>
         <source>Not your paired %1: a device nearby uses the same name. Accept only if you expect this. It saves to %2.</source>
         <translation>Это не ваше связанное устройство %1: устройство рядом использует то же имя. Принимайте, только если вы этого ждёте. Сохранится в %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1338"/>
+        <location filename="rust_strings.h" line="1340"/>
         <source>Show in folder</source>
         <translation>Показать в папке</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1345"/>
+        <location filename="rust_strings.h" line="1347"/>
         <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files.</source>
         <oldsource>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</oldsource>
         <translation>Папка для полученных файлов недоступна, поэтому они сохраняются в %1. Проверьте Настройки › Файлы.</translation>
@@ -30144,27 +30203,27 @@ What it needs
         <translation type="vanished">С %1, сохранено в Downloads\Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1305"/>
+        <location filename="rust_strings.h" line="1307"/>
         <source>%1 files</source>
         <translation>Файлов: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1306"/>
+        <location filename="rust_strings.h" line="1308"/>
         <source>%1 items</source>
         <translation>Элементов: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1307"/>
+        <location filename="rust_strings.h" line="1309"/>
         <source>%1 wants to send %2</source>
         <translation>%1 хочет отправить: %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1309"/>
+        <location filename="rust_strings.h" line="1311"/>
         <source>Accept</source>
         <translation>Принять</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1316"/>
+        <location filename="rust_strings.h" line="1318"/>
         <source>Decline</source>
         <translation>Отклонить</translation>
     </message>
@@ -30344,12 +30403,12 @@ What it needs
 <context>
     <name>Unlock</name>
     <message>
-        <location filename="rust_strings.h" line="1354"/>
+        <location filename="rust_strings.h" line="1356"/>
         <source>Set up unlocking with %1 again</source>
         <translation>Снова настройте разблокировку с %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1355"/>
+        <location filename="rust_strings.h" line="1357"/>
         <source>Windows didn&apos;t accept the password saved for it, so it was probably changed. Set it up again under Unlock this PC with the phone.</source>
         <translation>Windows не принял сохранённый пароль — вероятно, он был изменён. Настройте заново в разделе «Разблокировать этот ПК телефоном».</translation>
     </message>
@@ -30357,107 +30416,107 @@ What it needs
 <context>
     <name>Updater</name>
     <message>
-        <location filename="rust_strings.h" line="1357"/>
+        <location filename="rust_strings.h" line="1359"/>
         <source>Couldn&apos;t check for updates. Check your internet connection.</source>
         <translation>Не удалось проверить обновления. Проверьте подключение к интернету.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1358"/>
+        <location filename="rust_strings.h" line="1360"/>
         <source>NectarLink %1 is available</source>
         <translation>Доступен NectarLink %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1359"/>
+        <location filename="rust_strings.h" line="1361"/>
         <source>NectarLink %1 is available.</source>
         <translation>Доступен NectarLink %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1360"/>
+        <location filename="rust_strings.h" line="1362"/>
         <source>NectarLink is still on the version you had. Try again from Settings.</source>
         <translation>NectarLink остался на прежней версии. Попробуйте снова из настроек.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1361"/>
+        <location filename="rust_strings.h" line="1363"/>
         <source>NectarLink is up to date.</source>
         <translation>NectarLink обновлён до последней версии.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1362"/>
+        <location filename="rust_strings.h" line="1364"/>
         <source>NectarLink is updated to %1</source>
         <translation>NectarLink обновлён до %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1363"/>
+        <location filename="rust_strings.h" line="1365"/>
         <source>Nightly %1</source>
         <translation>Nightly %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1364"/>
+        <location filename="rust_strings.h" line="1366"/>
         <source>Nightly %1 (%2)</source>
         <translation>Nightly %1 (%2)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1365"/>
+        <location filename="rust_strings.h" line="1367"/>
         <source>The download was damaged, so it wasn&apos;t installed. Try again.</source>
         <translation>Загрузка повреждена, поэтому не установлена. Попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1366"/>
+        <location filename="rust_strings.h" line="1368"/>
         <source>The update couldn&apos;t be downloaded. Check your internet connection and try again.</source>
         <translation>Не удалось загрузить обновление. Проверьте подключение к интернету и попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1367"/>
+        <location filename="rust_strings.h" line="1369"/>
         <source>The update couldn&apos;t be saved. Check that there&apos;s free space and try again.</source>
         <translation>Не удалось сохранить обновление. Проверьте, что есть свободное место, и попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1368"/>
+        <location filename="rust_strings.h" line="1370"/>
         <source>The update couldn&apos;t be started. Try again.</source>
         <translation>Не удалось запустить обновление. Попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1369"/>
+        <location filename="rust_strings.h" line="1371"/>
         <source>The update didn&apos;t install</source>
         <translation>Обновление не установилось</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1370"/>
+        <location filename="rust_strings.h" line="1372"/>
         <source>The update is installed. Restart NectarLink to use it.</source>
         <translation>Обновление установлено. Перезапустите NectarLink, чтобы его использовать.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1371"/>
+        <location filename="rust_strings.h" line="1373"/>
         <source>There isn&apos;t enough free space on your drive. Free some up, then try again from Settings.</source>
         <translation>На диске недостаточно свободного места. Освободите его и попробуйте снова из настроек.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1374"/>
+        <location filename="rust_strings.h" line="1376"/>
         <source>Update now, or later from Settings.</source>
         <translation>Обновите сейчас или позже в настройках.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1375"/>
+        <location filename="rust_strings.h" line="1377"/>
         <source>Updates for this copy come from your package manager.</source>
         <translation>Обновления для этой копии устанавливаются через ваш менеджер пакетов.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1376"/>
+        <location filename="rust_strings.h" line="1378"/>
         <source>Your phone reconnects on its own.</source>
         <translation>Телефон переподключится сам.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1373"/>
+        <location filename="rust_strings.h" line="1375"/>
         <source>Update</source>
         <translation>Обновить</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1356"/>
+        <location filename="rust_strings.h" line="1358"/>
         <source>Another program was using NectarLink&apos;s files. Restart your PC, then try again from Settings.</source>
         <translation>Файлы NectarLink использовала другая программа. Перезагрузите ПК и попробуйте снова из настроек.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1372"/>
+        <location filename="rust_strings.h" line="1374"/>
         <source>There&apos;s no update to install.</source>
         <translation>Нет обновлений для установки.</translation>
     </message>
@@ -31216,87 +31275,87 @@ What it needs
 <context>
     <name>WebShare</name>
     <message>
-        <location filename="rust_strings.h" line="1377"/>
+        <location filename="rust_strings.h" line="1379"/>
         <source>Choose files</source>
         <translation>Выбрать файлы</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1380"/>
+        <location filename="rust_strings.h" line="1382"/>
         <source>Didn&apos;t go through</source>
         <translation>Не прошло</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1381"/>
+        <location filename="rust_strings.h" line="1383"/>
         <source>Download</source>
         <translation>Скачать</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1382"/>
+        <location filename="rust_strings.h" line="1384"/>
         <source>Files</source>
         <translation>Файлы</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1383"/>
+        <location filename="rust_strings.h" line="1385"/>
         <source>Files from %1</source>
         <translation>Файлы с %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1384"/>
+        <location filename="rust_strings.h" line="1386"/>
         <source>Not enough room on %1</source>
         <translation>Недостаточно места на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1385"/>
+        <location filename="rust_strings.h" line="1387"/>
         <source>Nothing to download yet.</source>
         <translation>Пока нечего скачивать.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1386"/>
+        <location filename="rust_strings.h" line="1388"/>
         <source>Reconnecting…</source>
         <translation>Повторное подключение…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1388"/>
+        <location filename="rust_strings.h" line="1390"/>
         <source>Send files to %1</source>
         <translation>Отправить файлы на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1389"/>
+        <location filename="rust_strings.h" line="1391"/>
         <source>Sending…</source>
         <translation>Отправка…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1390"/>
+        <location filename="rust_strings.h" line="1392"/>
         <source>Sent</source>
         <translation>Отправлено</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1392"/>
+        <location filename="rust_strings.h" line="1394"/>
         <source>This share has ended. Ask for a new QR code.</source>
         <translation>Эта раздача закончилась. Попросите новый QR-код.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1393"/>
+        <location filename="rust_strings.h" line="1395"/>
         <source>or drop them here</source>
         <translation>или перетащите их сюда</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1378"/>
+        <location filename="rust_strings.h" line="1380"/>
         <source>Copied</source>
         <translation>Скопировано</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1379"/>
+        <location filename="rust_strings.h" line="1381"/>
         <source>Copy</source>
         <translation>Копировать</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1387"/>
+        <location filename="rust_strings.h" line="1389"/>
         <source>Selected. Copy it from your browser&apos;s menu.</source>
         <translation>Выделено. Скопируйте через меню браузера.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1391"/>
+        <location filename="rust_strings.h" line="1393"/>
         <source>Text</source>
         <translation>Текст</translation>
     </message>
@@ -31603,209 +31662,209 @@ What it needs
 <context>
     <name>Webcam</name>
     <message>
-        <location filename="rust_strings.h" line="1394"/>
+        <location filename="rust_strings.h" line="1396"/>
         <source>%1 is away from this PC. Bring it closer to use its screen.</source>
         <translation>%1 слишком далеко от этого ПК. Поднесите его ближе, чтобы использовать его экран.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1395"/>
+        <location filename="rust_strings.h" line="1397"/>
         <source>Allow NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions, then try again.</source>
         <translation>Разрешите NectarLink Webcam в разделе Системные настройки › Основные › Объекты входа и расширения › Расширения камеры и попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1398"/>
+        <location filename="rust_strings.h" line="1400"/>
         <source>Choose a video file before starting the webcam.</source>
         <translation>Выберите видеофайл перед запуском веб-камеры.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1399"/>
+        <location filename="rust_strings.h" line="1401"/>
         <source>Choose a window before starting the webcam.</source>
         <translation>Выберите окно перед запуском веб-камеры.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1401"/>
+        <location filename="rust_strings.h" line="1403"/>
         <source>Couldn&apos;t open that video file. Try an MP4, MOV, or WMV video.</source>
         <oldsource>Couldn&apos;t decode that video file.</oldsource>
         <translation>Не удалось открыть этот видеофайл. Попробуйте видео в формате MP4, MOV или WMV.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1403"/>
+        <location filename="rust_strings.h" line="1405"/>
         <source>Couldn&apos;t start that webcam source.</source>
         <oldsource>Couldn&apos;t read frames from ffmpeg.</oldsource>
         <translation>Не удалось запустить этот источник веб-камеры.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1402"/>
+        <location filename="rust_strings.h" line="1404"/>
         <source>Couldn&apos;t start capturing that window.</source>
         <translation>Не удалось начать захват этого окна.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1396"/>
+        <location filename="rust_strings.h" line="1398"/>
         <source>Another app&apos;s virtual camera is running. NectarLink&apos;s will be removed when you restart your PC.</source>
         <translation>Работает виртуальная камера другого приложения. Камера NectarLink будет удалена после перезагрузки ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1397"/>
+        <location filename="rust_strings.h" line="1399"/>
         <source>Another app&apos;s virtual camera is running. Restart your PC to add NectarLink&apos;s.</source>
         <translation>Работает виртуальная камера другого приложения. Перезагрузите ПК, чтобы добавить камеру NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1400"/>
+        <location filename="rust_strings.h" line="1402"/>
         <source>Couldn&apos;t get administrator rights for this.</source>
         <translation>Не удалось получить для этого права администратора.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1404"/>
+        <location filename="rust_strings.h" line="1406"/>
         <source>If other apps only show a still image after updating, restart your PC.</source>
         <translation>Если после обновления другие приложения показывают только неподвижное изображение, перезагрузите ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1405"/>
+        <location filename="rust_strings.h" line="1407"/>
         <source>Looping %1 · %2 × %3 · %4 fps</source>
         <translation>Повтор: %1 · %2 × %3 · %4 к/с</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1406"/>
+        <location filename="rust_strings.h" line="1408"/>
         <source>Move NectarLink.app to the Applications folder, then try again.</source>
         <translation>Переместите NectarLink.app в папку «Программы» и попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1407"/>
+        <location filename="rust_strings.h" line="1409"/>
         <source>Opening video file…</source>
         <translation>Открытие видеофайла…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1408"/>
+        <location filename="rust_strings.h" line="1410"/>
         <source>PC window</source>
         <translation>Окно ПК</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1409"/>
+        <location filename="rust_strings.h" line="1411"/>
         <source>Phone camera</source>
         <translation>Камера телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1410"/>
+        <location filename="rust_strings.h" line="1412"/>
         <source>Phone screen</source>
         <translation>Экран телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1411"/>
+        <location filename="rust_strings.h" line="1413"/>
         <source>Playing a video file needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>Для воспроизведения видеофайла нужен Media Feature Pack для Windows. Добавьте его в разделе Параметры › Система › Дополнительные компоненты.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1412"/>
+        <location filename="rust_strings.h" line="1414"/>
         <source>Screen mirroring is turned off for this phone.</source>
         <translation>Показ экрана для этого телефона выключен.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1413"/>
+        <location filename="rust_strings.h" line="1415"/>
         <source>Starting camera on %1…</source>
         <translation>Запуск камеры на %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1414"/>
+        <location filename="rust_strings.h" line="1416"/>
         <source>Starting window capture…</source>
         <translation>Запуск захвата окна…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1415"/>
+        <location filename="rust_strings.h" line="1417"/>
         <source>Stopped reading the video file.</source>
         <translation>Чтение видеофайла остановлено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1416"/>
+        <location filename="rust_strings.h" line="1418"/>
         <source>Streaming %1 · %2 × %3 · %4 fps</source>
         <translation>Трансляция: %1 · %2 × %3 · %4 к/с</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1417"/>
+        <location filename="rust_strings.h" line="1419"/>
         <source>Streaming %1 × %2 · %3 fps from %4</source>
         <translation>Трансляция %1 × %2 · %3 к/с с %4</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1418"/>
+        <location filename="rust_strings.h" line="1420"/>
         <source>Streaming %1&apos;s screen · %2 × %3 · %4 fps</source>
         <translation>Трансляция экрана %1 · %2 × %3 · %4 к/с</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1419"/>
+        <location filename="rust_strings.h" line="1421"/>
         <source>That file didn&apos;t produce any video frames.</source>
         <translation>В этом файле не нашлось ни одного видеокадра.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1420"/>
+        <location filename="rust_strings.h" line="1422"/>
         <source>That file doesn&apos;t have a video track this PC can read.</source>
         <translation>В этом файле нет видеодорожки, которую может прочитать этот ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1421"/>
+        <location filename="rust_strings.h" line="1423"/>
         <source>That window is no longer open.</source>
         <translation>Это окно больше не открыто.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1422"/>
+        <location filename="rust_strings.h" line="1424"/>
         <source>The camera extension isn&apos;t inside this copy of NectarLink.app.</source>
         <translation>В этой копии NectarLink.app нет расширения камеры.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1423"/>
+        <location filename="rust_strings.h" line="1425"/>
         <source>The camera extension request failed (%1).</source>
         <translation>Запрос расширения камеры не выполнен (%1).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1424"/>
+        <location filename="rust_strings.h" line="1426"/>
         <source>The camera extension request failed: %1</source>
         <translation>Запрос расширения камеры не выполнен: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1425"/>
+        <location filename="rust_strings.h" line="1427"/>
         <source>The camera extension request was canceled.</source>
         <translation>Запрос расширения камеры отменён.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1426"/>
+        <location filename="rust_strings.h" line="1428"/>
         <source>The camera extension wasn&apos;t approved in time. Click Set up again, then turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>Расширение камеры не одобрено вовремя. Нажмите «Настроить» ещё раз, затем включите NectarLink Webcam в разделе Системные настройки › Основные › Объекты входа и расширения › Расширения камеры.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1427"/>
+        <location filename="rust_strings.h" line="1429"/>
         <source>The camera extension will be ready after you restart your Mac.</source>
         <translation>Расширение камеры будет готово после перезагрузки Mac.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1428"/>
+        <location filename="rust_strings.h" line="1430"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Телефон не подключён.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1429"/>
+        <location filename="rust_strings.h" line="1431"/>
         <source>The selected video file couldn&apos;t be found.</source>
         <translation>Выбранный видеофайл не найден.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1430"/>
+        <location filename="rust_strings.h" line="1432"/>
         <source>The selected window was closed.</source>
         <translation>Выбранное окно было закрыто.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1431"/>
+        <location filename="rust_strings.h" line="1433"/>
         <source>The v4l2loopback module didn&apos;t load. Install it with your package manager, then try again.</source>
         <translation>Модуль v4l2loopback не загрузился. Установите его через менеджер пакетов и попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1432"/>
+        <location filename="rust_strings.h" line="1434"/>
         <source>The virtual camera couldn&apos;t be removed. Try again.</source>
         <translation>Не удалось удалить виртуальную камеру. Попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1433"/>
+        <location filename="rust_strings.h" line="1435"/>
         <source>The virtual camera couldn&apos;t be set up. Try again.</source>
         <translation>Не удалось настроить виртуальную камеру. Попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1434"/>
+        <location filename="rust_strings.h" line="1436"/>
         <source>This PC can&apos;t decode that video file&apos;s format.</source>
         <translation>Этот ПК не может декодировать формат этого видеофайла.</translation>
     </message>
@@ -31814,67 +31873,67 @@ What it needs
         <translation type="vanished">Этот ПК не может декодировать видео с камеры телефона.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1435"/>
+        <location filename="rust_strings.h" line="1437"/>
         <source>This copy of NectarLink doesn&apos;t include the camera extension. Install NectarLink from its DMG into the Applications folder.</source>
         <translation>В этой копии NectarLink нет расширения камеры. Установите NectarLink из его DMG в папку «Программы».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1436"/>
+        <location filename="rust_strings.h" line="1438"/>
         <source>This phone can&apos;t share its screen. Update NectarLink on the phone.</source>
         <translation>Этот телефон не может показывать свой экран. Обновите NectarLink на телефоне.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1437"/>
+        <location filename="rust_strings.h" line="1439"/>
         <source>This phone&apos;s app doesn&apos;t support Webcam yet. Update NectarLink on the phone.</source>
         <translation>Приложение на этом телефоне пока не поддерживает веб-камеру. Обновите NectarLink на телефоне.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1438"/>
+        <location filename="rust_strings.h" line="1440"/>
         <source>To use this phone&apos;s screen as a webcam, turn on Screen mirroring and Webcam for it.</source>
         <translation>Чтобы использовать экран этого телефона как веб-камеру, включите для него «Экран телефона» и «Веб-камеру».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1439"/>
+        <location filename="rust_strings.h" line="1441"/>
         <source>Video file</source>
         <translation>Видеофайл</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1440"/>
+        <location filename="rust_strings.h" line="1442"/>
         <source>Waiting for %1 to share its screen…</source>
         <translation>Ожидание, пока %1 покажет свой экран…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1441"/>
+        <location filename="rust_strings.h" line="1443"/>
         <source>Waiting for your approval: turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>Ожидание вашего одобрения: включите NectarLink Webcam в разделе Системные настройки › Основные › Объекты входа и расширения › Расширения камеры.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1442"/>
+        <location filename="rust_strings.h" line="1444"/>
         <source>Webcam is turned off for this phone.</source>
         <translation>Веб-камера для этого телефона выключена.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1443"/>
+        <location filename="rust_strings.h" line="1445"/>
         <source>Window capture isn&apos;t available on macOS yet.</source>
         <translation>Захват окна в macOS пока недоступен.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1444"/>
+        <location filename="rust_strings.h" line="1446"/>
         <source>macOS didn&apos;t let this copy of NectarLink install the camera extension: its signature or provisioning profile doesn&apos;t allow system extensions.</source>
         <translation>macOS не разрешила этой копии NectarLink установить расширение камеры: её подпись или профиль обеспечения не разрешает системные расширения.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1445"/>
+        <location filename="rust_strings.h" line="1447"/>
         <source>macOS rejected the camera extension: %1</source>
         <translation>macOS отклонила расширение камеры: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1446"/>
+        <location filename="rust_strings.h" line="1448"/>
         <source>video file</source>
         <translation>видеофайл</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1447"/>
+        <location filename="rust_strings.h" line="1449"/>
         <source>window</source>
         <translation>окно</translation>
     </message>

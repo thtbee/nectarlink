@@ -1126,3 +1126,21 @@ fn the_phones_list_is_asked_for_again_only_when_that_can_help() {
         assert_eq!(after(Some(error)), (true, false));
     }
 }
+
+/// An app that starts without its chats (#1810) has no pictures of them, and still knows
+/// which of the phone's texts were read.
+#[test]
+fn starting_without_chats_takes_their_pictures() {
+    let data = tempfile::tempdir().unwrap();
+    let dir = data.path().join("cache").join("images");
+    super::clear_files_at(data.path());
+    std::fs::create_dir_all(&dir).unwrap();
+    for name in ["sms-part-1.jpg", "mms-2.jpg", "chat-avatar-1.png", "sms-seen-a.json", "call-1.jpg"] {
+        std::fs::write(dir.join(name), b"x").unwrap();
+    }
+    super::clear_files_at(data.path());
+    let mut left: Vec<_> =
+        std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).collect();
+    left.sort();
+    assert_eq!(left, ["call-1.jpg", "sms-seen-a.json"]);
+}

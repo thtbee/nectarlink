@@ -620,6 +620,14 @@ fn main() -> ExitCode {
         photos::clear_cache_at(&data_dir);
         storage_thumbs::clear_cache_at(&data_dir);
     }
+    // The pictures of the chats that go as the core starts (#1810).
+    if settings::starts_without(&startup_settings.start_empty, "chats") {
+        messages::clear_files_at(&data_dir);
+    }
+    // Before the core opens what's kept about notifications.
+    if settings::starts_without(&startup_settings.start_empty, "notifications") {
+        notification_store::start_empty_at(&data_dir);
+    }
     // Files staged to drag out of a mirror window last time (D845).
     mirror_drag::clean_up_at(&data_dir);
     phone_files::clean_up_at(&data_dir);

@@ -848,6 +848,14 @@
     <string name="data_desk_tasks_subtitle">فهرست کارهایتان فقط روی این گوشی می‌ماند، نه به کامپیوتری فرستاده می‌شود و نه پشتیبان گرفته می‌شود.</string>
     <string name="data_desk_tasks_clear_title">کارهایتان حذف شود؟</string>
     <string name="data_desk_tasks_clear_text">کل فهرست کارهای ساعت رومیزی حذف می‌شود، انجام‌شده یا نشده.</string>
+    <string name="start_empty_title">شروع با تاریخچهٔ خالی</string>
+    <string name="start_empty_hint">هر بار که NectarLink شروع می‌شود، تاریخچهٔ این گوشی را پاک می‌کند.</string>
+    <string name="start_empty_kinds">چه چیزی پاک شود</string>
+    <string name="start_empty_kinds_hint">کلیپ‌های سنجاق‌شده، فایل‌ها و آنچه هنوز ارسال نشده می‌ماند.</string>
+    <string name="start_empty_transfers">تاریخچه انتقال‌ها</string>
+    <string name="start_empty_chats">چت‌ها</string>
+    <string name="start_empty_ask_title">هر بار با تاریخچهٔ خالی شروع شود؟</string>
+    <string name="start_empty_ask_text">از شروع بعدی، NectarLink هر بار که شروع می‌شود تاریخچهٔ کلیپ‌بورد، تاریخچهٔ انتقال‌ها، چت‌ها و Timeline این گوشی را حذف می‌کند: پس از خروج، راه‌اندازی دوباره یا خرابی، و وقتی اندروید آن را در پس‌زمینه بسته باشد. این کار برگشت‌پذیر نیست. کلیپ‌های سنجاق‌شده، فایل‌ها و آنچه هنوز ارسال نشده می‌ماند و دستگاه‌های دیگرتان نسخه‌های خود را نگه می‌دارند.</string>
     <string name="data_clear_everything_hint">تاریخچه کلیپ‌بورد، Timeline، پیام‌های چت، کارهای ساعت رومیزی، سابقه انتقال‌ها و حافظه‌های موقت این گوشی را حذف می‌کند. دستگاه‌های جفت‌شده و تنظیمات می‌مانند.</string>
     <string name="data_clear_everything_button">پاک کردن همه‌چیز…</string>
     <string name="data_clear_everything_dialog_title">همه داده‌های این گوشی پاک شود؟</string>

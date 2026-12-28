@@ -807,6 +807,14 @@
     <string name="data_desk_tasks_subtitle">Votre liste de tâches reste uniquement sur ce téléphone. Elle n\'est jamais envoyée à un PC ni sauvegardée.</string>
     <string name="data_desk_tasks_clear_title">Supprimer vos tâches ?</string>
     <string name="data_desk_tasks_clear_text">Toute la liste de tâches de l\'horloge de bureau est supprimée, qu\'elles soient terminées ou non.</string>
+    <string name="start_empty_title">Démarrer sans historique</string>
+    <string name="start_empty_hint">Efface l\'historique de ce téléphone à chaque démarrage de NectarLink.</string>
+    <string name="start_empty_kinds">Éléments à effacer</string>
+    <string name="start_empty_kinds_hint">Les clips épinglés, les fichiers et ce qui n\'a pas encore été envoyé sont conservés.</string>
+    <string name="start_empty_transfers">Historique des transferts</string>
+    <string name="start_empty_chats">Chats</string>
+    <string name="start_empty_ask_title">Démarrer sans historique à chaque fois ?</string>
+    <string name="start_empty_ask_text">À partir du prochain démarrage, NectarLink supprime l\'historique du presse-papiers, l\'historique des transferts, les chats et la Timeline de ce téléphone à chaque démarrage : après avoir quitté l\'application, un redémarrage ou un plantage, et quand Android l\'a fermée en arrière-plan. Cette action est irréversible. Les clips épinglés, les fichiers et ce qui n\'a pas encore été envoyé sont conservés, et vos autres appareils gardent leurs copies.</string>
     <string name="data_clear_everything_hint">Supprime l\'historique du presse-papiers, la Timeline, les messages de chat, les tâches de l\'horloge de bureau, l\'historique des transferts et les caches sur ce téléphone. Les appareils associés et les paramètres sont conservés.</string>
     <string name="data_clear_everything_button">Tout effacer…</string>
     <string name="data_clear_everything_dialog_title">Effacer toutes les données locales ?</string>

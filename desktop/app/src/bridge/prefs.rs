@@ -265,6 +265,9 @@ pub mod qobject {
         /// Chat notes on this PC are deleted after this many days (`0`: off,
         /// only the timeline's limits apply).
         #[qproperty(i32, chat_retention_days)]
+        /// What's deleted from this PC each time NectarLink starts: "clipboard", "transfers",
+        /// "chats", "notifications" and "timeline" with commas between them (`""`: nothing).
+        #[qproperty(QString, start_empty)]
         /// Global hotkey for "Take photo with phone" (e.g. `"Ctrl+Alt+C"`).
         #[qproperty(QString, continuity_photo_hotkey)]
         /// Global hotkey for "Scan document with phone" (e.g. `"Ctrl+Alt+D"`).
@@ -1008,6 +1011,7 @@ pub struct PreferencesRust {
     received_folder_unavailable: bool,
     timeline_retention_days: i32,
     chat_retention_days: i32,
+    start_empty: QString,
     continuity_photo_hotkey: QString,
     continuity_scan_hotkey: QString,
     command_palette_hotkey: QString,
@@ -2474,6 +2478,7 @@ impl qobject::Preferences {
             call_mic: crate::call_audio::chosen_mic(),
             timeline_retention_days: p.timeline_retention_days.max(0) as u32,
             chat_retention_days: p.chat_retention_days.max(0) as u32,
+            start_empty: crate::settings::normalize_start_empty(&String::from(&p.start_empty)),
             continuity_photo_hotkey: String::from(&p.continuity_photo_hotkey),
             continuity_scan_hotkey: String::from(&p.continuity_scan_hotkey),
             command_palette_hotkey: String::from(&p.command_palette_hotkey),

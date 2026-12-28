@@ -100,6 +100,15 @@ object ChatNotifications {
         runCatching { NotificationManagerCompat.from(context).cancel(TAG, deviceId.hashCode()) }
     }
 
+    /** Clears every chat's notification, also those an earlier run of the app left. */
+    fun cancelAll(context: Context) {
+        synchronized(pending) { pending.clear() }
+        runCatching {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.activeNotifications.filter { it.tag == TAG }.forEach { manager.cancel(it.tag, it.id) }
+        }
+    }
+
     private fun cleared(context: Context, deviceId: String): PendingIntent = PendingIntent.getBroadcast(
         context,
         deviceId.hashCode(),

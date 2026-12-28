@@ -852,6 +852,14 @@
     <string name="data_desk_tasks_subtitle">Danh sách việc cần làm chỉ được giữ trên điện thoại này, không bao giờ gửi đến PC hay sao lưu.</string>
     <string name="data_desk_tasks_clear_title">Xóa các việc cần làm của bạn?</string>
     <string name="data_desk_tasks_clear_text">Toàn bộ danh sách việc cần làm trên đồng hồ để bàn sẽ bị xóa, dù đã xong hay chưa.</string>
+    <string name="start_empty_title">Khởi động trống</string>
+    <string name="start_empty_hint">Xóa lịch sử của điện thoại này mỗi khi NectarLink khởi động.</string>
+    <string name="start_empty_kinds">Nội dung cần xóa</string>
+    <string name="start_empty_kinds_hint">Clip đã ghim, tệp và những gì chưa gửi vẫn được giữ.</string>
+    <string name="start_empty_transfers">Lịch sử chuyển</string>
+    <string name="start_empty_chats">Cuộc trò chuyện</string>
+    <string name="start_empty_ask_title">Khởi động trống mỗi lần?</string>
+    <string name="start_empty_ask_text">Từ lần khởi động tới, NectarLink xóa lịch sử bảng nhớ tạm, lịch sử chuyển, cuộc trò chuyện và Timeline của điện thoại này mỗi khi khởi động: sau khi thoát, khởi động lại máy hoặc gặp sự cố, và khi Android đã đóng ứng dụng trong nền. Không thể hoàn tác. Clip đã ghim, tệp và những gì chưa gửi vẫn được giữ, và các thiết bị khác của bạn vẫn giữ bản sao của chúng.</string>
     <string name="data_clear_everything_hint">Xóa lịch sử bảng nhớ tạm, Timeline, tin nhắn trò chuyện, việc cần làm trên đồng hồ để bàn, bản ghi chuyển và bộ nhớ đệm trên điện thoại này. Các thiết bị đã ghép nối và cài đặt được giữ lại.</string>
 <string name="data_clear_everything_button">Xóa mọi thứ…</string>
 <string name="data_clear_everything_dialog_title">Xóa toàn bộ dữ liệu cục bộ?</string>

@@ -13,7 +13,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
-        atomic::{AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
@@ -106,6 +106,9 @@ pub struct ClipboardHistoryStore {
     clears: AtomicU64,
     /// What [`CHOICES_FILE`] holds, as far as is known.
     kept_choices: Mutex<Option<Choices>>,
+    /// The app started empty while the history couldn't be read: its clips go as soon as
+    /// it can be, before anything sees them.
+    empty_once_read: AtomicBool,
 }
 
 /// When a clip began its way to or from a device ([`ClipboardHistoryStore::began`]).
@@ -182,6 +185,7 @@ impl ClipboardHistoryStore {
             state: Mutex::new(state),
             clears: AtomicU64::new(0),
             kept_choices: Mutex::new(kept_choices),
+            empty_once_read: AtomicBool::new(false),
         };
         let pruned = {
             let mut s = store.state.lock().unwrap_or_else(|e| e.into_inner());
@@ -283,7 +287,17 @@ impl ClipboardHistoryStore {
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         if matches!(state.index_read, IndexRead::Retrying) {
             match recovered {
-                Some(recovered) => *state = recovered,
+                Some(recovered) => {
+                    *state = recovered;
+                    if self.empty_once_read.swap(false, Ordering::AcqRel) {
+                        // If this can't be saved, the next start deletes them.
+                        let removed = Self::take_unpinned(&mut state, None);
+                        if let Err(e) = self.save_locked(&state) {
+                            tracing::warn!(error = %e, "can't save the emptied clipboard history");
+                        }
+                        self.remove_images(removed);
+                    }
+                }
                 None => state.index_read = IndexRead::Failed(Instant::now()),
             }
         }
@@ -651,14 +665,31 @@ impl ClipboardHistoryStore {
         self.replace_locked(&mut s, next, removed)
     }
 
+    /// Deletes the unpinned clips as the app starts, and returns their IDs. With a history
+    /// that can't be read yet (its key store is locked) they go once it can be.
+    pub(crate) fn start_empty(&self) -> Result<Vec<String>, Error> {
+        let readable =
+            matches!(self.state.lock().unwrap_or_else(|e| e.into_inner()).index_read, IndexRead::Ready);
+        if !readable {
+            self.empty_once_read.store(true, Ordering::Release);
+            return Ok(Vec::new());
+        }
+        self.clear_recent(None)
+    }
+
+    /// Takes the unpinned items copied at or after the cutoff out of `state`.
+    fn take_unpinned(state: &mut StoredState, cutoff: Option<i64>) -> Vec<StoredEntry> {
+        state
+            .items
+            .extract_if(.., |i| !i.entry.pinned && cutoff.is_none_or(|cutoff| i.entry.timestamp >= cutoff))
+            .collect()
+    }
+
     /// Clears unpinned items copied at or after the cutoff.
     pub(crate) fn clear_recent(&self, cutoff: Option<i64>) -> Result<Vec<String>, Error> {
         let mut s = self.lock_state();
         let mut next = s.clone();
-        let removed: Vec<_> = next
-            .items
-            .extract_if(.., |i| !i.entry.pinned && cutoff.is_none_or(|cutoff| i.entry.timestamp >= cutoff))
-            .collect();
+        let removed = Self::take_unpinned(&mut next, cutoff);
         if !removed.is_empty() {
             self.save_locked(&next)?;
             *s = next;

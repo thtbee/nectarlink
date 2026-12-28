@@ -312,6 +312,7 @@ internal enum class SettingRow(
     MESSAGE_CACHE("storage.msg", sec(SettingsSection.STORAGE), R.string.data_messages_title, R.string.data_messages_subtitle, "MMS"),
     PHOTO_CACHE("storage.photos", sec(SettingsSection.STORAGE), R.string.data_photos_title, R.string.data_photos_subtitle),
     RECEIVED_HISTORY("storage.recv", sec(SettingsSection.STORAGE), R.string.data_received_files_title, R.string.data_received_files_subtitle),
+    START_EMPTY("storage.startEmpty", sec(SettingsSection.STORAGE), R.string.start_empty_title, R.string.start_empty_hint),
     CLEAR_EVERYTHING("storage.all", sec(SettingsSection.STORAGE), R.string.data_clear_everything_button, R.string.data_clear_everything_hint),
     EXPORT_SETTINGS("storage.export", sec(SettingsSection.STORAGE), R.string.settings_export, R.string.settings_export_hint, "JSON"),
     IMPORT_SETTINGS("storage.import", sec(SettingsSection.STORAGE), R.string.settings_import, R.string.settings_import_hint, "JSON"),

@@ -238,6 +238,7 @@ pub const EXCLUDED_KEYS: &[(&str, &str)] = &[
     ("windowWidth", "this PC's screens"),
     ("windowX", "this PC's screens"),
     ("windowY", "this PC's screens"),
+    ("startEmpty", "deletes this PC's history: turned on here, after a question"),
     // Secrets, and what lets other programs control NectarLink or this PC.
     ("adbCommands", "runs commands on phones"),
     ("adbSavedCommands", "runs commands on phones"),

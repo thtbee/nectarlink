@@ -1402,6 +1402,48 @@ Item {
             compare(Preferences.chatRetentionDays, 7)
         }
 
+        function test_starting_empty_asks_once_and_then_takes_each_kind() {
+            Preferences.startEmpty = ""
+            const page = make()
+            page.showSection("storage")
+            const toggle = findChild(page, "startEmptySwitch")
+            const kinds = findChild(page, "startEmptyKinds")
+            verify(!toggle.checked && !kinds.visible)
+            const asking = () => {
+                const open = onDemandParts(page).filter((p) => p.item !== null && p.item.opened)
+                return open.length > 0 ? open[0].item : null
+            }
+            toggle.toggled(true)
+            let sheet = asking()
+            verify(sheet, "it asks before it deletes anything")
+            for (const kind of ["clipboard history", "transfer history", "chats", "notification history", "Timeline"])
+                verify(sheet.detail.indexOf(kind) >= 0, kind)
+            firstIn(sheet, (it) => it.text === "Cancel" && typeof it.clicked === "function").clicked()
+            compare(Preferences.startEmpty, "")
+            verify(!toggle.shownOn)
+
+            toggle.toggled(true)
+            sheet = asking()
+            firstIn(sheet, (it) => it.text === "Turn on" && typeof it.clicked === "function").clicked()
+            compare(Preferences.startEmpty, "clipboard,transfers,chats,notifications,timeline")
+            verify(toggle.checked && kinds.visible)
+            const chip = (key) => findChild(kinds, "startEmpty:" + key)
+            for (const key of ["clipboard", "transfers", "chats", "notifications", "timeline"])
+                verify(chip(key).selected, key)
+
+            chip("timeline").clicked()
+            verify(!chip("timeline").selected)
+            compare(Preferences.startEmpty, "clipboard,transfers,chats,notifications")
+            chip("timeline").clicked()
+            verify(chip("timeline").selected)
+            verify(!asking(), "a kind doesn't ask again")
+
+            for (const key of ["clipboard", "transfers", "chats", "notifications", "timeline"])
+                chip(key).clicked()
+            compare(Preferences.startEmpty, "")
+            verify(!toggle.checked, "with nothing to clear it's off")
+        }
+
         function test_turning_chat_notes_period_on_asks_with_one_note_or_an_unknown_count() {
             Preferences.chatRetentionDays = 0
             Preferences.chatNotesToDelete = 1

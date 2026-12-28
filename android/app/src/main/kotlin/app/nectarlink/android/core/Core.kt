@@ -394,6 +394,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private val lifecycleMutex = Mutex()
     private val receiveFolderMutex = Mutex()
     private val startGuard = StartGuard()
+    private val emptyStart = EmptyStart()
     @Volatile private var activeStartSeq = 0
     private val wakeTimers = java.util.concurrent.ConcurrentHashMap<String, Job>()
     /** Per PC gone offline: takes down its running tasks if it stays away. */
@@ -682,6 +683,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val initialAwayMode = app.nectarlink.android.ui.Preferences.isAwayModeEnabled(context)
             val initialUsbOnly = app.nectarlink.android.ui.Preferences.isUsbOnlyEnabled(context)
             val receivedInto = ReceivedFiles.receiveInto(context)
+            // Only in the first start since the app was closed, not when it's just opened again.
+            val close = emptyStart.due()
+            val startEmpty = if (close != null) app.nectarlink.android.ui.Preferences.startEmpty(context) else emptySet()
+            forgetHistory(startEmpty)
             val options = NodeOptions(
                 dataDir = context.noBackupFilesDir.resolve(app.nectarlink.android.ui.Preferences.CORE_FOLDER).absolutePath,
                 device = deviceInfo(context),
@@ -693,6 +698,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 copiedOnFrom = ReceivedFiles.cached(context).absolutePath,
                 downloadsDirPicked = ReceivedFiles.isPicked(context, receivedInto),
                 usbPort = 53319u.toUShort(),
+                startEmpty = startEmpty.forCore(),
             )
             val started = try {
                 NectarlinkNode.start(options, GuardedPlatform(context, platform), KeystoreKeyProtector(context), this@Core)
@@ -707,6 +713,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 startFailed(e)
                 return@launch
             }
+            close?.let(emptyStart::done)
+            if (started.takeStartEmptyFailed()) _messages.tryEmit(context.getString(R.string.data_clear_failed))
             val coreUpMs = android.os.SystemClock.elapsedRealtime()
             if (!currentRun.isActive || startGuard.isCancelled(token)) {
                 shutdownAndCloseNode(started)
@@ -956,16 +964,25 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     /**
      * Shuts down the active node and all per-run collectors, monitors, and loops.
      * Sets status back to [CoreStatus.Starting] and clears node references.
-     * Non-blocking and safe to call from any thread.
+     * Non-blocking and safe to call from any thread. [closed]: the user quit, so the next
+     * start is a new session ([EmptyStart]).
      */
-    fun stop(): Job {
+    fun stop(closed: Boolean = false): Job {
         val stopSeq = startGuard.recordStop()
+        if (closed) emptyStart.closed()
         return scope.launch(Dispatchers.IO) {
             lifecycleMutex.withLock {
                 if (activeStartSeq > stopSeq) return@withLock
                 val activeJob = startJob
                 val activeRun = runJob
-                if (activeJob == null && node == null && activeRun == null) return@withLock
+                if (activeJob == null && node == null && activeRun == null) {
+                    // Stopped in the background before the user quit.
+                    if (closed) {
+                        forgetHistory(app.nectarlink.android.ui.Preferences.startEmpty(context))
+                        app.nectarlink.android.widget.Widgets.refreshAll(context, _state.value)
+                    }
+                    return@withLock
+                }
 
                 activeRun?.cancelAndJoin()
                 activeJob?.cancelAndJoin()
@@ -1032,9 +1049,18 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 wakeTimers.clear()
 
                 _state.update { it.withDevicesOffline().copy(status = CoreStatus.Starting) }
+                if (closed) forgetHistory(app.nectarlink.android.ui.Preferences.startEmpty(context))
                 app.nectarlink.android.widget.Widgets.refreshAll(context, _state.value)
             }
         }
+    }
+
+    /** Takes what a session that's over left on screen, in widgets and in notifications ([kinds]) away. */
+    private fun forgetHistory(kinds: Set<StartEmptyKind>) {
+        if (kinds.isEmpty()) return
+        _state.update { it.withoutHistory(kinds) }
+        if (StartEmptyKind.CLIPBOARD in kinds) app.nectarlink.android.clipboard.ClipboardNotifications.dismiss(context)
+        if (StartEmptyKind.CHATS in kinds) app.nectarlink.android.chat.ChatNotifications.cancelAll(context)
     }
 
     private suspend fun shutdownAndCloseNode(node: NectarlinkNode) {

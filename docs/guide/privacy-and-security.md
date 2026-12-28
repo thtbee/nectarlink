@@ -174,6 +174,8 @@ All cached data stays inside your local profile directory (`%LOCALAPPDATA%\Necta
 
 You can clear any individual store or click **Clear everything…** at any time in **Settings › Storage and privacy** on the PC or **Settings › Storage and privacy** on Android.
 
+With **Start empty** on, there too, NectarLink deletes the clipboard history but for pinned clips, the transfer history, the chats, the `Timeline` and, on a PC, the notification history, or those of them you choose, each time it starts. Until that next start they're on the disk as the table says, and the copy of the database from before an update keeps what it had until it goes.
+
 ## 8. What "Away from the PC" Protects Against
 
 A phone can hold its notifications and new texts, calls and photos, refuse mirroring, control, files, photos, sending texts and calling, and pause clipboard sync while it's away from a PC (see [Notifications](notifications.md#holding-notifications-while-youre-away-from-the-pc)). The phone does the measuring and the refusing; the PC only broadcasts its signal and shows what the phone says. Signal readings stay on the phone, and the phone broadcasts nothing.
