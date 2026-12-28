@@ -15,6 +15,9 @@ internal class PadLayout(size: IntSize, density: Float) {
     val stickRadius = unit * 0.15f
     val leftStick = Offset(w * 0.15f, h * 0.55f)
     val rightStick = Offset(w * 0.66f, h * 0.78f)
+
+    /** How far a tap on a stick may stray, Android's own measure for a tap. */
+    val tapSlop = 8f * density
     val dpad = Offset(w * 0.34f, h * 0.78f)
     val dpadRadius = unit * 0.15f
     val face = Offset(w * 0.85f, h * 0.55f)

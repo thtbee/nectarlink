@@ -7,6 +7,9 @@ import androidx.compose.ui.geometry.Offset
 /** A second tap on a stick within this long clicks it (L3/R3) while the thumb stays down. */
 private const val STICK_CLICK_MS = 300L
 
+/** The first tap lifts again within this long: a longer touch was a push, or a rest. */
+private const val STICK_TAP_MS = 200L
+
 /**
  * What the fingers on the on-screen pad hold, for one [layout]. Each finger works on its own:
  * it keeps the control it landed on until it lifts.
@@ -17,15 +20,18 @@ internal class PadTouches(private val layout: PadLayout) {
         class Button(val button: PadButton) : Touch
         class Face(var bit: Int) : Touch
         class Dpad(var bits: Int) : Touch
-        class Stick(val left: Boolean, val origin: Offset, val clicked: Boolean) : Touch {
+        class Stick(val left: Boolean, val origin: Offset, val since: Long, val clicked: Boolean) : Touch {
             var at: Offset = origin
+
+            /** It went further than a tap does. */
+            var moved = false
         }
     }
 
     private val touches = HashMap<Long, Touch>()
 
-    /** Per stick (left is true), when and where its last finger lifted, for a click by tapping twice. */
-    private val lastStickUp = HashMap<Boolean, Pair<Long, Offset>>()
+    /** Per stick (left is true), when and where it was last tapped, for a click by tapping twice. */
+    private val lastTap = HashMap<Boolean, Pair<Long, Offset>>()
 
     fun down(id: Long, at: Offset, now: Long) {
         press(at, now)?.let { touches[id] = it }
@@ -33,7 +39,10 @@ internal class PadTouches(private val layout: PadLayout) {
 
     fun move(id: Long, at: Offset) {
         when (val t = touches[id]) {
-            is Touch.Stick -> t.at = at
+            is Touch.Stick -> {
+                t.at = at
+                if ((at - t.origin).getDistance() > layout.tapSlop) t.moved = true
+            }
             // Slide from one face button to the next.
             is Touch.Face -> t.bit = if (layout.inFaces(at)) layout.nearestFace(at) else 0
             is Touch.Dpad -> t.bits = if (layout.inDpad(at)) dpadBits(at) else 0
@@ -42,8 +51,12 @@ internal class PadTouches(private val layout: PadLayout) {
     }
 
     fun up(id: Long, at: Offset, now: Long) {
-        val t = touches.remove(id)
-        if (t is Touch.Stick) lastStickUp[t.left] = now to at
+        val t = touches[id]
+        move(id, at)
+        touches.remove(id)
+        if (t !is Touch.Stick) return
+        // Only a tap can be the first of two: quick swipes, one after the other, click nothing.
+        if (!t.moved && now - t.since < STICK_TAP_MS) lastTap[t.left] = now to at else lastTap.remove(t.left)
     }
 
     /** Lets go of everything; a finger still down does nothing until it lands again. */
@@ -96,10 +109,10 @@ internal class PadTouches(private val layout: PadLayout) {
         val left = at.x < layout.w / 2f
         // A thumb has it already: a finger that just missed a button doesn't take it away.
         if (stickOrigin(left) != null) return null
-        val clicked = lastStickUp[left]?.let { (time, where) ->
+        val clicked = lastTap[left]?.let { (time, where) ->
             now - time <= STICK_CLICK_MS && (where - at).getDistance() <= layout.stickRadius
         } == true
-        return Touch.Stick(left, at, clicked)
+        return Touch.Stick(left, at, now, clicked)
     }
 
     private fun dpadBits(at: Offset): Int =
