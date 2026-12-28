@@ -94,6 +94,7 @@ const QML: &[&str] = &[
     "qml/components/Icon.qml",
     "qml/components/PathIcon.qml",
     "qml/components/PcScreenBar.qml",
+    "qml/components/PcScreenCopyHint.qml",
     "qml/components/PcScreenMenu.qml",
     "qml/components/PcScreenStatus.qml",
     "qml/components/StrokeIcon.qml",
