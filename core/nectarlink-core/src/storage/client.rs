@@ -169,13 +169,18 @@ pub(crate) async fn open_read_stream(
 /// A `.nectarlink-part` file removed when dropped unless disarmed after a
 /// successful save.
 pub(super) struct PartFile {
-    path: PathBuf,
+    pub(super) path: PathBuf,
     remove_on_drop: bool,
 }
 
 impl PartFile {
     pub(super) fn new(path: PathBuf) -> Self {
         Self { path, remove_on_drop: true }
+    }
+
+    /// One that stays whatever happens: somebody else looks after it.
+    pub(super) fn kept(path: PathBuf) -> Self {
+        Self { path, remove_on_drop: false }
     }
 
     pub(super) fn disarm(&mut self) {
@@ -273,7 +278,7 @@ impl Drop for SaveTransferGuard {
     }
 }
 
-async fn wait_paused(pause_rx: &mut tokio::sync::watch::Receiver<bool>) {
+pub(super) async fn wait_paused(pause_rx: &mut tokio::sync::watch::Receiver<bool>) {
     if *pause_rx.borrow_and_update() {
         return;
     }
@@ -440,168 +445,35 @@ async fn run_save(
     initial_recv: RecvStream,
     transfer: &mut Transfer,
     cancel: CancellationToken,
-    mut pause_rx: tokio::sync::watch::Receiver<bool>,
+    pause_rx: tokio::sync::watch::Receiver<bool>,
 ) {
     let total = transfer.total;
-    let initial_modified = initial_meta.modified;
-    let mut written = 0u64;
-    let mut last_progress = Instant::now();
-    let mut first = Some((initial_meta, initial_recv));
-
-    let outcome: std::result::Result<(), TransferState> = async {
-        loop {
-            if cancel.is_cancelled() || shared.cancel.is_cancelled() {
-                if let Some((_, mut recv)) = first.take() {
-                    let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
-                }
-                return Err(TransferState::Cancelled);
-            }
-
-            if *pause_rx.borrow_and_update() {
-                if let Some((_, mut recv)) = first.take() {
-                    let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
-                }
-                transfer.done = written;
-                transfer.state = TransferState::Paused;
-                emit_save(&shared, transfer);
-                loop {
-                    tokio::select! {
-                        biased;
-                        () = cancel.cancelled() => return Err(TransferState::Cancelled),
-                        () = shared.cancel.cancelled() => return Err(TransferState::Cancelled),
-                        changed = pause_rx.changed() => {
-                            if changed.is_err() {
-                                return Err(TransferState::Cancelled);
-                            }
-                            if !*pause_rx.borrow() {
-                                break;
-                            }
-                        }
-                    }
-                }
-                transfer.done = written;
-                transfer.state = TransferState::Running;
-                emit_save(&shared, transfer);
-                continue;
-            }
-
-            if written == total {
-                drop(first.take());
-                writer.flush_and_close().await.map_err(|e| {
-                    TransferState::Failed(if crate::transfer::is_full(&e) {
-                        TransferFailure::NoSpace
-                    } else {
-                        TransferFailure::Other(format!("can't flush: {}", e.kind()))
-                    })
-                })?;
-                return Ok(());
-            }
-
-            let (meta, mut recv) = match first.take() {
-                Some(stream) => stream,
-                None => {
-                    let remaining = total.saturating_sub(written);
-                    let Some(session) = shared.session(&peer) else {
-                        return Err(TransferState::Failed(TransferFailure::Unreachable));
-                    };
-                    let opened = tokio::select! {
-                        biased;
-                        () = cancel.cancelled() => return Err(TransferState::Cancelled),
-                        () = shared.cancel.cancelled() => return Err(TransferState::Cancelled),
-                        () = wait_paused(&mut pause_rx) => continue,
-                        res = open_read_stream(&shared, &session, path.clone(), written, Some(remaining)) => res,
-                    };
-                    let (meta, mut recv) = match opened {
-                        Ok(pair) => pair,
-                        Err(Error::Denied) => return Err(TransferState::Failed(TransferFailure::Denied)),
-                        Err(Error::Offline | Error::Timeout) => {
-                            return Err(TransferState::Failed(TransferFailure::Unreachable));
-                        }
-                        Err(e) => return Err(TransferState::Failed(TransferFailure::Other(e.to_string()))),
-                    };
-                    if !save_resume_matches(&meta, total, initial_modified, max_size) {
-                        let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
-                        return Err(TransferState::Failed(TransferFailure::Other(
-                            "file changed while copying".into(),
-                        )));
-                    }
-                    (meta, recv)
-                }
-            };
-
-            let remaining = total.saturating_sub(written);
-            if meta.length > remaining {
-                let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
-                return Err(TransferState::Failed(TransferFailure::Other(
-                    "phone sent more bytes than length".into(),
-                )));
-            }
-
-            let mut stream_written = 0u64;
-            let mut paused_mid_stream = false;
-            loop {
-                let read = tokio::select! {
-                    biased;
-                    () = cancel.cancelled() => {
-                        let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
-                        return Err(TransferState::Cancelled);
-                    }
-                    () = shared.cancel.cancelled() => {
-                        let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
-                        return Err(TransferState::Cancelled);
-                    }
-                    () = wait_paused(&mut pause_rx) => {
-                        let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
-                        paused_mid_stream = true;
-                        break;
-                    }
-                    chunk = recv.read_chunk(CHUNK_SIZE) => chunk,
-                };
-                match read {
-                    Ok(Some(chunk)) => {
-                        let next = match stream_written.checked_add(chunk.len() as u64) {
-                            Some(n) if n <= meta.length => n,
-                            _ => {
-                                let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
-                                return Err(TransferState::Failed(TransferFailure::Other(
-                                    "phone sent more bytes than length".into(),
-                                )));
-                            }
-                        };
-                        if let Err(e) = writer.write_all(&chunk).await {
-                            let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
-                            let failure = if crate::transfer::is_full(&e) {
-                                TransferFailure::NoSpace
-                            } else {
-                                TransferFailure::Other(format!("can't write: {}", e.kind()))
-                            };
-                            return Err(TransferState::Failed(failure));
-                        }
-                        stream_written = next;
-                        written += chunk.len() as u64;
-                        if last_progress.elapsed() >= SAVE_PROGRESS_EVERY {
-                            transfer.done = written;
-                            transfer.state = TransferState::Running;
-                            emit_save(&shared, transfer);
-                            last_progress = Instant::now();
-                        }
-                    }
-                    Ok(None) => break,
-                    Err(_) => return Err(TransferState::Failed(TransferFailure::Unreachable)),
-                }
-            }
-            if paused_mid_stream {
-                continue;
-            }
-            if stream_written != meta.length {
-                return Err(TransferState::Failed(TransferFailure::Unreachable));
-            }
-            if written < total && stream_written == 0 {
-                return Err(TransferState::Failed(TransferFailure::Unreachable));
-            }
+    let mut fetch = Fetch {
+        shared: &shared,
+        peer,
+        path,
+        max_size,
+        wait_for: SAVE_WAITS_FOR,
+        may_go_on: || true,
+        cancel: cancel.clone(),
+        pause: pause_rx,
+    };
+    let fetched = fetch.run(&mut writer, None, Some((initial_meta, initial_recv)), |doing| {
+        (transfer.state, transfer.done) = match doing {
+            Doing::Running(done) => (TransferState::Running, done),
+            Doing::Paused(done) => (TransferState::Paused, done),
+            Doing::Waiting(done) => (TransferState::Waiting, done),
+        };
+        emit_save(&shared, transfer);
+    });
+    let outcome = match fetched.await {
+        Ok(_) => {
+            transfer.done = total;
+            Ok(())
         }
-    }
-    .await;
+        Err(Stopped::Cancelled) => Err(TransferState::Cancelled),
+        Err(Stopped::Failed(failure)) => Err(TransferState::Failed(failure)),
+    };
 
     match outcome {
         Ok(()) => {
@@ -610,7 +482,6 @@ async fn run_save(
                 || !shared.store.is_paired(&peer).unwrap_or(false)
             {
                 drop(writer);
-                transfer.done = written;
                 transfer.state = TransferState::Cancelled;
                 emit_save(&shared, transfer);
                 return;
@@ -632,7 +503,6 @@ async fn run_save(
                 }
                 Err(msg) => {
                     drop(writer);
-                    transfer.done = written;
                     transfer.state = TransferState::Failed(TransferFailure::Other(msg));
                     emit_save(&shared, transfer);
                 }
@@ -640,7 +510,6 @@ async fn run_save(
         }
         Err(state) => {
             drop(writer);
-            transfer.done = written;
             transfer.state = state;
             emit_save(&shared, transfer);
         }

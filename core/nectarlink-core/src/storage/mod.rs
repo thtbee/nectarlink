@@ -61,6 +61,8 @@ const READ_BROKE_OFF: u32 = 1;
 /// How much of a file is gathered before it's written: the network brings a
 /// packet at a time, and each write is a trip to a blocking thread.
 const WRITE_PIECE: usize = 1024 * 1024;
+/// How long a save waits for the other device to come back, as a send does.
+const SAVE_WAITS_FOR: Duration = Duration::from_secs(10 * 60);
 const SAVE_PROGRESS_EVERY: Duration = Duration::from_millis(200);
 const FINISHED_SAVES_KEPT: usize = 64;
 const MAX_OPEN_FOLDERS_PER_PEER: usize = 256;
@@ -1208,9 +1210,12 @@ pub(crate) async fn serve_write(
 }
 
 mod client;
+mod fetch;
 mod folder;
 
 pub(crate) use client::*;
+pub use fetch::StorageFetched;
+pub(crate) use fetch::*;
 pub use folder::*;
 
 #[cfg(test)]

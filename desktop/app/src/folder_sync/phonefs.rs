@@ -322,34 +322,28 @@ pub(super) async fn hash_phone_file(
     Ok((meta.size, meta.modified, hasher.finalize()))
 }
 
+/// How long a copy waits for a phone that went away in the middle of it. Nothing else is
+/// synced meanwhile; most come back within seconds.
+const COPY_WAITS_FOR: Duration = Duration::from_secs(120);
+
 /// Reads a phone file into a `.nectarlink.part` file beside `dest` and checks
-/// what landed on disk against what the phone sent. `dest` isn't touched.
+/// what landed on disk against what the phone sent. `dest` isn't touched. When
+/// the connection drops, it goes on from there over the next one, if
+/// `may_go_on` says that one may be used.
 pub(super) async fn fetch_phone_file(
     node: &Node,
     peer: DeviceId,
     remote: String,
     pc_dir: &Path,
     pc_path: &str,
+    may_go_on: impl Fn() -> bool,
 ) -> Result<Fetched, String> {
-    use tokio::io::AsyncWriteExt;
-
     let (check_dir, check_path) = (pc_dir.to_path_buf(), pc_path.to_owned());
-    tokio::task::spawn_blocking(move || resolve_inside_pc_dir(&check_dir, &check_path))
-        .await
-        .map_err(|e| e.to_string())?
-        .map_err(|e| e.to_string())?;
-    let (meta, mut recv) =
-        node.storage_read_stream(peer, remote, 0, None).await.map_err(|e| e.to_string())?;
-    if meta.length != meta.size {
-        return Err("the phone sent part of the file".into());
-    }
-    let pc_dir_owned = pc_dir.to_path_buf();
-    let pc_path_owned = pc_path.to_owned();
     // The folder walk and the leftover part file are plain file calls, so they
     // run off the async runtime.
     let part_path = tokio::task::spawn_blocking(move || -> Result<PathBuf, String> {
-        let dest =
-            ensure_parent_dirs_inside_pc_dir(&pc_dir_owned, &pc_path_owned).map_err(|e| e.to_string())?;
+        resolve_inside_pc_dir(&check_dir, &check_path).map_err(|e| e.to_string())?;
+        let dest = ensure_parent_dirs_inside_pc_dir(&check_dir, &check_path).map_err(|e| e.to_string())?;
         let part_path = temp_part_path(&dest).ok_or("no file name")?;
         match std::fs::symlink_metadata(&part_path) {
             Ok(m) if m.is_file() => {
@@ -364,46 +358,26 @@ pub(super) async fn fetch_phone_file(
     .await
     .map_err(|e| e.to_string())??;
 
-    let mut file = tokio::fs::OpenOptions::new()
+    let file = tokio::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(&part_path)
         .await
         .map_err(|e| e.to_string())?;
-    let mut stream_hasher = blake3::Hasher::new();
-    let mut written = 0u64;
-
-    let ok = async {
-        while let Some(chunk) = recv.read_chunk(STREAM_CHUNK_SIZE).await.ok()? {
-            if chunk.is_empty() {
-                break;
-            }
-            written = written.saturating_add(chunk.len() as u64);
-            if written > meta.length {
-                return None;
-            }
-            stream_hasher.update(&chunk);
-            file.write_all(&chunk).await.ok()?;
+    let fetched = node.storage_fetch(peer, remote, file, part_path.clone(), COPY_WAITS_FOR, may_go_on).await;
+    let fetched = match fetched {
+        Ok(fetched) => fetched,
+        Err(e) => {
+            safe_remove_part(pc_dir, pc_path, &part_path);
+            return Err(e.to_string());
         }
-        if written != meta.length {
-            return None;
-        }
-        file.flush().await.ok()?;
-        file.sync_all().await.ok()?;
-        Some(())
-    }
-    .await;
+    };
 
-    drop(file);
-    if ok.is_none() {
-        safe_remove_part(pc_dir, pc_path, &part_path);
-        return Err("the copy from the phone didn't finish".into());
-    }
-
-    let streamed_hash = stream_hasher.finalize();
     let part_clone = part_path.clone();
     let verified = tokio::task::spawn_blocking(move || -> Option<(u64, blake3::Hash)> {
-        let mut f = std::fs::File::open(&part_clone).ok()?;
+        // Writable, as Windows only flushes such a file.
+        let mut f = std::fs::OpenOptions::new().read(true).write(true).open(&part_clone).ok()?;
+        f.sync_all().ok()?;
         let len = f.metadata().ok()?.len();
         let mut disk_hasher = blake3::Hasher::new();
         std::io::copy(&mut f, &mut disk_hasher).ok()?;
@@ -417,9 +391,10 @@ pub(super) async fn fetch_phone_file(
         safe_remove_part(pc_dir, pc_path, &part_path);
         return Err("can't read the copy back".into());
     };
-    if disk_len != meta.length || disk_hash != streamed_hash {
+    let version = fetched.version;
+    if disk_len != version.size || disk_hash != fetched.hash {
         safe_remove_part(pc_dir, pc_path, &part_path);
         return Err("the copy on disk doesn't match what the phone sent".into());
     }
-    Ok(Fetched { part: part_path, size: meta.size, phone_ms: meta.modified, hash: disk_hash })
+    Ok(Fetched { part: part_path, size: version.size, phone_ms: version.modified, hash: disk_hash })
 }

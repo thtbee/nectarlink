@@ -108,8 +108,9 @@ impl Node {
     /// be read, the PC answered already), `usb.verified` (a connection proved
     /// who a USB tunnel's peer is, and the tunnel doesn't count as up yet),
     /// `register.usb_read` (a new session's connection was read as over the
-    /// cable or not, and is about to be settled against the session there is)
-    /// and `shutdown.sessions_closed`
+    /// cable or not, and is about to be settled against the session there is),
+    /// `fetch.read` (a part of a file from another device is here, [`Node::storage_fetch`]
+    /// and [`Node::storage_save`]), and `shutdown.sessions_closed`
     /// ([`Node::shutdown`] closed the sessions and is about to stop accepting
     /// connections).
     #[cfg(feature = "test-support")]

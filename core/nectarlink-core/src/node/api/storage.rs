@@ -88,6 +88,23 @@ impl Node {
         crate::storage::start_save(&self.shared, &session, path.into(), save_dir, max_size).await
     }
 
+    /// Copies the file `path` on a connected device into `file`, a new one at `part`, and
+    /// goes on where it was when the connection drops: it waits up to `wait_for` for the
+    /// device to come back, and uses that connection only if `may_go_on` says so. `part`
+    /// stays, also when this fails. A file that changes there meanwhile is an error.
+    pub async fn storage_fetch(
+        &self,
+        peer: DeviceId,
+        path: impl Into<String>,
+        file: tokio::fs::File,
+        part: std::path::PathBuf,
+        wait_for: Duration,
+        may_go_on: impl Fn() -> bool,
+    ) -> Result<crate::StorageFetched> {
+        self.connected(&peer)?;
+        crate::storage::fetch_to(&self.shared, peer, path.into(), (file, part), wait_for, may_go_on).await
+    }
+
     /// Copies the file `path` on a connected device into the local file `dest`,
     /// which is there only when all of it arrived.
     pub async fn storage_download(

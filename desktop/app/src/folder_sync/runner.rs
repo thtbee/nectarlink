@@ -149,12 +149,14 @@ pub(super) struct Copied {
 
 /// Carries out one copy. `phone_listed` and `listed` are the file's size and
 /// date on the phone and on the PC when the pass looked. `None`: the file
-/// changed since, and nothing was done.
+/// changed since, and nothing was done. `may_go_on`: whether a copy that was cut off may go
+/// on over the connection there is by then.
 async fn copy(
     pass: &Pass<'_>,
     phone_now: &mut PhoneNow<'_>,
     action: SyncAction,
     (phone_listed, listed): FileStates,
+    may_go_on: impl Fn() -> bool,
 ) -> Result<Option<Copied>, String> {
     let Pass { node, peer, rule, pc_dir, .. } = *pass;
     let pc_ms = listed.map(|(_, ms)| ms);
@@ -166,7 +168,7 @@ async fn copy(
     match action {
         SyncAction::PullToPc { phone_path, pc_path } => {
             let remote = join_phone_path(&rule.phone_folder, &phone_path);
-            let fetched = fetch_phone_file(node, peer, remote, pc_dir, &pc_path).await?;
+            let fetched = fetch_phone_file(node, peer, remote, pc_dir, &pc_path, may_go_on).await?;
             let pc_dir = pc_dir.to_path_buf();
             tokio::task::spawn_blocking(move || {
                 let dest = match resolve_inside_pc_dir(&pc_dir, &pc_path) {
@@ -271,7 +273,7 @@ async fn copy(
         SyncAction::ConflictRenamePcAndPull { phone_path, pc_path, conflict_rel_path } => {
             let _ = resolve_inside_pc_dir(pc_dir, &conflict_rel_path).map_err(|e| e.to_string())?;
             let remote = join_phone_path(&rule.phone_folder, &phone_path);
-            let fetched = fetch_phone_file(node, peer, remote, pc_dir, &pc_path).await?;
+            let fetched = fetch_phone_file(node, peer, remote, pc_dir, &pc_path, may_go_on).await?;
             let pc_dir_owned = pc_dir.to_path_buf();
             let pc_path_for_cleanup = pc_path.clone();
             let settled = tokio::task::spawn_blocking({
@@ -657,7 +659,8 @@ where
             }
             continue;
         }
-        match copy(pass, &mut phone_now, action, states).await {
+        let may_go_on = || go_on(Step::Copy) == GoOn::Yes;
+        match copy(pass, &mut phone_now, action, states, may_go_on).await {
             Ok(None) => {
                 // Being edited on either side: the next pass looks again.
                 if toast_shown {
