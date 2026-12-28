@@ -16096,37 +16096,37 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>スマートフォンの画面 · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1379"/>
+        <location filename="../qml/MirrorWindow.qml" line="1381"/>
         <source>Copy screenshot (Ctrl+Shift+C)</source>
         <translation>スクリーンショットをコピー (Ctrl+Shift+C)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1390"/>
+        <location filename="../qml/MirrorWindow.qml" line="1392"/>
         <source>Save screenshot (Ctrl+S)</source>
         <translation>スクリーンショットを保存 (Ctrl+S)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1410"/>
+        <location filename="../qml/MirrorWindow.qml" line="1412"/>
         <source>Stop recording (Ctrl+R)</source>
         <translation>録画停止 (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1410"/>
+        <location filename="../qml/MirrorWindow.qml" line="1412"/>
         <source>Record video (Ctrl+R)</source>
         <translation>動画を録画 (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1471"/>
+        <location filename="../qml/MirrorWindow.qml" line="1473"/>
         <source>Phone stays awake while mirroring (turn off)</source>
         <translation>ミラーリング中もスマートフォンの画面を点灯（オフにする）</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1472"/>
+        <location filename="../qml/MirrorWindow.qml" line="1474"/>
         <source>Keep phone awake while mirroring</source>
         <translation>ミラーリング中にスマートフォンの画面を点灯したままにする</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1487"/>
+        <location filename="../qml/MirrorWindow.qml" line="1489"/>
         <source>Turn phone screen back on</source>
         <translation>スマートフォンの画面を再度オンにする</translation>
     </message>
@@ -16135,13 +16135,13 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">ミラーリング中にスマートフォンの画面をオフにする</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1537"/>
-        <location filename="../qml/MirrorWindow.qml" line="1615"/>
+        <location filename="../qml/MirrorWindow.qml" line="1539"/>
+        <location filename="../qml/MirrorWindow.qml" line="1617"/>
         <source>Play the phone&apos;s sound here</source>
         <translation>スマートフォンでの音声をここで再生する</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1508"/>
+        <location filename="../qml/MirrorWindow.qml" line="1510"/>
         <source>Lock phone</source>
         <translation>スマートフォンをロック</translation>
     </message>
@@ -16161,7 +16161,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>最近使ったアプリ</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1537"/>
+        <location filename="../qml/MirrorWindow.qml" line="1539"/>
         <source>Play the sound on the phone</source>
         <translation>スマートフォンで音を再生する</translation>
     </message>
@@ -16210,104 +16210,104 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>スマートフォンの画面オフ</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1038"/>
+        <location filename="../qml/MirrorWindow.qml" line="1040"/>
         <source>Import a key mapping</source>
         <translation>キー割り当てを読み込む</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1040"/>
-        <location filename="../qml/MirrorWindow.qml" line="1049"/>
+        <location filename="../qml/MirrorWindow.qml" line="1042"/>
+        <location filename="../qml/MirrorWindow.qml" line="1051"/>
         <source>Key mappings (*.json)</source>
         <translation>キー割り当て (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1046"/>
+        <location filename="../qml/MirrorWindow.qml" line="1048"/>
         <source>Export the key mapping</source>
         <translation>キー割り当てを書き出す</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1146"/>
+        <location filename="../qml/MirrorWindow.qml" line="1148"/>
         <source>Toolbar hidden. Ctrl+Shift+T shows it again.</source>
         <translation>ツールバーを非表示にしました。Ctrl＋Shift＋Tで再表示できます。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1287"/>
+        <location filename="../qml/MirrorWindow.qml" line="1289"/>
         <source>Drag to move the toolbar to another corner</source>
         <translation>ドラッグしてツールバーを別の隅へ移動</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1402"/>
+        <location filename="../qml/MirrorWindow.qml" line="1404"/>
         <source>Drag files to your PC</source>
         <translation>ファイルをPCにドラッグ</translation>
     </message>
     <message>
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="103"/>
-        <location filename="../qml/MirrorWindow.qml" line="1436"/>
+        <location filename="../qml/MirrorWindow.qml" line="1438"/>
         <source>Key mapping</source>
         <translation>キー割り当て</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1448"/>
+        <location filename="../qml/MirrorWindow.qml" line="1450"/>
         <source>Show the picture as it is</source>
         <translation>そのままの画像で表示</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1448"/>
+        <location filename="../qml/MirrorWindow.qml" line="1450"/>
         <source>Dark picture: swap light and dark</source>
         <translation>ダーク表示: 明暗を反転</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1459"/>
+        <location filename="../qml/MirrorWindow.qml" line="1461"/>
         <source>Flex mode</source>
         <translation>フレックスモード</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1486"/>
+        <location filename="../qml/MirrorWindow.qml" line="1488"/>
         <source>Turn phone screen back on for now. Keep phone screen off is on for this phone in Settings.</source>
         <translation>スマートフォンの画面を今だけオンに戻します。このスマートフォンの設定で「スマートフォンの画面をオフにする」がオンです。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1488"/>
+        <location filename="../qml/MirrorWindow.qml" line="1490"/>
         <source>Turn phone screen off while this mirror is open</source>
         <translation>このミラーリングを開いている間、スマートフォンの画面をオフにする</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1498"/>
+        <location filename="../qml/MirrorWindow.qml" line="1500"/>
         <source>Turn the phone to portrait</source>
         <translation>スマートフォンを縦向きにする</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1498"/>
+        <location filename="../qml/MirrorWindow.qml" line="1500"/>
         <source>Turn the phone to landscape</source>
         <translation>スマートフォンを横向きにする</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1519"/>
+        <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Don&apos;t keep on top</source>
         <translation>最前面表示を解除</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenMenu.qml" line="116"/>
-        <location filename="../qml/MirrorWindow.qml" line="1519"/>
+        <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Keep on top</source>
         <translation>最前面に表示</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="191"/>
         <location filename="../qml/components/PhotosVideoControls.qml" line="203"/>
-        <location filename="../qml/MirrorWindow.qml" line="1526"/>
+        <location filename="../qml/MirrorWindow.qml" line="1528"/>
         <source>Enter fullscreen (F11)</source>
         <translation>全画面表示にする (F11)</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="190"/>
         <location filename="../qml/components/PhotosVideoControls.qml" line="202"/>
-        <location filename="../qml/MirrorWindow.qml" line="1526"/>
+        <location filename="../qml/MirrorWindow.qml" line="1528"/>
         <source>Exit fullscreen (F11)</source>
         <translation>全画面表示を終了 (F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1546"/>
+        <location filename="../qml/MirrorWindow.qml" line="1548"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>ツールバーを非表示（Ctrl＋Shift＋T）</translation>
     </message>
@@ -16406,9 +16406,30 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>スマートフォンに通知</translation>
     </message>
     <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="84"/>
+        <source>Should Enter send messages?</source>
+        <translation>Enterキーでメッセージを送信しますか？</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="95"/>
         <location filename="../qml/components/MirrorHintBanner.qml" line="98"/>
         <source>Hide</source>
         <translation>非表示</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="105"/>
+        <source>You can change this in Settings › Screen.</source>
+        <translation>設定 › 画面で変更できます。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="113"/>
+        <source>Yes, send</source>
+        <translation>はい、送信</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="123"/>
+        <source>No, new line</source>
+        <translation>いいえ、改行</translation>
     </message>
     <message>
         <location filename="../qml/components/MirrorKeymapWarning.qml" line="45"/>
@@ -16478,7 +16499,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="104"/>
         <location filename="../qml/components/PcScreenBar.qml" line="200"/>
         <location filename="../qml/components/PcScreenMenu.qml" line="60"/>
-        <location filename="../qml/MirrorWindow.qml" line="1555"/>
+        <location filename="../qml/MirrorWindow.qml" line="1557"/>
         <source>More</source>
         <translation>その他</translation>
     </message>

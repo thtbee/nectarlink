@@ -209,6 +209,7 @@ fn round_trips_and_defaults() {
         sync_dnd: true,
         notification_media: "pause".into(),
         enter_sends: true,
+        enter_sends_asked: true,
         right_click_long_press: true,
         hide_mirror_toolbar: true,
         mirror_toolbar_bottom: true,

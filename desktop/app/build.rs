@@ -253,6 +253,7 @@ const QML: &[&str] = &[
     "qml/components/MessagesImagePreviewSheet.qml",
     "qml/components/MessagesThreadRow.qml",
     "qml/components/MirrorHintBanner.qml",
+    "qml/components/MirrorEnterQuestion.qml",
     "qml/components/MirrorKeymapWarning.qml",
     "qml/components/MirrorNavPill.qml",
     "qml/components/MirrorNoticePill.qml",

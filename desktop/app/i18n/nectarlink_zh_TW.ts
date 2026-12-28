@@ -16143,94 +16143,94 @@ What it needs
         <translation>手機螢幕已關閉</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1038"/>
+        <location filename="../qml/MirrorWindow.qml" line="1040"/>
         <source>Import a key mapping</source>
         <translation>匯入按鍵對應</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1040"/>
-        <location filename="../qml/MirrorWindow.qml" line="1049"/>
+        <location filename="../qml/MirrorWindow.qml" line="1042"/>
+        <location filename="../qml/MirrorWindow.qml" line="1051"/>
         <source>Key mappings (*.json)</source>
         <translation>按鍵對應 (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1046"/>
+        <location filename="../qml/MirrorWindow.qml" line="1048"/>
         <source>Export the key mapping</source>
         <translation>匯出按鍵對應</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1146"/>
+        <location filename="../qml/MirrorWindow.qml" line="1148"/>
         <source>Toolbar hidden. Ctrl+Shift+T shows it again.</source>
         <translation>工具列已隱藏。按 Ctrl+Shift+T 可再次顯示。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1287"/>
+        <location filename="../qml/MirrorWindow.qml" line="1289"/>
         <source>Drag to move the toolbar to another corner</source>
         <translation>拖曳可將工具列移到其他角落</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1379"/>
+        <location filename="../qml/MirrorWindow.qml" line="1381"/>
         <source>Copy screenshot (Ctrl+Shift+C)</source>
         <translation>複製截圖 (Ctrl+Shift+C)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1390"/>
+        <location filename="../qml/MirrorWindow.qml" line="1392"/>
         <source>Save screenshot (Ctrl+S)</source>
         <translation>儲存截圖 (Ctrl+S)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1402"/>
+        <location filename="../qml/MirrorWindow.qml" line="1404"/>
         <source>Drag files to your PC</source>
         <translation>將檔案拖到電腦</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1410"/>
+        <location filename="../qml/MirrorWindow.qml" line="1412"/>
         <source>Stop recording (Ctrl+R)</source>
         <translation>停止錄製 (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1410"/>
+        <location filename="../qml/MirrorWindow.qml" line="1412"/>
         <source>Record video (Ctrl+R)</source>
         <translation>錄製影片 (Ctrl+R)</translation>
     </message>
     <message>
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="103"/>
-        <location filename="../qml/MirrorWindow.qml" line="1436"/>
+        <location filename="../qml/MirrorWindow.qml" line="1438"/>
         <source>Key mapping</source>
         <translation>按鍵對應</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1448"/>
+        <location filename="../qml/MirrorWindow.qml" line="1450"/>
         <source>Show the picture as it is</source>
         <translation>按原樣顯示畫面</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1448"/>
+        <location filename="../qml/MirrorWindow.qml" line="1450"/>
         <source>Dark picture: swap light and dark</source>
         <translation>深色畫面：明暗互換</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1459"/>
+        <location filename="../qml/MirrorWindow.qml" line="1461"/>
         <source>Flex mode</source>
         <translation>彈性模式</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1471"/>
+        <location filename="../qml/MirrorWindow.qml" line="1473"/>
         <source>Phone stays awake while mirroring (turn off)</source>
         <translation>鏡射時手機保持喚醒（點選關閉）</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1472"/>
+        <location filename="../qml/MirrorWindow.qml" line="1474"/>
         <source>Keep phone awake while mirroring</source>
         <translation>鏡射時保持手機喚醒</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1486"/>
+        <location filename="../qml/MirrorWindow.qml" line="1488"/>
         <source>Turn phone screen back on for now. Keep phone screen off is on for this phone in Settings.</source>
         <translation>暫時重新點亮手機螢幕。這支手機在設定中開啟了「保持手機螢幕關閉」。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1487"/>
+        <location filename="../qml/MirrorWindow.qml" line="1489"/>
         <source>Turn phone screen back on</source>
         <translation>重新點亮手機螢幕</translation>
     </message>
@@ -16239,31 +16239,31 @@ What it needs
         <translation type="vanished">鏡射時關閉手機螢幕</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1498"/>
+        <location filename="../qml/MirrorWindow.qml" line="1500"/>
         <source>Turn the phone to portrait</source>
         <translation>將手機轉為直向</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1498"/>
+        <location filename="../qml/MirrorWindow.qml" line="1500"/>
         <source>Turn the phone to landscape</source>
         <translation>將手機轉為橫向</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="191"/>
         <location filename="../qml/components/PhotosVideoControls.qml" line="203"/>
-        <location filename="../qml/MirrorWindow.qml" line="1526"/>
+        <location filename="../qml/MirrorWindow.qml" line="1528"/>
         <source>Enter fullscreen (F11)</source>
         <translation>進入全螢幕 (F11)</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="190"/>
         <location filename="../qml/components/PhotosVideoControls.qml" line="202"/>
-        <location filename="../qml/MirrorWindow.qml" line="1526"/>
+        <location filename="../qml/MirrorWindow.qml" line="1528"/>
         <source>Exit fullscreen (F11)</source>
         <translation>結束全螢幕 (F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1546"/>
+        <location filename="../qml/MirrorWindow.qml" line="1548"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>隱藏工具列 (Ctrl+Shift+T)</translation>
     </message>
@@ -16283,8 +16283,8 @@ What it needs
         <translation>最近任務</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1537"/>
-        <location filename="../qml/MirrorWindow.qml" line="1615"/>
+        <location filename="../qml/MirrorWindow.qml" line="1539"/>
+        <location filename="../qml/MirrorWindow.qml" line="1617"/>
         <source>Play the phone&apos;s sound here</source>
         <translation>在本機播放手機聲音</translation>
     </message>
@@ -16293,23 +16293,23 @@ What it needs
         <translation type="vanished">在本機靜音手機聲音</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1508"/>
+        <location filename="../qml/MirrorWindow.qml" line="1510"/>
         <source>Lock phone</source>
         <translation>鎖定手機</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1519"/>
+        <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Don&apos;t keep on top</source>
         <translation>取消置頂</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenMenu.qml" line="116"/>
-        <location filename="../qml/MirrorWindow.qml" line="1519"/>
+        <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Keep on top</source>
         <translation>置頂</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1537"/>
+        <location filename="../qml/MirrorWindow.qml" line="1539"/>
         <source>Play the sound on the phone</source>
         <translation>在手機上播放聲音</translation>
     </message>
@@ -16408,9 +16408,30 @@ What it needs
         <translation>通知手機</translation>
     </message>
     <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="84"/>
+        <source>Should Enter send messages?</source>
+        <translation>按 Enter 要傳送訊息嗎？</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="95"/>
         <location filename="../qml/components/MirrorHintBanner.qml" line="98"/>
         <source>Hide</source>
         <translation>隱藏</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="105"/>
+        <source>You can change this in Settings › Screen.</source>
+        <translation>可以在設定 › 螢幕中變更。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="113"/>
+        <source>Yes, send</source>
+        <translation>是，傳送</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="123"/>
+        <source>No, new line</source>
+        <translation>否，換行</translation>
     </message>
     <message>
         <location filename="../qml/components/MirrorKeymapWarning.qml" line="45"/>
@@ -16480,7 +16501,7 @@ What it needs
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="104"/>
         <location filename="../qml/components/PcScreenBar.qml" line="200"/>
         <location filename="../qml/components/PcScreenMenu.qml" line="60"/>
-        <location filename="../qml/MirrorWindow.qml" line="1555"/>
+        <location filename="../qml/MirrorWindow.qml" line="1557"/>
         <source>More</source>
         <translation>更多</translation>
     </message>
@@ -16518,7 +16539,7 @@ What it needs
         <translation>遊戲</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1488"/>
+        <location filename="../qml/MirrorWindow.qml" line="1490"/>
         <source>Turn phone screen off while this mirror is open</source>
         <translation>此鏡射開啟期間關閉手機螢幕</translation>
     </message>

@@ -172,6 +172,9 @@ pub mod qobject {
         /// Wherever this PC types on the phone, Enter sends and Shift+Enter or
         /// Ctrl+Enter makes a new line.
         #[qproperty(bool, enter_sends)]
+        /// Whether a mirroring window asked if Enter should send, or the
+        /// setting was changed by hand.
+        #[qproperty(bool, enter_sends_asked)]
         /// In mirroring and app windows, right-click is a long press instead of Back.
         #[qproperty(bool, right_click_long_press)]
         /// No floating toolbar in mirroring and app windows.
@@ -959,6 +962,7 @@ pub struct PreferencesRust {
     sync_dnd: bool,
     notification_media: QString,
     enter_sends: bool,
+    enter_sends_asked: bool,
     right_click_long_press: bool,
     hide_mirror_toolbar: bool,
     mirror_toolbar_bottom: bool,
@@ -2416,6 +2420,7 @@ impl qobject::Preferences {
                 &p.notification_media,
             )),
             enter_sends: p.enter_sends,
+            enter_sends_asked: p.enter_sends_asked,
             right_click_long_press: p.right_click_long_press,
             hide_mirror_toolbar: p.hide_mirror_toolbar,
             mirror_toolbar_bottom: p.mirror_toolbar_bottom,

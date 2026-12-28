@@ -670,6 +670,16 @@ class InputService : AccessibilityService() {
         return field.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
     }
 
+    /**
+     * Whether the focused box on [display] (the phone's screen when it's null) still holds
+     * text, with a Send button beside it. Looks only, and keeps nothing.
+     */
+    private fun textBySend(display: Int?): Boolean {
+        val field = (if (display == null) focused() else focusedOn(display)) ?: return false
+        if (!isNodeEditable(field) || field.fieldText().isBlank()) return false
+        return SendButton.find(field, field.window?.root ?: rootInActiveWindow) != null
+    }
+
     /** The text box with focus on [display], from that display's own windows. */
     private fun focusedOn(display: Int): AccessibilityNodeInfo? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
@@ -731,6 +741,9 @@ class InputService : AccessibilityService() {
         internal const val SCROLL_MS = 75L
         internal const val SCROLL_GATHER_MS = 24L
 
+        /** How long an app has to send on its own Enter before [afterEnter] looks. */
+        private const val AFTER_ENTER_MS = 600L
+
         /** Keys that only move or delete in the focused field, which the typing cache follows. */
         private val FIELD_KEYS = setOf("backspace", "delete", "left", "right", "up", "down", "copy")
 
@@ -760,6 +773,19 @@ class InputService : AccessibilityService() {
                     service.handle(MirrorInputEvent.Key("enter"))
                 }
             }
+        }
+
+        /**
+         * Looks a moment after an Enter from a PC whether its text still stands by a Send
+         * button on [display], and then runs [found] (on the main thread). An app whose own
+         * Enter sends has emptied its box by then. The Enter itself doesn't wait for this.
+         */
+        fun afterEnter(display: Int?, found: () -> Unit) {
+            val service = instance ?: return
+            Handler(Looper.getMainLooper()).postDelayed(
+                { if (instance === service && runCatching { service.textBySend(display) }.getOrDefault(false)) found() },
+                AFTER_ENTER_MS,
+            )
         }
 
         fun handle(input: MirrorInputEvent) {

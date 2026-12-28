@@ -9,6 +9,7 @@ QtObject {
     property string windows: JSON.stringify([{
         key: "test", name: "Pixel", phase: "showing", online: true, canControl: true, app: false
     }])
+    signal enterBySend(string key)
     property bool muted: false
     // HarmonyOS phones that HDC can control (#541), and what Settings asked of it.
     property string hdc: "{}"

@@ -14386,9 +14386,30 @@ What it needs
         <translation>خبر دادن به گوشی</translation>
     </message>
     <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="84"/>
+        <source>Should Enter send messages?</source>
+        <translation>Enter پیام را بفرستد؟</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="95"/>
         <location filename="../qml/components/MirrorHintBanner.qml" line="98"/>
         <source>Hide</source>
         <translation>پنهان کردن</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="105"/>
+        <source>You can change this in Settings › Screen.</source>
+        <translation>می‌توانید این را در تنظیمات › صفحه تغییر دهید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="113"/>
+        <source>Yes, send</source>
+        <translation>بله، بفرستد</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="123"/>
+        <source>No, new line</source>
+        <translation>نه، خط جدید</translation>
     </message>
     <message>
         <location filename="../qml/components/MirrorKeymapWarning.qml" line="45"/>
@@ -14491,7 +14512,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="103"/>
-        <location filename="../qml/MirrorWindow.qml" line="1436"/>
+        <location filename="../qml/MirrorWindow.qml" line="1438"/>
         <source>Key mapping</source>
         <translation>نگاشت کلید</translation>
     </message>
@@ -14499,7 +14520,7 @@ What it needs
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="104"/>
         <location filename="../qml/components/PcScreenBar.qml" line="200"/>
         <location filename="../qml/components/PcScreenMenu.qml" line="60"/>
-        <location filename="../qml/MirrorWindow.qml" line="1555"/>
+        <location filename="../qml/MirrorWindow.qml" line="1557"/>
         <source>More</source>
         <translation>بیشتر</translation>
     </message>
@@ -14635,149 +14656,149 @@ What it needs
         <translation>صفحه گوشی خاموش است</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1038"/>
+        <location filename="../qml/MirrorWindow.qml" line="1040"/>
         <source>Import a key mapping</source>
         <translation>وارد کردن نگاشت کلید</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1040"/>
-        <location filename="../qml/MirrorWindow.qml" line="1049"/>
+        <location filename="../qml/MirrorWindow.qml" line="1042"/>
+        <location filename="../qml/MirrorWindow.qml" line="1051"/>
         <source>Key mappings (*.json)</source>
         <translation>نگاشت‌های کلید (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1046"/>
+        <location filename="../qml/MirrorWindow.qml" line="1048"/>
         <source>Export the key mapping</source>
         <translation>خروجی گرفتن از نگاشت کلید</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1146"/>
+        <location filename="../qml/MirrorWindow.qml" line="1148"/>
         <source>Toolbar hidden. Ctrl+Shift+T shows it again.</source>
         <translation>نوار ابزار پنهان شد. Ctrl+Shift+T دوباره نشانش می‌دهد.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1287"/>
+        <location filename="../qml/MirrorWindow.qml" line="1289"/>
         <source>Drag to move the toolbar to another corner</source>
         <translation>برای بردن نوار ابزار به گوشه‌ای دیگر بکشید</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1379"/>
+        <location filename="../qml/MirrorWindow.qml" line="1381"/>
         <source>Copy screenshot (Ctrl+Shift+C)</source>
         <translation>کپی اسکرین‌شات (Ctrl+Shift+C)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1390"/>
+        <location filename="../qml/MirrorWindow.qml" line="1392"/>
         <source>Save screenshot (Ctrl+S)</source>
         <translation>ذخیره اسکرین‌شات (Ctrl+S)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1402"/>
+        <location filename="../qml/MirrorWindow.qml" line="1404"/>
         <source>Drag files to your PC</source>
         <translation>کشیدن فایل به کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1410"/>
+        <location filename="../qml/MirrorWindow.qml" line="1412"/>
         <source>Stop recording (Ctrl+R)</source>
         <translation>توقف ضبط (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1410"/>
+        <location filename="../qml/MirrorWindow.qml" line="1412"/>
         <source>Record video (Ctrl+R)</source>
         <translation>ضبط ویدیو (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1448"/>
+        <location filename="../qml/MirrorWindow.qml" line="1450"/>
         <source>Show the picture as it is</source>
         <translation>نمایش تصویر همان‌طور که هست</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1448"/>
+        <location filename="../qml/MirrorWindow.qml" line="1450"/>
         <source>Dark picture: swap light and dark</source>
         <translation>تصویر تیره: جابه‌جا کردن روشن و تیره</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1459"/>
+        <location filename="../qml/MirrorWindow.qml" line="1461"/>
         <source>Flex mode</source>
         <translation>حالت انعطاف‌پذیر</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1471"/>
+        <location filename="../qml/MirrorWindow.qml" line="1473"/>
         <source>Phone stays awake while mirroring (turn off)</source>
         <translation>گوشی هنگام آینه‌سازی بیدار می‌ماند (خاموش کردن)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1472"/>
+        <location filename="../qml/MirrorWindow.qml" line="1474"/>
         <source>Keep phone awake while mirroring</source>
         <translation>بیدار نگه داشتن گوشی هنگام آینه‌سازی</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1486"/>
+        <location filename="../qml/MirrorWindow.qml" line="1488"/>
         <source>Turn phone screen back on for now. Keep phone screen off is on for this phone in Settings.</source>
         <translation>فعلاً صفحه گوشی را دوباره روشن کن. «خاموش نگه داشتن صفحه گوشی» در تنظیمات این گوشی روشن است.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1487"/>
+        <location filename="../qml/MirrorWindow.qml" line="1489"/>
         <source>Turn phone screen back on</source>
         <translation>روشن کردن دوباره صفحه گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1488"/>
+        <location filename="../qml/MirrorWindow.qml" line="1490"/>
         <source>Turn phone screen off while this mirror is open</source>
         <translation>خاموش کردن صفحه گوشی تا وقتی این آینه باز است</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1498"/>
+        <location filename="../qml/MirrorWindow.qml" line="1500"/>
         <source>Turn the phone to portrait</source>
         <translation>چرخاندن گوشی به حالت عمودی</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1498"/>
+        <location filename="../qml/MirrorWindow.qml" line="1500"/>
         <source>Turn the phone to landscape</source>
         <translation>چرخاندن گوشی به حالت افقی</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1508"/>
+        <location filename="../qml/MirrorWindow.qml" line="1510"/>
         <source>Lock phone</source>
         <translation>قفل کردن گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1519"/>
+        <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Don&apos;t keep on top</source>
         <translation>دیگر همیشه رو نباشد</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenMenu.qml" line="116"/>
-        <location filename="../qml/MirrorWindow.qml" line="1519"/>
+        <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Keep on top</source>
         <translation>همیشه رو بماند</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="190"/>
         <location filename="../qml/components/PhotosVideoControls.qml" line="202"/>
-        <location filename="../qml/MirrorWindow.qml" line="1526"/>
+        <location filename="../qml/MirrorWindow.qml" line="1528"/>
         <source>Exit fullscreen (F11)</source>
         <translation>خروج از تمام‌صفحه (F11)</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="191"/>
         <location filename="../qml/components/PhotosVideoControls.qml" line="203"/>
-        <location filename="../qml/MirrorWindow.qml" line="1526"/>
+        <location filename="../qml/MirrorWindow.qml" line="1528"/>
         <source>Enter fullscreen (F11)</source>
         <translation>تمام‌صفحه (F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1537"/>
-        <location filename="../qml/MirrorWindow.qml" line="1615"/>
+        <location filename="../qml/MirrorWindow.qml" line="1539"/>
+        <location filename="../qml/MirrorWindow.qml" line="1617"/>
         <source>Play the phone&apos;s sound here</source>
         <translation>پخش صدای گوشی در اینجا</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1537"/>
+        <location filename="../qml/MirrorWindow.qml" line="1539"/>
         <source>Play the sound on the phone</source>
         <translation>پخش صدا روی گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1546"/>
+        <location filename="../qml/MirrorWindow.qml" line="1548"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>پنهان کردن نوار ابزار (Ctrl+Shift+T)</translation>
     </message>

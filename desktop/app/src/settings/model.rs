@@ -581,6 +581,10 @@ pub struct Settings {
     /// makes a new line.
     #[serde(default, alias = "enter_sends")]
     pub enter_sends: bool,
+    /// Whether a mirroring window asked if Enter should send, or the setting
+    /// was changed by hand: either way it isn't asked again.
+    #[serde(default)]
+    pub enter_sends_asked: bool,
     /// In mirroring and app windows, right-click is a long press instead of Back.
     #[serde(default)]
     pub right_click_long_press: bool,
@@ -1186,6 +1190,7 @@ impl Default for Settings {
             sync_dnd: false,
             notification_media: CallMedia::Nothing.key().to_owned(),
             enter_sends: false,
+            enter_sends_asked: false,
             right_click_long_press: false,
             hide_mirror_toolbar: false,
             mirror_toolbar_bottom: false,

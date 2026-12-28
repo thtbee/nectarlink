@@ -166,7 +166,10 @@ means 0, so PCs and phones that predate sessions work as before.
   `input_blocked` when it refuses the PC's taps and keys (Xiaomi, Redmi and
   POCO phones do until **USB debugging (Security settings)** is on), and
   `send_needs_assist` when the PC's `send` key only pressed a plain Enter
-  because Assist is off, at most once in ten minutes for a session. A PC
+  because Assist is off, at most once in ten minutes for a session. With
+  Assist on, it sends `enter_by_send` when the PC's plain `enter` left its
+  text in a box that has a Send button beside it, at most once a minute for a
+  session; the PC uses it to ask its user, once, whether Enter should send. A PC
   sends `pc_capture_failed` for session 0 if it cannot start or continue
   sharing its screen, `pc_secure_screen` when Windows switches to its secure
   desktop (such as a UAC prompt or Ctrl+Alt+Del), `pc_locked` when the lock

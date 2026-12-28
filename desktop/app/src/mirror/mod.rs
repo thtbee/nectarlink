@@ -889,6 +889,9 @@ pub fn on_event(event: &NodeEvent) {
                     ),
                     Duration::from_secs(12),
                 );
+            } else if code == nectarlink_core::MIRROR_NOTICE_ENTER_BY_SEND {
+                state(|s| s.enter_by_send = Some(Window { device: *device, session: *session }));
+                core_host::host().hub.changed(Changes::MIRROR);
             } else if let Some(text) = screen_lit_notice(code) {
                 // The phone lit its own screen (#1424): on for the rest of this
                 // mirroring, in every window of it. Keep phone screen off stays

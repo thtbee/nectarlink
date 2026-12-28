@@ -938,6 +938,8 @@ Window {
                 Mirror.press(win.mirrorKey, edits[event.key])
                 event.accepted = true
             } else if (keys[event.key] !== undefined) {
+                if (keys[event.key] === "enter")
+                    enterQuestion.entered(event.modifiers)
                 Mirror.press(win.mirrorKey, keys[event.key])
                 event.accepted = true
             } else if (event.text.length > 0 && event.text.charCodeAt(0) >= 32
@@ -1685,6 +1687,15 @@ Window {
         id: hintBanner
         win: win
         video: video
+    }
+
+    // Once, ever: whether Enter should send.
+    MirrorEnterQuestion {
+        id: enterQuestion
+        win: win
+        video: video
+        topRoom: !win.toolbarBottom && win.strip === 0 && !win.sideToolbar && toolbar.visible
+            ? toolbar.height + 12 : 0
     }
 
     // Once, the first time key mapping turns on (#739): games may not allow it.

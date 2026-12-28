@@ -10,6 +10,7 @@ QtObject {
     property string colorMode: "light"
     property bool amoled: false
     property bool enterSends: false
+    property bool enterSendsAsked: false
     property bool markReadOnPhone: false
     property bool openNotificationsInApp: false
     property bool appIconBadge: true

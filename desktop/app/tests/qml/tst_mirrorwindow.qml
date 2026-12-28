@@ -205,6 +205,78 @@ Item {
             })
         }
 
+        function enterQuestion() {
+            return find(mirror.contentItem, (i) => i.objectName === "mirrorEnterQuestion")
+        }
+        // Enter in the window, and the phone's word that the text stands by a Send button.
+        function enterBySend(modifiers) {
+            pressEnter(modifiers)
+            Mirror.enterBySend("test")
+        }
+        // Keys go to the window in front; the Enter itself does what it always does.
+        function pressEnter(modifiers) {
+            mirror.requestActivate()
+            tryVerify(() => mirror.active)
+            video().forceActiveFocus()
+            tryVerify(() => video().activeFocus)
+            Mirror.presses = []
+            keyClick(Qt.Key_Return, modifiers || Qt.NoModifier)
+            compare(Mirror.presses, [Preferences.enterSends ? "send" : "enter"])
+        }
+        function askAgain() {
+            enterQuestion().open = false
+            enterQuestion().enterAt = 0
+            Preferences.enterSends = false
+            Preferences.enterSendsAsked = false
+        }
+
+        function test_enter_beside_a_send_button_asks_once() {
+            askAgain()
+            const card = enterQuestion()
+            enterBySend()
+            verify(card.visible)
+            verify(video().activeFocus, "typing goes on")
+            verify(Preferences.enterSendsAsked)
+            verify(!Preferences.enterSends)
+            find(card, (i) => i.objectName === "mirrorEnterNewLine").clicked()
+            verify(!card.visible)
+            verify(!Preferences.enterSends)
+            verify(video().activeFocus)
+            enterBySend()
+            verify(!card.visible)
+        }
+
+        function test_yes_makes_enter_send() {
+            askAgain()
+            enterBySend()
+            verify(enterQuestion().visible)
+            find(enterQuestion(), (i) => i.objectName === "mirrorEnterSends").clicked()
+            verify(!enterQuestion().visible)
+            verify(Preferences.enterSends)
+            pressEnter()
+            askAgain()
+        }
+
+        function test_enter_isnt_asked_about_for_nothing() {
+            const card = enterQuestion()
+            // Another window's, one nobody pressed here, and one with Shift.
+            askAgain()
+            pressEnter()
+            Mirror.enterBySend("other")
+            verify(!card.visible)
+            askAgain()
+            Mirror.enterBySend("test")
+            verify(!card.visible)
+            enterBySend(Qt.ShiftModifier)
+            verify(!card.visible)
+            verify(!Preferences.enterSendsAsked)
+            // Changed by hand before.
+            Preferences.enterSendsAsked = true
+            enterBySend()
+            verify(!card.visible)
+            askAgain()
+        }
+
         function test_a_landscape_mapping_waits_for_landscape() {
             withKeyMapping(gameState("landscape", true), () => {
                 mirror.toggleMapping()

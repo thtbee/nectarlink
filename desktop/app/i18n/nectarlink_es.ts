@@ -16146,37 +16146,37 @@ Qué necesitas
         <translation>Pantalla del teléfono · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1379"/>
+        <location filename="../qml/MirrorWindow.qml" line="1381"/>
         <source>Copy screenshot (Ctrl+Shift+C)</source>
         <translation>Copiar captura de pantalla (Ctrl+Mayús+C)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1390"/>
+        <location filename="../qml/MirrorWindow.qml" line="1392"/>
         <source>Save screenshot (Ctrl+S)</source>
         <translation>Guardar captura de pantalla (Ctrl+S)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1410"/>
+        <location filename="../qml/MirrorWindow.qml" line="1412"/>
         <source>Stop recording (Ctrl+R)</source>
         <translation>Detener grabación (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1410"/>
+        <location filename="../qml/MirrorWindow.qml" line="1412"/>
         <source>Record video (Ctrl+R)</source>
         <translation>Grabar vídeo (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1471"/>
+        <location filename="../qml/MirrorWindow.qml" line="1473"/>
         <source>Phone stays awake while mirroring (turn off)</source>
         <translation>El teléfono permanece activo durante la duplicación (desactivar)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1472"/>
+        <location filename="../qml/MirrorWindow.qml" line="1474"/>
         <source>Keep phone awake while mirroring</source>
         <translation>Mantener el teléfono activo durante la duplicación</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1487"/>
+        <location filename="../qml/MirrorWindow.qml" line="1489"/>
         <source>Turn phone screen back on</source>
         <translation>Volver a encender la pantalla del teléfono</translation>
     </message>
@@ -16185,13 +16185,13 @@ Qué necesitas
         <translation type="vanished">Apagar la pantalla del teléfono durante la duplicación</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1537"/>
-        <location filename="../qml/MirrorWindow.qml" line="1615"/>
+        <location filename="../qml/MirrorWindow.qml" line="1539"/>
+        <location filename="../qml/MirrorWindow.qml" line="1617"/>
         <source>Play the phone&apos;s sound here</source>
         <translation>Reproducir aquí el sonido del teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1508"/>
+        <location filename="../qml/MirrorWindow.qml" line="1510"/>
         <source>Lock phone</source>
         <translation>Bloquear teléfono</translation>
     </message>
@@ -16211,7 +16211,7 @@ Qué necesitas
         <translation>Aplicaciones recientes</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1537"/>
+        <location filename="../qml/MirrorWindow.qml" line="1539"/>
         <source>Play the sound on the phone</source>
         <translation>Reproducir el sonido en el teléfono</translation>
     </message>
@@ -16260,104 +16260,104 @@ Qué necesitas
         <translation>Pantalla del teléfono apagada</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1038"/>
+        <location filename="../qml/MirrorWindow.qml" line="1040"/>
         <source>Import a key mapping</source>
         <translation>Importar una asignación de teclas</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1040"/>
-        <location filename="../qml/MirrorWindow.qml" line="1049"/>
+        <location filename="../qml/MirrorWindow.qml" line="1042"/>
+        <location filename="../qml/MirrorWindow.qml" line="1051"/>
         <source>Key mappings (*.json)</source>
         <translation>Asignaciones de teclas (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1046"/>
+        <location filename="../qml/MirrorWindow.qml" line="1048"/>
         <source>Export the key mapping</source>
         <translation>Exportar la asignación de teclas</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1146"/>
+        <location filename="../qml/MirrorWindow.qml" line="1148"/>
         <source>Toolbar hidden. Ctrl+Shift+T shows it again.</source>
         <translation>Barra de herramientas oculta. Ctrl+Mayús+T la vuelve a mostrar.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1287"/>
+        <location filename="../qml/MirrorWindow.qml" line="1289"/>
         <source>Drag to move the toolbar to another corner</source>
         <translation>Arrastra para mover la barra a otra esquina</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1402"/>
+        <location filename="../qml/MirrorWindow.qml" line="1404"/>
         <source>Drag files to your PC</source>
         <translation>Arrastrar archivos a tu PC</translation>
     </message>
     <message>
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="103"/>
-        <location filename="../qml/MirrorWindow.qml" line="1436"/>
+        <location filename="../qml/MirrorWindow.qml" line="1438"/>
         <source>Key mapping</source>
         <translation>Asignación de teclas</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1448"/>
+        <location filename="../qml/MirrorWindow.qml" line="1450"/>
         <source>Show the picture as it is</source>
         <translation>Mostrar la imagen tal cual</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1448"/>
+        <location filename="../qml/MirrorWindow.qml" line="1450"/>
         <source>Dark picture: swap light and dark</source>
         <translation>Imagen oscura: intercambiar claro y oscuro</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1459"/>
+        <location filename="../qml/MirrorWindow.qml" line="1461"/>
         <source>Flex mode</source>
         <translation>Modo flexible</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1486"/>
+        <location filename="../qml/MirrorWindow.qml" line="1488"/>
         <source>Turn phone screen back on for now. Keep phone screen off is on for this phone in Settings.</source>
         <translation>Volver a encender la pantalla del teléfono por ahora. Mantener la pantalla del teléfono apagada está activado para este teléfono en Ajustes.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1488"/>
+        <location filename="../qml/MirrorWindow.qml" line="1490"/>
         <source>Turn phone screen off while this mirror is open</source>
         <translation>Apagar la pantalla del teléfono mientras esta duplicación esté abierta</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1498"/>
+        <location filename="../qml/MirrorWindow.qml" line="1500"/>
         <source>Turn the phone to portrait</source>
         <translation>Girar el teléfono a vertical</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1498"/>
+        <location filename="../qml/MirrorWindow.qml" line="1500"/>
         <source>Turn the phone to landscape</source>
         <translation>Girar el teléfono a horizontal</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1519"/>
+        <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Don&apos;t keep on top</source>
         <translation>No mantener en primer plano</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenMenu.qml" line="116"/>
-        <location filename="../qml/MirrorWindow.qml" line="1519"/>
+        <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Keep on top</source>
         <translation>Mantener en primer plano</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="191"/>
         <location filename="../qml/components/PhotosVideoControls.qml" line="203"/>
-        <location filename="../qml/MirrorWindow.qml" line="1526"/>
+        <location filename="../qml/MirrorWindow.qml" line="1528"/>
         <source>Enter fullscreen (F11)</source>
         <translation>Entrar en pantalla completa (F11)</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="190"/>
         <location filename="../qml/components/PhotosVideoControls.qml" line="202"/>
-        <location filename="../qml/MirrorWindow.qml" line="1526"/>
+        <location filename="../qml/MirrorWindow.qml" line="1528"/>
         <source>Exit fullscreen (F11)</source>
         <translation>Salir de pantalla completa (F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1546"/>
+        <location filename="../qml/MirrorWindow.qml" line="1548"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>Ocultar la barra de herramientas (Ctrl+Mayús+T)</translation>
     </message>
@@ -16456,9 +16456,30 @@ Qué necesitas
         <translation>Notificar teléfono</translation>
     </message>
     <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="84"/>
+        <source>Should Enter send messages?</source>
+        <translation>¿Quieres que Intro envíe los mensajes?</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="95"/>
         <location filename="../qml/components/MirrorHintBanner.qml" line="98"/>
         <source>Hide</source>
         <translation>Ocultar</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="105"/>
+        <source>You can change this in Settings › Screen.</source>
+        <translation>Puedes cambiarlo en Ajustes › Pantalla.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="113"/>
+        <source>Yes, send</source>
+        <translation>Sí, enviar</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MirrorEnterQuestion.qml" line="123"/>
+        <source>No, new line</source>
+        <translation>No, nueva línea</translation>
     </message>
     <message>
         <location filename="../qml/components/MirrorKeymapWarning.qml" line="45"/>
@@ -16528,7 +16549,7 @@ Qué necesitas
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="104"/>
         <location filename="../qml/components/PcScreenBar.qml" line="200"/>
         <location filename="../qml/components/PcScreenMenu.qml" line="60"/>
-        <location filename="../qml/MirrorWindow.qml" line="1555"/>
+        <location filename="../qml/MirrorWindow.qml" line="1557"/>
         <source>More</source>
         <translation>Más</translation>
     </message>

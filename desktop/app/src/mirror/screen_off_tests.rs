@@ -8,6 +8,7 @@ fn empty() -> State {
     State {
         windows: HashMap::new(),
         focus_requested: None,
+        enter_by_send: None,
         last_focus_clip: None,
         sound: HashSet::new(),
         stay_awake: HashSet::new(),
@@ -173,6 +174,7 @@ fn only_the_screen_lit_notices_turn_the_screen_on() {
     for code in [
         nectarlink_core::MIRROR_NOTICE_INPUT_BLOCKED,
         nectarlink_core::MIRROR_NOTICE_SEND_NEEDS_ASSIST,
+        nectarlink_core::MIRROR_NOTICE_ENTER_BY_SEND,
         nectarlink_core::MIRROR_CONNECTION_LOST,
         nectarlink_core::proximity::NOTICE_PHONE_AWAY,
         "x",

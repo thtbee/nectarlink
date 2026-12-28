@@ -300,6 +300,8 @@ pub(super) struct State {
     pub(super) windows: HashMap<Window, Shown>,
     /// See [`take_focus_request`].
     pub(super) focus_requested: Option<Window>,
+    /// See [`take_enter_by_send`].
+    pub(super) enter_by_send: Option<Window>,
     /// Last clipboard text synced on window focus so unchanged text isn't resent.
     pub(super) last_focus_clip: Option<String>,
     /// Phones whose sound is coming in.
@@ -434,6 +436,7 @@ impl Default for State {
         Self {
             windows: HashMap::new(),
             focus_requested: None,
+            enter_by_send: None,
             last_focus_clip: None,
             sound: HashSet::new(),
             stay_awake: HashSet::new(),
@@ -497,6 +500,12 @@ pub fn phase(window: &Window) -> Option<Phase> {
 /// was clicked while it was open (#879).
 pub fn take_focus_request() -> Option<Window> {
     state(|s| s.focus_requested.take())
+}
+
+/// The window whose phone just said that Enter left the text beside a Send
+/// button, once: it may ask whether Enter should send.
+pub fn take_enter_by_send() -> Option<Window> {
+    state(|s| s.enter_by_send.take())
 }
 
 /// Every mirroring the PC asked for, by phone and then oldest first.

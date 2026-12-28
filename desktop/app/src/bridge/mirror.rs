@@ -84,6 +84,11 @@ pub mod qobject {
     impl cxx_qt::Initialize for Mirror {}
 
     unsafe extern "RustQt" {
+        /// Enter left the text beside a Send button on the phone in window `key`.
+        #[qsignal]
+        #[cxx_name = "enterBySend"]
+        fn enter_by_send(self: Pin<&mut Mirror>, key: QString);
+
         /// A notification was clicked for an app whose window (`key`) is
         /// open: bring it to the front (#879).
         #[qsignal]
@@ -531,6 +536,9 @@ impl qobject::Mirror {
         }
         if let Some(window) = mirror::take_focus_request() {
             self.as_mut().focus_requested(QString::from(&window.key()));
+        }
+        if let Some(window) = mirror::take_enter_by_send() {
+            self.as_mut().enter_by_send(QString::from(&window.key()));
         }
         self.as_mut().set_muted(mirror::muted());
         let keep = serde_json::Value::from(crate::settings::keep_screen_off_phones()).to_string();

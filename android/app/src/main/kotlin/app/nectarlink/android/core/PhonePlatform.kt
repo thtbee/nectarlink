@@ -133,8 +133,11 @@ internal class PhonePlatform(
     private val onAppWindowInputBlocked: (String, UInt) -> Unit = { _, _ -> },
     /** Tells a PC that its Send was only an Enter, as Assist is off. */
     private val onSendNeedsAssist: (String, UInt) -> Unit = { _, _ -> },
+    /** Tells a PC that its Enter left the text beside a Send button. */
+    private val onEnterBySend: (String, UInt) -> Unit = { _, _ -> },
 ) : Platform {
     private val sendNeedsAssist = app.nectarlink.android.mirror.SendNeedsAssist()
+    private val enterBySend = app.nectarlink.android.mirror.EnterBySend()
     private val context = context.applicationContext
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
@@ -467,6 +470,8 @@ internal class PhonePlatform(
             val now = android.os.SystemClock.elapsedRealtime()
             if (sendNeedsAssist.tell(pcId, session, InputService.running, assistComes, now)) onSendNeedsAssist(pcId, session)
             input = enter
+        } else if (requested is MirrorInputEvent.Key && requested.key == "enter") {
+            lookForSend(pcId, session)
         }
         if (session != SCREEN) {
             if (Elevated.shouldNotifyBlockedAppWindow(pcId, session)) {
@@ -497,6 +502,20 @@ internal class PhonePlatform(
             return
         }
         InputService.behindEdits { screenInput(input) }
+    }
+
+    /**
+     * The PC pressed a plain Enter: if its text then still stands beside a Send button, that
+     * PC may ask whether Enter should send. Only Assist can see one; without it nobody asks.
+     */
+    private fun lookForSend(pcId: String, session: UInt) {
+        if (!InputService.running) return
+        val display = if (session == SCREEN) null else appWindows.displayOf(pcId, session) ?: return
+        if (!enterBySend.look(pcId, session, android.os.SystemClock.elapsedRealtime())) return
+        InputService.afterEnter(display) {
+            enterBySend.told(pcId, session, android.os.SystemClock.elapsedRealtime())
+            onEnterBySend(pcId, session)
+        }
     }
 
     /** The PC's input on the phone's screen, by the helper or Assist. */

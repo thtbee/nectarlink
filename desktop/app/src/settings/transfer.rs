@@ -257,6 +257,7 @@ pub const EXCLUDED_KEYS: &[(&str, &str)] = &[
     ("communityPromptCount", "state"),
     ("communityPromptDone", "state"),
     ("communityPromptDue", "state"),
+    ("enterSendsAsked", "state"),
     ("hiveInviteDismissed", "state"),
     ("incognitoUntil", "state"),
     ("pauseMediaOnCall", "follows callMedia"),

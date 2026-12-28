@@ -127,6 +127,8 @@ impl qobject::Preferences {
         crate::media_interruptions::set_notification_media(&settings.notification_media);
         crate::notifications::set_sync_dnd(settings.sync_dnd);
         self.as_mut().set_enter_sends(settings.enter_sends);
+        // On already (0.1.7): chosen by hand, so there's nothing to ask.
+        self.as_mut().set_enter_sends_asked(settings.enter_sends_asked || settings.enter_sends);
         self.as_mut().set_right_click_long_press(settings.right_click_long_press);
         self.as_mut().set_hide_mirror_toolbar(settings.hide_mirror_toolbar);
         self.as_mut().set_mirror_toolbar_bottom(settings.mirror_toolbar_bottom);
@@ -662,11 +664,13 @@ impl qobject::Preferences {
     /// Enter and long press on the phone, and the mirror window's toolbar.
     pub(super) fn connect_input_and_mirror_toolbar(mut self: Pin<&mut Self>) {
         self.as_mut()
-            .on_enter_sends_changed(|p| {
+            .on_enter_sends_changed(|mut p| {
                 crate::settings::set_enter_sends(p.enter_sends);
+                p.as_mut().set_enter_sends_asked(true);
                 p.save();
             })
             .release();
+        self.as_mut().on_enter_sends_asked_changed(|p| p.save()).release();
         self.as_mut().on_right_click_long_press_changed(|p| p.save()).release();
         self.as_mut().on_hide_mirror_toolbar_changed(|p| p.save()).release();
         self.as_mut().on_mirror_toolbar_bottom_changed(|p| p.save()).release();

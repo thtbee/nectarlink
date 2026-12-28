@@ -255,6 +255,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         onSendNeedsAssist = { pc, session ->
             scope.launch(Dispatchers.IO) { runCatching { node?.mirrorSendNeedsAssist(pc, session) } }
         },
+        onEnterBySend = { pc, session ->
+            scope.launch(Dispatchers.IO) { runCatching { node?.mirrorEnterBySend(pc, session) } }
+        },
     )
 
     /**

@@ -45,6 +45,17 @@ impl NectarlinkNode {
         .await
     }
 
+    /// An Enter from `pc_id` in mirroring `session` left its text in a box with
+    /// a Send button beside it: tells it, so it can ask whether Enter should send.
+    pub async fn mirror_enter_by_send(&self, pc_id: String, session: u32) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.mirror_notice(id, session, core::MIRROR_NOTICE_ENTER_BY_SEND).await.map_err(Into::into)
+        })
+        .await
+    }
+
     /// This phone lit its own screen, which `pc_id` had turned off while it
     /// mirrors it, on the phone (#1424): tells that PC why, so it shows the
     /// screen on for the rest of this mirroring.
