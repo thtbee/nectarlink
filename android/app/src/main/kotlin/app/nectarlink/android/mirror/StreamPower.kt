@@ -39,7 +39,7 @@ object StreamPower {
     const val SCREEN = "screen"
     const val APPS = "apps"
 
-    private data class Want(val stayAwake: Boolean, val screenOff: Boolean, val needsPanelOn: Boolean)
+    private data class Want(val stayAwake: Boolean, val screenOff: Boolean, val needsPanelOn: Boolean, val mayLock: Boolean)
 
     private val wants = HashMap<String, Want>()
     private var screen: PowerManager.WakeLock? = null
@@ -54,7 +54,8 @@ object StreamPower {
 
     /**
      * [source] streams ([streaming]), and wants the phone kept awake or its
-     * screen off, or needs the panel on ([needsPanelOn]) whatever the others want.
+     * screen off, or needs the panel on ([needsPanelOn]) whatever the others want. With
+     * [mayLock] the screen goes off by itself as usual, whoever wants it kept awake.
      */
     @Synchronized
     fun set(
@@ -64,8 +65,9 @@ object StreamPower {
         stayAwake: Boolean = false,
         screenOff: Boolean = false,
         needsPanelOn: Boolean = false,
+        mayLock: Boolean = false,
     ) {
-        if (streaming) wants[source] = Want(stayAwake, screenOff, needsPanelOn) else wants.remove(source)
+        if (streaming) wants[source] = Want(stayAwake, screenOff, needsPanelOn, mayLock) else wants.remove(source)
         apply(context.applicationContext)
     }
 
@@ -96,7 +98,7 @@ object StreamPower {
         val streaming = wants.isNotEmpty()
         app.nectarlink.android.banking.AssistOnDemand.streaming(context, streaming)
         val off = wants.values.any { it.screenOff } && wants.values.none { it.needsPanelOn }
-        val awake = wants.values.any { it.stayAwake }
+        val awake = wants.values.any { it.stayAwake } && wants.values.none { it.mayLock }
         val power = context.getSystemService(PowerManager::class.java)
 
         // Renewed on every change and while packets go out ([used]); one that hangs lets go by itself.

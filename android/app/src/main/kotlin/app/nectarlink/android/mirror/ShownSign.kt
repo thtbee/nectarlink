@@ -10,6 +10,7 @@ import android.provider.Settings
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
@@ -17,9 +18,25 @@ import androidx.core.content.ContextCompat
 import app.nectarlink.android.R
 
 /**
+ * Tells [ViewerTouches] of touches, for a window with [FLAGS]: Android tells it that there was
+ * one somewhere else on the screen, and when. Not where, nor what it did.
+ */
+internal object TouchFeeler : View.OnTouchListener {
+    const val FLAGS = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+        WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+
+    @android.annotation.SuppressLint("ClickableViewAccessibility") // It only listens: the view gets its click as usual.
+    override fun onTouch(view: View, event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_OUTSIDE || event.actionMasked == MotionEvent.ACTION_DOWN) ViewerTouches.felt(event.eventTime)
+        return false
+    }
+}
+
+/**
  * The sign on the shown phone itself, beside Android's own and the notification: a pill at the
  * top that says who sees the screen and stops it with a tap, and a thin line around the edge.
- * Only where the user lets NectarLink show over other apps; it isn't asked for here.
+ * Only where the user lets NectarLink show over other apps; the question offers that.
  *
  * The line is four strips, not one window over everything: that would keep taps from apps that
  * refuse them under another window.
@@ -65,6 +82,7 @@ internal class ShownSign(private val context: Context, private val name: String,
                 setColor(back)
             }
             setOnClickListener { onStop() }
+            setOnTouchListener(TouchFeeler)
         }
         add(
             pill,
@@ -90,8 +108,7 @@ internal class ShownSign(private val context: Context, private val name: String,
         width,
         height,
         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-            (if (touchable) WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL else WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE),
+        if (touchable) TouchFeeler.FLAGS else WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
         PixelFormat.TRANSLUCENT,
     )
 

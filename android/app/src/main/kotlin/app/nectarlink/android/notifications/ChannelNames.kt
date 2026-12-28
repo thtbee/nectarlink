@@ -37,6 +37,7 @@ internal object ChannelNames {
         "phone_battery_limits" to R.string.channel_battery_limits,
         "phone_screen" to R.string.channel_phone_screen,
         "phone_screen_asks" to R.string.channel_phone_screen_asks,
+        "phone_screen_seen" to R.string.channel_phone_screen_seen,
         "project" to R.string.star_channel,
         "proximity_asks" to R.string.channel_proximity_asks,
         "proximity_requests" to R.string.channel_proximity_requests,

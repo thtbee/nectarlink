@@ -26,6 +26,7 @@ internal fun endText(why: PhoneScreenEnd): EndText = when (why) {
     PhoneScreenEnd.NO_ANSWER -> EndText(R.string.see_screen_no_answer, null)
     PhoneScreenEnd.LOCKED -> EndText(R.string.see_screen_locked, R.string.see_screen_locked_text)
     PhoneScreenEnd.STOPPED -> EndText(R.string.see_screen_stopped, null)
+    PhoneScreenEnd.TIME_UP -> EndText(R.string.see_screen_time_up, R.string.see_screen_time_up_text)
     PhoneScreenEnd.LEFT -> EndText(R.string.see_screen_left, R.string.see_screen_again_text)
     PhoneScreenEnd.LOST -> EndText(R.string.see_screen_lost, R.string.see_screen_again_text)
     PhoneScreenEnd.NOT_LOCAL -> EndText(R.string.see_screen_far, R.string.see_screen_far_text)

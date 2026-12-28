@@ -14,7 +14,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -28,18 +27,39 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
+/** Whoever has the phone now may not be who said yes: [remind] a minute after [start], then every ten. */
+internal class Reminders(private val main: Handler, private val remind: () -> Unit) {
+    private val next = object : Runnable {
+        override fun run() {
+            remind()
+            main.postDelayed(this, EVERY_MS)
+        }
+    }
+
+    fun start() {
+        main.postDelayed(next, FIRST_MS)
+    }
+
+    fun stop() = main.removeCallbacks(next)
+
+    companion object {
+        const val FIRST_MS = 60_000L
+        const val EVERY_MS = 10 * 60_000L
+    }
+}
+
 /**
  * Shows this phone's screen on another phone or tablet, after [PhoneScreenAskActivity]'s yes:
  * always from Android's own screen capture, also with Elevated, so Android's sign and its rules
  * for protected apps count. It ends when the phone is locked: Android does that by itself only
  * in newer versions, so this listens for the screen going off, and the core checks the lock.
+ * Nothing here keeps the screen on, so the phone locks as it always does.
  */
 class PhoneScreenService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val main = Handler(Looper.getMainLooper())
     private var projection: MediaProjection? = null
     private var encoder: ScreenEncoder? = null
-    private var awake: PowerManager.WakeLock? = null
     private var sign: ShownSign? = null
     @Volatile private var shown: PhoneScreenShare.Question? = null
 
@@ -48,6 +68,8 @@ class PhoneScreenService : Service() {
     private val screenOff = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = end(PhoneScreenStop.LOCKED)
     }
+
+    private val reminders = Reminders(main) { shown?.let { PhoneScreenShare.remind(this, it) } }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -84,7 +106,11 @@ class PhoneScreenService : Service() {
         projection = granted
         current = this
         shown = question
-        ContextCompat.registerReceiver(this, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
+        val away = IntentFilter(Intent.ACTION_SCREEN_OFF).apply {
+            // Another of the phone's users takes over.
+            addAction(Intent.ACTION_USER_BACKGROUND)
+        }
+        ContextCompat.registerReceiver(this, screenOff, away, ContextCompat.RECEIVER_NOT_EXPORTED)
         granted.registerCallback(object : MediaProjection.Callback() {
             // Stopped in Android's own sign, or by locking.
             override fun onStop() {
@@ -93,7 +119,9 @@ class PhoneScreenService : Service() {
         }, main)
         PhoneScreenShare.started(this, question)
         sign = ShownSign(this, question.name) { end(PhoneScreenStop.STOPPED) }.also { it.show() }
-        keepLit()
+        // The panel stays as it is, whatever a PC's app windows want, and it may go off.
+        StreamPower.set(this, POWER, streaming = true, needsPanelOn = true, mayLock = true)
+        reminders.start()
         scope.launch { stream(question, granted) }
         return START_NOT_STICKY
     }
@@ -118,21 +146,6 @@ class PhoneScreenService : Service() {
         }
     }
 
-    /**
-     * Keeps a lit screen lit while someone looks, whatever a PC's app windows want. It never
-     * lights one: the lock is taken without waking the phone.
-     */
-    @Suppress("DEPRECATION")
-    private fun keepLit() {
-        StreamPower.set(this, POWER, streaming = true, needsPanelOn = true)
-        awake = getSystemService(PowerManager::class.java)
-            ?.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "nectarlink:phone_screen")
-            ?.apply {
-                setReferenceCounted(false)
-                runCatching { acquire(LIT_MAX_MS) }
-            }
-    }
-
     /** Ends the view: the core tells the other device, and the capture stops whether or not the core still runs. */
     private fun end(why: PhoneScreenStop) {
         val ended = shown ?: return
@@ -153,8 +166,7 @@ class PhoneScreenService : Service() {
         projection = null
         sign?.hide()
         sign = null
-        awake?.let { if (it.isHeld) runCatching { it.release() } }
-        awake = null
+        reminders.stop()
         StreamPower.set(this, POWER, streaming = false)
         if (ended != null) PcInput.viewerGone()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -175,7 +187,6 @@ class PhoneScreenService : Service() {
         private const val EXTRA_RESULT = "result"
         private const val EXTRA_CONSENT = "consent"
         private const val POWER = "phone_screen"
-        private const val LIT_MAX_MS = 4 * 60 * 60 * 1000L
 
         @Volatile private var current: PhoneScreenService? = null
 

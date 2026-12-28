@@ -180,6 +180,7 @@ class PhoneScreenViewTest {
             PhoneScreenEnd.NO_ANSWER to "Nobody answered on Pixel 9",
             PhoneScreenEnd.LOCKED to "Pixel 9 is locked",
             PhoneScreenEnd.STOPPED to "Pixel 9 stopped sharing",
+            PhoneScreenEnd.TIME_UP to "Pixel 9 stopped by itself",
             PhoneScreenEnd.LEFT to "You left the screen of Pixel 9",
             PhoneScreenEnd.NOT_LOCAL to "Use the same Wi-Fi",
             PhoneScreenEnd.FAILED to "Pixel 9 couldn't show its screen",

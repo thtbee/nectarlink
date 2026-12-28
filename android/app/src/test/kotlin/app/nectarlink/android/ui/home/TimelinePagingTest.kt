@@ -50,6 +50,18 @@ class TimelinePagingTest {
         assertEquals((1L..199L).toList(), ids)
     }
 
+    /** One phone's screen on another isn't called what a PC's mirroring is. */
+    @Test
+    fun aScreenOnAnotherPhoneHasItsOwnWords() {
+        val session = entry(1).copy(kind = TimelineKind.SESSION, title = "Screen mirroring", target = "mirror")
+        assertNull(sessionName(session))
+        assertEquals(app.nectarlink.android.R.string.timeline_their_screen, sessionName(session.copy(target = "phone_screen")))
+        assertEquals(
+            app.nectarlink.android.R.string.timeline_your_screen,
+            sessionName(session.copy(target = "phone_screen", incoming = false)),
+        )
+    }
+
     @Test
     fun repeatsInsideOnePageAreDroppedToo() {
         val ids = appendTimelinePage(entries(1L..2L), listOf(entry(3), entry(3), entry(4))).map { it.id }

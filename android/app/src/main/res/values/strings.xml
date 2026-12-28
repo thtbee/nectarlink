@@ -205,19 +205,28 @@
     <!-- One phone's or tablet's screen on another. %1$s is the other device, "Tab S9". -->
     <string name="channel_phone_screen_asks">Your screen on another phone: questions</string>
     <string name="channel_phone_screen">Your screen on another phone</string>
+    <string name="channel_phone_screen_seen">Who saw your screen</string>
     <string name="phone_screen_a_device">Another device</string>
-    <string name="phone_screen_ask_use">%1$s wants to see and use your screen</string>
-    <string name="phone_screen_ask_see">%1$s wants to see your screen</string>
+    <string name="phone_screen_ask_use">Let your screen be seen and used by %1$s?</string>
+    <string name="phone_screen_ask_see">Let your screen be seen by %1$s?</string>
     <string name="phone_screen_ask_text">Everything on it shows there, until you stop it or lock this phone.</string>
+    <string name="phone_screen_add_sign">Show a sign on the screen</string>
     <string name="phone_screen_no_prompt">This phone\'s own screen sharing is missing or turned off, so its screen can\'t be shown.</string>
-    <string name="phone_screen_shown_use">%1$s sees and uses your screen</string>
-    <string name="phone_screen_shown_see">%1$s sees your screen</string>
+    <string name="phone_screen_shown_use">Your screen is seen and used by %1$s</string>
+    <string name="phone_screen_shown_see">Your screen is seen by %1$s</string>
     <string name="phone_screen_shown_text">Locking this phone stops it too.</string>
     <!-- On a small sign over the phone's screen; a tap stops it. -->
-    <string name="phone_screen_sign">%1$s sees this · Stop</string>
-    <string name="phone_screen_sign_stop">%1$s sees this screen. Stop</string>
+    <string name="phone_screen_sign">Seen by %1$s · Stop</string>
+    <string name="phone_screen_sign_stop">This screen is seen by %1$s. Stop</string>
+    <string name="phone_screen_seen_use">Your screen was seen and used by %1$s</string>
+    <string name="phone_screen_seen_see">Your screen was seen by %1$s</string>
+    <string name="phone_screen_seen_text">From %1$s to %2$s</string>
+    <string name="phone_screen_never">Don\'t let it ask again</string>
+    <string name="phone_screen_tap_here">Only someone holding this phone can tap or type here.</string>
     <string name="phone_screen_toggle">Can ask to see this screen</string>
     <string name="phone_screen_toggle_hint">You\'re asked each time, on this phone. Turn it off and it can\'t ask.</string>
+    <string name="timeline_your_screen">Your screen on another device</string>
+    <string name="timeline_their_screen">Another device\'s screen</string>
     <!-- See screen, on the device that looks. %1$s is the phone it looks at, "Pixel 9". -->
     <string name="see_screen">See screen</string>
     <string name="see_screen_waiting">Tap Allow on %1$s</string>
@@ -237,6 +246,8 @@
     <string name="see_screen_locked">%1$s is locked</string>
     <string name="see_screen_locked_text">Unlock it there, then ask again.</string>
     <string name="see_screen_stopped">%1$s stopped sharing</string>
+    <string name="see_screen_time_up">%1$s stopped by itself</string>
+    <string name="see_screen_time_up_text">It does that after 30 minutes, or when nobody touches it for a while. Ask again to go on.</string>
     <string name="see_screen_left">You left the screen of %1$s</string>
     <string name="see_screen_lost">Lost %1$s</string>
     <string name="see_screen_again_text">It has to allow it again.</string>
@@ -244,13 +255,13 @@
     <string name="see_screen_far_text">This works only while both are on the same network.</string>
     <string name="see_screen_failed">%1$s couldn\'t show its screen</string>
     <string name="see_screen_paused">Wait before you ask again</string>
-    <string name="see_screen_paused_text">After a no, %1$s doesn\'t ask for a while.</string>
+    <string name="see_screen_paused_text">After a no or a Stop, %1$s doesn\'t ask for a while.</string>
     <string name="see_screen_busy">%1$s is busy</string>
     <string name="see_screen_busy_text">It shows its screen to another device, or sees another one\'s.</string>
     <string name="see_screen_sees_yours">%1$s sees your screen</string>
     <string name="see_screen_sees_yours_text">Only one can look at a time. Stop it here first.</string>
     <string name="see_screen_cant_ask">%1$s can\'t ask now</string>
-    <string name="see_screen_cant_ask_text">Turn on NectarLink\'s notifications there, then ask again.</string>
+    <string name="see_screen_cant_ask_text">NectarLink\'s notifications have to be on there, and not silent.</string>
     <string name="see_screen_off">%1$s doesn\'t take this question</string>
     <string name="see_screen_off_text">It\'s turned off for this device there, in Settings › Your devices.</string>
     <string name="see_screen_old">Update NectarLink on %1$s</string>

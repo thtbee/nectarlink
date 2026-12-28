@@ -204,7 +204,8 @@ internal class GuardedPlatform internal constructor(
         guard("appManageRequested", app.nectarlink.core.AppManageResult.FAILED) { inner.appManageRequested(pcId, pkg, action) }
 
     // A phone that can't say counts as locked, and one that can't ask doesn't show anything.
-    override fun phoneScreenLocked(): Boolean = guard("phoneScreenLocked", true) { inner.phoneScreenLocked() }
+    override fun phoneScreenLook(): app.nectarlink.core.PhoneScreenLook =
+        guard("phoneScreenLook", app.nectarlink.core.PhoneScreenLook.LOCKED) { inner.phoneScreenLook() }
 
     override fun phoneScreenAsked(peerId: String, question: app.nectarlink.core.PhoneScreenQuestion): app.nectarlink.core.PhoneScreenAsk =
         guard("phoneScreenAsked", app.nectarlink.core.PhoneScreenAsk.CANT_ASK) { inner.phoneScreenAsked(peerId, question) }

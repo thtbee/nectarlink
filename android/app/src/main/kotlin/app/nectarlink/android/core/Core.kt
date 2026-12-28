@@ -242,6 +242,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             nameOf = { pc -> _state.value.nameOf(pc).orEmpty() },
         ),
         nameOf = { pc -> _state.value.distinctName(pc) },
+        modelOf = { id -> _state.value.devices.firstOrNull { it.id == id }?.model },
         onKeyboardFromPc = { pc, on -> setKeyboardFromPc(pc, on) },
         typingFrom = { pc -> pc in _state.value.keyboardFromPc },
         onKeyboardRefused = { pc -> stopKeyboardFromPc(pc) },

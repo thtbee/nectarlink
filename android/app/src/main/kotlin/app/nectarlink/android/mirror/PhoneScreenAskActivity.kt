@@ -18,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.finishOverlay
+import app.nectarlink.android.ui.settings.openOverlaySettings
 import app.nectarlink.android.ui.systemDialog
 import app.nectarlink.core.PhoneScreenStop
 import kotlinx.coroutines.launch
@@ -69,6 +70,12 @@ class PhoneScreenAskActivity : ComponentActivity() {
             .setPositiveButton(R.string.action_allow) { _, _ -> if (PcInput.answeredByPc(this)) finishOverlay() else allow() }
             .setNegativeButton(R.string.action_not_now) { _, _ -> refuse() }
             .setOnCancelListener { refuse() }
+            .apply {
+                // The question stays open, and is up again when they come back.
+                if (PhoneScreenShare.offersSign(this@PhoneScreenAskActivity, question)) {
+                    setNeutralButton(R.string.phone_screen_add_sign) { _, _ -> openOverlaySettings(this@PhoneScreenAskActivity) }
+                }
+            }
             .create().apply {
                 // Nothing may lie over Allow and pass a tap meant for something else through to it.
                 window?.decorView?.filterTouchesWhenObscured = true
@@ -76,6 +83,12 @@ class PhoneScreenAskActivity : ComponentActivity() {
                 show()
                 getButton(AlertDialog.BUTTON_POSITIVE)?.filterTouchesWhenObscured = true
             }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (allowed || isFinishing || dialog?.isShowing != false) return
+        PhoneScreenShare.question(ask)?.let(::show)
     }
 
     private fun refuse() {

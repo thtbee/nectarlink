@@ -9,6 +9,7 @@ import android.app.NotificationManager
 import android.media.projection.MediaProjectionManager
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.PhoneScreenAsk
+import app.nectarlink.core.PhoneScreenLook
 import app.nectarlink.core.PhoneScreenQuestion
 import app.nectarlink.core.PhoneScreenStop
 import app.nectarlink.core.TouchPhase
@@ -79,17 +80,226 @@ class PhoneScreenShareTest {
 
     @Test
     fun aLockedPhoneOrADarkOneIsLocked() {
-        assertFalse(PhoneScreenShare.locked(keyguard = false, interactive = true))
-        assertTrue(PhoneScreenShare.locked(keyguard = true, interactive = true))
-        assertTrue(PhoneScreenShare.locked(keyguard = false, interactive = false))
-        assertTrue(PhoneScreenShare.locked(keyguard = true, interactive = false))
+        assertFalse(PhoneScreenShare.locked(keyguard = false, interactive = true, userInFront = true))
+        assertTrue(PhoneScreenShare.locked(keyguard = true, interactive = true, userInFront = true))
+        assertTrue(PhoneScreenShare.locked(keyguard = false, interactive = false, userInFront = true))
+        assertTrue(PhoneScreenShare.locked(keyguard = true, interactive = false, userInFront = true))
+    }
+
+    /** Another of the phone's users has the screen now: it isn't this one's to show. */
+    @Test
+    fun anotherUserInFrontCountsAsLocked() {
+        val users = shadowOf(app.getSystemService(android.os.UserManager::class.java))
+        assertEquals(PhoneScreenLook.READY, PhoneScreenShare.look(app))
+        users.setUserForeground(false)
+        assertEquals(PhoneScreenLook.LOCKED, PhoneScreenShare.look(app))
+        users.setUserForeground(true)
+    }
+
+    /** The viewer can reach the notification's settings: silent or off, the view doesn't go on. */
+    @Test
+    fun aSilentSignEndsIt() {
+        show()
+        assertEquals(PhoneScreenLook.READY, PhoneScreenShare.look(app))
+        shadowOf(manager).setNotificationsEnabled(false)
+        assertEquals(PhoneScreenLook.NO_SIGN, PhoneScreenShare.look(app))
+        shadowOf(manager).setNotificationsEnabled(true)
+        assertEquals(PhoneScreenLook.READY, PhoneScreenShare.look(app))
+        for (importance in listOf(NotificationManager.IMPORTANCE_LOW, NotificationManager.IMPORTANCE_MIN, NotificationManager.IMPORTANCE_NONE)) {
+            manager.deleteNotificationChannel("phone_screen")
+            manager.createNotificationChannel(android.app.NotificationChannel("phone_screen", "quiet", importance))
+            assertEquals(PhoneScreenLook.NO_SIGN, PhoneScreenShare.look(app))
+        }
+    }
+
+    /** Asked, allowed, and shown to the tablet. */
+    private fun show(canUse: Boolean = true) {
+        ask(canUse = canUse)
+        PhoneScreenShare.started(app, PhoneScreenShare.question(7)!!)
+    }
+
+    private fun pass(ms: Long) = ShadowSystemClock.advanceBy(Duration.ofMillis(ms))
+
+    /** To Android the viewer's taps keep the screen on. Here they don't keep the view. */
+    @Test
+    fun aViewersTouchesDontKeepThePhoneOpen() {
+        val stays = 30_000L
+        android.provider.Settings.System.putLong(app.contentResolver, android.provider.Settings.System.SCREEN_OFF_TIMEOUT, stays)
+        val tap = MirrorInputEvent.Touch(TouchPhase.DOWN, 0.5f, 0.5f, 0u)
+        show()
+        repeat(29) {
+            assertTrue(PcInput.takesFromViewer(app, "tablet", tap))
+            assertEquals(PhoneScreenLook.READY, PhoneScreenShare.look(app))
+            pass(1_000)
+        }
+        // A finger here in between starts it over.
+        ViewerTouches.own()
+        repeat(29) {
+            pass(1_000)
+            PcInput.takesFromViewer(app, "tablet", tap)
+        }
+        assertEquals(PhoneScreenLook.READY, PhoneScreenShare.look(app))
+        // What a window feels right after the viewer's tap is that tap.
+        ViewerTouches.felt(android.os.SystemClock.uptimeMillis())
+        pass(2_000)
+        assertEquals(PhoneScreenLook.UNTOUCHED, PhoneScreenShare.look(app))
+        // A touch with none of the viewer's before it is someone's here.
+        ViewerTouches.felt(android.os.SystemClock.uptimeMillis())
+        assertEquals(PhoneScreenLook.READY, PhoneScreenShare.look(app))
+        PcInput.viewerGone()
+    }
+
+    /** With a break as long as the screen stays on, someone here kept it on. Shorter ones don't add up. */
+    @Test
+    fun aViewersBreaksDontCountUnlessTheScreenWouldHaveGoneOff() {
+        val touch = OwnTouch()
+        assertFalse("nobody used it from elsewhere", touch.isOver(now = 900_000, staysOnMs = 30_000))
+        touch.viewer(1_000_000, 30_000)
+        touch.viewer(1_029_000, 30_000)
+        assertFalse(touch.isOver(1_029_000, 30_000))
+        assertTrue(touch.isOver(1_030_000, 30_000))
+        touch.viewer(1_060_000, 30_000)
+        assertFalse(touch.isOver(1_060_000, 30_000))
+        touch.viewer(1_061_000, 30_000)
+        assertTrue(touch.isOver(1_090_000, 30_000))
+    }
+
+    @Test
+    fun nothingKeepsTheScreenOnForAView() {
+        val power = app.getSystemService(android.os.PowerManager::class.java)
+        fun lit() = shadowOf(power).let { org.robolectric.shadows.ShadowPowerManager.getLatestWakeLock() }
+            ?.takeIf { shadowOf(it).tag == "nectarlink:mirror" }?.isHeld == true
+        // A PC's app window that keeps the phone awake, alone and then beside a view.
+        StreamPower.set(app, StreamPower.APPS, streaming = true, stayAwake = true)
+        assertTrue(lit())
+        StreamPower.set(app, "phone_screen", streaming = true, needsPanelOn = true, mayLock = true)
+        assertFalse(lit())
+        StreamPower.set(app, "phone_screen", streaming = false)
+        StreamPower.set(app, StreamPower.APPS, streaming = false)
+        val code = sources().getValue("PhoneScreenService.kt")
+        for (lock in listOf("newWakeLock", "KEEP_SCREEN_ON", "stayAwake")) assertFalse(lock, lock in code)
+        assertTrue("mayLock = true" in code)
+    }
+
+    /** What the question said holds for the whole view, whatever came on since. */
+    @Test
+    fun onlySeeingStaysOnlySeeing() {
+        show(canUse = false)
+        for (input in listOf(MirrorInputEvent.Touch(TouchPhase.DOWN, 0.5f, 0.5f, 0u), MirrorInputEvent.Text("a"), MirrorInputEvent.Key("back"))) {
+            assertFalse("$input", PcInput.takesFromViewer(app, "tablet", input))
+        }
+        assertTrue("nor with its touchpad", PcInput.touchpadRests("tablet"))
+        assertFalse("another one's isn't touched by it", PcInput.touchpadRests("other"))
+        PhoneScreenShare.over(app, 7)
+        assertFalse(PcInput.touchpadRests("tablet"))
+    }
+
+    @Test
+    fun theSignComesUpAgainAfterAMinuteAndThenEveryTen() {
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        fun wait(ms: Long) = shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+        var times = 0
+        val reminders = Reminders(main) { times++ }
+        reminders.start()
+        wait(59_000)
+        assertEquals(0, times)
+        wait(1_000)
+        assertEquals(1, times)
+        wait(20 * 60_000L)
+        assertEquals(3, times)
+        reminders.stop()
+        wait(20 * 60_000L)
+        assertEquals(3, times)
+
+        show()
+        val question = PhoneScreenShare.state.value.shown!!
+        val once = android.app.Notification.FLAG_ONLY_ALERT_ONCE
+        assertTrue(PhoneScreenShare.shownNotification(app, question).flags and once != 0)
+        PhoneScreenShare.remind(app, question)
+        assertEquals("it buzzes and comes up", 0, shadowOf(manager).getNotification(PhoneScreenShare.SHOWN_ID).flags and once)
+        PhoneScreenShare.over(app, 7)
+        manager.cancelAll()
+        PhoneScreenShare.remind(app, question)
+        assertTrue("not once it's over", notifications().isEmpty())
+    }
+
+    /** Whoever has the phone afterwards learns of it, and can end the asking. */
+    @Test
+    fun afterwardsItSaysWhoSawTheScreen() {
+        val stopped = mutableListOf<String>()
+        PhoneScreenShare.link = { PhoneScreenShare.Link(answer = { _, _ -> true }, end = { _, _ -> }, never = { stopped += it }) }
+        ask()
+        PhoneScreenShare.over(app, 7)
+        assertTrue("a question alone showed nothing", notifications().isEmpty())
+
+        show()
+        PhoneScreenShare.over(app, 7)
+        assertEquals("Your screen was seen by Tab S9", shadowOf(notifications().single()).contentTitle)
+        manager.cancelAll()
+
+        show()
+        PcInput.takesFromViewer(app, "tablet", MirrorInputEvent.Key("home"))
+        PhoneScreenShare.over(app, 7)
+        val note = notifications().single()
+        assertEquals("Your screen was seen and used by Tab S9", shadowOf(note).contentTitle)
+        assertEquals(0, note.flags and android.app.Notification.FLAG_ONGOING_EVENT)
+        assertTrue(manager.getNotificationChannel(note.channelId).importance >= NotificationManager.IMPORTANCE_DEFAULT)
+        val never = note.actions.single()
+        assertEquals("Don't let it ask again", never.title.toString())
+        PhoneScreenShare.Receiver().onReceive(app, shadowOf(never.actionIntent).savedIntent)
+        assertEquals(listOf("tablet"), stopped)
+        assertTrue(notifications().isEmpty())
+
+        val from = 1_800_000_000_000L
+        val seen = PhoneScreenShare.seenNotification(app, PhoneScreenShare.Question(9, "tablet", "Tab S9", true, 0, 0, 0), true, from, from + 29 * 60_000)
+        fun time(at: Long) = android.text.format.DateUtils.formatDateTime(app, at, android.text.format.DateUtils.FORMAT_SHOW_TIME)
+        assertEquals("From ${time(from)} to ${time(from + 29 * 60_000)}", shadowOf(seen).contentText)
+    }
+
+    /** The other device chooses its name, and could push what matters off the line. */
+    @Test
+    fun aNameIsCutShortAndHasTheModel() {
+        assertEquals("Tab S9", PhoneScreenShare.calledHere("Tab S9", null))
+        assertEquals("Mum's phone (SM-X710)", PhoneScreenShare.calledHere("Mum's phone", "SM-X710"))
+        assertEquals("Galaxy SM-X710", PhoneScreenShare.calledHere("Galaxy SM-X710", "SM-X710"))
+        assertEquals("a".repeat(24) + "… (SM-X710)", PhoneScreenShare.calledHere("a".repeat(64), "SM-X710"))
+        assertEquals("😀".repeat(24) + "…", PhoneScreenShare.calledHere("😀".repeat(40), null))
+        assertEquals("SM-X710", PhoneScreenShare.calledHere(" ", "SM-X710"))
+    }
+
+    /** Before Android 15 a small icon is all Android shows: the question offers our sign on the screen. */
+    @Test
+    @Config(sdk = [34])
+    fun theQuestionOffersTheSignWhereAndroidsIsSmall() {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
+        ask()
+        val question = PhoneScreenShare.question(7)!!
+        assertTrue(PhoneScreenShare.offersSign(app, question))
+        val activity = open(allow = false).get()
+        val offer = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEUTRAL)
+        assertEquals("Show a sign on the screen", offer.text.toString())
+        offer.performClick()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertEquals(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, shadowOf(activity).nextStartedActivity.action)
+        assertTrue("that's no answer", answers.isEmpty() && ends.isEmpty())
+        assertNotNull(PhoneScreenShare.question(7))
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+        assertFalse(PhoneScreenShare.offersSign(app, question))
+    }
+
+    private fun sources(): Map<String, String> {
+        val dir = listOf(File("src/main/kotlin"), File("app/src/main/kotlin"), File("android/app/src/main/kotlin"))
+            .first { it.isDirectory }.resolve("app/nectarlink/android/mirror")
+        return listOf("PhoneScreenShare.kt", "PhoneScreenAskActivity.kt", "PhoneScreenService.kt").associateWith { name ->
+            dir.resolve(name).readLines().filterNot { it.trim().startsWith("*") || it.trim().startsWith("//") }.joinToString("\n")
+        }
     }
 
     @Test
     fun askingPutsAQuestionUpAndNothingMore() {
         assertEquals(PhoneScreenAsk.ASKING, ask())
         val question = notifications().single()
-        assertEquals("Tab S9 wants to see and use your screen", shadowOf(question).contentTitle)
+        assertEquals("Let your screen be seen and used by Tab S9?", shadowOf(question).contentTitle)
         assertEquals(listOf("Allow", "Not now"), question.actions.map { it.title.toString() })
         assertTrue("answered on this phone only", question.flags and android.app.Notification.FLAG_LOCAL_ONLY != 0)
         assertTrue(question.actions[0].isAuthenticationRequired)
@@ -101,7 +311,7 @@ class PhoneScreenShareTest {
     @Test
     fun aPhoneThatCantBeTouchedSaysOnlySee() {
         ask(canUse = false)
-        assertEquals("Tab S9 wants to see your screen", shadowOf(notifications().single()).contentTitle)
+        assertEquals("Let your screen be seen by Tab S9?", shadowOf(notifications().single()).contentTitle)
     }
 
     /** Who sees the screen is always said: where it couldn't be, nobody is asked. */
@@ -229,7 +439,7 @@ class PhoneScreenShareTest {
         val question = PhoneScreenShare.question(7)!!
         PhoneScreenShare.started(app, question)
         val sign = PhoneScreenShare.shownNotification(app, question)
-        assertEquals("Tab S9 sees and uses your screen", shadowOf(sign).contentTitle)
+        assertEquals("Your screen is seen and used by Tab S9", shadowOf(sign).contentTitle)
         assertEquals(listOf("Stop"), sign.actions.map { it.title.toString() })
         assertTrue(sign.flags and android.app.Notification.FLAG_ONGOING_EVENT != 0)
         assertEquals(NotificationManager.IMPORTANCE_HIGH, manager.getNotificationChannel(sign.channelId).importance)
@@ -293,7 +503,7 @@ class PhoneScreenShareTest {
         org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
         sign.show()
         val pill = windows.views.filterIsInstance<android.widget.TextView>().single()
-        assertEquals("Tab S9 sees this · Stop", pill.text.toString())
+        assertEquals("Seen by Tab S9 · Stop", pill.text.toString())
         pill.performClick()
         assertEquals(1, stops)
         sign.hide()
@@ -303,15 +513,13 @@ class PhoneScreenShareTest {
     /** Always Android's own capture: the helper's display would show no sign and not stop at the lock. */
     @Test
     fun theHelpersCaptureIsNeverUsed() {
-        val dir = listOf(File("src/main/kotlin"), File("app/src/main/kotlin"), File("android/app/src/main/kotlin"))
-            .first { it.isDirectory }.resolve("app/nectarlink/android/mirror")
-        for (name in listOf("PhoneScreenShare.kt", "PhoneScreenAskActivity.kt", "PhoneScreenService.kt")) {
-            val code = dir.resolve(name).readLines().filterNot { it.trim().startsWith("*") || it.trim().startsWith("//") }.joinToString("\n")
+        val sources = sources()
+        for ((name, code) in sources) {
             for (helper in listOf("elevated.", "Elevated.", "wakeScreen", "ACQUIRE_CAUSES_WAKEUP", "startElevated", "PcAutoStart", "openScreen")) {
                 assertFalse("$name uses $helper", helper in code)
             }
         }
-        assertTrue("getMediaProjection" in dir.resolve("PhoneScreenService.kt").readText())
+        assertTrue("getMediaProjection" in sources.getValue("PhoneScreenService.kt"))
     }
 
     private companion object {

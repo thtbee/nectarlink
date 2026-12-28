@@ -183,36 +183,56 @@ internal object PcInput {
         return false
     }
 
+    /** Whether [key] only leaves the screen in front. */
+    fun leaves(key: MirrorInputEvent.Key): Boolean = key.key in LEAVING_KEYS
+
+    /** Whether Assist may play a gesture now: [mayPlay], and a viewer's not on Android's [GuardedScreens]. */
+    fun mayPlayGesture(): Boolean =
+        mayPlay() && !(playsFor?.let(PhoneScreenShare::shownTo) == true && InputService.guardedInFront())
+
     /**
      * Whether [input] from [peerId], a phone or tablet that sees this phone's screen, goes to it
-     * now. As for a PC without USB debugging access: never on NectarLink's own screens, and a
-     * question answered right after its tap isn't answered.
+     * now: only where the question said it can use the screen, whatever came on since. As for a PC
+     * without USB debugging access: never on NectarLink's own screens, and a question answered
+     * right after its tap isn't answered. Nor on Android's [GuardedScreens].
      */
     fun takesFromViewer(context: Context, peerId: String, input: MirrorInputEvent): Boolean {
         val touch = input as? MirrorInputEvent.Touch
-        val verdict = verdict(
+        val asked = verdict(
             input,
-            shared = PhoneScreenShare.shownTo(peerId),
+            shared = PhoneScreenShare.usedBy(peerId),
             pointer = false,
             typing = false,
             ownScreen = ownScreenInFront(),
             fingerDown = touch != null && touch.pointer in fingersDown,
         )
+        val guarded = asked == Verdict.TAKE && GuardedScreens.matters(input) && InputService.guardedInFront()
+        val verdict = if (guarded) Verdict.OWN_SCREEN else asked
         if (touch?.action == TouchPhase.UP) {
             fingersDown -= touch.pointer
         } else if (touch?.action == TouchPhase.DOWN && verdict == Verdict.TAKE) {
             fingersDown[touch.pointer] = peerId
         }
-        if (verdict == Verdict.TAKE) playsFor = peerId
-        if (verdict == Verdict.TAKE && presses(input)) noteTap(peerId)
-        if (verdict == Verdict.OWN_SCREEN) sayOwnScreen(context)
+        if (verdict == Verdict.TAKE) {
+            playsFor = peerId
+            ViewerTouches.viewer(context)
+            if (presses(input)) noteTap(peerId)
+        }
+        if (verdict == Verdict.OWN_SCREEN) sayHere(context)
         return verdict == Verdict.TAKE
     }
 
     /** Nobody sees this phone's screen any more: no finger from there stays down. */
     fun viewerGone() {
         if (fingersDown.isNotEmpty()) liftFingers()
+        Elevated.viewerGone()
     }
+
+    /**
+     * Whether [peerId]'s touchpad page works here now: not while it sees this screen, which it
+     * uses with the picture, or only sees.
+     */
+    fun touchpadRests(peerId: String): Boolean = PhoneScreenShare.shownTo(peerId)
 
     /** Another phone clicked or typed here with its touchpad page. */
     fun tappedFromTouchpad(peerId: String) = noteTap(peerId)
@@ -249,6 +269,7 @@ internal object PcInput {
     private fun noteTap(pcId: String) {
         lastTapMs = SystemClock.elapsedRealtime()
         lastTapFrom = pcId
+        ViewerTouches.played()
     }
 
     /**
@@ -326,11 +347,16 @@ internal object PcInput {
 
     private fun ownScreenInFront(): Boolean = synchronized(ownScreens) { ownScreens.isNotEmpty() }
 
-    private fun sayOwnScreen(context: Context) {
+    private fun sayOwnScreen(context: Context) = say(context, R.string.pc_input_own_screen)
+
+    /** A viewer tried to tap or type where only someone here may. */
+    fun sayHere(context: Context) = say(context, R.string.phone_screen_tap_here)
+
+    private fun say(context: Context, text: Int) {
         val now = SystemClock.elapsedRealtime()
         if (lastToastMs != 0L && now - lastToastMs < TOAST_EVERY_MS) return
         lastToastMs = now
-        toast(context, R.string.pc_input_own_screen)
+        toast(context, text)
     }
 
     private fun toast(context: Context, text: Int) {

@@ -495,7 +495,7 @@ internal fun TimelineCardBody(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (concealed) stringResource(R.string.clip_hidden) else timelineTitle(entry),
+                        text = if (concealed) stringResource(R.string.clip_hidden) else entryTitle(entry),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
