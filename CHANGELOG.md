@@ -488,6 +488,9 @@ change things that need a step from you, and its notes say so.
 - **A VPN or proxy in TUN mode, such as Clash, no longer interrupts the PC's sound on the phone.** NectarLink waited
   for its network adapter, up to 3 seconds each time, and sent nothing meanwhile. Sound that waited too long is left
   out now instead of coming late (#1803).
+- **Tecno, Infinix and itel phones stay connected with the screen off,** on Android 14 or later with Elevated running.
+  Some of them froze NectarLink seconds after the screen went off, also with a widget and unrestricted battery use. Thanks to
+  [@fiksofficial](https://github.com/fiksofficial), who tested it (#1784).
 - **Files over a USB cable go faster.** NectarLink lost packets when a fast cable brought more than it could hold for a
   moment, and slowed down. Thanks to [@lxf1992521](https://github.com/lxf1992521), who measured it (#1805).
 - **Dropping a file with Shift held never moves it.** The Shelf and Messages now always take a copy. Before, they told

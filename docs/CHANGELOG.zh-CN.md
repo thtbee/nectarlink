@@ -271,6 +271,8 @@ missing.
 
 - A VPN or proxy in TUN mode, such as Clash, no longer interrupts the PC's sound on the phone
   开启 Clash 等软件的 TUN 模式时，电脑声音在手机上播放不再中断
+- Tecno, Infinix and itel phones stay connected with the screen off
+  Tecno、Infinix 和 itel 手机熄屏后也能保持连接
 - Files over a USB cable go faster
   通过 USB 线传输文件更快，减少了丢包
 - Dropping a file with Shift held never moves it
