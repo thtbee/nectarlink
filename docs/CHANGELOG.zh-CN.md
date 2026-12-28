@@ -269,6 +269,8 @@ missing.
 
 - A VPN or proxy in TUN mode, such as Clash, no longer interrupts the PC's sound on the phone
   开启 Clash 等软件的 TUN 模式时，电脑声音在手机上播放不再中断
+- Files over a USB cable go faster
+  通过 USB 线传输文件更快，减少了丢包
 - Dropping a file with Shift held never moves it
   按住 Shift 拖入文件时始终为复制，不会移走原文件
 - A file that's gone before the Shelf sends it says so

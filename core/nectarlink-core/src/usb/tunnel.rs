@@ -188,6 +188,26 @@ pub(crate) async fn exchange_hello(
     .map_err(|_| Error::Timeout)?
 }
 
+/// What the relay socket asks the system to hold each way, as much as iroh asks for its own.
+const RELAY_BUFFER: usize = 7 * 1024 * 1024;
+
+/// The socket between iroh and the cable. The system's default holds about a millisecond of a
+/// fast cable's data: each short wait dropped packets, which slowed the transfer down (#1805).
+/// Linux gives at most `net.core.rmem_max` and `wmem_max`.
+async fn relay_socket() -> std::io::Result<UdpSocket> {
+    let udp = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await?;
+    let socket = socket2::SockRef::from(&udp);
+    for (which, asked) in [
+        ("receive", socket.set_recv_buffer_size(RELAY_BUFFER)),
+        ("send", socket.set_send_buffer_size(RELAY_BUFFER)),
+    ] {
+        if let Err(e) = asked {
+            tracing::debug!(which, error = %e, "the USB relay keeps the system's buffer");
+        }
+    }
+    Ok(udp)
+}
+
 /// Binds the phone's USB tunnel listener: `preferred_port`, or the next free one of
 /// [`USB_PORT_COUNT`] (another Android profile with NectarLink holds it; profiles share
 /// the loopback). A port outside that range would never be reached by the PC, so there
@@ -262,7 +282,7 @@ pub(crate) fn start_phone_listener(shared: &Arc<Shared>, preferred_port: u16) ->
                     .as_deref()
                     .is_some_and(|nonce| node.usb_nonces.take(&pc_id, nonce, Instant::now()));
                 let Some(iroh_port) = node.bound_v4_port() else { return };
-                let Ok(udp) = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await else { return };
+                let Ok(udp) = relay_socket().await else { return };
                 let Ok(bridge_addr) = udp.local_addr() else { return };
                 let bridge_port = bridge_addr.port();
 
@@ -318,7 +338,7 @@ pub(crate) async fn connect_usb_tunnel(
     }
     let iroh_port =
         shared.bound_v4_port().ok_or_else(|| Error::Internal("no local IPv4 QUIC port".into()))?;
-    let udp = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.map_err(|e| Error::Network(e.to_string()))?;
+    let udp = relay_socket().await.map_err(|e| Error::Network(e.to_string()))?;
     let bridge_addr = udp.local_addr().map_err(|e| Error::Network(e.to_string()))?;
     let bridge_port = bridge_addr.port();
 
@@ -440,7 +460,7 @@ pub(super) async fn run_forwarded_session(
         return Tunnel::NeedsNonce(phone_id);
     };
     let Some(iroh_port) = shared.bound_v4_port() else { return Tunnel::Ended };
-    let Ok(udp) = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await else { return Tunnel::Ended };
+    let Ok(udp) = relay_socket().await else { return Tunnel::Ended };
     let Ok(bridge_addr) = udp.local_addr() else { return Tunnel::Ended };
     let bridge_port = bridge_addr.port();
 
