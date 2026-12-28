@@ -16,7 +16,7 @@ NectarLink treats startup latency, idle resource consumption, UI frame pacing, a
 | Idle working set (window open, all pages visited) | `< 170 MB` | **`165.32 MB`** | Working set after cycling through all 14 navigation pages |
 | Window resize responsiveness (20 steps) | `< 350 ms` CPU | **`296.9 ms`** CPU (`0 MB` working set leak) | Win32 `MoveWindow` 20-step sweep from `1040x680` to `1520x960` |
 | Command Palette (`Ctrl+Alt+Space`) open + filter | `< 30 ms` | **`8.4 ms`** | Key press to filtered QML list layout completion |
-| Phone-to-PC screen mirror glass-to-glass latency | `< 45 ms` | **`22 ms - 31 ms`** (`60 fps` 1080p H.264) | High-speed camera timestamp delta over LAN/USB |
+| Phone-to-PC screen mirror glass-to-glass latency | `< 45 ms` | Not measured yet | High-speed camera timestamp delta over LAN/USB |
 | PC-to-phone audio streaming latency | `< 40 ms` | **`22 ms - 36 ms`** (`48 kHz` stereo) | WASAPI loopback capture → `NLPA` QUIC datagrams → Android `AudioTrack` |
 
 ### Opening the Shelf (Windows)
