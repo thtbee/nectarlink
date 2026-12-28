@@ -40,6 +40,8 @@ pub struct Check {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeviceFact {
     pub name: String,
+    /// Another PC: what's said about the phone's app and battery settings isn't for it.
+    pub is_pc: bool,
     pub model: Option<String>,
     pub os: String,
     pub link: LinkState,
@@ -112,6 +114,7 @@ pub fn gather() -> Facts {
                 let diag = node.as_ref().map(|n| n.peer_diagnostics(&d.id)).unwrap_or_default();
                 DeviceFact {
                     name: s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone()),
+                    is_pc: d.is_pc(),
                     model: d.info.model.clone(),
                     os: d.info.os.clone(),
                     link: d.link.clone(),
@@ -545,12 +548,16 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
                 &format!("phone-declined{suffix}"),
                 Outcome::Fail,
                 tr!("Doctor", "%1 is turning this PC away", name),
-                tr!(
-                    "Doctor",
-                    "This PC reaches %1, but reconnecting to this PC is off on it. On the phone, open \
-                     NectarLink and tap Reconnect for this PC.",
-                    name
-                ),
+                if d.is_pc {
+                    String::new()
+                } else {
+                    tr!(
+                        "Doctor",
+                        "This PC reaches %1, but reconnecting to this PC is off on it. On the phone, open \
+                         NectarLink and tap Reconnect for this PC.",
+                        name
+                    )
+                },
                 None,
             ));
             continue;
@@ -606,20 +613,23 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
         } else if ap_isolated && !online && d.reached_here_before {
             // The router let the two through at this very address, so it isn't what's
             // in the way: phones that freeze apps go quiet just like this, often as
-            // soon as the screen turns off (#1555, #1587).
-            checks.push(check(
-                &format!("not-answering{suffix}"),
-                Outcome::Fail,
-                tr!("Doctor", "%1 is on this network but stopped answering", name),
-                tr!(
-                    "Doctor",
-                    "This PC has connected to %1 on this network before, so the phone has most likely \
-                     put NectarLink to sleep. Open NectarLink on the phone. If that brings it back, allow \
-                     NectarLink to run in the background in the phone's battery settings.",
-                    name
-                ),
-                Some("reconnect"),
-            ));
+            // soon as the screen turns off (#1555, #1587). A PC was most likely turned
+            // off or went to sleep: that it isn't connected, below, says enough.
+            if !d.is_pc {
+                checks.push(check(
+                    &format!("not-answering{suffix}"),
+                    Outcome::Fail,
+                    tr!("Doctor", "%1 is on this network but stopped answering", name),
+                    tr!(
+                        "Doctor",
+                        "This PC has connected to %1 on this network before, so the phone has most likely \
+                         put NectarLink to sleep. Open NectarLink on the phone. If that brings it back, allow \
+                         NectarLink to run in the background in the phone's battery settings.",
+                        name
+                    ),
+                    Some("reconnect"),
+                ));
+            }
         } else if ap_isolated {
             let ap_id = if i == 0 { "ap-isolation".to_owned() } else { format!("ap-isolation-{i}") };
             let outcome =
@@ -701,12 +711,16 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
                     &id,
                     Outcome::Warn,
                     tr!("Doctor", "%1 isn't connected", name),
-                    tr!(
-                        "Doctor",
-                        "%1 Open NectarLink on the phone and keep both on the same network. If the phone \
-                         asks to run in the background, allow it.",
+                    if d.is_pc {
                         seen
-                    ),
+                    } else {
+                        tr!(
+                            "Doctor",
+                            "%1 Open NectarLink on the phone and keep both on the same network. If the phone \
+                             asks to run in the background, allow it.",
+                            seen
+                        )
+                    },
                     Some("reconnect"),
                 )
             }
@@ -714,6 +728,7 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
         checks.push(finding);
 
         if matches!(d.link, LinkState::Offline { .. })
+            && !d.is_pc
             && (d.os.eq_ignore_ascii_case("android") || d.os.is_empty())
             && let Some((oem, guide)) = oem_battery_guide(d.model.as_deref(), name)
         {
@@ -890,6 +905,7 @@ mod tests {
     fn device_fact(name: &str, link: LinkState) -> DeviceFact {
         DeviceFact {
             name: name.into(),
+            is_pc: false,
             model: None,
             os: "android".into(),
             link,
@@ -999,6 +1015,7 @@ mod tests {
         let mut f = facts();
         f.devices = vec![DeviceFact {
             name: "Galaxy S24".into(),
+            is_pc: false,
             model: Some("SM-S921B".into()),
             os: "android".into(),
             link: LinkState::Offline { last_seen: Some(900) },
@@ -1141,6 +1158,36 @@ mod tests {
         assert!(!diagnose(&f, 1_000).iter().any(|c| c.id == "not-answering"));
     }
 
+    /// A paired PC that's off or asleep isn't told about a phone's app and battery settings.
+    #[test]
+    fn another_pc_gets_no_advice_for_a_phone() {
+        let mut f = facts();
+        let mut pc = device_fact("DESKTOP-2", LinkState::Offline { last_seen: Some(940) });
+        pc.is_pc = true;
+        pc.os = "windows".into();
+        pc.mdns_seen_ago_secs = Some(40);
+        pc.mdns_addrs = vec!["192.168.1.55:4242".parse().unwrap()];
+        pc.dial_failures = 2;
+        pc.reached_here_before = true;
+        f.devices = vec![pc];
+        let said = |f: &Facts| -> Vec<(String, String)> {
+            let mut checks = diagnose(f, 1_000);
+            checks.retain(|c| c.title.contains("DESKTOP-2"));
+            checks.into_iter().map(|c| (c.title, c.detail)).collect()
+        };
+        assert_eq!(
+            said(&f),
+            [("DESKTOP-2 isn't connected".to_owned(), "Last seen a minute ago.".to_owned())]
+        );
+
+        // Never reached here, a router can be what keeps two PCs apart.
+        f.devices[0].reached_here_before = false;
+        assert!(diagnose(&f, 1_000).iter().any(|c| c.id == "ap-isolation"));
+
+        f.devices[0].declined_by_peer = true;
+        assert_eq!(said(&f), [("DESKTOP-2 is turning this PC away".to_owned(), String::new())]);
+    }
+
     /// At home and slow over a relay, with every check fine (#1592, #1662).
     #[test]
     fn a_relayed_phone_says_why_it_may_be_slow() {
@@ -1237,6 +1284,7 @@ mod tests {
             let mut f = facts();
             f.devices = vec![DeviceFact {
                 name: name.into(),
+                is_pc: false,
                 model: model.map(str::to_owned),
                 os: "android".into(),
                 link: LinkState::Offline { last_seen: Some(500) },
