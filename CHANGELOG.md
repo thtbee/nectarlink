@@ -1382,6 +1382,7 @@ change things that need a step from you, and its notes say so.
   the last page, the phone showed nothing to compare and **Done** cancelled the pairing.
 - **Setup on the phone stops searching for PCs when the screen goes off.** Left open at its pairing step, it kept asking
   the network and used battery.
+- **On a Mac, setup, the features guide and the phone's files name the Mac's keys:** ⌘K, not Ctrl+K.
 
 ## 0.1.7 (2026-12-14)
 

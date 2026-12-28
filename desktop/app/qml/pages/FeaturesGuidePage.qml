@@ -1117,7 +1117,7 @@ Item {
                 Txt {
                     id: docBodyText
                     width: parent.width
-                    text: AppController.guideDocBody
+                    text: Format.withKeys(AppController.guideDocBody)
                     role: "body"
                     muted: true
                     wrapMode: Text.WordWrap

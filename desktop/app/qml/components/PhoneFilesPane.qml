@@ -870,7 +870,7 @@ Item {
         const out = []
         if (PhoneFiles.canWrite)
             out.push({ key: "newFolder", label: qsTr("New folder"), icon: Icons.plus })
-        out.push({ key: "goToPath", label: qsTr("Go to path"), icon: Icons.edit, hint: "Ctrl+L" })
+        out.push({ key: "goToPath", label: qsTr("Go to path"), icon: Icons.edit, hint: Format.keys("Ctrl+L") })
         out.push({ key: "copyPath", label: qsTr("Copy path"), icon: Icons.copy })
         out.push({ separator: true })
         out.push({ key: "hidden", label: qsTr("Show hidden files"), icon: PhoneFiles.showHidden ? Icons.check : Icons.eyeOff })
