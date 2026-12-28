@@ -25,9 +25,10 @@ $case = 'Program Files upgrade'
 $phone = $null
 trap {
     Write-Host "FAIL: $case - $_"
+    if ($OldCli -and (Test-Path function:ShowBothSides)) { ShowBothSides }
     if ($phone) {
         Stop-Process -Id $phone.Id -Force -ErrorAction SilentlyContinue
-        Get-Content $phoneLog, "$phoneLog.err" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  phone: $_" }
+        Get-Content $phoneLog, "$phoneLog.err" -Tail 120 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  phone: $_" }
     }
     exit 1
 }
@@ -107,9 +108,15 @@ function RunOnce([string]$what) {
 # pairs in the app's data folder, and the app itself does the rest.
 $phoneFiles = Join-Path $work 'phone-files'
 $phoneLog = Join-Path $work 'phone.log'
-# Each with a port of its own, so they find each other again without looking around the network.
+# The phone keeps its port, and doesn't look around the network: the app has to find it at the
+# address it saved. The app itself takes any free port, so the phone can't find it.
 $asPhone = '--data-dir', (Join-Path $work 'phone'), '--name', 'SmokePhone', '--as-phone', '--no-lan', '--port', '47719', '--downloads-dir', $phoneFiles
 $asPc = '--data-dir', $data, '--name', 'SmokePC', '--no-lan', '--port', '47718'
+if ($OldCli) {
+    # For ShowBothSides: the app's log says why it can't reach the phone, with the addresses.
+    $env:RUST_LOG = 'info,nectarlink_core=debug,iroh=warn,noq=warn,swarm_discovery=error'
+    $env:NECTARLINK_LOG_FULL = '1'
+}
 function WaitFor($what, [int]$seconds, [scriptblock]$done) {
     $deadline = (Get-Date).AddSeconds($seconds)
     while (-not (& $done)) {
@@ -120,7 +127,7 @@ function WaitFor($what, [int]$seconds, [scriptblock]$done) {
 }
 function StartPhone {
     Remove-Item $phoneLog -ErrorAction SilentlyContinue
-    $script:phone = Start-Process $OldCli -ArgumentList ($asPhone + 'run') -PassThru -NoNewWindow `
+    $script:phone = Start-Process $OldCli -ArgumentList ($asPhone + '--log', 'warn,nectarlink_core=debug', 'run') -PassThru -NoNewWindow `
         -RedirectStandardOutput $phoneLog -RedirectStandardError "$phoneLog.err"
     WaitFor 'the phone is on' 30 { Select-String -Path $phoneLog -Pattern '^Online as ' -Quiet }
 }
@@ -133,11 +140,31 @@ function PhoneHas([string]$file) {
     $there = Get-ChildItem $phoneFiles -Recurse -File -Filter (Split-Path $file -Leaf) -ErrorAction SilentlyContinue | Select-Object -First 1
     $there -and (Get-FileHash $there.FullName).Hash -eq (Get-FileHash $file).Hash
 }
-# One value from the app's database.
-function Stored([string]$query) {
-    $value = python -c "import sqlite3, sys; print(sqlite3.connect(sys.argv[1], timeout=10).execute(sys.argv[2]).fetchone()[0])" (Join-Path $data 'nectarlink.db') $query
+# One value from the app's database, or from the one in another data folder.
+function Stored([string]$query, [string]$folder = $data) {
+    $value = python -c "import sqlite3, sys; print(sqlite3.connect(sys.argv[1], timeout=10).execute(sys.argv[2]).fetchone()[0])" (Join-Path $folder 'nectarlink.db') $query
     if ($LASTEXITCODE -ne 0) { throw "can't read the database: $query" }
     $value
+}
+# After a failure: where each side is, where it thinks the other one is, and the app's log.
+function ShowBothSides {
+    $steps = [ordered]@{
+        'addresses of this PC' = { (Get-NetIPAddress -AddressFamily IPv4).IPAddress -join ', ' }
+        'UDP ports' = {
+            foreach ($process in Get-Process nectarlink, nectarlink-desktop -ErrorAction SilentlyContinue) {
+                $ports = Get-NetUDPEndpoint -OwningProcess $process.Id -ErrorAction SilentlyContinue | ForEach-Object { "$($_.LocalAddress):$($_.LocalPort)" }
+                "$($process.Name) $($process.Id): $($ports -join ', ')"
+            }
+        }
+        'the PC knows' = { Stored $knownPeer }
+        'the phone knows' = { Stored $knownPeer (Join-Path $work 'phone') }
+        'app' = { Get-Content (Join-Path $data 'logs\nectarlink.log') -Tail 120 }
+    }
+    $knownPeer = "SELECT name || ', last seen ' || coalesce(last_seen, 'never') || ', at [' || last_addrs || ']' FROM peers"
+    foreach ($step in $steps.GetEnumerator()) {
+        # What can't be read mustn't hide the rest, or the failure itself.
+        try { & $step.Value | ForEach-Object { Write-Host "  $($step.Key): $_" } } catch { Write-Host "  $($step.Key): $_" }
+    }
 }
 function PairInOldFolder {
     $pairLog = Join-Path $work 'pair.log'
@@ -151,9 +178,21 @@ function PairInOldFolder {
     Check 'so does the PC' ($pairing.WaitForExit(30000) -and $pairing.ExitCode -eq 0)
     & $OldCli @asPc toggle SmokePhone photos off | Out-Host
     Check 'a switch of the phone is off' ($LASTEXITCODE -eq 0 -and (Stored "SELECT enabled FROM peer_toggles WHERE toggle = 'photos'") -eq '0')
-    $id = & $OldCli @asPhone id | Select-String -Pattern '^Device ID: (\S+)' | ForEach-Object { $_.Matches[0].Groups[1].Value }
+    $about = & $OldCli @asPhone id
+    $id = $about | Select-String -Pattern '^Device ID: (\S+)' | ForEach-Object { $_.Matches[0].Groups[1].Value }
     Check 'the phone has an ID' ([bool]$id)
     $script:phoneId = $id
+    # Pairing saves no address: only a connection after it does, and `join` ends before there's
+    # one. A real phone stays on. So it's on here too, and the PC connects to it once.
+    $addresses = @($about | Select-String -Pattern '^Address:\s+(\S+)' | ForEach-Object { $_.Matches[0].Groups[1].Value })
+    Check "the phone has an address ($($addresses -join ', '))" ($addresses.Count -gt 0)
+    StartPhone
+    & $OldCli @asPc connect SmokePhone @addresses | Out-Host
+    Check 'the PC connects to the phone' ($LASTEXITCODE -eq 0)
+    $saved = Stored 'SELECT last_addrs FROM peers'
+    Check "and saves its address ($saved)" ($saved -match ':47719\b')
+    # Its log starts again with the app, which has to connect by itself.
+    StopPhone
 }
 # As Explorer's Send to does it: handed to the copy that runs.
 function SendTo([string]$file) {
