@@ -6,7 +6,7 @@
     <string name="app_quit_confirm_title">Quit NectarLink?</string>
     <string name="app_quit_confirm_text">Your PCs won\'t get calls, messages or notifications from this phone until you open NectarLink again.</string>
     <string name="app_quit_confirm_action">Quit</string>
-    <string name="app_name">NectarLink</string>
+    <string name="app_name">NectarLink Test</string>
 
     <!-- Pairing -->
     <string name="pair_title">Pair with your PC</string>
@@ -123,7 +123,7 @@
     <string name="media_seek">Position in the track</string>
     <string name="action_send_files">Send files</string>
     <string name="action_send_folder">Send a folder</string>
-    <string name="input_service_label">NectarLink: control from your devices</string>
+    <string name="input_service_label">NectarLink Test: control from your devices</string>
     <string name="input_service_description">Lets your own paired PC, phone or tablet tap, swipe and type on this phone while you share its screen with it, or type on it from the PC. To type, it reads the text field you\'re typing in and finds the Send button. It doesn\'t collect or share what\'s on your screen.</string>
     <string name="control_title">Use your PC\'s mouse and keyboard</string>
     <string name="control_off">Tap, swipe and type from your PC, or your other phone or tablet, while it shows this screen. Turn on NectarLink in Accessibility.</string>

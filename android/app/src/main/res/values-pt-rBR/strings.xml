@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <resources>
-    <string name="app_name">NectarLink</string>
+    <string name="app_name">NectarLink Test</string>
 
     <!-- Pairing -->
     <string name="pair_title">Parear com o PC</string>
@@ -118,7 +118,7 @@
     <string name="media_seek">Posição na faixa</string>
     <string name="action_send_files">Enviar arquivos</string>
     <string name="action_send_folder">Enviar uma pasta</string>
-    <string name="input_service_label">NectarLink: controle pelos seus dispositivos</string>
+    <string name="input_service_label">NectarLink Test: controle pelos seus dispositivos</string>
     <string name="input_service_description">Permite que seu próprio PC, celular ou tablet pareado toque, deslize e digite neste celular enquanto você compartilha a tela com ele, ou digita nele pelo PC. Para digitar, ele lê o campo de texto em que você está digitando e encontra o botão Enviar. Ele não coleta nem compartilha o que está na tela.</string>
     <string name="control_title">Usar o mouse e o teclado do PC</string>
     <string name="control_off">Toque, deslize e digite pelo PC, ou pelo seu outro celular ou tablet, enquanto ele mostra esta tela. Ative o NectarLink em Acessibilidade.</string>

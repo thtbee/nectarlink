@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <resources>
-    <string name="app_name">NectarLink</string>
+    <string name="app_name">NectarLink Test</string>
 
     <!-- Pairing -->
     <string name="pair_title">Bilgisayarla eşleştir</string>
@@ -118,7 +118,7 @@
     <string name="media_seek">Parçadaki konum</string>
     <string name="action_send_files">Dosya gönder</string>
     <string name="action_send_folder">Klasör gönder</string>
-    <string name="input_service_label">NectarLink: cihazlarınızdan kontrol</string>
+    <string name="input_service_label">NectarLink Test: cihazlarınızdan kontrol</string>
     <string name="input_service_description">Ekranını paylaştığınız sırada kendi eşleştirilmiş bilgisayarınızın, telefonunuzun veya tabletinizin bu telefonda dokunmasına, kaydırmasına ve yazmasına, ayrıca bilgisayardan bu telefona yazmanıza olanak tanır. Yazmak için, yazdığınız metin alanını okur ve Gönder düğmesini bulur. Ekranınızdakileri toplamaz veya paylaşmaz.</string>
     <string name="control_title">Bilgisayarınızın fare ve klavyesini kullanın</string>
     <string name="control_off">Bu ekranı gösterirken bilgisayarınızdan ya da diğer telefonunuzdan veya tabletinizden dokunun, kaydırın ve yazın. Erişilebilirlik bölümünde NectarLink\'i açın.</string>

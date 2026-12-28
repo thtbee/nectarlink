@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <resources>
-    <string name="app_name">NectarLink</string>
+    <string name="app_name">NectarLink Test</string>
     <string name="pair_title">與電腦配對</string>
     <string name="pair_show_title">配對手機或平板</string>
     <string name="pair_show_hint">在你的另一部手機或平板上開啟 NectarLink，輕觸「配對」，然後掃描此 QR Code。</string>
@@ -112,7 +112,7 @@
     <string name="media_seek">播放進度</string>
     <string name="action_send_files">傳送檔案</string>
     <string name="action_send_folder">傳送資料夾</string>
-    <string name="input_service_label">NectarLink：從你的裝置控制</string>
+    <string name="input_service_label">NectarLink Test：從你的裝置控制</string>
     <string name="input_service_description">當你與自己已配對的電腦、手機或平板分享此手機的螢幕，或從電腦在此手機上輸入時，允許該裝置在此手機上輕觸、滑動和輸入。輸入時，它會讀取你正在輸入的文字欄位並找到傳送按鈕。它不會收集或分享螢幕上的內容。</string>
     <string name="control_title">使用電腦的滑鼠和鍵盤</string>
     <string name="control_off">在電腦、你的另一支手機或平板顯示本手機螢幕時，從那裡輕觸、滑動和輸入。請在無障礙設定中啟用 NectarLink。</string>

@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <resources>
-    <string name="app_name">NectarLink</string>
+    <string name="app_name">NectarLink Test</string>
 
     <!-- Pairing -->
     <string name="pair_title">PCとペアリングする</string>
@@ -118,7 +118,7 @@
     <string name="media_seek">再生位置</string>
     <string name="action_send_files">ファイルを送信</string>
     <string name="action_send_folder">フォルダーを送信</string>
-    <string name="input_service_label">NectarLink：あなたのデバイスから操作</string>
+    <string name="input_service_label">NectarLink Test：あなたのデバイスから操作</string>
     <string name="input_service_description">ペアリング済みのご自分のPC、スマートフォン、タブレットと画面を共有しているときや、PCからこのスマートフォンに入力するときに、そのデバイスからタップ、スワイプ、入力ができるようにします。入力するために、入力中のテキスト欄を読み取り、送信ボタンを探します。画面の内容を収集したり共有したりすることはありません。</string>
     <string name="control_title">PCのマウスとキーボードを使う</string>
     <string name="control_off">この画面を表示している間、PCや別のスマートフォン、タブレットからタップ、スワイプ、入力ができます。「ユーザー補助」でNectarLinkをオンにしてください。</string>

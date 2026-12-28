@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <resources>
-    <string name="app_name">NectarLink</string>
+    <string name="app_name">NectarLink Test</string>
 
     <!-- Pairing -->
     <string name="pair_title">Mit deinem PC koppeln</string>
@@ -118,7 +118,7 @@
     <string name="media_seek">Position im Titel</string>
     <string name="action_send_files">Dateien senden</string>
     <string name="action_send_folder">Ordner senden</string>
-    <string name="input_service_label">NectarLink: Steuerung von deinen Geräten</string>
+    <string name="input_service_label">NectarLink Test: Steuerung von deinen Geräten</string>
     <string name="input_service_description">Lässt deinen eigenen gekoppelten PC, dein Telefon oder Tablet auf diesem Telefon tippen, wischen und schreiben, während du seinen Bildschirm damit teilst oder vom PC aus darauf schreibst. Zum Schreiben liest es das Textfeld, in das du tippst, und findet die Senden-Schaltfläche. Es sammelt oder teilt nicht, was auf deinem Bildschirm ist.</string>
     <string name="control_title">Maus und Tastatur deines PCs verwenden</string>
     <string name="control_off">Tippe, wische und schreibe von deinem PC oder deinem anderen Telefon oder Tablet aus, während es diesen Bildschirm anzeigt. Aktiviere NectarLink in den Bedienungshilfen.</string>

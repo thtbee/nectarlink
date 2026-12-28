@@ -130,7 +130,7 @@ internal class Backlight(
 
     companion object {
         /** What an earlier helper turned off, for the next one if it was killed. */
-        const val RECORD = "/data/local/tmp/.nectarlink-backlight"
+        const val RECORD = "/data/local/tmp/.nectarlink-trial-backlight"
 
         private const val BRIGHTNESS = "brightness"
         private const val MAX = "max_brightness"

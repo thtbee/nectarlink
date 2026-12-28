@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <resources>
-    <string name="app_name">NectarLink</string>
+    <string name="app_name">NectarLink Test</string>
     <!-- Devices, notifications, privacy toggles, community, remaining labels -->
     <string name="theme_bloom">Bloom</string>
     <string name="theme_graphite">Graphite</string>
@@ -1589,7 +1589,7 @@
     <string name="media_seek">Posisi trek</string>
     <string name="action_send_files">Kirim file</string>
     <string name="action_send_folder">Kirim folder</string>
-    <string name="input_service_label">NectarLink: kontrol dari perangkat Anda</string>
+    <string name="input_service_label">NectarLink Test: kontrol dari perangkat Anda</string>
     <string name="input_service_description">Memungkinkan PC, ponsel, atau tablet Anda sendiri yang dipasangkan mengetuk, menggeser, dan mengetik di ponsel ini saat Anda membagikan layarnya ke perangkat itu, atau mengetik di sini dari PC. Untuk mengetik, layanan ini membaca kolom teks tempat Anda mengetik dan mencari tombol Kirim. Layanan ini tidak mengumpulkan atau membagikan isi layar Anda.</string>
     <string name="control_title">Gunakan mouse dan keyboard PC</string>
     <string name="control_off">Ketuk, usap, dan ketik dari PC, atau ponsel atau tablet Anda yang lain, saat perangkat itu menampilkan layar ini. Aktifkan NectarLink di Aksesibilitas.</string>

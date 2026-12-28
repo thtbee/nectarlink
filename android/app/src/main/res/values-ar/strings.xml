@@ -4,7 +4,7 @@
     <string name="app_quit_confirm_title">هل تريد إنهاء NectarLink؟</string>
     <string name="app_quit_confirm_text">لن تتلقى أجهزة الكمبيوتر لديك مكالمات أو رسائل أو إشعارات من هذا الهاتف حتى تقوم بفتح NectarLink مرة أخرى.</string>
     <string name="app_quit_confirm_action">إنهاء</string>
-    <string name="app_name">NectarLink</string>
+    <string name="app_name">NectarLink Test</string>
     <string name="pair_title">الإقران مع الكمبيوتر</string>
     <string name="pair_show_title">إقران هاتف أو جهاز لوحي</string>
     <string name="pair_show_hint">افتح NectarLink على هاتفك أو جهازك اللوحي الآخر، وانقر على \"إقران\"، ثم امسح هذا الرمز.</string>
@@ -114,7 +114,7 @@
     <string name="media_seek">الموضع في المقطع</string>
     <string name="action_send_files">إرسال الملفات</string>
     <string name="action_send_folder">إرسال مجلد</string>
-    <string name="input_service_label">\u200FNectarLink: التحكم من أجهزتك</string>
+    <string name="input_service_label">\u200FNectarLink Test: التحكم من أجهزتك</string>
     <string name="input_service_description">يتيح للكمبيوتر أو الهاتف أو الجهاز اللوحي المقترن الخاص بك النقر والتمرير والكتابة على هذا الهاتف أثناء مشاركة شاشته معه، أو الكتابة عليه من الكمبيوتر. للكتابة، يقرأ حقل النص الذي تكتب فيه ويعثر على زر الإرسال. ولا يجمع ما على شاشتك ولا يشاركه.</string>
     <string name="control_title">استخدم الماوس ولوحة المفاتيح بجهاز الكمبيوتر الخاص بك</string>
     <string name="control_off">انقر واسحب واكتب من الكمبيوتر، أو من هاتفك الآخر أو جهازك اللوحي، أثناء عرضه لهذه الشاشة. فعّل NectarLink في إعدادات سهولة الاستخدام.</string>

@@ -4,7 +4,7 @@
     <string name="app_quit_confirm_title">از NectarLink خارج می‌شوید؟</string>
     <string name="app_quit_confirm_text">تا وقتی دوباره NectarLink را باز نکنید، تماس‌ها، پیام‌ها و اعلان‌های این گوشی به کامپیوترهایتان نمی‌رسد.</string>
     <string name="app_quit_confirm_action">خروج</string>
-    <string name="app_name">NectarLink</string>
+    <string name="app_name">NectarLink Test</string>
     <string name="pair_title">جفت کردن با کامپیوتر</string>
     <string name="pair_show_title">جفت کردن گوشی یا تبلت</string>
     <string name="pair_show_hint">در گوشی یا تبلت دیگرتان NectarLink را باز کنید، روی «جفت کردن» بزنید و این کد را اسکن کنید.</string>
@@ -114,7 +114,7 @@
     <string name="media_seek">موقعیت در آهنگ</string>
     <string name="action_send_files">ارسال فایل</string>
     <string name="action_send_folder">ارسال پوشه</string>
-    <string name="input_service_label">‏NectarLink: کنترل از دستگاه‌های شما</string>
+    <string name="input_service_label">‏NectarLink Test: کنترل از دستگاه‌های شما</string>
     <string name="input_service_description">وقتی صفحه این گوشی را با کامپیوتر، گوشی یا تبلت جفت‌شدهٔ خودتان به اشتراک گذاشته‌اید، یا از کامپیوتر روی آن تایپ می‌کنید، اجازه می‌دهد آن دستگاه اینجا لمس کند، انگشت بکشد و تایپ کند. برای تایپ، کادر متنی را که در آن می‌نویسید می‌خواند و دکمه ارسال را پیدا می‌کند. چیزی از محتوای صفحه‌تان را جمع نمی‌کند و به اشتراک نمی‌گذارد.</string>
     <string name="control_title">استفاده از ماوس و کیبورد کامپیوتر</string>
     <string name="control_off">وقتی کامپیوتر، یا گوشی یا تبلت دیگرتان، این صفحه را نشان می‌دهد، از همان‌جا لمس کنید، انگشت بکشید و تایپ کنید. NectarLink را در «دسترس‌پذیری» روشن کنید.</string>

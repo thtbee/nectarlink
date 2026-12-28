@@ -242,6 +242,10 @@ android {
     }
 
     buildTypes {
+        // Only for trying one phone's screen on another beside the installed app. Never lands.
+        debug {
+            applicationIdSuffix = ".trial"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

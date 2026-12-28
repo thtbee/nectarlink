@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <resources>
-    <string name="app_name">NectarLink</string>
+    <string name="app_name">NectarLink Test</string>
     <string name="pair_title">与电脑配对</string>
     <string name="pair_show_title">配对手机或平板</string>
     <string name="pair_show_hint">在你的另一部手机或平板上打开 NectarLink，轻触“配对”，然后扫描此代码。</string>
@@ -112,7 +112,7 @@
     <string name="media_seek">播放进度</string>
     <string name="action_send_files">发送文件</string>
     <string name="action_send_folder">发送文件夹</string>
-    <string name="input_service_label">NectarLink：从你的设备控制</string>
+    <string name="input_service_label">NectarLink Test：从你的设备控制</string>
     <string name="input_service_description">当你与自己已配对的电脑、手机或平板共享此手机的屏幕，或从电脑在此手机上输入时，允许该设备在此手机上点按、滑动和输入。输入时，它会读取你正在输入的文本框并找到发送按钮。它不会收集或分享屏幕上的内容。</string>
     <string name="control_title">使用电脑的鼠标和键盘</string>
     <string name="control_off">在电脑、你的另一部手机或平板显示本手机屏幕时，从那里点按、滑动和输入。请在无障碍设置中启用NectarLink。</string>

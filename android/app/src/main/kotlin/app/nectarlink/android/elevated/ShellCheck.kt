@@ -47,7 +47,7 @@ internal class ShellCheck(
     }
 
     companion object {
-        const val FILE = "/data/local/tmp/nectarlink-shell-check"
+        const val FILE = "/data/local/tmp/nectarlink-trial-shell-check"
         const val PROPERTY = "debug.nectarlink.shell"
         const val SETTING = "nectarlink_shell_check"
         private const val LOOKS = 5

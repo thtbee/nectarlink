@@ -181,7 +181,7 @@ fun systemDeviceName(context: Context): String =
 fun deviceInfo(context: Context, activeMediaColor: UInt? = null): DeviceInfo {
     // The name the user gave it in NectarLink, else Android's (#648).
     val phoneName = app.nectarlink.android.ui.Preferences.ownName(context).trim().takeIf { it.isNotEmpty() }
-        ?: systemDeviceName(context)
+        ?: "${systemDeviceName(context)} Test"
     val name = profileLabel(context)?.let { context.getString(R.string.device_name_in_profile, phoneName, it) }
         ?: phoneName
     val tablet = context.resources.configuration.smallestScreenWidthDp >= 600

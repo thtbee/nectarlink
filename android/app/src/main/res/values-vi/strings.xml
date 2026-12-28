@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <resources>
-<string name="app_name">NectarLink</string>
+<string name="app_name">NectarLink Test</string>
 <!-- Pairing -->
 <string name="pair_title">Ghép nối với PC của bạn</string>
 <string name="pair_show_title">Ghép nối điện thoại hoặc máy tính bảng</string>
@@ -115,7 +115,7 @@
 <string name="media_seek">Vị trí trong bài</string>
 <string name="action_send_files">Gửi tệp</string>
 <string name="action_send_folder">Gửi một thư mục</string>
-<string name="input_service_label">NectarLink: điều khiển từ PC của bạn</string>
+<string name="input_service_label">NectarLink Test: điều khiển từ PC của bạn</string>
     <string name="input_service_description">Cho phép PC, điện thoại hoặc máy tính bảng đã ghép nối của chính bạn nhấn, vuốt và nhập trên điện thoại này khi bạn chia sẻ màn hình với thiết bị đó, hoặc nhập trên điện thoại từ PC. Để nhập, ứng dụng đọc trường văn bản bạn đang nhập và tìm nút Gửi. Ứng dụng không thu thập hay chia sẻ nội dung trên màn hình.</string>
 <string name="control_title">Dùng chuột và bàn phím của PC</string>
 <string name="control_off">Chạm, vuốt và gõ từ PC của bạn khi nó hiển thị màn hình này. Bật NectarLink trong Hỗ trợ tiếp cận.</string>

@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <resources>
-    <string name="app_name">NectarLink</string>
+    <string name="app_name">NectarLink Test</string>
 
     <!-- Pairing -->
     <string name="pair_title">Sparuj z komputerem</string>
@@ -118,7 +118,7 @@
     <string name="media_seek">Pozycja w utworze</string>
     <string name="action_send_files">Wyślij pliki</string>
     <string name="action_send_folder">Wyślij folder</string>
-    <string name="input_service_label">NectarLink: sterowanie z Twoich urządzeń</string>
+    <string name="input_service_label">NectarLink Test: sterowanie z Twoich urządzeń</string>
     <string name="input_service_description">Pozwala Twojemu sparowanemu komputerowi, telefonowi lub tabletowi dotykać, przesuwać i pisać na tym telefonie, gdy udostępniasz mu jego ekran lub piszesz na nim z komputera. Aby pisać, odczytuje pole tekstowe, w którym piszesz, i znajduje przycisk Wyślij. Nie zbiera ani nie udostępnia tego, co jest na ekranie.</string>
     <string name="control_title">Używaj myszy i klawiatury komputera</string>
     <string name="control_off">Dotykaj, przesuwaj i pisz z komputera albo z innego swojego telefonu lub tabletu, gdy wyświetla ten ekran. Włącz NectarLink w ustawieniach ułatwień dostępu.</string>

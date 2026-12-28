@@ -4,7 +4,7 @@
     <string name="app_quit_confirm_title">Quitter NectarLink ?</string>
     <string name="app_quit_confirm_text">Vos PC ne recevront plus d\'appels, de messages ni de notifications de ce téléphone tant que vous ne rouvrirez pas NectarLink.</string>
     <string name="app_quit_confirm_action">Quitter</string>
-    <string name="app_name">NectarLink</string>
+    <string name="app_name">NectarLink Test</string>
     <string name="pair_title">Associer à votre PC</string>
     <string name="pair_show_title">Associer un téléphone ou une tablette</string>
     <string name="pair_show_hint">Sur votre autre téléphone ou tablette, ouvrez NectarLink, touchez Associer et scannez ce code.</string>
@@ -114,7 +114,7 @@
     <string name="media_seek">Position dans la piste</string>
     <string name="action_send_files">Envoyer des fichiers</string>
     <string name="action_send_folder">Envoyer un dossier</string>
-    <string name="input_service_label">NectarLink : contrôle depuis vos appareils</string>
+    <string name="input_service_label">NectarLink Test : contrôle depuis vos appareils</string>
     <string name="input_service_description">Permet à votre propre PC, téléphone ou tablette associé de toucher, balayer et saisir sur ce téléphone pendant que vous partagez son écran avec lui, ou que vous y écrivez depuis le PC. Pour saisir, il lit le champ de texte dans lequel vous écrivez et trouve le bouton Envoyer. Il ne collecte ni ne partage ce qui est à l\'écran.</string>
     <string name="control_title">Utiliser la souris et le clavier de votre PC</string>
     <string name="control_off">Touchez, glissez et saisissez depuis votre PC, ou votre autre téléphone ou tablette, pendant qu\'il affiche cet écran. Activez NectarLink dans Accessibilité.</string>

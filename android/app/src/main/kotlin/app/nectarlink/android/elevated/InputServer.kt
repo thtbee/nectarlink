@@ -4197,7 +4197,7 @@ object InputServer {
      */
     private object PointerFlow {
         private const val ACCELERATION = "mouse_pointer_acceleration_enabled"
-        private val saved = java.io.File("/data/local/tmp/nectarlink-pointer-acceleration")
+        private val saved = java.io.File("/data/local/tmp/nectarlink-trial-pointer-acceleration")
         // The main display's viewport: input devices without a display list
         // empty frames first.
         private val FRAME = Regex("""displayId=0,[^\n]*?logicalFrame=\[0, 0, (\d+), (\d+)\]""")

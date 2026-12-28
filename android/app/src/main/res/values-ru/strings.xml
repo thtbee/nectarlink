@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <resources>
-    <string name="app_name">NectarLink</string>
+    <string name="app_name">NectarLink Test</string>
     <string name="pair_title">Связать с ПК</string>
     <string name="pair_show_title">Связать телефон или планшет</string>
     <string name="pair_show_hint">На другом телефоне или планшете откройте NectarLink, нажмите «Связать» и отсканируйте этот код.</string>
@@ -112,7 +112,7 @@
     <string name="media_seek">Позиция в треке</string>
     <string name="action_send_files">Отправить файлы</string>
     <string name="action_send_folder">Отправить папку</string>
-    <string name="input_service_label">NectarLink: управление с ваших устройств</string>
+    <string name="input_service_label">NectarLink Test: управление с ваших устройств</string>
     <string name="input_service_description">Позволяет вашему связанному ПК, телефону или планшету нажимать, проводить и вводить текст на этом телефоне, пока вы показываете ему экран, или вводить текст с ПК. Чтобы вводить текст, читает текстовое поле, в котором вы печатаете, и находит кнопку «Отправить». Не собирает и не передаёт содержимое экрана.</string>
     <string name="control_title">Мышь и клавиатура ПК</string>
     <string name="control_off">Нажимайте, проводите и печатайте с ПК или с другого вашего телефона или планшета, пока он показывает этот экран. Включите NectarLink в специальных возможностях.</string>

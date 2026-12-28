@@ -6,7 +6,7 @@
     <string name="app_quit_confirm_title">NectarLink를 종료할까요?</string>
     <string name="app_quit_confirm_text">NectarLink를 다시 열 때까지 PC에서 이 휴대폰의 전화, 메시지, 알림을 받을 수 없습니다.</string>
     <string name="app_quit_confirm_action">종료</string>
-    <string name="app_name">NectarLink</string>
+    <string name="app_name">NectarLink Test</string>
 
     <!-- Pairing -->
     <string name="pair_title">PC와 페어링</string>
@@ -122,7 +122,7 @@
     <string name="media_seek">트랙 재생 위치</string>
     <string name="action_send_files">파일 보내기</string>
     <string name="action_send_folder">폴더 보내기</string>
-    <string name="input_service_label">NectarLink: 내 기기에서 제어</string>
+    <string name="input_service_label">NectarLink Test: 내 기기에서 제어</string>
     <string name="input_service_description">페어링된 내 PC, 휴대폰, 태블릿과 화면을 공유하거나 PC에서 이 휴대폰에 입력하는 동안 그 기기로 탭하고, 밀고, 입력할 수 있게 합니다. 입력하기 위해 입력 중인 텍스트 필드를 읽고 보내기 버튼을 찾습니다. 화면의 내용을 수집하거나 공유하지 않습니다.</string>
     <string name="control_title">PC의 마우스와 키보드 사용</string>
     <string name="control_off">이 화면이 표시되는 동안 PC나 다른 휴대폰, 태블릿에서 탭, 스와이프, 입력을 할 수 있습니다. 접근성에서 NectarLink를 켜세요.</string>

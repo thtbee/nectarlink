@@ -710,7 +710,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 downloadsDir = receivedInto.absolutePath,
                 copiedOnFrom = ReceivedFiles.cached(context).absolutePath,
                 downloadsDirPicked = ReceivedFiles.isPicked(context, receivedInto),
-                usbPort = 53319u.toUShort(),
+                usbPort = 53419u.toUShort(),
                 startEmpty = startEmpty.forCore(),
             )
             val started = try {
@@ -2588,7 +2588,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
+    @Suppress("UNREACHABLE_CODE")
     private fun startBluetoothLink(node: NectarlinkNode) {
+        return
         if (!app.nectarlink.android.ui.Preferences.isBluetoothLinkEnabled(context)) return
         if (!app.nectarlink.android.bluetooth.BluetoothLink.hasPermission(context)) return
         val port = runCatching { node.startBluetoothListener() }.getOrNull() ?: return

@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <resources>
-    <string name="app_name">NectarLink</string>
+    <string name="app_name">NectarLink Test</string>
 
     <!-- Pairing -->
     <string name="pair_title">Спарити з ПК</string>
@@ -117,7 +117,7 @@
     <string name="media_seek">Позиція в треку</string>
     <string name="action_send_files">Надіслати файли</string>
     <string name="action_send_folder">Надіслати папку</string>
-    <string name="input_service_label">NectarLink: керування з ваших пристроїв</string>
+    <string name="input_service_label">NectarLink Test: керування з ваших пристроїв</string>
     <string name="input_service_description">Дає змогу вашому спареному ПК, телефону чи планшету торкатися, проводити й вводити текст на цьому телефоні, поки ви показуєте йому екран, або вводити текст із ПК. Щоб вводити текст, читає текстове поле, у якому ви друкуєте, і знаходить кнопку «Надіслати». Не збирає та не передає вміст екрана.</string>
     <string name="control_title">Миша й клавіатура ПК</string>
     <string name="control_off">Торкайтеся, гортайте й друкуйте з ПК або з іншого вашого телефона чи планшета, поки він показує цей екран. Увімкніть NectarLink у спеціальних можливостях.</string>

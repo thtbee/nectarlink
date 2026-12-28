@@ -20,7 +20,7 @@ import kotlin.system.exitProcess
  */
 internal object PanelProbe {
     /** The probe's outcome for this boot, readable by root and shell helpers both. */
-    const val RECORD = "/data/local/tmp/.nectarlink-panel-probe"
+    const val RECORD = "/data/local/tmp/.nectarlink-trial-panel-probe"
 
     /** The phone's boot, a new value each time it starts. */
     const val BOOT_ID = "/proc/sys/kernel/random/boot_id"

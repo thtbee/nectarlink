@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
 <resources>
-    <string name="app_name">NectarLink</string>
+    <string name="app_name">NectarLink Test</string>
 
     <!-- Pairing -->
     <string name="pair_title">Emparejar con tu PC</string>
@@ -118,7 +118,7 @@
     <string name="media_seek">Posición en la pista</string>
     <string name="action_send_files">Enviar archivos</string>
     <string name="action_send_folder">Enviar una carpeta</string>
-    <string name="input_service_label">NectarLink: control desde tus dispositivos</string>
+    <string name="input_service_label">NectarLink Test: control desde tus dispositivos</string>
     <string name="input_service_description">Permite que tu propio PC, teléfono o tableta emparejado toque, deslice y escriba en este teléfono mientras compartes su pantalla con él, o que escribas en él desde el PC. Para escribir, lee el campo de texto en el que escribes y busca el botón Enviar. No recopila ni comparte lo que hay en tu pantalla.</string>
     <string name="control_title">Usar el ratón y el teclado del PC</string>
     <string name="control_off">Toca, desliza y escribe desde tu PC, o desde tu otro teléfono o tableta, mientras muestra esta pantalla. Activa NectarLink en Accesibilidad.</string>

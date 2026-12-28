@@ -86,7 +86,7 @@ internal object ScreenDark {
      * killed: an earlier helper's panel turned off stayed off, and a screen
      * dimmed to 0 kept a brightness of 0 even after a restart.
      */
-    const val RECORD = "/data/local/tmp/.nectarlink-dark"
+    const val RECORD = "/data/local/tmp/.nectarlink-trial-dark"
 
     /** The [RECORD] of a screen dark through [way] in boot [bootId], with the brightness a dim one gets back. */
     fun record(bootId: String, way: Way, brightness: Int?): String = "$bootId ${way.name} ${brightness ?: -1}\n"
