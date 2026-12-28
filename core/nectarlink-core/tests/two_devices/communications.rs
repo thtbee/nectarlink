@@ -638,20 +638,23 @@ async fn a_phone_call_that_ends_leaves_the_apps_call() {
     for call in [in_app.clone(), own.clone(), CallState { state: "ended".into(), missed: true, ..own }] {
         phone.node.call_changed(call).await.unwrap();
     }
-    let mut seen = Vec::new();
-    while seen.len() < 4 {
+    let mut seen: Vec<String> = Vec::new();
+    // Until the app's call is said again after the phone's own ended.
+    while !(seen.last().is_some_and(|call| call == "app:1 active")
+        && seen.iter().any(|call| call == "c1 ended"))
+    {
         let call = wait_for(&mut pc, "a call", |e| match e {
             NodeEvent::Call { device, call } if *device == phone_id => Some(call.clone()),
             _ => None,
         })
         .await;
-        let call = format!("{} {}", call.id, call.state);
-        // Said twice when it began just as the PC connected.
-        if seen.last() != Some(&call) {
-            seen.push(call);
-        }
+        seen.push(format!("{} {}", call.id, call.state));
     }
-    assert_eq!(seen, ["app:1 active", "c1 ringing", "c1 ended", "app:1 active"]);
+    // What goes on is said once more as the PC connects, which can fall between any two of them.
+    let mut first = seen.clone();
+    let mut said = std::collections::HashSet::new();
+    first.retain(|call| said.insert(call.clone()));
+    assert_eq!(first, ["app:1 active", "c1 ringing", "c1 ended"], "{seen:?}");
 
     with_timeout("end", pc.node.call_command(phone_id, "app:1".into(), CallCommand::Decline)).await.unwrap();
     let asked: Vec<String> = phone.platform.calls.lock().unwrap().iter().map(|(id, _)| id.clone()).collect();
