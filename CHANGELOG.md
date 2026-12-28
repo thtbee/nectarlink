@@ -1378,6 +1378,8 @@ change things that need a step from you, and its notes say so.
   contacts it had.
 - **Setup on the PC shows the code when a phone starts pairing.** After **Install over USB** the phone showed a code to
   compare and the PC none, so pairing ran out of time. It also shows when you skip setup at that moment.
+- **Setup on the phone shows the code also after its pairing step.** If you paired later, with the PC's code scanned at
+  the last page, the phone showed nothing to compare and **Done** cancelled the pairing.
 
 ## 0.1.7 (2026-12-14)
 

@@ -899,3 +899,5 @@ missing.
   读取联系人或通话记录失败时，电脑不再误报“没有”，并保留原有联系人
 - Setup on the PC shows the code when a phone starts pairing
   手机开始配对时，电脑的设置向导会显示要核对的代码；此时跳过设置也会显示
+- Setup on the phone shows the code also after its pairing step
+  手机设置向导过了配对步骤后再开始配对，也会显示要核对的代码；点“完成”不再取消配对

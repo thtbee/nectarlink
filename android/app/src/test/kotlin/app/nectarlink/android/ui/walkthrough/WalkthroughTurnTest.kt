@@ -102,6 +102,39 @@ class WalkthroughTurnTest {
         compose.waitForIdle()
         assertEquals(WalkthroughStep.Permissions, step)
     }
+
+    /** Paired later: the PC's code is scanned with the camera once setup is at its last page. */
+    @Test
+    fun aPairingAfterThePairStepShowsItsCodeToo() {
+        var state by mutableStateOf(CoreState())
+        var step by mutableStateOf(WalkthroughStep.Done)
+        compose.setContent {
+            MaterialTheme {
+                WalkthroughScreen(
+                    state = state,
+                    step = step,
+                    pairingActions = PAIRING,
+                    onStepChange = { step = it },
+                    onSkip = {},
+                    onFinishToHome = {},
+                    onOpenFeaturesGuide = {},
+                    onAccessChanged = {},
+                )
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(WalkthroughStep.Done, step)
+
+        state = state.copy(pairing = PairingState.Joining)
+        compose.waitForIdle()
+        assertEquals(WalkthroughStep.Pair, step)
+
+        state = state.copy(pairing = PairingState.Paired("Bee"))
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Continue").onFirst().performClick()
+        compose.waitForIdle()
+        assertEquals("the permissions were seen already", WalkthroughStep.PowerLevel, step)
+    }
 }
 
 private val PAIRING = object : PairingActions {
