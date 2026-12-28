@@ -75,8 +75,11 @@ Linux install takes its own kind of package.
    while the commit is the newest (`gh workflow run CI --ref main`), which
    counts the same.
 4. **Device tests.** CI compiles the tests in `android/app/src/androidTest`,
-   but they need Android itself. Start an emulator with Android 11 or newer
-   and run them from `android/`:
+   but they need Android itself. `android-emulator.yml` runs them on Android 12
+   on main, after starting, updating and pairing the app: look for a green run
+   of it on the commit to release, or start it by hand. For another Android
+   version, start an emulator with Android 11 or newer and run them from
+   `android/`:
 
    ```
    ./gradlew connectedGithubDebugAndroidTest -Pnectarlink.abis=x86_64
