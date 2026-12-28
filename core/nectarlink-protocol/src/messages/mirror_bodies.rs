@@ -180,6 +180,26 @@ pub mod mirror {
     /// `mirror.notice` for session 0: the PC's user said no to showing its
     /// screen to the other PC, or nobody answered.
     pub const NOTICE_PC_REFUSED: &str = "pc_refused";
+    /// Offered by phones and tablets whose screen another phone or tablet can
+    /// ask for (docs/protocol/mirror.md §10): their user answers each time.
+    pub const CAPTURE_PHONE: &str = "mirror.capture.phone";
+    /// Offered by phones and tablets that can see another one's screen.
+    pub const VIEW_PHONE: &str = "mirror.view.phone";
+    /// Error codes of a phone that doesn't put another phone's question up:
+    /// it's locked, the two aren't directly on one network, there were too
+    /// many questions, or it has no way to ask now.
+    pub const ERR_PHONE_LOCKED: &str = "PHONE_LOCKED";
+    pub const ERR_NOT_LOCAL: &str = "NOT_LOCAL";
+    pub const ERR_ASK_LATER: &str = "ASK_LATER";
+    pub const ERR_CANT_ASK: &str = "CANT_ASK";
+    /// `mirror.notice` for session 0, from a phone to the phone or tablet that
+    /// asked for its screen or sees it: why that's over.
+    pub const NOTICE_PHONE_REFUSED: &str = "phone_refused";
+    pub const NOTICE_PHONE_NO_ANSWER: &str = "phone_no_answer";
+    pub const NOTICE_PHONE_LOCKED: &str = "phone_locked";
+    pub const NOTICE_PHONE_STOPPED: &str = "phone_stopped";
+    pub const NOTICE_PHONE_NOT_LOCAL: &str = "phone_not_local";
+    pub const NOTICE_PHONE_CAPTURE_FAILED: &str = "phone_capture_failed";
     /// Screens in a `mirror.displays` answer, at most.
     pub const MAX_DISPLAYS: usize = 16;
     /// Highest secondary Android user profile id (`user_id` / `app_user`).

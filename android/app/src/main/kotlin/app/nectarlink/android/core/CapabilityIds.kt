@@ -412,6 +412,12 @@ object CapabilityIds {
     const val MIRROR_CAPTURE_PC = "mirror.capture.pc"
 
     /**
+     * Can be asked to show its screen on another phone or tablet: its user answers each time. Sent
+     * by nobody yet. Needed by pair.screen: peer.
+     */
+    const val MIRROR_CAPTURE_PHONE = "mirror.capture.phone"
+
+    /**
      * Sends its sound with its screen to a phone that views it and asks (Sound on phone). Sent by
      * pc/windows, pc/linux.
      */
@@ -522,6 +528,12 @@ object CapabilityIds {
      * camera.webcam_screen: desktop, pc.screen: here.
      */
     const val MIRROR_VIEW = "mirror.view"
+
+    /**
+     * Shows the screen of another phone or tablet, once that one's user allowed it. Sent by nobody
+     * yet. Needed by pair.screen: here.
+     */
+    const val MIRROR_VIEW_PHONE = "mirror.view.phone"
 
     /**
      * Runs apps on displays of their own, shown in windows on the PC. Sent by phone/android.
@@ -964,6 +976,7 @@ object CapabilityIds {
         MIRROR_CAMERA,
         MIRROR_CAPTURE,
         MIRROR_CAPTURE_PC,
+        MIRROR_CAPTURE_PHONE,
         MIRROR_CAPTURE_SOUND,
         MIRROR_DECODE_HEVC,
         MIRROR_DISPLAYS,
@@ -982,6 +995,7 @@ object CapabilityIds {
         MIRROR_SOUND,
         MIRROR_TOUCH_MULTI,
         MIRROR_VIEW,
+        MIRROR_VIEW_PHONE,
         MIRROR_VIRTUAL_DISPLAY,
         MIRROR_VOLUME,
         MIRROR_WINDOWS,

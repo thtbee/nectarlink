@@ -7,6 +7,10 @@ use super::*;
 /// Handles `mirror.*` on a session. Returns false for other types.
 pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
     let peer = session.peer;
+    // Between two phones nothing below counts, its switches least of all.
+    if shared.both_phones(&peer) {
+        return crate::phone_screen::handle(shared, session, env).await;
+    }
     let platform = shared.platform.clone();
     match env.t.as_str() {
         // A phone asks this PC to play its sound (#398): the PC asks back
@@ -131,6 +135,13 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 }
             } else if !shared.we_offer(needs) {
                 Envelope::error(ErrorCode::Unsupported, "this device doesn't share that")
+            } else if !desktop
+                && options.session == mirror::SCREEN
+                && !options.sound_only
+                && shared.phone_screen_shown()
+            {
+                // One at a time sees this phone's screen, and its user said yes to that one.
+                Envelope::error(ErrorCode::Busy, "this phone shows its screen to another phone")
             } else if options.app_user.is_some() && !shared.we_offer(mirror::APP_PROFILES) {
                 Envelope::error(ErrorCode::Unsupported, "this device doesn't support app profiles")
             } else if let Some(Err(refusal)) = if desktop {

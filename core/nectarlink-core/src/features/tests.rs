@@ -1517,6 +1517,7 @@ fn pinned_capabilities_the_registry_asks_of_each_side() {
             "pair.files: peer=files.transfer",
             "pair.links: peer=link.open",
             "pair.control: peer=input.inject",
+            "pair.screen: peer=mirror.capture.phone here=mirror.view.phone",
         ],
     );
     assert_lines(

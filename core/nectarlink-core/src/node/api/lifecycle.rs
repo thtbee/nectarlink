@@ -274,6 +274,7 @@ impl Node {
             pc_mirror_sessions: Mutex::new(std::collections::HashSet::new()),
             pc_control_sessions: Mutex::new(std::collections::HashSet::new()),
             pc_views: Mutex::new(HashMap::new()),
+            phone_screens: Default::default(),
             pc_camera_sessions: Mutex::new(std::collections::HashSet::new()),
             pc_camera_views: Mutex::new(std::collections::HashSet::new()),
             watch_offers: Mutex::new(HashMap::new()),

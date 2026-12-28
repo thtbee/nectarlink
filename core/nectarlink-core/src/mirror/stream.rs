@@ -188,7 +188,9 @@ impl Pacer {
 /// sound stream to one that asked for the sound too.
 pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -> Result<MirrorStream> {
     let allowed = || {
-        if is_local_desktop(shared) {
+        if shared.both_phones(&session.peer) {
+            !audio && shared.phone_screen_may_send(&session.peer)
+        } else if is_local_desktop(shared) {
             pc_mirror_allowed(shared, &session.peer)
                 || pc_camera_allowed(shared, &session.peer)
                 || crate::media::watch_open(shared, &session.peer)
@@ -237,6 +239,16 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -
         return Err(Error::Denied);
     }
     Ok(stream)
+}
+
+/// Tests only: a stream as [`open`]'s, which nothing here checks.
+#[cfg(feature = "test-support")]
+pub(crate) async fn open_unchecked(session: &Session, audio: bool) -> Result<MirrorStream> {
+    let (mut send, recv) = session.open_bi().await?;
+    let op = if audio { mirror::OP_AUDIO } else { mirror::OP_VIDEO };
+    let header = StreamHeader { svc: mirror::SERVICE.into(), op: op.into(), v: mirror::VERSION };
+    write_frame(&mut send, &Envelope::new(types::STREAM, &header)?.to_cbor()).await?;
+    Ok(MirrorStream::spawn_stream(send, recv, audio, false, None, None))
 }
 
 /// Ends a [`MirrorStream`] from this side, whoever holds it.

@@ -92,18 +92,18 @@ Every operational session connects over `ALPN_SESSION` (`"nectarlink/0"`):
 
 ## Authorization and the `CapabilityMatrix`
 
-Implemented in `core/nectarlink-core/src/features/`. Every paired device has an independent set of 29 per-device feature toggles stored in the `peer_toggles` SQLite table (`DEVICE_TOGGLES`). These local policy settings are distinct from wire capability IDs advertised in `hello.caps` (which describe what a device can technically provide); a device also shares which of its toggles are enabled for a peer via `hello.update.allows`.
+Implemented in `core/nectarlink-core/src/features/`. Every paired device has an independent set of 30 per-device feature toggles stored in the `peer_toggles` SQLite table (`DEVICE_TOGGLES`). These local policy settings are distinct from wire capability IDs advertised in `hello.caps` (which describe what a device can technically provide); a device also shares which of its toggles are enabled for a peer via `hello.update.allows`.
 
 ### Default-On vs Opt-In Toggles
 
 | Category | Toggle Keys | Default State |
 |---|---|---|
-| Standard Continuity (18) | `notifications`, `messages`, `calls`, `call_audio`, `contacts`, `clipboard`, `clipboard_receive`, `files`, `links`, `media`, `photos`, `recordings`, `toggles`, `pc_actions`, `mirroring`, `webcam`, `mic`, `wifi_share` | Enabled (`true`) upon pairing |
+| Standard Continuity (19) | `notifications`, `messages`, `calls`, `call_audio`, `contacts`, `clipboard`, `clipboard_receive`, `files`, `links`, `media`, `photos`, `recordings`, `toggles`, `pc_actions`, `mirroring`, `phone_screen`, `webcam`, `mic`, `wifi_share` | Enabled (`true`) upon pairing |
 | High-Sensitivity / Opt-In (11) | `storage`, `pc_mirror`, `pc_camera`, `pc_screen`, `remote_input`, `commands`, `remote_files`, `pc_folders`, `unlock`, `backup`, `contacts_backup` | Disabled (`false`) upon pairing; must be explicitly enabled by the user |
 
 ### Inbound Enforcement
 
-Before a message or stream reaches a handler, `features::takes_message` and `takes_stream` (`features/roles.rs`) check what kind of device sent it. A phone answers requests for texts, calls, contacts, photos, its screen, camera, microphone, quick settings, media and unlock only from a PC; another phone or tablet shares notifications, clipboard, files, links and, with their switches on, control and storage. A PC takes `pc.power`, `pc.audio.set`, `pc.output.set`, `pc.radio.set`, `media.command`, a Wi-Fi network and the Deck from a phone only. Whether a peer is a phone or a PC is fixed when it's paired (`Store::update_info`); it's what the peer said then, so both pairing screens show it.
+Before a message or stream reaches a handler, `features::takes_message` and `takes_stream` (`features/roles.rs`) check what kind of device sent it. A phone answers requests for texts, calls, contacts, photos, its screen, camera, microphone, quick settings, media and unlock only from a PC; another phone or tablet shares notifications, clipboard, files, links and, with their switches on, control and storage. A PC takes `pc.power`, `pc.audio.set`, `pc.output.set`, `pc.radio.set`, `media.command`, a Wi-Fi network and the Deck from a phone only. One phone's screen on another is the exception to the screen being for a PC: `phone_screen.rs` lets five `mirror.*` messages and one video stream through beside `takes_message`, each only while it knows of a question that's open or a view this phone's user allowed for this one time ([mirroring](../protocol/mirror.md) §10). Whether a peer is a phone or a PC is fixed when it's paired (`Store::update_info`); it's what the peer said then, so both pairing screens show it.
 
 Each service's handler then checks the peer's persisted toggle (`Shared::toggle_on`) before doing anything, and denies the request when it's off or can't be read. `CapabilityMatrix` in `features/mod.rs` works out what each device can offer, for the UI and for what's advertised.
 

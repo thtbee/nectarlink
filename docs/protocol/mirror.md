@@ -37,6 +37,8 @@ windows of their own (§6).
 | `mirror.windows` | PC | Lists shareable app windows and streams the one a phone picks (`window`) |
 | `mirror.camera` | PC | Streams its webcam to a phone that asks (`camera`; Linux), offered while it has a webcam, before any phone may view it |
 | `mirror.capture.pc` | PC | Shows its screen to another PC that asks (§9): Windows and Linux, whether or not one may yet |
+| `mirror.capture.phone` | phone | Another phone or tablet can ask for its screen (§10); its user answers each time |
+| `mirror.view.phone` | phone | Shows another phone's or tablet's screen (§10) |
 | `mirror.capture.sound` | PC | Sends its sound with its screen to a phone that asks (`audio`) |
 | `mirror.pointer` | phone or PC | Takes a PC's mouse over the edge of its screen (§4.1): a phone with Elevated, a PC on Windows, Linux or macOS |
 | `mirror.pointer.edges` | phone or PC | Takes it at its top and bottom edge too, for a PC that has it above or below (§4.1); offered with `mirror.pointer` |
@@ -44,7 +46,8 @@ windows of their own (§6).
 | `mirror.pen` | PC | Takes the stylus of a phone viewing its screen as its pen tablet (§4.2): Windows, and Linux with uinput |
 
 Both devices must allow it: the `mirroring` device toggle, on by default,
-on each side.
+on each side. It is about a phone and a PC; between two phones it says nothing
+(§10).
 
 ## 2. Control messages
 
@@ -772,3 +775,68 @@ t = "mirror.mouse"   b = { x: float32, y: float32, ? buttons: uint8, ? dx: float
   doesn't take it yet (NectarLink 0.1.8) drops every one and asks nobody, and
   `mirror.input` and `mirror.pen` from a PC are always dropped.
 - Only between two PCs: a PC drops it from a phone.
+
+## 10. One phone's screen on another phone or tablet
+
+A phone or tablet asks another one for its screen (#1775). Its user answers
+each time; no toggle, capability or earlier answer stands in for that.
+
+Between two phones every `mirror.*` and `pointer.*` message and the `mirror`
+service are refused with `DENIED`, but for these:
+
+| Message | Let in |
+|---|---|
+| `mirror.start` | Always: it's the question |
+| `mirror.stop` | While that phone asks here, sees this screen, or shows its own here |
+| `mirror.input`, `mirror.keyframe` | Once the picture is on its way to that phone |
+| `mirror.notice` | From the phone that was asked |
+| the `video` stream | One, from the phone that was asked. Never `audio` |
+
+- **Asked only of a phone that offers `mirror.capture.phone`**, by one that
+  offers `mirror.view.phone`; each checks the other. `mirror.capture` and
+  `mirror.view` don't count here. A phone that offers neither isn't sent
+  anything.
+- `mirror.start` asks for `session` 0 with `max_size` (at most 1920), `fps` (at
+  most 60) and `bitrate`, and nothing else: with sound, an app, a power setting
+  or any other option it's `BAD_MESSAGE`.
+- The phone answers with an error in every case. `ASKING`: its user is being
+  asked; the video stream follows a yes. Otherwise nobody was asked:
+
+| Error | Why |
+|---|---|
+| `DENIED` | Its `phone_screen` toggle is off for that device. On by default: it allows the question, never the view |
+| `PHONE_LOCKED` | It's locked, or its screen is off |
+| `NOT_LOCAL` | The two aren't on one network or a cable. A relay, a tailnet, the internet and Bluetooth don't count, by the rule for unlocking a PC ([unlock.md](unlock.md)) |
+| `VIEWS_YOU` | It sees, or asked for, the screen of the phone that asks |
+| `BUSY` | It shows its screen to another device, or sees another one's |
+| `ASK_LATER` | A pause runs |
+| `CANT_ASK` | It can't put a question up: notifications are off and the app isn't open |
+| `UNSUPPORTED` | One of the two capabilities is missing |
+
+- **The question** waits a minute, and Android's own question another minute
+  after the yes. The capture is always Android's (MediaProjection), at every
+  power level. Until the picture is on its way, everything the asking device
+  sends to use this phone is dropped, its touchpad (`remote.input`) included.
+- **A pause after each no:** 1 minute, then 5, then 30 for each further one. No
+  answer counts as a no, and so does every third question in a row that the
+  other side took back, that a lost connection ended or that locking the phone
+  did. A yes starts the count over.
+- **It's over** when either side says so, and by itself when the phone is
+  locked or its screen goes off, when the link isn't local any more, and when
+  the connection it was allowed on ends. The phone checks this twice a second.
+  Coming back means asking again. The phone sends `mirror.notice` for session 0
+  with why:
+
+```
+phone_refused | phone_no_answer | phone_locked | phone_stopped
+             | phone_not_local | phone_capture_failed
+```
+
+  The viewer leaves with `mirror.stop`.
+- **One at a time.** A phone shows its screen to one device, or sees one, never
+  both. While it shows its screen to a phone, a PC's `mirror.start` for the
+  screen is `BUSY`.
+- `mirror.input` takes `touch`, `text`, and the keys `back`, `home`, `recents`,
+  `enter`, `backspace`, `delete`, `left`, `right`, `up`, `down` and `tab`. At
+  most 800 a second; the viewer merges a finger's moves. A finger other than the
+  first needs `mirror.touch.multi`, as from a PC.

@@ -48,6 +48,7 @@ mod pairing;
 pub mod palette;
 mod path_choice;
 mod pen;
+mod phone_screen;
 mod photos;
 mod pkarr;
 pub mod play_on_phone;
@@ -185,11 +186,11 @@ pub use nectarlink_protocol::{
             APP_PROFILES as MIRROR_APP_PROFILES, AUDIO as MIRROR_AUDIO, AUDIO_OPUS as MIRROR_AUDIO_OPUS,
             AUDIO_PLAYBACK as MIRROR_AUDIO_PLAYBACK, AV1 as MIRROR_AV1, CAMERA as MIRROR_CAMERA,
             CAPTURE as MIRROR_CAPTURE, CAPTURE_PC as MIRROR_CAPTURE_PC,
-            CAPTURE_SOUND as MIRROR_CAPTURE_SOUND, DISPLAYS as MIRROR_DISPLAYS, H264 as MIRROR_H264,
-            H265 as MIRROR_H265, HEVC as MIRROR_HEVC, INPUT as MIRROR_INPUT, LISTEN as MIRROR_LISTEN,
-            LISTEN_ASK as MIRROR_LISTEN_ASK, LOCK as MIRROR_LOCK, MAX_APP_USER as MIRROR_MAX_APP_USER,
-            MAX_POINTER as MIRROR_MAX_POINTER, MAX_TEXT_BYTES as MIRROR_MAX_TEXT_BYTES,
-            NOTICE_INPUT_BLOCKED as MIRROR_NOTICE_INPUT_BLOCKED,
+            CAPTURE_PHONE as MIRROR_CAPTURE_PHONE, CAPTURE_SOUND as MIRROR_CAPTURE_SOUND,
+            DISPLAYS as MIRROR_DISPLAYS, H264 as MIRROR_H264, H265 as MIRROR_H265, HEVC as MIRROR_HEVC,
+            INPUT as MIRROR_INPUT, LISTEN as MIRROR_LISTEN, LISTEN_ASK as MIRROR_LISTEN_ASK,
+            LOCK as MIRROR_LOCK, MAX_APP_USER as MIRROR_MAX_APP_USER, MAX_POINTER as MIRROR_MAX_POINTER,
+            MAX_TEXT_BYTES as MIRROR_MAX_TEXT_BYTES, NOTICE_INPUT_BLOCKED as MIRROR_NOTICE_INPUT_BLOCKED,
             NOTICE_PC_CAPTURE_FAILED as MIRROR_NOTICE_PC_CAPTURE_FAILED,
             NOTICE_PC_DESKTOP_BACK as MIRROR_NOTICE_PC_DESKTOP_BACK,
             NOTICE_PC_LOCKED as MIRROR_NOTICE_PC_LOCKED, NOTICE_PC_REFUSED as MIRROR_NOTICE_PC_REFUSED,
@@ -202,7 +203,8 @@ pub use nectarlink_protocol::{
             POINTER_EDGES as MIRROR_POINTER_EDGES, POINTER_MOTION as MIRROR_POINTER_MOTION,
             RESIZE_DPI as MIRROR_RESIZE_DPI, SCREEN as MIRROR_SCREEN, SCREEN_PICKUP as MIRROR_SCREEN_PICKUP,
             SOUND as MIRROR_SOUND, TOUCH_MULTI as MIRROR_TOUCH_MULTI, VIEW as MIRROR_VIEW,
-            VIRTUAL_DISPLAY as MIRROR_VIRTUAL_DISPLAY, VOLUME as MIRROR_VOLUME, WINDOWS as MIRROR_WINDOWS,
+            VIEW_PHONE as MIRROR_VIEW_PHONE, VIRTUAL_DISPLAY as MIRROR_VIRTUAL_DISPLAY,
+            VOLUME as MIRROR_VOLUME, WINDOWS as MIRROR_WINDOWS,
         },
         mirror_keys, notify_limits, parse_app_key, parse_mac,
         photos::{
@@ -249,6 +251,10 @@ pub use palette::{
     extract_artwork_scheme_rgba, scheme_from_seed_rgb, scheme_json, seed_from_grid, seed_from_pixels,
 };
 pub use pen::{PenContact, PenSample, PenTool};
+pub use phone_screen::{
+    MAX_SIZE as PHONE_SCREEN_MAX_SIZE, PhoneScreenAsk, PhoneScreenEnd, PhoneScreenQuestion,
+    TOGGLE as PHONE_SCREEN_TOGGLE,
+};
 pub use photos::PhotoPart;
 pub use play_on_phone::PlayOnPhone;
 pub use proximity::{

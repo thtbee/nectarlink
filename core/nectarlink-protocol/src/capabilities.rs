@@ -284,6 +284,10 @@ pub const MIRROR_CAPTURE: &str = "mirror.capture";
 /// pc/windows, pc/linux. Needed by pc.screen: peer.
 pub const MIRROR_CAPTURE_PC: &str = "mirror.capture.pc";
 
+/// Can be asked to show its screen on another phone or tablet: its user answers each time. Sent by
+/// nobody yet. Needed by pair.screen: peer.
+pub const MIRROR_CAPTURE_PHONE: &str = "mirror.capture.phone";
+
 /// Sends its sound with its screen to a phone that views it and asks (Sound on phone). Sent by
 /// pc/windows, pc/linux.
 pub const MIRROR_CAPTURE_SOUND: &str = "mirror.capture.sound";
@@ -359,6 +363,10 @@ pub const MIRROR_TOUCH_MULTI: &str = "mirror.touch.multi";
 /// desktop, mirroring.app_windows: desktop, mirroring.key_mapping: desktop, camera.webcam_screen:
 /// desktop, pc.screen: here.
 pub const MIRROR_VIEW: &str = "mirror.view";
+
+/// Shows the screen of another phone or tablet, once that one's user allowed it. Sent by nobody
+/// yet. Needed by pair.screen: here.
+pub const MIRROR_VIEW_PHONE: &str = "mirror.view.phone";
 
 /// Runs apps on displays of their own, shown in windows on the PC. Sent by phone/android. Needed by
 /// mirroring.app_windows: phone.
@@ -688,6 +696,7 @@ pub const ALL: &[&str] = &[
     MIRROR_CAMERA,
     MIRROR_CAPTURE,
     MIRROR_CAPTURE_PC,
+    MIRROR_CAPTURE_PHONE,
     MIRROR_CAPTURE_SOUND,
     MIRROR_DECODE_HEVC,
     MIRROR_DISPLAYS,
@@ -706,6 +715,7 @@ pub const ALL: &[&str] = &[
     MIRROR_SOUND,
     MIRROR_TOUCH_MULTI,
     MIRROR_VIEW,
+    MIRROR_VIEW_PHONE,
     MIRROR_VIRTUAL_DISPLAY,
     MIRROR_VOLUME,
     MIRROR_WINDOWS,

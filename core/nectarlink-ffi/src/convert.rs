@@ -687,6 +687,8 @@ impl Event {
             // Shown on PCs only.
             | NodeEvent::MirrorNotice { .. }
             | NodeEvent::MirrorEnded { .. }
+            | NodeEvent::PhoneScreenOver { .. }
+            | NodeEvent::PhoneScreenTouchBlocked { .. }
             // A phone's microphone arrives on PCs only.
             | NodeEvent::Mic { .. } => return None,
             NodeEvent::RemoteInputRequested { device } => {

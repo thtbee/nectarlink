@@ -235,6 +235,7 @@ impl Shared {
     pub(in crate::node) fn forget_session_state(&self, peer: &DeviceId) {
         self.clear_remote_ring(*peer, None);
         self.end_one_time_view(peer);
+        self.end_phone_screen_with(peer, crate::PhoneScreenEnd::Lost);
         lock(&self.pc_views).remove(peer);
         lock(&self.pc_camera_sessions).remove(peer);
         lock(&self.pc_camera_views).remove(peer);

@@ -274,6 +274,17 @@ pub enum NodeEvent {
         session: u32,
         code: String,
     },
+    /// Another phone's screen isn't shown here any more, or won't be: once for
+    /// each question it was asked ([`crate::Node::phone_screen_ask`]).
+    PhoneScreenOver {
+        device: DeviceId,
+        why: crate::PhoneScreenEnd,
+    },
+    /// The phone shown here refuses taps and keys sent to it (Xiaomi, until
+    /// USB debugging (Security settings) is on).
+    PhoneScreenTouchBlocked {
+        device: DeviceId,
+    },
     /// A phone ended a mirroring shown here and said why (`mirror.stop`'s
     /// `reason`): an app window's app couldn't start. `Mirroring` with `on:
     /// false` follows.

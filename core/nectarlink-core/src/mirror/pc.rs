@@ -32,6 +32,10 @@ pub(super) fn without_unoffered_notification(options: MirrorStart, offered: bool
 }
 
 pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorStart) -> Result<()> {
+    // Another phone's screen has its own way (`crate::phone_screen`).
+    if shared.both_phones(&session.peer) {
+        return Err(Error::Unsupported);
+    }
     let desktop = is_local_desktop(shared);
     if desktop && shared.is_desktop(&session.peer) {
         return match view_pc(shared, session, options).await? {
@@ -178,6 +182,9 @@ pub(crate) async fn input(
     mirroring: u32,
     input: MirrorInput,
 ) -> Result<()> {
+    if shared.both_phones(&session.peer) {
+        return Err(Error::Unsupported);
+    }
     let allowed = if is_local_desktop(shared) {
         shared.toggle_on(&session.peer, TOGGLE)
     } else {
@@ -502,8 +509,14 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
         let _ = send.reset(VarInt::from_u32(mirror::STOPPED));
         let _ = recv.stop(VarInt::from_u32(mirror::STOPPED));
     };
-    let shows = shared.we_offer(mirror::VIEW);
-    if !shows || !shows_from(&shared, &peer) {
+    // Another phone's only as the answer to a question of this one's.
+    let mut from_phone = None;
+    if shared.both_phones(&peer) {
+        from_phone = shared.phone_screen_arrives(&peer);
+        if from_phone.is_none() {
+            return refuse(send, recv);
+        }
+    } else if !shared.we_offer(mirror::VIEW) || !shows_from(&shared, &peer) {
         return refuse(send, recv);
     }
     let mut recv = tokio::io::BufReader::with_capacity(64 * 1024, recv);
@@ -528,6 +541,9 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
         return refuse(send, recv.into_inner());
     };
     let mirroring = config.session;
+    if from_phone.is_some() && mirroring != mirror::SCREEN {
+        return refuse(send, recv.into_inner());
+    }
     let Some(sink) = shared.platform.mirror_sink(&peer, mirroring) else {
         return refuse(send, recv.into_inner());
     };
@@ -598,6 +614,9 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
         }
         end => end,
     };
+    if let Some(from_phone) = &mut from_phone {
+        from_phone.lost = matches!(end, ShowEnd::ConnectionLost(_));
+    }
     // Which side ended it and why (#1113).
     end.log(&peer, mirroring, "video", started_at);
     let _ = recv.into_inner().stop(VarInt::from_u32(mirror::STOPPED));
@@ -625,7 +644,7 @@ pub(crate) async fn receive_audio(
 ) {
     // Sound comes with the screen, or on its own (`MirrorStart::sound_only`);
     // the app gives a sink for either.
-    let listens = shared.we_offer(mirror::LISTEN);
+    let listens = shared.we_offer(mirror::LISTEN) && !shared.both_phones(&peer);
     let sink = (listens && shows_from(&shared, &peer))
         .then(|| shared.platform.mirror_sink(&peer, mirror::SCREEN))
         .flatten();
