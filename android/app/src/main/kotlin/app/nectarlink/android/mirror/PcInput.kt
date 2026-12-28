@@ -14,6 +14,7 @@ import android.widget.Toast
 import app.nectarlink.android.R
 import app.nectarlink.android.banking.AssistOnDemand
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.core.DeviceInput
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.TouchPhase
 
@@ -61,6 +62,9 @@ internal object PcInput {
     /** The PC whose mouse holds a button down here, and the one whose controller isn't at rest. */
     @Volatile private var mouseHeldBy: String? = null
     @Volatile private var padHeldBy: String? = null
+
+    /** The device whose input was taken last: what Assist still has to play is its. */
+    @Volatile private var playsFor: String? = null
 
     /** NectarLink's screens in front on the phone's own display. */
     private val ownScreens = java.util.Collections.newSetFromMap(java.util.WeakHashMap<Activity, Boolean>())
@@ -142,6 +146,7 @@ internal object PcInput {
         } else if (touch?.action == TouchPhase.DOWN && verdict == Verdict.TAKE) {
             fingersDown[touch.pointer] = pcId
         }
+        if (verdict == Verdict.TAKE) playsFor = pcId
         // A button of a controller acts as it's let go.
         val letGo = isAtRest(input) && padHeldBy != null
         if (input is MirrorInputEvent.Gamepad && verdict == Verdict.TAKE) padHeldBy = pcId.takeUnless { isAtRest(input) }
@@ -151,6 +156,31 @@ internal object PcInput {
             Verdict.NOT_SHARED -> Unit
         }
         return verdict == Verdict.TAKE
+    }
+
+    /**
+     * Whether Assist may play [input] now. It plays a tap once the finger lifts and types a
+     * moment after the text came, and one of NectarLink's screens may have come up since.
+     */
+    fun mayPlay(input: MirrorInputEvent? = null): Boolean =
+        !ownScreenInFront() || playsFor?.let(PcAdbAccess::holds) == true ||
+            (input is MirrorInputEvent.Key && input.key in LEAVING_KEYS) || (input != null && isAtRest(input))
+
+    /**
+     * Whether [input] from another phone's touchpad page goes to this one now: as for a PC's
+     * mouse, no click, key or text on NectarLink's own screens. The pointer moves there, a held
+     * button is let go, and its Home key leaves them.
+     */
+    fun takesFromTouchpad(context: Context, input: DeviceInput): Boolean {
+        val harmless = when (input) {
+            is DeviceInput.Move, is DeviceInput.Scroll -> true
+            is DeviceInput.Button -> input.action == "up"
+            is DeviceInput.Key -> input.key == "win" && input.mods.isEmpty()
+            is DeviceInput.Text -> false
+        }
+        if (harmless || !ownScreenInFront()) return true
+        sayOwnScreen(context)
+        return false
     }
 
     /**
@@ -285,6 +315,8 @@ internal object PcInput {
             closeInAppWindow(activity)
             if (displayOf(activity) != Display.DEFAULT_DISPLAY) return
             synchronized(ownScreens) { ownScreens += activity }
+            // A finger that went down on another app doesn't come up on this screen.
+            if (!mayPlay()) InputService.dropUnfinished()
             controllingPcs().forEach { PcAdbAccess.refresh(activity, it) }
         }
 

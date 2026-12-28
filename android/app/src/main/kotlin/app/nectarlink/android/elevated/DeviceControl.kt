@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.KeyEvent
+import app.nectarlink.android.mirror.PcInput
 import app.nectarlink.core.DeviceInput
 import app.nectarlink.core.MirrorInputEvent
 import kotlin.math.roundToInt
@@ -53,6 +54,8 @@ object DeviceControl {
 
     /** Handles [input]; false when Elevated can't take it now. Not on the main thread. */
     fun handle(context: Context, input: DeviceInput): Boolean {
+        // Taken, but it presses nothing on NectarLink's own screens.
+        if (!PcInput.takesFromTouchpad(context, input)) return true
         main.removeCallbacks(idle)
         main.postDelayed(idle, IDLE_MS)
         return when (input) {
