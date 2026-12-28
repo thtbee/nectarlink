@@ -697,6 +697,7 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         DeviceId,
         messages::*,
         pen::{PenContact, PenReport, PenSample, PenTool},
+        pointer::{PointerAct, PointerMotion},
     };
 
     message_types![
@@ -714,7 +715,8 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         AppUninstall, AppManage, AppsQuery, PhoneApps,
         MirrorInput => mirror_inputs,
         MirrorMouse,
-        TouchAction, PointerEdge, PointerEnter, PointerScreen, PointerMove, PointerAt, PenContact, PenTool,
+        TouchAction, PointerEdge, PointerEnter, PointerScreen, PointerMove, PointerMotion, PointerAct,
+        PointerAt, PenContact, PenTool,
         PenSample, PenReport, MirrorConfig,
         MirrorAudioConfig, ElevatedUsbStart, ElevatedUsbReady, AdbProve, WebcamStart, WebcamConfig, WebcamPicture, CameraCaptureMode,
         CameraCaptureRequest, CameraCaptureOk, CameraCaptureCancel, CameraCaptureResultMeta, SmsThread, SmsPart,

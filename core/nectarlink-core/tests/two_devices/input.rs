@@ -49,6 +49,106 @@ async fn a_pcs_mouse_goes_over_to_another_pc_with_remote_input_on() {
     assert_eq!(asks, ["pointer in Left 0.25", "pointer 7,3 b1 w0", "pointer out"]);
 }
 
+/// To a device that offers it the moves go as datagrams (#432): however many
+/// are lost or late, it's all there before a click, a key and the answer to
+/// where the pointer is, and once the mouse stands still.
+#[tokio::test(flavor = "multi_thread")]
+async fn moves_as_datagrams_keep_their_place_among_clicks_and_keys() {
+    use nectarlink_core::{MIRROR_POINTER, MIRROR_POINTER_MOTION, MIRROR_VIEW, PointerEdge, PointerMove};
+    let mut left = device_with("Windows", DeviceKind::Desktop, &[MIRROR_VIEW]).await;
+    let mut right = device_with(
+        "Mac",
+        DeviceKind::Laptop,
+        &[MIRROR_VIEW, MIRROR_POINTER, MIRROR_POINTER_MOTION, nectarlink_core::INPUT_INJECT],
+    )
+    .await;
+    pair_qr(&mut left, &mut right).await;
+    let (left_id, right_id) = (left.node.device_id(), right.node.device_id());
+    right.node.set_device_toggle(left_id, "remote_input", true).unwrap();
+
+    // What was done there since the last call: how far it moved between clicks.
+    let done = |right: &TestDevice| -> Vec<String> {
+        let asks = std::mem::take(&mut *right.platform.mirror_asks.lock().unwrap());
+        let mut out: Vec<String> = Vec::new();
+        let (mut x, mut y) = (0, 0);
+        for ask in asks {
+            let plain =
+                ask.strip_prefix("pointer ").and_then(|a| a.split_once(' ')).and_then(|(to, rest)| {
+                    let (dx, dy) = to.split_once(',')?;
+                    Some((dx.parse::<i32>().ok()?, dy.parse::<i32>().ok()?, rest.to_owned()))
+                });
+            match plain {
+                Some((dx, dy, _)) if (dx, dy) != (0, 0) => (x, y) = (x + dx, y + dy),
+                _ => {
+                    if (x, y) != (0, 0) {
+                        out.push(format!("to {x},{y}"));
+                        (x, y) = (0, 0);
+                    }
+                    out.push(ask);
+                }
+            }
+        }
+        if (x, y) != (0, 0) {
+            out.push(format!("to {x},{y}"));
+        }
+        out
+    };
+    let go = |dx, dy, buttons, wheel| PointerMove { dx, dy, buttons, wheel };
+
+    left.node.pointer_enter(right_id, PointerEdge::Left, 0.25).await.unwrap();
+    for _ in 0..40 {
+        left.node.pointer_move(right_id, go(3, 1, 0, 0)).await.unwrap();
+    }
+    left.node.pointer_move(right_id, go(0, 0, 1, 0)).await.unwrap();
+    for _ in 0..40 {
+        left.node.pointer_move(right_id, go(0, 2, 1, 0)).await.unwrap();
+    }
+    left.node.pointer_move(right_id, go(0, 0, 0, 0)).await.unwrap();
+    left.node.pointer_move(right_id, go(-5, 0, 0, 0)).await.unwrap();
+    left.node.pointer_move(right_id, go(0, 0, 0, -1)).await.unwrap();
+    left.node.pointer_move(right_id, go(7, 0, 0, 0)).await.unwrap();
+    left.node.pointer_where(right_id).await.unwrap();
+    assert_eq!(
+        done(&right),
+        [
+            "pointer in Left 0.25",
+            "to 120,40",
+            "pointer 0,0 b1 w0",
+            "to 0,80",
+            "pointer 0,0 b0 w0",
+            "to -5,0",
+            "pointer 0,0 b0 w-1",
+            "to 7,0"
+        ]
+    );
+
+    // A key: the moves before it are done once it's answered.
+    left.node.pointer_move(right_id, go(11, 0, 0, 0)).await.unwrap();
+    let key =
+        nectarlink_core::RemoteInput::Key { key: nectarlink_core::remote_keys::ENTER.into(), mods: vec![] };
+    left.node.remote_input(right_id, key).await.unwrap();
+    assert_eq!(done(&right), ["to 11,0"]);
+
+    // The next visit counts from nothing again.
+    left.node.pointer_move(right_id, go(1, 1, 0, 0)).await.unwrap();
+    left.node.pointer_leave(right_id).await.unwrap();
+    left.node.pointer_enter(right_id, PointerEdge::Left, 0.5).await.unwrap();
+    done(&right);
+    left.node.pointer_move(right_id, go(2, 0, 0, 0)).await.unwrap();
+    left.node.pointer_where(right_id).await.unwrap();
+    assert_eq!(done(&right), ["to 2,0"]);
+
+    // Turned off meanwhile: those moves are gone, and don't come later.
+    right.node.set_device_toggle(left_id, "remote_input", false).unwrap();
+    left.node.pointer_move(right_id, go(500, 0, 0, 0)).await.unwrap();
+    // Longer than it takes to be sent once more.
+    tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+    right.node.set_device_toggle(left_id, "remote_input", true).unwrap();
+    left.node.pointer_move(right_id, go(4, 0, 0, 0)).await.unwrap();
+    left.node.pointer_where(right_id).await.unwrap();
+    assert_eq!(done(&right), ["to 4,0"]);
+}
+
 /// A Mac (or PC before `remote_input` is enabled for any device) advertises
 /// `mirror.pointer` without `input.inject`: it still refuses `pointer.enter`
 /// with `Denied` and prompts once, and once allowed, refuses with a clear

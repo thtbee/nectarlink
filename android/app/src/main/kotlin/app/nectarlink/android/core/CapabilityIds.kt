@@ -476,6 +476,13 @@ object CapabilityIds {
     const val MIRROR_POINTER_EDGES = "mirror.pointer.edges"
 
     /**
+     * With `mirror.pointer`: takes the moves of the PC's mouse as totals, in datagrams, so a lost
+     * packet holds up nothing, and evens out what a pause of the network held back. Sent by
+     * phone/android, pc/windows, pc/linux, pc/macos.
+     */
+    const val MIRROR_POINTER_MOTION = "mirror.pointer.motion"
+
+    /**
      * With `mirror.virtual_display`: sizes an app window's display by the `dpi` a PC puts in
      * `mirror.resize`, so the PC sends its window's real pixels. A PC sends a phone without it
      * twice the window's logical size and no `dpi`. Sent by phone/android.
@@ -954,6 +961,7 @@ object CapabilityIds {
         MIRROR_PEN,
         MIRROR_POINTER,
         MIRROR_POINTER_EDGES,
+        MIRROR_POINTER_MOTION,
         MIRROR_RESIZE_DPI,
         MIRROR_SCREEN_PICKUP,
         MIRROR_SOUND,

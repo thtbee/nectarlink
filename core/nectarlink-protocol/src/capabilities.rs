@@ -327,6 +327,11 @@ pub const MIRROR_POINTER: &str = "mirror.pointer";
 /// above or below. Sent by phone/android, pc/windows, pc/linux, pc/macos.
 pub const MIRROR_POINTER_EDGES: &str = "mirror.pointer.edges";
 
+/// With `mirror.pointer`: takes the moves of the PC's mouse as totals, in datagrams, so a lost
+/// packet holds up nothing, and evens out what a pause of the network held back. Sent by
+/// phone/android, pc/windows, pc/linux, pc/macos.
+pub const MIRROR_POINTER_MOTION: &str = "mirror.pointer.motion";
+
 /// With `mirror.virtual_display`: sizes an app window's display by the `dpi` a PC puts in
 /// `mirror.resize`, so the PC sends its window's real pixels. A PC sends a phone without it twice
 /// the window's logical size and no `dpi`. Sent by phone/android.
@@ -684,6 +689,7 @@ pub const ALL: &[&str] = &[
     MIRROR_PEN,
     MIRROR_POINTER,
     MIRROR_POINTER_EDGES,
+    MIRROR_POINTER_MOTION,
     MIRROR_RESIZE_DPI,
     MIRROR_SCREEN_PICKUP,
     MIRROR_SOUND,

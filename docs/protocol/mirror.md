@@ -40,6 +40,7 @@ windows of their own (§6).
 | `mirror.capture.sound` | PC | Sends its sound with its screen to a phone that asks (`audio`) |
 | `mirror.pointer` | phone or PC | Takes a PC's mouse over the edge of its screen (§4.1): a phone with Elevated, a PC on Windows, Linux or macOS |
 | `mirror.pointer.edges` | phone or PC | Takes it at its top and bottom edge too, for a PC that has it above or below (§4.1); offered with `mirror.pointer` |
+| `mirror.pointer.motion` | phone or PC | Takes its moves as totals, in datagrams (§4.1.1); offered with `mirror.pointer` |
 | `mirror.pen` | PC | Takes the stylus of a phone viewing its screen as its pen tablet (§4.2): Windows, and Linux with uinput |
 
 Both devices must allow it: the `mirroring` device toggle, on by default,
@@ -349,7 +350,8 @@ offers `mirror.pointer` (with Elevated, which adds a pointer of its own), or
 another PC that offers it (Windows, Linux and macOS).
 
 ```
-t = "pointer.enter"  id = n  b = { edge: "left" | "right" | "top" | "bottom", y: float32 }   ; y: 0..=1 along that edge
+t = "pointer.enter"  id = n  b = { edge: "left" | "right" | "top" | "bottom", y: float32,    ; y: 0..=1 along that edge
+                                       ? motion: uint32 }                                 ; §4.1.1
 t = "pointer.enter"  re = n  b = { width: uint, height: uint, scale: float32 } ; pixels, and pixels per count
 t = "pointer.move"           b = { dx: int, dy: int, buttons?: uint8, wheel?: int8 } ; no reply
 t = "pointer.where"  id = n  b = {}
@@ -398,6 +400,43 @@ t = "pointer.leave"          b = {}
   in a row elsewhere: that would read as a pointer that's stuck. The screens
   can change while the mouse is there; the answers stay on the `width` and
   `height` it came in with.
+
+#### 4.1.1 Its moves as totals (`mirror.pointer.motion`)
+
+On the control stream one lost packet holds up every move behind it. A PC
+sends a device that offers `mirror.pointer.motion` a `motion` in its
+`pointer.enter`, a number for this visit, and then no `pointer.move`:
+
+```
+datagram = 0x03, motion                              ; at most 128 bytes of CBOR
+motion = { visit: uint32,                            ; the `motion` of pointer.enter
+           n: uint32, after: uint32,
+           x: int32, y: int32,                       ; counts since the mouse came in
+           ms: uint32 }                              ; when sent, the PC's steady clock
+t = "pointer.motion"  b = motion                     ; the same on the control stream; no reply
+t = "pointer.act"     b = { n: uint32, x: int32, y: int32, ? buttons: uint8, ? wheel: int8 }  ; no reply
+```
+
+- `x` and `y` are how far the mouse has gone since `pointer.enter`, wrapping
+  around, so the next move makes up for a lost one. `n` counts both kinds of
+  message together, from 1. A device drops a `motion` whose `n` isn't
+  above the newest it has, or of another `visit`.
+- A button or the wheel goes as `pointer.act`, with `buttons` and `wheel` as in
+  `pointer.move`. The device first moves the pointer all the way to its `x`
+  and `y`, whatever came of the moves, and then presses. `after` is the `n` of the
+  last `pointer.act` before a `motion` (0 for none): one that comes before it
+  waits for it. So a click never lands ahead of the moves before it, nor a
+  move ahead of its click.
+- Before a key or other input that follows moves, the PC sends a
+  `pointer.act` that changes no button.
+- The PC sends its last `motion` once more on the stream, as `pointer.motion`,
+  before `pointer.where` and once the mouse has stood still for 30 ms. It sends every
+  `motion` that way where the connection takes no datagrams.
+- A device takes them under the same conditions as `pointer.move`. Those that
+  come while it may not are gone: they aren't made up for later.
+
+A PC sends at most 250 moves a second either way, merging what a faster mouse
+reports, and sends what it holds at once before a click, the wheel or a key.
 
 ### 4.2 A phone's stylus as the PC's pen (`mirror.pen`)
 

@@ -119,7 +119,7 @@ mod tests {
 
     #[test]
     fn pointer_messages_round_trip_and_are_checked() {
-        let enter = PointerEnter { edge: PointerEdge::Right, y: 0.25 };
+        let enter = PointerEnter { edge: PointerEdge::Right, y: 0.25, motion: None };
         assert!(enter.is_valid());
         let env = Envelope::new(types::POINTER_ENTER, &enter).unwrap();
         assert_eq!(env.body::<PointerEnter>().unwrap(), enter);

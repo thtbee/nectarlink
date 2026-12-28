@@ -185,6 +185,11 @@ impl PointerEdge {
 pub struct PointerEnter {
     pub edge: PointerEdge,
     pub y: f32,
+    /// Only to a device that offers [`mirror::POINTER_MOTION`]: the moves come
+    /// as totals, mostly in datagrams, with this number as their `visit`
+    /// ([`crate::pointer`]). `None`: as `pointer.move`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motion: Option<u32>,
 }
 
 impl PointerEnter {

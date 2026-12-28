@@ -342,7 +342,8 @@ pub(crate) async fn pointer_enter(
     y: f32,
 ) -> Result<PointerScreen> {
     pointer_allowed(shared, session)?;
-    let body = PointerEnter { edge, y };
+    let motion = shared.offers(&session.peer, mirror::POINTER_MOTION)?.then(crate::pointer::next_visit);
+    let body = PointerEnter { edge, y, motion };
     if !body.is_valid() {
         return Err(Error::Protocol("invalid pointer.enter".into()));
     }
@@ -356,21 +357,23 @@ pub(crate) async fn pointer_enter(
     if !screen.is_valid() {
         return Err(Error::Protocol("invalid pointer screen".into()));
     }
+    crate::pointer::entered(session, motion).await;
     Ok(screen)
 }
 
 /// Moves the phone's pointer (not answered: only worth it right away).
-pub(crate) async fn pointer_move(shared: &Shared, session: &Session, moved: PointerMove) -> Result<()> {
+pub(crate) async fn pointer_move(shared: &Shared, session: &Arc<Session>, moved: PointerMove) -> Result<()> {
     pointer_allowed(shared, session)?;
     if !moved.is_valid() {
         return Err(Error::Protocol("invalid pointer.move".into()));
     }
-    session.send(Envelope::new(types::POINTER_MOVE, &moved)?).await
+    crate::pointer::send(session, moved).await
 }
 
 /// Where the phone's pointer is, in pixels of its [`PointerScreen`].
 pub(crate) async fn pointer_where(shared: &Shared, session: &Session) -> Result<PointerAt> {
     pointer_allowed(shared, session)?;
+    crate::pointer::before_where(session).await?;
     let env = Envelope::empty(types::POINTER_WHERE);
     let at: PointerAt =
         session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::POINTER_WHERE)?;
@@ -382,6 +385,7 @@ pub(crate) async fn pointer_where(shared: &Shared, session: &Session) -> Result<
 
 /// The PC's mouse came back to the PC: the phone puts its pointer away.
 pub(crate) async fn pointer_leave(session: &Session) -> Result<()> {
+    crate::pointer::left(session).await;
     session.send(Envelope::empty(types::POINTER_LEAVE)).await
 }
 

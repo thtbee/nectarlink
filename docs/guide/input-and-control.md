@@ -150,6 +150,8 @@ With several monitors on the other PC, the mouse reaches all of them. It comes i
 
 The other PC can be on Windows, Linux or a Mac. On a Mac, allow NectarLink under **System Settings › Privacy & Security › Accessibility** the first time (NectarLink notifies you with a button to open it, or click **Allow…** under **Settings › Control**). One device at a time can be beside a PC, a phone or another PC. This PC's cursor is out of sight while the mouse is over there, as with a phone. Keys are sent as they're pressed, not held, so it's for working across two PCs rather than for games.
 
+**If the pointer stutters,** it's mostly the Wi-Fi of the PC the mouse is on. A Mac's Wi-Fi can pause for a moment about twice a second. From NectarLink 0.1.9 on both PCs, the pointer catches up smoothly after such a pause instead of jumping. A network cable avoids the pauses.
+
 **Which key is which on a Mac.** With a Mac beside the PC, its card in **Settings › Control** has **Keys on that Mac**:
 
 | Choice | Ctrl | Win | Alt |
