@@ -158,24 +158,22 @@ internal fun DevicePage(
         // One Wi-Fi network at a time, either way, with a tap on both devices (#1781).
         if (pc) {
             SettingsGroup(stringResource(R.string.wifi_group)) {
-                val shares = WIFI_SHARE_TOGGLE !in device.accessOff
                 SwitchRow(
                     key = SettingRow.DEV_WIFI.key,
                     title = stringResource(R.string.wifi_toggle),
                     hint = stringResource(R.string.wifi_toggle_hint),
-                    checked = shares,
+                    checked = WIFI_SHARE_TOGGLE !in device.accessOff,
                     icon = NectarIcons.Wifi,
                     onCheckedChange = { on -> core.setDeviceAccess(device.id, WIFI_SHARE_TOGGLE, on) },
                 )
-                if (shares) {
-                    NavRow(
-                        key = SettingRow.DEV_WIFI_SHARE.key,
-                        title = stringResource(R.string.wifi_share_row),
-                        hint = wifiShareBlocked(device) ?: stringResource(R.string.wifi_share_row_hint),
-                        icon = NectarIcons.Wifi,
-                        onClick = { env.go(SettingsPage.Sub(SettingsSub.WIFI, device.id)) },
-                    )
-                }
+                // Also while that's off, and says so: search leads here.
+                NavRow(
+                    key = SettingRow.DEV_WIFI_SHARE.key,
+                    title = stringResource(R.string.wifi_share_row),
+                    hint = wifiShareBlocked(device) ?: stringResource(R.string.wifi_share_row_hint),
+                    icon = NectarIcons.Wifi,
+                    onClick = { env.go(SettingsPage.Sub(SettingsSub.WIFI, device.id)) },
+                )
             }
         }
 
