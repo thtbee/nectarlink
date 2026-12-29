@@ -48,6 +48,13 @@ Sheet {
         open()
     }
 
+    // The user is in System Settings meanwhile, and macOS doesn't say.
+    Timer {
+        interval: 1000
+        repeat: true
+        running: sheet.opened && sheet.onMac && !sheet.allowed
+        onTriggered: sheet.allowed = AppController.accessibilityGranted()
+    }
     Connections {
         target: Preferences
         function onBesidePlacesChanged() { sheet.refresh() }
