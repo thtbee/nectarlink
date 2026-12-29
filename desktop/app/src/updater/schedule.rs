@@ -210,8 +210,13 @@ pub(super) fn quiet() -> bool {
     // Where the desktop can't say, a locked PC is one nobody uses.
     let in_use = crate::platform::input::user_active_within_ms(QUIET_FOR.as_millis() as u32)
         .unwrap_or_else(|| !crate::platform::session_locked());
+    if in_use {
+        return false;
+    }
     // The mouse may be at work on a device beside this PC, and Windows needn't count that as input.
-    if in_use || crate::input_share::is_away() {
+    // Not `input_share`: a phone that used Control PC once stays the one there until it disconnects.
+    #[cfg(windows)]
+    if crate::platform::pointer_hooks::has_the_mouse() {
         return false;
     }
     // The update closes every copy on the PC, and the above speaks for this
