@@ -761,6 +761,8 @@ fn runtime_values_set_from_many_threads_at_once_all_stay() {
 /// bring the last device back.
 #[test]
 fn the_last_device_around_the_monitors_can_be_taken_away() {
+    // On Windows this starts and stops what follows the mouse, for the whole process.
+    let _turn = crate::input_share::ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     let _store = ScopedStore::new();
     let device = nectarlink_core::DeviceId([7; 32]).to_string();
     let place = BesidePlace {
