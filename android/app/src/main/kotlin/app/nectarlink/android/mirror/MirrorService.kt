@@ -114,12 +114,15 @@ class MirrorService : Service() {
         val pc = intent?.getStringExtra(EXTRA_PC)
         val isElevated = intent?.getBooleanExtra(EXTRA_ELEVATED, false) == true
         val consent = intent?.let { IntentCompat.getParcelableExtra(it, EXTRA_CONSENT, Intent::class.java) }
-        if (pc == null || (!isElevated && consent == null) || projection != null || elevatedSocket != null || elevatedStarting) {
+        // Stop was tapped while this start was on its way.
+        val stopped = pc != null && ShareStops.count(pc, ScreenYes.Sight.SCREEN).let { intent.getIntExtra(EXTRA_STOPS, it) != it }
+        if (pc == null || stopped || (!isElevated && consent == null) || projection != null || elevatedSocket != null || elevatedStarting) {
             if (projection == null && elevatedSocket == null && !elevatedStarting) {
                 createChannel(this)
                 val type = fallbackForegroundType(Build.VERSION.SDK_INT)
                 runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(""), type) }
                 stopSharing()
+                if (pc != null && stopped) stoppedBefore(this, pc, soundOnly = intent.getBooleanExtra(EXTRA_SOUND_ONLY, false))
             }
             return START_NOT_STICKY
         }
@@ -170,6 +173,7 @@ class MirrorService : Service() {
             return START_NOT_STICKY
         }
 
+        val forSound = soundOnly
         // The screen capture needs the service in the foreground first.
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0
         val startedFg = runCatching {
@@ -188,8 +192,8 @@ class MirrorService : Service() {
                     fallbackForegroundType(Build.VERSION.SDK_INT),
                 )
             }
-            showStartFailed(this)
             stopSharing()
+            startFailed(this, pc, forSound)
             return START_NOT_STICKY
         }
         val manager = getSystemService(MediaProjectionManager::class.java)
@@ -198,8 +202,8 @@ class MirrorService : Service() {
         }.getOrNull()
         if (granted == null) {
             Log.w(TAG, "no screen capture")
-            showStartFailed(this)
             stopSharing()
+            startFailed(this, pc, forSound)
             return START_NOT_STICKY
         }
         projection = granted
@@ -705,6 +709,8 @@ class MirrorService : Service() {
         val stoppedPc = pcId
         // Not for the sound alone, which no yes to the screen is about.
         stoppedPc?.takeIf { sharesScreen(_session.value, it) }?.let { viewEnds(this, it, stoppedFor ?: reason) }
+        // Also for what is only starting: the next session of this PC, or with none here, any.
+        if (reason == MirrorEndReason.STOPPED_HERE) ShareStops.stop(ScreenYes.Sight.SCREEN, stoppedPc)
         // Cleared and closed before the slow cleanup below, so the reader knows at
         // once the end came from here. pcId and current stay set until the end:
         // a start that arrives meanwhile still queues behind this session (#893).
@@ -781,6 +787,8 @@ class MirrorService : Service() {
         private const val EXTRA_SCREEN_OFF = "screenOff"
         private const val EXTRA_SOUND_ONLY = "soundOnly"
         private const val EXTRA_NO_PROMPT = "noPrompt"
+        /** The stops until this start was allowed ([ShareStops]). */
+        private const val EXTRA_STOPS = "stops"
 
         internal fun fallbackForegroundType(sdkInt: Int): Int =
             if (sdkInt >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
@@ -828,7 +836,7 @@ class MirrorService : Service() {
 
         /** Starts sharing with `request`'s PC, with the user's consent (from the capture prompt). */
         fun start(context: Context, request: MirrorRequest, result: Int, consent: Intent) {
-            if (current != null) return
+            if (busyForAnother(context, request) || current != null) return
             val intent = Intent(context, MirrorService::class.java)
                 .putExtra(EXTRA_PC, request.pcId)
                 .putExtra(EXTRA_CONSENT, consent)
@@ -840,18 +848,50 @@ class MirrorService : Service() {
                 .putExtra(EXTRA_STAY_AWAKE, request.stayAwake)
                 .putExtra(EXTRA_SCREEN_OFF, request.screenOff)
                 .putExtra(EXTRA_SOUND_ONLY, request.soundOnly)
+                .putExtra(EXTRA_STOPS, ShareStops.count(request.pcId, ScreenYes.Sight.SCREEN))
             val started = ForegroundServiceStart.start(context, intent).onFailure {
                 Log.w(TAG, "can't start mirror service", it)
             }.isSuccess
-            if (!started) {
-                showStartFailed(context)
-            }
+            if (!started) startFailed(context, request.pcId, request.soundOnly)
         }
 
-        private fun showStartFailed(context: Context) {
+        /**
+         * Whether another PC has the phone's screen or sound now, which it keeps. The phone then
+         * says who, and the PC of [request] stops waiting.
+         */
+        internal fun busyForAnother(context: Context, request: MirrorRequest): Boolean {
+            val running = current ?: return false
+            val other = running.pcId?.takeIf { it != request.pcId } ?: return false
+            val name = (context.applicationContext as? NectarlinkApplication)?.core?.state?.value?.nameOf(other)
+            val sharing = context.getString(
+                if (running.soundOnly) R.string.mirror_sharing_sound else R.string.mirror_sharing,
+                name.orEmpty().ifEmpty { context.getString(R.string.your_pc) },
+            )
+            startFailed(context, request.pcId, request.soundOnly, sharing)
+            return true
+        }
+
+        /**
+         * Says here that the sharing [pcId] asked for doesn't start, because of [why] if that's known,
+         * and tells the PC. One that asked for the sound alone gives up by itself.
+         */
+        private fun startFailed(context: Context, pcId: String, soundOnly: Boolean, why: String? = null) {
+            showStartFailed(context, why)
+            if (!soundOnly) MirrorConsentActivity.onRefused(context, pcId)
+        }
+
+        /** The user here tapped Stop while a session of [pcId] was on its way to start. */
+        private fun stoppedBefore(context: Context, pcId: String, soundOnly: Boolean) {
+            if (soundOnly) return
+            viewEnds(context, pcId, MirrorEndReason.STOPPED_HERE)
+            MirrorConsentActivity.onRefused(context, pcId)
+        }
+
+        private fun showStartFailed(context: Context, why: String?) {
             val appContext = context.applicationContext ?: context
+            val text = listOfNotNull(appContext.getString(R.string.mirror_start_failed), why).joinToString("\n")
             val show = Runnable {
-                Toast.makeText(appContext, R.string.mirror_start_failed, Toast.LENGTH_SHORT).show()
+                Toast.makeText(appContext, text, if (why == null) Toast.LENGTH_SHORT else Toast.LENGTH_LONG).show()
             }
             if (Looper.myLooper() == Looper.getMainLooper()) {
                 show.run()
@@ -862,21 +902,27 @@ class MirrorService : Service() {
 
         /**
          * Starts full-screen sharing with `request`'s PC immediately through
-         * the Elevated shell helper, without a `MediaProjection` consent prompt.
+         * the Elevated shell helper, without a `MediaProjection` consent prompt. Not when
+         * it was stopped here meanwhile: [stops] are those until its PC was found to be allowed.
          */
-        fun startElevated(context: Context, request: MirrorRequest): Boolean {
+        fun startElevated(
+            context: Context,
+            request: MirrorRequest,
+            stops: Int = ShareStops.count(request.pcId, ScreenYes.Sight.SCREEN),
+        ): Boolean {
+            if (ShareStops.count(request.pcId, ScreenYes.Sight.SCREEN) != stops) return false
             if (!app.nectarlink.android.elevated.Elevated.hasCapability(NectarlinkServiceContract.CAP_SCREEN_MIRROR)) {
                 return false
             }
             val running = current
             return when (elevatedStart(running?.pcId, running != null, request.pcId)) {
-                ElevatedStart.Now -> launchElevated(context, request)
+                ElevatedStart.Now -> launchElevated(context, request, stops)
                 ElevatedStart.AfterCurrent -> {
                     // The PC goes from its sound alone (or a session it just ended)
                     // to the screen, and its stop can come after this start: take
                     // over once that session has stopped instead of asking for
                     // screen-capture consent (#893, #894).
-                    pendingElevated = PendingElevated(context.applicationContext, request, SystemClock.elapsedRealtime())
+                    pendingElevated = PendingElevated(context.applicationContext, request, SystemClock.elapsedRealtime(), stops)
                     if (running != null) {
                         running.main.post {
                             if (running.pcId == request.pcId) running.stopSharing(MirrorEndReason.REPLACED)
@@ -901,7 +947,7 @@ class MirrorService : Service() {
         /** How long a start waiting for the previous session may wait. */
         internal const val PENDING_ELEVATED_MS = 10_000L
 
-        private class PendingElevated(val context: Context, val request: MirrorRequest, val atMs: Long)
+        private class PendingElevated(val context: Context, val request: MirrorRequest, val atMs: Long, val stops: Int)
 
         /** An Elevated start waiting for the same PC's previous session to stop. */
         @Volatile private var pendingElevated: PendingElevated? = null
@@ -911,11 +957,15 @@ class MirrorService : Service() {
             val pending = pendingElevated ?: return
             pendingElevated = null
             if (current != null || SystemClock.elapsedRealtime() - pending.atMs > PENDING_ELEVATED_MS) return
-            lastTakeover = pending.request.pcId to SystemClock.elapsedRealtime()
-            launchElevated(pending.context, pending.request)
+            val request = pending.request
+            if (ShareStops.count(request.pcId, ScreenYes.Sight.SCREEN) != pending.stops) {
+                return stoppedBefore(pending.context, request.pcId, request.soundOnly)
+            }
+            lastTakeover = request.pcId to SystemClock.elapsedRealtime()
+            launchElevated(pending.context, request, pending.stops)
         }
 
-        private fun launchElevated(context: Context, request: MirrorRequest): Boolean {
+        internal fun launchElevated(context: Context, request: MirrorRequest, stops: Int): Boolean {
             val intent = Intent(context, MirrorService::class.java)
                 .putExtra(EXTRA_PC, request.pcId)
                 .putExtra(EXTRA_ELEVATED, true)
@@ -927,6 +977,7 @@ class MirrorService : Service() {
                 .putExtra(EXTRA_SCREEN_OFF, request.screenOff)
                 .putExtra(EXTRA_SOUND_ONLY, request.soundOnly)
                 .putExtra(EXTRA_NO_PROMPT, request.noPrompt)
+                .putExtra(EXTRA_STOPS, stops)
             return ForegroundServiceStart.start(context, intent).onFailure {
                 Log.w(TAG, "can't start elevated mirror service", it)
             }.isSuccess
@@ -938,7 +989,10 @@ class MirrorService : Service() {
                 // One Allow was for both, so one Stop is too. A PC that needn't ask keeps its app windows.
                 MirrorEndReason.STOPPED_HERE -> {
                     ScreenYes.takeBack(pcId)
-                    if (MirrorAsk.asks(context, pcId)) AppWindows.closeFor(pcId)
+                    if (MirrorAsk.asks(context, pcId)) {
+                        ShareStops.stop(ScreenYes.Sight.APP_WINDOWS, pcId)
+                        AppWindows.closeFor(pcId)
+                    }
                 }
                 // Android's own Stop, or the phone was locked, which app windows go on through.
                 MirrorEndReason.CAPTURE_ENDED -> ScreenYes.takeBack(pcId)
@@ -952,8 +1006,8 @@ class MirrorService : Service() {
         /** Whether [pcId] gets only this phone's sound now. */
         fun soundOnlyFor(pcId: String): Boolean = _session.value.let { it.active && it.soundOnly && it.pcId == pcId }
 
-        /** Whether [pcId] is being shown this phone's screen now, not only its sound. */
-        fun sharesScreenWith(pcId: String): Boolean = sharesScreen(_session.value, pcId)
+        /** Whether [pcId] is being shown this phone's screen now, not only its sound. Not any more once that is stopping. */
+        fun sharesScreenWith(pcId: String): Boolean = sharesScreen(_session.value, pcId) && current?.stoppedFor == null
 
         internal fun sharesScreen(session: MirrorSession, pcId: String): Boolean =
             session.active && !session.soundOnly && session.pcId == pcId
@@ -996,7 +1050,12 @@ class MirrorService : Service() {
 
         /** Stops any active screen mirroring session: from the UI unless [reason] says otherwise. */
         fun stopCurrent(reason: MirrorEndReason = MirrorEndReason.STOPPED_HERE) {
-            val service = current ?: return
+            val service = current
+            if (service == null) {
+                // One may be about to start.
+                if (reason == MirrorEndReason.STOPPED_HERE) ShareStops.stop(ScreenYes.Sight.SCREEN)
+                return
+            }
             service.main.post { service.stopSharing(reason) }
         }
 

@@ -198,6 +198,7 @@
     <string name="mirror_request_text">Allow covers your screen and app windows until this PC is done. With Always allow it doesn\'t ask again, and its mouse and keyboard work here anytime.</string>
     <!-- Instead of the line above when "Ask before sharing my screen" is off for the PC: it's Android that wants the tap. -->
     <string name="mirror_request_text_android">Tap to share it. Android needs your OK, even with asking off.</string>
+    <string name="mirror_request_android_too">Android itself asks each time.</string>
     <string name="mirror_request_explain_sound">Android asks to share your screen. Only the sound playing on this phone goes to the PC, not your screen or microphone. Tap Stop in the notification to end sharing.</string>
     <string name="mirror_request_text_sound">Tap to share it. Android asks to share your screen; only the sound goes to the PC.</string>
     <string name="mirror_ask_sound_text">Allow is for this sound only. With Always allow it doesn\'t ask again, also for your screen, app windows, mouse and keyboard.</string>
@@ -1482,7 +1483,7 @@
     <string name="guide_mirror_summary">See and hear your phone in a window on your PC, or see your PC\'s screen on your phone.</string>
     <string name="guide_mirror_where">Settings › Power and permissions (or Home › Control PC)</string>
     <string name="guide_mirror_need_2">Assist or Elevated, if you want to use the PC\'s mouse and keyboard.</string>
-    <string name="guide_mirror_phone_1">When your PC starts it, tap Start now on Android\'s prompt.</string>
+    <string name="guide_mirror_phone_1">When your PC starts it, tap “Always allow this PC”, then Start now on Android\'s prompt.</string>
     <string name="guide_mirror_phone_2">Tap Stop on Home or in the notification to end it.</string>
     <string name="guide_mirror_pc_1">Start Screen mirroring on your PC.</string>
     <string name="guide_mirror_privacy">A new PC asks on your phone until you tap “Always allow this PC”. Without Elevated, Android asks too. You can change it with “Ask before sharing my screen”.</string>

@@ -179,6 +179,7 @@
     <string name="mirror_request_title_sound">%1$s 想播放你手機的聲音</string>
     <string name="mirror_request_text">「允許」適用於你的螢幕和應用程式視窗，直到這台電腦用完為止。選擇「一律允許」後不再詢問，這台電腦的滑鼠和鍵盤也可以隨時在這裡使用。</string>
     <string name="mirror_request_text_android">輕觸即可分享。即使已關閉詢問，Android 仍需要你的許可。</string>
+    <string name="mirror_request_android_too">Android 本身每次都會詢問。</string>
     <string name="mirror_request_explain_sound">Android 會要求分享螢幕。傳到電腦的只有這支手機正在播放的聲音，不包括螢幕和麥克風。輕觸通知中的「停止」即可結束分享。</string>
     <string name="mirror_request_text_sound">輕觸即可分享。Android 會請求分享螢幕；只有聲音會傳送到電腦。</string>
     <string name="mirror_ask_sound_text">「允許」僅適用於這次的聲音。選擇「一律允許」後不再詢問，螢幕、應用程式視窗、滑鼠和鍵盤也一樣。</string>
@@ -1333,7 +1334,7 @@
     <string name="guide_mirror_summary">在電腦視窗中查看和收聽手機，或在手機上查看電腦螢幕。</string>
     <string name="guide_mirror_where">設定 › 能力與權限（或首頁 › 控制電腦）</string>
     <string name="guide_mirror_need_2">Assist 或 Elevated，如果你想使用電腦的滑鼠和鍵盤。</string>
-    <string name="guide_mirror_phone_1">電腦啟動後，在 Android 的提示中輕觸「立即開始」。</string>
+    <string name="guide_mirror_phone_1">電腦啟動後，輕觸「一律允許這台電腦」，再在 Android 的提示中輕觸「立即開始」。</string>
     <string name="guide_mirror_phone_2">在首頁或通知中輕觸「停止」即可結束。</string>
     <string name="guide_mirror_pc_1">在電腦上啟動「螢幕鏡射」。</string>
     <string name="guide_mirror_privacy">對於新電腦，手機會一直詢問，直到你輕觸「一律允許這台電腦」。沒有 Elevated 時，Android 也會詢問。可透過「分享螢幕前先詢問」變更。</string>

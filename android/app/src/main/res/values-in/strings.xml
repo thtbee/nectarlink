@@ -498,7 +498,7 @@
     <string name="guide_mirror_summary">Lihat dan dengarkan ponsel Anda di jendela pada PC, atau lihat layar PC Anda di ponsel.</string>
     <string name="guide_mirror_where">Pengaturan › Akses dan izin (atau Beranda › Kendalikan PC)</string>
     <string name="guide_mirror_need_2">Assist atau Elevated, jika Anda ingin memakai mouse dan keyboard PC.</string>
-    <string name="guide_mirror_phone_1">Saat PC memulainya, ketuk Mulai sekarang pada permintaan Android.</string>
+    <string name="guide_mirror_phone_1">Saat PC memulainya, ketuk “Selalu izinkan”, lalu Mulai sekarang pada permintaan Android.</string>
     <string name="guide_mirror_phone_2">Ketuk Berhenti di Beranda atau di notifikasi untuk mengakhirinya.</string>
     <string name="guide_mirror_pc_1">Mulai Screen mirroring di PC Anda.</string>
     <string name="guide_mirror_privacy">Untuk PC baru, ponsel Anda bertanya sampai Anda mengetuk “Selalu izinkan”. Tanpa Elevated, Android juga bertanya. Anda dapat mengubahnya dengan “Tanya sebelum membagikan layar saya”.</string>
@@ -1524,6 +1524,7 @@
     <string name="mirror_request_title_sound">%1$s ingin memutar suara ponsel Anda</string>
     <string name="mirror_request_text">“Izinkan” berlaku untuk layar dan jendela aplikasi sampai PC ini selesai. Dengan “Selalu izinkan”, tidak ada pertanyaan lagi, dan mouse serta keyboard PC ini bisa dipakai di sini kapan saja.</string>
     <string name="mirror_request_text_android">Ketuk untuk membagikannya. Android memerlukan persetujuan Anda, meskipun pertanyaan dinonaktifkan.</string>
+    <string name="mirror_request_android_too">Android sendiri bertanya setiap kali.</string>
     <string name="mirror_request_explain_sound">Android meminta izin untuk berbagi layar. Hanya suara yang diputar di ponsel ini yang dikirim ke PC, bukan layar atau mikrofon Anda. Ketuk Hentikan di notifikasi untuk mengakhiri berbagi.</string>
     <string name="mirror_request_text_sound">Ketuk untuk membagikannya. Android meminta izin berbagi layar; hanya suara yang dikirim ke PC.</string>
     <string name="mirror_ask_sound_text">“Izinkan” hanya berlaku untuk suara ini. Dengan “Selalu izinkan”, tidak ada pertanyaan lagi, juga untuk layar, jendela aplikasi, mouse, dan keyboard.</string>

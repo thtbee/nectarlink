@@ -34,6 +34,8 @@ import app.nectarlink.android.mirror.MirrorRequests
 import app.nectarlink.android.mirror.MirrorService
 import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.mirror.PcTyping
+import app.nectarlink.android.mirror.ScreenYes
+import app.nectarlink.android.mirror.ShareStops
 import app.nectarlink.android.mirror.SoundFallback
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.sms.SmsNotificationMatch
@@ -117,10 +119,10 @@ internal class PhonePlatform(
     private val onKeyboardFromPc: (String, Boolean) -> Unit = { _, _ -> },
     /** Whether "Typing from" a PC shows now. */
     private val typingFrom: (String) -> Boolean = { false },
-    /** Ends a PC's typing on this phone and tells the PC. */
+    /** Tells a PC that wants to type here that this phone asks first. */
     private val onKeyboardRefused: (String) -> Unit = {},
     /** Tells a PC that the app window it waits for won't open, and why if that helps. */
-    private val onAppWindowRefused: (String, UInt, String?) -> Unit = { _, _, _ -> },
+    private val onAppWindowRefused: (String, UInt, AppWindowRequests.Unasked?) -> Unit = { _, _, _ -> },
     /** Notifies when a clip from a paired device was written to this phone's clipboard (#1315). */
     private val onClipboardSynced: () -> Unit = {},
     /** True while [Core.copyClipboardHistory] is re-copying an existing local history clip (#1361). */
@@ -309,7 +311,8 @@ internal class PhonePlatform(
                 options.soundOnly,
                 noPrompt = options.soundOnly && options.noPrompt,
             )
-            // Elevated shares at once, unless this PC has to ask each time.
+            // Elevated shares at once, unless this PC has to ask each time. The stops are read first ([ShareStops]).
+            val stops = ShareStops.count(pcId, ScreenYes.Sight.SCREEN)
             val ask = app.nectarlink.android.mirror.MirrorAsk.mustAsk(context, pcId)
             val elevated = Elevated.running && !ask
             // The sound alone, once the helper couldn't record it (#1061).
@@ -320,7 +323,7 @@ internal class PhonePlatform(
             }
             when {
                 sound == SoundFallback.Start.Refuse -> false
-                sound == SoundFallback.Start.Helper && elevated && MirrorService.startElevated(context, request) -> true
+                sound == SoundFallback.Start.Helper && elevated && MirrorService.startElevated(context, request, stops) -> true
                 // App windows go without their sound rather than ask for it.
                 request.noPrompt -> false
                 else -> {
@@ -332,9 +335,10 @@ internal class PhonePlatform(
 
     /** An app in a window on [pcId]: at once, or after a tap when this PC has to ask for the screen. */
     private fun openAppWindow(pcId: String, options: MirrorOptions): Boolean {
+        val stops = ShareStops.count(pcId, ScreenYes.Sight.APP_WINDOWS)
         val ask = app.nectarlink.android.mirror.MirrorAsk.mustAsk(context, pcId) &&
             !MirrorService.sharesScreenWith(pcId) && !appWindows.hasOpen(pcId)
-        if (!ask) return appWindows.open(pcId, options)
+        if (!ask) return appWindows.open(pcId, options, stops)
         val pkg = options.app
         if (pkg == null || !appWindows.mayOpen(options)) return false
         val label = runCatching {
@@ -342,9 +346,9 @@ internal class PhonePlatform(
             manager.getApplicationLabel(manager.getApplicationInfo(pkg, 0)).toString()
         }.getOrDefault(pkg)
         // The PC waits for a picture: it's told when there won't be one, and why.
-        val refused = { reason: String? -> onAppWindowRefused(pcId, options.session, reason) }
-        AppWindowRequests.ask(context, pcId, options.session, nameOf(pcId), label, refused) {
-            if (!appWindows.open(pcId, options)) refused(null)
+        val refused = { why: AppWindowRequests.Unasked? -> onAppWindowRefused(pcId, options.session, why) }
+        AppWindowRequests.ask(context, pcId, options.session, nameOf(pcId), label, refused) { stopsThen ->
+            if (!appWindows.open(pcId, options, stopsThen)) refused(null)
         }
         return true
     }

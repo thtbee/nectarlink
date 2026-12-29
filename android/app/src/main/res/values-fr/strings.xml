@@ -181,6 +181,7 @@
     <string name="mirror_request_title_sound">%1$s souhaite lire le son de votre téléphone</string>
     <string name="mirror_request_text">« Autoriser » vaut pour votre écran et les fenêtres d\'applis jusqu\'à ce que ce PC ait fini. Avec « Toujours », plus de question, et la souris et le clavier de ce PC fonctionnent ici à tout moment.</string>
     <string name="mirror_request_text_android">Touchez pour le partager. Android a besoin de votre accord, même si la demande est désactivée.</string>
+    <string name="mirror_request_android_too">Android lui-même demande à chaque fois.</string>
     <string name="mirror_request_explain_sound">Android demande à partager votre écran. Seul le son lu sur ce téléphone va au PC, pas votre écran ni votre micro. Touchez Arrêter dans la notification pour arrêter le partage.</string>
     <string name="mirror_request_text_sound">Touchez pour partager. Android demande de partager votre écran, mais seul le son est envoyé au PC.</string>
     <string name="mirror_ask_sound_text">« Autoriser » ne vaut que pour ce son. Avec « Toujours », plus de question, y compris pour l\'écran, les fenêtres d\'applis, la souris et le clavier.</string>
@@ -1301,7 +1302,7 @@
     <string name="guide_mirror_summary">Voyez et écoutez votre téléphone dans une fenêtre sur votre PC, ou voyez l\'écran de votre PC sur votre téléphone.</string>
     <string name="guide_mirror_where">Paramètres › Niveau d\'accès et autorisations (ou Accueil › Contrôler le PC)</string>
     <string name="guide_mirror_need_2">Assist ou Elevated, si vous voulez utiliser la souris et le clavier du PC.</string>
-    <string name="guide_mirror_phone_1">Quand votre PC la lance, touchez Démarrer maintenant dans l\'invite d\'Android.</string>
+    <string name="guide_mirror_phone_1">Quand votre PC la lance, touchez « Toujours », puis Démarrer maintenant dans l\'invite d\'Android.</string>
     <string name="guide_mirror_phone_2">Touchez Arrêter sur l\'Accueil ou dans la notification pour y mettre fin.</string>
     <string name="guide_mirror_pc_1">Lancez Recopie d\'écran sur votre PC.</string>
     <string name="guide_mirror_privacy">Pour un nouveau PC, votre téléphone demande jusqu\'à ce que vous touchiez « Toujours ». Sans Elevated, Android demande aussi. Vous pouvez changer cela avec « Demander avant de partager mon écran ».</string>

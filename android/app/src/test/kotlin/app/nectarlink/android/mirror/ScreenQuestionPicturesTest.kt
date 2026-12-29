@@ -108,6 +108,8 @@ class ScreenQuestionPicturesTest {
                 val request = MirrorRequest("pc", 1920, 60, 8_000_000, audio)
                 val opened = request.toIntent(Intent()).putExtra("pcName", "Studio").putExtra(MirrorRequests.OPENED_UNASKED, true)
                 val screen = Robolectric.buildActivity(MirrorConsentActivity::class.java, opened).setup()
+                // Its yeses take a tap only after a moment.
+                ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS)
                 save((ShadowDialog.getLatestDialog() as AlertDialog).window!!.decorView, "$name-question${if (audio) "-sound" else ""}")
                 screen.pause().stop().destroy()
             }

@@ -187,6 +187,7 @@
     <string name="mirror_request_title_sound">%1$s quiere reproducir el sonido de tu teléfono</string>
     <string name="mirror_request_text">«Permitir» vale para tu pantalla y las ventanas de aplicaciones hasta que este PC termine. Con «Permitir siempre» no se vuelve a preguntar, y el ratón y el teclado de este PC funcionan aquí en cualquier momento.</string>
     <string name="mirror_request_text_android">Toca para compartirla. Android necesita tu permiso, aunque la opción de preguntar esté desactivada.</string>
+    <string name="mirror_request_android_too">Android pregunta cada vez.</string>
     <string name="mirror_request_explain_sound">Android pide compartir tu pantalla. Solo el sonido que se reproduce en este teléfono llega al PC, no tu pantalla ni tu micrófono. Toca Detener en la notificación para dejar de compartir.</string>
     <string name="mirror_request_text_sound">Toca para compartirlo. Android pide compartir la pantalla, pero solo se envía el sonido al PC.</string>
     <string name="mirror_ask_sound_text">«Permitir» vale solo para este sonido. Con «Permitir siempre» no se vuelve a preguntar, tampoco por la pantalla, las ventanas de aplicaciones, el ratón y el teclado.</string>
@@ -1456,7 +1457,7 @@
     <string name="guide_mirror_summary">Mira y escucha tu teléfono en una ventana de tu PC, o mira la pantalla de tu PC en el teléfono.</string>
     <string name="guide_mirror_where">Ajustes › Acceso y permisos (o Inicio › Controlar PC)</string>
     <string name="guide_mirror_need_2">Assist o Elevated, si quieres usar el ratón y el teclado del PC.</string>
-    <string name="guide_mirror_phone_1">Cuando tu PC la inicie, toca Iniciar ahora en el aviso de Android.</string>
+    <string name="guide_mirror_phone_1">Cuando tu PC la inicie, toca “Permitir siempre” y luego Iniciar ahora en el aviso de Android.</string>
     <string name="guide_mirror_phone_2">Toca Detener en Inicio o en la notificación para terminar.</string>
     <string name="guide_mirror_pc_1">Inicia Duplicación de pantalla en tu PC.</string>
     <string name="guide_mirror_privacy">Con un PC nuevo, tu teléfono pregunta hasta que toques “Permitir siempre”. Sin Elevated, Android también pregunta. Puedes cambiarlo con “Preguntar antes de compartir mi pantalla”.</string>

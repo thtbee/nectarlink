@@ -185,6 +185,7 @@
     <string name="mirror_request_title_sound">%1$s хоче відтворювати звук телефона</string>
     <string name="mirror_request_text">«Дозволити» діє для екрана й вікон застосунків, доки цей ПК не закінчить. Із «Завжди» запитань більше не буде, а миша й клавіатура цього ПК працюють тут будь-коли.</string>
     <string name="mirror_request_text_android">Натисніть, щоб показати. Android потребує вашої згоди, навіть якщо запит вимкнено.</string>
+    <string name="mirror_request_android_too">Сам Android запитує щоразу.</string>
     <string name="mirror_request_explain_sound">Android попросить дозволу на показ екрана. На комп\'ютер передається лише звук, що грає на цьому телефоні, а не екран чи мікрофон. Щоб завершити, натисніть «Зупинити» у сповіщенні.</string>
     <string name="mirror_request_text_sound">Натисніть, щоб поділитися. Android попросить дозволу на показ екрана; на ПК піде лише звук.</string>
     <string name="mirror_ask_sound_text">«Дозволити» діє лише для цього звуку. Із «Завжди» запитань більше не буде, зокрема про екран, вікна застосунків, мишу й клавіатуру.</string>
@@ -1461,7 +1462,7 @@
     <string name="guide_mirror_summary">Дивіться й слухайте телефон у вікні на ПК або дивіться екран ПК на телефоні.</string>
     <string name="guide_mirror_where">Налаштування › Можливості й дозволи (або Головна › Керувати ПК)</string>
     <string name="guide_mirror_need_2">Assist або Elevated, якщо хочете користуватися мишею й клавіатурою ПК.</string>
-    <string name="guide_mirror_phone_1">Коли ПК почне показ, натисніть «Почати» в запиті Android.</string>
+    <string name="guide_mirror_phone_1">Коли ПК почне показ, натисніть «Завжди», а потім «Почати» в запиті Android.</string>
     <string name="guide_mirror_phone_2">Щоб завершити, натисніть «Зупинити» на головній або в сповіщенні.</string>
     <string name="guide_mirror_pc_1">Запустіть дублювання екрана на ПК.</string>
     <string name="guide_mirror_privacy">Для нового ПК телефон запитує, доки ви не натиснете «Завжди». Без Elevated запитує й Android. Змінити це можна в «Питати перед показом екрана».</string>

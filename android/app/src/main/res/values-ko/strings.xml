@@ -189,6 +189,7 @@
     <string name="mirror_request_title_sound">%1$s에서 휴대폰 소리를 재생하려고 합니다</string>
     <string name="mirror_request_text">\'허용\'은 이 PC가 사용을 마칠 때까지 화면과 앱 창에 적용됩니다. \'항상 허용\'을 선택하면 더 이상 묻지 않으며, 이 PC의 마우스와 키보드를 여기에서 언제든지 쓸 수 있습니다.</string>
     <string name="mirror_request_text_android">탭하여 공유하세요. 확인을 꺼 두었어도 Android에서 허용이 필요합니다.</string>
+    <string name="mirror_request_android_too">Android는 매번 따로 묻습니다.</string>
     <string name="mirror_request_explain_sound">Android에서 화면 공유를 요청합니다. PC로는 이 휴대폰에서 재생 중인 소리만 전송되며 화면이나 마이크는 전송되지 않습니다. 공유를 끝내려면 알림에서 중지를 탭하세요.</string>
     <string name="mirror_request_text_sound">탭하여 공유하세요. Android에서 화면 공유를 요청하지만 PC로는 소리만 전송됩니다.</string>
     <string name="mirror_ask_sound_text">\'허용\'은 이 소리에만 적용됩니다. \'항상 허용\'을 선택하면 화면, 앱 창, 마우스, 키보드에 대해서도 더 이상 묻지 않습니다.</string>
@@ -1441,7 +1442,7 @@
     <string name="guide_mirror_summary">PC의 창에서 휴대폰을 보고 듣거나, 휴대폰에서 PC 화면을 보세요.</string>
     <string name="guide_mirror_where">설정 › 제어 수준 및 권한(또는 홈 › PC 제어)</string>
     <string name="guide_mirror_need_2">PC의 마우스와 키보드를 사용하려면 Assist 또는 Elevated.</string>
-    <string name="guide_mirror_phone_1">PC에서 시작하면 Android 안내에서 지금 시작을 탭하세요.</string>
+    <string name="guide_mirror_phone_1">PC에서 시작하면 \'이 PC 항상 허용\'을 탭한 다음 Android 안내에서 지금 시작을 탭하세요.</string>
     <string name="guide_mirror_phone_2">끝내려면 홈이나 알림에서 중지를 탭하세요.</string>
     <string name="guide_mirror_pc_1">PC에서 화면 미러링을 시작하세요.</string>
     <string name="guide_mirror_privacy">새 PC는 \'이 PC 항상 허용\'을 탭할 때까지 휴대폰에서 묻습니다. Elevated가 없으면 Android도 묻습니다. ‘화면 공유 전에 확인’에서 바꿀 수 있습니다.</string>

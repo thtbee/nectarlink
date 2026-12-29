@@ -343,6 +343,22 @@ missing.
   在 Mac 上，德语、西班牙语和法语文字显示 Mac 自己的按键
 - On Linux with X11, the packages recommend the libraries that find all monitors and the time since the last input
   Linux 安装包会推荐 X11 下识别所有显示器所需的库
+- When two PCs ask for your phone's screen at once, both questions show
+  两台电脑同时请求查看手机屏幕时，两个询问都会显示
+- After Not now, a PC can't ask again for a few seconds
+  选择“暂不”后，电脑几秒内不能再次询问，次数越多间隔越长
+- Stop and Close all also end what is only starting
+  “停止”和“全部关闭”也会结束正在启动的内容
+- When you allow a second PC while another one has your phone's screen, the phone says so
+  手机屏幕正共享给一台电脑时允许另一台，手机会说明情况
+- A PC with 0.1.7 stops waiting when nobody answers on the phone
+  手机上无人回应时，0.1.7 版的电脑不再一直等待
+- Without Elevated, a PC that needn't ask gets no extra window before Android's own question
+  没有 Elevated 时，无需询问的电脑不再在 Android 的询问之前多弹出一个窗口
+- Type on phone says what to do when the phone asks first
+  手机需要先询问时，“在手机上输入”会说明该怎么做
+- A chat message and a camera request from the same PC stay apart
+  同一台电脑的聊天消息和相机请求不再混淆
 - Pairing again after "Stop reconnecting" makes one connection
   “停止重新连接”后再次配对时，只建立一个连接
 - A phone or PC whose app restarted is asked again for its texts, calls and wallpaper

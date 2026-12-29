@@ -179,6 +179,7 @@
     <string name="mirror_request_title_sound">%1$s хочет воспроизводить звук вашего телефона</string>
     <string name="mirror_request_text">«Разрешить» действует для экрана и окон приложений, пока этот ПК не закончит. С «Всегда» вопросов больше не будет, а мышь и клавиатура этого ПК работают здесь в любое время.</string>
     <string name="mirror_request_text_android">Нажмите, чтобы показать. Android требует вашего согласия, даже если запрос отключён.</string>
+    <string name="mirror_request_android_too">Сам Android спрашивает каждый раз.</string>
     <string name="mirror_request_explain_sound">Android попросит разрешения на показ экрана. На компьютер передаётся только звук, который играет на этом телефоне, а не экран и не микрофон. Чтобы закончить, нажмите «Остановить» в уведомлении.</string>
     <string name="mirror_request_text_sound">Нажмите, чтобы поделиться. Android спросит про показ экрана, но на ПК пойдёт только звук.</string>
     <string name="mirror_ask_sound_text">«Разрешить» действует только для этого звука. С «Всегда» вопросов больше не будет, в том числе про экран, окна приложений, мышь и клавиатуру.</string>
@@ -1351,7 +1352,7 @@
     <string name="guide_mirror_summary">Смотрите и слушайте телефон в окне на ПК или смотрите экран ПК на телефоне.</string>
     <string name="guide_mirror_where">Настройки › Доступ и разрешения (или Главная › Управление ПК)</string>
     <string name="guide_mirror_need_2">Assist или Elevated, если хотите использовать мышь и клавиатуру ПК.</string>
-    <string name="guide_mirror_phone_1">Когда ПК начнёт показ, нажмите «Начать» в запросе Android.</string>
+    <string name="guide_mirror_phone_1">Когда ПК начнёт показ, нажмите «Всегда», затем «Начать» в запросе Android.</string>
     <string name="guide_mirror_phone_2">Чтобы закончить, нажмите «Остановить» на главной или в уведомлении.</string>
     <string name="guide_mirror_pc_1">Запустите «Экран телефона» на ПК.</string>
     <string name="guide_mirror_privacy">Для нового ПК телефон спрашивает, пока вы не нажмёте «Всегда». Без Elevated спрашивает и Android. Изменить это можно в «Спрашивать перед показом экрана».</string>

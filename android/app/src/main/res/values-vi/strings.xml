@@ -182,6 +182,7 @@
 <string name="mirror_request_title_sound">%1$s muốn phát âm thanh của điện thoại bạn</string>
 <string name="mirror_request_text">“Cho phép” áp dụng cho màn hình và các cửa sổ ứng dụng đến khi PC này dùng xong. Với “Luôn cho phép”, điện thoại không hỏi nữa, và chuột cùng bàn phím của PC này dùng được ở đây bất cứ lúc nào.</string>
     <string name="mirror_request_text_android">Chạm để chia sẻ. Android cần bạn đồng ý, ngay cả khi đã tắt hỏi trước.</string>
+    <string name="mirror_request_android_too">Bản thân Android vẫn hỏi mỗi lần.</string>
     <string name="mirror_request_explain_sound">Android sẽ hỏi để chia sẻ màn hình. Chỉ âm thanh đang phát trên điện thoại này được gửi tới PC, không phải màn hình hay micrô của bạn. Nhấn Dừng trong thông báo để ngừng chia sẻ.</string>
     <string name="mirror_ask_sound_text">“Cho phép” chỉ áp dụng cho âm thanh này. Với “Luôn cho phép”, điện thoại không hỏi nữa, kể cả với màn hình, cửa sổ ứng dụng, chuột và bàn phím.</string>
     <string name="action_always_allow_pc">Luôn cho phép</string>
@@ -1386,7 +1387,7 @@
     <string name="guide_mirror_summary">Xem và nghe điện thoại trong một cửa sổ trên PC, hoặc xem màn hình PC trên điện thoại.</string>
     <string name="guide_mirror_where">Cài đặt › Mức truy cập và quyền (hoặc Trang chủ › Điều khiển PC)</string>
     <string name="guide_mirror_need_2">Assist hoặc Elevated, nếu bạn muốn dùng chuột và bàn phím của PC.</string>
-<string name="guide_mirror_phone_1">Khi PC bắt đầu, chạm Bắt đầu ngay trên lời nhắc của Android.</string>
+<string name="guide_mirror_phone_1">Khi PC bắt đầu, chạm “Luôn cho phép”, rồi chạm Bắt đầu ngay trên lời nhắc của Android.</string>
 <string name="guide_mirror_phone_2">Chạm Dừng trên Trang chủ hoặc trong thông báo để kết thúc.</string>
 <string name="guide_mirror_pc_1">Bắt đầu Phản chiếu màn hình trên PC.</string>
     <string name="guide_mirror_privacy">Với PC mới, điện thoại sẽ hỏi cho đến khi bạn chạm “Luôn cho phép”. Khi không có Elevated, Android cũng hỏi. Bạn có thể thay đổi bằng “Hỏi trước khi chia sẻ màn hình”.</string>

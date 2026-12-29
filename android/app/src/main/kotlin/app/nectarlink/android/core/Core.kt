@@ -34,6 +34,7 @@ import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.companion.PcCompanion
 import app.nectarlink.android.contacts.PhoneContacts
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.mirror.AppWindowRequests
 import app.nectarlink.android.mirror.AppWindows
 import app.nectarlink.android.mirror.InputService
 import app.nectarlink.android.mirror.MirrorRequests
@@ -243,9 +244,19 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         nameOf = { pc -> _state.value.distinctName(pc) },
         onKeyboardFromPc = { pc, on -> setKeyboardFromPc(pc, on) },
         typingFrom = { pc -> pc in _state.value.keyboardFromPc },
-        onKeyboardRefused = { pc -> stopKeyboardFromPc(pc) },
-        onAppWindowRefused = { pc, session, reason ->
-            scope.launch(Dispatchers.IO) { runCatching { node?.mirrorEnd(pc, session, reason) } }
+        onKeyboardRefused = { pc -> keyboardAsksFirst(pc) },
+        onAppWindowRefused = { pc, session, why ->
+            scope.launch(Dispatchers.IO) {
+                // The PC then says it in its own words. An older one shows these.
+                runCatching {
+                    when (why) {
+                        AppWindowRequests.Unasked.NO_ANSWER -> node?.mirrorAsksFirst(pc, session)
+                        AppWindowRequests.Unasked.CANT_ASK -> node?.mirrorCantAsk(pc, session)
+                        null -> Unit
+                    }
+                }
+                runCatching { node?.mirrorEnd(pc, session, why?.let { this@Core.context.getString(it.text) }) }
+            }
         },
         onClipboardSynced = { clipboard.onClipboardSynced() },
         isLocalHistoryCopy = { clipboard.isLocalHistoryCopy() },
@@ -1833,19 +1844,21 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /**
-     * The user said no to showing [pcId] this phone's screen: the PC stops waiting. The stop it's
-     * told with ends whatever is on between the two as session 0, so with anything else there it
-     * isn't sent, and the PC gives up by itself.
+     * [pcId] isn't shown this phone's screen: it stops waiting. The stop it's told with ends
+     * whatever is on between the two as session 0, so with anything else there it gets a notice
+     * instead, which an older PC doesn't know: that one gives up by itself.
      */
     fun mirrorNotStarted(pcId: String) {
-        val busy = MirrorService.runsFor(pcId) || pcId in _state.value.keyboardFromPc ||
-            _pcMirrorConfig.value?.pcId == pcId
-        if (busy) return
+        val busy = usesScreenSession(pcId) || pcId in _state.value.keyboardFromPc
         scope.launch(Dispatchers.IO) {
             startJob?.join()
-            runCatching { node?.mirrorStop(pcId, 0u) }
+            runCatching { if (busy) node?.mirrorDeclined(pcId) else node?.mirrorStop(pcId, 0u) }
         }
     }
+
+    /** Whether this phone shares its screen or sound with [pcId], or shows that PC's screen: a stop of session 0 ends it. */
+    private fun usesScreenSession(pcId: String): Boolean =
+        MirrorService.runsFor(pcId) || _pcMirrorConfig.value?.pcId == pcId
 
     /**
      * The camera doesn't start for [pcId], or its user said no: a PC that asked stops waiting.
@@ -4215,6 +4228,20 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
         app.nectarlink.android.banking.AssistOnDemand.typing(context, pcId, on)
         app.nectarlink.android.mirror.SoftKeyboardHider.onKeyboardSession(pcId, on)
+    }
+
+    /**
+     * [pcId] wants to type here without the phone's screen, and this phone asks first: the PC
+     * says so. One from before that notice only knows a stop, which it gets where nothing else
+     * is on, or asked for, that it would end too.
+     */
+    private fun keyboardAsksFirst(pcId: String) {
+        setKeyboardFromPc(pcId, false)
+        val stop = !usesScreenSession(pcId) && !MirrorRequests.waitsForScreen(pcId)
+        scope.launch(Dispatchers.IO) {
+            runCatching { node?.mirrorAsksFirst(pcId, 0u) }
+            if (stop) runCatching { node?.mirrorStop(pcId, 0u) }
+        }
     }
 
     /** Stops remote keyboard typing from `pcId` and notifies the PC. */

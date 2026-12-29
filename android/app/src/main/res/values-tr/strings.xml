@@ -185,6 +185,7 @@
     <string name="mirror_request_title_sound">%1$s telefonunuzun sesini çalmak istiyor</string>
     <string name="mirror_request_text">“İzin ver”, bu bilgisayarın işi bitene kadar ekranınız ve uygulama pencereleri için geçerlidir. “Her zaman” seçilirse bir daha sorulmaz; bu bilgisayarın faresi ve klavyesi de burada her an çalışır.</string>
     <string name="mirror_request_text_android">Paylaşmak için dokunun. Sorma kapalı olsa bile Android onayınızı ister.</string>
+    <string name="mirror_request_android_too">Android ise her seferinde sorar.</string>
     <string name="mirror_request_explain_sound">Android, ekranınızı paylaşmak için izin ister. Bilgisayara yalnızca bu telefonda çalan ses gider, ekranınız veya mikrofonunuz gitmez. Paylaşımı bitirmek için bildirimdeki Durdur\'a dokunun.</string>
     <string name="mirror_request_text_sound">Paylaşmak için dokunun. Android ekranınızı paylaşmak için izin ister; bilgisayara yalnızca ses gider.</string>
     <string name="mirror_ask_sound_text">“İzin ver” yalnızca bu ses için geçerlidir. “Her zaman” seçilirse ekran, uygulama pencereleri, fare ve klavye için de bir daha sorulmaz.</string>
@@ -1445,7 +1446,7 @@
     <string name="guide_mirror_summary">Telefonunuzu bilgisayarınızdaki bir pencerede görüp duyun veya bilgisayarınızın ekranını telefonunuzda görün.</string>
     <string name="guide_mirror_where">Ayarlar › Yetki ve izinler (veya Ana Sayfa › Bilgisayarı kontrol et)</string>
     <string name="guide_mirror_need_2">Bilgisayarın faresini ve klavyesini kullanmak isterseniz Assist veya Elevated.</string>
-    <string name="guide_mirror_phone_1">Bilgisayarınız başlattığında Android\'in isteminde Şimdi başlat\'a dokunun.</string>
+    <string name="guide_mirror_phone_1">Bilgisayarınız başlattığında “Her zaman”a, ardından Android\'in isteminde Şimdi başlat\'a dokunun.</string>
     <string name="guide_mirror_phone_2">Bitirmek için Ana Sayfa\'da veya bildirimde Durdur\'a dokunun.</string>
     <string name="guide_mirror_pc_1">Bilgisayarınızda Ekran yansıtma\'yı başlatın.</string>
     <string name="guide_mirror_privacy">Yeni bir bilgisayar için telefonunuz, “Her zaman”a dokunana kadar sorar. Elevated yoksa Android de sorar. Bunu “Ekranımı paylaşmadan önce sor” ile değiştirebilirsiniz.</string>

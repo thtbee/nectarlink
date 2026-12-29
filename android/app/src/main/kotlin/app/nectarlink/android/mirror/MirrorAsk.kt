@@ -45,6 +45,7 @@ object MirrorAsk {
     fun set(context: Context, pcId: String, on: Boolean) {
         load(context)
         ScreenYes.takeBack(pcId)
+        AskPause.lift(pcId)
         val next = if (on) _pcs.value + pcId else _pcs.value - pcId
         prefs(context).edit { putStringSet(KEY, next) }
         _pcs.value = next

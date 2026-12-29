@@ -93,6 +93,9 @@ class AppWindows(
         val pkg: String,
         val userId: Int,
     ) {
+        /** The stops until this one began to open ([ShareStops]). */
+        @Volatile var stops = ShareStops.count(pc, ScreenYes.Sight.APP_WINDOWS)
+
         /** The display's active density, starting at the phone-derived [dpi]. */
         @Volatile var currentDpi: Int = dpi
 
@@ -113,6 +116,15 @@ class AppWindows(
 
     private val windows = ConcurrentHashMap<Pair<String, UInt>, Window>()
 
+    /** The windows on their way into [windows]: Close all is for their PCs too. */
+    private val opening = ConcurrentHashMap.newKeySet<Pair<String, UInt>>()
+
+    /** Starts an app on a display the helper makes for it. Tests put their own here. */
+    internal var launch: (pkg: String, size: Triple<Int, Int, Int>, options: MirrorOptions, userId: Int) -> ElevatedDisplayStream? =
+        { pkg, (width, height, dpi), options, userId ->
+            Elevated.openApp(pkg, width, height, dpi, options.bitrate.toInt(), options.fps.toInt(), userId = userId)
+        }
+
     /** What each PC asks of the phone while its windows are open: (stay awake, screen off). */
     private val power = HashMap<String, Pair<Boolean, Boolean>>()
     private val powerLock = Any()
@@ -126,8 +138,11 @@ class AppWindows(
         instance = this
     }
 
-    /** Whether [pc] has an app window open. */
-    fun hasOpen(pc: String): Boolean = windows.keys.any { it.first == pc }
+    /** Whether [pc] has an app window open that nobody here has stopped. */
+    fun hasOpen(pc: String): Boolean {
+        val stops = ShareStops.count(pc, ScreenYes.Sight.APP_WINDOWS)
+        return windows.values.any { it.pc == pc && it.stops == stops }
+    }
 
     /** Whether [options]' app may open in a window at all, before anyone is asked. */
     fun mayOpen(options: MirrorOptions): Boolean {
@@ -135,8 +150,23 @@ class AppWindows(
         return pkg != context.packageName && !BankingPause.isPaused(context) && pkg !in BankingPause.apps(context)
     }
 
-    /** Runs the PC's app on a display of its own and streams it; false if it can't. */
-    fun open(pc: String, options: MirrorOptions): Boolean {
+    /**
+     * Runs the PC's app on a display of its own and streams it; false if it can't, or if it was
+     * stopped here meanwhile: [stops] are those until the PC was found to be allowed.
+     */
+    fun open(pc: String, options: MirrorOptions, stops: Int): Boolean {
+        val key = pc to options.session
+        opening += key
+        return try {
+            start(pc, options, stops)
+        } finally {
+            opening -= key
+        }
+    }
+
+    private fun start(pc: String, options: MirrorOptions, stops: Int): Boolean {
+        fun stopped() = ShareStops.count(pc, ScreenYes.Sight.APP_WINDOWS) != stops
+        if (stopped()) return false
         val pkg = options.app ?: return false
         if (!mayOpen(options)) return false
         if (!WindowLimit.allows(windows.keys, pc to options.session)) {
@@ -155,13 +185,14 @@ class AppWindows(
             if ((pkg to userId) !in allowlist) return false
         }
         val maxSize = WindowShape.maxSize(options.maxSize.coerceAtMost(WindowShape.PHONE_SIZE.toUInt()).toInt())
-        val (width, height, dpi) = size(maxSize)
+        val size = size(maxSize)
+        val (width, height, dpi) = size
         // The phone stays as it is: the helper gives the window a display
         // that runs while the phone sleeps, or wakes the phone when it
         // can't (see AppDisplay.createDisplay).
-        val socket = Elevated.openApp(pkg, width, height, dpi, options.bitrate.toInt(), options.fps.toInt(), userId = userId)
-            ?: return false
+        val socket = launch(pkg, size, options, userId) ?: return false
         val window = Window(pc, options.session, socket, width, height, dpi, maxSize, pkg, userId)
+        window.stops = stops
         // Opened from a notification on the PC: its screen opens once the app is there.
         options.notificationKey?.let { window.notifications.trySend(it) }
         val previous = synchronized(powerLock) {
@@ -177,8 +208,8 @@ class AppWindows(
             replaced
         }
         previous?.let(::close)
-        // A pause may have closed all windows while the helper was opening this one.
-        if (BankingPause.isPaused(context)) {
+        // A pause or a stop may have closed all windows while the helper was opening this one.
+        if (BankingPause.isPaused(context) || stopped()) {
             close(window)
             return false
         }
@@ -310,7 +341,7 @@ class AppWindows(
         val removed = synchronized(powerLock) {
             if (!windows.remove(window.pc to window.session, window)) return@synchronized false
             applyPower()
-            if (!hasOpen(window.pc)) ScreenYes.ended(window.pc, ScreenYes.Sight.APP_WINDOWS)
+            if (windows.keys.none { it.first == window.pc }) ScreenYes.ended(window.pc, ScreenYes.Sight.APP_WINDOWS)
             true
         }
         if (removed) updateNotification()
@@ -563,8 +594,10 @@ class AppWindows(
     class CloseReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             // For a PC that asks, one Allow was for both, so this ends its mirror too.
-            val pcs = instance?.windows?.keys?.map { it.first }.orEmpty().toSet()
+            val pcs = instance?.run { windows.keys + opening }.orEmpty().map { it.first }.toSet()
             pcs.forEach(ScreenYes::takeBack)
+            ShareStops.stop(ScreenYes.Sight.APP_WINDOWS)
+            pcs.filter { MirrorAsk.asks(context, it) }.forEach { ShareStops.stop(ScreenYes.Sight.SCREEN, it) }
             instance?.closeAll()
             if (MirrorService.sharesScreenWith()?.let { it in pcs && MirrorAsk.asks(context, it) } == true) MirrorService.stopCurrent()
         }

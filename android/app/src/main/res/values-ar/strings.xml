@@ -181,6 +181,7 @@
     <string name="mirror_request_title_sound">يريد %1$s تشغيل صوت هاتفك</string>
     <string name="mirror_request_text">يشمل «السماح» شاشتك ونوافذ التطبيقات حتى ينتهي هذا الكمبيوتر. ومع «السماح دائمًا» لن تُسأل مجددًا، ويعمل ماوس هذا الكمبيوتر ولوحة مفاتيحه هنا في أي وقت.</string>
     <string name="mirror_request_text_android">انقر لمشاركتها. يحتاج Android إلى موافقتك، حتى مع إيقاف السؤال.</string>
+    <string name="mirror_request_android_too">ويسأل Android نفسه في كل مرة.</string>
     <string name="mirror_request_explain_sound">يطلب Android مشاركة شاشتك. يصل إلى جهاز الكمبيوتر الصوت الذي يعمل على هذا الهاتف فقط، وليس شاشتك أو الميكروفون. انقر على إيقاف في الإشعار لإنهاء المشاركة.</string>
     <string name="mirror_request_text_sound">انقر للمشاركة. يطلب Android مشاركة شاشتك، لكن الصوت وحده ينتقل إلى الكمبيوتر.</string>
     <string name="mirror_ask_sound_text">يخص «السماح» هذا الصوت فقط. ومع «السماح دائمًا» لن تُسأل مجددًا، ولا عن الشاشة ونوافذ التطبيقات والماوس ولوحة المفاتيح.</string>
@@ -1365,7 +1366,7 @@
     <string name="guide_mirror_summary">شاهد هاتفك واسمعه في نافذة على الكمبيوتر، أو شاهد شاشة الكمبيوتر على هاتفك.</string>
     <string name="guide_mirror_where">الإعدادات › القدرات والأذونات (أو الصفحة الرئيسية › التحكم بالكمبيوتر)</string>
     <string name="guide_mirror_need_2">\u200FAssist أو Elevated، إذا أردت استخدام ماوس الكمبيوتر ولوحة مفاتيحه.</string>
-    <string name="guide_mirror_phone_1">عندما يبدأه الكمبيوتر، انقر على \"البدء الآن\" في رسالة Android.</string>
+    <string name="guide_mirror_phone_1">عندما يبدأه الكمبيوتر، انقر على \"السماح دائمًا\"، ثم على \"البدء الآن\" في رسالة Android.</string>
     <string name="guide_mirror_phone_2">انقر على \"إيقاف\" في الرئيسية أو في الإشعار لإنهائه.</string>
     <string name="guide_mirror_pc_1">ابدأ \"نسخ الشاشة\" على الكمبيوتر.</string>
     <string name="guide_mirror_privacy">يسأل الكمبيوتر الجديد على هاتفك إلى أن تنقر على \"السماح دائمًا\". ودون Elevated، يسأل Android أيضًا. يمكنك تغيير ذلك عبر \"السؤال قبل مشاركة شاشتي\".</string>

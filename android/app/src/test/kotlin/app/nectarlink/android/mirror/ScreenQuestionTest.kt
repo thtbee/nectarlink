@@ -28,6 +28,7 @@ import app.nectarlink.android.mirror.ScreenYes.Sight
 import app.nectarlink.core.DeviceInput
 import app.nectarlink.core.MirrorEndReason
 import app.nectarlink.core.MirrorInputEvent
+import app.nectarlink.core.MirrorOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -97,7 +98,7 @@ class ScreenQuestionTest {
     }
 
     private fun askForApp(session: UInt = 1u, label: String = "Maps") {
-        val refused = { reason: String? -> ended += session to reason }
+        val refused = { why: AppWindowRequests.Unasked? -> ended += session to why?.let { app.getString(it.text) } }
         AppWindowRequests.ask(app, PC, session, "Studio", label, refused) { opened += session }
     }
 
@@ -217,6 +218,159 @@ class ScreenQuestionTest {
         assertTrue(MirrorAsk.mustAsk(app, PC))
     }
 
+    /** Android keeps one PendingIntent for all that differ only in their extras. */
+    @Test
+    fun `the buttons of one question stay with it when the PC asks another`() {
+        fun asked(action: Notification.Action) = shadowOf(action.actionIntent).savedIntent
+        for (soundFirst in listOf(true, false)) {
+            val first = askForScreen(request(soundOnly = soundFirst))
+            val second = askForScreen(request(soundOnly = !soundFirst))
+            for ((question, sound) in listOf(first to soundFirst, second to !soundFirst)) {
+                assertEquals(3, question.actions.size)
+                for (action in question.actions) assertEquals(action.title.toString(), sound, MirrorRequest.of(asked(action))?.soundOnly)
+                assertEquals(sound, MirrorRequest.of(shadowOf(question.contentIntent).savedIntent)?.soundOnly)
+            }
+        }
+        val sound = askForScreen(request(soundOnly = true))
+        askForScreen()
+        tap<MirrorConsentActivity>(sound.answer(R.string.action_allow))
+        assertTrue("a yes to the sound is only that", MirrorAsk.mustAsk(app, PC))
+    }
+
+    /** Android brings a screen's old question to the front instead of opening another that differs only in its extras. */
+    @Test
+    fun `two PCs' questions are two screens`() {
+        fun screen(pc: String, soundOnly: Boolean = false) =
+            MirrorRequests.consentIntent(app, request(soundOnly).copy(pcId = pc), "Studio")
+        fun window(pc: String): Intent {
+            manager.cancelAll()
+            AppWindowRequests.ask(app, pc, 1u, "Studio", "Maps", {}) {}
+            val question = shadowOf(shadowOf(manager).allNotifications.single().contentIntent).savedIntent
+            AppWindowRequests.forget(app, pc, 1u)
+            return question
+        }
+        val questions = listOf(screen(PC), screen("other"), screen(PC, soundOnly = true), window(PC), window("other"))
+        for (question in questions) {
+            assertTrue(question.flags and Intent.FLAG_ACTIVITY_NEW_DOCUMENT != 0)
+            assertEquals(1, questions.count { it.component == question.component && it.data == question.data })
+        }
+        assertTrue("the same question again is the same screen", screen(PC).filterEquals(screen(PC)))
+    }
+
+    @Test
+    fun `after a no the PC waits, longer each time`() {
+        shadowOf(app).clearNextStartedActivities()
+        fun ask() = MirrorRequests.ask(app, request(), "Studio")
+        fun questions() = shadowOf(manager).allNotifications.size
+        for ((i, pause) in AskPause.PAUSES_MS.withIndex()) {
+            notNow(askForScreen().answer(R.string.action_not_now))
+            refused.clear()
+            pass(pause - 1_000)
+            assertTrue("the PC's request is taken", ask())
+            assertEquals("nobody is asked, no $i", 0, questions())
+            pass(AppWindowRequests.CANT_ASK_MS)
+            assertEquals("and it hears no", listOf(PC), refused)
+            assertFalse("nor for the sound", MirrorRequests.ask(app, request(soundOnly = true), "Studio"))
+            ended.clear()
+            askForApp()
+            pass(AppWindowRequests.CANT_ASK_MS)
+            assertEquals("nor for an app window", listOf<Pair<UInt, String?>>(1u to null), ended)
+            assertTrue("no question opened by itself", shadowOf(app).nextStartedActivity == null)
+
+            assertTrue(ask())
+            assertEquals("asked again, no $i", 1, questions())
+            assertNull("only as a notification", shadowOf(app).nextStartedActivity)
+        }
+        // With none said for a while, it's all as at first.
+        pass(AskPause.QUIET_MS)
+        assertTrue(ask())
+        assertNotNull(shadowOf(app).nextStartedActivity)
+        notNow(askForScreen().answer(R.string.action_not_now))
+        pass(AskPause.PAUSES_MS[0])
+        assertFalse(AskPause.holds(PC))
+        assertFalse("a PC of its own", AskPause.quiet("other"))
+    }
+
+    @Test
+    fun `a question that opens after its no doesn't show`() {
+        val question = MirrorRequests.consentIntent(app, request(), "Studio").putExtra(MirrorRequests.OPENED_UNASKED, true)
+        pass(10)
+        notNow(askForScreen().answer(R.string.action_not_now))
+        assertTrue(Robolectric.buildActivity(MirrorConsentActivity::class.java, question).setup().get().isFinishing)
+    }
+
+    @Test
+    fun `a PC that waits on is told when nobody answered`() {
+        askForScreen()
+        pass(MirrorRequests.PC_WAITS_MS - 1_000)
+        askForScreen()
+        pass(MirrorRequests.PC_WAITS_MS - 1_000)
+        assertTrue("it asked again", refused.isEmpty())
+        pass(1_000)
+        assertEquals(listOf(PC), refused)
+        askForScreen(request(soundOnly = true))
+        pass(MirrorRequests.PC_WAITS_MS)
+        assertEquals("not for the sound", 1, refused.size)
+    }
+
+    private fun service() = Robolectric.buildService(MirrorService::class.java).create().get()
+
+    private fun setStatic(field: String, value: Any?) =
+        MirrorService::class.java.getDeclaredField(field).apply { isAccessible = true }.set(null, value)
+
+    private fun MirrorService.stopTapped() {
+        onStartCommand(Intent().setAction("app.nectarlink.android.mirror.STOP"), 0, 1)
+        ShadowLooper.idleMainLooper()
+    }
+
+    @Test
+    fun `Stop also ends a mirror that is only starting`() {
+        val service = service()
+        fun stops() = ShareStops.count(PC, Sight.SCREEN)
+        ScreenYes.give(PC)
+        assertTrue(MirrorService.launchElevated(app, request(), stops()))
+        val start = shadowOf(app).nextStartedService
+        service.stopTapped()
+        service.onStartCommand(start, 0, 2)
+        ShadowLooper.idleMainLooper()
+        assertEquals("the PC doesn't wait", listOf(PC), refused)
+        assertTrue(MirrorAsk.mustAsk(app, PC))
+        assertFalse(MirrorService.sharesScreenWith(PC))
+
+        // One that waits for the session before it to end.
+        ScreenYes.give(PC)
+        val pending = Class.forName(MirrorService::class.java.name + "\$Companion\$PendingElevated").declaredConstructors.single()
+            .apply { isAccessible = true }.newInstance(app, request(), SystemClock.elapsedRealtime(), stops())
+        setStatic("pendingElevated", pending)
+        service.stopTapped()
+        assertNull(shadowOf(app).nextStartedService)
+        assertEquals(listOf(PC, PC), refused)
+        assertTrue(MirrorAsk.mustAsk(app, PC))
+        assertFalse("allowed before the stop", MirrorService.startElevated(app, request(), stops() - 1))
+    }
+
+    @Test
+    fun `a yes while another PC has the screen says so, here and there`() {
+        val service = service()
+        MirrorService::class.java.getDeclaredField("pcId").apply { isAccessible = true }.set(service, "other")
+        setStatic("current", service)
+        try {
+            val screen = tap<MirrorConsentActivity>(askForScreen().answer(R.string.action_allow))
+            assertTrue(screen.isFinishing)
+            assertFalse("Android isn't asked for nothing", androidAsks(screen))
+            assertEquals(listOf(PC), refused)
+            assertTrue(ShadowToast.getTextOfLatestToast().contains("Sharing your screen with"))
+            // The other one took it while Android asked.
+            MirrorService.start(app, request(), Activity.RESULT_OK, Intent())
+            assertEquals(listOf(PC, PC), refused)
+            // Its own second start is only late.
+            MirrorService.start(app, request().copy(pcId = "other"), Activity.RESULT_OK, Intent())
+            assertEquals(2, refused.size)
+        } finally {
+            setStatic("current", null)
+        }
+    }
+
     @Test
     fun `the PC's own tap answers nothing`() {
         val asked = askForScreen()
@@ -253,6 +407,7 @@ class ScreenQuestionTest {
         notNow(shadowOf(manager).allNotifications.single().answer(R.string.action_not_now))
         assertEquals(listOf<Pair<UInt, String?>>(1u to null), ended)
         assertTrue(MirrorAsk.mustAsk(app, PC))
+        pass(AskPause.PAUSES_MS[0])
         askForApp(2u)
         tap<AppWindowAskActivity>(shadowOf(manager).allNotifications.single().answer(R.string.action_always_allow_pc))
         waitForOpened(2u)
@@ -452,6 +607,7 @@ class ScreenQuestionTest {
         pass(AppWindowRequests.CANT_ASK_MS)
         assertTrue(ended.isEmpty())
         AppWindowRequests.refuse(app, PC)
+        pass(AskPause.QUIET_MS)
 
         val activities = shadowOf(app.getSystemService(ActivityManager::class.java))
         val processes = app.getSystemService(ActivityManager::class.java).runningAppProcesses
@@ -666,6 +822,41 @@ class ScreenQuestionTest {
         AppWindows.CloseReceiver().onReceive(app, Intent())
         assertTrue(again.closed && others.closed)
         assertTrue(MirrorAsk.mustAsk(app, PC))
+    }
+
+    private fun mapsWindow(session: UInt) = MirrorOptions(
+        maxSize = 1920u, fps = 60u, bitrate = 8_000_000u, audio = false, session = session, app = "maps", stayAwake = false,
+        screenOff = false, soundOnly = false, appUser = null, noPrompt = false, notificationKey = null,
+    )
+
+    /** Opens a window through the helper, which takes long enough for [meanwhile]. */
+    private fun openWhile(session: UInt, meanwhile: () -> Unit): Pair<Boolean, Still> {
+        val stream = Still()
+        appWindows.launch = { _, _, _, _ ->
+            meanwhile()
+            stream
+        }
+        return appWindows.open(PC, mapsWindow(session), ShareStops.count(PC, Sight.APP_WINDOWS)) to stream
+    }
+
+    @Test
+    fun `Stop and Close all also end an app window that is just opening`() {
+        val stops = listOf(
+            { AppWindows.CloseReceiver().onReceive(app, Intent()) },
+            { MirrorService.viewEnds(app, PC, MirrorEndReason.STOPPED_HERE) },
+        )
+        for (stop in stops) {
+            ScreenYes.give(PC)
+            val (opened, stream) = openWhile(7u, stop)
+            assertFalse(opened)
+            assertTrue(stream.closed)
+            assertFalse("nothing lets the next one in", appWindows.hasOpen(PC))
+            assertTrue(MirrorAsk.mustAsk(app, PC))
+        }
+        // Stop on the mirror leaves those of a PC that needn't ask, also one that is opening.
+        MirrorAsk.set(app, PC, false)
+        assertTrue(openWhile(8u) { MirrorService.viewEnds(app, PC, MirrorEndReason.STOPPED_HERE) }.first)
+        appWindows.closeAll()
     }
 
     /** Each button ends its own for a PC that needn't ask, as it always has. */

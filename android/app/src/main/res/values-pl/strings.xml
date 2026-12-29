@@ -185,6 +185,7 @@
     <string name="mirror_request_title_sound">%1$s chce odtwarzać dźwięk z Twojego telefonu</string>
     <string name="mirror_request_text">„Zezwól” obejmuje ekran i okna aplikacji, dopóki ten komputer nie skończy. „Zawsze zezwalaj” wyłącza pytania, a mysz i klawiatura tego komputera działają tu w każdej chwili.</string>
     <string name="mirror_request_text_android">Dotknij, aby go udostępnić. Android wymaga Twojej zgody, nawet gdy pytanie jest wyłączone.</string>
+    <string name="mirror_request_android_too">Sam Android pyta za każdym razem.</string>
     <string name="mirror_request_explain_sound">Android poprosi o udostępnienie ekranu. Do komputera trafia tylko dźwięk odtwarzany na tym telefonie, a nie ekran ani mikrofon. Aby zakończyć udostępnianie, kliknij Zatrzymaj w powiadomieniu.</string>
     <string name="mirror_request_text_sound">Dotknij, aby go udostępnić. Android poprosi o udostępnienie ekranu, ale na komputer trafi tylko dźwięk.</string>
     <string name="mirror_ask_sound_text">„Zezwól” dotyczy tylko tego dźwięku. „Zawsze zezwalaj” wyłącza pytania, także o ekran, okna aplikacji, mysz i klawiaturę.</string>
@@ -1461,7 +1462,7 @@
     <string name="guide_mirror_summary">Zobacz i usłysz telefon w oknie na komputerze albo zobacz ekran komputera na telefonie.</string>
     <string name="guide_mirror_where">Ustawienia › Dostęp i uprawnienia (lub Ekran główny › Steruj komputerem)</string>
     <string name="guide_mirror_need_2">Assist lub Elevated, jeśli chcesz używać myszy i klawiatury komputera.</string>
-    <string name="guide_mirror_phone_1">Gdy komputer je uruchomi, dotknij Rozpocznij teraz w oknie Androida.</string>
+    <string name="guide_mirror_phone_1">Gdy komputer je uruchomi, dotknij „Zawsze zezwalaj”, a potem Rozpocznij teraz w oknie Androida.</string>
     <string name="guide_mirror_phone_2">Aby zakończyć, dotknij Zatrzymaj na ekranie głównym lub w powiadomieniu.</string>
     <string name="guide_mirror_pc_1">Uruchom Dublowanie ekranu na komputerze.</string>
     <string name="guide_mirror_privacy">Przy nowym komputerze telefon pyta, dopóki nie dotkniesz „Zawsze zezwalaj”. Bez Elevated pyta też Android. Możesz to zmienić opcją „Pytaj przed udostępnieniem ekranu”.</string>

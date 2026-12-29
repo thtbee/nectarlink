@@ -4,6 +4,7 @@ package app.nectarlink.android.mirror
 
 import android.annotation.SuppressLint
 import android.app.AlertDialog
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -16,10 +17,12 @@ import android.os.Looper
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import app.nectarlink.android.R
 import app.nectarlink.android.mirror.MirrorRequests.addAnswers
+import app.nectarlink.android.notifications.questionUri
 import app.nectarlink.android.ui.finishOverlay
 
 /**
@@ -43,15 +46,25 @@ internal object AppWindowRequests {
 
     private fun questionOf(pcId: String) = "app $pcId"
 
-    private class Waiting(val refused: (String?) -> Unit, val open: () -> Unit)
+    /** Why a window doesn't open when nobody here said yes or no to it, with what to do about it. */
+    internal enum class Unasked(@StringRes val text: Int) {
+        /** Nobody answered in time. */
+        NO_ANSWER(R.string.app_window_no_answer),
+
+        /** The question can't show. */
+        CANT_ASK(R.string.app_window_cant_ask),
+    }
+
+    private class Waiting(val refused: (Unasked?) -> Unit, val open: (Int) -> Unit)
 
     /** What each PC waits for, by its sessions: several windows may ask at once. */
     private val waiting = HashMap<String, MutableMap<UInt, Waiting>>()
     private val main by lazy { Handler(Looper.getMainLooper()) }
 
     /**
-     * Asks for [app] in a window on [pcId]; [open] runs on a yes, [refused] on a no, or with
-     * what to do on the phone when nobody answered in time, or nobody can be asked.
+     * Asks for [app] in a window on [pcId]; [open] runs on a yes, with the stops until then
+     * ([ShareStops]), [refused] on a no, or with why nobody gave an answer. Right after a no
+     * the PC gets that one again ([AskPause]).
      */
     @SuppressLint("MissingPermission") // [MirrorRequests.canNotify] looked.
     fun ask(
@@ -60,9 +73,13 @@ internal object AppWindowRequests {
         session: UInt,
         pcName: String,
         app: String,
-        refused: (String?) -> Unit,
-        open: () -> Unit,
+        refused: (Unasked?) -> Unit,
+        open: (Int) -> Unit,
     ) {
+        if (AskPause.holds(pcId)) {
+            main.postDelayed({ refused(null) }, CANT_ASK_MS)
+            return
+        }
         val manager = NotificationManagerCompat.from(context)
         val canNotify = MirrorRequests.canNotify(context)
         context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
@@ -74,14 +91,15 @@ internal object AppWindowRequests {
         val question = question(context, pcId, name, app)
         val posted = canNotify &&
             runCatching { manager.notify(TAG, pcId.hashCode(), notification(context, pcId, name, app, question)) }.isSuccess
-        // With NectarLink on the screen the question comes up in it.
-        val opened = MirrorRequests.inForeground(context) && runCatching { context.startActivity(question) }.isSuccess
+        // With NectarLink on the screen the question comes up in it; soon after a no only where nothing else can show it.
+        val opened = MirrorRequests.inForeground(context) && !(posted && AskPause.quiet(pcId)) &&
+            runCatching { context.startActivity(question) }.isSuccess
         val (wait, why) = if (posted || opened) {
-            TIMEOUT_MS to R.string.app_window_no_answer
+            TIMEOUT_MS to Unasked.NO_ANSWER
         } else {
-            CANT_ASK_MS to R.string.app_window_cant_ask
+            CANT_ASK_MS to Unasked.CANT_ASK
         }
-        main.postDelayed({ if (take(pcId, session, asked)) refused(context.getString(why)) }, wait)
+        main.postDelayed({ if (take(pcId, session, asked)) refused(why) }, wait)
     }
 
     internal fun title(context: Context, pcName: String, app: String): String =
@@ -89,14 +107,16 @@ internal object AppWindowRequests {
 
     private fun question(context: Context, pcId: String, pcName: String, app: String): Intent =
         Intent(context, AppWindowAskActivity::class.java)
+            .setData(questionUri("app-window", pcId))
             .putExtra(EXTRA_PC, pcId)
             .putExtra(EXTRA_NAME, pcName)
             .putExtra(EXTRA_APP, app)
             .putExtra(EXTRA_ASKED_AT, SystemClock.elapsedRealtime())
             .addFlags(MirrorRequests.CONSENT_INTENT_FLAGS)
 
-    private fun notification(context: Context, pcId: String, pcName: String, app: String, question: Intent) =
-        NotificationCompat.Builder(context, CHANNEL)
+    private fun notification(context: Context, pcId: String, pcName: String, app: String, opened: Intent): Notification {
+        val question = MirrorRequests.tapped(opened)
+        return NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title(context, pcName, app))
             .setContentText(context.getString(R.string.mirror_request_text))
@@ -116,12 +136,13 @@ internal object AppWindowRequests {
                 val no = PendingIntent.getBroadcast(
                     context,
                     pcId.hashCode(),
-                    Intent(context, NotNowReceiver::class.java).putExtra(EXTRA_PC, pcId),
+                    Intent(context, NotNowReceiver::class.java).setData(questionUri("app-window", pcId)).putExtra(EXTRA_PC, pcId),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 )
                 addAnswers(context, question, pcId.hashCode(), no)
             }
             .build()
+    }
 
     @Synchronized
     private fun take(pcId: String, session: UInt, asked: Waiting): Boolean {
@@ -151,6 +172,7 @@ internal object AppWindowRequests {
     /** This phone's user said yes, or with [always] that [pcId] needn't ask any more. */
     internal fun allow(context: Context, pcId: String, pcName: String, always: Boolean) {
         if (always) MirrorAsk.set(context, pcId, false) else ScreenYes.give(pcId)
+        AskPause.lift(pcId)
         val opens = openWaiting(context, pcId)
         val screen = MirrorRequests.dismiss(context, pcId)
         if (screen != null) {
@@ -165,22 +187,24 @@ internal object AppWindowRequests {
         dismiss(context, pcId)
         val asked = takeAll(pcId)
         if (asked.isEmpty()) return false
+        val stops = ShareStops.count(pcId, ScreenYes.Sight.APP_WINDOWS)
         // The helper answers over a socket: off the main thread.
-        Thread({ asked.forEach { it.open() } }, "app-window-open").start()
+        Thread({ asked.forEach { it.open(stops) } }, "app-window-open").start()
         return true
     }
 
     /** This phone's user said no, and with it to all [pcId] waits for. */
     internal fun refuse(context: Context, pcId: String) {
+        AskPause.no(pcId)
         ScreenYes.takeBack(pcId)
         turnDown(context, pcId, null)
         MirrorRequests.dismiss(context, pcId)?.takeUnless { it.soundOnly }?.let { MirrorConsentActivity.onRefused(context, pcId) }
     }
 
-    /** The windows [pcId] waits for don't open, because of [reason] if that helps there. */
-    internal fun turnDown(context: Context, pcId: String, reason: String?) {
+    /** The windows [pcId] waits for don't open: a no, or [why] there was no answer to them. */
+    internal fun turnDown(context: Context, pcId: String, why: Unasked?) {
         dismiss(context, pcId)
-        takeAll(pcId).forEach { it.refused(reason) }
+        takeAll(pcId).forEach { it.refused(why) }
     }
 
     /** Not now, from the notification. */
@@ -207,7 +231,7 @@ internal object AppWindowRequests {
             val answered = answer == MirrorRequests.ALLOW || answer == MirrorRequests.ALWAYS
             // The question stays up when it wasn't this phone's user who tapped.
             if (answered && PcInput.answeredByPc(this)) return finishOverlay()
-            if (!OpenQuestions.opened(questionOf(pc), this, askedAt)) return finishOverlay()
+            if (AskPause.answered(pc, askedAt) || !OpenQuestions.opened(questionOf(pc), this, askedAt)) return finishOverlay()
             if (answered) return yes(answer == MirrorRequests.ALWAYS)
             dialog = MirrorRequests.askDialog(
                 this,

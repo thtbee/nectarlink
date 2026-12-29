@@ -23,8 +23,8 @@ internal object OpenQuestions {
     fun opened(question: String, activity: Activity, askedAt: Long): Boolean {
         val left = askedAt + STAYS_MS - SystemClock.elapsedRealtime()
         if (left <= 0) return false
-        close(question, except = activity)
         synchronized(open) { open.getOrPut(question, ::mutableSetOf) += activity }
+        close(question, except = activity)
         main.postDelayed({ if (synchronized(open) { open[question]?.contains(activity) == true }) activity.finishOverlay() }, left)
         return true
     }
@@ -35,6 +35,10 @@ internal object OpenQuestions {
             if (open[question].isNullOrEmpty()) open -= question
         }
     }
+
+    /** Whether [question] is on the screen in a way that [matches]. */
+    fun any(question: String, matches: (Activity) -> Boolean): Boolean =
+        synchronized(open) { open[question].orEmpty().toList() }.any(matches)
 
     /** Takes [question] off the screen without an answer. */
     fun close(question: String, except: Activity? = null) {

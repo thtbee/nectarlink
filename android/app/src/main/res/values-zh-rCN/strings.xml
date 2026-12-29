@@ -179,6 +179,7 @@
     <string name="mirror_request_title_sound">%1$s 想播放你手机的声音</string>
     <string name="mirror_request_text">“允许”适用于你的屏幕和应用窗口，直到这台电脑用完为止。选择“始终允许”后不再询问，这台电脑的鼠标和键盘也可以随时在这里使用。</string>
     <string name="mirror_request_text_android">点按即可共享。即使已关闭询问，Android 仍需要你的许可。</string>
+    <string name="mirror_request_android_too">Android 自身每次都会询问。</string>
     <string name="mirror_request_explain_sound">Android 会请求共享屏幕。发送到电脑的只有这部手机正在播放的声音，不包括屏幕和麦克风。点按通知中的“停止”即可结束共享。</string>
     <string name="mirror_request_text_sound">点按即可共享。Android 会请求共享屏幕；只有声音会发送到电脑。</string>
     <string name="mirror_ask_sound_text">“允许”仅适用于这次的声音。选择“始终允许”后不再询问，屏幕、应用窗口、鼠标和键盘也一样。</string>
@@ -1333,7 +1334,7 @@
     <string name="guide_mirror_summary">在电脑窗口中查看和收听手机，或在手机上查看电脑屏幕。</string>
     <string name="guide_mirror_where">设置 › 能力与权限（或 首页 › 控制电脑）</string>
     <string name="guide_mirror_need_2">Assist 或 Elevated，如果你想使用电脑的鼠标和键盘。</string>
-    <string name="guide_mirror_phone_1">电脑发起后，在 Android 的提示中点按“立即开始”。</string>
+    <string name="guide_mirror_phone_1">电脑发起后，点按“始终允许这台电脑”，再在 Android 的提示中点按“立即开始”。</string>
     <string name="guide_mirror_phone_2">在首页或通知中点按“停止”即可结束。</string>
     <string name="guide_mirror_pc_1">在电脑上启动“屏幕镜像”。</string>
     <string name="guide_mirror_privacy">对于新电脑，手机会一直询问，直到你点按“始终允许这台电脑”。没有 Elevated 时，Android 也会询问。可通过“共享屏幕前先询问”更改。</string>

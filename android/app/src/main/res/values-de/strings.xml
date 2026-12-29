@@ -185,6 +185,7 @@
     <string name="mirror_request_title_sound">%1$s möchte den Ton deines Telefons abspielen</string>
     <string name="mirror_request_text">„Erlauben“ gilt für deinen Bildschirm und App-Fenster, bis dieser PC fertig ist. Mit „Immer erlauben“ wird nicht mehr gefragt, und Maus und Tastatur dieses PCs funktionieren hier jederzeit.</string>
     <string name="mirror_request_text_android">Tippe zum Teilen. Android braucht deine Zustimmung, auch wenn die Nachfrage aus ist.</string>
+    <string name="mirror_request_android_too">Android selbst fragt jedes Mal.</string>
     <string name="mirror_request_explain_sound">Android fragt, ob du deinen Bildschirm teilen willst. Nur der Ton, der auf diesem Telefon läuft, geht an den PC, nicht dein Bildschirm oder Mikrofon. Tippe in der Benachrichtigung auf Beenden, um das Teilen zu beenden.</string>
     <string name="mirror_request_text_sound">Tippe, um ihn zu teilen. Android fragt nach der Bildschirmfreigabe; nur der Ton geht an den PC.</string>
     <string name="mirror_ask_sound_text">„Erlauben“ gilt nur für diesen Ton. Mit „Immer erlauben“ wird nicht mehr gefragt, auch nicht für Bildschirm, App-Fenster, Maus und Tastatur.</string>
@@ -1446,7 +1447,7 @@
     <string name="guide_mirror_summary">Sieh und höre dein Telefon in einem Fenster auf deinem PC oder sieh den Bildschirm deines PCs auf deinem Telefon.</string>
     <string name="guide_mirror_where">Einstellungen › Funktionsstufe und Berechtigungen (oder Startseite › PC steuern)</string>
     <string name="guide_mirror_need_2">Assist oder Elevated, wenn du Maus und Tastatur des PCs nutzen willst.</string>
-    <string name="guide_mirror_phone_1">Wenn dein PC sie startet, tippe in Androids Abfrage auf „Jetzt starten“.</string>
+    <string name="guide_mirror_phone_1">Wenn dein PC sie startet, tippe auf „Immer erlauben“ und dann in Androids Abfrage auf „Jetzt starten“.</string>
     <string name="guide_mirror_phone_2">Tippe auf der Startseite oder in der Benachrichtigung auf „Stopp“, um sie zu beenden.</string>
     <string name="guide_mirror_pc_1">Starte „Bildschirmspiegelung“ auf deinem PC.</string>
     <string name="guide_mirror_privacy">Bei einem neuen PC fragt dein Telefon, bis du auf „Immer erlauben“ tippst. Ohne Elevated fragt auch Android. Ändern kannst du das mit „Vor dem Teilen des Bildschirms fragen“.</string>

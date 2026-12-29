@@ -606,6 +606,19 @@ change things that need a step from you, and its notes say so.
 - **On a Mac, German, Spanish and French texts show the Mac's own keys,** such as ⌘K instead of Strg+K.
 - **On Linux with X11, the packages recommend the libraries that find all monitors and the time since the last
   input.** The Nix package now carries them.
+- **When two PCs ask for your phone's screen at once, both questions show.** With NectarLink open, only the first
+  one did.
+- **After Not now, a PC can't ask again for a few seconds,** and longer each time you say no. For ten minutes its
+  question also stays a notification instead of opening over NectarLink.
+- **Stop and Close all also end what is only starting.** An app window that was just opening came back after them.
+- **When you allow a second PC while another one has your phone's screen, the phone says so,** and the second PC
+  stops waiting.
+- **A PC with 0.1.7 stops waiting when nobody answers on the phone.**
+- **Without Elevated, a PC that needn't ask gets no extra window before Android's own question** once NectarLink may
+  record sound. In the Google Play build it stays.
+- **Type on phone says what to do when the phone asks first.** It stopped without a word, and ended the phone's sound
+  on the PC too.
+- **A chat message and a camera request from the same PC stay apart.** Tapping one could open the other.
 - **Pairing again after "Stop reconnecting" makes one connection** instead of sometimes two, so the first thing you
   send right after it arrives.
 - **A phone or PC whose app restarted is asked again for its texts, calls and wallpaper,** also when it was back at

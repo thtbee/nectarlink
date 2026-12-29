@@ -185,6 +185,7 @@
     <string name="mirror_request_title_sound">%1$s がお使いのスマートフォンのサウンドを再生しようとしています</string>
     <string name="mirror_request_text">「許可」は、この PC が見終わるまで、画面とアプリのウィンドウに適用されます。「常に許可」にすると確認しなくなり、この PC のマウスとキーボードもここでいつでも使えます。</string>
     <string name="mirror_request_text_android">タップして共有してください。確認をオフにしていても、Android では許可が必要です。</string>
+    <string name="mirror_request_android_too">Android 自体は毎回確認します。</string>
     <string name="mirror_request_explain_sound">Android が画面の共有を求めます。PC に送られるのはこのスマートフォンで再生中の音声だけで、画面やマイクは送られません。共有を終えるには通知の［停止］をタップします。</string>
     <string name="mirror_request_text_sound">タップして共有します。Androidから画面共有を求められますが、PCには音声のみ伝わります。</string>
     <string name="mirror_ask_sound_text">「許可」はこの音声だけに適用されます。「常に許可」にすると、画面、アプリのウィンドウ、マウス、キーボードについても確認しなくなります。</string>
@@ -1437,7 +1438,7 @@
     <string name="guide_mirror_summary">スマートフォンの画面と音をPCのウィンドウで楽しんだり、PCの画面をスマートフォンで見たりできます。</string>
     <string name="guide_mirror_where">設定 › 機能と権限（またはホーム › PCの操作）</string>
     <string name="guide_mirror_need_2">PCのマウスとキーボードを使う場合は、AssistまたはElevated。</string>
-    <string name="guide_mirror_phone_1">PCがミラーリングを始めたら、Androidの確認で「今すぐ開始」をタップします。</string>
+    <string name="guide_mirror_phone_1">PCがミラーリングを始めたら、「この PC を常に許可」をタップし、次にAndroidの確認で「今すぐ開始」をタップします。</string>
     <string name="guide_mirror_phone_2">終了するには、ホームまたは通知で「停止」をタップします。</string>
     <string name="guide_mirror_pc_1">PCで画面ミラーリングを開始します。</string>
     <string name="guide_mirror_privacy">新しいPCについては、「この PC を常に許可」をタップするまでスマートフォンで確認します。Elevatedがない場合は、Androidも確認します。「画面を共有する前に確認する」で変更できます。</string>
