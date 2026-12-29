@@ -215,6 +215,33 @@ Item {
             verify(shown("turnOnButton"))
         }
 
+        function test_withoutAdbTheNoteLeadsToIt() {
+            const states = {}
+            states["dev-1:mirroring.app_windows"] = { state: "locked", action: "raisePower", target: "elevated", minutes: 2 }
+            states["dev-1:mirroring.app_manage"] = { state: "available" }
+            const looks = PhoneInstall.adbLooks
+            AppController.featureStates = states
+            AppController.capsRevision++
+            wait(0)
+            compare(PhoneInstall.adbLooks, looks + 1)
+            verify(!shown("windowsNoteAdb"), "adb is there")
+            PhoneInstall.state = JSON.stringify({ adbMissing: true })
+            verify(shown("windowsNoteAdb"))
+            verify(button("windowsNoteText").text.indexOf("this PC also needs adb") > 0)
+            AppController.highlightTarget = ""
+            button("windowsNoteAdb").clicked()
+            compare(AppController.highlightTarget, "settings:install_phone")
+            // With no apps to look after either, the empty page leads there too.
+            states["dev-1:mirroring.app_manage"] = { state: "locked", action: "raisePower", target: "elevated", minutes: 2 }
+            AppController.featureStates = Object.assign({}, states)
+            AppController.capsRevision++
+            wait(0)
+            verify(!page.available)
+            verify(shown("emptyAction"))
+            PhoneInstall.state = "{}"
+            verify(!shown("emptyAction"))
+        }
+
         function test_noNoteWhileAppsOpen() {
             verify(page.canOpen)
             verify(!shown("windowsNote"))

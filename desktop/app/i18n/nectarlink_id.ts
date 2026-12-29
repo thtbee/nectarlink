@@ -2116,6 +2116,11 @@
         <translation>Membuka aplikasi di jendela memerlukan Elevated di ponsel.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/AppsPage.qml" line="258"/>
+        <source>To start it over a USB cable, this PC also needs adb.</source>
+        <translation>Untuk memulainya lewat kabel USB, PC ini juga memerlukan adb.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/AppsPage.qml" line="359"/>
         <source>Phone screen on the desktop</source>
         <translation>Layar ponsel di desktop</translation>

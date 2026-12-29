@@ -1499,6 +1499,7 @@
     <string name="elevated_try_again">Coba lagi</string>
     <string name="elevated_steps_title">Siapkan Wireless debugging</string>
     <string name="elevated_steps">1. Di Setelan › Tentang ponsel, ketuk Nomor build 7 kali untuk mengaktifkan Opsi pengembang.\n2. Saat terhubung ke Wi-Fi, aktifkan Wireless debugging di Opsi pengembang, buka, lalu ketuk Sambungkan perangkat dengan kode penyambungan.\n3. Biarkan kodenya terbuka dan ketik ke notifikasi NectarLink.\n\nDengan Elevated aktif, kode sekali pakai dalam notifikasi yang disembunyikan Android karena sensitif juga sampai ke PC Anda.</string>
+    <string name="elevated_steps_usb">Atau pakai kabel: di langkah 2, aktifkan USB debugging sebagai gantinya dan colokkan ponsel ke PC yang sudah dipasangkan. Elevated lalu berjalan sampai Anda mencabutnya. PC memerlukan adb: di NectarLink pada PC, Pengaturan › Instal di ponsel.</string>
     <string name="elevated_open_developer">Buka Opsi pengembang</string>
     <string name="elevated_pair_title">Pasangkan NectarLink dengan Wireless debugging</string>
     <string name="elevated_pair_text">Di Wireless debugging, ketuk Pasangkan perangkat dengan kode pemasangan, lalu ketik kodenya di sini.</string>

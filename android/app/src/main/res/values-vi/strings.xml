@@ -157,6 +157,7 @@
 <string name="elevated_try_again">Thử lại</string>
 <string name="elevated_steps_title">Thiết lập Gỡ lỗi không dây</string>
     <string name="elevated_steps">1. Trong Cài đặt › Giới thiệu về điện thoại, nhấn Số bản dựng 7 lần để bật Tùy chọn nhà phát triển.\n2. Khi đã kết nối Wi-Fi, bật Gỡ lỗi không dây trong Tùy chọn nhà phát triển, mở mục đó và nhấn Ghép nối thiết bị bằng mã ghép nối.\n3. Giữ mã mở và nhập mã vào thông báo của NectarLink.\n\nKhi Elevated đang bật, mã dùng một lần trong các thông báo mà Android ẩn vì nhạy cảm cũng được gửi đến PC của bạn.</string>
+<string name="elevated_steps_usb">Hoặc dùng cáp: ở bước 2, hãy bật Gỡ lỗi USB thay vào đó rồi cắm điện thoại vào PC đã ghép nối. Elevated sẽ chạy cho đến khi bạn rút cáp. PC cần có adb: trong NectarLink trên PC, mở Cài đặt › Cài lên điện thoại.</string>
 <string name="elevated_open_developer">Mở Tùy chọn nhà phát triển</string>
 <string name="elevated_pair_title">Ghép nối NectarLink với Gỡ lỗi không dây</string>
 <string name="elevated_pair_text">Trong Gỡ lỗi không dây, chạm Ghép nối thiết bị bằng mã ghép nối, rồi nhập mã vào đây.</string>

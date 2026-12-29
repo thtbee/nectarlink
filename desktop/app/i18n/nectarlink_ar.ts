@@ -2116,6 +2116,11 @@
         <translation>يحتاج فتح التطبيقات في نوافذ إلى Elevated على الهاتف.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/AppsPage.qml" line="258"/>
+        <source>To start it over a USB cable, this PC also needs adb.</source>
+        <translation>لتشغيله عبر كابل USB، يحتاج هذا الكمبيوتر أيضًا إلى adb.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/AppsPage.qml" line="359"/>
         <source>Phone screen on the desktop</source>
         <translation>شاشة الهاتف على سطح المكتب</translation>

@@ -2184,6 +2184,11 @@
         <translation>Чтобы открывать приложения в окнах, на телефоне нужен Elevated.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/AppsPage.qml" line="258"/>
+        <source>To start it over a USB cable, this PC also needs adb.</source>
+        <translation>Чтобы запустить его по USB-кабелю, на этом ПК нужен ещё и adb.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/AppsPage.qml" line="359"/>
         <source>Phone screen on the desktop</source>
         <translation>Экран телефона на рабочем столе</translation>

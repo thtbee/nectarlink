@@ -2184,6 +2184,11 @@
         <translation>Uygulamaları pencerede açmak için telefonda Elevated gerekir.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/AppsPage.qml" line="258"/>
+        <source>To start it over a USB cable, this PC also needs adb.</source>
+        <translation>USB kablosuyla başlatmak için bu bilgisayarda adb de gerekir.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/AppsPage.qml" line="359"/>
         <source>Phone screen on the desktop</source>
         <translation>Telefon ekranı masaüstünde</translation>

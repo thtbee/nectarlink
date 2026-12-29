@@ -59,6 +59,8 @@ pub struct Status {
     /// USB is turned off for this copy (`NECTARLINK_NO_ADB`, a development copy).
     pub usb_off: bool,
     pub tools: Tools,
+    /// Phones on a cable are looked for, but this PC has no adb ([`look_for_adb`]).
+    pub adb_missing: bool,
     /// An adb server answers.
     pub server: bool,
     pub phones: Vec<Phone>,
@@ -249,6 +251,24 @@ pub fn watch(on: bool) {
             update(|s| s.latest = Some(file.0));
         }
     });
+}
+
+/// Looks whether this PC has adb, for a page that names it when it's missing. Off the
+/// caller's thread: `PATH` may lead to a slow drive.
+pub fn look_for_adb() {
+    let _ = std::thread::Builder::new().name("adb-look".into()).spawn(|| {
+        let missing = adb_missing(
+            core_host::adb_enabled(),
+            || nectarlink_adb::locate_adb().is_some(),
+            || nectarlink_adb::server_answers(server()),
+        );
+        update(|s| s.adb_missing = missing);
+    });
+}
+
+/// Not when Use USB debugging is off, nor when someone else's adb server answers.
+fn adb_missing(enabled: bool, installed: impl Fn() -> bool, answers: impl Fn() -> bool) -> bool {
+    enabled && !installed() && !answers()
 }
 
 /// One look: the tools, the adb server (started when it isn't running), and the phones.
@@ -518,7 +538,10 @@ pub fn get_tools() {
                 tracing::info!(adb = %adb.display(), "downloaded Android's USB tools");
                 nectarlink_adb::set_fallback_adb(Some(adb));
                 nectarlink_adb::start_server(server());
-                update(|s| s.tools = Tools::Ready { own: true });
+                update(|s| {
+                    s.tools = Tools::Ready { own: true };
+                    s.adb_missing = false;
+                });
             }
             Err(e) => {
                 tracing::warn!(error = %e, "can't get Android's USB tools");
@@ -906,6 +929,14 @@ mod tests {
         // A file name that's a path is never followed.
         let sneaky = REPOSITORY_SAMPLE.replace("platform-tools_r37.0.1-win.zip", "../evil.zip");
         assert_eq!(tools_archive(&sneaky, "windows"), None);
+    }
+
+    #[test]
+    fn adb_is_missing_only_where_it_is_wanted_and_nothing_answers() {
+        assert!(adb_missing(true, || false, || false));
+        assert!(!adb_missing(true, || true, || false));
+        assert!(!adb_missing(true, || false, || true));
+        assert!(!adb_missing(false, || false, || false));
     }
 
     /// A zip with one stored and one deflated entry, as platform-tools has.

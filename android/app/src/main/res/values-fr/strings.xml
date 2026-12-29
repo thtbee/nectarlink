@@ -156,6 +156,7 @@
     <string name="elevated_try_again">Réessayer</string>
     <string name="elevated_steps_title">Configurer le débogage sans fil</string>
     <string name="elevated_steps">1. Dans Paramètres › À propos du téléphone, touchez Numéro de build 7 fois pour activer les Options pour les développeurs.\n2. En Wi-Fi, activez-y Débogage sans fil, ouvrez-le et touchez Associer l\'appareil avec un code d\'association.\n3. Laissez le code ouvert et saisissez-le dans la notification de NectarLink.\n\nAvec Elevated activé, les codes à usage unique des notifications qu\'Android masque comme sensibles arrivent aussi sur votre PC.</string>
+    <string name="elevated_steps_usb">Ou avec un câble : à l\'étape 2, activez plutôt le débogage USB et branchez le téléphone à votre PC associé. Elevated fonctionne alors jusqu\'à ce que vous le débranchiez. Le PC a besoin d\'adb : dans NectarLink sur le PC, Paramètres › Installer sur un téléphone.</string>
     <string name="elevated_open_developer">Ouvrir les Options pour les développeurs</string>
     <string name="elevated_pair_title">Associer NectarLink au débogage sans fil</string>
     <string name="elevated_pair_text">Dans Débogage sans fil, touchez Associer l\'appareil avec un code d\'association, puis saisissez le code ici.</string>

@@ -2184,6 +2184,11 @@
         <translation>Um Apps in Fenstern zu öffnen, braucht das Telefon Elevated.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/AppsPage.qml" line="258"/>
+        <source>To start it over a USB cable, this PC also needs adb.</source>
+        <translation>Um es über ein USB-Kabel zu starten, braucht dieser PC auch adb.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/AppsPage.qml" line="359"/>
         <source>Phone screen on the desktop</source>
         <translation>Telefonbildschirm auf dem Desktop</translation>

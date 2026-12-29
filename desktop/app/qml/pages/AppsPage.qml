@@ -235,6 +235,16 @@ Item {
     function launch(app) {
         Mirror.startApp(deviceId, appKey(app), app.label)
     }
+    readonly property bool needsElevated: !!feature && feature.action === "raisePower" && feature.target === "elevated"
+    // Looked for again whenever the page shows it, as adb may have come since.
+    readonly property bool looksForAdb: needsElevated && visible
+    onLooksForAdbChanged: if (looksForAdb) PhoneInstall.lookForAdb()
+    readonly property bool adbMissing: {
+        if (!needsElevated)
+            return false
+        try { return JSON.parse(PhoneInstall.state).adbMissing === true } catch (e) { return false }
+    }
+    function getAdb() { AppController.triggerHighlight("settings:install_phone") }
     // Why apps don't open in windows now, in a line (#528).
     readonly property string whyNoWindows: {
         const f = feature || {}
@@ -243,8 +253,9 @@ Item {
         if (String(f.reason || "").startsWith("android:"))
             return qsTr("Opening apps in windows needs Android %1 or newer on the phone.").arg(Format.digits(f.reason.slice(8)))
         // Over a cable, Elevated starts only with adb on this PC (#1250).
-        if (f.action === "raisePower" && f.target === "elevated")
+        if (needsElevated)
             return qsTr("Opening apps in windows needs Elevated on the phone.")
+                + (adbMissing ? " " + qsTr("To start it over a USB cable, this PC also needs adb.") : "")
         return f.reason || qsTr("Set up Wireless debugging in NectarLink on the phone to open its apps here.")
     }
     // How many times a tap was turned away since the page opened: the note says why.
@@ -341,6 +352,8 @@ Item {
     onListingAllChanged: if (listingAll && active) Mirror.loadAllApps(deviceId)
     onAvailableChanged: loadIfNeeded()
     Component.onCompleted: {
+        if (looksForAdb)
+            PhoneInstall.lookForAdb()
         syncApps()
         loadIfNeeded()
     }
@@ -397,6 +410,8 @@ Item {
         body: page.deviceId.length === 0
             ? qsTr("Pair your phone to open its apps here.")
             : page.whyNoWindows
+        actionText: page.adbMissing ? qsTranslate("DoctorSheet", "Set up USB") : ""
+        onAction: page.getAdb()
         LockChip {
             anchors.horizontalCenter: parent.horizontalCenter
             visible: page.deviceId.length > 0 && label.length > 0
@@ -532,6 +547,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: noteRow.width - noteIcon.width - noteRow.spacing
                         - (noteChip.visible ? noteChip.width + noteRow.spacing : 0)
+                        - (noteAdb.visible ? noteAdb.width + noteRow.spacing : 0)
                     wrapMode: Text.WordWrap
                     role: "body"
                     text: page.whyNoWindows + " "
@@ -542,6 +558,16 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: label.length > 0
                     feature: page.feature
+                }
+                Button {
+                    id: noteAdb
+                    objectName: "windowsNoteAdb"
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: page.adbMissing
+                    variant: "tonal"
+                    size: "sm"
+                    text: qsTranslate("DoctorSheet", "Set up USB")
+                    onClicked: page.getAdb()
                 }
             }
             // A tap that couldn't open an app draws the eye here.

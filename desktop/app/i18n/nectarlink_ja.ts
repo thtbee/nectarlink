@@ -2184,6 +2184,11 @@
         <translation>アプリをウィンドウで開くには、スマートフォンに Elevated が必要です。</translation>
     </message>
     <message>
+        <location filename="../qml/pages/AppsPage.qml" line="258"/>
+        <source>To start it over a USB cable, this PC also needs adb.</source>
+        <translation>USB ケーブルで開始するには、この PC に adb も必要です。</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/AppsPage.qml" line="359"/>
         <source>Phone screen on the desktop</source>
         <translation>スマートフォンの画面をデスクトップに置く</translation>

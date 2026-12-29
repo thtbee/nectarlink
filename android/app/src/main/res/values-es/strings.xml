@@ -162,6 +162,7 @@
     <string name="elevated_try_again">Reintentar</string>
     <string name="elevated_steps_title">Configurar la depuración inalámbrica</string>
     <string name="elevated_steps">1. En Ajustes › Información del teléfono, toca Número de compilación 7 veces para activar las Opciones de desarrollador.\n2. Con Wi-Fi, activa ahí Depuración inalámbrica, ábrela y toca Vincular dispositivo con código de sincronización.\n3. Deja el código abierto y escríbelo en la notificación de NectarLink.\n\nCon Elevated activado, también llegan a tu PC los códigos de un solo uso de las notificaciones que Android oculta por ser sensibles.</string>
+    <string name="elevated_steps_usb">O usa un cable: en el paso 2, activa en su lugar la depuración por USB y conecta el teléfono a tu PC vinculado. Elevated funciona entonces hasta que lo desconectes. El PC necesita adb: allí, en NectarLink, Ajustes › Instalar en un teléfono.</string>
     <string name="elevated_open_developer">Abrir opciones de desarrollador</string>
     <string name="elevated_pair_title">Emparejar NectarLink con depuración inalámbrica</string>
     <string name="elevated_pair_text">En Depuración inalámbrica, toca Emparejar dispositivo con código de emparejamiento y escribe el código aquí.</string>

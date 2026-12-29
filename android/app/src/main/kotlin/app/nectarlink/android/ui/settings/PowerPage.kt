@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.geometry.Offset
@@ -591,7 +593,11 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
     }
     fun setUp() {
         when (method) {
-            ElevatedMethod.WirelessDebugging -> steps = true
+            ElevatedMethod.WirelessDebugging -> {
+                Disclosures.startingElevated(context)
+                steps = true
+                scope.launch { if (Elevated.setUpOverUsb()) steps = false }
+            }
             ElevatedMethod.Shizuku -> scope.launch {
                 Disclosures.startingElevated(context)
                 if (!Elevated.setUpWithShizuku() && !ShizukuElevated.running()) openShizuku(context)
@@ -719,7 +725,12 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
             containerColor = app.nectarlink.android.ui.theme.glassModalContainerColor(),
             title = { Text(stringResource(R.string.elevated_steps_title)) },
             // The Play build leaves Android's hidden one-time codes alone: its steps don't promise them.
-            text = { Text(stringResource(if (BuildConfig.PLAY) R.string.elevated_steps_play else R.string.elevated_steps)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(if (BuildConfig.PLAY) R.string.elevated_steps_play else R.string.elevated_steps))
+                    Text(stringResource(R.string.elevated_steps_usb))
+                }
+            },
             confirmButton = {
                 TextButton(onClick = {
                     steps = false

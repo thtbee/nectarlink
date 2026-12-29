@@ -160,6 +160,7 @@
     <string name="elevated_try_again">Spróbuj ponownie</string>
     <string name="elevated_steps_title">Skonfiguruj debugowanie bezprzewodowe</string>
     <string name="elevated_steps">1. W Ustawienia › Telefon – informacje dotknij 7 razy pozycji Numer kompilacji, aby włączyć Opcje programisty.\n2. Przy połączeniu z Wi-Fi włącz w nich Debugowanie bezprzewodowe, otwórz je i dotknij Sparuj urządzenie za pomocą kodu parowania.\n3. Zostaw kod otwarty i wpisz go w powiadomieniu NectarLink.\n\nGdy Elevated jest włączony, na komputer docierają też kody jednorazowe z powiadomień, które Android ukrywa jako poufne.</string>
+    <string name="elevated_steps_usb">Możesz też użyć kabla: w kroku 2 włącz zamiast tego debugowanie USB i podłącz telefon do sparowanego komputera. Elevated działa wtedy, dopóki go nie odłączysz. Komputer potrzebuje adb: w NectarLink na komputerze Ustawienia › Zainstaluj na telefonie.</string>
     <string name="elevated_open_developer">Otwórz Opcje programisty</string>
     <string name="elevated_pair_title">Sparuj NectarLink przez debugowanie bezprzewodowe</string>
     <string name="elevated_pair_text">W ustawieniach debugowania bezprzewodowego dotknij Sparuj urządzenie za pomocą kodu parowania, a następnie wpisz kod tutaj.</string>

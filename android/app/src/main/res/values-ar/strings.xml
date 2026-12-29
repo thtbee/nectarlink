@@ -156,6 +156,7 @@
     <string name="elevated_try_again">حاول مرة أخرى</string>
     <string name="elevated_steps_title">إعداد تصحيح الأخطاء اللاسلكي</string>
     <string name="elevated_steps">\u200F1. في الإعدادات › حول الهاتف، انقر على رقم الإصدار 7 مرات لتشغيل خيارات المطوّرين.\n2. وأنت متصل بشبكة Wi-Fi، شغّل تصحيح الأخطاء اللاسلكي في خيارات المطوّرين، وافتحه وانقر على \"إقران الجهاز باستخدام رمز الإقران\".\n3. أبقِ الرمز مفتوحًا واكتبه في إشعار NectarLink.\n\nمع تشغيل Elevated، تصل أيضًا إلى الكمبيوتر الرموز لمرة واحدة في الإشعارات التي يخفيها Android لأنها حساسة.</string>
+    <string name="elevated_steps_usb">أو استخدم كابلًا: في الخطوة 2، شغّل تصحيح أخطاء USB بدلًا من ذلك، ووصّل الهاتف بالكمبيوتر المقترن. عندها تعمل Elevated إلى أن تفصله. يحتاج الكمبيوتر إلى adb: في NectarLink عليه، الإعدادات › تثبيت على هاتف.</string>
     <string name="elevated_open_developer">فتح خيارات المطوّرين</string>
     <string name="elevated_pair_title">إقران NectarLink عبر تصحيح الأخطاء اللاسلكي</string>
     <string name="elevated_pair_text">في تصحيح الأخطاء اللاسلكي، انقر على إقران الجهاز باستخدام رمز الإقران، ثم اكتب الرمز هنا.</string>

@@ -2116,6 +2116,11 @@
         <translation>앱을 창으로 열려면 휴대폰에 Elevated가 필요합니다.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/AppsPage.qml" line="258"/>
+        <source>To start it over a USB cable, this PC also needs adb.</source>
+        <translation>USB 케이블로 시작하려면 이 PC에 adb도 필요합니다.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/AppsPage.qml" line="359"/>
         <source>Phone screen on the desktop</source>
         <translation>바탕 화면에 휴대폰 화면 표시</translation>

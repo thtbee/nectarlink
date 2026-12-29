@@ -39,6 +39,10 @@ pub mod qobject {
         /// The page opened or closed: phones are only looked for while it's open.
         #[qinvokable]
         fn watch(self: &PhoneInstall, on: bool);
+        /// Looks whether this PC has adb (`adbMissing` in the state).
+        #[qinvokable]
+        #[cxx_name = "lookForAdb"]
+        fn look_for_adb(self: &PhoneInstall);
         /// Downloads Google's USB tools (platform-tools).
         #[qinvokable]
         #[cxx_name = "getTools"]
@@ -81,6 +85,10 @@ impl qobject::PhoneInstall {
         phone_install::watch(on);
     }
 
+    pub fn look_for_adb(&self) {
+        phone_install::look_for_adb();
+    }
+
     pub fn get_tools(&self) {
         phone_install::get_tools();
     }
@@ -113,7 +121,7 @@ fn platform() -> &'static str {
     }
 }
 
-/// The page's state: `{ usbOff, platform, server, driverMissing, latest, tools, phones, job }`.
+/// The page's state: `{ usbOff, adbMissing, platform, server, driverMissing, latest, tools, phones, job }`.
 fn json() -> Value {
     let status = phone_install::status();
     let tools = match &status.tools {
@@ -166,6 +174,7 @@ fn json() -> Value {
     };
     json!({
         "usbOff": status.usb_off,
+        "adbMissing": status.adb_missing,
         "platform": platform(),
         "server": status.server,
         "driverMissing": status.driver_missing,

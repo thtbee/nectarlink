@@ -49,6 +49,7 @@ class ElevatedConsentTest {
             "suspend fun setUpWithRoot(): Boolean = withContext(Dispatchers.IO) {",
             "suspend fun setUpWithShizuku(): Boolean = withContext(Dispatchers.IO) {",
             "suspend fun pair(code: String): Boolean = withContext(Dispatchers.IO) {",
+            "suspend fun setUpOverUsb(): Boolean = withContext(Dispatchers.IO) {",
         )) {
             assertEquals("$signature checks consent first", "if (!consented()) return@withContext false", firstLineOf(signature))
         }

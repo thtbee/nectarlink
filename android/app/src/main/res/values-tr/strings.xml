@@ -160,6 +160,7 @@
     <string name="elevated_try_again">Tekrar dene</string>
     <string name="elevated_steps_title">Kablosuz hata ayıklamayı ayarlayın</string>
     <string name="elevated_steps">1. Geliştirici seçenekleri\'ni açmak için Ayarlar › Telefon hakkında bölümünde Derleme numarası\'na 7 kez dokunun.\n2. Wi-Fi\'a bağlıyken Geliştirici seçenekleri\'nde Kablosuz hata ayıklama\'yı açın, içine girin ve Cihazı eşleme koduyla eşle\'ye dokunun.\n3. Kodu açık tutun ve NectarLink bildirimine yazın.\n\nElevated açıkken, Android\'in hassas olduğu için gizlediği bildirimlerdeki tek kullanımlık kodlar da bilgisayarınıza ulaşır.</string>
+    <string name="elevated_steps_usb">Ya da kablo kullanın: 2. adımda bunun yerine USB hata ayıklamayı açın ve telefonu eşlenmiş bilgisayarınıza takın. Elevated, kabloyu çıkarana kadar çalışır. Bilgisayarda adb gerekir: oradaki NectarLink\'te Ayarlar › Telefona yükle.</string>
     <string name="elevated_open_developer">Geliştirici seçeneklerini aç</string>
     <string name="elevated_pair_title">NectarLink\'i Kablosuz hata ayıklama ile eşleştirin</string>
     <string name="elevated_pair_text">Kablosuz hata ayıklama bölümünde Eşleme kodu ile cihazı eşle\'ye dokunun, ardından kodu buraya yazın.</string>

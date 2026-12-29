@@ -160,6 +160,7 @@
     <string name="elevated_try_again">Tentar de novo</string>
     <string name="elevated_steps_title">Configurar a depuração por Wi-Fi</string>
     <string name="elevated_steps">1. Em Configurações › Sobre o telefone, toque em Número da versão 7 vezes para ativar as Opções do desenvolvedor.\n2. No Wi-Fi, ative nelas a Depuração por Wi-Fi, abra-a e toque em Parear o dispositivo com um código de pareamento.\n3. Deixe o código aberto e digite-o na notificação do NectarLink.\n\nCom o Elevated ativado, os códigos de uso único em notificações que o Android oculta por serem confidenciais também chegam ao PC.</string>
+    <string name="elevated_steps_usb">Ou use um cabo: no passo 2, ative a depuração USB em vez disso e conecte o celular ao PC pareado. O Elevated funciona então até você desconectar. O PC precisa do adb: no NectarLink do PC, Configurações › Instalar em um celular.</string>
     <string name="elevated_open_developer">Abrir as Opções do desenvolvedor</string>
     <string name="elevated_pair_title">Parear o NectarLink pela depuração por Wi-Fi</string>
     <string name="elevated_pair_text">Em Depuração por Wi-Fi, toque em Parear o dispositivo com um código de pareamento e digite o código aqui.</string>

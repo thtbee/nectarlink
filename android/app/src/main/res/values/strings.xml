@@ -169,6 +169,7 @@
     <string name="elevated_try_again">Try again</string>
     <string name="elevated_steps_title">Set up Wireless debugging</string>
     <string name="elevated_steps">1. In Settings › About phone, tap Build number 7 times to turn on Developer options.\n2. On Wi-Fi, turn on Wireless debugging in Developer options, open it and tap Pair device with pairing code.\n3. Keep the code open and type it into NectarLink\'s notification.\n\nWith Elevated on, one-time codes in notifications that Android hides as sensitive reach your PC too.</string>
+    <string name="elevated_steps_usb">Or use a cable: in step 2, turn on USB debugging instead and plug the phone into your paired PC. Elevated then runs until you unplug it. The PC needs adb: in NectarLink there, Settings › Install on a phone.</string>
     <string name="elevated_open_developer">Open Developer options</string>
     <string name="elevated_pair_title">Pair NectarLink with Wireless debugging</string>
     <string name="elevated_pair_text">In Wireless debugging, tap Pair device with pairing code, then type the code here.</string>

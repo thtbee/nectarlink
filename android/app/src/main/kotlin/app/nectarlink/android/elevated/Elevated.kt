@@ -1681,6 +1681,16 @@ object Elevated {
     }
 
     /**
+     * The user tapped Set up: a PC on a cable may start Elevated again after it was
+     * turned off, and does so now when it's plugged in already.
+     */
+    suspend fun setUpOverUsb(): Boolean = withContext(Dispatchers.IO) {
+        if (!consented()) return@withContext false
+        setHeld(false)
+        startOverUsb()
+    }
+
+    /**
      * Whether Elevated may start: always outside Play; in the Play build only once the
      * user accepted its disclosure. Checked by [start], by [startOverUsbLocked]
      * itself, which every start over USB goes through (a PC on USB would otherwise
@@ -1707,6 +1717,8 @@ object Elevated {
             dropKeptHelperLocked()
             connectSocketLocked(port, token, overUsb = true)
             Log.i(TAG, "started over USB")
+            // Set up with a cable instead of a pairing code: nothing left to type.
+            PairingNotification.dismiss(context)
             cancelRetry()
             true
         }.getOrElse {

@@ -164,6 +164,7 @@
     <string name="elevated_try_again">다시 시도</string>
     <string name="elevated_steps_title">무선 디버깅 설정</string>
     <string name="elevated_steps">1. 설정 › 휴대전화 정보에서 빌드 번호를 7번 탭해 개발자 옵션을 켭니다.\n2. Wi-Fi에 연결된 상태로 개발자 옵션에서 무선 디버깅을 켜고 연 다음 페어링 코드로 기기 페어링을 탭합니다.\n3. 코드를 열어 둔 채 NectarLink 알림에 입력합니다.\n\nElevated가 켜져 있으면 Android가 민감한 정보로 숨기는 알림의 일회용 코드도 PC에 전달됩니다.</string>
+    <string name="elevated_steps_usb">케이블을 써도 됩니다. 2단계에서 대신 USB 디버깅을 켜고 휴대폰을 페어링된 PC에 연결하세요. 그러면 케이블을 뽑을 때까지 Elevated가 실행됩니다. PC에는 adb가 필요합니다. PC의 NectarLink에서 설정 › 휴대폰에 설치를 여세요.</string>
     <string name="elevated_open_developer">개발자 옵션 열기</string>
     <string name="elevated_pair_title">무선 디버깅으로 NectarLink 페어링</string>
     <string name="elevated_pair_text">무선 디버깅에서 페어링 코드로 기기 페어링을 탭한 다음 여기에 코드를 입력하세요.</string>

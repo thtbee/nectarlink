@@ -160,6 +160,7 @@
     <string name="elevated_try_again">もう一度お試しください</string>
     <string name="elevated_steps_title">ワイヤレス デバッグの設定</string>
     <string name="elevated_steps">1. 設定 › デバイス情報 で「ビルド番号」を7回タップし、開発者向けオプションをオンにします。\n2. Wi-Fiに接続した状態で、開発者向けオプションの「ワイヤレス デバッグ」をオンにして開き、「ペア設定コードによるデバイスのペア設定」をタップします。\n3. コードを開いたまま、NectarLinkの通知に入力します。\n\nElevated がオンの場合、Android が機密として隠す通知のワンタイムコードもPCに届きます。</string>
+    <string name="elevated_steps_usb">ケーブルも使えます。手順 2 で代わりに USB デバッグをオンにし、ペア設定済みの PC にスマートフォンを接続します。Elevated はケーブルを抜くまで動作します。PC には adb が必要です。PC の NectarLink で「設定 › スマートフォンにインストール」を開いてください。</string>
     <string name="elevated_open_developer">開発者向けオプションを開く</string>
     <string name="elevated_pair_title">NectarLinkをワイヤレス デバッグとペアリング</string>
     <string name="elevated_pair_text">「ワイヤレス デバッグ」で「ペアリングコードでデバイスをペアリング」をタップし、ここにコードを入力してください。</string>

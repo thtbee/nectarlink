@@ -154,6 +154,7 @@
     <string name="elevated_try_again">重试</string>
     <string name="elevated_steps_title">设置无线调试</string>
     <string name="elevated_steps">1. 在“设置 › 关于手机”中点按“版本号”7 次，打开开发者选项。\n2. 连接 Wi-Fi 后，在“开发者选项”中打开“无线调试”，进入后点按“使用配对码配对设备”。\n3. 让配对码保持打开，并在 NectarLink 通知中输入。\n\n打开 Elevated 后，Android 因敏感而隐藏的通知中的一次性验证码也会传到你的电脑。</string>
+    <string name="elevated_steps_usb">也可以用数据线：在第 2 步改为开启 USB 调试，并把手机连接到已配对的电脑。Elevated 会一直运行到你拔下数据线。电脑需要 adb：在电脑的 NectarLink 中打开“设置 › 安装到手机”。</string>
     <string name="elevated_open_developer">打开开发者选项</string>
     <string name="elevated_pair_title">将NectarLink与无线调试配对</string>
     <string name="elevated_pair_text">在无线调试中，点按“使用配对码配对设备”，然后在此输入配对码。</string>

@@ -2184,6 +2184,11 @@
         <translation>在視窗中開啟應用程式需要手機上有 Elevated。</translation>
     </message>
     <message>
+        <location filename="../qml/pages/AppsPage.qml" line="258"/>
+        <source>To start it over a USB cable, this PC also needs adb.</source>
+        <translation>要透過 USB 傳輸線啟動它，這台電腦還需要 adb。</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/AppsPage.qml" line="359"/>
         <source>Phone screen on the desktop</source>
         <translation>在桌面顯示手機畫面圖示</translation>

@@ -160,6 +160,7 @@
     <string name="elevated_try_again">Erneut versuchen</string>
     <string name="elevated_steps_title">Kabelloses Debugging einrichten</string>
     <string name="elevated_steps">1. Tippe unter „Einstellungen › Über das Telefon“ 7-mal auf „Build-Nummer“, um die Entwickleroptionen einzuschalten.\n2. Schalte dort im WLAN „Kabelloses Debugging“ ein, öffne es und tippe auf „Gerät mit einem Kopplungscode koppeln“.\n3. Lass den Code offen und gib ihn in die Benachrichtigung von NectarLink ein.\n\nIst Elevated an, erreichen auch Einmalcodes in Benachrichtigungen, die Android als sensibel ausblendet, deinen PC.</string>
+    <string name="elevated_steps_usb">Oder mit Kabel: Schalte in Schritt 2 stattdessen USB-Debugging ein und schließe das Telefon an deinen gekoppelten PC an. Elevated läuft dann, bis du es abziehst. Der PC braucht adb: dort in NectarLink unter Einstellungen › Auf einem Telefon installieren.</string>
     <string name="elevated_open_developer">Entwickleroptionen öffnen</string>
     <string name="elevated_pair_title">NectarLink mit Kabellosem Debugging koppeln</string>
     <string name="elevated_pair_text">Tippe in „Kabelloses Debugging“ auf „Gerät mit Kopplungscode koppeln“ und gib den Code anschließend hier ein.</string>

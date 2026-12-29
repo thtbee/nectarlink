@@ -154,6 +154,7 @@
     <string name="elevated_try_again">重試</string>
     <string name="elevated_steps_title">設定無線偵錯</string>
     <string name="elevated_steps">1. 在「設定 › 關於手機」中輕觸「版本號碼」7 次，開啟開發人員選項。\n2. 連上 Wi-Fi 後，在「開發人員選項」中開啟「無線偵錯」，進入後輕觸「使用配對碼配對裝置」。\n3. 讓配對碼保持開啟，並在 NectarLink 通知中輸入。\n\n開啟 Elevated 後，Android 因敏感而隱藏的通知中的一次性驗證碼也會傳到你的電腦。</string>
+    <string name="elevated_steps_usb">也可以用傳輸線：在步驟 2 改為開啟 USB 偵錯，並把手機接到已配對的電腦。Elevated 會一直執行到你拔下傳輸線。電腦需要 adb：在電腦的 NectarLink 中開啟「設定 › 安裝到手機」。</string>
     <string name="elevated_open_developer">開啟開發人員選項</string>
     <string name="elevated_pair_title">將 NectarLink 與無線偵錯配對</string>
     <string name="elevated_pair_text">在無線偵錯中，輕觸「使用配對碼配對裝置」，然後在此輸入配對碼。</string>
