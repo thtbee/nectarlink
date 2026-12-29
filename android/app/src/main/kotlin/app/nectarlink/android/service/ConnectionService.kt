@@ -408,7 +408,8 @@ class ConnectionService : LifecycleService() {
         companion object {
             fun of(state: CoreState) = Status(
                 state.devices.filter { it.online }.map { it.name },
-                state.devices.size,
+                // Nobody knows yet while the core starts, so it doesn't say that nothing is paired.
+                if (state.status is app.nectarlink.android.core.CoreStatus.Starting) maxOf(state.devices.size, 1) else state.devices.size,
                 // Not trying to reach PCs then (#397), so it shouldn't look like it is.
                 noNetwork = !state.hasNetwork && !state.awayMode && !state.usbOnly,
                 pause = state.dialingPause.takeIf { !state.awayMode },
