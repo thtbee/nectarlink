@@ -10306,7 +10306,7 @@ Voraussetzungen
 Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.
 
 What NectarLink sends
-- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for counting installs. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
+- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for this count. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
 - A problem report, only when you make one. You see all of it before it&apos;s sent.
 
 End-to-end encrypted
@@ -10318,7 +10318,7 @@ You choose for each device
 Telefon und PC sprechen direkt miteinander, über dein Netzwerk oder ein USB-Kabel. Ist „Über mobile Daten verbinden“ an, können verschlüsselte Daten unterwegs über ein Relay laufen. Die Update-Suche fragt GitHub Releases ab. Ausschalten kannst du sie unter Einstellungen › Updates › Nach Updates suchen.
 
 Was NectarLink sendet
-- Einmal am Tag eine Zählung: die App-Version, dein System, wie oft jede Funktion geklappt hat, und eine Zufallszahl, die nur zum Zählen der Installationen dient. Die Telefon-App sendet ihre eigene, mit dem Modell des Telefons. Keine Namen, Nachrichten, Dateien oder Adressen. Schalte sie mit „Tägliche Zählung senden“ in Einstellungen › Speicher und Datenschutz aus.
+- Einmal am Tag eine Zählung: die App-Version, dein System, wie oft jede Funktion geklappt hat, und eine Zufallszahl, die nur für diese Zählung erzeugt wird. Die Telefon-App sendet ihre eigene, mit dem Modell des Telefons. Keine Namen, Nachrichten, Dateien oder Adressen. Schalte sie mit „Tägliche Zählung senden“ in Einstellungen › Speicher und Datenschutz aus.
 - Einen Problembericht, nur wenn du einen erstellst. Du siehst ihn vollständig, bevor er gesendet wird.
 
 Ende-zu-Ende-verschlüsselt
@@ -15455,17 +15455,17 @@ Voraussetzungen
         <translation>Bildschirm wird geteilt</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="211"/>
+        <location filename="../qml/components/MainTopBar.qml" line="212"/>
         <source>Stop</source>
         <translation>Stoppen</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="213"/>
+        <location filename="../qml/components/MainTopBar.qml" line="214"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>Webcam-Freigabe dieses PCs beenden</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="214"/>
+        <location filename="../qml/components/MainTopBar.qml" line="215"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>Bildschirmfreigabe dieses PCs beenden</translation>
     </message>
@@ -26358,6 +26358,11 @@ Voraussetzungen
         <translation>Fenster von NectarLink, gespiegelte Bildschirme und Pop-ups erscheinen nicht in Bildschirmfreigaben und Screenshots.</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
+        <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for this count. Nothing personal.</source>
+        <translation>Einmal am Tag: App-Version, Plattform und Modell, wie oft jede Funktion geklappt hat oder nicht, und eine zufällige ID, die nur für diese Zählung erzeugt wird. Nichts Persönliches.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="86"/>
         <source>This PC&apos;s key</source>
         <translation>Schlüssel dieses PCs</translation>
@@ -29443,9 +29448,8 @@ Voraussetzungen
         <translation>Tägliche Zählung senden</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
-        <translation>Einmal am Tag: App-Version, Plattform und Modell, wie oft jede Funktion geklappt hat oder nicht, und eine zufällige ID nur zum Zählen der Installationen. Nichts Persönliches.</translation>
+        <translation type="vanished">Einmal am Tag: App-Version, Plattform und Modell, wie oft jede Funktion geklappt hat oder nicht, und eine zufällige ID nur zum Zählen der Installationen. Nichts Persönliches.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="93"/>

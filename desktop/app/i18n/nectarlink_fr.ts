@@ -10192,7 +10192,7 @@ Ce qu&apos;il vous faut
 Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.
 
 What NectarLink sends
-- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for counting installs. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
+- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for this count. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
 - A problem report, only when you make one. You see all of it before it&apos;s sent.
 
 End-to-end encrypted
@@ -10204,7 +10204,7 @@ You choose for each device
 Votre téléphone et votre PC se parlent directement par votre réseau ou un câble USB. Avec Connexion par données mobiles, le trafic chiffré peut passer par un relais quand vous êtes absent. La recherche de mises à jour contacte GitHub Releases. Désactivez-la dans Paramètres › Mises à jour › Rechercher des mises à jour.
 
 Ce que NectarLink envoie
-- Une fois par jour, un comptage : la version de l&apos;appli, votre système, combien de fois chaque fonction a marché, et un nombre aléatoire créé uniquement pour compter les installations. L&apos;appli du téléphone envoie le sien, avec le modèle du téléphone. Aucun nom, message, fichier ni adresse. Désactivez-le avec Envoyer un comptage quotidien dans Paramètres › Stockage et confidentialité.
+- Une fois par jour, un comptage : la version de l&apos;appli, votre système, combien de fois chaque fonction a marché, et un nombre aléatoire créé uniquement pour ce comptage. L&apos;appli du téléphone envoie le sien, avec le modèle du téléphone. Aucun nom, message, fichier ni adresse. Désactivez-le avec Envoyer un comptage quotidien dans Paramètres › Stockage et confidentialité.
 - Un rapport de problème, uniquement quand vous en créez un. Vous le voyez en entier avant l&apos;envoi.
 
 Chiffré de bout en bout
@@ -15145,17 +15145,17 @@ Ce qu&apos;il vous faut
         <translation>Partage d&apos;écran</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="211"/>
+        <location filename="../qml/components/MainTopBar.qml" line="212"/>
         <source>Stop</source>
         <translation>Arrêter</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="213"/>
+        <location filename="../qml/components/MainTopBar.qml" line="214"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>Arrêter le partage de la webcam de ce PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="214"/>
+        <location filename="../qml/components/MainTopBar.qml" line="215"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>Arrêter le partage de l&apos;écran de ce PC</translation>
     </message>
@@ -27822,6 +27822,11 @@ Ce qu&apos;il vous faut
         <translation>Envoyer un comptage quotidien</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
+        <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for this count. Nothing personal.</source>
+        <translation>Une fois par jour : la version de l&apos;appli, la plateforme et le modèle, la fréquence de réussite ou d&apos;échec de chaque fonction, et un identifiant aléatoire créé uniquement pour ce comptage. Rien de personnel.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="86"/>
         <source>This PC&apos;s key</source>
         <translation>Clé de ce PC</translation>
@@ -29077,9 +29082,8 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Envoie aussi ce que les gestionnaires de mots de passe marquent privé. Quitte le presse-papiers du téléphone après une minute quand Android le permet, et n&apos;est jamais gardé dans l&apos;historique.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
-        <translation>Une fois par jour : la version de l&apos;appli, la plateforme et le modèle, la fréquence de réussite ou d&apos;échec de chaque fonction, et un identifiant aléatoire servant uniquement à compter les installations. Rien de personnel.</translation>
+        <translation type="vanished">Une fois par jour : la version de l&apos;appli, la plateforme et le modèle, la fréquence de réussite ou d&apos;échec de chaque fonction, et un identifiant aléatoire servant uniquement à compter les installations. Rien de personnel.</translation>
     </message>
     <message>
         <source>%1 clips · %2 · kept until deleted</source>

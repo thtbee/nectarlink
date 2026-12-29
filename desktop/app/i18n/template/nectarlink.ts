@@ -8428,22 +8428,6 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../rust_strings.h" line="667"/>
-        <source>Local by default
-Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.
-
-What NectarLink sends
-- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for counting installs. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
-- A problem report, only when you make one. You see all of it before it&apos;s sent.
-
-End-to-end encrypted
-Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read.
-
-You choose for each device
-“See this PC&apos;s folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../rust_strings.h" line="668"/>
         <source>LocalSend</source>
         <translation type="unfinished"></translation>
@@ -8515,6 +8499,22 @@ What it needs
     <message>
         <location filename="../rust_strings.h" line="655"/>
         <source>Elevated and Assist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../rust_strings.h" line="667"/>
+        <source>Local by default
+Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.
+
+What NectarLink sends
+- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for this count. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
+- A problem report, only when you make one. You see all of it before it&apos;s sent.
+
+End-to-end encrypted
+Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read.
+
+You choose for each device
+“See this PC&apos;s folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -12007,17 +12007,17 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/components/MainTopBar.qml" line="211"/>
+        <location filename="../../qml/components/MainTopBar.qml" line="212"/>
         <source>Stop</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/components/MainTopBar.qml" line="213"/>
+        <location filename="../../qml/components/MainTopBar.qml" line="214"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/components/MainTopBar.qml" line="214"/>
+        <location filename="../../qml/components/MainTopBar.qml" line="215"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation type="unfinished"></translation>
     </message>
@@ -23147,6 +23147,11 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../../qml/components/SettingsStorageSection.qml" line="69"/>
+        <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for this count. Nothing personal.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../../qml/components/SettingsStorageSection.qml" line="86"/>
         <source>This PC&apos;s key</source>
         <translation type="unfinished"></translation>
@@ -24188,11 +24193,6 @@ What it needs
     <message>
         <location filename="../../qml/components/SettingsFilesSection.qml" line="227"/>
         <source>Add folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../qml/components/SettingsStorageSection.qml" line="69"/>
-        <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

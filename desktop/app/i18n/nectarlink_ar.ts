@@ -10232,7 +10232,7 @@ What it needs
 Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.
 
 What NectarLink sends
-- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for counting installs. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
+- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for this count. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
 - A problem report, only when you make one. You see all of it before it&apos;s sent.
 
 End-to-end encrypted
@@ -10244,7 +10244,7 @@ You choose for each device
 يتواصل هاتفك والكمبيوتر مباشرةً عبر شبكتك أو كابل USB. مع تشغيل «الاتصال عبر بيانات الجوال»، قد تمر البيانات المشفّرة عبر خادم ترحيل وأنت بعيد. يتصل فحص التحديثات بـ GitHub Releases. أوقفه في الإعدادات › التحديثات › التحقق من وجود تحديثات.
 
 ما يرسله NectarLink
-- مرة واحدة يوميًا، إحصاء: إصدار التطبيق ونظامك وعدد مرات عمل كل ميزة، ورقم عشوائي أُنشئ لعدّ التثبيتات فقط. يرسل تطبيق الهاتف إحصاءه الخاص مع طراز الهاتف. لا أسماء ولا رسائل ولا ملفات ولا عناوين. أوقفه عبر «إرسال إحصاء يومي» في الإعدادات › التخزين والخصوصية.
+- مرة واحدة يوميًا، إحصاء: إصدار التطبيق ونظامك وعدد مرات عمل كل ميزة، ورقم عشوائي أُنشئ لهذا الإحصاء فقط. يرسل تطبيق الهاتف إحصاءه الخاص مع طراز الهاتف. لا أسماء ولا رسائل ولا ملفات ولا عناوين. أوقفه عبر «إرسال إحصاء يومي» في الإعدادات › التخزين والخصوصية.
 - تقرير عن مشكلة، فقط عندما تنشئ واحدًا. تراه كاملًا قبل إرساله.
 
 تشفير تام بين الطرفين
@@ -15273,17 +15273,17 @@ What it needs
         <translation>جارٍ مشاركة الشاشة</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="211"/>
+        <location filename="../qml/components/MainTopBar.qml" line="212"/>
         <source>Stop</source>
         <translation>إيقاف</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="213"/>
+        <location filename="../qml/components/MainTopBar.qml" line="214"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>إيقاف مشاركة كاميرا الويب في هذا الكمبيوتر</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="214"/>
+        <location filename="../qml/components/MainTopBar.qml" line="215"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>إيقاف مشاركة شاشة هذا الكمبيوتر</translation>
     </message>
@@ -28519,6 +28519,11 @@ What it needs
         <translation>Timeline</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
+        <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for this count. Nothing personal.</source>
+        <translation>مرة يوميًا: إصدار التطبيق، والمنصة والطراز، وعدد مرات نجاح كل ميزة أو فشلها، ومعرّف عشوائي أُنشئ لهذا الإحصاء فقط. لا شيء شخصي.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="93"/>
         <source>Encrypts it with your keyring, which you then unlock at each start, even with automatic sign-in. NectarLink 0.1.7 can&apos;t open it.</source>
         <translation>يشفّره بسلسلة مفاتيحك، التي ستفتح قفلها عند كل بدء، حتى مع تسجيل الدخول التلقائي. لا يستطيع NectarLink 0.1.7 فتحه.</translation>
@@ -29309,9 +29314,8 @@ What it needs
         <translation type="vanished">«حاد» يحاذي الأحرف مع وحدات بكسل الشاشة. «ناعم» يحافظ على أشكالها الدقيقة. يستخدم «تلقائي» الخيار «حاد» للصينية واليابانية على Windows عند تكبير أقل من 150%.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
-        <translation>مرة يوميًا: إصدار التطبيق، والمنصة والطراز، وعدد مرات نجاح كل ميزة أو فشلها، ومعرّف عشوائي مخصص فقط لإحصاء عمليات التثبيت. لا شيء شخصي.</translation>
+        <translation type="vanished">مرة يوميًا: إصدار التطبيق، والمنصة والطراز، وعدد مرات نجاح كل ميزة أو فشلها، ومعرّف عشوائي مخصص فقط لإحصاء عمليات التثبيت. لا شيء شخصي.</translation>
     </message>
     <message>
         <source>%1 clips · %2 · kept until deleted</source>

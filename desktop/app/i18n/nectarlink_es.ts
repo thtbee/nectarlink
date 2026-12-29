@@ -10291,7 +10291,7 @@ Qué necesitas
 Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.
 
 What NectarLink sends
-- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for counting installs. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
+- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for this count. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
 - A problem report, only when you make one. You see all of it before it&apos;s sent.
 
 End-to-end encrypted
@@ -10303,7 +10303,7 @@ You choose for each device
 Tu teléfono y tu PC se comunican directamente por tu red o un cable USB. Con Conectar mediante datos móviles activado, el tráfico cifrado puede pasar por un relay cuando estás fuera. La búsqueda de actualizaciones contacta con GitHub Releases. Desactívala en Ajustes › Actualizaciones › Buscar actualizaciones.
 
 Qué envía NectarLink
-- Una vez al día, un recuento: la versión de la aplicación, tu sistema, cuántas veces funcionó cada función y un número aleatorio creado solo para contar instalaciones. La aplicación del teléfono envía el suyo, con el modelo del teléfono. Sin nombres, mensajes, archivos ni direcciones. Desactívalo con Enviar un recuento diario en Ajustes › Almacenamiento y privacidad.
+- Una vez al día, un recuento: la versión de la aplicación, tu sistema, cuántas veces funcionó cada función y un número aleatorio creado solo para este recuento. La aplicación del teléfono envía el suyo, con el modelo del teléfono. Sin nombres, mensajes, archivos ni direcciones. Desactívalo con Enviar un recuento diario en Ajustes › Almacenamiento y privacidad.
 - Un informe de problema, solo cuando tú lo creas. Lo ves completo antes de enviarlo.
 
 Cifrado de extremo a extremo
@@ -15424,17 +15424,17 @@ Qué necesitas
         <translation>Compartiendo pantalla</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="211"/>
+        <location filename="../qml/components/MainTopBar.qml" line="212"/>
         <source>Stop</source>
         <translation>Detener</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="213"/>
+        <location filename="../qml/components/MainTopBar.qml" line="214"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>Dejar de compartir la cámara web de este PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="214"/>
+        <location filename="../qml/components/MainTopBar.qml" line="215"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>Dejar de compartir la pantalla de este PC</translation>
     </message>
@@ -26376,6 +26376,11 @@ Qué necesitas
         <translation>Las ventanas de NectarLink, las pantallas duplicadas y las ventanas emergentes no aparecen al compartir pantalla ni en capturas.</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
+        <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for this count. Nothing personal.</source>
+        <translation>Una vez al día: la versión de la aplicación, la plataforma y el modelo, cuántas veces funcionó o falló cada función y un ID aleatorio creado solo para este recuento. Nada personal.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="86"/>
         <source>This PC&apos;s key</source>
         <translation>Clave de este PC</translation>
@@ -28978,9 +28983,8 @@ Qué necesitas
         <translation type="vanished">Nítido ajusta las letras a los píxeles de la pantalla. Suave conserva su forma exacta. Automático usa Nítido para chino y japonés en Windows con una escala inferior al 150 %.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
-        <translation>Una vez al día: la versión de la aplicación, la plataforma y el modelo, cuántas veces funcionó o falló cada función y un ID aleatorio creado solo para contar instalaciones. Nada personal.</translation>
+        <translation type="vanished">Una vez al día: la versión de la aplicación, la plataforma y el modelo, cuántas veces funcionó o falló cada función y un ID aleatorio creado solo para contar instalaciones. Nada personal.</translation>
     </message>
     <message>
         <source>%1 clips · %2 · kept until deleted</source>

@@ -1937,7 +1937,7 @@
     <string name="community_invite_join">Приєднатися до Discord</string>
     <string name="community_invite_later">Не зараз</string>
     <string name="settings_daily_count_title">Надсилати щоденний підрахунок</string>
-    <string name="settings_daily_count_body">Раз на день: версія застосунку, платформа й модель, скільки разів кожна функція спрацювала чи ні, і випадковий ID, створений лише для підрахунку встановлень.</string>
+    <string name="settings_daily_count_body">Раз на день: версія застосунку, платформа й модель, скільки разів кожна функція спрацювала чи ні, і випадковий ID, створений лише для цього підрахунку.</string>
     <string name="deck_confirm_restart_title">Перезавантажити %1$s?</string>
     <string name="deck_confirm_shut_down_title">Вимкнути %1$s?</string>
     <string name="deck_confirm_power_text">Застосунки з незбереженою роботою ще можуть це зупинити.</string>

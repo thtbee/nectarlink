@@ -10300,7 +10300,7 @@ What it needs
 Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.
 
 What NectarLink sends
-- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for counting installs. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
+- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for this count. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
 - A problem report, only when you make one. You see all of it before it&apos;s sent.
 
 End-to-end encrypted
@@ -10312,7 +10312,7 @@ You choose for each device
 Телефон и ПК общаются напрямую через вашу сеть или USB-кабель. Если включить «Подключаться через мобильные данные», вне дома зашифрованный трафик может идти через ретранслятор. Проверка обновлений обращается к GitHub Releases. Выключить её можно в Настройки › Обновления › Проверять обновления.
 
 Что отправляет NectarLink
-- Раз в день счётчик: версия приложения, ваша система, сколько раз сработала каждая функция и случайное число, созданное только для подсчёта установок. Приложение на телефоне отправляет свой счётчик с моделью телефона. Без имён, сообщений, файлов и адресов. Отключается пунктом «Отправлять ежедневный счётчик» в разделе «Настройки › Хранение и конфиденциальность».
+- Раз в день счётчик: версия приложения, ваша система, сколько раз сработала каждая функция и случайное число, созданное только для этого счётчика. Приложение на телефоне отправляет свой счётчик с моделью телефона. Без имён, сообщений, файлов и адресов. Отключается пунктом «Отправлять ежедневный счётчик» в разделе «Настройки › Хранение и конфиденциальность».
 - Отчёт о проблеме, только когда вы его создаёте. Вы видите его целиком до отправки.
 
 Сквозное шифрование
@@ -15450,17 +15450,17 @@ What it needs
         <translation>Экран показывается</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="211"/>
+        <location filename="../qml/components/MainTopBar.qml" line="212"/>
         <source>Stop</source>
         <translation>Остановить</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="213"/>
+        <location filename="../qml/components/MainTopBar.qml" line="214"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>Перестать показывать веб-камеру этого ПК</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="214"/>
+        <location filename="../qml/components/MainTopBar.qml" line="215"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>Перестать показывать экран этого ПК</translation>
     </message>
@@ -26455,6 +26455,11 @@ What it needs
         <translation>Окна NectarLink, экраны телефона и всплывающие окна не попадают в демонстрацию экрана и на скриншоты.</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
+        <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for this count. Nothing personal.</source>
+        <translation>Раз в день: версия приложения, платформа и модель, сколько раз каждая функция сработала или нет, и случайный ID, созданный только для этого счётчика. Без личных данных.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="86"/>
         <source>This PC&apos;s key</source>
         <translation>Ключ этого ПК</translation>
@@ -29066,9 +29071,8 @@ What it needs
         <translation type="vanished">«Чёткий» выравнивает буквы по пикселям экрана. «Плавный» сохраняет их точную форму. «Автоматически» использует «Чёткий» для китайского и японского в Windows при масштабе ниже 150%.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
-        <translation>Раз в день: версия приложения, платформа и модель, сколько раз каждая функция сработала или нет, и случайный ID, созданный только для подсчёта установок. Без личных данных.</translation>
+        <translation type="vanished">Раз в день: версия приложения, платформа и модель, сколько раз каждая функция сработала или нет, и случайный ID, созданный только для подсчёта установок. Без личных данных.</translation>
     </message>
     <message>
         <source>%1 clips · %2 · kept until deleted</source>

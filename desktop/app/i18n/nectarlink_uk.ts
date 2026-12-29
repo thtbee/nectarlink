@@ -10232,7 +10232,7 @@ What it needs
 Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.
 
 What NectarLink sends
-- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for counting installs. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
+- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for this count. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
 - A problem report, only when you make one. You see all of it before it&apos;s sent.
 
 End-to-end encrypted
@@ -10244,7 +10244,7 @@ You choose for each device
 Телефон і ПК спілкуються напряму через вашу мережу або USB-кабель. Якщо ввімкнути «Підключатися через мобільний інтернет», поза домом зашифрований трафік може йти через ретранслятор. Перевірка оновлень звертається до GitHub Releases. Вимкнути її можна в Налаштування › Оновлення › Перевіряти оновлення.
 
 Що надсилає NectarLink
-- Раз на день лічильник: версія застосунку, ваша система, скільки разів спрацювала кожна функція та випадкове число, створене лише для підрахунку встановлень. Застосунок на телефоні надсилає свій лічильник із моделлю телефона. Без імен, повідомлень, файлів чи адрес. Вимикається пунктом «Надсилати щоденний підрахунок» у розділі «Налаштування › Зберігання й приватність».
+- Раз на день лічильник: версія застосунку, ваша система, скільки разів спрацювала кожна функція та випадкове число, створене лише для цього підрахунку. Застосунок на телефоні надсилає свій лічильник із моделлю телефона. Без імен, повідомлень, файлів чи адрес. Вимикається пунктом «Надсилати щоденний підрахунок» у розділі «Налаштування › Зберігання й приватність».
 - Звіт про проблему, лише коли ви його створюєте. Ви бачите його повністю перед надсиланням.
 
 Наскрізне шифрування
@@ -15377,12 +15377,12 @@ What it needs
         <translation>Показ екрана</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="211"/>
+        <location filename="../qml/components/MainTopBar.qml" line="212"/>
         <source>Stop</source>
         <translation>Зупинити</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="214"/>
+        <location filename="../qml/components/MainTopBar.qml" line="215"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>Припинити показ екрана цього ПК</translation>
     </message>
@@ -15407,7 +15407,7 @@ What it needs
         <translation>Показ вебкамери</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="213"/>
+        <location filename="../qml/components/MainTopBar.qml" line="214"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>Припинити показ вебкамери цього ПК</translation>
     </message>
@@ -28656,6 +28656,11 @@ What it needs
         <translation>Timeline</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
+        <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for this count. Nothing personal.</source>
+        <translation>Раз на день: версія застосунку, платформа й модель, скільки разів кожна функція спрацювала чи ні, і випадковий ID, створений лише для цього підрахунку. Нічого особистого.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="93"/>
         <source>Encrypts it with your keyring, which you then unlock at each start, even with automatic sign-in. NectarLink 0.1.7 can&apos;t open it.</source>
         <translation>Шифрує його вашою в&apos;язкою ключів, яку доведеться розблоковувати під час кожного запуску, навіть з автоматичним входом. NectarLink 0.1.7 не зможе його відкрити.</translation>
@@ -29437,9 +29442,8 @@ What it needs
         <translation type="vanished">«Чіткий» вирівнює літери за пікселями екрана. «Плавний» зберігає їхню точну форму. «Автоматично» використовує «Чіткий» для китайської та японської у Windows за масштабу нижче 150%.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
-        <translation>Раз на день: версія застосунку, платформа й модель, скільки разів кожна функція спрацювала чи ні, і випадковий ID, створений лише для підрахунку встановлень. Нічого особистого.</translation>
+        <translation type="vanished">Раз на день: версія застосунку, платформа й модель, скільки разів кожна функція спрацювала чи ні, і випадковий ID, створений лише для підрахунку встановлень. Нічого особистого.</translation>
     </message>
     <message>
         <source>%1 clips · %2 · kept until deleted</source>

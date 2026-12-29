@@ -1,6 +1,6 @@
 # Privacy and Security
 
-NectarLink is built so that your personal data stays on your own devices under your direct control. There is no user account, no cloud database and no advertising SDK. The only usage data is a daily count you can turn off, with a random ID made only for counting installs (see below). Every connection between your phone and your PC is mutually authenticated and encrypted end to end.
+NectarLink is built so that your personal data stays on your own devices under your direct control. There is no user account, no cloud database and no advertising SDK. The only usage data is a daily count you can turn off, with a random ID made only for this count (see below). Every connection between your phone and your PC is mutually authenticated and encrypted end to end.
 
 How it works in detail is in the [security model](../technical/security-model.md). The project's own review of version 0.1.5 is in [`docs/SECURITY-REVIEW.md`](../SECURITY-REVIEW.md); nobody outside the project has reviewed NectarLink yet.
 

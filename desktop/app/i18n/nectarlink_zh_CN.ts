@@ -10297,7 +10297,7 @@ What it needs
 Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.
 
 What NectarLink sends
-- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for counting installs. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
+- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for this count. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
 - A problem report, only when you make one. You see all of it before it&apos;s sent.
 
 End-to-end encrypted
@@ -10309,7 +10309,7 @@ You choose for each device
 手机和电脑通过你的网络或 USB 数据线直接通信。开启“通过移动数据连接”后，你外出时加密流量可以经过中继。检查更新会访问 GitHub Releases，可在设置 › 更新 › 检查更新中关闭。
 
 NectarLink 会发送什么
-- 每天一次计数：应用版本、你的系统、每项功能运行了多少次，以及一个仅用于统计安装量的随机数。手机应用会单独发送，并附带手机型号。不包含姓名、消息、文件或地址。可在“设置 › 存储和隐私”中通过“发送每日计数”关闭。
+- 每天一次计数：应用版本、你的系统、每项功能运行了多少次，以及一个只为这项计数而生成的随机数。手机应用会单独发送，并附带手机型号。不包含姓名、消息、文件或地址。可在“设置 › 存储和隐私”中通过“发送每日计数”关闭。
 - 问题报告，仅在你创建时发送。发送前你可以看到全部内容。
 
 端到端加密
@@ -15429,17 +15429,17 @@ What it needs
         <translation>正在共享屏幕</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="211"/>
+        <location filename="../qml/components/MainTopBar.qml" line="212"/>
         <source>Stop</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="213"/>
+        <location filename="../qml/components/MainTopBar.qml" line="214"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>停止共享本机摄像头</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="214"/>
+        <location filename="../qml/components/MainTopBar.qml" line="215"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>停止共享本机屏幕</translation>
     </message>
@@ -26266,6 +26266,11 @@ What it needs
         <translation>NectarLink 窗口、镜像屏幕和弹窗不会出现在屏幕共享和截图中。</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
+        <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for this count. Nothing personal.</source>
+        <translation>每天一次：应用版本、平台和机型，各项功能成功或失败的次数，以及一个只为这项计数而生成的随机 ID。不含任何个人信息。</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="86"/>
         <source>This PC&apos;s key</source>
         <translation>这台电脑的密钥</translation>
@@ -29152,9 +29157,8 @@ What it needs
         <translation>发送每日计数</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
-        <translation>每天一次：应用版本、平台和机型，各项功能成功或失败的次数，以及一个仅用于统计安装数的随机 ID。不含任何个人信息。</translation>
+        <translation type="vanished">每天一次：应用版本、平台和机型，各项功能成功或失败的次数，以及一个仅用于统计安装数的随机 ID。不含任何个人信息。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="93"/>

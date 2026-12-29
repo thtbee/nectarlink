@@ -10196,7 +10196,7 @@ What it needs
 Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.
 
 What NectarLink sends
-- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for counting installs. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
+- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for this count. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
 - A problem report, only when you make one. You see all of it before it&apos;s sent.
 
 End-to-end encrypted
@@ -10208,7 +10208,7 @@ You choose for each device
 휴대폰과 PC는 네트워크나 USB 케이블로 직접 통신합니다. 모바일 데이터로 연결을 켜면 외출 중에는 암호화된 트래픽이 릴레이를 거칠 수 있습니다. 업데이트를 확인할 때 GitHub Releases에 접속합니다. 설정 › 업데이트 › 업데이트 확인에서 끌 수 있습니다.
 
 NectarLink가 보내는 정보
-- 하루에 한 번 집계: 앱 버전, 시스템, 각 기능이 작동한 횟수, 설치 수를 세기 위해서만 만든 임의의 숫자. 휴대폰 앱은 휴대폰 모델과 함께 별도로 보냅니다. 이름, 메시지, 파일, 주소는 포함되지 않습니다. 설정 › 저장공간 및 개인정보 보호의 일일 집계 보내기에서 끌 수 있습니다.
+- 하루에 한 번 집계: 앱 버전, 시스템, 각 기능이 작동한 횟수, 이 집계만을 위해 만든 임의의 숫자. 휴대폰 앱은 휴대폰 모델과 함께 별도로 보냅니다. 이름, 메시지, 파일, 주소는 포함되지 않습니다. 설정 › 저장공간 및 개인정보 보호의 일일 집계 보내기에서 끌 수 있습니다.
 - 문제 보고서: 직접 만들 때만 보냅니다. 보내기 전에 전체 내용을 볼 수 있습니다.
 
 종단 간 암호화
@@ -15152,17 +15152,17 @@ What it needs
         <translation>화면 공유 중</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="211"/>
+        <location filename="../qml/components/MainTopBar.qml" line="212"/>
         <source>Stop</source>
         <translation>중지</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="213"/>
+        <location filename="../qml/components/MainTopBar.qml" line="214"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>이 PC의 웹캠 공유 중지</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="214"/>
+        <location filename="../qml/components/MainTopBar.qml" line="215"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>이 PC의 화면 공유 중지</translation>
     </message>
@@ -28092,6 +28092,11 @@ What it needs
         <translation>Timeline</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
+        <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for this count. Nothing personal.</source>
+        <translation>하루에 한 번 앱 버전, 플랫폼 및 모델, 각 기능의 성공 및 실패 횟수, 이 집계만을 위해 만든 임의의 ID를 보냅니다. 개인 정보는 포함되지 않습니다.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="93"/>
         <source>Encrypts it with your keyring, which you then unlock at each start, even with automatic sign-in. NectarLink 0.1.7 can&apos;t open it.</source>
         <translation>키링으로 암호화합니다. 그러면 자동 로그인을 쓰더라도 시작할 때마다 키링의 잠금을 풀어야 합니다. NectarLink 0.1.7에서는 열 수 없습니다.</translation>
@@ -28877,9 +28882,8 @@ What it needs
         <translation type="vanished">선명은 글자를 화면 픽셀에 맞춥니다. 부드러움은 글자 모양을 그대로 유지합니다. 자동은 Windows 배율이 150% 미만일 때 중국어와 일본어에 선명을 사용합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
-        <translation>하루에 한 번 앱 버전, 플랫폼 및 모델, 각 기능의 성공 및 실패 횟수, 설치 수를 세는 데만 쓰는 임의의 ID를 보냅니다. 개인 정보는 포함되지 않습니다.</translation>
+        <translation type="vanished">하루에 한 번 앱 버전, 플랫폼 및 모델, 각 기능의 성공 및 실패 횟수, 설치 수를 세는 데만 쓰는 임의의 ID를 보냅니다. 개인 정보는 포함되지 않습니다.</translation>
     </message>
     <message>
         <source>%1 clips · %2 · kept until deleted</source>

@@ -10297,7 +10297,7 @@ Neler gerekir
 Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.
 
 What NectarLink sends
-- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for counting installs. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
+- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for this count. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
 - A problem report, only when you make one. You see all of it before it&apos;s sent.
 
 End-to-end encrypted
@@ -10309,7 +10309,7 @@ You choose for each device
 Telefonunuz ve bilgisayarınız ağınız veya USB kablosu üzerinden doğrudan konuşur. Mobil veri üzerinden bağlan açıkken, siz uzaktayken şifreli trafik bir aktarma sunucusundan geçebilir. Güncelleme denetimi GitHub Releases&apos;e bağlanır. Ayarlar › Güncellemeler › Güncellemeleri denetle bölümünden kapatın.
 
 NectarLink ne gönderir
-- Günde bir kez bir sayım: uygulama sürümü, sisteminiz, her özelliğin kaç kez çalıştığı ve yalnızca kurulumları saymak için oluşturulan rastgele bir sayı. Telefon uygulaması kendi sayımını telefon modeliyle birlikte gönderir. Ad, mesaj, dosya veya adres içermez. Ayarlar › Depolama ve gizlilik bölümündeki Günlük sayım gönder ile kapatabilirsiniz.
+- Günde bir kez bir sayım: uygulama sürümü, sisteminiz, her özelliğin kaç kez çalıştığı ve yalnızca bu sayım için oluşturulan rastgele bir sayı. Telefon uygulaması kendi sayımını telefon modeliyle birlikte gönderir. Ad, mesaj, dosya veya adres içermez. Ayarlar › Depolama ve gizlilik bölümündeki Günlük sayım gönder ile kapatabilirsiniz.
 - Yalnızca siz oluşturduğunuzda bir sorun raporu. Göndermeden önce tamamını görürsünüz.
 
 Uçtan uca şifreli
@@ -15425,17 +15425,17 @@ Neler gerekir
         <translation>Ekran paylaşılıyor</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="211"/>
+        <location filename="../qml/components/MainTopBar.qml" line="212"/>
         <source>Stop</source>
         <translation>Durdur</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="213"/>
+        <location filename="../qml/components/MainTopBar.qml" line="214"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>Bu bilgisayarın web kamerasını paylaşmayı durdur</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="214"/>
+        <location filename="../qml/components/MainTopBar.qml" line="215"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>Bu bilgisayarın ekranını paylaşmayı durdur</translation>
     </message>
@@ -26276,6 +26276,11 @@ Neler gerekir
         <translation>NectarLink pencereleri, yansıtılan ekranlar ve açılır bildirimler ekran paylaşımlarında ve ekran görüntülerinde görünmez.</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
+        <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for this count. Nothing personal.</source>
+        <translation>Günde bir kez: uygulama sürümü, platform ve model, her özelliğin kaç kez çalıştığı ya da başarısız olduğu ve yalnızca bu sayım için oluşturulan rastgele bir kimlik. Kişisel bir şey yok.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="86"/>
         <source>This PC&apos;s key</source>
         <translation>Bu bilgisayarın anahtarı</translation>
@@ -29351,9 +29356,8 @@ Neler gerekir
         <translation>Günlük sayım gönder</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
-        <translation>Günde bir kez: uygulama sürümü, platform ve model, her özelliğin kaç kez çalıştığı ya da başarısız olduğu ve yalnızca kurulumları saymak için oluşturulan rastgele bir kimlik. Kişisel bir şey yok.</translation>
+        <translation type="vanished">Günde bir kez: uygulama sürümü, platform ve model, her özelliğin kaç kez çalıştığı ya da başarısız olduğu ve yalnızca kurulumları saymak için oluşturulan rastgele bir kimlik. Kişisel bir şey yok.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="93"/>

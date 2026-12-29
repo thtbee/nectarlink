@@ -1791,7 +1791,7 @@
     <string name="community_invite_join">رفتن به Discord</string>
     <string name="community_invite_later">الان نه</string>
     <string name="settings_daily_count_title">ارسال آمار روزانه</string>
-    <string name="settings_daily_count_body">روزی یک بار: نسخه برنامه، سیستم و مدل دستگاه، اینکه هر امکان چند بار کار کرد یا نکرد، و یک شناسه تصادفی که فقط برای شمردن نصب‌ها ساخته شده.</string>
+    <string name="settings_daily_count_body">روزی یک بار: نسخه برنامه، سیستم و مدل دستگاه، اینکه هر امکان چند بار کار کرد یا نکرد، و یک شناسه تصادفی که فقط برای همین آمار ساخته شده.</string>
     <string name="deck_confirm_restart_title">‏%1$s ری‌استارت شود؟</string>
     <string name="deck_confirm_shut_down_title">‏%1$s خاموش شود؟</string>
     <string name="deck_confirm_power_text">برنامه‌هایی که کار ذخیره‌نشده دارند هنوز می‌توانند جلویش را بگیرند.</string>

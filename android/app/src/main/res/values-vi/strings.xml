@@ -1851,7 +1851,7 @@
     <string name="community_invite_join">Tham gia Discord</string>
     <string name="community_invite_later">Để sau</string>
     <string name="settings_daily_count_title">Gửi số đếm hằng ngày</string>
-    <string name="settings_daily_count_body">Mỗi ngày một lần: phiên bản ứng dụng, nền tảng và mẫu máy, số lần mỗi tính năng hoạt động hoặc lỗi, và một ID ngẫu nhiên chỉ dùng để đếm số lượt cài đặt.</string>
+    <string name="settings_daily_count_body">Mỗi ngày một lần: phiên bản ứng dụng, nền tảng và mẫu máy, số lần mỗi tính năng hoạt động hoặc lỗi, và một ID ngẫu nhiên chỉ tạo ra cho số đếm này.</string>
     <string name="deck_confirm_restart_title">Khởi động lại %1$s?</string>
     <string name="deck_confirm_shut_down_title">Tắt %1$s?</string>
     <string name="deck_confirm_power_text">Ứng dụng có dữ liệu chưa lưu vẫn có thể chặn việc này.</string>

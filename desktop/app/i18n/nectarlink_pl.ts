@@ -10315,7 +10315,7 @@ Wymagania
 Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.
 
 What NectarLink sends
-- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for counting installs. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
+- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for this count. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
 - A problem report, only when you make one. You see all of it before it&apos;s sent.
 
 End-to-end encrypted
@@ -10327,7 +10327,7 @@ You choose for each device
 Telefon i komputer rozmawiają bezpośrednio przez Twoją sieć lub kabel USB. Gdy włączysz Łącz przez dane komórkowe, zaszyfrowany ruch może iść poza domem przez serwer pośredniczący. Sprawdzanie aktualizacji łączy się z GitHub Releases. Wyłączysz je w Ustawienia › Aktualizacje › Sprawdź dostępność aktualizacji.
 
 Co wysyła NectarLink
-- Raz dziennie zliczenie: wersja aplikacji, Twój system, ile razy zadziałała każda funkcja oraz losowa liczba utworzona tylko do liczenia instalacji. Aplikacja na telefonie wysyła własne, z modelem telefonu. Bez nazw, wiadomości, plików i adresów. Wyłączysz to opcją „Wysyłaj dzienne zliczenie” w Ustawienia › Pamięć i prywatność.
+- Raz dziennie zliczenie: wersja aplikacji, Twój system, ile razy zadziałała każda funkcja oraz losowa liczba utworzona tylko na potrzeby tego zliczenia. Aplikacja na telefonie wysyła własne, z modelem telefonu. Bez nazw, wiadomości, plików i adresów. Wyłączysz to opcją „Wysyłaj dzienne zliczenie” w Ustawienia › Pamięć i prywatność.
 - Zgłoszenie problemu, tylko gdy je utworzysz. Zobaczysz całość przed wysłaniem.
 
 Szyfrowanie end-to-end
@@ -15481,17 +15481,17 @@ Wymagania
         <translation>Udostępnianie ekranu</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="211"/>
+        <location filename="../qml/components/MainTopBar.qml" line="212"/>
         <source>Stop</source>
         <translation>Zatrzymaj</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="213"/>
+        <location filename="../qml/components/MainTopBar.qml" line="214"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>Zatrzymaj udostępnianie kamery tego komputera</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="214"/>
+        <location filename="../qml/components/MainTopBar.qml" line="215"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>Zatrzymaj udostępnianie ekranu tego komputera</translation>
     </message>
@@ -26436,6 +26436,11 @@ Wymagania
         <translation>Okna NectarLink, dublowane ekrany i wyskakujące okienka nie pojawiają się w udostępnianym ekranie ani na zrzutach ekranu.</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
+        <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for this count. Nothing personal.</source>
+        <translation>Raz dziennie: wersja aplikacji, platforma i model, ile razy każda funkcja zadziałała lub nie, oraz losowe ID utworzone tylko na potrzeby tego zliczenia. Nic osobistego.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="86"/>
         <source>This PC&apos;s key</source>
         <translation>Klucz tego komputera</translation>
@@ -29531,9 +29536,8 @@ Wymagania
         <translation>Wysyłaj dzienne zliczenie</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
-        <translation>Raz dziennie: wersja aplikacji, platforma i model, ile razy każda funkcja zadziałała lub nie, oraz losowe ID utworzone tylko do liczenia instalacji. Nic osobistego.</translation>
+        <translation type="vanished">Raz dziennie: wersja aplikacji, platforma i model, ile razy każda funkcja zadziałała lub nie, oraz losowe ID utworzone tylko do liczenia instalacji. Nic osobistego.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="93"/>

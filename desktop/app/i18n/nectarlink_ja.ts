@@ -10282,7 +10282,7 @@ What it needs
 Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.
 
 What NectarLink sends
-- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for counting installs. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
+- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for this count. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
 - A problem report, only when you make one. You see all of it before it&apos;s sent.
 
 End-to-end encrypted
@@ -10294,7 +10294,7 @@ You choose for each device
 スマートフォンと PC は、ネットワークか USB ケーブルで直接通信します。「モバイルデータ通信で接続」がオンなら、外出中は暗号化した通信がリレーを経由することがあります。更新の確認では GitHub Releases に接続します。設定 › アップデート › アップデートを確認 でオフにできます。
 
 NectarLink が送信するもの
-- 1日1回のカウント：アプリのバージョン、システム、各機能が動作した回数、およびインストール数を数えるためだけに作られた乱数です。スマートフォンのアプリは、機種名を付けて別に送信します。名前、メッセージ、ファイル、アドレスは含まれません。設定 › ストレージとプライバシー の「1日1回のカウントを送信」でオフにできます。
+- 1日1回のカウント：アプリのバージョン、システム、各機能が動作した回数、およびこのカウントのためだけに作られた乱数です。スマートフォンのアプリは、機種名を付けて別に送信します。名前、メッセージ、ファイル、アドレスは含まれません。設定 › ストレージとプライバシー の「1日1回のカウントを送信」でオフにできます。
 - 問題の報告：作成したときだけ送信します。送信前に内容をすべて確認できます。
 
 エンドツーエンド暗号化
@@ -15394,17 +15394,17 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>画面共有</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="211"/>
+        <location filename="../qml/components/MainTopBar.qml" line="212"/>
         <source>Stop</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="213"/>
+        <location filename="../qml/components/MainTopBar.qml" line="214"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>このPCのウェブカメラ共有を停止する</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="214"/>
+        <location filename="../qml/components/MainTopBar.qml" line="215"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>このPCの画面共有を停止する</translation>
     </message>
@@ -26281,6 +26281,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>NectarLink のウィンドウ、ミラーリング画面、ポップアップを画面共有やスクリーンショットに映さないようにします。</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
+        <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for this count. Nothing personal.</source>
+        <translation>1日1回、アプリのバージョン、プラットフォームと機種、各機能が成功・失敗した回数、このカウントのためだけに作られたランダムなIDを送ります。個人的な情報は含みません。</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="86"/>
         <source>This PC&apos;s key</source>
         <translation>このPCのキー</translation>
@@ -28874,9 +28879,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">シャープは文字を画面のピクセルに合わせます。スムーズは本来の形を保ちます。自動では、Windows の拡大率が 150% 未満のとき、中国語と日本語にシャープを使います。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
-        <translation>1日1回、アプリのバージョン、プラットフォームと機種、各機能が成功・失敗した回数、インストール数を数えるためだけに作られたランダムなIDを送ります。個人的な情報は含みません。</translation>
+        <translation type="vanished">1日1回、アプリのバージョン、プラットフォームと機種、各機能が成功・失敗した回数、インストール数を数えるためだけに作られたランダムなIDを送ります。個人的な情報は含みません。</translation>
     </message>
     <message>
         <source>%1 clips · %2 · kept until deleted</source>

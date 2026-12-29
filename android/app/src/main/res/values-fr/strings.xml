@@ -1731,7 +1731,7 @@
     <string name="community_invite_join">Rejoindre Discord</string>
     <string name="community_invite_later">Pas maintenant</string>
     <string name="settings_daily_count_title">Envoyer un comptage quotidien</string>
-    <string name="settings_daily_count_body">Une fois par jour : la version de l\'appli, la plateforme et le modèle, la fréquence de réussite ou d\'échec de chaque fonction, et un identifiant aléatoire servant uniquement à compter les installations.</string>
+    <string name="settings_daily_count_body">Une fois par jour : la version de l\'appli, la plateforme et le modèle, la fréquence de réussite ou d\'échec de chaque fonction, et un identifiant aléatoire créé uniquement pour ce comptage.</string>
     <string name="deck_confirm_restart_title">Redémarrer %1$s ?</string>
     <string name="deck_confirm_shut_down_title">Éteindre %1$s ?</string>
     <string name="deck_confirm_power_text">Les applis ayant du travail non enregistré peuvent encore l\'empêcher.</string>

@@ -10214,7 +10214,7 @@ Kebutuhannya
 Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.
 
 What NectarLink sends
-- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for counting installs. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
+- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for this count. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
 - A problem report, only when you make one. You see all of it before it&apos;s sent.
 
 End-to-end encrypted
@@ -10226,7 +10226,7 @@ You choose for each device
 Ponsel dan PC berkomunikasi langsung lewat jaringan Anda atau kabel USB. Dengan Hubungkan lewat data seluler aktif, lalu lintas terenkripsi bisa lewat relay saat Anda sedang pergi. Pemeriksaan pembaruan menghubungi GitHub Releases. Matikan di Pengaturan › Pembaruan › Periksa pembaruan.
 
 Yang dikirim NectarLink
-- Sekali sehari, sebuah hitungan: versi aplikasi, sistem Anda, seberapa sering setiap fitur berfungsi, dan angka acak yang dibuat hanya untuk menghitung instalasi. Aplikasi ponsel mengirim hitungannya sendiri, dengan model ponsel. Tanpa nama, pesan, berkas, atau alamat. Nonaktifkan dengan Kirim hitungan harian di Pengaturan › Penyimpanan dan privasi.
+- Sekali sehari, sebuah hitungan: versi aplikasi, sistem Anda, seberapa sering setiap fitur berfungsi, dan angka acak yang dibuat hanya untuk hitungan ini. Aplikasi ponsel mengirim hitungannya sendiri, dengan model ponsel. Tanpa nama, pesan, berkas, atau alamat. Nonaktifkan dengan Kirim hitungan harian di Pengaturan › Penyimpanan dan privasi.
 - Laporan masalah, hanya jika Anda membuatnya. Anda melihat semuanya sebelum dikirim.
 
 Terenkripsi ujung ke ujung
@@ -15326,17 +15326,17 @@ Kebutuhannya
         <translation>Berbagi layar</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="211"/>
+        <location filename="../qml/components/MainTopBar.qml" line="212"/>
         <source>Stop</source>
         <translation>Hentikan</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="213"/>
+        <location filename="../qml/components/MainTopBar.qml" line="214"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>Berhenti membagikan webcam PC ini</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="214"/>
+        <location filename="../qml/components/MainTopBar.qml" line="215"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>Berhenti membagikan layar PC ini</translation>
     </message>
@@ -28462,6 +28462,11 @@ Kebutuhannya
         <translation>Timeline</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
+        <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for this count. Nothing personal.</source>
+        <translation>Sekali sehari: versi aplikasi, platform dan model, seberapa sering tiap fitur berhasil atau gagal, serta ID acak yang dibuat hanya untuk hitungan ini. Tanpa data pribadi.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="93"/>
         <source>Encrypts it with your keyring, which you then unlock at each start, even with automatic sign-in. NectarLink 0.1.7 can&apos;t open it.</source>
         <translation>Mengenkripsinya dengan keyring Anda, yang lalu Anda buka kuncinya setiap kali mulai, meski masuk otomatis. NectarLink 0.1.7 tidak bisa membukanya.</translation>
@@ -29241,9 +29246,8 @@ Kebutuhannya
         <translation type="vanished">Tajam menyelaraskan huruf dengan piksel layar. Halus mempertahankan bentuk aslinya. Otomatis memakai Tajam untuk bahasa Mandarin dan Jepang di Windows dengan skala di bawah 150%.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
-        <translation>Sekali sehari: versi aplikasi, platform dan model, seberapa sering tiap fitur berhasil atau gagal, serta ID acak yang dibuat hanya untuk menghitung instalasi. Tanpa data pribadi.</translation>
+        <translation type="vanished">Sekali sehari: versi aplikasi, platform dan model, seberapa sering tiap fitur berhasil atau gagal, serta ID acak yang dibuat hanya untuk menghitung instalasi. Tanpa data pribadi.</translation>
     </message>
     <message>
         <source>%1 clips · %2 · kept until deleted</source>

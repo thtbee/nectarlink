@@ -66,7 +66,7 @@ SettingsSection {
                 iconPath: StrokeIcons.shield
                 title: qsTranslate("SettingsPage", "Send a daily count")
                 newKey: "daily-count"
-                description: qsTranslate("SettingsPage", "Once a day: the app's version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.")
+                description: qsTranslate("SettingsPage", "Once a day: the app's version, the platform and model, how often each feature worked or failed, and a random ID made only for this count. Nothing personal.")
                 Toggle {
                     label: qsTranslate("SettingsPage", "Send a daily count")
                     checked: Preferences.dailyCount

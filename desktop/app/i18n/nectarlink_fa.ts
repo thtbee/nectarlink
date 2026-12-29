@@ -9608,7 +9608,7 @@ What it needs
 Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.
 
 What NectarLink sends
-- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for counting installs. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
+- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for this count. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
 - A problem report, only when you make one. You see all of it before it&apos;s sent.
 
 End-to-end encrypted
@@ -9620,7 +9620,7 @@ You choose for each device
 گوشی و کامپیوتر مستقیم از راه شبکه شما یا کابل USB با هم حرف می‌زنند. وقتی «اتصال با اینترنت موبایل» روشن است، داده رمزگذاری‌شده بیرون از خانه می‌تواند از رله بگذرد. بررسی به‌روزرسانی به GitHub Releases وصل می‌شود. از تنظیمات › به‌روزرسانی‌ها › بررسی به‌روزرسانی خاموشش کنید.
 
 چیزهایی که NectarLink می‌فرستد
-- روزی یک بار، یک آمار: نسخه برنامه، سیستمتان، اینکه هر امکان چند بار کار کرد و یک عدد تصادفی که فقط برای شمردن نصب‌ها ساخته شده. برنامه گوشی آمار خودش را با مدل گوشی می‌فرستد. بدون نام، پیام، فایل یا آدرس. با «ارسال آمار روزانه» در تنظیمات › حافظه و حریم خصوصی خاموشش کنید.
+- روزی یک بار، یک آمار: نسخه برنامه، سیستمتان، اینکه هر امکان چند بار کار کرد و یک عدد تصادفی که فقط برای همین آمار ساخته شده. برنامه گوشی آمار خودش را با مدل گوشی می‌فرستد. بدون نام، پیام، فایل یا آدرس. با «ارسال آمار روزانه» در تنظیمات › حافظه و حریم خصوصی خاموشش کنید.
 - گزارش مشکل، فقط وقتی خودتان بسازید. همه‌اش را پیش از ارسال می‌بینید.
 
 رمزنگاری سرتاسری
@@ -14073,17 +14073,17 @@ What it needs
         <translation>اشتراک صفحه</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="211"/>
+        <location filename="../qml/components/MainTopBar.qml" line="212"/>
         <source>Stop</source>
         <translation>توقف</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="213"/>
+        <location filename="../qml/components/MainTopBar.qml" line="214"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>توقف اشتراک وب‌کم این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="214"/>
+        <location filename="../qml/components/MainTopBar.qml" line="215"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>توقف اشتراک صفحه این کامپیوتر</translation>
     </message>
@@ -25881,9 +25881,8 @@ What it needs
         <translation>ارسال آمار روزانه</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
-        <translation>روزی یک بار: نسخه برنامه، سیستم و مدل دستگاه، اینکه هر امکان چند بار کار کرد یا نکرد، و یک شناسه تصادفی که فقط برای شمردن نصب‌ها ساخته شده. چیز شخصی‌ای در آن نیست.</translation>
+        <translation type="vanished">روزی یک بار: نسخه برنامه، سیستم و مدل دستگاه، اینکه هر امکان چند بار کار کرد یا نکرد، و یک شناسه تصادفی که فقط برای شمردن نصب‌ها ساخته شده. چیز شخصی‌ای در آن نیست.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="86"/>
@@ -26189,6 +26188,11 @@ What it needs
         <location filename="../qml/components/SettingsStorageSection.qml" line="475"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
+        <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for this count. Nothing personal.</source>
+        <translation>روزی یک بار: نسخه برنامه، سیستم و مدل دستگاه، اینکه هر امکان چند بار کار کرد یا نکرد، و یک شناسه تصادفی که فقط برای همین آمار ساخته شده. چیز شخصی‌ای در آن نیست.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="93"/>

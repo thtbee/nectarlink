@@ -10282,7 +10282,7 @@ Nó cần gì
 Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.
 
 What NectarLink sends
-- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for counting installs. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
+- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for this count. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
 - A problem report, only when you make one. You see all of it before it&apos;s sent.
 
 End-to-end encrypted
@@ -10294,7 +10294,7 @@ You choose for each device
 Điện thoại và PC liên lạc trực tiếp qua mạng của bạn hoặc cáp USB. Khi bật Kết nối qua dữ liệu di động, dữ liệu mã hóa có thể đi qua máy chủ chuyển tiếp lúc bạn vắng nhà. Việc kiểm tra cập nhật liên hệ với GitHub Releases. Tắt trong Cài đặt › Cập nhật › Kiểm tra cập nhật.
 
 NectarLink gửi những gì
-- Mỗi ngày một lần, một số đếm: phiên bản ứng dụng, hệ thống của bạn, mỗi tính năng đã hoạt động bao nhiêu lần và một số ngẫu nhiên chỉ tạo ra để đếm lượt cài đặt. Ứng dụng điện thoại gửi số đếm của riêng nó, kèm kiểu máy điện thoại. Không có tên, tin nhắn, tệp hay địa chỉ. Tắt bằng Gửi số đếm hằng ngày trong Cài đặt › Lưu trữ và quyền riêng tư.
+- Mỗi ngày một lần, một số đếm: phiên bản ứng dụng, hệ thống của bạn, mỗi tính năng đã hoạt động bao nhiêu lần và một số ngẫu nhiên chỉ tạo ra cho số đếm này. Ứng dụng điện thoại gửi số đếm của riêng nó, kèm kiểu máy điện thoại. Không có tên, tin nhắn, tệp hay địa chỉ. Tắt bằng Gửi số đếm hằng ngày trong Cài đặt › Lưu trữ và quyền riêng tư.
 - Báo cáo sự cố, chỉ khi bạn tạo. Bạn xem được toàn bộ trước khi gửi.
 
 Mã hóa đầu cuối
@@ -15398,17 +15398,17 @@ Nó cần gì
         <translation>Đang chia sẻ màn hình</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="211"/>
+        <location filename="../qml/components/MainTopBar.qml" line="212"/>
         <source>Stop</source>
         <translation>Dừng</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="213"/>
+        <location filename="../qml/components/MainTopBar.qml" line="214"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>Dừng chia sẻ webcam PC này</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="214"/>
+        <location filename="../qml/components/MainTopBar.qml" line="215"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>Dừng chia sẻ màn hình PC này</translation>
     </message>
@@ -26297,6 +26297,11 @@ Nó cần gì
         <translation>Cửa sổ NectarLink, màn hình phản chiếu và thông báo bật lên sẽ không xuất hiện khi chia sẻ màn hình và trong ảnh chụp màn hình.</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
+        <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for this count. Nothing personal.</source>
+        <translation>Mỗi ngày một lần: phiên bản ứng dụng, nền tảng và mẫu máy, số lần mỗi tính năng hoạt động hoặc lỗi, và một ID ngẫu nhiên chỉ tạo ra cho số đếm này. Không có gì cá nhân.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="86"/>
         <source>This PC&apos;s key</source>
         <translation>Khóa của PC này</translation>
@@ -28890,9 +28895,8 @@ Nó cần gì
         <translation type="vanished">Sắc nét căn chữ theo điểm ảnh của màn hình. Mượt giữ nguyên hình dạng chữ. Tự động dùng Sắc nét cho tiếng Trung và tiếng Nhật trên Windows khi tỷ lệ dưới 150%.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsStorageSection.qml" line="69"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
-        <translation>Mỗi ngày một lần: phiên bản ứng dụng, nền tảng và mẫu máy, số lần mỗi tính năng hoạt động hoặc lỗi, và một ID ngẫu nhiên chỉ dùng để đếm số lượt cài đặt. Không có gì cá nhân.</translation>
+        <translation type="vanished">Mỗi ngày một lần: phiên bản ứng dụng, nền tảng và mẫu máy, số lần mỗi tính năng hoạt động hoặc lỗi, và một ID ngẫu nhiên chỉ dùng để đếm số lượt cài đặt. Không có gì cá nhân.</translation>
     </message>
     <message>
         <source>%1 clips · %2 · kept until deleted</source>
