@@ -1316,8 +1316,9 @@ Section "Install"
   ; add a key of its own that only it and administrators can delete
   ; (desktop/app/src/win/update_off.rs). Run from this folder, which only
   ; administrators can change. Without it the task installs nothing and
-  ; updates ask for an administrator.
-  nsExec::Exec '"$INSTDIR\${EXE}" --set-up-update-choices'
+  ; updates ask for an administrator. Not waited for without end: security
+  ; software may hold a new program up.
+  nsExec::Exec /TIMEOUT=120000 '"$INSTDIR\${EXE}" --set-up-update-choices'
   updates_done:
   Call DropOldUpdater
 
@@ -1346,10 +1347,11 @@ Section "Install"
   ; Windows allows for an unsigned one only with Developer Mode on. Why it
   ; didn't register goes to sparse-package.log (#84). The update task runs as
   ; SYSTEM, which Windows doesn't allow to register per-user packages; the
-  ; app registers it when reopened after an update.
+  ; app registers it when reopened after an update. So setup goes on after a
+  ; minute: security software can hold PowerShell up without a word (#80).
   Delete "$INSTDIR\sparse-package.log"
   System::Call 'kernel32::SetEnvironmentVariableW(w "NECTARLINK_INSTDIR", w "$INSTDIR")'
-  nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$env:PSModulePath = \"$$PSHOME\Modules\"; if (-not [Security.Principal.WindowsIdentity]::GetCurrent().IsSystem) { try { Add-AppxPackage -Register \"$$env:NECTARLINK_INSTDIR\AppxManifest.xml\" -ExternalLocation $$env:NECTARLINK_INSTDIR -ErrorAction Stop } catch { $$_ | Out-File -Encoding utf8 -LiteralPath \"$$env:NECTARLINK_INSTDIR\sparse-package.log\" } }"'
+  nsExec::Exec /TIMEOUT=60000 '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$env:PSModulePath = \"$$PSHOME\Modules\"; if (-not [Security.Principal.WindowsIdentity]::GetCurrent().IsSystem) { try { Add-AppxPackage -Register \"$$env:NECTARLINK_INSTDIR\AppxManifest.xml\" -ExternalLocation $$env:NECTARLINK_INSTDIR -ErrorAction Stop } catch { $$_ | Out-File -Encoding utf8 -LiteralPath \"$$env:NECTARLINK_INSTDIR\sparse-package.log\" } }"'
   ; Registering adds the package's read access and turns the folder's
   ; inheritance back on, which in a chosen folder can let in what the
   ; folder above allows. Keep what it added, inherit nothing.
