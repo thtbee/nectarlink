@@ -22,24 +22,33 @@ pub fn open_device(device: DeviceId) {
 /// notification) counts as unread only what is newer.
 pub(crate) fn chat_threads_of(node: &nectarlink_core::Node, device: DeviceId) -> Vec<ChatThreadRecord> {
     let chats = as_read_here(node, device, node.chat_threads(device));
-    let (open, listed): (Option<String>, HashSet<String>) = state(|s| {
+    let (open, last, listed): (Option<String>, Option<i64>, HashSet<String>) = state(|s| {
         if s.device == Some(device) {
-            (s.thread.clone(), s.threads.iter().map(|t| t.id.clone()).collect())
+            let last = last_listed(s.threads.iter().map(|t| t.date));
+            (s.thread.clone(), last, s.threads.iter().map(|t| t.id.clone()).collect())
         } else {
             Default::default()
         }
     });
-    without_texts(device, chats, open.as_deref(), |thread| listed.contains(thread))
+    without_texts(device, chats, open.as_deref(), last, |thread| listed.contains(thread))
 }
 
-/// [`chat_threads_of`] without pictures, for the badges, which count the texts of `counted`.
+/// The date of the last conversation in a list with these `dates`, if the phone may have more
+/// of them: a list shorter than asked for has every one.
+pub(crate) fn last_listed(dates: impl ExactSizeIterator<Item = i64>) -> Option<i64> {
+    (dates.len() >= THREADS as usize).then(|| dates.min()).flatten()
+}
+
+/// [`chat_threads_of`] without pictures, for the badges, which count the texts of `counted`,
+/// a list whose end is at `last` ([`last_listed`]).
 pub(crate) fn chat_threads_to_count(
     node: &nectarlink_core::Node,
     device: DeviceId,
+    last: Option<i64>,
     counted: impl Fn(&str) -> bool,
 ) -> Vec<ChatThreadRecord> {
     let chats = as_read_here(node, device, node.chat_threads_without_pictures(device));
-    without_texts(device, chats, None, counted)
+    without_texts(device, chats, None, last, counted)
 }
 
 /// `threads` with what was deleted here taken out of their unread counts.
@@ -147,6 +156,7 @@ pub fn load_chat_threads() {
 }
 
 pub fn load_threads() {
+    static LISTS: AtomicU64 = AtomicU64::new(1);
     load_chat_threads();
     let Some((device, generation)) = state(|s| {
         if s.threads.is_empty() && !has_visible_chats(s) {
@@ -159,6 +169,7 @@ pub fn load_threads() {
     };
     changed();
     let Some(node) = core_host::node() else { return };
+    let number = LISTS.fetch_add(1, Ordering::Relaxed);
     core_host::spawn(async move {
         let mut result = node.sms_threads(device, THREADS).await;
         if let Ok(threads) = &mut result {
@@ -181,13 +192,16 @@ pub fn load_threads() {
         } else {
             None
         };
-        state(|s| {
+        let current = state(|s| {
             if s.generation != generation {
-                return;
+                return false;
             }
             if let Some(sims) = sims {
                 s.sims = sims;
                 s.sims_loaded = true;
+            }
+            if !s.list_is_newest(number) {
+                return false;
             }
             match result {
                 Ok(threads) => {
@@ -204,6 +218,7 @@ pub fn load_threads() {
                         );
                     });
                     s.threads = threads;
+                    s.threads_from = number;
                     s.threads_error = None;
                     s.photos.extend(photos);
                     s.status = Status::Ready;
@@ -218,14 +233,9 @@ pub fn load_threads() {
                     s.threads_error = Some(e);
                 }
             }
+            true
         });
         changed();
-        // With the texts on the page: it can take many requests, one after the other.
-        if let Some(threads) = listed
-            && state(|s| s.generation == generation)
-        {
-            compare_chats(&node, device, &threads).await;
-        }
         // Without the texts, a chat that waited for them is all there is.
         if state(|s| s.generation == generation && s.threads_error.is_some()) {
             READS.run(|| {
@@ -242,6 +252,13 @@ pub fn load_threads() {
         release_link_body();
         mark_open_read();
         drop_sent(&node, device).await;
+        // Last: it can take many requests, one after the other, and nothing waits for it.
+        if let Some(threads) = listed
+            && current
+            && state(|s| s.generation == generation)
+        {
+            compare_chats(&node, device, &threads).await;
+        }
     });
 }
 

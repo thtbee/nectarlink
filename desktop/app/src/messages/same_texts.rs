@@ -117,11 +117,16 @@ impl Known {
         (moved, false)
     }
 
+    /// Whether a chat last changed at `updated` is known to be texts, whatever its messages are.
+    fn is_texts(&self, updated: i64) -> bool {
+        matches!(self.place, Place::Texts(_)) && self.upto >= updated
+    }
+
     /// Whether a chat last changed at `updated`, with `messages`, is worth comparing (again).
     fn worth_comparing(&self, updated: i64, messages: &[ChatMessageRecord], now_ms: i64) -> bool {
         match &self.place {
             Place::Unknown => true,
-            Place::Texts(_) => self.upto < updated,
+            Place::Texts(_) => !self.is_texts(updated),
             Place::Own { missing: None } => true,
             Place::Own { missing: Some(id) } => {
                 !messages.iter().any(|m| m.id == *id && now_ms - m.time_ms > SETTLED_MS)
@@ -274,6 +279,10 @@ pub(crate) async fn compare_chats(node: &nectarlink_core::Node, device: DeviceId
             continue;
         }
         let id = (device, chat.thread_id.clone());
+        // Asked first: its messages come from the disk, sealed.
+        if known(|k| k.get(&id).is_some_and(|k| k.is_texts(chat.updated_ms))) {
+            continue;
+        }
         let messages = node.chat_messages(device, &chat.thread_id, MAX_CHAT);
         let before = known(|k| {
             let k = k.entry(id.clone()).or_default();
@@ -354,13 +363,20 @@ fn look_again(device: DeviceId) {
     });
 }
 
+/// Whether texts of the date `updated` are in a list that ends at `last`, if anywhere.
+fn is_within(last: Option<i64>, updated: i64) -> bool {
+    last.is_none_or(|last| updated >= last)
+}
+
 /// `chats` without those that are texts in the list already. `listed`: whether a text
 /// conversation is shown (or counted) now. `open`: the chat that's open, which stays until
-/// it's left.
+/// it's left. `last`: the date where that list ends, if the phone has more: a chat older than
+/// that shows, as its texts can't.
 pub(super) fn without_texts(
     device: DeviceId,
     mut chats: Vec<ChatThreadRecord>,
     open: Option<&str>,
+    last: Option<i64>,
     listed: impl Fn(&str) -> bool,
 ) -> Vec<ChatThreadRecord> {
     if !chats.iter().any(|c| SMS_APPS.contains(&c.app.as_str())) {
@@ -382,6 +398,7 @@ pub(super) fn without_texts(
                 return true;
             }
             let known = k.entry((device, c.thread_id.clone())).or_default();
+            let coming = coming && is_within(last, c.updated_ms);
             let (out, began) = known.left_out(c.updated_ms, now, coming, &listed);
             wait |= began;
             !out
@@ -616,6 +633,23 @@ mod tests {
         k.note(NOON, all("1"), now);
         assert!(!k.worth_comparing(NOON, &messages, later));
         assert!(k.worth_comparing(NOON + 1, &messages, later));
+        assert!(k.is_texts(NOON) && !k.is_texts(NOON + 1), "without its messages");
+    }
+
+    /// 60 others got newer texts: a person whose conversation isn't listed any more is on the
+    /// page as a chat, rather than not at all.
+    #[test]
+    fn a_chat_shows_when_its_texts_are_past_the_end_of_the_list() {
+        let list = |count: i64| last_listed((0..count).map(|n| NOON - n));
+        assert_eq!(list(i64::from(THREADS) - 1), None, "all of them: deleted on the phone, it stays away");
+        let last = list(i64::from(THREADS));
+        assert_eq!(last, Some(NOON - i64::from(THREADS) + 1));
+        assert!(is_within(None, 0) && is_within(last, NOON));
+        let old = NOON - 1000;
+        let mut texts = Known::default();
+        texts.note(old, all("1"), Instant::now());
+        assert_eq!(texts.left_out(old, Instant::now(), is_within(last, old), |_| false), (false, false));
+        assert!(texts.left_out(old, Instant::now(), is_within(last, old), |_| true).0, "listed all the same");
     }
 
     #[test]
@@ -648,16 +682,16 @@ mod tests {
             k.entry((device, rcs.thread_id.clone())).or_default().note(NOON, missing, now);
         });
         let list = vec![texts.clone(), rcs.clone(), other.clone()];
-        let left = without_texts(device, list.clone(), None, |t| t == "1");
+        let left = without_texts(device, list.clone(), None, None, |t| t == "1");
         assert_eq!(left, [rcs, other], "another app's chat is never compared");
         assert_eq!(
-            without_texts(device, list.clone(), None, |_| false),
+            without_texts(device, list.clone(), None, None, |_| false),
             list,
             "not without the texts themselves"
         );
         let open = Some(texts.thread_id.as_str());
-        assert_eq!(without_texts(device, list.clone(), open, |_| true), list, "the open one stays");
+        assert_eq!(without_texts(device, list.clone(), open, None, |_| true), list, "the open one stays");
         forget_same_texts(device);
-        assert_eq!(without_texts(device, list.clone(), None, |_| true), list);
+        assert_eq!(without_texts(device, list.clone(), None, None, |_| true), list);
     }
 }

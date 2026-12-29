@@ -28,8 +28,9 @@ use crate::{
     state::{AppState, Changes},
 };
 
-/// Conversations listed, and messages read at a time.
-const THREADS: u32 = 60;
+/// Conversations listed, and messages read at a time. The badges read as many: chats are
+/// compared with either list.
+pub(crate) const THREADS: u32 = 60;
 /// Most texts of a conversation deleted here and back read to count its new ones.
 const UNREAD_LOOKBACK: u32 = 20;
 const PAGE: u32 = 100;

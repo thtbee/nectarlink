@@ -187,6 +187,14 @@ fn a_text_goes_out_on_the_sim_picked_then_the_conversations_then_the_default() {
     assert_eq!(s.sim().as_deref(), Some("1"));
 }
 
+/// Two lists are on their way at once: the one asked for later stays.
+#[test]
+fn an_older_list_never_takes_the_place_of_a_newer_one() {
+    let s = State { threads_from: 5, ..State::default() };
+    assert!(s.list_is_newest(6));
+    assert!(!s.list_is_newest(4));
+}
+
 #[test]
 fn recent_conversations_are_bounded_and_keep_the_latest() {
     let mut s = super::State::default();

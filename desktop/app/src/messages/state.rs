@@ -68,6 +68,8 @@ pub(super) struct State {
     pub(super) device: Option<DeviceId>,
     pub(super) status: Status,
     pub(super) threads: Vec<SmsThread>,
+    /// Which [`load_threads`] they're from.
+    pub(super) threads_from: u64,
     /// Why the phone's conversations couldn't be read last time.
     pub(super) threads_error: Option<Error>,
     pub(super) chat_threads: Vec<ChatThreadRecord>,
@@ -162,6 +164,11 @@ impl State {
                 .any(|m| m.id == id && !messages_local::read(device).message_hidden(&m.thread, &m.id, m.date))
         };
         unsent.into_iter().filter(|(id, text)| here(id, text.device)).map(|(_, text)| text).collect()
+    }
+
+    /// Whether what the read with this `number` gave is news: not once a later one was here.
+    pub(super) fn list_is_newest(&self, number: u64) -> bool {
+        number > self.threads_from
     }
 
     /// Whether the phone may give its conversations now, after it couldn't last time.
