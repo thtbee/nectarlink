@@ -263,7 +263,8 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
 
     /// Whether the other device still has the `file` that came: one written meanwhile would
     /// be a bit of both versions. All of it is here, so not being able to ask is no error.
-    /// One that only got longer, such as a log, still begins with what `came`.
+    /// One that only got longer, such as a log, still begins with what `came`; if that can't
+    /// be told, it changed.
     async fn check_at_end(
         &self,
         file: StorageVersion,
@@ -280,14 +281,15 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
         if now.size > file.size
             && let Some(came) = came
         {
+            #[cfg(feature = "test-support")]
+            self.shared.holds.pass("fetch.longer").await;
             let begins = tokio::select! {
                 biased;
                 () = self.cancelled() => return Ok(()),
                 begins = self.hash_of_first(&session, file.size) => begins,
             };
-            match begins {
-                Some(begins) if begins != came => {}
-                _ => return Ok(()),
+            if begins == Some(came) {
+                return Ok(());
             }
         }
         self.check(&now, Some(file))

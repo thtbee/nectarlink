@@ -111,7 +111,8 @@ impl Node {
     /// `register.usb_read` (a new session's connection was read as over the
     /// cable or not, and is about to be settled against the session there is),
     /// `fetch.read` (a part of a file from another device is here, [`Node::storage_fetch`]
-    /// and [`Node::storage_save`]), and `shutdown.sessions_closed`
+    /// and [`Node::storage_save`]), `fetch.longer` (all of it is, the file there got longer
+    /// meanwhile, and its first part is about to be compared), and `shutdown.sessions_closed`
     /// ([`Node::shutdown`] closed the sessions and is about to stop accepting
     /// connections).
     #[cfg(feature = "test-support")]

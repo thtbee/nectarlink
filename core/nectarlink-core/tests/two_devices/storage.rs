@@ -896,6 +896,23 @@ async fn a_fetch_ends_when_the_file_changed_or_nobody_comes_back() {
             assert!(std::fs::read(into.path().join(name)).unwrap() == was);
         }
     }
+    // It got longer, and is gone before what came can be compared: it may be a mix.
+    let mut hold = pc.node.hold_at("fetch.read");
+    let mut longer = pc.node.hold_at("fetch.longer");
+    let goes = async {
+        use std::io::Write;
+        with_timeout("some of it is here", hold.reached()).await;
+        let mut there = std::fs::OpenOptions::new().append(true).open(&film).unwrap();
+        there.write_all(b"and one more").unwrap();
+        drop(there);
+        hold.release();
+        with_timeout("all of it is here", longer.reached()).await;
+        std::fs::remove_file(&film).unwrap();
+        longer.release();
+    };
+    let (ended, ()) = tokio::join!(fetch("gone", WAIT, true), goes);
+    assert!(matches!(ended, Err(Error::Protocol(_))), "{ended:?}");
+    write_big(&film, 1);
 
     let mut hold = pc.node.hold_at("fetch.read");
     let changed = async {
