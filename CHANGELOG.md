@@ -593,6 +593,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **An update the PC app has found no longer disappears again for hours.** It did when GitHub served an older copy of
+  its update information, as it can in the minutes after a release.
 - **The PC app no longer goes a day or more without looking for updates.** One check without internet, as right after
   a start or a sleep, held up the next for 12 hours, and a sleeping PC's time didn't count. Two accounts signed in
   on one PC could also keep an update from ever installing by itself.

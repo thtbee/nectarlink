@@ -16,8 +16,9 @@
 //! A feed also says when it was signed (`seq`, `signed_at`; see
 //! [`signature::Stamp`]). The app remembers the highest `seq` it took for
 //! each channel and refuses a lower one, so whoever serves the feed can't
-//! hand out an older signed one again; a feed signed longer ago than the
-//! channel's limit reads as "no update known". Feeds signed before these
+//! hand out an older signed one again: the last one taken still stands then.
+//! A feed signed longer ago than the channel's limit reads as "no update
+//! known". Feeds signed before these
 //! existed have neither and are read as before.
 //!
 //! When GitHub gives no usable feed (it can't be reached, answers with an
@@ -85,8 +86,8 @@ pub struct FeedFile {
 
 /// A channel's last feed: its ETag, the feed, and its signed stamp.
 type Cached = (String, Feed, Stamp);
-/// A channel's last feed as it was served, signatures and all, and what it says.
-type Signed = (Vec<u8>, Feed);
+/// A channel's last feed as it was served, signatures and all, what it says, and its stamp.
+type Signed = (Vec<u8>, Feed, Stamp);
 
 /// What's kept between checks.
 struct Kept {
@@ -97,7 +98,8 @@ struct Kept {
     /// from `file` on first use.
     highest: Mutex<Option<HashMap<Channel, u64>>>,
     file: fn() -> Option<PathBuf>,
-    /// The last feed taken for each channel, still signed, for [`signed_with`].
+    /// The last feed taken for each channel, wherever it came from, still signed, for
+    /// [`signed_with`] and [`last_taken`].
     signed: Mutex<Option<HashMap<Channel, Signed>>>,
 }
 
@@ -198,10 +200,18 @@ fn highest_text(highest: &HashMap<Channel, u64>) -> String {
     serde_json::to_string(&named).unwrap_or_default()
 }
 
-/// A feed that may be read, or `None` (with a log line) for one that isn't
-/// news: a replay, or signed too long ago. Neither is an error, so a check
-/// never fails over one.
-fn take(kept: &Kept, channel: Channel, feed: Feed, stamp: Stamp) -> Option<Feed> {
+/// What a signed feed comes to ([`take`]).
+#[derive(Debug)]
+enum Taken {
+    News(Feed),
+    /// Older than one already taken. It says nothing about what there is now.
+    OlderCopy,
+    /// Signed too long ago: no update known.
+    TooOld,
+}
+
+/// Whether a feed may be read, with a log line for one that isn't news.
+fn take(kept: &Kept, channel: Channel, feed: Feed, stamp: Stamp) -> Taken {
     let mut highest = kept.highest.lock().unwrap_or_else(|e| e.into_inner());
     let highest = highest.get_or_insert_with(|| {
         (kept.file)()
@@ -216,7 +226,7 @@ fn take(kept: &Kept, channel: Channel, feed: Feed, stamp: Stamp) -> Option<Feed>
         tracing::debug!(error = %e, "couldn't keep the feed's sequence");
     }
     match verdict {
-        Freshness::Fresh => Some(feed),
+        Freshness::Fresh => Taken::News(feed),
         Freshness::Replayed { seq, highest } => {
             tracing::warn!(
                 channel = channel.as_str(),
@@ -224,7 +234,7 @@ fn take(kept: &Kept, channel: Channel, feed: Feed, stamp: Stamp) -> Option<Feed>
                 highest,
                 "refused the feed: it's older than one already read"
             );
-            None
+            Taken::OlderCopy
         }
         Freshness::Stale { days } => {
             tracing::info!(
@@ -232,14 +242,28 @@ fn take(kept: &Kept, channel: Channel, feed: Feed, stamp: Stamp) -> Option<Feed>
                 days,
                 "the feed was signed too long ago; no update known"
             );
-            None
+            Taken::TooOld
         }
     }
 }
 
+/// What stands when a place serves an older copy than one already taken, as GitHub's servers may
+/// for minutes after a release: the one taken last, while it isn't too old. An error when that was
+/// before a restart, as nobody knows any more what it said.
+fn last_taken(kept: &Kept, channel: Channel) -> Result<Option<Feed>, String> {
+    let signed = kept.signed.lock().unwrap_or_else(|e| e.into_inner());
+    let Some((_, feed, stamp)) = signed.as_ref().and_then(|signed| signed.get(&channel)) else {
+        return Err("feed: older than one already read".into());
+    };
+    let max_age = signature::max_age(channel.as_str());
+    let fresh = signature::freshness(*stamp, None, unix_now(), max_age) == Freshness::Fresh;
+    Ok(fresh.then(|| feed.clone()))
+}
+
 /// The channel's feed, from GitHub or, when that doesn't give one, from the
 /// second place ([`second_place`]). `Ok(None)`: none is published (yet), or
-/// the one GitHub served isn't news ([`take`]). Errors are network trouble or
+/// the one GitHub served is too old. For an older copy than one already taken
+/// it's that one ([`last_taken`]). Errors are network trouble or
 /// a feed that isn't one, or isn't signed, at both. `again` is one check's: its
 /// next feed doesn't wait for a second place that was just out of reach.
 pub fn fetch(channel: Channel, again: &mut Again) -> Result<Option<Feed>, String> {
@@ -295,7 +319,9 @@ fn fetch_from(
     again: &mut Again,
 ) -> Result<Option<Feed>, String> {
     let github = match from_github(places, channel, keys, kept, again) {
-        Ok(feed) => return Ok(feed),
+        Ok(Taken::News(feed)) => return Ok(Some(feed)),
+        Ok(Taken::OlderCopy) => return last_taken(kept, channel),
+        Ok(Taken::TooOld) => return Ok(None),
         Err(e) => e,
     };
     if again.second_out_of_reach {
@@ -322,7 +348,7 @@ fn from_github(
     keys: &[PublicKeys<'_>],
     kept: &Kept,
     again: &mut Again,
-) -> Result<Option<Feed>, String> {
+) -> Result<Taken, String> {
     let url = format!("{FEEDS}{}.sig.json", channel.as_str());
     let cached =
         kept.cache.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|c| c.get(&channel).cloned());
@@ -330,18 +356,24 @@ fn from_github(
     again.answered |= answer.as_ref().map_or_else(|e| reached(e), |_| true);
     match answer? {
         // Judged again: a feed that sat unchanged may have grown stale.
-        Fresh::NotModified => Ok(cached.and_then(|(_, feed, stamp)| take(kept, channel, feed, stamp))),
+        Fresh::NotModified => {
+            let (_, feed, stamp) = cached.ok_or("feed: not modified, and none is kept")?;
+            Ok(take(kept, channel, feed, stamp))
+        }
         Fresh::Changed { body, etag } => {
             let (feed, stamp) = read_signed(&body, channel, keys)?;
-            let Some(feed) = take(kept, channel, feed, stamp) else { return Ok(None) };
-            keep_signed(kept, channel, &body, &feed);
+            let feed = match take(kept, channel, feed, stamp) {
+                Taken::News(feed) => feed,
+                other => return Ok(other),
+            };
+            keep_signed(kept, channel, &body, &feed, stamp);
             let mut cache = kept.cache.lock().unwrap_or_else(|e| e.into_inner());
             let cache = cache.get_or_insert_default();
             match etag {
                 Some(etag) => cache.insert(channel, (etag, feed.clone(), stamp)),
                 None => cache.remove(&channel),
             };
-            Ok(Some(feed))
+            Ok(Taken::News(feed))
         }
     }
 }
@@ -362,14 +394,16 @@ fn from_second(
     again.answered |= answered;
     let body = answer?;
     let (feed, stamp) = read_signed(&body, channel, keys)?;
-    let feed = take(kept, channel, feed, stamp).ok_or("feed: older than one already read, or too old")?;
-    keep_signed(kept, channel, &body, &feed);
+    let Taken::News(feed) = take(kept, channel, feed, stamp) else {
+        return Err("feed: older than one already read, or too old".into());
+    };
+    keep_signed(kept, channel, &body, &feed, stamp);
     Ok(feed)
 }
 
-fn keep_signed(kept: &Kept, channel: Channel, body: &[u8], feed: &Feed) {
+fn keep_signed(kept: &Kept, channel: Channel, body: &[u8], feed: &Feed, stamp: Stamp) {
     let mut signed = kept.signed.lock().unwrap_or_else(|e| e.into_inner());
-    signed.get_or_insert_default().insert(channel, (body.to_vec(), feed.clone()));
+    signed.get_or_insert_default().insert(channel, (body.to_vec(), feed.clone(), stamp));
 }
 
 /// The signed feed, exactly as it was served, that names the file `name` with this SHA-256.
@@ -380,7 +414,7 @@ pub fn signed_with(name: &str, sha256: &str) -> Option<Vec<u8>> {
 fn signed_in(kept: &Kept, name: &str, sha256: &str) -> Option<Vec<u8>> {
     let signed = kept.signed.lock().unwrap_or_else(|e| e.into_inner());
     let names_it = |feed: &Feed| feed.files.iter().any(|f| f.name == name && f.sha256 == sha256);
-    signed.as_ref()?.values().find(|(_, feed)| names_it(feed)).map(|(body, _)| body.clone())
+    signed.as_ref()?.values().find(|(_, feed, _)| names_it(feed)).map(|(body, ..)| body.clone())
 }
 
 /// A signed feed from a file on this PC that any account may have written, for one of `channels`:
@@ -562,7 +596,7 @@ mod tests {
         // An older feed served again, and one signed long ago, are GitHub's answer too.
         let old = key.seal(&feed_text("0.1.7", now - 60)).unwrap();
         let places = Fake::new(|_| changed(&old, None), || panic!("asked the second place"));
-        assert_eq!(places.check(&keys, &kept), Ok(None));
+        assert_eq!(places.check(&keys, &kept), Ok(Some("0.1.8".into())), "what was taken stands");
         let stale = key.seal(&feed_text("0.1.7", now - 200 * DAY)).unwrap();
         let places = Fake::new(|_| changed(&stale, None), || panic!("asked the second place"));
         assert_eq!(places.check(&keys, &Kept::new(|| None)), Ok(None));
@@ -648,7 +682,39 @@ mod tests {
         assert_eq!(places.check(&keys, &kept), Ok(Some("0.1.8".into())));
         let old = seal("0.1.7", now - 60);
         let places = Fake::new(|_| changed(&old, None), || panic!("asked the second place"));
-        assert_eq!(places.check(&keys, &kept), Ok(None));
+        assert_eq!(places.check(&keys, &kept), Ok(Some("0.1.8".into())));
+    }
+
+    #[test]
+    fn an_older_copy_of_the_feed_takes_nothing_back() {
+        let (key, ed25519, ml_dsa_65) = key();
+        let keys = [PublicKeys { id: "test", ed25519: &ed25519, ml_dsa_65: &ml_dsa_65 }];
+        let now = unix_now();
+        let new = key.seal(&feed_text("0.1.8", now)).unwrap();
+        let old = key.seal(&feed_text("0.1.7", now - 60)).unwrap();
+        let serves = |body: &str, etag: &'static str| {
+            let body = body.to_owned();
+            Fake::new(move |_| changed(&body, Some(etag)), || panic!("asked the second place"))
+        };
+        let kept = Kept::new(|| None);
+        assert_eq!(serves(&new, "new").check(&keys, &kept), Ok(Some("0.1.8".into())));
+        for _ in 0..2 {
+            assert_eq!(serves(&old, "old").check(&keys, &kept), Ok(Some("0.1.8".into())));
+        }
+        // GitHub is still asked for what changed since the good one, not since the older copy.
+        let places = Fake::new(
+            |etag| if etag == Some("new") { Ok(Fresh::NotModified) } else { panic!("asked with {etag:?}") },
+            || panic!("asked the second place"),
+        );
+        assert_eq!(places.check(&keys, &kept), Ok(Some("0.1.8".into())));
+        // After a restart only the highest `seq` is known: a failed check, never "nothing newer".
+        let kept = Kept::new(|| None);
+        *kept.highest.lock().unwrap() = Some(HashMap::from([(Channel::Stable, now)]));
+        assert!(serves(&old, "old").check(&keys, &kept).is_err());
+        assert_eq!(serves(&new, "new").check(&keys, &kept), Ok(Some("0.1.8".into())));
+        // A withdrawn release is a newer feed that names an older version.
+        let withdrawn = key.seal(&feed_text("0.1.7", now + 60)).unwrap();
+        assert_eq!(serves(&withdrawn, "gone").check(&keys, &kept), Ok(Some("0.1.7".into())));
     }
 
     #[test]
@@ -727,7 +793,7 @@ mod tests {
             assert_eq!(signed_in(&kept, "Nectarlink-0.1.9-x64-setup.exe", &sha256), None);
             // One that's refused takes nothing's place.
             let old = Fake::new(|_| changed(&replayed, None), || panic!("asked the second place"));
-            assert_eq!(old.check(&keys, &kept), Ok(None));
+            assert_eq!(old.check(&keys, &kept), Ok(Some("0.1.8".into())));
             assert_eq!(signed_in(&kept, name, &sha256).as_deref(), Some(new.as_bytes()));
         }
     }

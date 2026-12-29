@@ -331,6 +331,8 @@ missing.
 
 ### Fixed
 
+- An update the PC app has found no longer disappears again for hours
+  电脑应用找到的更新不再消失数小时
 - The PC app no longer goes a day or more without looking for updates
   电脑应用不再出现一天以上不检查更新的情况
 - NectarLink always comes back after an update on Windows
