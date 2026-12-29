@@ -26,6 +26,7 @@ internal data class PcAbilities(
     val id: String,
     val name: String,
     val mac: Boolean = false,
+    val linux: Boolean = false,
     /** `input.hold`: keys that stay down, and the ones older PCs refuse. */
     val holds: Boolean = false,
     /** `input.gestures`. */
@@ -65,10 +66,15 @@ internal data class PcAbilities(
 
     /** Whether the PC does [action] as a touchpad gesture. */
     fun byGesture(action: Action, fromPad: Boolean): Boolean =
-        gestures && action.gesture != null && (fromPad || action.gestureFromButton)
+        gestures && action.gesture != null && (fromPad || action.gestureFromButton || (linux && action.gestureOnLinux))
 
     /** The keys that do it on this PC. */
-    fun chordOf(does: Does.Keys): Chord = if (mac) does.onMac else does.chord
+    fun chordOf(does: Does.Keys): Chord = when {
+        mac -> does.onMac
+        // One from before `input.hold` doesn't take all of them.
+        linux && holds -> does.onLinux
+        else -> does.chord
+    }
 
     /** Whether [chord] goes over as typed text, which some apps don't take for the key. */
     fun types(chord: Chord): Boolean = chord.isCharacterAlone && !holds
@@ -77,11 +83,13 @@ internal data class PcAbilities(
         const val HOLDS = "input.hold"
         const val GESTURES = "input.gestures"
         private const val MAC = "macos"
+        private const val LINUX = "linux"
 
         fun of(device: Device): PcAbilities = PcAbilities(
             id = device.id,
             name = device.name,
             mac = device.os == MAC,
+            linux = device.os == LINUX,
             holds = device.has(HOLDS),
             gestures = device.has(GESTURES),
             deck = device.deckLayout?.pages?.flatMap { it.tiles }?.associateBy { it.id },

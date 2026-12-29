@@ -55,13 +55,16 @@ internal class ActNames(private val resources: Resources, private val pc: PcAbil
 
     fun why(lack: Lack): String = resources.getString(lack.text, pc.name)
 
-    private fun line(action: Action, title: String): String = when (val does = action.does) {
+    private fun line(action: Action, title: String): String = when (val does = action.does.takeIf { keysAreKnown(action) }) {
         // A key says its own name already.
         is Does.Keys -> keys(pc.chordOf(does)).takeIf { it != title && it != resources.getString(action.short) }.orEmpty()
         is Does.Shortcut -> keys(if (pc.mac) does.shownOnMac else does.shown)
         is Does.Waits -> resources.getString(R.string.pages_line_waits)
         else -> resources.getString(action.group.title)
     }
+
+    /** Not what a Linux PC does in its desktop's own way ([Action.gestureOnLinux]): which keys that is, only it knows. */
+    private fun keysAreKnown(action: Action): Boolean = !(pc.linux && action.gestureOnLinux && pc.byGesture(action, fromPad = false))
 
     /** `Ctrl+Shift+T`, or `Command+Shift+T`. */
     fun keys(chord: Chord): String = (Mod.entries.filter { it in chord.mods }.map(::mod) + key(chord.key)).joinToString("+")

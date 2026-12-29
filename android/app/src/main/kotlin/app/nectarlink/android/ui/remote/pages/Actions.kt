@@ -21,7 +21,7 @@ internal enum class ActionGroup(@StringRes val title: Int) {
 /** What an action comes down to. */
 internal sealed interface Does {
     /** Keys with the Mac's own for the same thing, in the wire's words: its Command is `ctrl`. */
-    data class Keys(val chord: Chord, val onMac: Chord = chord) : Does
+    data class Keys(val chord: Chord, val onMac: Chord = chord, val onLinux: Chord = chord) : Does
 
     /** A shortcut the PC knows by [name] and presses itself; [shown] says which keys those are. */
     data class Shortcut(val name: String, val shown: Chord, val shownOnMac: Chord = shown) : Does
@@ -71,6 +71,8 @@ internal class Action(
     val gesture: String? = null,
     /** Done by [gesture] from a button too, not only from the pad. */
     val gestureFromButton: Boolean = false,
+    /** The same on Linux only, where each desktop has its own keys for it and the PC knows them. */
+    val gestureOnLinux: Boolean = false,
     /** Goes on while it's held down. */
     val repeats: Boolean = false,
     val look: ButtonLook = ButtonLook.KEY,
@@ -97,7 +99,8 @@ internal object Actions {
     val common: List<Action> = listOf("refresh", "full_screen", "screenshot", "switch_window", "close_window", "save", "play", "lock")
         .map { byId.getValue(it) }
 
-    private fun keys(chord: String, mac: String = chord) = Does.Keys(Chord.of(chord), Chord.of(mac))
+    private fun keys(chord: String, mac: String = chord, linux: String = chord) =
+        Does.Keys(Chord.of(chord), Chord.of(mac), Chord.of(linux))
 
     private fun shortcut(name: String, shown: String, mac: String = shown) = Does.Shortcut(name, Chord.of(shown), Chord.of(mac))
 
@@ -115,13 +118,13 @@ internal object Actions {
             Action("forward", group, R.string.pages_do_forward, keys("alt+right", "ctrl+right"), words = R.string.pages_words_back),
             Action(
                 "task_view", group, R.string.pc_mirror_task_view, shortcut("task_view", "win+tab", "win+up"),
-                titleOnMac = R.string.pages_mac_mission_control, icon = NectarIcons.TaskView, gesture = "task_view",
+                titleOnMac = R.string.pages_mac_mission_control, icon = NectarIcons.TaskView, gesture = "task_view", gestureOnLinux = true,
             ),
             Action("show_desktop", group, R.string.deck_default_show_desktop, keys("win+d", "f11"), icon = NectarIcons.Desktop, gesture = "show_desktop"),
-            Action("search", group, R.string.pages_do_search, keys("win+s", "ctrl+space"), short = R.string.pages_search, icon = NectarIcons.Search, gesture = "search"),
-            Action("notifications", group, R.string.settings_notifications, keys("win+n"), onMac = false, gesture = "notifications"),
-            Action("desktop_next", group, R.string.pages_do_desktop_next, keys("ctrl+win+right", "win+right"), gesture = "desktop_next"),
-            Action("desktop_previous", group, R.string.pages_do_desktop_previous, keys("ctrl+win+left", "win+left"), gesture = "desktop_previous"),
+            Action("search", group, R.string.pages_do_search, keys("win+s", "ctrl+space"), short = R.string.pages_search, icon = NectarIcons.Search, gesture = "search", gestureOnLinux = true),
+            Action("notifications", group, R.string.settings_notifications, keys("win+n"), onMac = false, gesture = "notifications", gestureOnLinux = true),
+            Action("desktop_next", group, R.string.pages_do_desktop_next, keys("ctrl+win+right", "win+right"), gesture = "desktop_next", gestureOnLinux = true),
+            Action("desktop_previous", group, R.string.pages_do_desktop_previous, keys("ctrl+win+left", "win+left"), gesture = "desktop_previous", gestureOnLinux = true),
             Action("app_next", group, R.string.pages_do_app_next, keys("alt+tab", "ctrl+tab"), short = R.string.pages_short_app_next, gesture = "switcher_next"),
             Action("app_previous", group, R.string.pages_do_app_previous, keys("alt+shift+tab", "ctrl+shift+tab"), short = R.string.pages_short_app_previous, gesture = "switcher_previous"),
             Action("lock", group, R.string.deck_default_lock_pc, shortcut("lock", "win+l", "ctrl+win+q"), short = R.string.widget_power_lock, words = R.string.pages_words_lock, icon = NectarIcons.Lock),
@@ -131,7 +134,7 @@ internal object Actions {
     private fun editing(): List<Action> {
         val group = ActionGroup.EDITING
         return listOf(
-            Action("screenshot", group, R.string.deck_default_screenshot, keys("win+shift+s", "ctrl+shift+4"), words = R.string.pages_words_screenshot, icon = NectarIcons.Camera),
+            Action("screenshot", group, R.string.deck_default_screenshot, keys("win+shift+s", "ctrl+shift+4", linux = "print_screen"), words = R.string.pages_words_screenshot, icon = NectarIcons.Camera),
             Action("copy", group, R.string.remote_key_copy, shortcut("copy", "ctrl+c"), icon = NectarIcons.Copy),
             Action("paste", group, R.string.remote_key_paste, shortcut("paste", "ctrl+v"), icon = NectarIcons.Clipboard),
             Action("cut", group, R.string.pages_do_cut, shortcut("cut", "ctrl+x")),
