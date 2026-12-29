@@ -255,7 +255,7 @@ $identityHash = (Get-FileHash $identity -Algorithm SHA256).Hash
 
 Write-Host "Updating to $newVersion without room for it"
 # Setup unpacks itself in the folder for temporary files, and looks for room there first.
-$disk = Join-Path $work 'small.vhdx'
+$disk = Join-Path $work 'small-temp.vhdx'
 $letter = 'Q', 'R', 'S', 'T' | Where-Object { !(Test-Path "${_}:\") } | Select-Object -First 1
 function Invoke-DiskPart([string[]]$commands) {
     Set-Content (Join-Path $work 'diskpart.txt') $commands
