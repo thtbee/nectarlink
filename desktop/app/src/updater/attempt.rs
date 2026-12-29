@@ -25,15 +25,15 @@ pub(super) struct Attempt {
     pub(super) told: bool,
 }
 
-/// How long to leave a version alone after `count` attempts; `None` when it's
-/// not tried again without being asked.
-fn wait_after(count: u32) -> Option<u64> {
+/// How long to leave a version alone after `count` attempts, in seconds. Never
+/// for good: what was in the way may be gone, and the next one weeks away.
+fn wait_after(count: u32) -> u64 {
     match count {
-        0 => Some(0),
-        1 => Some(HOUR),
-        2 => Some(6 * HOUR),
-        3 => Some(24 * HOUR),
-        _ => None,
+        0 => 0,
+        1 => HOUR,
+        2 => 6 * HOUR,
+        3 => 24 * HOUR,
+        _ => 72 * HOUR,
     }
 }
 
@@ -43,7 +43,7 @@ fn wait_after(count: u32) -> Option<u64> {
 pub(super) fn may_try(now: u64, last: Option<&Attempt>, version: &str) -> bool {
     let Some(last) = last else { return true };
     let count = if last.version == version { last.count } else { last.count.min(1) };
-    wait_after(count).is_some_and(|wait| now.abs_diff(last.at) >= wait)
+    now.abs_diff(last.at) >= wait_after(count)
 }
 
 /// The record after asking the task for `version` at `now`.
@@ -84,6 +84,12 @@ pub(super) fn task_failed(data_dir: &Path, version: &str) -> bool {
     read(data_dir).is_some_and(|attempt| attempt.version == version)
 }
 
+/// Whether the update has failed more than once: the first time may have been bad
+/// luck, and it's tried again soon.
+pub(super) fn failed_again(data_dir: &Path) -> bool {
+    read(data_dir).is_some_and(|attempt| attempt.count > 1)
+}
+
 /// Notes that the task is about to be asked for `version`.
 #[cfg(any(windows, test))]
 pub(super) fn note_asked(data_dir: &Path, version: &str) -> std::io::Result<()> {
@@ -118,15 +124,13 @@ mod tests {
     }
 
     #[test]
-    fn an_update_that_failed_waits_longer_each_time_then_stops() {
+    fn an_update_that_failed_waits_longer_each_time() {
         assert!(may_try(0, None, "0.2.0"));
-        for (count, wait) in [(1, HOUR), (2, 6 * HOUR), (3, 24 * HOUR)] {
+        for (count, wait) in [(1, HOUR), (2, 6 * HOUR), (3, 24 * HOUR), (4, 72 * HOUR), (90, 72 * HOUR)] {
             let last = asked("0.2.0", count, 1_000_000);
             assert!(!may_try(1_000_000 + wait - 1, Some(&last), "0.2.0"), "{count}");
             assert!(may_try(1_000_000 + wait, Some(&last), "0.2.0"), "{count}");
         }
-        let last = asked("0.2.0", 4, 1_000_000);
-        assert!(!may_try(1_000_000 + 1_000 * HOUR, Some(&last), "0.2.0"));
     }
 
     #[test]
@@ -143,7 +147,9 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         assert_eq!(read(dir.path()), None);
         note_asked(dir.path(), "0.2.0").unwrap();
+        assert!(!failed_again(dir.path()));
         note_asked(dir.path(), "0.2.0").unwrap();
+        assert!(failed_again(dir.path()));
         settle(dir.path(), "0.1.9");
         assert_eq!(read(dir.path()).map(|a| (a.version, a.count)), Some(("0.2.0".into(), 2)));
         // "Update" goes through the task again for the next version.
@@ -154,7 +160,7 @@ mod tests {
         note_asked(dir.path(), "0.2.0").unwrap();
         assert!(!should_tell(dir.path()));
         note_asked(dir.path(), "0.2.1").unwrap();
-        assert!(should_tell(dir.path()));
+        assert!(should_tell(dir.path()) && !failed_again(dir.path()));
         settle(dir.path(), "0.2.1");
         assert_eq!(read(dir.path()), None);
     }

@@ -201,6 +201,10 @@ fn look(checks: &mut Checks, ahead: &mut Ahead) {
         at_a_quiet_moment(quiet, download_by_itself, || {
             if let Err(e) = install_with_task(false) {
                 tracing::warn!(error = e, "the automatic update didn't start");
+                // This copy never closed, so no start says it.
+                if attempt::failed_again(&core_host::host().data_dir) {
+                    announce_update_failed(false);
+                }
             }
         });
     }

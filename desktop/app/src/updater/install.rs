@@ -227,7 +227,7 @@ pub(super) fn why_stopped(log: &str) -> Option<Stopped> {
 }
 
 /// The relauncher opened this version again because the update didn't
-/// install. Said once for each version.
+/// install, or it couldn't be started by itself. Said once for each version.
 pub fn announce_update_failed(shown: bool) {
     tracing::warn!("the update didn't install");
     if !attempt::should_tell(&core_host::host().data_dir) {
