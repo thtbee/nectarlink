@@ -928,6 +928,7 @@ Section "Install"
       ClearErrors
       Call CheckSpace
       ${If} ${Errors} ; Which clears the flag.
+        ${GetRoot} "$INSTDIR" $R1
         ${If} $DirChecked == 1
         ${AndIf} ${FileExists} "$INSTDIR\previous\*.*"
           ; Rather no way back to the version before last than no update.
@@ -935,7 +936,9 @@ Section "Install"
           Call CheckSpace
         ${ElseIf} ${FileExists} "$INSTDIR\previous\*.*"
         ${AndIf} $INSTDIR == $PreviousDir
+        ${AndIf} $R1 == $R3
           ; The same in a folder of the user's own, once it's looked through (below).
+          ; Not where the full drive is another one: that makes no room there.
           StrCpy $SpaceShort 1
         ${Else}
           SetErrors
