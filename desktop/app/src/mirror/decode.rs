@@ -471,6 +471,14 @@ pub(crate) fn new_decoder(codec: &str, stream: &str, size: (u32, u32)) -> Result
     made.map_err(|e| e.to_string())
 }
 
+/// After `decoder` failed: another card or the processor, which may take a
+/// while. It needs a keyframe then.
+#[cfg(windows)]
+pub(crate) fn recover(decoder: &mut Decoder, watch: &Watch) {
+    watch.makes_decoder(cards_decode());
+    decoder.recover(cards_decode());
+}
+
 /// The decoder thread: decodes everything (later pictures depend on
 /// earlier ones), shows the newest picture of each batch.
 pub(super) fn decode(
@@ -567,6 +575,7 @@ pub(super) fn decode(
                 // The window drew for the first time, or went to another card.
                 #[cfg(windows)]
                 if cards_decode() && decoder.window_moved(&stream) {
+                    watch.makes_decoder(true);
                     match decoder.follow(&stream, size) {
                         Ok(true) => {
                             tracing::info!(gpu = decoder.on_gpu(), "decoding moved with the window");
@@ -605,6 +614,8 @@ pub(super) fn decode(
                     Ok(frames) => frames,
                     Err(e) => {
                         tracing::debug!(error = %e, "a video packet didn't decode");
+                        #[cfg(windows)]
+                        recover(&mut decoder, watch);
                         decoder.flush();
                         gate.reset();
                         keyframe_please();
@@ -707,8 +718,21 @@ pub(super) fn decode(
                         #[cfg(windows)]
                         if window.session == MIRROR_SCREEN
                             && crate::webcam::wants_mirror_frames(window.device)
-                            && let Ok(cpu_picture) = decoder.read_frame(frame)
                         {
+                            let read = decoder.read_frame(frame);
+                            if watch.was_left() {
+                                return;
+                            }
+                            let cpu_picture = match read {
+                                Ok(picture) => picture,
+                                Err(error) => {
+                                    tracing::warn!(%error, "mirror frame readback for the webcam failed");
+                                    recover(&mut decoder, watch);
+                                    gate.reset();
+                                    keyframe_please();
+                                    continue;
+                                }
+                            };
                             let bgrx = to_bgrx(&cpu_picture, w, h);
                             let tap_fps = crate::settings::mirror_fps().min(60);
                             crate::webcam::feed_mirror_frame(
@@ -732,6 +756,7 @@ pub(super) fn decode(
                             Ok(picture) => picture,
                             Err(error) => {
                                 tracing::warn!(%error, "mirror frame readback failed");
+                                recover(&mut decoder, watch);
                                 decoder.flush();
                                 gate.reset();
                                 keyframe_please();

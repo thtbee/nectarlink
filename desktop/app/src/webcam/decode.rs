@@ -473,6 +473,8 @@ pub(super) fn decode(
                     Ok(pictures) => pictures,
                     Err(e) => {
                         tracing::debug!(error = %e, "webcam packet didn't decode");
+                        #[cfg(windows)]
+                        crate::mirror::recover(&mut decoder, watch);
                         decoder.flush();
                         gate.reset();
                         keyframe_please();
@@ -542,6 +544,7 @@ pub(super) fn decode(
                         Ok(picture) => picture,
                         Err(error) => {
                             tracing::warn!(%error,"webcam frame readback failed");
+                            crate::mirror::recover(&mut decoder, watch);
                             gate.reset();
                             keyframe_please();
                             continue;

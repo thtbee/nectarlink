@@ -573,11 +573,19 @@ impl Decoder {
         Ok(true)
     }
 
-    fn recover_gpu(&mut self) {
+    /// After an error on a card, takes the next place for the stream, without
+    /// that card; the processor unless `cards` may be used. For the caller to
+    /// do, since a new decoder can take longer than a packet.
+    pub fn recover(&mut self, cards: bool) {
         let Some(gpu) = &self.gpu else { return };
         let mut excluded = self.failed_adapters.clone();
         excluded.push(gpu.adapter_luid);
-        if let Ok(decoder) = Self::create(&self.codec, self.drawing, self.size, &excluded) {
+        let next = if cards {
+            Self::create(&self.codec, self.drawing, self.size, &excluded)
+        } else {
+            Self::new_for_codec(&self.codec)
+        };
+        if let Ok(decoder) = next {
             *self = decoder;
         }
     }
@@ -684,8 +692,6 @@ impl Decoder {
     }
 
     /// Decodes one access unit (Annex B); returns the pictures it completed.
-    /// On a GPU failure, tries another adapter before software. The error is
-    /// returned so the caller can request a keyframe for the replacement decoder.
     #[cfg(test)]
     pub fn decode(&mut self, data: &[u8], time_us: u64) -> windows::core::Result<Vec<Picture>> {
         let frames = self.decode_frames(data, time_us)?;
@@ -710,7 +716,8 @@ impl Decoder {
     }
 
     /// Decode without reading GPU pixels back. Reference frames are still
-    /// decoded even when the caller discards their output to catch up.
+    /// decoded even when the caller discards their output to catch up. After an
+    /// error, [`recover`](Self::recover) and a keyframe are due.
     pub fn decode_frames(&mut self, data: &[u8], time_us: u64) -> windows::core::Result<Vec<DecodedFrame>> {
         let mut result = self.decode_on(data, time_us);
         if let Ok(frames) = &result
@@ -718,9 +725,6 @@ impl Decoder {
         {
             tracing::warn!(codec = self.codec, gpu = self.on_gpu(), "the decoder gives no pictures");
             result = Err(E_FAIL.into());
-        }
-        if result.is_err() && self.gpu.is_some() {
-            self.recover_gpu();
         }
         result
     }
@@ -822,15 +826,9 @@ impl Decoder {
         }
     }
 
+    /// The picture in memory. After an error, as after one from
+    /// [`decode_frames`](Self::decode_frames).
     pub fn read_frame(&mut self, frame: &DecodedFrame) -> windows::core::Result<Picture> {
-        let result = self.picture(frame);
-        if result.is_err() && self.gpu.is_some() {
-            self.recover_gpu();
-        }
-        result
-    }
-
-    fn picture(&mut self, frame: &DecodedFrame) -> windows::core::Result<Picture> {
         let (width, height) = (frame.width, frame.height);
         let colors = frame.colors;
         let sample = &frame.sample;
@@ -1064,7 +1062,7 @@ mod tests {
             return;
         }
         let failed = decoder.gpu.as_ref().unwrap().adapter_luid;
-        decoder.recover_gpu();
+        decoder.recover(true);
         if let Some(gpu) = &decoder.gpu {
             assert_ne!(gpu.adapter_luid, failed);
             assert!(decoder.failed_adapters.contains(&failed));
