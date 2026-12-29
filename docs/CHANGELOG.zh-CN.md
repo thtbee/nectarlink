@@ -127,8 +127,8 @@ missing.
   手机上的 Timeline 和剪贴板历史记录有了各自的页面
 - Swipe back on the phone to see where you're going
   在手机上返回时，可预览即将回到的页面
-- Make your own trigger-action rules
-  可自定义触发-动作规则
+- Make your own Automations
+  可创建自己的自动化
 - Limit an AI agent to the devices you choose
   可限定 AI 智能体能使用的设备
 - Hide pages from the sidebar
@@ -302,8 +302,8 @@ missing.
   离开占用较大的页面后，NectarLink 会释放内存
 - New installs start with the Bloom theme
   手机端新安装时默认使用 Bloom 主题
-- Trigger-action rules can be for one phone
-  触发-动作规则可只对某一部手机生效
+- Automations can be for one phone
+  自动化可只对某一部手机生效
 - Lock on disconnect waits
   断开时锁定电脑前，会先确认手机已离开且无人操作
 - NectarLink asks before sending to a LocalSend device without encryption
@@ -335,6 +335,14 @@ missing.
 
 ### Fixed
 
+- In Russian, the text about Elevated names the right Android versions
+  俄语中关于 Elevated 的说明现已写明正确的 Android 版本
+- The pairing page on the PC says what a phone shows during setup too
+  电脑上的配对页面也会说明手机初始设置时的操作
+- On a Mac, German, Spanish and French texts show the Mac's own keys
+  在 Mac 上，德语、西班牙语和法语文字显示 Mac 自己的按键
+- On Linux with X11, the packages recommend the libraries that find all monitors and the time since the last input
+  Linux 安装包会推荐 X11 下识别所有显示器所需的库
 - Pairing again after "Stop reconnecting" makes one connection
   “停止重新连接”后再次配对时，只建立一个连接
 - A phone or PC whose app restarted is asked again for its texts, calls and wallpaper

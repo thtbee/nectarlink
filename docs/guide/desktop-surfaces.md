@@ -1,6 +1,6 @@
 # Desktop Surfaces and Automation
 
-Beyond the main window, NectarLink has these on your desktop on Windows, Linux and macOS: the slide-out **`Shelf`** edge panel, **`Nectar Island`** at the top or bottom of your screen, the searchable cross-device **`Timeline`**, the global **`Command Palette`** (`Ctrl+Alt+Space`), rich **`Handoff`** for links, maps, videos, and documents, **`notify-when`** process completion alerts, a trigger-action **Rules Engine**, a local **HTTP API**, and the `nectarlink` command-line client.
+Beyond the main window, NectarLink has these on your desktop on Windows, Linux and macOS: the slide-out **`Shelf`** edge panel, **`Nectar Island`** at the top or bottom of your screen, the searchable cross-device **`Timeline`**, the global **`Command Palette`** (`Ctrl+Alt+Space`), rich **`Handoff`** for links, maps, videos, and documents, **`notify-when`** process completion alerts, **Automations**, a local **HTTP API**, and the `nectarlink` command-line client.
 
 <p align="center">
   <img src="images/command-palette.png" alt="Global Command Palette open over the NectarLink window on Windows 11" width="760">
@@ -265,7 +265,7 @@ The main tray icon keeps its own ways to open **Now playing**: its menu, a click
 - **Island style** (`Settings › General` on a Mac, default: **In the menu bar**): The live status on the menu bar icon with the Island's card under it, or **Floating** for the pill below the menu bar.
 - **Command palette / Shelf / Take photo / Scan document shortcuts** (`Settings › Shortcuts and rules` on PC): Customizes the global Windows hotkeys (`Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, `Ctrl+Alt+D`), with a **Reset** button next to each.
 - **Automations** (`Settings › Shortcuts and rules` on PC): Manages the "When X, do Y" rules.
-- **Timeline** (`Settings › Storage and privacy` on PC and `Settings › Storage and privacy` on Android, default: **90d**): Sets auto-purge retention (**30d**, **90d**, **1y**, or **All** up to 5,000 items) and provides a **Clear** button.
+- **Timeline** (`Settings › Storage and privacy` on PC and `Settings › Storage and privacy` on Android, default: **90 days**): Sets auto-purge retention (**30 days**, **90 days**, **1 year**, or **All** up to 5,000 items; on the phone the last one is **Always**) and provides a **Clear** button.
 - **Tray left-click / double-click / middle-click / middle double-click / hover / mouse wheel** (`Settings › General` on PC, defaults: **Open NectarLink**, **Open NectarLink**, **Nothing**, **Nothing**, **Off**, **Nothing**): What the tray icon does besides its right-click menu.
 - **Hide tray icon** (`Settings › General` on PC, **Hide menu bar icon** on macOS, default: **Off**): Takes the tray icon away, with its clicks, hover and menu, while NectarLink keeps running. The **Media tray icon** stays if it's on.
 - **Media tray icon** and **Keep it when nothing plays** (`Settings › General` on PC, Windows and Linux, default: **Off** for both): A second tray icon for what's playing, and whether it stays when nothing plays.

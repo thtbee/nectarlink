@@ -11,8 +11,9 @@ change things that need a step from you, and its notes say so.
 - **Several devices around your monitors.** Drag phones and PCs to the edge of the monitor they sit at, on a page
   that shows your monitors, and the mouse goes over to each. A device waits when its monitor is unplugged and comes
   back with it. Drag the ends of the part of the edge where the mouse crosses, and leave out a monitor you don't
-  want in it. In **Settings › Control**, **Arrange…**. Thanks to [@herman925](https://github.com/herman925) for the
-  idea ([#1807](https://github.com/thtbee/nectarlink/issues/1807)).
+  want in it. In **Settings › Control**, **Arrange…**. From a PC on Windows; the device beside it can be a phone or
+  any PC. Thanks to [@herman925](https://github.com/herman925) for the idea
+  ([#1807](https://github.com/thtbee/nectarlink/issues/1807)).
 - **Devices below a monitor** too, at its bottom edge. The taskbar still gets its clicks first
   ([#1807](https://github.com/thtbee/nectarlink/issues/1807)).
 - **NectarLink asks once whether Enter should send:** when you type in a chat app from a mirroring or app window and
@@ -32,7 +33,7 @@ change things that need a step from you, and its notes say so.
   you right-click NectarLink on the taskbar or in a Linux dock. Thanks to [@jed84](https://github.com/jed84) for the
   idea ([#1829](https://github.com/thtbee/nectarlink/issues/1829)).
 - **Skip back and forward from the tray icon.** Set a click on the tray icon or the media icon to **Skip back** or
-  **Skip forward**, by 5, 10, 15 or 30 seconds, in what plays on your phone or PC. Thanks to
+  **Skip forward**, by 5, 10, 15 or 30 seconds, in what plays on your phone or PC. Windows and Linux. Thanks to
   [@jed84](https://github.com/jed84) for the idea ([#1830](https://github.com/thtbee/nectarlink/issues/1830)).
 - **Use a laptop as one more monitor for your PC.** On the laptop, open **See its screen** for that PC and pick
   **Use as a monitor** under **More**. It fills the screen pixel for pixel, comes back by itself after a lost
@@ -148,8 +149,8 @@ change things that need a step from you, and its notes say so.
   Control**, Ctrl, Win and Alt stay as on Windows, sit where they do on a Mac's keyboard, or are your
   own picks. Thanks to [@ManuZhu0728](https://github.com/ManuZhu0728) for the idea
   ([Discussion #432](https://github.com/thtbee/nectarlink/discussions/432)).
-- **Put the phone or PC above your screen.** Pick **Top** under **Beside this PC**, and the mouse goes
-  over the top edge. Tabs, menus and window buttons up there stay in reach. Thanks to
+- **Put the phone or PC above your screen.** Click **Arrange…** next to **Beside this PC** and drag it to
+  the top edge, and the mouse goes over there. Tabs, menus and window buttons up there stay in reach. Thanks to
   [@ildrosos](https://github.com/ildrosos) for the idea
   ([#1450](https://github.com/thtbee/nectarlink/issues/1450)).
 - **The laser dot shows on Hyprland, KDE Plasma, Sway and Niri.** Nectar Island and the Shelf dock at
@@ -208,7 +209,7 @@ change things that need a step from you, and its notes say so.
   looks like a password stays hidden until you tap it.
 - **Swipe back on the phone to see where you're going,** on every screen. The page follows your finger, as it
   does between Android's own screens.
-- **Make your own trigger-action rules:** choose what happens on the phone and what the PC does.
+- **Make your own Automations:** choose what happens on the phone and what the PC does.
 - **Limit an AI agent to the devices you choose,** and see which device a request reaches before you
   allow it.
 - **Hide pages from the sidebar.** In **Settings › Appearance › Sidebar pages › Edit pages**, or
@@ -247,7 +248,7 @@ change things that need a step from you, and its notes say so.
 - **Your PC's mouse and keyboard can go over to a Mac.** Set a paired Mac to **Beside this PC** in
   a Windows PC's **Settings › Control**, push the mouse past that edge, and it moves, clicks and
   types on the Mac. The first time, the Mac asks you to allow NectarLink under **System Settings ›
-  Privacy & Security › Accessibility**, with a button that opens it.
+  Privacy & Security › Accessibility** (another name from macOS 27 on), with a button that opens it.
 - **Reorder the page buttons in the sidebar.** Drag a page button (or press and hold it, then drag)
   to put **Notifications**, **Messages**, **Calls**, **Photos**, **Apps**, **Deck** and **Guide**
   in your own order; **Home** stays first and **Settings** stays last. The other buttons slide aside
@@ -262,8 +263,8 @@ change things that need a step from you, and its notes say so.
   with analog sticks and triggers, dead zones, disconnect cleanup, and controller Back/Select/Home
   keys handled without closing the screen. Both **Gamepad** and the full-screen PC screen viewer now
   have a **Hide controls** button to clear the screen for immersion, with a faint top-edge handle to
-  bring them back and an optional **Auto-hide controls with controller** setting under **Settings ›
-  Screen and control**. Works with existing PCs that support Gamepad. Thanks to
+  bring them back and an optional **Hide gamepad buttons when a controller is
+  connected** setting under **Settings › Screen and control**. Works with existing PCs that support Gamepad. Thanks to
   [@ehsanishappytoflow-web](https://github.com/ehsanishappytoflow-web) for the idea
   ([#1308](https://github.com/thtbee/nectarlink/issues/1308)).
 - **Bring NectarLink back if your phone closes it in the background.** On phones that still kill
@@ -286,11 +287,12 @@ change things that need a step from you, and its notes say so.
   move into the edge or a brief steady push so stray brushes along the border don't trigger it.
   Thanks to [@hichamb1](https://github.com/hichamb1) for the idea
   ([#1411](https://github.com/thtbee/nectarlink/issues/1411)).
-- **Choose where along the screen edge the mouse crosses to a device beside this PC.** Under
-  **Settings › Control**, each device set to **Beside this PC** now has **Crossing zone** (**Whole**,
-  **Top**, **Middle**, or **Bottom**, defaulting to **Whole**) and **Zone height** (15%, 25%, 50%, or
-  75%). Changing the side or zone briefly highlights that part of the screen edge so you can see
-  where it sits. Thanks to [@jed84](https://github.com/jed84) for the idea
+- **Choose where along the screen edge the mouse crosses to a device beside this PC.** In
+  **Settings › Control › Arrange…**, each device has **Where the mouse crosses** (**Whole edge**,
+  **Top**, **Middle**, or **Bottom**, defaulting to **Whole edge**). For a part of the edge, the device's
+  card in **Settings › Control** has **Zone height** (15%, 25%, 50%, or 75%). Changing the
+  side or zone briefly highlights that part of the screen edge so you can see where it sits. Thanks to
+  [@jed84](https://github.com/jed84) for the idea
   ([#1462](https://github.com/thtbee/nectarlink/issues/1462)).
 
 - **Rotate photos in the PC photo viewer.** The **Photos** viewer toolbar now has **Rotate left**
@@ -450,7 +452,7 @@ change things that need a step from you, and its notes say so.
 - **A new version that doesn't run on your PC goes back by itself.** On Windows, NectarLink keeps the version
   before for 14 days. If the new one fails to start three times, the one before comes back and says so, and
   only a newer version is offered. **Settings › Updates › Go back** does it whenever you want, and says first
-  what it leaves out. The kept version takes about as much space again, 180 MB.
+  what it leaves out. The kept version takes about as much space again, 180 MB. From the next update on.
 - **See how the last update went** in **Settings › Updates** on the PC: the version and the day, or why it
   didn't install. A problem report says it too.
 
@@ -553,7 +555,7 @@ change things that need a step from you, and its notes say so.
 - **The sound boost for phone speakers is a setting,** off by default.
 - **NectarLink lets go of the memory of large pages** a few minutes after you leave them.
 - **New installs start with the Bloom theme** on the phone.
-- **Trigger-action rules can be for one phone,** or for any.
+- **Automations can be for one phone,** or for any.
 - **Lock on disconnect waits** until the phone stays away and nobody is typing.
 - **NectarLink asks before sending to a LocalSend device without encryption.**
 - **A device that removed yours now says so,** so you know to pair again or remove it.
@@ -585,7 +587,8 @@ change things that need a step from you, and its notes say so.
 - **Add folder starts with no phone folder picked.** **DCIM/Camera** was picked for you, so it could sync without
   you noticing ([#1717](https://github.com/thtbee/nectarlink/issues/1717)).
 - **An update is tried on your PC before it's installed.** The new version starts once out of sight, on a copy
-  of your data, while NectarLink keeps running. Only if it runs does it replace the version you have.
+  of your data, while NectarLink keeps running. Only if it runs does it replace the version you have. From the
+  next update on.
 - **Updates on Windows are done by a small program of their own,** `nectarlink-updater.exe`, instead of the app
   and a hidden PowerShell window. It can wait for setup and say how it went.
 - **Going back to an older version is safe from this one on.** The older version uses the data as it is when it
@@ -596,6 +599,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **In Russian, the text about Elevated names the right Android versions:** Android 13 and older asks before each
+  screen share, unless Elevated uses root.
+- **The pairing page on the PC says what a phone shows during setup too.** It named a button that's only there
+  afterwards.
+- **On a Mac, German, Spanish and French texts show the Mac's own keys,** such as ⌘K instead of Strg+K.
+- **On Linux with X11, the packages recommend the libraries that find all monitors and the time since the last
+  input.** The Nix package now carries them.
 - **Pairing again after "Stop reconnecting" makes one connection** instead of sometimes two, so the first thing you
   send right after it arrives.
 - **A phone or PC whose app restarted is asked again for its texts, calls and wallpaper,** also when it was back at

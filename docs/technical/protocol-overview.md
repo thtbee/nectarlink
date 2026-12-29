@@ -4,7 +4,7 @@ The NectarLink wire protocol (`nectarlink/0`) runs over a single mutually authen
 
 ## Specification Index (`docs/protocol/`)
 
-The 28 protocol documents (normative v0/v1 service specs alongside drafts and transport notes) live in [`docs/protocol/`](../protocol/v0.md):
+The 29 protocol documents (normative v0/v1 service specs alongside drafts and transport notes) live in [`docs/protocol/`](../protocol/v0.md):
 
 | Specification | Capability IDs | Summary |
 |---|---|---|

@@ -15,7 +15,7 @@ NectarLink for Windows and Linux includes an opt-in, loopback-only HTTP/JSON API
 | --- | --- | --- |
 | 1 | 0.1.0 | Devices, send, clipboard, notify, ring, Play on phone, camera, timeline. Notifications and messages from 0.1.6. |
 | 2 | 0.1.7 | A phone's switches and sessions, typing on it, its Messages, Calls, Photos and Apps and this PC's Deck a page at a time, and the actions on them. Stopping a ring. |
-| 3 | after 0.1.8 | What a desktop widget shows, in one answer that waits for a change, and its buttons. |
+| 3 | 0.1.8 | What a desktop widget shows, in one answer that waits for a change, and its buttons. |
 
 Level 2 was worked out with @vladikchi for the Noctalia plugin (Discussion #511).
 

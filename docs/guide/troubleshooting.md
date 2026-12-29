@@ -247,6 +247,7 @@ Back on 0.1.7:
 - Clipboard history starts empty, with its limits and incognito mode at their defaults.
 - Photo backup, if it's on, looks at all your photos again and copies them once more. Photos still in its folder under their own names aren't doubled. Ones you deleted, renamed or moved come back.
 - Rules made for one phone run for any phone there. Check them in **Settings › Shortcuts and rules**.
+- At most one device stays beside your PC, and only at the left or right. Set the others up again after you update.
 
 The phone can stay on 0.1.8: it works with a PC on 0.1.7. Android doesn't install an older version over a newer one, and removing the app means pairing again.
 

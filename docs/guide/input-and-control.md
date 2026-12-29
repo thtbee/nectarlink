@@ -115,7 +115,7 @@ Tap the controller button at the top of **Control PC** to use your phone as a ga
 - If you put the phone down or it loses the connection, the PC lets go of every button within a second.
 - The Gamepad needs Wi-Fi or a USB cable. Over Bluetooth alone it doesn't work, and says so.
 
-On Windows, if the PC doesn't have ViGEmBus yet, the Gamepad says so: tap **Open download**, install it on the PC, then tap **Try again**.
+On Windows, if the PC doesn't have ViGEmBus yet, the Gamepad says so: tap **Open download on `<PC>`**, install it on the PC, then tap **Try again**.
 
 ### 2. Typing on Your Phone from Your PC Keyboard (Without Mirroring)
 
