@@ -1211,8 +1211,8 @@ change things that need a step from you, and its notes say so.
   only swaps the files once all the new ones are there. One cut off by a shutdown finishes at the next
   start, or by itself a few minutes later.
 - **An update no longer cuts off NectarLink in another account on the same PC.** Automatic updates wait
-  while someone else signed in has it running. When you update by hand, it quits there properly and opens
-  again by itself.
+  while someone else uses the PC. In an account that's signed in but not in use, and when you update by
+  hand, it quits properly and opens again by itself.
 - **Files show as pictures only when they are.** A file or message part that's a picture by name only
   shows as a file, instead of an empty picture.
 - **Apps opens at the top again.** Opening Apps showed the page already scrolled down to All
