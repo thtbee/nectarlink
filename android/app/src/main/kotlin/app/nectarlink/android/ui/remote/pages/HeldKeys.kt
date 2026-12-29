@@ -98,7 +98,10 @@ internal class HeldKeys(private val line: HoldLine, private val whole: () -> Boo
 internal fun heldFor(act: Act, pc: PcAbilities): Held? {
     fun keys(chord: Chord) = Held(keys = chord.wireMods + chord.key)
     if (act is Act.Combo) return keys(act.chord)
-    return when (val does = Actions.of(act)?.does) {
+    val action = Actions.of(act)
+    // Only the PC knows its keys.
+    if (action != null && pc.inItsOwnWay(action)) return null
+    return when (val does = action?.does) {
         is Does.Keys -> keys(pc.chordOf(does))
         is Does.Shortcut -> if (does.name == "lock") null else keys(if (pc.mac) does.shownOnMac else does.shown)
         is Does.MouseButton -> Held(buttons = listOf(does.button))

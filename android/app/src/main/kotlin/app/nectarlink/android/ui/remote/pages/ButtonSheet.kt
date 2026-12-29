@@ -31,7 +31,7 @@ internal fun ColumnScope.ButtonSheet(state: PagesState, page: ControlPage, board
             stringResource(R.string.pages_name), button.name ?: stringResource(R.string.pages_name_own), NectarIcons.TextFields,
             onClick = { state.sheet = EditSheet.Name },
         )
-        val canBeHeld = canBeHeldOn(board, button.act)
+        val canBeHeld = canBeHeldOn(board, button.act, pc)
         if (canBeHeld) {
             SheetLabel(R.string.pages_when_pressed)
             SheetChoices {

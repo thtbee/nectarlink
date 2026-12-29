@@ -66,7 +66,10 @@ internal data class PcAbilities(
 
     /** Whether the PC does [action] as a touchpad gesture. */
     fun byGesture(action: Action, fromPad: Boolean): Boolean =
-        gestures && action.gesture != null && (fromPad || action.gestureFromButton || (linux && action.gestureOnLinux))
+        gestures && action.gesture != null && (fromPad || action.gestureFromButton || inItsOwnWay(action))
+
+    /** Whether a button does [action] on this Linux PC with keys only its desktop knows. */
+    fun inItsOwnWay(action: Action): Boolean = linux && gestures && holds && action.gestureOnLinux
 
     /** The keys that do it on this PC. */
     fun chordOf(does: Does.Keys): Chord = when {

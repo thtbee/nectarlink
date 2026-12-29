@@ -16,9 +16,9 @@ import app.nectarlink.core.DeckState
 /** What the picture does in a way of its own, as one click where its pointer is: not to be held there. */
 private val CLICKS_ON_PICTURE = setOf(Actions.LEFT_CLICK, "right_click", "task_view")
 
-/** Whether a button with [act] can stay down on [board]. */
-internal fun canBeHeldOn(board: Board, act: Act): Boolean =
-    PagesState.canBeHeld(act) && (board == Board.ROWS || (act as? Act.Named)?.id !in CLICKS_ON_PICTURE)
+/** Whether a button with [act] can stay down on [board] of [pc]. */
+internal fun canBeHeldOn(board: Board, act: Act, pc: PcAbilities): Boolean =
+    PagesState.canBeHeld(act) && Actions.of(act)?.let(pc::inItsOwnWay) != true && (board == Board.ROWS || (act as? Act.Named)?.id !in CLICKS_ON_PICTURE)
 
 /** The buttons of the PC's screen, ready to show in the bar or at the sides. */
 internal class ScreenPageButtons(private val make: (PageButton) -> ViewerButton?, val presses: Presses?) {

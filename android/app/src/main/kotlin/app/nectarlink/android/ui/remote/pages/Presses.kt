@@ -118,6 +118,8 @@ internal class Presses(
     }
 
     private fun hold(button: PageButton) {
+        // One that can't stay down on this PC is pressed.
+        if (heldFor(button.act, pc()) == null) return once(button.act)
         when (holdWay(button, pc())) {
             HoldWay.DOWN -> holdDown(button)
             HoldWay.REPEATS -> {

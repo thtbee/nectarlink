@@ -71,7 +71,7 @@ internal class Action(
     val gesture: String? = null,
     /** Done by [gesture] from a button too, not only from the pad. */
     val gestureFromButton: Boolean = false,
-    /** The same on Linux only, where each desktop has its own keys for it and the PC knows them. */
+    /** The same on Linux only, where each desktop has its own keys for it and the PC knows them; not one with only `wtype`. */
     val gestureOnLinux: Boolean = false,
     /** Goes on while it's held down. */
     val repeats: Boolean = false,
@@ -118,7 +118,7 @@ internal object Actions {
             Action("forward", group, R.string.pages_do_forward, keys("alt+right", "ctrl+right"), words = R.string.pages_words_back),
             Action(
                 "task_view", group, R.string.pc_mirror_task_view, shortcut("task_view", "win+tab", "win+up"),
-                titleOnMac = R.string.pages_mac_mission_control, icon = NectarIcons.TaskView, gesture = "task_view", gestureOnLinux = true,
+                titleOnMac = R.string.pages_mac_mission_control, icon = NectarIcons.TaskView, gesture = "task_view",
             ),
             Action("show_desktop", group, R.string.deck_default_show_desktop, keys("win+d", "f11"), icon = NectarIcons.Desktop, gesture = "show_desktop"),
             Action("search", group, R.string.pages_do_search, keys("win+s", "ctrl+space"), short = R.string.pages_search, icon = NectarIcons.Search, gesture = "search", gestureOnLinux = true),

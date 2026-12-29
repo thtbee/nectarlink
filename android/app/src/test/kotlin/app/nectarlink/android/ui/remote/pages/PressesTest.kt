@@ -73,10 +73,14 @@ class PressesTest {
     @Test
     fun `Linux does what its desktops have their own keys for in its own way`() {
         val linux = windowsNew.copy(linux = true)
-        for (id in listOf("search", "notifications", "desktop_next", "desktop_previous", "task_view")) {
+        for (id in listOf("search", "notifications", "desktop_next", "desktop_previous")) {
             assertEquals(Order.Gesture(id), order(named(id), linux))
             assertTrue("$id on Windows", order(named(id), windowsNew) is Order.Key)
+            assertTrue("$id with only wtype there", order(named(id), linux.copy(holds = false)) is Order.Key)
+            assertNull("$id has no keys to hold here", heldFor(named(id), linux))
+            assertFalse(canBeHeldOn(Board.ROWS, named(id), linux))
         }
+        assertEquals("the PC knows which", Order.Key("task_view"), order(named("task_view"), linux))
         assertEquals(Order.Key("print_screen"), order(named("screenshot"), linux))
         assertEquals("one from before Print Screen came", Order.Key("s", listOf("win", "shift")), order(named("screenshot"), linux.copy(holds = false)))
         assertEquals("a combination somebody made is theirs", Order.Key("s", listOf("win")), order(combo("win+s"), linux))
@@ -85,11 +89,11 @@ class PressesTest {
     @Test
     fun `on the picture only what its pointer doesn't do itself can be held`() {
         for (id in listOf("left_click", "right_click", "task_view")) {
-            assertTrue(id, canBeHeldOn(Board.ROWS, named(id)))
-            assertFalse(id, canBeHeldOn(Board.BAR, named(id)) || canBeHeldOn(Board.SIDES, named(id)))
+            assertTrue(id, canBeHeldOn(Board.ROWS, named(id), windowsNew))
+            assertFalse(id, canBeHeldOn(Board.BAR, named(id), windowsNew) || canBeHeldOn(Board.SIDES, named(id), windowsNew))
         }
-        assertTrue(canBeHeldOn(Board.BAR, named("shift")) && canBeHeldOn(Board.SIDES, combo("ctrl+k")))
-        assertFalse(canBeHeldOn(Board.ROWS, named("keyboard")))
+        assertTrue(canBeHeldOn(Board.BAR, named("shift"), windowsNew) && canBeHeldOn(Board.SIDES, combo("ctrl+k"), windowsNew))
+        assertFalse(canBeHeldOn(Board.ROWS, named("keyboard"), windowsNew))
     }
 
     @Test
@@ -237,6 +241,19 @@ class PressesTest {
         advanceTimeBy(1_000)
         presses.released(click)
         assertEquals("never a hold it doesn't know", listOf("right down", "right up"), line.take())
+    }
+
+    @Test
+    fun `one set to stay down is pressed once where only the desktop knows its keys`() = runTest {
+        val line = Line()
+        val presses = presses(this, line) { windowsNew.copy(linux = true) }
+        val search = button(named("search"), Press.HELD)
+        presses.pressed(search)
+        advanceTimeBy(1_000)
+        presses.released(search)
+        presses.tapped(button(named("search"), Press.STAYS))
+        assertEquals(List(2) { "Gesture(name=search)" }, line.take())
+        assertTrue(presses.down.isEmpty())
     }
 
     @Test
