@@ -87,6 +87,17 @@ flatpak install --user flatpark org.nectarlink.desktop
 A few features need an extra permission there or don't work: see
 [Flatpak, from FlatPark](docs/guide/getting-started.md#flatpak-from-flatpark).
 
+Others package NectarLink too. On Arch there's [`nectarlink-bin`](https://aur.archlinux.org/packages/nectarlink-bin)
+in the AUR, by nagar and crux. On Debian and Ubuntu, `deb-get install nectarlink`
+works with [deb-get](https://github.com/wimpysworld/deb-get), by Martin Wimpress and
+its contributors, on 64-bit Intel and AMD PCs. The Nix flake is our own: see [With Nix](#with-nix).
+
+### On Android with Obtainium
+
+If you keep your apps up to date with [Obtainium](https://github.com/ImranR98/Obtainium),
+[add NectarLink to it](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22app.nectarlink%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fthtbee%2Fnectarlink%22%2C%22author%22%3A%22thtbee%22%2C%22name%22%3A%22NectarLink%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ENectarlink-%5B0-9.%5D%2B-android%5B.%5Dapk%24%5C%22%7D%22%7D)
+from your phone. It takes the same APK from GitHub Releases, without the Nightlies.
+
 > [!NOTE]
 > SmartScreen may warn about the Windows installer the first time, because it
 > isn't code-signed yet: choose **More info**, then **Run anyway**. On Android,
@@ -206,7 +217,8 @@ in light and dark. In English, German, Turkish, Simplified Chinese, Traditional 
   Tailscale. Nothing goes through a server, and there's no account.
 - **End-to-end encrypted.** Every connection is QUIC with TLS 1.3, authenticated
   with device keys exchanged when you pair. Keys are protected by Windows DPAPI,
-  the macOS Keychain and the Android Keystore. On Linux, for now, only by file permissions.
+  the macOS Keychain and the Android Keystore. On Linux by file permissions, or
+  by your keyring if you turn that on.
 - **You decide what's shared.** Each paired device has its own feature
   switches, and on the phone you choose what each PC can use: texts, calls,
   photos, the screen, the camera and more. Remote control of the PC, shell

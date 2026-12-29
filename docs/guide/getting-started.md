@@ -64,6 +64,10 @@ flatpak install --user flatpark org.nectarlink.desktop
 
 If something goes wrong with this package, tell [FlatPark](https://github.com/flatpark/flatpark/issues) first.
 
+#### Other packages
+
+On Arch there's [`nectarlink-bin`](https://aur.archlinux.org/packages/nectarlink-bin) in the AUR, by nagar and crux. On Debian and Ubuntu, `deb-get install nectarlink` works with [deb-get](https://github.com/wimpysworld/deb-get), by Martin Wimpress and its contributors, on 64-bit Intel and AMD PCs. The [Nix flake](../../README.md#with-nix) is our own. None of them sets up the webcam, and the AUR package and the flake don't open the firewall; **Connection Doctor** says what's missing.
+
 ### On macOS (preview)
 
 1. Download `Nectarlink-<version>-macos-universal.dmg` from the project's GitHub Releases page and open it. One file runs on both Apple silicon and Intel Macs. Up to 0.1.6 it was `Nectarlink-<version>-macos-arm64.dmg`, for Apple silicon only.
@@ -74,7 +78,7 @@ The Mac app doesn't update itself yet: install a new version the same way, over 
 
 ### On Android
 
-1. Download `Nectarlink-<version>-android.apk` from the GitHub Releases page (or scan the QR code shown when Windows setup finishes, or in the PC walkthrough). It runs on every supported phone. `Nectarlink-<version>-android-arm64-v8a.apk` is the same app at about half the size, for phones with a 64-bit processor (nearly all since 2017); later updates pick the right one by themselves.
+1. Download `Nectarlink-<version>-android.apk` from the GitHub Releases page (or scan the QR code shown when Windows setup finishes, or in the PC walkthrough). It runs on every supported phone. `Nectarlink-<version>-android-arm64-v8a.apk` is the same app at about half the size, for phones with a 64-bit processor (nearly all since 2017); later updates pick the right one by themselves. With [Obtainium](https://github.com/ImranR98/Obtainium), you can [add NectarLink to it](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22app.nectarlink%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fthtbee%2Fnectarlink%22%2C%22author%22%3A%22thtbee%22%2C%22name%22%3A%22NectarLink%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ENectarlink-%5B0-9.%5D%2B-android%5B.%5Dapk%24%5C%22%7D%22%7D) from your phone instead; it takes the same APK.
 2. Open the downloaded APK and allow installation if Android prompts you. Because NectarLink supports full SMS/MMS messaging, call logs, notification actions, accessibility input, and optional `All files access` for mounting phone storage in File Explorer (permissions that Google Play restricts), the full app is distributed directly as a signed APK with built-in SHA-256 verified updates:
    - If Google Play Protect shows an unrecognized-developer prompt, tap **More details › Install anyway**.
    - Where Google Play Protect's **Enhanced Fraud Protection** is on (185 markets, including India), it blocks browser-sideloaded APKs that declare `READ_SMS`, `BIND_NOTIFICATION_LISTENER_SERVICE`, or `BIND_ACCESSIBILITY_SERVICE` without showing an **Install anyway** button. Install it from the PC over USB instead (below), or temporarily pause **Scan apps with Play Protect** in **Google Play Store › Profile icon › Play Protect › Settings (gear)** while installing the APK, then turn it back on.

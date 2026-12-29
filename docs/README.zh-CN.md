@@ -67,6 +67,12 @@ flatpak install --user flatpark org.nectarlink.desktop
 
 在那里，有些功能需要额外权限，有些无法使用：见 [Flatpak（来自 FlatPark）](guide/getting-started.md#flatpak-from-flatpark)。
 
+社区里还有其他人打包 NectarLink。Arch 用户可以用 AUR 中的 [`nectarlink-bin`](https://aur.archlinux.org/packages/nectarlink-bin)，由 nagar 和 crux 维护。在 64 位 Intel 和 AMD 的 Debian 和 Ubuntu 上，装好 [deb-get](https://github.com/wimpysworld/deb-get)（由 Martin Wimpress 和贡献者维护）后运行 `deb-get install nectarlink`。Nix flake 由我们自己维护：见[使用 Nix](#使用-nix)。
+
+### 在 Android 上使用 Obtainium
+
+如果你用 [Obtainium](https://github.com/ImranR98/Obtainium) 更新应用，可以在手机上[把 NectarLink 添加进去](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22app.nectarlink%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fthtbee%2Fnectarlink%22%2C%22author%22%3A%22thtbee%22%2C%22name%22%3A%22NectarLink%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ENectarlink-%5B0-9.%5D%2B-android%5B.%5Dapk%24%5C%22%7D%22%7D)。它从 GitHub Releases 获取同一个 APK，不含 Nightly。
+
 > [!NOTE]
 > SmartScreen 第一次运行 Windows 安装程序时可能弹出警告，因为它还没有代码签名：选择 **More info**，再点 **Run anyway**。在 Android 上，安装时按提示允许你的浏览器或文件管理器安装应用。
 
@@ -107,18 +113,18 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 - **手机控制**：在电脑上管理勿扰、响铃、音量、手电筒、亮度、Wi-Fi 和蓝牙。
 
 **在手机上使用电脑**
-- **触控板、空射鼠标、键盘、语音输入和演示遥控。**
+- **触控板、空中鼠标、键盘、语音输入和演示遥控。**
 - **在手机上看到电脑屏幕**，并可用手机操控。
 - **Deck**：为电脑打造的 Stream Deck 风格按钮网格（媒体、快捷方式、应用、OBS Studio、命令），带实时音量和静音。
 - **锁定、睡眠和唤醒**电脑。
 
 **摄像头和声音**
 - 手机作为**摄像头**，可用于 Zoom、Teams、Meet、OBS 和系统相机应用。
-- **连续互通相机**：用手机拍照或扫描文档，直接出现在电脑的剪贴板上。
+- **拍照和扫描文档**：用手机拍照或扫描文档，直接出现在电脑的剪贴板上。
 - 手机作为电脑的**扬声器**，还有**录音机**，录音直接保存到电脑。
 - 手机上播放的声音直接传到电脑，无需投屏窗口。
 - 手机作为**麦克风**，供 Discord、Zoom、OBS 或 Teams 使用，通过 VB-CABLE 等虚拟声卡。
-- **在手机上播放**：把电脑正在播放的视频无缝搬到手机上继续看。
+- **在手机上播放**：把电脑正在播放的视频搬到手机上继续看。
 
 **以及更多**：双向媒体控制、电量提醒、找我的设备、所有传输的可搜索 **Timeline**、**命令面板**（`Ctrl+Alt+Space`）、带剪贴板历史的滑出式 **Shelf**、主屏幕小组件，以及能找出并修复连接问题的 **连接诊断（Connection Doctor）**。可选的 **Nectar Island** 浮在屏幕顶部，显示来电、音乐和传输进度。五种主题：**Hive**、**Bloom**、**Glass**、**Graphite** 和 **Fluent**，各有浅色和深色。用户界面支持英语、德语、土耳其语、简体中文、繁体中文、巴西葡萄牙语、越南语、西班牙语、俄语、日语、波兰语、乌克兰语、印尼语、韩语、阿拉伯语、法语和波斯语。
 
@@ -129,7 +135,7 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 | 配对与双向 TLS | 是 | 是 | 是 |
 | 文件与文件夹传输 | 是 | 是 | 是 |
 | 照片浏览与下载 | 是 | 是 | 是 |
-| 连续互通相机 | 是 | 是 | 是 |
+| 拍照和扫描文档 | 是 | 是 | 是 |
 | 通话与短信查看 | 是 | 是 | 是 |
 | 手机快捷开关与音量 | 是 | 是 | 是 |
 | 剪贴板文本与图片同步 | 是 | 是 | 是（双向文本、接收图片） |
@@ -143,9 +149,9 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 ## 隐私优先的设计
 
 - **本地优先。** 设备直接通过你的网络、USB 线或 Tailscale 通信。一切都不经过服务器，也没有账号。
-- **端到端加密。** 每条连接都是带 TLS 1.3 的 QUIC，用配对时交换的设备密钥认证。密钥受 Windows DPAPI、macOS Keychain 和 Android Keystore 保护；Linux 目前仅靠文件权限。
+- **端到端加密。** 每条连接都是带 TLS 1.3 的 QUIC，用配对时交换的设备密钥认证。密钥受 Windows DPAPI、macOS Keychain 和 Android Keystore 保护；Linux 靠文件权限保护，你也可以打开密钥环保护。
 - **共享内容由你决定。** 每台已配对设备都有各自的功能开关。对电脑的远程控制、shell 命令和手机存储默认关闭，直到你主动开放。
-- **唯一的联网流量**是访问 GitHub 的更新检查（可关闭）、一个可关闭的每日计数、你选择发送的问题报告，以及在你打开时的**移动数据连接**，它会中继那些它读不了的加密流量。语音输入使用手机自带的语音识别，可能由手机识别服务的厂商服务器处理。
+- **唯一的联网流量**是访问 GitHub 的更新检查（可关闭）、一个可关闭的每日计数、你选择发送的问题报告，以及在你打开时的**通过移动数据连接**，它会中继那些它读不了的加密流量。语音输入使用手机自带的语音识别，可能由手机识别服务的厂商服务器处理。
 
 每日计数会发送应用版本和渠道、平台、系统版本、Android 上的手机品牌和型号，以及前一天各功能的成功与失败次数。它带有一个随机的 128 位 ID，只用于统计安装数量。电脑版和 GitHub 版默认开启，F-Droid 版默认关闭。Google Play 版在你第一次打开时询问一次，你同意前一直关闭。调试版什么都不发送。Android 在安装后或你打开它后，等一天才发送第一次计数。在 **设置 › 存储与隐私** 里关闭 **发送每日计数** 会删除这个 ID，重新打开会生成新的 ID。电脑上的打包者可以设置 `NECTARLINK_NO_DAILY_COUNT=1`。
 
