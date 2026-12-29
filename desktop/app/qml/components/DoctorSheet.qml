@@ -13,10 +13,10 @@ Sheet {
     // Test the connection (#726): one row per connected device, [{ title, detail, ok }].
     readonly property var linkResults: { try { return JSON.parse(Diagnostics.linkTestResults) } catch (e) { return [] } }
     readonly property bool allWell: checks.length > 0 && checks.every(c => fine(c))
-    // Checks for features that need setup (ids "linux-..."), as opposed to
-    // what stands between the phone and this PC.
+    // Checks for features that need setup (ids "linux-...") and for how this
+    // window is drawn, as opposed to what stands between the phone and this PC.
     readonly property bool connectionWell: checks.length > 0
-        && checks.every(c => fine(c) || c.id.startsWith("linux-"))
+        && checks.every(c => fine(c) || c.id === "graphics" || c.id.startsWith("linux-"))
 
     // "info" is nothing wrong: something you may not need, or turned off.
     function fine(check) { return check.outcome === "ok" || check.outcome === "info" }
@@ -54,6 +54,7 @@ Sheet {
             }
         }
         Txt {
+            objectName: "doctorSummary"
             width: parent.width
             wrapMode: Text.WordWrap
             role: "body"
