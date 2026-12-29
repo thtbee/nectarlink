@@ -373,6 +373,8 @@ missing.
   连接中断后，同步的文件和下载会从中断处继续
 - A file that changes while it's copied from the other device no longer arrives as a mix of both versions
   从另一台设备复制时发生变化的文件，不再混合两个版本
+- A setting you search for in Settings always shows where it is
+  在设置中搜索到的选项，总会显示其所在位置
 - Turning the phone's screen on no longer drops a connection that only needs a moment to wake up
   点亮手机屏幕时，不再断开只需片刻唤醒的连接
 - With its screen off, your phone finds its PC again sooner

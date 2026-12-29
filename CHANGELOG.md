@@ -641,6 +641,8 @@ change things that need a step from you, and its notes say so.
   or one you get on the phone from **Browse PC files**, goes on where it was instead of starting again or ending.
 - **A file that changes while it's copied from the other device no longer arrives as a mix of both versions.** The
   copy fails instead, and you can start it again.
+- **A setting you search for in Settings always shows where it is.** With several devices, one that only shows for
+  the device beside your PC stayed out of sight. In a narrow window, so did the section of a setting that's hidden.
 - **Turning the phone's screen on no longer drops a connection that only needs a moment to wake up.** The same goes
   for waking the PC and for Refresh.
 - **With its screen off, your phone finds its PC again sooner** when the PC was there only for a short while.

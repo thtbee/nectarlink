@@ -114,6 +114,8 @@ Item {
             Preferences.colorMode = "light"
             Preferences.recordingsFolder = ""
             Preferences.textSize = 100
+            Preferences.mediaTray = false
+            Preferences.mediaTrayMiddleClick = "next"
             Preferences.disconnectAlerts = false
             Preferences.resetRailPages()
             Preferences.shelfControls = '{"closeOnCopy":false,"autoCloseSeconds":0,"showClipDevice":true,"edgeEnabled":false,"edgeLeft":false,"edgeOffset":50,"edgeHeight":25,"edgeThickness":4,"edgeIndicator":"off"}'
@@ -363,6 +365,64 @@ Item {
             compare(page.currentSection, "appearance")
             wait(300)
             compare(page.flashRow, null)
+        }
+
+        function test_a_hidden_row_shows_where_it_is_data() {
+            return [
+                { tag: "sidebar", layout: "sidebar", width: 1100 },
+                { tag: "one page", layout: "one_page", width: 1100 },
+                { tag: "narrow", layout: "sidebar", width: 600 }
+            ]
+        }
+
+        // A setting that's on the page twice, with the first one hidden, is found where it
+        // shows. One that shows nowhere is at its section, which on one page is far down.
+        function test_a_hidden_row_shows_where_it_is(data) {
+            Preferences.settingsLayout = data.layout
+            Preferences.theme = "graphite"
+            Preferences.mediaTray = true
+            Preferences.mediaTrayMiddleClick = "skip_forward"
+            AppController.sendsMouseForTest = true
+            addPhone()
+            addPhone({ deviceId: "phone-2", name: "Pixel 8", rawName: "Pixel 8" })
+            Preferences.besidePlaces = JSON.stringify([{ device: "phone-2", side: "right", monitor: "" }])
+            const page = make()
+            page.width = data.width
+            waitForSections(page)
+            compare(page.onePage, data.tag !== "sidebar")
+
+            const found = [["control", "Edge delay"]]
+            // The menu bar on a Mac has no such clicks.
+            if (Qt.platform.os !== "osx")
+                found.push(["general", "Skip by"])
+            for (const [section, title] of found) {
+                const open = [
+                    () => page.openTarget("settings:" + section + ":" + title),
+                    () => {
+                        page.searchQuery = title
+                        page.openResult(page.searchResults.find((r) => r.section === section && r.title === title))
+                    }
+                ]
+                for (const way of open) {
+                    page.flashRow = null
+                    way()
+                    tryVerify(() => page.flashRow !== null && flashOnRow(page, page.flashRow), 3000, title + " is lit up")
+                    compare(page.flashRow.title, title)
+                    verify(page.flashRow !== page.findRow(section, title), "the first one is hidden")
+                    verify(rowInView(page, page.flashRow), title + " is in view")
+                }
+            }
+
+            page.flashRow = null
+            page.openTarget("settings:appearance:Color")
+            if (page.onePage) {
+                const header = page.sectionItem("appearance").header
+                tryVerify(() => flashOnRow(page, header), 3000, "its section is lit up")
+                verify(rowInView(page, header))
+            } else {
+                wait(300)
+                compare(page.flashRow, null)
+            }
         }
 
         function test_findRow_finds_rows_by_key_object_name_and_title() {

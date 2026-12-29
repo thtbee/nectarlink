@@ -479,15 +479,31 @@ Item {
         return hit ? hit.item : null
     }
 
+    // `row`, or the same setting where it shows now: each device's card has some, and
+    // both tray icons' clicks. Null when it shows nowhere.
+    function shownRow(row) {
+        if (row.visible)
+            return row
+        const rows = []
+        collectRows(sectionItem(currentSection), currentSection, rows)
+        const same = rows.find((r) => r.item.visible && r.item.objectName === row.objectName
+                               && (r.item.newKey || "") === (row.newKey || "")
+                               && (r.title === row.title || row.objectName.length > 0))
+        return same ? same.item : null
+    }
+
     property var pendingRow: null
     Timer {
         id: scrollToRow
         // After a section's own scroll-to-top and fade-in, or its unfolding.
         interval: 180
         onTriggered: {
-            const row = page.pendingRow
+            let row = page.pendingRow ? page.shownRow(page.pendingRow) : null
+            // Not there as things are set now (Backdrop outside Fluent): its section is open,
+            // on one page somewhere further down.
+            if (!row && page.pendingRow && page.onePage)
+                row = page.sectionItem(page.currentSection).header
             page.pendingRow = null
-            // Not there as things are set now (Backdrop outside Fluent): its section is open.
             if (!row || !row.visible) return
             page.scrollToFound(row)
             if (row.objectName === "quitFooter") {
