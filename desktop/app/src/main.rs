@@ -47,6 +47,7 @@ mod core_stop;
 mod crash_events;
 mod deck;
 mod deck_images;
+mod decoder_hangs;
 mod desktop_apps;
 #[cfg(debug_assertions)]
 mod dev_qml;

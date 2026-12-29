@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
-use nectarlink_desktop_logic::decoder_watch::{DECODES_WITHIN, Next, STARTS_WITHIN, Watch};
+use std::sync::Weak;
+
+use nectarlink_desktop_logic::decoder_watch::Watch;
 
 use super::*;
+use crate::decoder_hangs::{self, cards_decode};
 
 pub(super) enum Item {
     Config(WebcamConfig),
@@ -27,8 +30,39 @@ pub(super) struct Video {
     watch: Arc<Watch>,
     /// The stream's format, for a decoder that takes over.
     config: WebcamConfig,
-    /// How many of the stream's decoders hung before this one.
-    hangs: u32,
+    slot: Weak<Slot>,
+}
+
+/// A stream's decoder: the stream and who looks for hangs both get at it.
+type Slot = Mutex<Option<Video>>;
+
+/// Asks the phone for a keyframe of what it sends for `source`.
+fn ask_keyframe(device: DeviceId, source: Source) {
+    let Some(node) = core_host::node() else { return };
+    core_host::spawn(async move {
+        match source {
+            Source::PhoneScreen => node.mirror_keyframe(device, MIRROR_SCREEN).await,
+            _ => node.webcam_keyframe(device).await,
+        }
+    });
+}
+
+/// A decoder thread hangs, as `watch` says. Its stream gets another decoder, or
+/// it's just left if the stream ended before that.
+fn hung(slot: &Weak<Slot>, watch: &Watch) {
+    let slot = slot.upgrade();
+    let mut video = match slot.as_ref().map(|slot| slot.try_lock()) {
+        Some(Ok(video)) => Some(video),
+        // The stream is at it, and sees the hang itself; or the next look does.
+        Some(Err(_)) => return,
+        None => None,
+    };
+    match video.as_mut().and_then(|video| (**video).as_mut()) {
+        Some(video) if std::ptr::eq(&*video.watch, watch) => {
+            video.unhang();
+        }
+        _ => watch.leave(),
+    }
 }
 
 /// Asks the phone for a keyframe at most every 500 ms: a PC that's behind would
@@ -50,75 +84,74 @@ impl KeyframeAsks {
 
 pub(super) struct Sink {
     pub(super) device: DeviceId,
-    pub(super) video: Mutex<Option<Video>>,
+    video: Arc<Slot>,
 }
 
 impl Sink {
     pub(super) fn new(device: DeviceId) -> Self {
-        Self { device, video: Mutex::new(None) }
+        Self { device, video: Arc::default() }
     }
 
     fn keyframe_please(&self) {
-        let device = self.device;
-        if let Some(node) = core_host::node() {
-            core_host::spawn(async move { node.webcam_keyframe(device).await });
-        }
+        ask_keyframe(self.device, Source::Camera);
     }
 }
 
 pub(super) struct PhoneScreenSink {
     pub(super) device: DeviceId,
-    pub(super) video: Mutex<Option<Video>>,
+    video: Arc<Slot>,
 }
 
 impl PhoneScreenSink {
     pub(super) fn new(device: DeviceId) -> Self {
-        Self { device, video: Mutex::new(None) }
+        Self { device, video: Arc::default() }
     }
 
     fn keyframe_please(&self) {
-        let device = self.device;
-        if let Some(node) = core_host::node() {
-            core_host::spawn(async move { node.mirror_keyframe(device, MIRROR_SCREEN).await });
-        }
+        ask_keyframe(self.device, Source::PhoneScreen);
     }
 }
 
 impl Video {
-    fn start(device: DeviceId, source: Source, config: WebcamConfig, hangs: u32) -> Self {
+    fn start(slot: Weak<Slot>, device: DeviceId, source: Source, config: WebcamConfig) -> Self {
         let (queue, items) = sync_channel(BACKLOG);
         let waiting = Arc::new(AtomicUsize::new(0));
         let counter = waiting.clone();
         let asks = Arc::new(KeyframeAsks::default());
         let decoder_asks = asks.clone();
-        let watch = Arc::new(Watch::default());
+        let stream = slot.clone();
+        let watch = Arc::new(Watch::new(move |watch| hung(&stream, watch)));
         let watched = watch.clone();
+        decoder_hangs::look_after(&watch);
         let started = std::thread::Builder::new()
             .name("webcam-decoder".into())
             .spawn(move || decode(device, source, &items, &counter, &decoder_asks, &watched));
         if let Err(e) = started {
             tracing::error!(error = %e, "can't start the webcam decoder");
         }
-        Self { queue, waiting, sequence: AtomicUsize::new(0), asks, device, source, watch, config, hangs }
+        Self { queue, waiting, sequence: AtomicUsize::new(0), asks, device, source, watch, config, slot }
     }
 
     /// Puts another decoder in place of one that hangs; whether it did. The
-    /// thread that hangs is left to itself.
+    /// thread that hangs is left to itself. One on the processor had a minute
+    /// to go on, and there's nothing else left to try.
     fn unhang(&mut self) -> bool {
-        if !self.watch.hangs(Instant::now()) {
+        if !self.watch.hangs() {
             return false;
         }
         self.watch.leave();
-        let hangs = self.hangs + 1;
-        if crate::mirror::after_hang(hangs) == Next::GiveUp {
+        if self.watch.on_card() {
+            *self = Self::start(self.slot.clone(), self.device, self.source, self.config.clone());
+            let _ = self.queue.try_send(Item::Config(self.config.clone()));
+            // The next keyframe can be a while away.
+            if self.asks.take(Instant::now()) {
+                ask_keyframe(self.device, self.source);
+            }
+        } else {
             give_up(self.device, self.source, &self.config.codec);
             // Nobody takes packets any more.
             self.queue = sync_channel(1).0;
             self.watch = Arc::default();
-        } else {
-            *self = Self::start(self.device, self.source, self.config.clone(), hangs);
-            // It asks for a keyframe with the first packet it gets.
-            let _ = self.queue.try_send(Item::Config(self.config.clone()));
         }
         true
     }
@@ -141,7 +174,8 @@ impl Video {
     /// done what's queued. One that hangs doesn't get to that.
     fn end(self) {
         let _ = self.queue.try_send(Item::Ended);
-        if self.watch.hangs(Instant::now()) {
+        // One that only seems busy is still looked after.
+        if self.watch.hangs() {
             self.watch.leave();
             stream_over(self.device, self.source);
         }
@@ -158,8 +192,9 @@ impl Video {
             Ok(()) => true,
             Err(e) => {
                 self.waiting.fetch_sub(1, Ordering::AcqRel);
-                let now = Instant::now();
-                matches!(e, TrySendError::Disconnected(_)) || self.watch.is_slow(now) || !self.asks.take(now)
+                matches!(e, TrySendError::Disconnected(_))
+                    || self.watch.is_slow()
+                    || !self.asks.take(Instant::now())
             }
         }
     }
@@ -203,7 +238,9 @@ impl WebcamSink for Sink {
         core_host::host().hub.changed(Changes::WEBCAM);
         let mut video = self.video.lock().unwrap_or_else(|e| e.into_inner());
         video
-            .get_or_insert_with(|| Video::start(self.device, Source::Camera, config.clone(), 0))
+            .get_or_insert_with(|| {
+                Video::start(Arc::downgrade(&self.video), self.device, Source::Camera, config.clone())
+            })
             .configure(config);
     }
 
@@ -262,7 +299,9 @@ impl MirrorSink for PhoneScreenSink {
         core_host::host().hub.changed(Changes::WEBCAM);
         let mut video = self.video.lock().unwrap_or_else(|e| e.into_inner());
         video
-            .get_or_insert_with(|| Video::start(self.device, Source::PhoneScreen, wc.clone(), 0))
+            .get_or_insert_with(|| {
+                Video::start(Arc::downgrade(&self.video), self.device, Source::PhoneScreen, wc.clone())
+            })
             .configure(wc);
     }
 
@@ -331,7 +370,7 @@ pub(super) fn decode(
     asks: &KeyframeAsks,
     watch: &Watch,
 ) {
-    let starting = watch.doing(Instant::now(), STARTS_WITHIN);
+    let starting = watch.starting(cards_decode());
     let made = crate::mirror::new_decoder("h264", PREVIEW_STREAM, (0, 0));
     drop(starting);
     if watch.was_left() {
@@ -347,16 +386,8 @@ pub(super) fn decode(
     };
     tracing::info!(gpu = decoder.gpu_known(), source = source.as_str(), "webcam decoder ready");
     let keyframe_please = || {
-        if !asks.take(Instant::now()) {
-            return;
-        }
-        if let Some(node) = core_host::node() {
-            core_host::spawn(async move {
-                match source {
-                    Source::PhoneScreen => node.mirror_keyframe(device, MIRROR_SCREEN).await,
-                    _ => node.webcam_keyframe(device).await,
-                }
-            });
+        if asks.take(Instant::now()) {
+            ask_keyframe(device, source);
         }
     };
     let phone_name = phone_name_for(Some(device));
@@ -383,8 +414,12 @@ pub(super) fn decode(
         if watch.was_left() {
             return;
         }
-        let within = if matches!(item, Item::Config(_)) { STARTS_WITHIN } else { DECODES_WITHIN };
-        let _doing = watch.doing(Instant::now(), within);
+        let _doing = match item {
+            // That can take another decoder.
+            Item::Config(_) => watch.starting(cards_decode()),
+            // A Mac's says only later whether it's on the GPU.
+            _ => watch.doing(decoder.gpu_known() != Some(false)),
+        };
         match item {
             Item::Config(config) => {
                 if decoder.codec() != config.codec {
@@ -406,7 +441,7 @@ pub(super) fn decode(
                 }
                 size = (config.width, config.height);
                 #[cfg(windows)]
-                if crate::mirror::cards_decode()
+                if cards_decode()
                     && let Err(error) = decoder.follow(PREVIEW_STREAM, size)
                 {
                     tracing::warn!(%error, "no webcam decoder for the new size; keeping the old one");
