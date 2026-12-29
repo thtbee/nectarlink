@@ -104,6 +104,11 @@ jobs:
           # The release's name, if Cargo.toml gives one ([workspace.metadata.release]).
           name=$(awk '/^\[workspace.metadata.release\]/{f=1;next} /^\[/{f=0} f && /^name = /{print $3}' source/Cargo.toml | tr -d '"')
           title="NectarLink ${GITHUB_REF_NAME#v}${name:+ $name}"
+          # GitHub makes a second draft for the same tag without a word, and the wrong one is easily published.
+          if gh release view "$GITHUB_REF_NAME" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "::error::there's a release or a draft for $GITHUB_REF_NAME already. If it's a draft of an earlier run, delete it and run this job again."
+            exit 1
+          fi
           cd files
           # The notes: the summary under this version's heading in CHANGELOG.md and
           # the downloads, then the rest of its section in a part that opens on a
