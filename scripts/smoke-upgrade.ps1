@@ -33,8 +33,10 @@ trap {
     exit 1
 }
 
+# It goes on after one that fails: a build takes most of an hour, so one run shows them all.
+$failed = [Collections.Generic.List[string]]::new()
 function Check($what, [bool]$ok) {
-    if (-not $ok) { throw "FAILED: $what" }
+    if (-not $ok) { Write-Host "::error::FAILED: $what"; $failed.Add($what); return }
     Write-Host "ok: $what"
 }
 
@@ -322,7 +324,10 @@ try {
 } finally { $held.Dispose() }
 Check 'were setup ended there, a task would finish the update, soon and until it could' (
     $finishTask -match '<BootTrigger' -and $finishTask -match '<LogonTrigger' -and
-    $finishTask -match '<RegistrationTrigger>.*<Interval>PT5M</Interval>.*<Delay>PT5M</Delay>.*</RegistrationTrigger>')
+    # Windows writes them down in an order of its own.
+    $finishTask -match '<RegistrationTrigger>.*<Interval>PT5M</Interval>.*</RegistrationTrigger>' -and
+    $finishTask -match '<RegistrationTrigger>.*<Delay>PT5M</Delay>.*</RegistrationTrigger>')
+if ($awake -notmatch [regex]::Escape((Split-Path $Setup -Leaf))) { Write-Host "powercfg says: $awake" }
 Check "the PC doesn't go to sleep while setup works" ($awake -match [regex]::Escape((Split-Path $Setup -Leaf)))
 Check "setup says it couldn't" ($update.ExitCode -eq 2 -and (Select-String -Path $heldLog -Pattern '^error Some of' -Quiet) -and
     -not (Select-String -Path $heldLog -Pattern '^done' -Quiet))
@@ -471,7 +476,7 @@ Check 'the copy quit' ($app.WaitForExit(1000))
 Check "it wasn't ended ($($app.ExitCode))" ($app.ExitCode -eq 0)
 Check "the update kept this PC's identity" ((Get-FileHash $identity -Algorithm SHA256).Hash -eq $identityHash)
 Check 'the update kept the chosen folder' ((Get-Content $settings -Raw | ConvertFrom-Json).receivedFolder -eq $received)
-Write-Host "PASS: $case"
+if (-not $failed.Count) { Write-Host "PASS: $case" }
 
 $case = 'Silent uninstall'
 Write-Host "Uninstalling"
@@ -504,6 +509,7 @@ Check 'removal finished without errors' ((Get-Content $progressFile) -contains '
 if ($FolderMatrix) {
     Check 'startup and Send to entries are gone' (-not (Get-ItemProperty $run).Nectarlink -and -not (Test-Path $sendTo))
 }
+if ($failed.Count) { throw "$($failed.Count) failed: $($failed -join '; ')" }
 Write-Host "PASS: $case"
 if ($FolderMatrix) {
     $case = 'Custom folders'
