@@ -53,8 +53,7 @@ pub fn make_way(reopen: bool) {
     quit_for_update();
 }
 
-// Only Windows and Linux relaunch after an update; the Mac app doesn't update itself yet.
-#[cfg_attr(target_os = "macos", allow(dead_code))]
+#[cfg_attr(not(windows), allow(dead_code))]
 pub(super) fn relaunch_version_allowed(version: &str) -> bool {
     version.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+'))
 }
@@ -173,16 +172,13 @@ old=$1; shift; waited=0
 while [ \"$waited\" -lt 15 ] && kill -0 \"$old\" 2>/dev/null; do sleep 1; waited=$((waited + 1)); done
 exec \"$@\"";
 
+/// [`UNIX_RELAUNCHER`] for the program `exe`, once the process `old` has ended. The path
+/// is an argument, never part of the script, so any will do.
 #[cfg(not(windows))]
 #[cfg_attr(target_os = "macos", allow(dead_code))]
-pub(super) fn spawn_relauncher(exe: &Path, version: &str, shown: bool) -> Result<(), String> {
-    let exe =
-        exe.to_str().filter(|e| !e.contains('\'') && !e.contains('\n')).ok_or("unusual install path")?;
-    if !relaunch_version_allowed(version) {
-        return Err("unusual version".into());
-    }
+pub(super) fn unix_relauncher(exe: &Path, old: u32, shown: bool) -> std::process::Command {
     let mut cmd = std::process::Command::new("sh");
-    cmd.arg("-c").arg(UNIX_RELAUNCHER).arg("sh").arg(std::process::id().to_string()).arg(exe);
+    cmd.arg("-c").arg(UNIX_RELAUNCHER).arg("sh").arg(old.to_string()).arg(exe);
     if !shown {
         cmd.arg("--minimized");
     }
@@ -192,7 +188,15 @@ pub(super) fn spawn_relauncher(exe: &Path, version: &str, shown: bool) -> Result
     if std::env::var_os("APPIMAGE").is_none() {
         crate::platform::launch_env::for_own_program(&mut cmd);
     }
-    cmd.stdin(std::process::Stdio::null())
+    cmd
+}
+
+// Only Windows and Linux relaunch after an update; the Mac app doesn't update itself yet.
+#[cfg(not(windows))]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub(super) fn spawn_relauncher(exe: &Path, shown: bool) -> Result<(), String> {
+    unix_relauncher(exe, std::process::id(), shown)
+        .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .spawn()

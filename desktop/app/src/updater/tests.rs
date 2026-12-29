@@ -153,9 +153,9 @@ fn notices_a_newer_version_once() {
     assert_eq!(note_running_version(dir.path()), None);
 }
 
+#[cfg(windows)]
 #[test]
 fn the_relauncher_refuses_paths_and_versions_that_could_break_its_quotes() {
-    #[cfg(windows)]
     let spawn_relauncher = |exe: &Path, version: &str, shown| {
         super::spawn_relauncher(exe, version, shown, Duration::from_secs(1)).map(drop)
     };
@@ -770,6 +770,23 @@ fn the_relauncher_waits_for_the_old_copy_to_end() {
     let output = relauncher.wait_with_output().unwrap();
     assert_eq!(output.stdout, b"opened\n");
     assert!(started.elapsed() >= Duration::from_secs(2));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn the_new_version_opens_from_any_folder() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("Bee's \"apps\" $HOME\nü");
+    std::fs::create_dir(&folder).unwrap();
+    let exe = folder.join("Nectarlink-9.0.0-x86_64.AppImage");
+    std::fs::write(&exe, "#!/bin/sh\necho \"opened $*\"\n").unwrap();
+    std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+    // A process that has ended, and been reaped.
+    let mut old = std::process::Command::new("true").spawn().unwrap();
+    old.wait().unwrap();
+    let output = unix_relauncher(&exe, old.id(), false).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&output.stdout), format!("opened --minimized {UPDATED_ARG}\n"));
 }
 
 #[test]

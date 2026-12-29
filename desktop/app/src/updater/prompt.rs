@@ -163,8 +163,8 @@ pub(super) fn strip_deleted(exe: std::path::PathBuf) -> std::path::PathBuf {
 /// the app stays open (it would otherwise just disappear) and says the update
 /// is in place.
 #[cfg(target_os = "linux")]
-fn relaunch_after_install(exe: &Path, version: &str) -> Result<(), String> {
-    spawn_relauncher(exe, version, true).map_err(|e| {
+fn relaunch_after_install(exe: &Path) -> Result<(), String> {
+    spawn_relauncher(exe, true).map_err(|e| {
         tracing::warn!(error = e, "installed, but can't start the new version");
         tr!("Updater", "The update is installed. Restart NectarLink to use it.")
     })
@@ -201,7 +201,7 @@ pub(super) fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), 
             let _ = std::fs::remove_file(&new_path);
             return Err(failed(e.to_string()));
         }
-        spawn_relauncher(&appimage_path, &update.version, true)?;
+        relaunch_after_install(&appimage_path)?;
         quit_for_update();
         return Ok(());
     }
@@ -220,7 +220,7 @@ pub(super) fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), 
             return Err(failed(format!("privileged .deb install exited with status {code}")));
         }
         if let Some(exe) = exe {
-            relaunch_after_install(&exe, &update.version)?;
+            relaunch_after_install(&exe)?;
         }
         quit_for_update();
         return Ok(());
@@ -240,7 +240,7 @@ pub(super) fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), 
             return Err(failed(format!("privileged .rpm install exited with status {code}")));
         }
         if let Some(exe) = exe {
-            relaunch_after_install(&exe, &update.version)?;
+            relaunch_after_install(&exe)?;
         }
         quit_for_update();
         return Ok(());
@@ -290,7 +290,7 @@ pub(super) fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), 
             }
         }
         if let Some(exe) = exe {
-            relaunch_after_install(&exe, &update.version)?;
+            relaunch_after_install(&exe)?;
         }
         quit_for_update();
         return Ok(());
