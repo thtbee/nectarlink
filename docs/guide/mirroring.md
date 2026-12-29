@@ -1,6 +1,6 @@
 # Mirroring and App Windows
 
-NectarLink streams your phone's screen to your PC in a dedicated window at up to 120 frames per second (60 by default; 90 and 120 where the phone's screen supports them) with hardware video encoding (H.264 or H.265) and live audio forwarding. Depending on your Android power level, you can view your screen, control it with your PC mouse and keyboard, open individual Android apps in their own desktop windows (`app window`), launch a full desktop layout (DeX mode), or reverse-mirror your PC's screen to your phone.
+NectarLink streams your phone's screen to your PC in a dedicated window at up to 120 frames per second (60 by default; 90 and 120 where the phone's screen supports them) with hardware video encoding (H.264 or H.265) and live audio forwarding. Depending on your Android power level, you can view your screen, control it with your PC mouse and keyboard, open individual Android apps in their own desktop windows (`app window`), or reverse-mirror your PC's screen to your phone.
 
 <p align="center">
   <img src="images/mirroring-window.png" alt="Phone screen mirrored in a window on Windows 11" width="760">
@@ -241,10 +241,6 @@ The usual list only holds apps with an icon on the phone's home screen. Click **
 Some apps are never stopped, cleared, turned off or removed from the PC, since the phone or NectarLink need them: Android itself, System UI, Settings, the phone app, the permission controller, WebView, the package installer, NectarLink, and the home screen, keyboard, SMS and phone apps you use. The PC says so if you try. Only your phone's main user's apps can be looked after, not Work or cloned ones.
 
 To install an app, drop one or more `.apk` files on **Apps**, or click the download button beside the search box. They're sent to the phone, which asks you to confirm each install.
-
-### Desktop Display Mode (DeX / Desktop Mode)
-
-On phones that support a desktop launcher layout on secondary displays (such as Samsung DeX or Android 14+ Desktop Mode), you can launch a 16:9 desktop workspace in a window on your PC from the mirroring menu (`Elevated`).
 
 ### Reverse Mirroring: Viewing Your PC Screen on Your Phone
 
