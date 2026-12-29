@@ -251,6 +251,46 @@ $identity = Join-Path $data 'identity.key'
 Check "$oldVersion made its data" (Test-Path $identity)
 $identityHash = (Get-FileHash $identity -Algorithm SHA256).Hash
 
+Write-Host "Updating to $newVersion without room for it"
+# Setup unpacks itself in the folder for temporary files, and looks for room there first.
+$disk = Join-Path $work 'small.vhdx'
+$letter = 'Q', 'R', 'S', 'T' | Where-Object { !(Test-Path "${_}:\") } | Select-Object -First 1
+function Invoke-DiskPart([string[]]$commands) {
+    Set-Content (Join-Path $work 'diskpart.txt') $commands
+    $said = diskpart.exe /s (Join-Path $work 'diskpart.txt')
+    if ($LASTEXITCODE) { throw "diskpart: $said" }
+}
+$autoFile = Join-Path $env:ProgramData 'Nectarlink\update-auto'
+function AutoUpdates { if (Test-Path $autoFile) { [IO.File]::ReadAllText($autoFile) } else { '' } }
+function AutoUpdatesHeld { $null -ne (Get-ItemProperty 'HKLM:\Software\Nectarlink').PSObject.Properties['AutoUpdatesHeld'] }
+function UpdateWithoutRoom {
+    $log = Join-Path $work 'no-room.progress'
+    Set-Content $log 'nectarlink progress'
+    $update = Start-Process $Setup -ArgumentList "/S /PROGRESS=$log" -Wait -PassThru
+    Check 'setup says that it needs more room' ($update.ExitCode -eq 2 -and (Select-String -Path $log -Pattern '^error NectarLink needs' -Quiet))
+}
+Invoke-DiskPart "create vdisk file=`"$disk`" maximum=100 type=expandable", "select vdisk file=`"$disk`"", 'attach vdisk',
+    'create partition primary', 'format fs=ntfs quick', "assign letter=$letter"
+$temp = $env:TEMP, $env:TMP
+try {
+    $env:TEMP = $env:TMP = "${letter}:\"
+    # Automatic updates somebody turned off themselves are none of setup's business.
+    [IO.File]::WriteAllText($autoFile, 'off')
+    UpdateWithoutRoom
+    Check 'an "off" from before stays the user''s own' ((AutoUpdates) -ceq 'off' -and -not (AutoUpdatesHeld))
+    Remove-Item $autoFile
+    UpdateWithoutRoom
+} finally {
+    $env:TEMP, $env:TMP = $temp
+    Invoke-DiskPart "select vdisk file=`"$disk`"", 'detach vdisk'
+}
+# 0.1.7 and older would close and open again for it every minute.
+if ([version]($oldVersion -replace '-.*') -lt [version]'0.1.8') {
+    Check "$oldVersion doesn't try again by itself" ((AutoUpdates) -ceq "off`r`n" -and (AutoUpdatesHeld))
+} else {
+    Check "$oldVersion goes on by itself" ((AutoUpdates) -eq '' -and -not (AutoUpdatesHeld))
+}
+
 Write-Host "Updating to $newVersion while a file is in use"
 $heldLog = Join-Path $work 'held.progress'
 # Setup only adds to a file that starts like this, as its window makes it.
@@ -296,7 +336,10 @@ Check "every file of the old version is as it was$(if ($changed) { ": $($changed
 $left = UpdateLeftovers
 Check "nothing of the update is left$(if ($left) { " ($($left -join ', '))" })" ($left.Count -eq 0)
 Check 'the log says why' ((Get-Content (Join-Path $dir 'update.log') -Tail 1) -eq 'setup stopped: some files were in use')
+Check 'with room again, and for another reason, updates may install by themselves' ((AutoUpdates) -eq '' -and -not (AutoUpdatesHeld))
 
+# The user's own choice stays through the update.
+[IO.File]::WriteAllText($autoFile, 'off')
 Write-Host "Updating to $newVersion"
 $update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
 Check 'setup finished' ($update.ExitCode -eq 0)
@@ -305,6 +348,8 @@ $scheduler = New-Object -ComObject Schedule.Service
 $scheduler.Connect()
 $task = try { $scheduler.GetFolder('\').GetTask('Nectarlink Update') } catch { $null }
 Check "the update task is there after the update" ($null -ne $task -and $task.Definition.Actions.Item(1).Path.Trim('"') -eq $exe)
+Check 'automatic updates the user turned off stay off' ((AutoUpdates) -ceq 'off')
+Remove-Item $autoFile
 Check 'the log says it finished' ((Get-Content (Join-Path $dir 'update.log') -Tail 1) -eq 'setup finished')
 # The camera service may keep a DLL set aside until the next restart.
 $left = @(UpdateLeftovers | Where-Object { $_ -notlike '*.dll.*.old' })

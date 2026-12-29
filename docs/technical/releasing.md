@@ -347,6 +347,9 @@ An update that breaks can't be fixed by an update, so each step waits for the on
    already, delete that draft first.
 3. In the draft: the notes, all files (`gh release view v<version> --json assets --jq '.assets | length'` is one more
    than `SHA256SUMS.txt` has lines), **Set as the latest release** ticked, **Set as a pre-release** not.
+   In the notes, and in the release post: how much free space the update needs on Windows. That's twice what the
+   build's log says after `Staged`, plus 50 MB, on the drive with Windows (about 410 MB for 0.1.8). With less, 0.1.7
+   stops installing updates by itself until somebody clicks **Update**, or runs the installer, with enough room.
    Don't change a file: `channels.yml` refuses a release whose files aren't the ones that were built.
 4. **Publish.** Nobody is offered it yet, but the download page and `install.sh` have it.
 5. Approve the `Channels` run. From here on the apps update. Its last step, **Check that the apps get it**, reads the

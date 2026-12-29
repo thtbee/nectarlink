@@ -863,6 +863,66 @@ Function KeepUpdatesFolder
   ClearErrors
 FunctionEnd
 
+; 0.1.7 and older keep no note of an update that failed: with too little free
+; space they'd close for it and open again about every minute while nobody is
+; at the PC. So they install none by themselves for now: they, and the task,
+; go by this file (updater/channel.rs, legacy_auto_file). "Update" still works,
+; with an administrator. HELD_OFF is what this writes; an "off" somebody chose
+; has no line end, and stays.
+!define AUTO_FILE "$APPDATA\${APP}\update-auto"
+!define HELD_OFF "off$\r$\n"
+Function HoldAutoUpdates
+  ReadRegStr $0 HKLM "${UNINSTALL_KEY}" "DisplayVersion"
+  ${If} $0 == ""
+    Return
+  ${EndIf}
+  ; Without "-nightly.3".
+  ${WordFind} "$0" "-" "+1" $0
+  ${VersionCompare} "$0" "0.1.8" $1
+  ${If} $1 != 2 ; The second one is newer.
+    Return
+  ${EndIf}
+  !insertmacro RemoveIfLink "$APPDATA\${APP}"
+  ClearErrors
+  FileOpen $3 "${AUTO_FILE}" r
+  ${IfNot} ${Errors}
+    FileRead $3 $4 16
+    FileClose $3
+    StrCpy $4 $4 3
+    ${If} $4 == "off"
+      Return
+    ${EndIf}
+    Delete "${AUTO_FILE}"
+  ${EndIf}
+  ; The note first: without it the file would stay for good.
+  WriteRegDWORD HKLM "Software\${APP}" "AutoUpdatesHeld" 1
+  CreateDirectory "$APPDATA\${APP}"
+  ; GENERIC_WRITE, CREATE_NEW, FILE_FLAG_OPEN_REPARSE_POINT: users may add files
+  ; here, so never one that's there already, nor through a link.
+  System::Call 'kernel32::CreateFileW(w "${AUTO_FILE}", i 0x40000000, i 0, p 0, i 1, i 0x00200000, p 0) p .r3'
+  ${If} $3 != -1
+    FileWrite $3 "${HELD_OFF}"
+    FileClose $3
+  ${EndIf}
+FunctionEnd
+
+; There was room this time.
+Function ReleaseAutoUpdates
+  ReadRegDWORD $0 HKLM "Software\${APP}" "AutoUpdatesHeld"
+  ${If} $0 == 1
+    ClearErrors
+    FileOpen $3 "${AUTO_FILE}" r
+    ${IfNot} ${Errors}
+      FileRead $3 $4 16
+      FileClose $3
+      ${If} $4 == "${HELD_OFF}"
+        Delete "${AUTO_FILE}"
+      ${EndIf}
+    ${EndIf}
+    DeleteRegValue HKLM "Software\${APP}" "AutoUpdatesHeld"
+  ${EndIf}
+FunctionEnd
+
 ; 0.1.8-nightly.10 did updates with a program of its own, and this version
 ; doesn't. Run by it, by hand or by winget, setup takes away what's left of
 ; it. Above all what watched a new version, and would put an older one back.
@@ -1078,6 +1138,7 @@ Section "Install"
     ; Before anything is closed, changed or deleted.
     Call CheckSpace
     ${If} ${Errors}
+      Call HoldAutoUpdates
       !insertmacro StopSetup "${SPACE_ERROR}" "not enough free space"
     ${EndIf}
     ; The default folder is admin-only. Elsewhere: the setup window's check
@@ -1196,6 +1257,8 @@ Section "Install"
     RMDir /r "$INSTDIR\new"
     !insertmacro StopSetup "${UNPACK_ERROR}" "couldn't unpack the files"
   ${EndIf}
+  ; Before the swap: cut off in there, no setup may come for a while.
+  Call ReleaseAutoUpdates
   ; Unpacking takes a while: somebody may have opened the app again meanwhile.
   !insertmacro QuitRunningApp "Update"
   Call FlushDrive
