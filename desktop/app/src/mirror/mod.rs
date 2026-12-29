@@ -730,6 +730,11 @@ pub(crate) fn screen_problem(e: &Error, name: &str) -> String {
         return describe(e);
     }
     tracing::warn!(error = %e, "the phone couldn't ask to share its screen");
+    couldnt_ask(name)
+}
+
+/// The phone called `name` has no way to ask its user now.
+fn couldnt_ask(name: &str) -> String {
     tr!(
         "Mirror",
         "%1 couldn't ask to share its screen. Allow NectarLink's notifications on the phone, or open NectarLink there, then try again.",
@@ -843,6 +848,19 @@ fn screen_lit_notice(code: &str) -> Option<String> {
     })
 }
 
+/// Why an app window doesn't open when nobody on the phone said yes or no to
+/// it, by the notice's `code`; None for other notices.
+fn unasked_reason(code: &str, device: DeviceId) -> Option<String> {
+    Some(match code {
+        nectarlink_core::MIRROR_NOTICE_ASKS_FIRST => tr!(
+            "Mirror",
+            "The phone asks first. Tap Allow in its notification there, then open the app again."
+        ),
+        nectarlink_core::MIRROR_NOTICE_CANT_ASK => couldnt_ask(&phone_name(device)),
+        _ => return None,
+    })
+}
+
 pub fn on_event(event: &NodeEvent) {
     if pc::on_event(event) {
         return;
@@ -885,6 +903,24 @@ pub fn on_event(event: &NodeEvent) {
             } else if code == nectarlink_core::MIRROR_NOTICE_ENTER_BY_SEND {
                 state(|s| s.enter_by_send = Some(Window { device: *device, session: *session }));
                 core_host::host().hub.changed(Changes::MIRROR);
+            } else if code == nectarlink_core::MIRROR_NOTICE_ASKS_FIRST && *session == MIRROR_SCREEN {
+                // Typing without mirroring it: the phone doesn't take it from this PC yet.
+                let was_typing = state(|s| s.keyboard_device.take_if(|typing| *typing == *device).is_some());
+                if was_typing {
+                    core_host::host().hub.changed(Changes::MIRROR);
+                    crate::bridge::app::show_message(describe(&Error::AsksFirst));
+                }
+            } else if code == nectarlink_core::MIRROR_NOTICE_DECLINED {
+                let window = Window { device: *device, session: *session };
+                if state(|s| s.windows.get(&window).is_some_and(waits_for_a_yes)) {
+                    set_phase(window, Phase::Ended(Some(describe(&Error::Declined))));
+                    state(|s| s.window_ended(device));
+                    crate::webcam::on_mirror_stream_ended(*device);
+                }
+            } else if let Some(reason) = unasked_reason(code, *device) {
+                // Its stop, with the phone's own words, follows.
+                let window = Window { device: *device, session: *session };
+                state(|s| s.end_reasons.insert(window, reason));
             } else if let Some(text) = screen_lit_notice(code) {
                 // The phone lit its own screen (#1424): on for the rest of this
                 // mirroring, in every window of it. Keep phone screen off stays
@@ -924,7 +960,10 @@ pub fn on_event(event: &NodeEvent) {
         NodeEvent::MirrorEnded { device, session, reason } => {
             let window = Window { device: *device, session: *session };
             let reason = tr!("Mirror", "The phone couldn't start the app: %1", end_reason(reason));
-            state(|s| s.end_reasons.insert(window, reason));
+            // What a notice said just before that stands.
+            state(|s| {
+                s.end_reasons.entry(window).or_insert(reason);
+            });
         }
         NodeEvent::Mirroring { device, session, on: true } => {
             let window = Window { device: *device, session: *session };

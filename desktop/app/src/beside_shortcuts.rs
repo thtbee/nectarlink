@@ -236,9 +236,7 @@ fn another_mouse_is_here() -> String {
 }
 
 fn asks_first_toast(device: DeviceId, name: Option<String>) -> crate::platform::toast::Toast {
-    let body =
-        tr!("Shortcuts", "The phone asks before it shares its screen. Mirror it first, then try again.");
-    cant_go_over_toast(device, name, body)
+    cant_go_over_toast(device, name, crate::bridge::app::describe(&Error::AsksFirst))
 }
 
 fn cant_go_over_toast(device: DeviceId, name: Option<String>, body: String) -> crate::platform::toast::Toast {

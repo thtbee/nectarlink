@@ -13,7 +13,10 @@ pub(crate) fn describe(error: &Error) -> String {
         Error::Denied | Error::Declined => tr!("Errors", "The device declined."),
         Error::PhoneAway => tr!("Errors", "The phone is away from this PC. Bring it closer and try again."),
         Error::AsksFirst => {
-            tr!("Errors", "The phone asks before it shares its screen. Mirror it first, then try again.")
+            tr!(
+                "Errors",
+                "The phone asks first. Mirror its screen, tap Always allow this PC on the phone, then try again."
+            )
         }
         Error::PointerBusy => tr!("Errors", "Another mouse is there right now."),
         Error::Unsupported => tr!("Errors", "The device's app doesn't support that yet."),

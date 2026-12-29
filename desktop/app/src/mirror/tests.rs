@@ -152,6 +152,27 @@ Error type 3
     assert!(long.ends_with('…'));
 }
 
+/// Nobody answered on the phone: the app didn't fail to start, and the window
+/// says what to do in this PC's language, not in the phone's.
+#[test]
+fn an_app_window_nobody_answered_for_says_what_to_do() {
+    use super::{Window, on_event, state};
+    use nectarlink_core::{DeviceId, MIRROR_NOTICE_ASKS_FIRST, NodeEvent};
+    let (device, session) = (DeviceId([0xa7; 32]), 31);
+    let window = Window { device, session };
+    let ended = NodeEvent::MirrorEnded { device, session, reason: "Das Telefon fragt zuerst.".into() };
+    let said = || state(|s| s.end_reasons.remove(&window)).unwrap();
+
+    on_event(&NodeEvent::MirrorNotice { device, session, code: MIRROR_NOTICE_ASKS_FIRST.into() });
+    on_event(&ended);
+    let reason = said();
+    assert!(reason.contains("Tap Allow") && !reason.contains("Telefon"), "{reason}");
+    // Without the notice it's the phone's own reason.
+    on_event(&ended);
+    let reason = said();
+    assert!(reason.contains("Telefon") && !reason.contains("Tap Allow"), "{reason}");
+}
+
 #[test]
 fn only_controllers_count_as_gamepads() {
     use super::{BTN_GAMEPAD, has_key};

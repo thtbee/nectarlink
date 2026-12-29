@@ -58,7 +58,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              - There's no account and no cloud. A daily count of how often each feature worked, without your name or anything of yours in it, is on in most builds. Turn it off in Settings › Storage and privacy.\n\n\
              Power levels on Android\n\
              - Standard: works right away with regular Android permissions.\n\
-             - Elevated (optional): uses Wireless debugging or root for phone apps in their own windows, mirroring without a prompt, and more phone controls.\n\
+             - Elevated (optional): uses Wireless debugging or root for phone apps in their own windows, mirroring without Android's prompt, and more phone controls.\n\
              - Assist (optional): uses Android's Accessibility service, once you turn it on, so your PC's mouse and keyboard can control the phone."
             ),
         ),
@@ -212,7 +212,8 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              - Home › Mirror screen.\n\n\
              What it needs\n\
              - Without extras, the whole screen, after you tap Start now on Android's prompt.\n\
-             - Elevated skips the prompt and opens single apps.\n\
+             - Elevated skips Android's prompt and opens single apps.\n\
+             - A new phone asks first, until you tap Always allow this PC on it.\n\
              - Assist or Elevated to click, scroll and type in the window."
             ),
         ),

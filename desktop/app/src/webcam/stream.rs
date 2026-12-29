@@ -538,6 +538,27 @@ pub fn on_event(event: &NodeEvent) {
                 core_host::host().hub.changed(Changes::WEBCAM);
             }
         }
+        // The phone's user said no while something else is on as session 0.
+        NodeEvent::MirrorNotice { device, session, code }
+            if *session == MIRROR_SCREEN && code == nectarlink_core::MIRROR_NOTICE_DECLINED =>
+        {
+            let changed = state(|s| {
+                let asking = matches!(
+                    s.phase,
+                    Phase::Asking { source: Source::PhoneScreen, device: Some(d) } if d == *device
+                ) && s.owns_mirror;
+                if asking {
+                    s.phase = Phase::Idle;
+                    s.owns_mirror = false;
+                    sync_mirror_tap(s);
+                }
+                asking
+            });
+            if changed {
+                refresh_idle_frame();
+                core_host::host().hub.changed(Changes::WEBCAM);
+            }
+        }
         NodeEvent::MirrorEnded { device, session, reason } if *session == MIRROR_SCREEN => {
             let changed = state(|s| {
                 if matches!(

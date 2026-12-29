@@ -144,6 +144,17 @@ pub mod mirror {
     /// `mirror.notice`: the PC's `enter` left its text in a box that has a Send
     /// button beside it, so the PC can ask whether Enter should send.
     pub const NOTICE_ENTER_BY_SEND: &str = "enter_by_send";
+    /// `mirror.notice`: the phone asks its user first. For session 0 the PC
+    /// wanted to type there without mirroring it, which it may not yet; for an
+    /// app window nobody answered in time, and its `mirror.stop` follows.
+    pub const NOTICE_ASKS_FIRST: &str = "asks_first";
+    /// `mirror.notice` for an app window: the phone has no way to ask its user
+    /// now (its notifications are off). The window's `mirror.stop` follows.
+    pub const NOTICE_CANT_ASK: &str = "cant_ask";
+    /// `mirror.notice` for session 0: the phone doesn't show the screen the PC
+    /// waits for. Sent where a `mirror.stop` would end something else that is
+    /// on as session 0.
+    pub const NOTICE_DECLINED: &str = "declined";
     /// `mirror.notice`: the PC could not start or continue sharing its screen.
     pub const NOTICE_PC_CAPTURE_FAILED: &str = "pc_capture_failed";
     /// `mirror.notice`: Windows shows its secure desktop on the PC (a UAC

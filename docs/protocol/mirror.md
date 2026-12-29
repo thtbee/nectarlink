@@ -170,7 +170,14 @@ means 0, so PCs and phones that predate sessions work as before.
   because Assist is off, at most once in ten minutes for a session. With
   Assist on, it sends `enter_by_send` when the PC's plain `enter` left its
   text in a box that has a Send button beside it, at most once a minute for a
-  session; the PC uses it to ask its user, once, whether Enter should send. A PC
+  session; the PC uses it to ask its user, once, whether Enter should send.
+  `asks_first` says that the phone's user has to say yes first: for session 0,
+  the answer to a `keyboard_on` it doesn't take (§4); for an app window, that
+  nobody answered in time. `cant_ask` says for an app window that the phone has
+  no way to ask now. For an app window its `mirror.stop` follows, with a
+  `reason` for PCs that don't know these codes. `declined`, for session 0, ends
+  a wait for the phone's screen where a `mirror.stop` would end something else
+  that is on as session 0: the phone's sound, or the phone's view of the PC. A PC
   sends `pc_capture_failed` for session 0 if it cannot start or continue
   sharing its screen, `pc_secure_screen` when Windows switches to its secure
   desktop (such as a UAC prompt or Ctrl+Alt+Del), `pc_locked` when the lock
@@ -308,7 +315,7 @@ bottom), so they hold at any size and rotation.
   At Elevated the phone plays it as a finger that goes down at the point,
   follows the turns 64 dp a notch and is taken away 100 ms after the last one,
   so it never taps, flings or holds. With **Scroll apps like a finger** off on
-  the phone, in an app that says it's a game, while the PC holds a finger down
+  the phone, over a slider that its accessibility service sees, in an app that says it's a game, while the PC holds a finger down
   and through the system service, it is Android's own mouse wheel event. The PC
   sends the same either way.
 - `page` on a `scroll` (left out for false) is a whole page, down for a
@@ -355,7 +362,9 @@ since 0.1.8 until its user chooses otherwise), the second and third
 count only while the first holds: the phone refuses `pointer.enter` with
 `UNSUPPORTED` and `msg` "asks before sharing its screen", which a PC tells its
 user (an older one reads it as any other `UNSUPPORTED`), and answers
-`keyboard_on` with `mirror.stop`.
+`keyboard_on` with `mirror.notice` `asks_first`. For a PC from before that code
+`mirror.stop` follows, unless something else is on as session 0, or the PC waits
+for the phone's screen, which it would end.
 
 While one of NectarLink's own screens is in front on the phone, only `back`,
 `home`, `recents`, `lock`, `keyboard_on` and `keyboard_off` go through, and
