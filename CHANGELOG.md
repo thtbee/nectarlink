@@ -1637,6 +1637,10 @@ change things that need a step from you, and its notes say so.
   The game went on moving.
 - **Several phones as gamepads don't disturb each other.** One that joined could make the PC let go of the others'
   buttons for a moment, and one that left could leave a controller behind for a minute.
+- **Play, pause and skip on the PC also reach music apps on your phone that ignore other apps' controls,** as Apple
+  Music may do. They go to such an app the way a headset's buttons do. The first press can take a moment, and a first
+  skip may need a second press. Seeking in such an app still only works on the phone
+  ([#1842](https://github.com/thtbee/nectarlink/issues/1842)).
 
 ## 0.1.7 (2026-12-14)
 
