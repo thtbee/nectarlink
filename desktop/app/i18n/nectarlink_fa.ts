@@ -358,7 +358,7 @@
         <translation>برای اجرای فرمان‌ها یک گوشی جفت کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="631"/>
+        <location filename="../qml/pages/AdbPage.qml" line="632"/>
         <source>Only the end of long output is kept.</source>
         <translation>از خروجی‌های طولانی فقط آخرش می‌ماند.</translation>
     </message>
@@ -372,47 +372,47 @@
         <translation>دستورهای adb برای گوشی‌های Android است. یکی را از بالا انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="311"/>
+        <location filename="../qml/pages/AdbPage.qml" line="312"/>
         <source>Open Settings</source>
         <translation>باز کردن تنظیمات</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="370"/>
+        <location filename="../qml/pages/AdbPage.qml" line="371"/>
         <source>Command, as typed after adb</source>
         <translation>دستور، همان‌طور که بعد از adb نوشته می‌شود</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="388"/>
+        <location filename="../qml/pages/AdbPage.qml" line="389"/>
         <source>Save…</source>
         <translation>ذخیره…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="403"/>
+        <location filename="../qml/pages/AdbPage.qml" line="404"/>
         <source>Stop</source>
         <translation>توقف</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="403"/>
+        <location filename="../qml/pages/AdbPage.qml" line="404"/>
         <source>Run</source>
         <translation>اجرا</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="433"/>
+        <location filename="../qml/pages/AdbPage.qml" line="434"/>
         <source>Name</source>
         <translation>نام</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="444"/>
+        <location filename="../qml/pages/AdbPage.qml" line="445"/>
         <source>Save</source>
         <translation>ذخیره</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="452"/>
+        <location filename="../qml/pages/AdbPage.qml" line="453"/>
         <source>Cancel</source>
         <translation>لغو</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="475"/>
+        <location filename="../qml/pages/AdbPage.qml" line="476"/>
         <source>Without a place on this PC, files go to %1.</source>
         <translation>اگر جایی در این کامپیوتر مشخص نکنید، فایل‌ها به %1 می‌روند.</translation>
     </message>
@@ -421,47 +421,47 @@
         <translation type="vanished">آنچه دستور چاپ می‌کند اینجا نشان داده می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="523"/>
+        <location filename="../qml/pages/AdbPage.qml" line="524"/>
         <source>Show new output</source>
         <translation>نمایش خروجی جدید</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="523"/>
+        <location filename="../qml/pages/AdbPage.qml" line="524"/>
         <source>Pause output</source>
         <translation>مکث خروجی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="530"/>
+        <location filename="../qml/pages/AdbPage.qml" line="531"/>
         <source>Show all lines</source>
         <translation>نمایش همهٔ خط‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="530"/>
+        <location filename="../qml/pages/AdbPage.qml" line="531"/>
         <source>Filter lines</source>
         <translation>فیلتر خط‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="538"/>
+        <location filename="../qml/pages/AdbPage.qml" line="539"/>
         <source>Stop saving</source>
         <translation>توقف ذخیره</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="538"/>
+        <location filename="../qml/pages/AdbPage.qml" line="539"/>
         <source>Save output to a file…</source>
         <translation>ذخیرهٔ خروجی در فایل…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="545"/>
+        <location filename="../qml/pages/AdbPage.qml" line="546"/>
         <source>Copy output</source>
         <translation>کپی خروجی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="552"/>
+        <location filename="../qml/pages/AdbPage.qml" line="553"/>
         <source>Clear</source>
         <translation>پاک کردن</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="606"/>
+        <location filename="../qml/pages/AdbPage.qml" line="607"/>
         <source>Show lines with…</source>
         <translation>نمایش خط‌های دارای…</translation>
     </message>
@@ -470,22 +470,22 @@
         <translation type="vanished">فقط انتهای آن نگه داشته می‌شود: ۲٬۰۰۰ خط آخر، حداکثر ۲۵۶ کیلوبایت.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="680"/>
+        <location filename="../qml/pages/AdbPage.qml" line="681"/>
         <source>Output</source>
         <translation>خروجی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="709"/>
+        <location filename="../qml/pages/AdbPage.qml" line="710"/>
         <source>Saved commands</source>
         <translation>دستورهای ذخیره‌شده</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="767"/>
+        <location filename="../qml/pages/AdbPage.qml" line="768"/>
         <source>Run %1</source>
         <translation>اجرای %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AdbPage.qml" line="773"/>
+        <location filename="../qml/pages/AdbPage.qml" line="774"/>
         <source>Remove %1</source>
         <translation>حذف %1</translation>
     </message>
@@ -3336,19 +3336,19 @@
 <context>
     <name>CallsPage</name>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="90"/>
+        <location filename="../qml/pages/CallsPage.qml" line="92"/>
         <source>%1s</source>
         <translation>%L1 ثانیه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="164"/>
+        <location filename="../qml/pages/CallsPage.qml" line="179"/>
         <source>Call from your PC</source>
         <translation>تماس از کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="165"/>
-        <location filename="../qml/pages/CallsPage.qml" line="272"/>
-        <location filename="../qml/pages/CallsPage.qml" line="334"/>
+        <location filename="../qml/pages/CallsPage.qml" line="180"/>
+        <location filename="../qml/pages/CallsPage.qml" line="287"/>
+        <location filename="../qml/pages/CallsPage.qml" line="349"/>
         <source>%1 isn&apos;t connected</source>
         <translation>‏%1 وصل نیست</translation>
     </message>
@@ -3361,55 +3361,55 @@
         <translation type="vanished">برای دیدن تماس‌ها و مخاطبین، %1 را وصل کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="188"/>
+        <location filename="../qml/pages/CallsPage.qml" line="203"/>
         <source>Recent</source>
         <translation>اخیر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="189"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1037"/>
+        <location filename="../qml/pages/CallsPage.qml" line="204"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1052"/>
         <source>Contacts</source>
         <translation>مخاطبین</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="199"/>
+        <location filename="../qml/pages/CallsPage.qml" line="214"/>
         <source>Refresh</source>
         <translation>تازه‌سازی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="233"/>
-        <location filename="../qml/pages/CallsPage.qml" line="238"/>
+        <location filename="../qml/pages/CallsPage.qml" line="248"/>
+        <location filename="../qml/pages/CallsPage.qml" line="253"/>
         <source>Search calls</source>
         <translation>جستجوی تماس‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="233"/>
-        <location filename="../qml/pages/CallsPage.qml" line="238"/>
+        <location filename="../qml/pages/CallsPage.qml" line="248"/>
+        <location filename="../qml/pages/CallsPage.qml" line="253"/>
         <source>Search contacts</source>
         <translation>جستجوی مخاطبین</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="248"/>
+        <location filename="../qml/pages/CallsPage.qml" line="263"/>
         <source>Clear search</source>
         <translation>پاک کردن جستجو</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="270"/>
+        <location filename="../qml/pages/CallsPage.qml" line="285"/>
         <source>Calls are off for %1</source>
         <translation>تماس‌ها برای %1 خاموش است</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="271"/>
+        <location filename="../qml/pages/CallsPage.qml" line="286"/>
         <source>Allow call log on %1</source>
         <translation>اجازه سابقه تماس در %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="273"/>
+        <location filename="../qml/pages/CallsPage.qml" line="288"/>
         <source>Couldn&apos;t load recent calls</source>
         <translation>تماس‌های اخیر بارگذاری نشدند</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="274"/>
+        <location filename="../qml/pages/CallsPage.qml" line="289"/>
         <source>Turn on Calls in Settings.</source>
         <translation>«تماس‌ها» را در تنظیمات روشن کنید.</translation>
     </message>
@@ -3426,43 +3426,43 @@
         <translation type="vanished">تماس‌های اخیر بارگذاری نشدند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="277"/>
-        <location filename="../qml/pages/CallsPage.qml" line="339"/>
+        <location filename="../qml/pages/CallsPage.qml" line="292"/>
+        <location filename="../qml/pages/CallsPage.qml" line="354"/>
         <source>Try again</source>
         <translation>تلاش دوباره</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="309"/>
+        <location filename="../qml/pages/CallsPage.qml" line="324"/>
         <source>Looking through older calls…</source>
         <translation>در حال گشتن در تماس‌های قدیمی‌تر…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="310"/>
+        <location filename="../qml/pages/CallsPage.qml" line="325"/>
         <source>No calls match.</source>
         <translation>تماسی پیدا نشد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="310"/>
+        <location filename="../qml/pages/CallsPage.qml" line="325"/>
         <source>No recent calls.</source>
         <translation>تماس اخیری نیست.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="332"/>
+        <location filename="../qml/pages/CallsPage.qml" line="347"/>
         <source>Contacts are off for %1</source>
         <translation>مخاطبین برای %1 خاموش است</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="333"/>
+        <location filename="../qml/pages/CallsPage.qml" line="348"/>
         <source>Allow contacts on %1</source>
         <translation>اجازه مخاطبین در %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="335"/>
+        <location filename="../qml/pages/CallsPage.qml" line="350"/>
         <source>Couldn&apos;t load contacts</source>
         <translation>مخاطبین بارگذاری نشدند</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="336"/>
+        <location filename="../qml/pages/CallsPage.qml" line="351"/>
         <source>Turn on Contacts in Settings.</source>
         <translation>«مخاطبین» را در تنظیمات روشن کنید.</translation>
     </message>
@@ -3479,141 +3479,141 @@
         <translation type="vanished">مخاطبین بارگذاری نشدند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="166"/>
+        <location filename="../qml/pages/CallsPage.qml" line="181"/>
         <source>Pair your phone to see calls and contacts.</source>
         <translation>برای دیدن تماس‌ها و مخاطبین، گوشی‌تان را جفت کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="362"/>
+        <location filename="../qml/pages/CallsPage.qml" line="377"/>
         <source>No contacts match.</source>
         <translation>مخاطبی پیدا نشد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="362"/>
+        <location filename="../qml/pages/CallsPage.qml" line="377"/>
         <source>No contacts on this phone.</source>
         <translation>مخاطبی روی این گوشی نیست.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="458"/>
+        <location filename="../qml/pages/CallsPage.qml" line="473"/>
         <source>Close contact</source>
         <translation>بستن مخاطب</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="498"/>
+        <location filename="../qml/pages/CallsPage.qml" line="513"/>
         <source>Copy number</source>
         <translation>کپی شماره</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="504"/>
-        <location filename="../qml/pages/CallsPage.qml" line="966"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1129"/>
+        <location filename="../qml/pages/CallsPage.qml" line="519"/>
+        <location filename="../qml/pages/CallsPage.qml" line="981"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1144"/>
         <source>Text %1</source>
         <translation>پیامک به %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="512"/>
-        <location filename="../qml/pages/CallsPage.qml" line="974"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1138"/>
+        <location filename="../qml/pages/CallsPage.qml" line="527"/>
+        <location filename="../qml/pages/CallsPage.qml" line="989"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1153"/>
         <source>Call %1</source>
         <translation>تماس با %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="561"/>
+        <location filename="../qml/pages/CallsPage.qml" line="576"/>
         <source>Phone number to call</source>
         <translation>شماره تلفن برای تماس</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="564"/>
+        <location filename="../qml/pages/CallsPage.qml" line="579"/>
         <source>Enter a number</source>
         <translation>شماره را وارد کنید</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="590"/>
+        <location filename="../qml/pages/CallsPage.qml" line="605"/>
         <source>Backspace</source>
         <translation>Backspace</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="695"/>
+        <location filename="../qml/pages/CallsPage.qml" line="710"/>
         <source>Text</source>
         <translation>پیامک</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="707"/>
+        <location filename="../qml/pages/CallsPage.qml" line="722"/>
         <source>Calling…</source>
         <translation>در حال تماس…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="707"/>
+        <location filename="../qml/pages/CallsPage.qml" line="722"/>
         <source>Call</source>
         <translation>تماس</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="716"/>
+        <location filename="../qml/pages/CallsPage.qml" line="731"/>
         <source>Clear number</source>
         <translation>پاک کردن شماره</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="740"/>
+        <location filename="../qml/pages/CallsPage.qml" line="755"/>
         <source>Call with</source>
         <translation>تماس با</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="799"/>
+        <location filename="../qml/pages/CallsPage.qml" line="814"/>
         <source>PC call audio connected</source>
         <translation>صدای تماس روی کامپیوتر وصل است</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="800"/>
+        <location filename="../qml/pages/CallsPage.qml" line="815"/>
         <source>PC call audio ready</source>
         <translation>صدای تماس روی کامپیوتر آماده است</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="801"/>
+        <location filename="../qml/pages/CallsPage.qml" line="816"/>
         <source>PC call audio (Bluetooth)</source>
         <translation>صدای تماس روی کامپیوتر (بلوتوث)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="815"/>
+        <location filename="../qml/pages/CallsPage.qml" line="830"/>
         <source>Connect PC audio</source>
         <translation>وصل کردن صدای کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="815"/>
+        <location filename="../qml/pages/CallsPage.qml" line="830"/>
         <source>Open Bluetooth settings</source>
         <translation>باز کردن تنظیمات بلوتوث</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="837"/>
+        <location filename="../qml/pages/CallsPage.qml" line="852"/>
         <source>Unknown caller</source>
         <translation>تماس‌گیرنده ناشناس</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="840"/>
+        <location filename="../qml/pages/CallsPage.qml" line="855"/>
         <source>Missed</source>
         <translation>بی‌پاسخ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="841"/>
+        <location filename="../qml/pages/CallsPage.qml" line="856"/>
         <source>Outgoing</source>
         <translation>خروجی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="842"/>
+        <location filename="../qml/pages/CallsPage.qml" line="857"/>
         <source>Declined</source>
         <translation>ردشده</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="843"/>
+        <location filename="../qml/pages/CallsPage.qml" line="858"/>
         <source>Incoming</source>
         <translation>ورودی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="1037"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1052"/>
         <source>Favorites</source>
         <translation>برگزیده‌ها</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/CallsPage.qml" line="1113"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1128"/>
         <source>+%n more</source>
         <translation>
             <numerusform>+%Ln مورد دیگر</numerusform>
@@ -4240,8 +4240,8 @@
     <name>ClipboardExcludedAppsRow</name>
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsRow.qml" line="35"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="943"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="944"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="946"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="947"/>
         <source>Apps kept out of clipboard history</source>
         <translation>برنامه‌های بیرون از تاریخچه کلیپ‌بورد</translation>
     </message>
@@ -6941,7 +6941,7 @@
 <context>
     <name>DevicePillBar</name>
     <message>
-        <location filename="../qml/components/DevicePillBar.qml" line="14"/>
+        <location filename="../qml/components/DevicePillBar.qml" line="15"/>
         <source>All phones</source>
         <translation>همه گوشی‌ها</translation>
     </message>
@@ -11719,85 +11719,85 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeDeviceCard.qml" line="22"/>
-        <location filename="../qml/pages/HomePage.qml" line="1021"/>
+        <location filename="../qml/pages/HomePage.qml" line="1023"/>
         <source>Removed on %1. Pair again or remove it.</source>
         <translation>از %1 حذف شده است. دوباره جفتش کنید یا حذفش کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="26"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="28"/>
         <source>Troubleshoot</source>
         <translation>رفع مشکل</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="27"/>
-        <location filename="../qml/pages/HomePage.qml" line="1037"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="29"/>
+        <location filename="../qml/pages/HomePage.qml" line="1039"/>
         <source>Reconnect</source>
         <translation>اتصال دوباره</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="133"/>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="268"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="135"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="270"/>
         <source>Disconnect</source>
         <translation>قطع اتصال</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="133"/>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="316"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="135"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="318"/>
         <source>Stop reconnecting</source>
         <translation>توقف اتصال دوباره</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="232"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="234"/>
         <source>Change nickname</source>
         <translation>تغییر نام مستعار</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="232"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="234"/>
         <source>Set nickname</source>
         <translation>انتخاب نام مستعار</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="244"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="246"/>
         <source>Android %1</source>
         <translation>اندروید %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="260"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="262"/>
         <source>Connected through the phone&apos;s USB tethering</source>
         <translation>وصل با اشتراک اینترنت USB گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="331"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="333"/>
         <source>Battery</source>
         <translation>باتری</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="333"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="335"/>
         <source>Mobile signal</source>
         <translation>سیگنال موبایل</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="334"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="336"/>
         <source>%1 · %2 of 4 bars</source>
         <translation>‏%1 · %L2 خط از ۴</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="334"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="336"/>
         <source>Cellular</source>
         <translation>شبکه موبایل</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="336"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="338"/>
         <source>Wi‑Fi signal</source>
         <translation>سیگنال وای‌فای</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="336"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="338"/>
         <source>%1 of 4 bars</source>
         <translation>%L1 خط از ۴</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="338"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="340"/>
         <source>Paired</source>
         <translation>جفت شد</translation>
     </message>
@@ -11880,19 +11880,19 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeLocalSendCard.qml" line="19"/>
-        <location filename="../qml/pages/HomePage.qml" line="1213"/>
+        <location filename="../qml/pages/HomePage.qml" line="1215"/>
         <source>LocalSend nearby · %1</source>
         <translation>‏LocalSend در نزدیکی · %1</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLocalSendCard.qml" line="20"/>
-        <location filename="../qml/pages/HomePage.qml" line="1214"/>
+        <location filename="../qml/pages/HomePage.qml" line="1216"/>
         <source>LocalSend nearby</source>
         <translation>‏LocalSend در نزدیکی</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLocalSendCard.qml" line="26"/>
-        <location filename="../qml/pages/HomePage.qml" line="1223"/>
+        <location filename="../qml/pages/HomePage.qml" line="1225"/>
         <source>Refresh</source>
         <translation>تازه‌سازی</translation>
     </message>
@@ -11932,7 +11932,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomeLocalSendPeers.qml" line="88"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="27"/>
-        <location filename="../qml/pages/HomePage.qml" line="1067"/>
+        <location filename="../qml/pages/HomePage.qml" line="1069"/>
         <source>Send files</source>
         <translation>ارسال فایل</translation>
     </message>
@@ -12061,42 +12061,42 @@ What it needs
         <translation>معلوم نیست %1 نزدیک است یا نه</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="159"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="160"/>
         <source>See all</source>
         <translation>دیدن همه</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="160"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="161"/>
         <source>See all notifications</source>
         <translation>دیدن همه اعلان‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="171"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="172"/>
         <source>No notifications</source>
         <translation>اعلانی نیست</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="173"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="174"/>
         <source>Notifications unavailable</source>
         <translation>اعلان‌ها در دسترس نیستند</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="174"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="175"/>
         <source>Connect %1 to view notifications</source>
         <translation>برای دیدن اعلان‌ها، %1 را وصل کنید</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="201"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="202"/>
         <source>Windows notifications are off.</source>
         <translation>اعلان‌های ویندوز خاموش است.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="202"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="203"/>
         <source>Desktop notifications are off. Turn them on in your system&apos;s notification settings.</source>
         <translation>اعلان‌های دسکتاپ خاموش است. در تنظیمات اعلان سیستم روشنشان کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="209"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="210"/>
         <source>Turn on</source>
         <translation>روشن کردن</translation>
     </message>
@@ -12128,7 +12128,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="106"/>
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="112"/>
-        <location filename="../qml/pages/HomePage.qml" line="506"/>
+        <location filename="../qml/pages/HomePage.qml" line="508"/>
         <source>Wi‑Fi</source>
         <translation>وای‌فای</translation>
     </message>
@@ -12145,7 +12145,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="107"/>
-        <location filename="../qml/pages/HomePage.qml" line="505"/>
+        <location filename="../qml/pages/HomePage.qml" line="507"/>
         <source>Hotspot</source>
         <translation>هات‌اسپات</translation>
     </message>
@@ -12181,8 +12181,8 @@ What it needs
         <location filename="../qml/components/HomeToggleSlider.qml" line="70"/>
         <location filename="../qml/components/HomeToggleSlider.qml" line="82"/>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="113"/>
-        <location filename="../qml/pages/HomePage.qml" line="512"/>
-        <location filename="../qml/pages/HomePage.qml" line="1026"/>
+        <location filename="../qml/pages/HomePage.qml" line="514"/>
+        <location filename="../qml/pages/HomePage.qml" line="1028"/>
         <source>%1%</source>
         <translation>%L1٪</translation>
     </message>
@@ -12228,13 +12228,13 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="28"/>
-        <location filename="../qml/pages/HomePage.qml" line="1079"/>
+        <location filename="../qml/pages/HomePage.qml" line="1081"/>
         <source>Send clipboard</source>
         <translation>ارسال کلیپ‌بورد</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="29"/>
-        <location filename="../qml/pages/HomePage.qml" line="1098"/>
+        <location filename="../qml/pages/HomePage.qml" line="1100"/>
         <source>Stop ringing</source>
         <translation>قطع صدا</translation>
     </message>
@@ -12262,7 +12262,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="33"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="108"/>
-        <location filename="../qml/pages/HomePage.qml" line="1073"/>
+        <location filename="../qml/pages/HomePage.qml" line="1075"/>
         <source>Send a folder</source>
         <translation>ارسال پوشه</translation>
     </message>
@@ -12325,14 +12325,14 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeStandaloneTransfersCard.qml" line="22"/>
-        <location filename="../qml/pages/HomePage.qml" line="1163"/>
+        <location filename="../qml/pages/HomePage.qml" line="1165"/>
         <source>Transfers</source>
         <translation>انتقال‌ها</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeStandaloneTransfersCard.qml" line="31"/>
         <location filename="../qml/components/HomeTransfersCard.qml" line="27"/>
-        <location filename="../qml/pages/HomePage.qml" line="1180"/>
+        <location filename="../qml/pages/HomePage.qml" line="1182"/>
         <source>Clear finished</source>
         <translation>پاک کردن تمام‌شده‌ها</translation>
     </message>
@@ -12348,7 +12348,7 @@ What it needs
     </message>
     <message numerus="yes">
         <location filename="../qml/components/HomeTransferRows.qml" line="44"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1363"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1366"/>
         <source>+%n more</source>
         <translation>
             <numerusform>+%Ln مورد دیگر</numerusform>
@@ -12361,7 +12361,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeTransfersCard.qml" line="19"/>
-        <location filename="../qml/pages/HomePage.qml" line="1172"/>
+        <location filename="../qml/pages/HomePage.qml" line="1174"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
@@ -12454,7 +12454,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeWebcamCard.qml" line="89"/>
-        <location filename="../qml/pages/HomePage.qml" line="656"/>
+        <location filename="../qml/pages/HomePage.qml" line="658"/>
         <source>Open in a window</source>
         <translation>باز کردن در پنجره</translation>
     </message>
@@ -12494,258 +12494,258 @@ What it needs
         <translation>باز کردن راهنمای امکانات</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="65"/>
+        <location filename="../qml/pages/HomePage.qml" line="67"/>
         <source>Undo</source>
         <translation>برگرداندن</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="93"/>
+        <location filename="../qml/pages/HomePage.qml" line="95"/>
         <source>Send files via LocalSend</source>
         <translation>ارسال فایل با LocalSend</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="175"/>
+        <location filename="../qml/pages/HomePage.qml" line="177"/>
         <source>never</source>
         <translation>هیچ‌وقت</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="177"/>
+        <location filename="../qml/pages/HomePage.qml" line="179"/>
         <source>just now</source>
         <translation>همین الان</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="178"/>
+        <location filename="../qml/pages/HomePage.qml" line="180"/>
         <source>%n min ago</source>
         <translation>
             <numerusform>%Ln دقیقه پیش</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="180"/>
+        <location filename="../qml/pages/HomePage.qml" line="182"/>
         <source>%n h ago</source>
         <translation>
             <numerusform>%Ln ساعت پیش</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="188"/>
+        <location filename="../qml/pages/HomePage.qml" line="190"/>
         <source>~%n min to full</source>
         <translation>
             <numerusform>حدود %Ln دقیقه تا پر شدن</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="191"/>
+        <location filename="../qml/pages/HomePage.qml" line="193"/>
         <source>~%1h %2m to full</source>
         <translation>حدود %L1 ساعت و %L2 دقیقه تا پر شدن</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="191"/>
+        <location filename="../qml/pages/HomePage.qml" line="193"/>
         <source>~%1h to full</source>
         <translation>حدود %L1 ساعت تا پر شدن</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="400"/>
+        <location filename="../qml/pages/HomePage.qml" line="402"/>
         <source>Drop to send to %1</source>
         <translation>رها کنید تا به %1 ارسال شود</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="407"/>
+        <location filename="../qml/pages/HomePage.qml" line="409"/>
         <source>Hold Shift while dropping a document to open it on arrival</source>
         <translation>هنگام رها کردن سند Shift را نگه دارید تا همین که رسید باز شود</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="491"/>
-        <location filename="../qml/pages/HomePage.qml" line="1020"/>
+        <location filename="../qml/pages/HomePage.qml" line="493"/>
+        <location filename="../qml/pages/HomePage.qml" line="1022"/>
         <source>Not reconnecting</source>
         <translation>دوباره وصل نمی‌شود</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="492"/>
-        <location filename="../qml/pages/HomePage.qml" line="1022"/>
+        <location filename="../qml/pages/HomePage.qml" line="494"/>
+        <location filename="../qml/pages/HomePage.qml" line="1024"/>
         <source>Offline · %1</source>
         <translation>آفلاین · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="493"/>
-        <location filename="../qml/pages/HomePage.qml" line="1023"/>
+        <location filename="../qml/pages/HomePage.qml" line="495"/>
+        <location filename="../qml/pages/HomePage.qml" line="1025"/>
         <source>Offline</source>
         <translation>آفلاین</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="497"/>
-        <location filename="../qml/pages/HomePage.qml" line="1018"/>
+        <location filename="../qml/pages/HomePage.qml" line="499"/>
+        <location filename="../qml/pages/HomePage.qml" line="1020"/>
         <source>Away · %1 ms</source>
         <translation>از راه دور · %L1 میلی‌ثانیه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="497"/>
-        <location filename="../qml/pages/HomePage.qml" line="1018"/>
+        <location filename="../qml/pages/HomePage.qml" line="499"/>
+        <location filename="../qml/pages/HomePage.qml" line="1020"/>
         <source>Away</source>
         <translation>از راه دور</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="498"/>
+        <location filename="../qml/pages/HomePage.qml" line="500"/>
         <source>Bluetooth: notifications, texts and calls</source>
         <translation>بلوتوث: اعلان‌ها، پیامک‌ها و تماس‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="499"/>
+        <location filename="../qml/pages/HomePage.qml" line="501"/>
         <source>USB network · %1 ms</source>
         <translation>شبکه USB · %L1 میلی‌ثانیه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="499"/>
+        <location filename="../qml/pages/HomePage.qml" line="501"/>
         <source>USB network</source>
         <translation>شبکه USB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="500"/>
+        <location filename="../qml/pages/HomePage.qml" line="502"/>
         <source>USB · %1 ms</source>
         <translation>‏USB · %L1 میلی‌ثانیه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="500"/>
+        <location filename="../qml/pages/HomePage.qml" line="502"/>
         <source>USB</source>
         <translation>USB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="505"/>
+        <location filename="../qml/pages/HomePage.qml" line="507"/>
         <source> · %1 ms</source>
         <translation> · %L1 میلی‌ثانیه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="506"/>
+        <location filename="../qml/pages/HomePage.qml" line="508"/>
         <source>Wi‑Fi · %1 ms</source>
         <translation>وای‌فای · %L1 میلی‌ثانیه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="514"/>
+        <location filename="../qml/pages/HomePage.qml" line="516"/>
         <source>%1% · %2</source>
         <translation>‏%L1٪ · %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="514"/>
-        <location filename="../qml/pages/HomePage.qml" line="1025"/>
+        <location filename="../qml/pages/HomePage.qml" line="516"/>
+        <location filename="../qml/pages/HomePage.qml" line="1027"/>
         <source>%1% · charging</source>
         <translation>%L1٪ · در حال شارژ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="538"/>
-        <location filename="../qml/pages/HomePage.qml" line="1122"/>
+        <location filename="../qml/pages/HomePage.qml" line="540"/>
+        <location filename="../qml/pages/HomePage.qml" line="1124"/>
         <source>Send to %1</source>
         <translation>ارسال به %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="552"/>
+        <location filename="../qml/pages/HomePage.qml" line="554"/>
         <source>Hand off and open on %1</source>
         <translation>سپردن و باز کردن روی %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="575"/>
-        <location filename="../qml/pages/HomePage.qml" line="1128"/>
+        <location filename="../qml/pages/HomePage.qml" line="577"/>
+        <location filename="../qml/pages/HomePage.qml" line="1130"/>
         <source>Send a folder to %1</source>
         <translation>ارسال پوشه به %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="597"/>
-        <location filename="../qml/pages/HomePage.qml" line="645"/>
+        <location filename="../qml/pages/HomePage.qml" line="599"/>
+        <location filename="../qml/pages/HomePage.qml" line="647"/>
         <source>Phone screen</source>
         <translation>صفحه گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="598"/>
+        <location filename="../qml/pages/HomePage.qml" line="600"/>
         <source>Window: %1</source>
         <translation>پنجره: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="599"/>
+        <location filename="../qml/pages/HomePage.qml" line="601"/>
         <source>A window on this PC</source>
         <translation>یک پنجره روی این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="600"/>
+        <location filename="../qml/pages/HomePage.qml" line="602"/>
         <source>Video: %1</source>
         <translation>ویدیو: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="601"/>
+        <location filename="../qml/pages/HomePage.qml" line="603"/>
         <source>A video file</source>
         <translation>یک فایل ویدیو</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="602"/>
-        <location filename="../qml/pages/HomePage.qml" line="642"/>
+        <location filename="../qml/pages/HomePage.qml" line="604"/>
+        <location filename="../qml/pages/HomePage.qml" line="644"/>
         <source>Phone camera</source>
         <translation>دوربین گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="647"/>
+        <location filename="../qml/pages/HomePage.qml" line="649"/>
         <source>A window on this PC…</source>
         <translation>یک پنجره روی این کامپیوتر…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="652"/>
+        <location filename="../qml/pages/HomePage.qml" line="654"/>
         <source>Choose a video file…</source>
         <translation>انتخاب فایل ویدیو…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="657"/>
+        <location filename="../qml/pages/HomePage.qml" line="659"/>
         <source>Webcam settings</source>
         <translation>تنظیمات وب‌کم</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="664"/>
+        <location filename="../qml/pages/HomePage.qml" line="666"/>
         <source>No open windows found</source>
         <translation>پنجره بازی پیدا نشد</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="707"/>
+        <location filename="../qml/pages/HomePage.qml" line="709"/>
         <source>Choose a video file</source>
         <translation>انتخاب فایل ویدیو</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="710"/>
+        <location filename="../qml/pages/HomePage.qml" line="712"/>
         <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
         <translation>ویدیوها (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="711"/>
+        <location filename="../qml/pages/HomePage.qml" line="713"/>
         <source>All files (*)</source>
         <translation>همه فایل‌ها (*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1019"/>
+        <location filename="../qml/pages/HomePage.qml" line="1021"/>
         <source>Connected · %1 ms</source>
         <translation>وصل · %L1 میلی‌ثانیه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1019"/>
+        <location filename="../qml/pages/HomePage.qml" line="1021"/>
         <source>Connected</source>
         <translation>وصل</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1056"/>
+        <location filename="../qml/pages/HomePage.qml" line="1058"/>
         <source>See its screen</source>
         <translation>دیدن صفحه‌اش</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1089"/>
+        <location filename="../qml/pages/HomePage.qml" line="1091"/>
         <source>Open a link</source>
         <translation>باز کردن لینک</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1098"/>
+        <location filename="../qml/pages/HomePage.qml" line="1100"/>
         <source>Ring PC</source>
         <translation>به صدا درآوردن کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1114"/>
+        <location filename="../qml/pages/HomePage.qml" line="1116"/>
         <source>The clipboard syncs with %1.</source>
         <translation>کلیپ‌بورد با %1 همگام می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1115"/>
+        <location filename="../qml/pages/HomePage.qml" line="1117"/>
         <source>Sync clipboard is off.</source>
         <translation>همگام‌سازی کلیپ‌بورد خاموش است.</translation>
     </message>
@@ -12826,12 +12826,12 @@ What it needs
 <context>
     <name>IconButton</name>
     <message>
-        <location filename="../qml/components/IconButton.qml" line="60"/>
+        <location filename="../qml/components/IconButton.qml" line="68"/>
         <source>%1 pending</source>
         <translation>%L1 در انتظار</translation>
     </message>
     <message>
-        <location filename="../qml/components/IconButton.qml" line="61"/>
+        <location filename="../qml/components/IconButton.qml" line="69"/>
         <source>New changes</source>
         <translation>تغییرات جدید</translation>
     </message>
@@ -13982,108 +13982,108 @@ What it needs
         <translation>قطع صدا</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="21"/>
+        <location filename="../qml/components/MainTopBar.qml" line="65"/>
         <source>Back to Home</source>
         <translation>برگشت به خانه</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="35"/>
+        <location filename="../qml/components/MainTopBar.qml" line="77"/>
         <source>Home</source>
         <translation>خانه</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="36"/>
+        <location filename="../qml/components/MainTopBar.qml" line="78"/>
         <source>Notifications</source>
         <translation>اعلان‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="37"/>
-        <location filename="../qml/MainWindow.qml" line="904"/>
+        <location filename="../qml/components/MainTopBar.qml" line="79"/>
+        <location filename="../qml/components/MainTopBarActions.qml" line="68"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="38"/>
+        <location filename="../qml/components/MainTopBar.qml" line="80"/>
         <source>Chat with %1</source>
         <translation>چت با %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="39"/>
+        <location filename="../qml/components/MainTopBar.qml" line="81"/>
         <source>Messages</source>
         <translation>پیام‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="40"/>
+        <location filename="../qml/components/MainTopBar.qml" line="82"/>
         <source>Calls</source>
         <translation>تماس‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="42"/>
+        <location filename="../qml/components/MainTopBar.qml" line="84"/>
         <source>Files</source>
         <translation>فایل‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="42"/>
+        <location filename="../qml/components/MainTopBar.qml" line="84"/>
         <source>Photos</source>
         <translation>عکس‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="43"/>
+        <location filename="../qml/components/MainTopBar.qml" line="85"/>
         <source>Apps</source>
         <translation>برنامه‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="44"/>
+        <location filename="../qml/components/MainTopBar.qml" line="86"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="45"/>
+        <location filename="../qml/components/MainTopBar.qml" line="87"/>
         <source>adb commands</source>
         <translation>دستورهای adb</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="46"/>
+        <location filename="../qml/components/MainTopBar.qml" line="88"/>
         <source>Features guide</source>
         <translation>راهنمای امکانات</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="47"/>
+        <location filename="../qml/components/MainTopBar.qml" line="89"/>
         <source>Settings</source>
         <translation>تنظیمات</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="69"/>
+        <location filename="../qml/components/MainTopBar.qml" line="130"/>
         <source>Sharing webcam with %1</source>
         <translation>اشتراک وب‌کم با %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="70"/>
+        <location filename="../qml/components/MainTopBar.qml" line="131"/>
         <source>Sharing webcam</source>
         <translation>اشتراک وب‌کم</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="72"/>
+        <location filename="../qml/components/MainTopBar.qml" line="133"/>
         <source>Sharing screen with %1</source>
         <translation>اشتراک صفحه با %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="73"/>
+        <location filename="../qml/components/MainTopBar.qml" line="134"/>
         <source>Sharing screen</source>
         <translation>اشتراک صفحه</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="150"/>
+        <location filename="../qml/components/MainTopBar.qml" line="211"/>
         <source>Stop</source>
         <translation>توقف</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="152"/>
+        <location filename="../qml/components/MainTopBar.qml" line="213"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>توقف اشتراک وب‌کم این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="153"/>
+        <location filename="../qml/components/MainTopBar.qml" line="214"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>توقف اشتراک صفحه این کامپیوتر</translation>
     </message>
@@ -14105,52 +14105,50 @@ What it needs
         <translation>جفت کردن دستگاه جدید</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="892"/>
+        <location filename="../qml/components/MainTopBarActions.qml" line="53"/>
         <source>Commands</source>
         <translation>فرمان‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="894"/>
+        <location filename="../qml/components/MainTopBarActions.qml" line="56"/>
         <source>Command palette (%1)</source>
         <translation>پالت فرمان (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="895"/>
+        <location filename="../qml/components/MainTopBarActions.qml" line="57"/>
         <source>Command palette (Ctrl+K)</source>
         <translation>پالت فرمان (Ctrl+K)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="906"/>
         <source>Files, clips, links, photos, recordings and sessions</source>
-        <translation>فایل‌ها، کپی‌ها، لینک‌ها، عکس‌ها، ضبط‌ها و نشست‌ها</translation>
+        <translation type="vanished">فایل‌ها، کپی‌ها، لینک‌ها، عکس‌ها، ضبط‌ها و نشست‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="919"/>
+        <location filename="../qml/components/MainTopBarActions.qml" line="80"/>
         <source>Clear chat</source>
         <translation>پاک کردن چت</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="933"/>
         <source>Customize</source>
-        <translation>سفارشی کردن</translation>
+        <translation type="vanished">سفارشی کردن</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="934"/>
+        <location filename="../qml/components/MainTopBarActions.qml" line="94"/>
         <source>Customize Home (Ctrl+E)</source>
         <translation>سفارشی کردن خانه (Ctrl+E)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="953"/>
+        <location filename="../qml/components/MainTopBarActions.qml" line="113"/>
         <source>Waiting to send (%1)</source>
         <translation>صف ارسال (%L1)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="954"/>
+        <location filename="../qml/components/MainTopBarActions.qml" line="114"/>
         <source>Refresh</source>
         <translation>تازه‌سازی</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="981"/>
+        <location filename="../qml/components/MainTopBarActions.qml" line="140"/>
         <source>What&apos;s new</source>
         <translation>تازه‌ها</translation>
     </message>
@@ -14632,7 +14630,7 @@ What it needs
     <message>
         <location filename="../qml/components/MessagesBubble.qml" line="360"/>
         <location filename="../qml/components/MessagesChatHeader.qml" line="136"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="417"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="421"/>
         <source>Copy text</source>
         <translation>کپی متن</translation>
     </message>
@@ -14653,7 +14651,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MessagesChatHeader.qml" line="87"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="441"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="445"/>
         <source>Select messages</source>
         <translation>انتخاب پیام‌ها</translation>
     </message>
@@ -14674,13 +14672,13 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MessagesChatHeader.qml" line="120"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="889"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="906"/>
         <source>Cancel selection (Esc)</source>
         <translation>لغو انتخاب (Esc)</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/components/MessagesChatHeader.qml" line="129"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="899"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="916"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%Ln مورد انتخاب شده</numerusform>
@@ -14688,7 +14686,7 @@ What it needs
     </message>
     <message numerus="yes">
         <location filename="../qml/components/MessagesChatHeader.qml" line="147"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="418"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="422"/>
         <source>Mark %n messages as unread</source>
         <translation>
             <numerusform>علامت زدن %Ln پیام به‌عنوان خوانده‌نشده</numerusform>
@@ -14696,10 +14694,10 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MessagesChatHeader.qml" line="147"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="394"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="418"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="442"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="906"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="398"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="422"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="446"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="923"/>
         <source>Mark as unread</source>
         <translation>علامت زدن به‌عنوان خوانده‌نشده</translation>
     </message>
@@ -14707,9 +14705,9 @@ What it needs
         <location filename="../qml/components/MessagesChatHeader.qml" line="155"/>
         <location filename="../qml/components/MessagesDeleteSheet.qml" line="90"/>
         <location filename="../qml/components/MessagesKeptRow.qml" line="85"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="401"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="445"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="932"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="405"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="449"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="949"/>
         <source>Delete</source>
         <translation>حذف</translation>
     </message>
@@ -14928,151 +14926,151 @@ What it needs
         <translation>دیروز</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="111"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="115"/>
         <source>SMS</source>
         <translation>پیامک</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="238"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="242"/>
         <source>Attach image or voice note</source>
         <translation>پیوست تصویر یا یادداشت صوتی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="240"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="244"/>
         <source>Media (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</source>
         <translation>رسانه (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="241"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="245"/>
         <source>Images (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</source>
         <translation>تصاویر (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="242"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="246"/>
         <source>Audio (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</source>
         <translation>صدا (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="279"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="283"/>
         <source>Save picture</source>
         <translation>ذخیره تصویر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="281"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="285"/>
         <source>Pictures (*.jpg *.jpeg *.png *.gif *.webp)</source>
         <translation>تصاویر (*.jpg *.jpeg *.png *.gif *.webp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="281"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="285"/>
         <source>All files (*)</source>
         <translation>همه فایل‌ها (*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="390"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="415"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="394"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="419"/>
         <source>Select</source>
         <translation>انتخاب</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="392"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="396"/>
         <source>Mark %n as read</source>
         <translation>
             <numerusform>علامت زدن %Ln مورد به‌عنوان خوانده‌شده</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="392"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="396"/>
         <source>Mark as read</source>
         <translation>علامت زدن به‌عنوان خوانده‌شده</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="394"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="398"/>
         <source>Mark %n as unread</source>
         <translation>
             <numerusform>علامت زدن %Ln مورد به‌عنوان خوانده‌نشده</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="396"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="400"/>
         <source>Archive %n conversations</source>
         <translation>
             <numerusform>بایگانی %Ln گفتگو</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="396"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="444"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="916"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="400"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="448"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="933"/>
         <source>Archive</source>
         <translation>بایگانی</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="398"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="402"/>
         <source>Unarchive %n conversations</source>
         <translation>
             <numerusform>بیرون آوردن %Ln گفتگو از بایگانی</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="398"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="443"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="924"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="402"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="447"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="941"/>
         <source>Unarchive</source>
         <translation>بیرون آوردن از بایگانی</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="401"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="405"/>
         <source>Delete %n conversations</source>
         <translation>
             <numerusform>حذف %Ln گفتگو</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="417"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="421"/>
         <source>Copy text of %n messages</source>
         <translation>
             <numerusform>کپی متن %Ln پیام</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="421"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="425"/>
         <source>Delete %n messages</source>
         <translation>
             <numerusform>حذف %Ln پیام</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="421"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="425"/>
         <source>Delete message</source>
         <translation>حذف پیام</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="789"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="806"/>
         <source>Text from your PC</source>
         <translation>پیامک از کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="790"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="807"/>
         <source>%1 isn&apos;t connected</source>
         <translation>‏%1 وصل نیست</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="791"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="808"/>
         <source>Messages are off for %1</source>
         <translation>پیام‌ها برای %1 خاموش است</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="792"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="809"/>
         <source>Allow texting on %1</source>
         <translation>اجازه پیامک در %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="793"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="810"/>
         <source>Couldn&apos;t load messages</source>
         <translation>پیام‌ها بارگذاری نشدند</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="794"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="811"/>
         <source>Pair your phone to read and send texts.</source>
         <translation>برای خواندن و فرستادن پیامک، گوشی‌تان را جفت کنید.</translation>
     </message>
@@ -15081,7 +15079,7 @@ What it needs
         <translation type="vanished">برای دیدن پیام‌ها، %1 را وصل کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="796"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="813"/>
         <source>Turn on Messages in Settings.</source>
         <translation>«پیام‌ها» را در تنظیمات روشن کنید.</translation>
     </message>
@@ -15094,113 +15092,113 @@ What it needs
         <translation type="vanished">پیام‌ها بارگذاری نشدند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="799"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="816"/>
         <source>Try again</source>
         <translation>تلاش دوباره</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="828"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="845"/>
         <source>Conversations</source>
         <translation>گفتگوها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="838"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="855"/>
         <source>New message (Ctrl+N)</source>
         <translation>پیام جدید (Ctrl+N)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="849"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="866"/>
         <source>Refresh</source>
         <translation>تازه‌سازی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="860"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="862"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="877"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="879"/>
         <source>Mark all as read</source>
         <translation>علامت زدن همه به‌عنوان خوانده‌شده</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="861"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="878"/>
         <source>Mark all %1 conversations as read</source>
         <translation>علامت زدن همه گفتگوهای %1 به‌عنوان خوانده‌شده</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="873"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="890"/>
         <source>Select conversations (or Ctrl+click)</source>
         <translation>انتخاب گفتگوها (یا Ctrl+کلیک)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="967"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="984"/>
         <source>Search conversations</source>
         <translation>جستجوی گفتگوها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="972"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="989"/>
         <source>Search</source>
         <translation>جستجو</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="982"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="999"/>
         <source>Clear search</source>
         <translation>پاک کردن جستجو</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1134"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1151"/>
         <source>Archived (%1)</source>
         <translation>بایگانی‌شده (%L1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1217"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1234"/>
         <source>No conversations match.</source>
         <translation>گفتگویی پیدا نشد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1217"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1234"/>
         <source>No conversations yet.</source>
         <translation>هنوز گفتگویی نیست.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1268"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1285"/>
         <source>Drop image to attach (MMS)</source>
         <translation>تصویر را رها کنید تا پیوست شود (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1274"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1291"/>
         <source>PNG, JPEG, WebP, GIF, or BMP up to 900 KB</source>
         <translation>‏PNG، JPEG، WebP، GIF یا BMP تا ۹۰۰ کیلوبایت</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1282"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1299"/>
         <source>Select a conversation</source>
         <translation>یک گفتگو انتخاب کنید</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1283"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1300"/>
         <source>Or start a new one.</source>
         <translation>یا یکی جدید شروع کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1284"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1301"/>
         <source>New message</source>
         <translation>پیام جدید</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1375"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1392"/>
         <source>No mirrored messages yet</source>
         <translation>هنوز پیامی از گوشی نیامده</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1376"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1393"/>
         <source>No messages</source>
         <translation>پیامی نیست</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1427"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1444"/>
         <source>%1 · Sent as MMS</source>
         <translation>‏%1 · با MMS فرستاده شد</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1437"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1454"/>
         <source>Remove attachment</source>
         <translation>حذف پیوست</translation>
     </message>
@@ -16426,82 +16424,82 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="563"/>
+        <location filename="../qml/components/NotificationItem.qml" line="568"/>
         <source>Open the picture</source>
         <translation>باز کردن تصویر</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="603"/>
+        <location filename="../qml/components/NotificationItem.qml" line="608"/>
         <source>Sending: %1</source>
         <translation>در حال ارسال: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="603"/>
+        <location filename="../qml/components/NotificationItem.qml" line="608"/>
         <source>You: %1</source>
         <translation>شما: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="622"/>
+        <location filename="../qml/components/NotificationItem.qml" line="627"/>
         <source>Copy code</source>
         <translation>کپی کد</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="630"/>
+        <location filename="../qml/components/NotificationItem.qml" line="635"/>
         <source>Reply</source>
         <translation>پاسخ</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="671"/>
-        <location filename="../qml/components/NotificationItem.qml" line="673"/>
+        <location filename="../qml/components/NotificationItem.qml" line="676"/>
+        <location filename="../qml/components/NotificationItem.qml" line="678"/>
         <source>Reply to %1</source>
         <translation>پاسخ به %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="681"/>
+        <location filename="../qml/components/NotificationItem.qml" line="686"/>
         <source>Send</source>
         <translation>ارسال</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="694"/>
+        <location filename="../qml/components/NotificationItem.qml" line="699"/>
         <source>This notification changed. Your reply goes to %1 now.</source>
         <translation>این اعلان عوض شد. پاسختان حالا به %1 می‌رود.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="713"/>
+        <location filename="../qml/components/NotificationItem.qml" line="718"/>
         <source>Show less</source>
         <translation>نمایش کمتر</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/NotificationItem.qml" line="714"/>
+        <location filename="../qml/components/NotificationItem.qml" line="719"/>
         <source>+%n more</source>
         <translation>
             <numerusform>+%Ln مورد دیگر</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="724"/>
+        <location filename="../qml/components/NotificationItem.qml" line="729"/>
         <source>Clear %1</source>
         <translation>پاک کردن %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="742"/>
+        <location filename="../qml/components/NotificationItem.qml" line="747"/>
         <source>Copy text</source>
         <translation>کپی متن</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="751"/>
+        <location filename="../qml/components/NotificationItem.qml" line="756"/>
         <source>Options for %1</source>
         <translation>گزینه‌های %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/NotificationItem.qml" line="764"/>
+        <location filename="../qml/components/NotificationItem.qml" line="769"/>
         <source>Dismiss %n notifications from %1</source>
         <translation>
             <numerusform>بستن %Ln اعلان از %1</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="765"/>
+        <location filename="../qml/components/NotificationItem.qml" line="770"/>
         <source>Dismiss</source>
         <translation>بستن</translation>
     </message>
@@ -19706,8 +19704,8 @@ What it needs
     <name>PhotosPage</name>
     <message>
         <location filename="../qml/components/PhotosDeleteSheet.qml" line="19"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1047"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1436"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1054"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1443"/>
         <source>Move to the phone&apos;s trash?</source>
         <translation>به سطل زباله گوشی برود؟</translation>
     </message>
@@ -19732,18 +19730,18 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/PhotosDeleteSheet.qml" line="35"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="246"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1047"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1437"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="248"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1054"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1444"/>
         <source>Delete</source>
         <translation>حذف</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosMoveSheet.qml" line="28"/>
         <location filename="../qml/components/PhotosMoveSheet.qml" line="45"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="242"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="271"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1024"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="244"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="273"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1031"/>
         <source>Move</source>
         <translation>انتقال</translation>
     </message>
@@ -19960,7 +19958,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/PhotosViewerStage.qml" line="131"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1400"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1407"/>
         <source>Play video</source>
         <translation>پخش ویدیو</translation>
     </message>
@@ -19980,99 +19978,99 @@ What it needs
         <translation>%L1٪</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="34"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="764"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="36"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="771"/>
         <source>Photos</source>
         <translation>عکس‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="35"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="37"/>
         <source>Files</source>
         <translation>فایل‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="54"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="57"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="56"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="59"/>
         <source>Press again to move it to the phone&apos;s trash</source>
         <translation>برای بردنش به سطل زباله گوشی دوباره بزنید</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="56"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="58"/>
         <source>Press again to move them to the phone&apos;s trash</source>
         <translation>برای بردنشان به سطل زباله گوشی دوباره بزنید</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="236"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="996"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="238"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1003"/>
         <source>Open</source>
         <translation>باز کردن</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="238"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="983"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1409"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="240"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="990"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1416"/>
         <source>Copy</source>
         <translation>کپی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="241"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1012"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1450"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="243"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1019"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1457"/>
         <source>Save</source>
         <translation>ذخیره</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="243"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="270"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="245"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="272"/>
         <source>Save to folder…</source>
         <translation>ذخیره در پوشه…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="244"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1034"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1421"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="246"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1041"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1428"/>
         <source>Share</source>
         <translation>اشتراک‌گذاری</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="261"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="263"/>
         <source>Rotate left</source>
         <translation>چرخاندن به چپ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="263"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="265"/>
         <source>Rotate right</source>
         <translation>چرخاندن به راست</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="266"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="268"/>
         <source>Open in Photos</source>
         <translation>باز کردن در عکس‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="326"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="834"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="328"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="841"/>
         <source>All photos</source>
         <translation>همه عکس‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="330"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="332"/>
         <source>Album</source>
         <translation>آلبوم</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="726"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="733"/>
         <source>Choose default folder for saved photos</source>
         <translation>انتخاب پوشه پیش‌فرض برای عکس‌های ذخیره‌شده</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="742"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="749"/>
         <source>Save to folder</source>
         <translation>ذخیره در پوشه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="765"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1088"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="772"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1095"/>
         <source>%1 isn&apos;t connected</source>
         <translation>‏%1 وصل نیست</translation>
     </message>
@@ -20085,109 +20083,109 @@ What it needs
         <translation type="vanished">برای دیدن عکس‌ها، %1 را وصل کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="767"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="774"/>
         <source>Pair your phone to see its photos.</source>
         <translation>برای دیدن عکس‌های گوشی، جفتش کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="793"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="800"/>
         <source>Albums</source>
         <translation>آلبوم‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="810"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="817"/>
         <source>Refresh</source>
         <translation>تازه‌سازی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="916"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="923"/>
         <source>%1+ items</source>
         <translation>بیش از %L1 مورد</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="917"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="924"/>
         <source>1 item</source>
         <translation>۱ مورد</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="917"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="924"/>
         <source>%n items</source>
         <translation>
             <numerusform>%Ln مورد</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="946"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="953"/>
         <source>Cancel selection</source>
         <translation>لغو انتخاب</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="955"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="962"/>
         <source>%n selected · limit reached</source>
         <translation>
             <numerusform>%Ln مورد انتخاب شده · به حد رسید</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PhotosPage.qml" line="956"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="963"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%Ln مورد انتخاب شده</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="957"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="964"/>
         <source>Select items</source>
         <translation>انتخاب موارد</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="957"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="964"/>
         <source>Click items to select</source>
         <translation>برای انتخاب، روی موارد کلیک کنید</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="964"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="971"/>
         <source>Select first %1</source>
         <translation>انتخاب %L1 مورد اول</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="965"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="972"/>
         <source>Select loaded (%1)</source>
         <translation>انتخاب بارگذاری‌شده‌ها (%L1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="965"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="972"/>
         <source>Select all</source>
         <translation>انتخاب همه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1011"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1018"/>
         <source>Save (%1)</source>
         <translation>ذخیره (%L1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1059"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1463"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1066"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1470"/>
         <source>More</source>
         <translation>بیشتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1086"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1093"/>
         <source>Photos are off for %1</source>
         <translation>عکس‌ها برای %1 خاموش است</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1087"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1094"/>
         <source>Allow photos on %1</source>
         <translation>اجازه عکس‌ها در %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1089"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1096"/>
         <source>Couldn&apos;t load photos</source>
         <translation>عکس‌ها بارگذاری نشدند</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1091"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1098"/>
         <source>Turn on Photos in Settings.</source>
         <translation>«عکس‌ها» را در تنظیمات روشن کنید.</translation>
     </message>
@@ -20201,23 +20199,23 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="187"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1094"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1101"/>
         <source>Try again</source>
         <translation>تلاش دوباره</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="194"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="268"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="270"/>
         <source>Open in the default player</source>
         <translation>باز کردن در پخش‌کنندهٔ پیش‌فرض</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1108"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1115"/>
         <source>No photos or videos</source>
         <translation>عکس یا ویدیویی نیست</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1347"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1354"/>
         <source>Back to gallery</source>
         <translation>برگشت به گالری</translation>
     </message>
@@ -20603,6 +20601,7 @@ What it needs
         <translation>دستگاه‌های بیشتر · %1</translation>
     </message>
     <message>
+        <location filename="../qml/components/DevicePillBar.qml" line="181"/>
         <location filename="../qml/components/RailDevice.qml" line="64"/>
         <location filename="../qml/components/RailDevice.qml" line="70"/>
         <source>More devices</source>
@@ -21786,10 +21785,10 @@ What it needs
     <message>
         <location filename="../qml/components/ConfirmSheet.qml" line="43"/>
         <location filename="../qml/components/MonitorsSheet.qml" line="636"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1074"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2401"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3067"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3111"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1077"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2422"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3088"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3132"/>
         <source>Cancel</source>
         <translation>لغو</translation>
     </message>
@@ -21810,7 +21809,7 @@ What it needs
         <location filename="../qml/components/DesktopShortcutRows.qml" line="18"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="18"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="79"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="470"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="473"/>
         <source>Command palette</source>
         <translation>پالت فرمان</translation>
     </message>
@@ -21825,7 +21824,7 @@ What it needs
         <location filename="../qml/components/SettingsClipboardSection.qml" line="287"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="19"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="116"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="470"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="473"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
@@ -21876,7 +21875,7 @@ What it needs
         <location filename="../qml/components/HomeLayoutController.qml" line="292"/>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="71"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="208"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="203"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="205"/>
         <source>Phone as microphone</source>
         <translation>گوشی به‌عنوان میکروفون</translation>
     </message>
@@ -21908,15 +21907,15 @@ What it needs
         <location filename="../qml/components/LanguageSheet.qml" line="150"/>
         <location filename="../qml/components/MonitorsSheet.qml" line="687"/>
         <location filename="../qml/components/PcScreenCopyHint.qml" line="65"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1074"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2475"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2584"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2763"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2901"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2946"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2986"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3009"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3040"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1077"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2496"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2605"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2784"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2922"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2967"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3007"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3030"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3061"/>
         <source>Close</source>
         <translation>بستن</translation>
     </message>
@@ -22032,8 +22031,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="106"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2649"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2703"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2670"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2724"/>
         <source>Font</source>
         <translation>فونت</translation>
     </message>
@@ -22113,7 +22112,7 @@ What it needs
         <location filename="../qml/components/SettingsClipboardSection.qml" line="412"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="231"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="309"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1689"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1692"/>
         <source>Off</source>
         <translation>خاموش</translation>
     </message>
@@ -22371,7 +22370,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="56"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="472"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="475"/>
         <source>Microphone for calls</source>
         <translation>میکروفون تماس‌ها</translation>
     </message>
@@ -22384,8 +22383,8 @@ What it needs
         <location filename="../qml/components/SettingsCallsSection.qml" line="60"/>
         <location filename="../qml/components/SettingsCallsSection.qml" line="90"/>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="174"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2450"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2913"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2471"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2934"/>
         <source>System default</source>
         <translation>پیش‌فرض سیستم</translation>
     </message>
@@ -22420,13 +22419,13 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="84"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2922"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2943"/>
         <source>Speaker for calls</source>
         <translation>بلندگوی تماس‌ها</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="88"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2915"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2936"/>
         <source>Windows&apos; device for calls</source>
         <translation>دستگاه ویندوز برای تماس‌ها</translation>
     </message>
@@ -22455,7 +22454,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="132"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="134"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="136"/>
         <source>Contacts</source>
         <translation>مخاطبین</translation>
     </message>
@@ -22482,7 +22481,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="96"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="468"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="471"/>
         <source>Virtual camera add-on</source>
         <translation>افزونه دوربین مجازی</translation>
     </message>
@@ -22555,7 +22554,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="159"/>
         <location filename="../qml/components/SettingsCameraSection.qml" line="204"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="86"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="88"/>
         <source>Camera</source>
         <translation>دوربین</translation>
     </message>
@@ -22697,7 +22696,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="46"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="49"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="473"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="476"/>
         <source>Sync clipboard</source>
         <translation>همگام‌سازی کلیپ‌بورد</translation>
     </message>
@@ -22800,8 +22799,8 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="140"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="145"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="471"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="948"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="474"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="951"/>
         <source>Sync copied passwords</source>
         <translation>همگام‌سازی رمزهای کپی‌شده</translation>
     </message>
@@ -23114,7 +23113,7 @@ What it needs
         <location filename="../qml/components/MonitorsSheet.qml" line="664"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="369"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="497"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1690"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1693"/>
         <source>Left</source>
         <translation>چپ</translation>
     </message>
@@ -23122,7 +23121,7 @@ What it needs
         <location filename="../qml/components/MonitorsSheet.qml" line="666"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="370"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="499"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1691"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1694"/>
         <source>Right</source>
         <translation>راست</translation>
     </message>
@@ -23135,7 +23134,7 @@ What it needs
         <location filename="../qml/components/MonitorsSheet.qml" line="664"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="381"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="478"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1692"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1695"/>
         <source>Top</source>
         <translation>بالا</translation>
     </message>
@@ -23149,7 +23148,7 @@ What it needs
         <location filename="../qml/components/MonitorsSheet.qml" line="666"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="383"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="479"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1692"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1695"/>
         <source>Bottom</source>
         <translation>پایین</translation>
     </message>
@@ -23228,7 +23227,7 @@ What it needs
         <location filename="../qml/components/SettingsClipboardSection.qml" line="393"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="244"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="252"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1716"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1719"/>
         <source>%1%</source>
         <translation>%L1٪</translation>
     </message>
@@ -23296,7 +23295,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="57"/>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="65"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="949"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="952"/>
         <source>Use USB debugging</source>
         <translation>استفاده از اشکال‌زدایی USB</translation>
     </message>
@@ -23384,7 +23383,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="169"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2443"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2464"/>
         <source>Network interface</source>
         <translation>کارت شبکه</translation>
     </message>
@@ -23598,7 +23597,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsControlSection.qml" line="197"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2404"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2425"/>
         <source>Save</source>
         <translation>ذخیره</translation>
     </message>
@@ -23629,7 +23628,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="58"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="78"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="80"/>
         <source>Install on a phone</source>
         <translation>نصب روی گوشی</translation>
     </message>
@@ -23645,7 +23644,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="121"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3070"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3091"/>
         <source>Unpair</source>
         <translation>لغو جفت‌سازی</translation>
     </message>
@@ -23699,7 +23698,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="181"/>
         <location filename="../qml/components/SettingsFilesSection.qml" line="47"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="85"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="87"/>
         <source>Not on macOS yet.</source>
         <translation>هنوز در مک نیست.</translation>
     </message>
@@ -23843,7 +23842,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="100"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="886"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="889"/>
         <source>Save received files in</source>
         <translation>ذخیره فایل‌های دریافتی در</translation>
     </message>
@@ -23872,7 +23871,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="128"/>
         <location filename="../qml/components/SettingsFilesSection.qml" line="130"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="946"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="949"/>
         <source>Open files shared from the phone</source>
         <translation>باز کردن فایل‌های ارسالی از گوشی</translation>
     </message>
@@ -23908,14 +23907,14 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="172"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="165"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="469"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="167"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="472"/>
         <source>Voice recordings</source>
         <translation>ضبط‌های صوتی</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="212"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="468"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="471"/>
         <source>Synced folders</source>
         <translation>پوشه‌های همگام</translation>
     </message>
@@ -24062,7 +24061,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="339"/>
         <location filename="../qml/components/SettingsFilesSection.qml" line="342"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="947"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="950"/>
         <source>Your PC in your pocket</source>
         <translation>کامپیوترتان در جیبتان</translation>
     </message>
@@ -24296,7 +24295,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="284"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="289"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="467"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="470"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
@@ -24368,8 +24367,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="366"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="79"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="129"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="81"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="131"/>
         <source>Calls</source>
         <translation>تماس‌ها</translation>
     </message>
@@ -24497,13 +24496,13 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="620"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1080"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1083"/>
         <source>Import</source>
         <translation>وارد کردن</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsHelpSection.qml" line="29"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="470"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="473"/>
         <source>Report a problem</source>
         <translation>گزارش مشکل</translation>
     </message>
@@ -24640,7 +24639,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsLockWakeSection.qml" line="45"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="469"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="472"/>
         <source>Wake from your phone</source>
         <translation>بیدار کردن از گوشی</translation>
     </message>
@@ -24758,8 +24757,8 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="136"/>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="152"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="742"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="773"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="745"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="776"/>
         <source>Delete</source>
         <translation>حذف</translation>
     </message>
@@ -25058,7 +25057,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="293"/>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="297"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="471"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="474"/>
         <source>Battery alerts</source>
         <translation>هشدار باتری</translation>
     </message>
@@ -25113,7 +25112,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsPhotosSection.qml" line="43"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="472"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="475"/>
         <source>Photo backup</source>
         <translation>پشتیبان‌گیری عکس</translation>
     </message>
@@ -25650,7 +25649,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="155"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="157"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="467"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="470"/>
         <source>Stream PC audio to phone</source>
         <translation>پخش صدای کامپیوتر روی گوشی</translation>
     </message>
@@ -25877,7 +25876,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="67"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="71"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="945"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="948"/>
         <source>Send a daily count</source>
         <translation>ارسال آمار روزانه</translation>
     </message>
@@ -26253,11 +26252,13 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsUpdatesSection.qml" line="43"/>
+        <location filename="../qml/components/UpdateButton.qml" line="30"/>
         <source>Update download</source>
         <translation>دانلود به‌روزرسانی</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsUpdatesSection.qml" line="57"/>
+        <location filename="../qml/components/UpdateButton.qml" line="17"/>
         <source>Update to %1</source>
         <translation>به‌روزرسانی به %1</translation>
     </message>
@@ -26438,454 +26439,455 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="211"/>
+        <location filename="../qml/components/UpdateButton.qml" line="16"/>
         <source>Update</source>
         <translation>به‌روزرسانی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="70"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="72"/>
         <source>Your devices</source>
         <translation>دستگاه‌های شما</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="71"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="73"/>
         <source>Features</source>
         <translation>امکانات</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="72"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="74"/>
         <source>App</source>
         <translation>برنامه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="76"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="78"/>
         <source>Devices</source>
         <translation>دستگاه‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="76"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="78"/>
         <source>Paired devices, this PC&apos;s name and hotspots</source>
         <translation>دستگاه‌های جفت‌شده، نام این کامپیوتر و هات‌اسپات‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="77"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="79"/>
         <source>Permissions</source>
         <translation>مجوزها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="77"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="79"/>
         <source>What your devices and this PC allow</source>
         <translation>چیزهایی که دستگاه‌هایتان و این کامپیوتر مجاز می‌کنند</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="78"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="80"/>
         <source>The phone app, over a USB cable</source>
         <translation>برنامه گوشی، با کابل USB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="79"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="81"/>
         <source>Answer and place calls on this PC</source>
         <translation>جواب دادن و تماس گرفتن روی این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="80"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="138"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="82"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="140"/>
         <source>Messages</source>
         <translation>پیام‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="80"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="82"/>
         <source>Texts and chats, read and reply</source>
         <translation>پیامک‌ها و چت‌ها، خواندن و پاسخ</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="369"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="81"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="153"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="83"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="155"/>
         <source>Notifications</source>
         <translation>اعلان‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="81"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="83"/>
         <source>Both ways, quiet times and battery alerts</source>
         <translation>دوطرفه، ساعت‌های سکوت و هشدار باتری</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="82"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="157"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="84"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="159"/>
         <source>Photos</source>
         <translation>عکس‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="82"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="84"/>
         <source>Recent photos and backup</source>
         <translation>عکس‌های اخیر و پشتیبان‌گیری</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="83"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="161"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="85"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="163"/>
         <source>Files</source>
         <translation>فایل‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="83"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="85"/>
         <source>Both ways, folder sync and sending</source>
         <translation>دوطرفه، همگام‌سازی پوشه و ارسال</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="84"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="179"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="86"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="181"/>
         <source>Clipboard</source>
         <translation>کلیپ‌بورد</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="84"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="86"/>
         <source>Copy on one device, paste on another</source>
         <translation>کپی روی یک دستگاه، چسباندن روی دیگری</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="85"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="87"/>
         <source>Screen</source>
         <translation>صفحه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="85"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="185"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="87"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="187"/>
         <source>Share PC screen to phone</source>
         <translation>اشتراک صفحه کامپیوتر با گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="85"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="87"/>
         <source>Mirroring, app windows and sharing this PC</source>
         <translation>آینه‌سازی، پنجره برنامه‌ها و اشتراک این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="86"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="88"/>
         <source>Webcam, photos and scans</source>
         <translation>وب‌کم، عکس‌ها و اسکن‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="87"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="89"/>
         <source>Sound and media</source>
         <translation>صدا و رسانه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="87"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="89"/>
         <source>Media controls, phone sound and the microphone</source>
         <translation>کنترل رسانه، صدای گوشی و میکروفون</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="88"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="90"/>
         <source>Control</source>
         <translation>کنترل</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="88"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="90"/>
         <source>Mouse, keyboard and phone controls</source>
         <translation>ماوس، کیبورد و کنترل‌های گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="88"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="90"/>
         <source>Both ways: mouse, keyboard and Deck</source>
         <translation>دوطرفه: ماوس، کیبورد و Deck</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="89"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="91"/>
         <source>Lock, unlock and wake</source>
         <translation>قفل، باز کردن قفل و بیدار کردن</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="89"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="91"/>
         <source>From your phone, with your fingerprint</source>
         <translation>از گوشی، با اثر انگشت</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="90"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="92"/>
         <source>Appearance</source>
         <translation>ظاهر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="90"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="92"/>
         <source>Theme, mode, size and layout</source>
         <translation>تم، حالت، اندازه و چیدمان</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="91"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="93"/>
         <source>General</source>
         <translation>عمومی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="91"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="93"/>
         <source>Language, startup, tray and Nectar Island</source>
         <translation>زبان، شروع، آیکون کنار ساعت و Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="92"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="94"/>
         <source>Shortcuts and rules</source>
         <translation>میانبرها و قوانین</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="92"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="94"/>
         <source>Hotkeys and automations</source>
         <translation>کلیدهای میانبر و خودکارسازی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="93"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="95"/>
         <source>AI agents</source>
         <translation>عامل‌های هوش مصنوعی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="93"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="95"/>
         <source>Assistants that use your devices</source>
         <translation>دستیارهایی که از دستگاه‌هایتان استفاده می‌کنند</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="94"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="96"/>
         <source>Storage and privacy</source>
         <translation>حافظه و حریم خصوصی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="94"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="96"/>
         <source>History, caches and what leaves this PC</source>
         <translation>تاریخچه، حافظه‌های موقت و چیزهایی که از این کامپیوتر بیرون می‌رود</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="95"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="97"/>
         <source>Connection</source>
         <translation>اتصال</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="95"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="97"/>
         <source>Doctor, network, API and logs</source>
         <translation>عیب‌یاب، شبکه، API و گزارش فعالیت</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="96"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="98"/>
         <source>Updates</source>
         <translation>به‌روزرسانی‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="96"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="98"/>
         <source>Checks, channel and what&apos;s new</source>
         <translation>بررسی، کانال و تازه‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="97"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="99"/>
         <source>Help and about</source>
         <translation>راهنما و درباره</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="97"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="99"/>
         <source>Report a problem, guides and community</source>
         <translation>گزارش مشکل، راهنماها و جامعه کاربران</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="124"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="126"/>
         <source>Show the phone in File Explorer</source>
         <translation>نمایش گوشی در File Explorer</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="125"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="127"/>
         <source>Show the phone in Finder</source>
         <translation>نمایش گوشی در Finder</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="125"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="127"/>
         <source>Show the phone in the file manager</source>
         <translation>نمایش گوشی در مدیر فایل</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="129"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="131"/>
         <source>Ring here and answer from this PC.</source>
         <translation>اینجا زنگ بخورد و از این کامپیوتر جواب بدهید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="132"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="134"/>
         <source>Talk through this PC</source>
         <translation>حرف زدن از راه این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="132"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="134"/>
         <source>Move a call&apos;s sound to this PC: its speakers and microphone.</source>
         <translation>صدای تماس را به این کامپیوتر می‌آورد: بلندگو و میکروفونش.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="134"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="136"/>
         <source>Names and photos for calls and messages.</source>
         <translation>نام و عکس برای تماس‌ها و پیام‌ها.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="138"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="140"/>
         <source>Your texts on this PC, with replies.</source>
         <translation>پیامک‌هایتان روی این کامپیوتر، با امکان پاسخ.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="141"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="143"/>
         <source>Back up texts and calls</source>
         <translation>پشتیبان‌گیری از پیامک‌ها و تماس‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="144"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="146"/>
         <source>Keep a copy of its texts, picture messages and call history on this PC, protected by your account&apos;s file permissions. Nothing on the phone changes.</source>
         <translation>نسخه‌ای از پیامک‌ها، پیام‌های تصویری و سابقه تماسش را روی این کامپیوتر نگه می‌دارد، با محافظت مجوز فایل‌های حسابتان. چیزی روی گوشی عوض نمی‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="145"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="147"/>
         <source>Keep an encrypted copy of its texts, picture messages and call history on this PC. Nothing on the phone changes.</source>
         <translation>نسخه‌ای رمزنگاری‌شده از پیامک‌ها، پیام‌های تصویری و سابقه تماسش را روی این کامپیوتر نگه می‌دارد. چیزی روی گوشی عوض نمی‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="148"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="150"/>
         <source>Back up contacts</source>
         <translation>پشتیبان‌گیری از مخاطبین</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="149"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="151"/>
         <source>Keep its contacts as a vCard file in this PC&apos;s Documents folder, not encrypted. Nothing on the phone changes.</source>
         <translation>مخاطبینش را در یک فایل vCard در پوشه اسناد این کامپیوتر نگه می‌دارد، بدون رمزنگاری. چیزی روی گوشی عوض نمی‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="153"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="155"/>
         <source>Its notifications on this PC, with replies and actions.</source>
         <translation>اعلان‌هایش روی این کامپیوتر، با پاسخ و دکمه‌ها.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="157"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="159"/>
         <source>Recent photos on this PC.</source>
         <translation>عکس‌های اخیر روی این کامپیوتر.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="161"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="163"/>
         <source>Send files both ways and browse its shared files.</source>
         <translation>فایل دوطرفه بفرستید و فایل‌های مشترکش را مرور کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="163"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="165"/>
         <source>Its storage as a drive on this PC.</source>
         <translation>حافظه‌اش به شکل یک درایو روی این کامپیوتر.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="165"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="167"/>
         <source>Recordings from the phone land in a folder here.</source>
         <translation>ضبط‌های گوشی به پوشه‌ای در اینجا می‌آیند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="167"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="169"/>
         <source>Open links from this phone</source>
         <translation>باز کردن لینک‌های این گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="167"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="169"/>
         <source>Links sent from this phone open in your browser.</source>
         <translation>لینک‌هایی که از این گوشی می‌آیند در مرورگرتان باز می‌شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="170"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="172"/>
         <source>Open links from this PC</source>
         <translation>باز کردن لینک‌های این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="170"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="172"/>
         <source>Links sent from this PC open in your browser.</source>
         <translation>لینک‌هایی که از این کامپیوتر می‌آیند در مرورگرتان باز می‌شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="172"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="174"/>
         <source>See this PC&apos;s folders</source>
         <translation>دیدن پوشه‌های این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="172"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="174"/>
         <source>Browse and download what “Your PC in your pocket” shares. It can&apos;t change anything there.</source>
         <translation>چیزهایی را که «کامپیوترتان در جیبتان» به اشتراک می‌گذارد مرور و دانلود کند. نمی‌تواند چیزی را آنجا عوض کند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="174"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="176"/>
         <source>Remote PC file access</source>
         <translation>دسترسی از راه دور به فایل‌های کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="174"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="176"/>
         <source>Lets this phone browse and download shared PC files over mobile data.</source>
         <translation>به این گوشی امکان می‌دهد فایل‌های اشتراکی کامپیوتر را با اینترنت موبایل ببیند و دانلود کند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="185"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="187"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="196"/>
         <source>Lets this phone watch without asking.</source>
         <translation>به این گوشی امکان می‌دهد بدون پرسیدن تماشا کند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="212"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="214"/>
         <source>Wi-Fi, Do Not Disturb, flashlight and volume, on Home.</source>
         <translation>وای‌فای، «مزاحم نشوید»، چراغ‌قوه و بلندی صدا، در خانه.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="380"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="383"/>
         <source>Also stops it in the background</source>
         <translation>در پس‌زمینه هم متوقفش می‌کند</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="807"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="810"/>
         <source>Uses the phone&apos;s fingerprint sensor. An administrator approves it once.</source>
         <translation>از حسگر اثر انگشت گوشی استفاده می‌کند. مدیر سیستم یک بار تأییدش می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1735"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1738"/>
         <source>How long to push against the edge.</source>
         <translation>چه مدت باید به لبه فشار داد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1737"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1740"/>
         <source>Longer over a maximized window or the taskbar, so you can reach what&apos;s there.</source>
         <translation>روی پنجره بزرگ‌شده یا نوار وظیفه طولانی‌تر است تا به چیزهای آنجا برسید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1820"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1841"/>
         <source>Dragging scrolls like a finger instead of like a mouse.</source>
         <translation>کشیدن مثل انگشت اسکرول می‌کند، نه مثل ماوس.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1890"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1911"/>
         <source>You can switch back any time in Appearance.</source>
         <translation>هر وقت خواستید از «ظاهر» برگردید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2224"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2245"/>
         <source>Each phone folder gets a folder of its own inside the one you chose.</source>
         <translation>هر پوشه گوشی، داخل پوشه‌ای که انتخاب کرده‌اید پوشه خودش را می‌گیرد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2276"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2297"/>
         <source>Copies new and changed files from the PC to the phone. Nothing is deleted.</source>
         <translation>فایل‌های جدید و تغییرکرده را از کامپیوتر به گوشی کپی می‌کند. چیزی حذف نمی‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2278"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2299"/>
         <source>Copies changes both ways. If a file changed on both sides, both versions are kept.</source>
         <translation>تغییرها را دوطرفه کپی می‌کند. اگر فایلی در هر دو طرف عوض شده باشد، هر دو نسخه می‌ماند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2279"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2300"/>
         <source>Copies new and changed files from the phone to the PC.</source>
         <translation>فایل‌های جدید و تغییرکرده را از گوشی به کامپیوتر کپی می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2287"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2308"/>
         <source>A file you delete on one side is deleted on the other. The PC uses the Recycle Bin, and keeps the file if its drive has none. The phone moves photos and videos to its trash if it has one. Other files are gone for good.</source>
         <translation>فایلی که در یک طرف حذف کنید، در طرف دیگر هم حذف می‌شود. کامپیوتر از سطل بازیافت استفاده می‌کند و اگر درایو سطل نداشته باشد فایل را نگه می‌دارد. گوشی عکس‌ها و ویدیوها را اگر سطل زباله داشته باشد به آن می‌برد. بقیه فایل‌ها برای همیشه از بین می‌روند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2302"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2323"/>
         <source>One pattern per line, as in .gitignore, like build/ or *.tmp. Ignored files don&apos;t sync and are never deleted.</source>
         <translation>در هر خط یک الگو، مثل ‎.gitignore، برای نمونه build/‎ یا ‎*.tmp. فایل‌های نادیده‌گرفته‌شده همگام نمی‌شوند و هیچ‌وقت حذف نمی‌شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2379"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2400"/>
         <source>Files and folders that start with a dot, like .env.</source>
         <translation>فایل‌ها و پوشه‌هایی که با نقطه شروع می‌شوند، مثل ‎.env.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3106"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3127"/>
         <source>Deletes clipboard history with pinned clips, Timeline, chat notes, notification history, cached messages, photo thumbnails and transfer history on this PC, and copied items and links waiting to be sent. Chats from apps can&apos;t be read again. Paired devices, settings and downloaded files stay.</source>
         <translation>تاریخچه کلیپ‌بورد همراه با سنجاق‌شده‌ها، Timeline، یادداشت‌های چت، تاریخچه اعلان‌ها، حافظه موقت پیام‌ها، تصویرهای کوچک عکس‌ها و تاریخچه انتقال این کامپیوتر، و کپی‌ها و لینک‌هایی را که منتظر ارسال‌اند حذف می‌کند. چت‌های برنامه‌ها را دیگر نمی‌شود خواند. دستگاه‌های جفت‌شده، تنظیمات و فایل‌های دانلودشده می‌مانند.</translation>
     </message>
@@ -26894,17 +26896,17 @@ What it needs
         <translation type="vanished">این گوشی بتواند با اینترنت موبایل هم فایل‌های مشترک کامپیوتر را مرور و دانلود کند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="179"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="181"/>
         <source>Copied text and images, both ways.</source>
         <translation>متن و تصویر کپی‌شده، دوطرفه.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="183"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="185"/>
         <source>Screen mirroring</source>
         <translation>آینه‌سازی صفحه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="183"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="185"/>
         <source>Its screen and apps in windows on this PC.</source>
         <translation>صفحه و برنامه‌هایش در پنجره‌هایی روی این کامپیوتر.</translation>
     </message>
@@ -26913,27 +26915,27 @@ What it needs
         <translation type="vanished">این گوشی بتواند صفحه این کامپیوتر را ببیند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="188"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="190"/>
         <source>Share this PC&apos;s screen</source>
         <translation>اشتراک صفحه این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="188"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="190"/>
         <source>It may see it without asking. Control has its own switch.</source>
         <translation>بدون پرسیدن می‌تواند آن را ببیند. کنترل کلید جداگانه‌ای دارد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="192"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
         <source>Webcam</source>
         <translation>وب‌کم</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="192"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
         <source>Use it as this PC&apos;s camera, as NectarLink Webcam.</source>
         <translation>از آن به‌عنوان دوربین این کامپیوتر، با نام NectarLink Webcam، استفاده کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="196"/>
         <source>Share PC webcam to phone</source>
         <translation>اشتراک وب‌کم کامپیوتر با گوشی</translation>
     </message>
@@ -26942,52 +26944,52 @@ What it needs
         <translation type="vanished">این گوشی بتواند وب‌کم این کامپیوتر را ببیند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="197"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="199"/>
         <source>See this PC&apos;s webcam</source>
         <translation>دیدن وب‌کم این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="201"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="203"/>
         <source>Media controls</source>
         <translation>کنترل‌های رسانه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="201"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="203"/>
         <source>Play, pause and skip what&apos;s playing.</source>
         <translation>پخش، مکث و رد کردن چیزی که پخش می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="203"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="205"/>
         <source>Use the phone&apos;s microphone on this PC.</source>
         <translation>از میکروفون گوشی روی این کامپیوتر استفاده کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="207"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="209"/>
         <source>Remote mouse and keyboard</source>
         <translation>ماوس و کیبورد از راه دور</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="207"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="209"/>
         <source>Remote mouse, keyboard and Deck</source>
         <translation>ماوس، کیبورد و Deck از راه دور</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="208"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="210"/>
         <source>Use this device to control this PC.</source>
         <translation>از این دستگاه برای کنترل این کامپیوتر استفاده کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="210"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="212"/>
         <source>Run Deck shell commands</source>
         <translation>اجرای دستورهای شل Deck</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="210"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="212"/>
         <source>Only turn this on for a phone you trust.</source>
         <translation>فقط برای گوشی‌ای که به آن اعتماد دارید روشنش کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="212"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="214"/>
         <source>Phone controls</source>
         <translation>کنترل‌های گوشی</translation>
     </message>
@@ -26996,29 +26998,29 @@ What it needs
         <translation type="vanished">وای‌فای، مزاحم نشوید، چراغ‌قوه و صدا از خانه.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="216"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="218"/>
         <source>Lock, sleep and wake PC</source>
         <translation>قفل، خواب و بیدار کردن کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="216"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="218"/>
         <source>From the phone or its quick settings.</source>
         <translation>از گوشی یا تنظیمات سریعش.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="238"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="240"/>
         <source>1 to allow</source>
         <translation>۱ مورد نیاز به اجازه دارد</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="238"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="240"/>
         <source>%n to allow</source>
         <translation>
             <numerusform>%Ln مورد نیاز به اجازه دارد</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="379"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="382"/>
         <source>Quit NectarLink</source>
         <translation>خروج از NectarLink</translation>
     </message>
@@ -27027,181 +27029,181 @@ What it needs
         <translation type="vanished">توقف روی این کامپیوتر تا وقتی دوباره بازش کنید</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="381"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="384"/>
         <source>quit exit close stop shut down</source>
         <translation>خروج بستن توقف خاموش کردن</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="579"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="582"/>
         <source>Honey</source>
         <translation>عسل</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="580"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="583"/>
         <source>Sage</source>
         <translation>مریم‌گلی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="581"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="584"/>
         <source>Lavender</source>
         <translation>اسطوخودوس</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="582"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="585"/>
         <source>Ocean</source>
         <translation>اقیانوس</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="583"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="586"/>
         <source>Black</source>
         <translation>سیاه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="606"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="609"/>
         <source>When phone connects</source>
         <translation>وقتی گوشی وصل شود</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="607"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="610"/>
         <source>When phone disconnects</source>
         <translation>وقتی گوشی قطع شود</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="609"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="612"/>
         <source>When phone moves away</source>
         <translation>وقتی گوشی دور شود</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="610"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="613"/>
         <source>When phone comes back</source>
         <translation>وقتی گوشی برگردد</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="611"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="614"/>
         <source>When phone rings</source>
         <translation>وقتی گوشی زنگ بخورد</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="612"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="615"/>
         <source>When call ends</source>
         <translation>وقتی تماس تمام شود</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="613"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="616"/>
         <source>When phone battery is low</source>
         <translation>وقتی باتری گوشی کم باشد</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="614"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="617"/>
         <source>When phone starts charging</source>
         <translation>وقتی شارژ گوشی شروع شود</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="621"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="624"/>
         <source>Lock this PC</source>
         <translation>قفل کردن این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="622"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="625"/>
         <source>Sleep this PC</source>
         <translation>بردن این کامپیوتر به حالت خواب</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="624"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="627"/>
         <source>Pause PC media</source>
         <translation>مکث رسانه کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="626"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="629"/>
         <source>Resume PC media</source>
         <translation>ادامه رسانه کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="627"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="630"/>
         <source>Mute PC audio</source>
         <translation>بی‌صدا کردن کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="628"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="631"/>
         <source>Unmute PC audio</source>
         <translation>باصدا کردن کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="629"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="632"/>
         <source>Run command</source>
         <translation>اجرای دستور</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="630"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="633"/>
         <source>Run Deck tile</source>
         <translation>اجرای کاشی Deck</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="631"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="634"/>
         <source>Run adb command</source>
         <translation>اجرای دستور adb</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="633"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="636"/>
         <source>Show notification</source>
         <translation>نمایش اعلان</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="734"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="737"/>
         <source>Delete 1 chat note?</source>
         <translation>۱ یادداشت چت حذف شود؟</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="735"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="738"/>
         <source>Delete %n chat notes?</source>
         <translation>
             <numerusform>%Ln یادداشت چت حذف شود؟</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="736"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="739"/>
         <source>Delete older chat notes?</source>
         <translation>یادداشت‌های قدیمی‌تر چت حذف شوند؟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="738"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="962"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="741"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="965"/>
         <source>Chat notes on this PC older than a day are deleted now. Files stay, and your other devices keep their copies.</source>
         <translation>یادداشت‌های چت این کامپیوتر که بیش از یک روز از آن‌ها گذشته همین حالا حذف می‌شوند. فایل‌ها می‌مانند و دستگاه‌های دیگرتان نسخه خودشان را نگه می‌دارند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="740"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="964"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="743"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="967"/>
         <source>Chat notes on this PC older than a week are deleted now. Files stay, and your other devices keep their copies.</source>
         <translation>یادداشت‌های چت این کامپیوتر که بیش از یک هفته از آن‌ها گذشته همین حالا حذف می‌شوند. فایل‌ها می‌مانند و دستگاه‌های دیگرتان نسخه خودشان را نگه می‌دارند.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="741"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="965"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="744"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="968"/>
         <source>Chat notes on this PC older than %n days are deleted now. Files stay, and your other devices keep their copies.</source>
         <translation>
             <numerusform>یادداشت‌های چت این کامپیوتر که بیش از %Ln روز از آن‌ها گذشته همین حالا حذف می‌شوند. فایل‌ها می‌مانند و دستگاه‌های دیگرتان نسخه خودشان را نگه می‌دارند.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="768"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="771"/>
         <source>Delete 1 clip?</source>
         <translation>۱ مورد حذف شود؟</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="769"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="772"/>
         <source>Delete %n clips?</source>
         <translation>
             <numerusform>%Ln مورد حذف شود؟</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="770"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="773"/>
         <source>Delete older clips?</source>
         <translation>کپی‌های قدیمی‌تر حذف شوند؟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="772"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="775"/>
         <source>Saved clips on this PC that the new limit leaves out are deleted now. Pinned clips stay.</source>
         <translation>کپی‌های ذخیره‌شده روی این کامپیوتر که در حد جدید جا نمی‌شوند همین حالا حذف می‌شوند. سنجاق‌شده‌ها می‌مانند.</translation>
     </message>
@@ -27210,206 +27212,206 @@ What it needs
         <translation type="vanished">قفل این رایانه را با حسگر اثر انگشت گوشی باز کنید. پیش‌فرض خاموش است. راه‌اندازی فقط یک بار به تأیید مدیر نیاز دارد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="814"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="817"/>
         <source>Save texts and calls as</source>
         <translation>ذخیره پیامک‌ها و تماس‌ها با نام</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="816"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="819"/>
         <source>JSON files (*.json)</source>
         <translation>فایل‌های JSON (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="827"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="830"/>
         <source>Back up photos to</source>
         <translation>پشتیبان‌گیری عکس‌ها در</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="836"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="839"/>
         <source>Sync into</source>
         <translation>همگام‌سازی در</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="848"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="851"/>
         <source>Save recordings in</source>
         <translation>ذخیره ضبط‌ها در</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="858"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="861"/>
         <source>Choose a ring sound</source>
         <translation>انتخاب صدای زنگ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="860"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="863"/>
         <source>Sounds (%1)</source>
         <translation>صداها (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="896"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="899"/>
         <source>Let agents send files from</source>
         <translation>اجازه ارسال فایل به عامل‌ها از</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="905"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="908"/>
         <source>Choose a video file</source>
         <translation>انتخاب فایل ویدیو</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="908"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="911"/>
         <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
         <translation>ویدیوها (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="909"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1002"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="912"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1005"/>
         <source>All files (*)</source>
         <translation>همه فایل‌ها (*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="967"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="970"/>
         <source>Timeline entries on this PC older than 30 days are deleted now.</source>
         <translation>موارد Timeline این کامپیوتر که بیش از ۳۰ روز از آن‌ها گذشته همین حالا حذف می‌شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="968"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="971"/>
         <source>Timeline entries on this PC older than 90 days are deleted now.</source>
         <translation>موارد Timeline این کامپیوتر که بیش از ۹۰ روز از آن‌ها گذشته همین حالا حذف می‌شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="969"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="972"/>
         <source>Timeline entries on this PC older than a year are deleted now.</source>
         <translation>موارد Timeline این کامپیوتر که بیش از یک سال از آن‌ها گذشته همین حالا حذف می‌شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="972"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="975"/>
         <source>Notification history older than a day is deleted now.</source>
         <translation>تاریخچه اعلان‌های قدیمی‌تر از یک روز همین حالا حذف می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="973"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="976"/>
         <source>Notification history older than 3 days is deleted now.</source>
         <translation>تاریخچه اعلان‌های قدیمی‌تر از ۳ روز همین حالا حذف می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="974"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="977"/>
         <source>Notification history older than a week is deleted now.</source>
         <translation>تاریخچه اعلان‌های قدیمی‌تر از یک هفته همین حالا حذف می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="975"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="978"/>
         <source>Notification history older than 30 days is deleted now.</source>
         <translation>تاریخچه اعلان‌های قدیمی‌تر از ۳۰ روز همین حالا حذف می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="988"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="991"/>
         <source>Export settings</source>
         <translation>خروجی گرفتن از تنظیمات</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="990"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1002"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="993"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1005"/>
         <source>Settings files (*.json)</source>
         <translation>فایل‌های تنظیمات (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1000"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1003"/>
         <source>Import settings</source>
         <translation>وارد کردن تنظیمات</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1028"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1031"/>
         <source>Import settings?</source>
         <translation>تنظیمات وارد شود؟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1028"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1031"/>
         <source>Can&apos;t import these settings</source>
         <translation>این تنظیمات را نمی‌شود وارد کرد</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1037"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1040"/>
         <source>Settings it changes: %1. The rest stay as they are.</source>
         <translation>تنظیم‌هایی که عوض می‌شوند: %1. بقیه همان‌طور می‌مانند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1038"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1041"/>
         <source>Nothing else in this file changes a setting.</source>
         <translation>چیز دیگری در این فایل تنظیمی را عوض نمی‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1039"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1042"/>
         <source>Your settings already match this file.</source>
         <translation>تنظیماتتان همین حالا با این فایل یکی است.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1058"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1061"/>
         <source>Left out, change yourself if you want: %1</source>
         <translation>کنار گذاشته شد، اگر می‌خواهید خودتان عوض کنید: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1067"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1070"/>
         <source>Left out: %1</source>
         <translation>کنار گذاشته‌شده: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1199"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1202"/>
         <source>Settings</source>
         <translation>تنظیمات</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1249"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1272"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1252"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1275"/>
         <source>Search settings</source>
         <translation>جستجو در تنظیمات</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1287"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1290"/>
         <source>Fold all</source>
         <translation>بستن همه بخش‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1306"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1309"/>
         <source>No setting matches &quot;%1&quot;.</source>
         <translation>تنظیمی با «%1» پیدا نشد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1586"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1589"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1592"/>
         <source>Keep phone screen off</source>
         <translation>خاموش نگه داشتن صفحه گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1587"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1590"/>
         <source>Mirroring and app windows start with this phone&apos;s screen off. Needs Elevated.</source>
         <translation>آینه‌سازی و پنجره برنامه‌ها با صفحه خاموش این گوشی شروع می‌شوند. به Elevated نیاز دارد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1673"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1676"/>
         <source>Beside this PC</source>
         <translation>کنار این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1677"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1680"/>
         <source>Update NectarLink on that PC to use this edge.</source>
         <translation>برای استفاده از این لبه، NectarLink را روی آن کامپیوتر به‌روز کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1678"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1681"/>
         <source>Update NectarLink on this phone to use this edge.</source>
         <translation>برای استفاده از این لبه، NectarLink را روی این گوشی به‌روز کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1680"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1683"/>
         <source>Move the mouse over that edge to use that PC. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time.</source>
         <translation>برای کار با آن کامپیوتر، ماوس را از آن لبه رد کنید. برای برگشتن، ماوس را برگردانید یا Ctrl+Alt+Esc را بزنید. آن کامپیوتر بار اول می‌پرسد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1681"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1684"/>
         <source>Move the mouse over that edge to use the phone. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.</source>
         <translation>برای کار با گوشی، ماوس را از آن لبه رد کنید. برای برگشتن، ماوس را برگردانید یا Ctrl+Alt+Esc را بزنید. به Elevated نیاز دارد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1699"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1702"/>
         <source>Arrange…</source>
         <translation>چیدمان…</translation>
     </message>
@@ -27455,18 +27457,18 @@ What it needs
         <translation>وسط</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1713"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1716"/>
         <source>Zone height</source>
         <translation>ارتفاع ناحیه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1713"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1716"/>
         <source>Zone width</source>
         <translation>عرض ناحیه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1734"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1746"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1737"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1766"/>
         <source>Edge delay</source>
         <translation>تأخیر لبه</translation>
     </message>
@@ -27483,53 +27485,55 @@ What it needs
         <translation type="vanished">روی پنجره بزرگ‌شده کمی بیشتر، تا بتوانید به زبانه‌ها و دکمه‌هایش برسید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1748"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1749"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1768"/>
         <source>Instant</source>
         <translation>فوری</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1749"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1750"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1769"/>
         <source>%1 s</source>
         <translation>‏%1 ثانیه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1764"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1785"/>
         <source>Keys on that Mac</source>
         <translation>کلیدها روی آن Mac</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1766"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1787"/>
         <source>In the same places as on a Mac&apos;s keyboard: Ctrl is Control, Win is Option and Alt is Command.</source>
         <translation>در همان جاهای صفحه‌کلید Mac: Ctrl همان Control، Win همان Option و Alt همان Command است.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1768"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1789"/>
         <source>Pick what each key is there.</source>
         <translation>انتخاب کنید هر کلید آنجا چه باشد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1769"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1790"/>
         <source>Ctrl is Command, Win is Control and Alt is Option, so Ctrl+C copies there too.</source>
         <translation>‏Ctrl همان Command، Win همان Control و Alt همان Option است، پس Ctrl+C آنجا هم کپی می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1773"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1794"/>
         <source>As on Windows</source>
         <translation>مانند Windows</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1774"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1795"/>
         <source>As on a Mac</source>
         <translation>مانند Mac</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1775"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1796"/>
         <source>Your own</source>
         <translation>دلخواه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1819"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1823"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1840"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1844"/>
         <source>Drag with left button to scroll</source>
         <translation>کشیدن با دکمه چپ برای اسکرول</translation>
     </message>
@@ -27538,14 +27542,14 @@ What it needs
         <translation type="vanished">دکمه چپ را نگه دارید و روی گوشی بکشید تا مثل کشیدن انگشت اسکرول شود، نه کشیدن با ماوس.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1839"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1843"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1860"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1864"/>
         <source>Hide this PC&apos;s pointer while it&apos;s on that PC</source>
         <translation>پنهان کردن نشانگر این کامپیوتر وقتی روی آن کامپیوتر است</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1840"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1844"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1861"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1865"/>
         <source>Hide the PC pointer while it&apos;s on the phone</source>
         <translation>پنهان کردن نشانگر کامپیوتر وقتی روی گوشی است</translation>
     </message>
@@ -27558,7 +27562,7 @@ What it needs
         <translation type="vanished">از همان لبه‌ای که برمی‌گردید، در همان ارتفاع، دوباره دیده می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1881"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1902"/>
         <source>Try Settings on one page?</source>
         <translation>تنظیمات را در یک صفحه امتحان می‌کنید؟</translation>
     </message>
@@ -27567,103 +27571,103 @@ What it needs
         <translation type="vanished">همه بخش‌ها در یک صفحه، و هرکدام همان‌جا باز می‌شود. هر وقت بخواهید می‌توانید در «ظاهر» برگردید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1897"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1918"/>
         <source>Not now</source>
         <translation>الان نه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1904"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1925"/>
         <source>Try</source>
         <translation>امتحان</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1943"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1964"/>
         <source>Build output</source>
         <translation>خروجی ساخت</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1944"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1965"/>
         <source>Temp and caches</source>
         <translation>فایل‌های موقت</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1945"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1966"/>
         <source>OS junk</source>
         <translation>فایل‌های اضافی سیستم</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1946"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1967"/>
         <source>Version control</source>
         <translation>کنترل نسخه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2092"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2113"/>
         <source>Edit synced folder</source>
         <translation>ویرایش پوشه همگام</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2092"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2113"/>
         <source>Sync folders</source>
         <translation>همگام‌سازی پوشه‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2101"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2122"/>
         <source>The phone asks once to let this PC in. NectarLink there also needs All files access, or this folder under Selected folders only.</source>
         <translation>گوشی یک بار می‌پرسد که این کامپیوتر را راه بدهد. NectarLink آنجا «دسترسی به همه فایل‌ها»، یا این پوشه زیر «فقط پوشه‌های انتخاب‌شده»، را هم لازم دارد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2106"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2127"/>
         <source>Sync with</source>
         <translation>همگام‌سازی با</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2106"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2127"/>
         <source>Pair a phone to sync this folder with.</source>
         <translation>برای همگام‌سازی این پوشه، گوشی‌ای جفت کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2127"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2148"/>
         <source>Folder on the phone</source>
         <translation>پوشه روی گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2161"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2182"/>
         <source>Another folder on the phone</source>
         <translation>پوشه دیگری روی گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2175"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2196"/>
         <source>Another folder, like WhatsApp/Media</source>
         <translation>پوشه‌ای دیگر، مثل WhatsApp/Media</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2185"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2206"/>
         <source>Hide the phone&apos;s folders</source>
         <translation>پنهان کردن پوشه‌های گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2185"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2206"/>
         <source>Browse the phone&apos;s folders</source>
         <translation>مرور پوشه‌های گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2199"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2220"/>
         <source>Folder on this PC</source>
         <translation>پوشه روی این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2206"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2227"/>
         <source>A folder of its own for each, in Pictures, Music, Videos or Documents</source>
         <translation>برای هرکدام پوشه‌ای جدا، در تصاویر، موسیقی، ویدیوها یا اسناد</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2216"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2237"/>
         <source>Choose…</source>
         <translation>انتخاب…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2223"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2227"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2244"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2248"/>
         <source>Keep each folder&apos;s name</source>
         <translation>نگه داشتن نام هر پوشه</translation>
     </message>
@@ -27672,17 +27676,17 @@ What it needs
         <translation type="vanished">هر پوشه گوشی به‌جای اینکه مستقیم در پوشه انتخابی‌تان بریزد، در پوشه‌ای با نام خودش می‌رود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2260"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2281"/>
         <source>Phone to PC</source>
         <translation>گوشی به کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2261"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2282"/>
         <source>PC to phone</source>
         <translation>کامپیوتر به گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2262"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2283"/>
         <source>Both ways</source>
         <translation>دوطرفه</translation>
     </message>
@@ -27699,14 +27703,14 @@ What it needs
         <translation type="vanished">فایل‌های جدید و تغییرکرده گوشی به کامپیوتر کپی می‌شوند. چیزی از کامپیوتر به گوشی نمی‌رود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2285"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2290"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2306"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2311"/>
         <source>Also remove deleted files</source>
         <translation>فایل‌های حذف‌شده هم برداشته شوند</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2285"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2290"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2306"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2311"/>
         <source>Also remove from the PC</source>
         <translation>از کامپیوتر هم برداشته شوند</translation>
     </message>
@@ -27715,13 +27719,13 @@ What it needs
         <translation type="vanished">فایل همگامی که در یک طرف حذف کنید از طرف دیگر هم می‌رود. در کامپیوتر به سطل بازیافت می‌رود، یا اگر درایوش سطل ندارد می‌ماند. در گوشی، عکس‌ها و ویدیوها اگر اندروید سطل زباله داشته باشد به آن می‌روند و بقیه فایل‌ها برای همیشه حذف می‌شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2288"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2309"/>
         <source>A synced file you delete on the phone goes to the PC&apos;s Recycle Bin. It stays if its drive has none.</source>
         <translation>فایل همگامی که روی گوشی حذف کنید به سطل بازیافت کامپیوتر می‌رود. اگر درایوش سطل ندارد می‌ماند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2296"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2352"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2317"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2373"/>
         <source>Ignore patterns</source>
         <translation>الگوهای نادیده گرفتن</translation>
     </message>
@@ -27730,8 +27734,8 @@ What it needs
         <translation type="vanished">در هر خط یک الگو به سبک gitignore، نسبت به این پوشه (مثلاً build/‎، ‎*.tmp، ‎!keep.me). فایل‌های نادیده‌گرفته دیگر همگام نمی‌شوند و هیچ‌وقت حذف نمی‌شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2378"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2382"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2399"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2403"/>
         <source>Include dotfiles</source>
         <translation>همراه فایل‌های نقطه‌دار</translation>
     </message>
@@ -27740,140 +27744,140 @@ What it needs
         <translation type="vanished">فایل‌ها و پوشه‌هایی را که نامشان با نقطه شروع می‌شود همگام می‌کند، مثل ‎.env یا ‎.config. اگر خاموش باشد، هنوز می‌توانید با الگوهای ! در بالا فایل‌های نقطه‌دار مشخصی را بیاورید (مثلاً ‎!.env).</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="2405"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2426"/>
         <source>Add %n folders</source>
         <translation>
             <numerusform>افزودن %Ln پوشه</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2406"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2427"/>
         <source>Add</source>
         <translation>افزودن</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2449"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2470"/>
         <source>%1 · Direct (without a VPN)</source>
         <translation>‏%1 · مستقیم (بدون VPN)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2473"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2494"/>
         <source>Couldn&apos;t use this network interface.</source>
         <translation>از این کارت شبکه نشد استفاده کرد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2525"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2546"/>
         <source>Phone&apos;s hotspot network</source>
         <translation>شبکه هات‌اسپات گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2534"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2555"/>
         <source>Wi-Fi networks this PC has joined before. Your system keeps their passwords; NectarLink never sees them.</source>
         <translation>شبکه‌های وای‌فایی که این کامپیوتر قبلاً به آن‌ها وصل شده. رمزشان را سیستم نگه می‌دارد؛ NectarLink هیچ‌وقت آن‌ها را نمی‌بیند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2535"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2556"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from your system Wi-Fi list first.</source>
         <translation>این کامپیوتر هنوز هیچ شبکه وای‌فایی ذخیره نکرده. اول یک بار از فهرست وای‌فای سیستم به هات‌اسپات گوشی وصل شوید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2537"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2558"/>
         <source>Wi-Fi networks this PC has joined before. Windows keeps their passwords; NectarLink never sees them.</source>
         <translation>شبکه‌های وای‌فایی که این کامپیوتر قبلاً به آن‌ها وصل شده. رمزشان را ویندوز نگه می‌دارد؛ NectarLink هیچ‌وقت آن‌ها را نمی‌بیند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2538"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2559"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list first.</source>
         <translation>این کامپیوتر هنوز هیچ شبکه وای‌فایی ذخیره نکرده. اول یک بار از فهرست وای‌فای ویندوز به هات‌اسپات گوشی وصل شوید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2575"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2596"/>
         <source>Don&apos;t join</source>
         <translation>وصل نشود</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2674"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2684"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2695"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2705"/>
         <source>Search fonts</source>
         <translation>جستجوی فونت</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2752"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2773"/>
         <source>No fonts match.</source>
         <translation>فونتی پیدا نشد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2759"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2780"/>
         <source>Only fonts with the letters for %1 are listed.</source>
         <translation>فقط فونت‌هایی که حروف %1 را دارند در فهرست هستند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2817"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2838"/>
         <source>Log</source>
         <translation>گزارش فعالیت</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2834"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2855"/>
         <source>Show only lines with</source>
         <translation>فقط خط‌هایی که دارند</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2839"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2860"/>
         <source>Only lines with…</source>
         <translation>فقط خط‌های دارای…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2846"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2867"/>
         <source>Show new lines</source>
         <translation>نمایش خط‌های جدید</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2877"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2898"/>
         <source>Nothing logged that matches.</source>
         <translation>چیزی با این مشخصات ثبت نشده.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2892"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2913"/>
         <source>Open folder</source>
         <translation>باز کردن پوشه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2898"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2919"/>
         <source>Copy</source>
         <translation>کپی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2927"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2948"/>
         <source>If the one you choose isn&apos;t there, the call stays on your phone.</source>
         <translation>اگر دستگاهی که انتخاب می‌کنید وصل نباشد، تماس روی گوشی شما می‌ماند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2962"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2983"/>
         <source>Talk on calls through</source>
         <translation>حرف زدن در تماس با</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2981"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3002"/>
         <source>No microphone found on this PC.</source>
         <translation>میکروفونی روی این کامپیوتر پیدا نشد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3023"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3044"/>
         <source>Play the phone&apos;s microphone into</source>
         <translation>پخش میکروفون گوشی در</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3056"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3077"/>
         <source>Unpair %1?</source>
         <translation>جفت‌سازی %1 لغو شود؟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3062"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3083"/>
         <source>Both devices forget each other. You can pair them again any time.</source>
         <translation>هر دو دستگاه همدیگر را فراموش می‌کنند. هر وقت بخواهید می‌توانید دوباره جفتشان کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3097"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3118"/>
         <source>Clear all local history and caches?</source>
         <translation>همه تاریخچه‌ها و حافظه‌های موقت این کامپیوتر پاک شود؟</translation>
     </message>
@@ -27886,13 +27890,13 @@ What it needs
         <translation type="vanished">تاریخچه کلیپ‌بورد، Timeline، تاریخچه اعلان‌ها، پیام‌های نگه‌داشته‌شده، تصاویر بندانگشتی و تاریخچه انتقال‌های این کامپیوتر را حذف می‌کند. دستگاه‌های جفت‌شده، تنظیمات و فایل‌های دانلودشده می‌مانند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3115"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3136"/>
         <source>Clear everything</source>
         <translation>پاک کردن همه‌چیز</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="508"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3138"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3159"/>
         <source>Remove from list</source>
         <translation>حذف از فهرست</translation>
     </message>
@@ -30415,86 +30419,91 @@ What it needs
     </message>
     <message>
         <location filename="rust_strings.h" line="1397"/>
+        <source>NectarLink can&apos;t install the update by itself here. Download it from the release page.</source>
+        <translation>NectarLink اینجا نمی‌تواند به‌روزرسانی را خودش نصب کند. آن را از صفحهٔ انتشار دانلود کنید.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1398"/>
         <source>NectarLink is still on the version you had. Try again from Settings.</source>
         <translation>‏NectarLink هنوز همان نسخه قبلی است. از تنظیمات دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1398"/>
+        <location filename="rust_strings.h" line="1399"/>
         <source>NectarLink is up to date.</source>
         <translation>‏NectarLink به‌روز است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1399"/>
+        <location filename="rust_strings.h" line="1400"/>
         <source>NectarLink is updated to %1</source>
         <translation>‏NectarLink به %1 به‌روز شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1400"/>
+        <location filename="rust_strings.h" line="1401"/>
         <source>Nightly %1</source>
         <translation>Nightly %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1401"/>
+        <location filename="rust_strings.h" line="1402"/>
         <source>Nightly %1 (%2)</source>
         <translation>Nightly %1 (%2)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1402"/>
+        <location filename="rust_strings.h" line="1403"/>
         <source>The download was damaged, so it wasn&apos;t installed. Try again.</source>
         <translation>دانلود خراب بود، برای همین نصب نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1403"/>
+        <location filename="rust_strings.h" line="1404"/>
         <source>The update couldn&apos;t be downloaded. Check your internet connection and try again.</source>
         <translation>به‌روزرسانی دانلود نشد. اتصال اینترنتتان را بررسی کنید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1404"/>
+        <location filename="rust_strings.h" line="1405"/>
         <source>The update couldn&apos;t be saved. Check that there&apos;s free space and try again.</source>
         <translation>به‌روزرسانی ذخیره نشد. ببینید جای خالی باشد و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1405"/>
+        <location filename="rust_strings.h" line="1406"/>
         <source>The update couldn&apos;t be started. Try again.</source>
         <translation>به‌روزرسانی شروع نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1406"/>
+        <location filename="rust_strings.h" line="1407"/>
         <source>The update didn&apos;t install</source>
         <translation>به‌روزرسانی نصب نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1407"/>
+        <location filename="rust_strings.h" line="1408"/>
         <source>The update is installed. Restart NectarLink to use it.</source>
         <translation>به‌روزرسانی نصب شد. برای استفاده، NectarLink را ببندید و باز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1408"/>
+        <location filename="rust_strings.h" line="1409"/>
         <source>There isn&apos;t enough free space on your drive. Free some up, then try again from Settings.</source>
         <translation>روی درایو فضای خالی کافی نیست. کمی جا باز کنید و دوباره از تنظیمات امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1409"/>
+        <location filename="rust_strings.h" line="1410"/>
         <source>There&apos;s no update to install.</source>
         <translation>به‌روزرسانی‌ای برای نصب نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1410"/>
+        <location filename="rust_strings.h" line="1411"/>
         <source>Update</source>
         <translation>به‌روزرسانی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1411"/>
+        <location filename="rust_strings.h" line="1412"/>
         <source>Update now, or later from Settings.</source>
         <translation>الان به‌روزرسانی کنید یا بعداً از تنظیمات.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1412"/>
+        <location filename="rust_strings.h" line="1413"/>
         <source>Updates for this copy come from your package manager.</source>
         <translation>به‌روزرسانی این نسخه از مدیر بسته‌تان می‌آید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1413"/>
+        <location filename="rust_strings.h" line="1414"/>
         <source>Your phone reconnects on its own.</source>
         <translation>گوشی‌تان خودش دوباره وصل می‌شود.</translation>
     </message>
@@ -31279,87 +31288,87 @@ What it needs
 <context>
     <name>WebShare</name>
     <message>
-        <location filename="rust_strings.h" line="1414"/>
+        <location filename="rust_strings.h" line="1415"/>
         <source>Choose files</source>
         <translation>انتخاب فایل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1415"/>
+        <location filename="rust_strings.h" line="1416"/>
         <source>Copied</source>
         <translation>کپی شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1416"/>
+        <location filename="rust_strings.h" line="1417"/>
         <source>Copy</source>
         <translation>کپی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1417"/>
+        <location filename="rust_strings.h" line="1418"/>
         <source>Didn&apos;t go through</source>
         <translation>انجام نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1418"/>
+        <location filename="rust_strings.h" line="1419"/>
         <source>Download</source>
         <translation>دانلود</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1419"/>
+        <location filename="rust_strings.h" line="1420"/>
         <source>Files</source>
         <translation>فایل‌ها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1420"/>
+        <location filename="rust_strings.h" line="1421"/>
         <source>Files from %1</source>
         <translation>فایل‌های %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1421"/>
+        <location filename="rust_strings.h" line="1422"/>
         <source>Not enough room on %1</source>
         <translation>جای کافی روی %1 نیست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1422"/>
+        <location filename="rust_strings.h" line="1423"/>
         <source>Nothing to download yet.</source>
         <translation>هنوز چیزی برای دانلود نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1423"/>
+        <location filename="rust_strings.h" line="1424"/>
         <source>Reconnecting…</source>
         <translation>در حال اتصال دوباره…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1424"/>
+        <location filename="rust_strings.h" line="1425"/>
         <source>Selected. Copy it from your browser&apos;s menu.</source>
         <translation>انتخاب شد. از منوی مرورگر کپی‌اش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1425"/>
+        <location filename="rust_strings.h" line="1426"/>
         <source>Send files to %1</source>
         <translation>ارسال فایل به %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1426"/>
+        <location filename="rust_strings.h" line="1427"/>
         <source>Sending…</source>
         <translation>در حال ارسال…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1427"/>
+        <location filename="rust_strings.h" line="1428"/>
         <source>Sent</source>
         <translation>ارسال شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1428"/>
+        <location filename="rust_strings.h" line="1429"/>
         <source>Text</source>
         <translation>متن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1429"/>
+        <location filename="rust_strings.h" line="1430"/>
         <source>This share has ended. Ask for a new QR code.</source>
         <translation>این اشتراک تمام شده است. کد QR جدیدی بخواهید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1430"/>
+        <location filename="rust_strings.h" line="1431"/>
         <source>or drop them here</source>
         <translation>یا اینجا رها کنید</translation>
     </message>
@@ -31658,232 +31667,232 @@ What it needs
 <context>
     <name>Webcam</name>
     <message>
-        <location filename="rust_strings.h" line="1431"/>
+        <location filename="rust_strings.h" line="1432"/>
         <source>%1 is away from this PC. Bring it closer to use its screen.</source>
         <translation>‏%1 از این کامپیوتر دور است. برای استفاده از صفحه‌اش نزدیک‌ترش بیاورید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1432"/>
+        <location filename="rust_strings.h" line="1433"/>
         <source>Allow NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions, then try again.</source>
         <translation>‏NectarLink Webcam را در System Settings › General › Login Items &amp; Extensions › Camera Extensions مجاز کنید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1433"/>
+        <location filename="rust_strings.h" line="1434"/>
         <source>Another app&apos;s virtual camera is running. NectarLink&apos;s will be removed when you restart your PC.</source>
         <translation>دوربین مجازی برنامه دیگری در حال اجراست. دوربین NectarLink با ری‌استارت کامپیوتر حذف می‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1434"/>
+        <location filename="rust_strings.h" line="1435"/>
         <source>Another app&apos;s virtual camera is running. Restart your PC to add NectarLink&apos;s.</source>
         <translation>دوربین مجازی برنامه دیگری در حال اجراست. برای افزودن دوربین NectarLink، کامپیوتر را ری‌استارت کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1435"/>
+        <location filename="rust_strings.h" line="1436"/>
         <source>Choose a video file before starting the webcam.</source>
         <translation>پیش از شروع وب‌کم، یک فایل ویدیو انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1436"/>
+        <location filename="rust_strings.h" line="1437"/>
         <source>Choose a window before starting the webcam.</source>
         <translation>پیش از شروع وب‌کم، یک پنجره انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1437"/>
+        <location filename="rust_strings.h" line="1438"/>
         <source>Couldn&apos;t get administrator rights for this.</source>
         <translation>دسترسی مدیر برای این کار گرفته نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1438"/>
+        <location filename="rust_strings.h" line="1439"/>
         <source>Couldn&apos;t open that video file. Try an MP4, MOV, or WMV video.</source>
         <translation>آن فایل ویدیو باز نشد. یک ویدیوی MP4، MOV یا WMV را امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1439"/>
+        <location filename="rust_strings.h" line="1440"/>
         <source>Couldn&apos;t start capturing that window.</source>
         <translation>گرفتن تصویر آن پنجره شروع نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1440"/>
+        <location filename="rust_strings.h" line="1441"/>
         <source>Couldn&apos;t start that webcam source.</source>
         <translation>آن منبع وب‌کم شروع نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1441"/>
+        <location filename="rust_strings.h" line="1442"/>
         <source>If other apps only show a still image after updating, restart your PC.</source>
         <translation>اگر برنامه‌های دیگر بعد از به‌روزرسانی فقط تصویر ثابتی نشان می‌دهند، کامپیوتر را ری‌استارت کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1442"/>
+        <location filename="rust_strings.h" line="1443"/>
         <source>Looping %1 · %2 × %3 · %4 fps</source>
         <translation>پخش تکراری %1 · %2 × %3 · %4 فریم در ثانیه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1443"/>
+        <location filename="rust_strings.h" line="1444"/>
         <source>Move NectarLink.app to the Applications folder, then try again.</source>
         <translation>‏NectarLink.app را به پوشه Applications ببرید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1444"/>
+        <location filename="rust_strings.h" line="1445"/>
         <source>Opening video file…</source>
         <translation>در حال باز کردن فایل ویدیو…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1445"/>
+        <location filename="rust_strings.h" line="1446"/>
         <source>PC window</source>
         <translation>پنجره کامپیوتر</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1446"/>
+        <location filename="rust_strings.h" line="1447"/>
         <source>Phone camera</source>
         <translation>دوربین گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1447"/>
+        <location filename="rust_strings.h" line="1448"/>
         <source>Phone screen</source>
         <translation>صفحه گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1448"/>
+        <location filename="rust_strings.h" line="1449"/>
         <source>Playing a video file needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>پخش فایل ویدیو به Media Feature Pack ویندوز نیاز دارد. آن را در تنظیمات ویندوز، System › Optional features اضافه کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1449"/>
+        <location filename="rust_strings.h" line="1450"/>
         <source>Screen mirroring is turned off for this phone.</source>
         <translation>آینه‌سازی صفحه برای این گوشی خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1450"/>
+        <location filename="rust_strings.h" line="1451"/>
         <source>Starting camera on %1…</source>
         <translation>در حال شروع دوربین روی %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1451"/>
+        <location filename="rust_strings.h" line="1452"/>
         <source>Starting window capture…</source>
         <translation>در حال شروع گرفتن تصویر پنجره…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1452"/>
+        <location filename="rust_strings.h" line="1453"/>
         <source>Stopped reading the video file.</source>
         <translation>خواندن فایل ویدیو متوقف شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1453"/>
+        <location filename="rust_strings.h" line="1454"/>
         <source>Streaming %1 · %2 × %3 · %4 fps</source>
         <translation>در حال پخش %1 · %2 × %3 · %4 فریم در ثانیه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1454"/>
+        <location filename="rust_strings.h" line="1455"/>
         <source>Streaming %1 × %2 · %3 fps from %4</source>
         <translation>در حال پخش %1 × %2 · %3 فریم در ثانیه از %4</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1455"/>
+        <location filename="rust_strings.h" line="1456"/>
         <source>Streaming %1&apos;s screen · %2 × %3 · %4 fps</source>
         <translation>در حال پخش صفحه %1 · %2 × %3 · %4 فریم در ثانیه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1456"/>
+        <location filename="rust_strings.h" line="1457"/>
         <source>That file didn&apos;t produce any video frames.</source>
         <translation>از آن فایل هیچ فریم ویدیویی به دست نیامد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1457"/>
+        <location filename="rust_strings.h" line="1458"/>
         <source>That file doesn&apos;t have a video track this PC can read.</source>
         <translation>آن فایل ویدیویی ندارد که این کامپیوتر بتواند بخواند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1458"/>
+        <location filename="rust_strings.h" line="1459"/>
         <source>That window is no longer open.</source>
         <translation>آن پنجره دیگر باز نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1459"/>
+        <location filename="rust_strings.h" line="1460"/>
         <source>The camera extension isn&apos;t inside this copy of NectarLink.app.</source>
         <translation>افزونه دوربین در این نسخه از NectarLink.app نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1460"/>
+        <location filename="rust_strings.h" line="1461"/>
         <source>The camera extension request failed (%1).</source>
         <translation>درخواست افزونه دوربین ناموفق بود (%1).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1461"/>
+        <location filename="rust_strings.h" line="1462"/>
         <source>The camera extension request failed: %1</source>
         <translation>درخواست افزونه دوربین ناموفق بود: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1462"/>
+        <location filename="rust_strings.h" line="1463"/>
         <source>The camera extension request was canceled.</source>
         <translation>درخواست افزونه دوربین لغو شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1463"/>
+        <location filename="rust_strings.h" line="1464"/>
         <source>The camera extension wasn&apos;t approved in time. Click Set up again, then turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>افزونه دوربین به‌موقع تأیید نشد. دوباره «راه‌اندازی» را بزنید و NectarLink Webcam را در System Settings › General › Login Items &amp; Extensions › Camera Extensions روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1464"/>
+        <location filename="rust_strings.h" line="1465"/>
         <source>The camera extension will be ready after you restart your Mac.</source>
         <translation>افزونه دوربین بعد از ری‌استارت مک آماده می‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1465"/>
+        <location filename="rust_strings.h" line="1466"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>گوشی وصل نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1466"/>
+        <location filename="rust_strings.h" line="1467"/>
         <source>The selected video file couldn&apos;t be found.</source>
         <translation>فایل ویدیوی انتخاب‌شده پیدا نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1467"/>
+        <location filename="rust_strings.h" line="1468"/>
         <source>The selected window was closed.</source>
         <translation>پنجره انتخاب‌شده بسته شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1468"/>
+        <location filename="rust_strings.h" line="1469"/>
         <source>The v4l2loopback module didn&apos;t load. Install it with your package manager, then try again.</source>
         <translation>ماژول v4l2loopback بار نشد. آن را با مدیر بسته‌تان نصب کنید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1469"/>
+        <location filename="rust_strings.h" line="1470"/>
         <source>The virtual camera couldn&apos;t be removed. Try again.</source>
         <translation>دوربین مجازی حذف نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1470"/>
+        <location filename="rust_strings.h" line="1471"/>
         <source>The virtual camera couldn&apos;t be set up. Try again.</source>
         <translation>دوربین مجازی راه‌اندازی نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1471"/>
+        <location filename="rust_strings.h" line="1472"/>
         <source>This PC can&apos;t decode that video file&apos;s format.</source>
         <translation>این کامپیوتر نمی‌تواند قالب آن فایل ویدیو را رمزگشایی کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1472"/>
+        <location filename="rust_strings.h" line="1473"/>
         <source>This copy of NectarLink doesn&apos;t include the camera extension. Install NectarLink from its DMG into the Applications folder.</source>
         <translation>این نسخه از NectarLink افزونه دوربین را ندارد. NectarLink را از فایل DMG آن در پوشه Applications نصب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1473"/>
+        <location filename="rust_strings.h" line="1474"/>
         <source>This phone can&apos;t share its screen. Update NectarLink on the phone.</source>
         <translation>این گوشی نمی‌تواند صفحه‌اش را به اشتراک بگذارد. NectarLink گوشی را به‌روز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1474"/>
+        <location filename="rust_strings.h" line="1475"/>
         <source>Turn on Screen mirroring and Webcam for this phone.</source>
         <translation>‏«آینه‌سازی صفحه» و «وب‌کم» را برای این گوشی روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1475"/>
+        <location filename="rust_strings.h" line="1476"/>
         <source>Update NectarLink on the phone to use it as a webcam.</source>
         <translation>برای استفاده از گوشی به‌عنوان وب‌کم، NectarLink آن را به‌روز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1481"/>
+        <location filename="rust_strings.h" line="1482"/>
         <source>macOS doesn&apos;t let this copy of NectarLink add a camera. It isn&apos;t signed for that.</source>
         <translation>‏macOS نمی‌گذارد این نسخه از NectarLink دوربین اضافه کند. برای این کار امضا نشده است.</translation>
     </message>
@@ -31896,27 +31905,27 @@ What it needs
         <translation type="vanished">برای استفاده از صفحه این گوشی به‌عنوان وب‌کم، «آینه‌سازی صفحه» و «وب‌کم» را برایش روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1476"/>
+        <location filename="rust_strings.h" line="1477"/>
         <source>Video file</source>
         <translation>فایل ویدیو</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1477"/>
+        <location filename="rust_strings.h" line="1478"/>
         <source>Waiting for %1 to share its screen…</source>
         <translation>در انتظار اشتراک صفحه %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1478"/>
+        <location filename="rust_strings.h" line="1479"/>
         <source>Waiting for your approval: turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>در انتظار تأیید شما: NectarLink Webcam را در System Settings › General › Login Items &amp; Extensions › Camera Extensions روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1479"/>
+        <location filename="rust_strings.h" line="1480"/>
         <source>Webcam is turned off for this phone.</source>
         <translation>وب‌کم برای این گوشی خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1480"/>
+        <location filename="rust_strings.h" line="1481"/>
         <source>Window capture isn&apos;t available on macOS yet.</source>
         <translation>گرفتن تصویر پنجره هنوز در مک ممکن نیست.</translation>
     </message>
@@ -31925,17 +31934,17 @@ What it needs
         <translation type="vanished">مک نگذاشت این نسخه از NectarLink افزونه دوربین را نصب کند: امضا یا پروفایل آن افزونه سیستمی را مجاز نمی‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1482"/>
+        <location filename="rust_strings.h" line="1483"/>
         <source>macOS rejected the camera extension: %1</source>
         <translation>مک افزونه دوربین را رد کرد: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1483"/>
+        <location filename="rust_strings.h" line="1484"/>
         <source>video file</source>
         <translation>فایل ویدیو</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1484"/>
+        <location filename="rust_strings.h" line="1485"/>
         <source>window</source>
         <translation>پنجره</translation>
     </message>
@@ -32087,197 +32096,197 @@ What it needs
 <context>
     <name>WifiShare</name>
     <message>
-        <location filename="rust_strings.h" line="1485"/>
+        <location filename="rust_strings.h" line="1486"/>
         <source>%1 already has %2</source>
         <translation>‏%1 از قبل %2 را دارد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1486"/>
+        <location filename="rust_strings.h" line="1487"/>
         <source>%1 can&apos;t take a network now. Try again later.</source>
         <translation>‏%1 الان نمی‌تواند شبکه بگیرد. بعدا دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1487"/>
+        <location filename="rust_strings.h" line="1488"/>
         <source>%1 couldn&apos;t save it</source>
         <translation>‏%1 نتوانست ذخیره‌اش کند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1488"/>
+        <location filename="rust_strings.h" line="1489"/>
         <source>%1 didn&apos;t save it</source>
         <translation>‏%1 ذخیره‌اش نکرد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1489"/>
+        <location filename="rust_strings.h" line="1490"/>
         <source>%1 had already got the password.</source>
         <translation>‏%1 رمز را از قبل گرفته بود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1490"/>
+        <location filename="rust_strings.h" line="1491"/>
         <source>%1 has %2 now</source>
         <translation>‏%1 حالا %2 را دارد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1491"/>
+        <location filename="rust_strings.h" line="1492"/>
         <source>%1 is on this PC already.</source>
         <translation>‏%1 از قبل در این کامپیوتر هست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1492"/>
+        <location filename="rust_strings.h" line="1493"/>
         <source>%1 is saved.</source>
         <translation>‏%1 ذخیره شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1493"/>
+        <location filename="rust_strings.h" line="1494"/>
         <source>%1 is sharing a Wi-Fi network</source>
         <translation>‏%1 یک شبکه وای‌فای به اشتراک می‌گذارد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1494"/>
+        <location filename="rust_strings.h" line="1495"/>
         <source>%1 isn&apos;t connected any more</source>
         <translation>‏%1 دیگر وصل نیست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1495"/>
+        <location filename="rust_strings.h" line="1496"/>
         <source>%1 isn&apos;t connected.</source>
         <translation>‏%1 وصل نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1496"/>
+        <location filename="rust_strings.h" line="1497"/>
         <source>A work or school network can&apos;t be shared.</source>
         <translation>شبکه محل کار یا مدرسه را نمی‌شود به اشتراک گذاشت.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1497"/>
+        <location filename="rust_strings.h" line="1498"/>
         <source>Can&apos;t be shared. Add it by hand.</source>
         <translation>نمی‌شود به اشتراک گذاشت. دستی اضافه‌اش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1498"/>
+        <location filename="rust_strings.h" line="1499"/>
         <source>Connected</source>
         <translation>وصل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1499"/>
+        <location filename="rust_strings.h" line="1500"/>
         <source>Couldn&apos;t copy the password.</source>
         <translation>کپی رمز ممکن نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1500"/>
+        <location filename="rust_strings.h" line="1501"/>
         <source>Couldn&apos;t reach %1. Try again.</source>
         <translation>دسترسی به %1 ممکن نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1501"/>
+        <location filename="rust_strings.h" line="1502"/>
         <source>Couldn&apos;t read the password. Type it instead.</source>
         <translation>خواندن رمز ممکن نشد. خودتان بنویسیدش.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1502"/>
+        <location filename="rust_strings.h" line="1503"/>
         <source>Enter the name, and a password of 8 to 63 letters, digits or signs.</source>
         <translation>نام و رمزی با 8 تا 63 حرف انگلیسی، رقم یا نشانه وارد کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1503"/>
+        <location filename="rust_strings.h" line="1504"/>
         <source>If NectarLink&apos;s notifications are off there, turn them on and share it again.</source>
         <translation>اگر اعلان‌های NectarLink آنجا خاموش است، روشنشان کنید و شبکه را دوباره به اشتراک بگذارید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1504"/>
+        <location filename="rust_strings.h" line="1505"/>
         <source>It got the password, but says it didn&apos;t save it.</source>
         <translation>رمز را گرفته، ولی می‌گوید ذخیره‌اش نکرده است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1505"/>
+        <location filename="rust_strings.h" line="1506"/>
         <source>It hasn&apos;t said whether it saved it.</source>
         <translation>معلوم نیست ذخیره شده یا نه.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1506"/>
+        <location filename="rust_strings.h" line="1507"/>
         <source>It stays there until someone removes it.</source>
         <translation>آنجا می‌ماند تا کسی حذفش کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1507"/>
+        <location filename="rust_strings.h" line="1508"/>
         <source>Joined %1.</source>
         <translation>به %1 وصل شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1508"/>
+        <location filename="rust_strings.h" line="1509"/>
         <source>No answer from %1</source>
         <translation>جوابی از %1 نیامد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1509"/>
+        <location filename="rust_strings.h" line="1510"/>
         <source>No password</source>
         <translation>بدون رمز</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1510"/>
+        <location filename="rust_strings.h" line="1511"/>
         <source>Nothing was changed.</source>
         <translation>چیزی عوض نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1511"/>
+        <location filename="rust_strings.h" line="1512"/>
         <source>Open NectarLink to answer.</source>
         <translation>برای جواب دادن NectarLink را باز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1512"/>
+        <location filename="rust_strings.h" line="1513"/>
         <source>Password copied. It leaves the clipboard in a minute.</source>
         <translation>رمز کپی شد. یک دقیقه دیگر از کلیپ‌بورد پاک می‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1513"/>
+        <location filename="rust_strings.h" line="1514"/>
         <source>Saved %1, but couldn&apos;t join it: it&apos;s out of reach, or the password is wrong.</source>
         <translation>‏%1 ذخیره شد، ولی وصل شدن ممکن نشد: یا در دسترس نیست یا رمز اشتباه است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1514"/>
+        <location filename="rust_strings.h" line="1515"/>
         <source>Sent to %1</source>
         <translation>به %1 فرستاده شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1515"/>
+        <location filename="rust_strings.h" line="1516"/>
         <source>That didn&apos;t work. Share it again from %1.</source>
         <translation>نشد. دوباره از %1 به اشتراک بگذارید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1516"/>
+        <location filename="rust_strings.h" line="1517"/>
         <source>The password wasn&apos;t sent.</source>
         <translation>رمز فرستاده نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1517"/>
+        <location filename="rust_strings.h" line="1518"/>
         <source>This PC can&apos;t save it. Pick %1 in its Wi-Fi list.</source>
         <translation>این کامپیوتر نمی‌تواند ذخیره‌اش کند. %1 را در فهرست وای‌فای آن انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1518"/>
+        <location filename="rust_strings.h" line="1519"/>
         <source>This PC can&apos;t use WPA3, which %1 needs.</source>
         <translation>این کامپیوتر از WPA3 که %1 لازم دارد پشتیبانی نمی‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1519"/>
+        <location filename="rust_strings.h" line="1520"/>
         <source>This PC kept its own %1, which has other security. If the new one is right, remove the old one first.</source>
         <translation>این کامپیوتر %1 خودش را که امنیت دیگری دارد نگه داشت. اگر شبکه جدید درست است، اول قدیمی را حذف کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1520"/>
+        <location filename="rust_strings.h" line="1521"/>
         <source>To share %1 with %2</source>
         <translation>برای اشتراک‌گذاری %1 با %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1521"/>
+        <location filename="rust_strings.h" line="1522"/>
         <source>Turned off on %1.</source>
         <translation>در %1 خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1522"/>
+        <location filename="rust_strings.h" line="1523"/>
         <source>Turned off on this PC.</source>
         <translation>در این کامپیوتر خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1523"/>
+        <location filename="rust_strings.h" line="1524"/>
         <source>Update NectarLink on %1.</source>
         <translation>‏NectarLink را روی %1 به‌روز کنید.</translation>
     </message>
