@@ -172,7 +172,7 @@ Card {
         objectName: "cardArtBackdrop"
         // Not on a bare player: the glow would draw a second, tinted card
         // inside the one it sits on.
-        visible: card.art.length > 0 && cardArtBg.status === Image.Ready && !Theme.graphite && !card.plain && !card.bare
+        visible: Theme.shaders && card.art.length > 0 && cardArtBg.status === Image.Ready && !Theme.graphite && !card.plain && !card.bare
         opacity: Theme.dark ? 0.38 : 0.26
         Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 320 } }
 

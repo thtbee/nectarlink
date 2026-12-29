@@ -91,6 +91,8 @@ pub struct Facts {
     /// adb, which phones on a USB cable connect through; `None` when USB is off.
     pub adb: Option<AdbFact>,
     pub usb_debugging_off: bool,
+    /// The graphics driver didn't work, and the processor draws the windows.
+    pub graphics_failed: bool,
     /// Optional helper tools missing from `PATH` on Linux.
     #[cfg(target_os = "linux")]
     pub missing_tools: Vec<&'static str>,
@@ -148,6 +150,7 @@ pub fn gather() -> Facts {
         devices,
         adb,
         usb_debugging_off: !crate::settings::usb_debugging(),
+        graphics_failed: crate::graphics::drawing() == crate::graphics::Drawing::DriverFailed,
         #[cfg(target_os = "linux")]
         missing_tools: windows_checks::missing_tools(),
         #[cfg(target_os = "linux")]
@@ -453,6 +456,19 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
             None,
         )),
         None => {}
+    }
+
+    if facts.graphics_failed {
+        checks.push(check(
+            "graphics",
+            Outcome::Warn,
+            tr!("Doctor", "NectarLink runs without your graphics card"),
+            tr!(
+                "Doctor",
+                "Its driver didn't work, so everything draws slower. Restart your PC to try again."
+            ),
+            None,
+        ));
     }
 
     #[cfg(target_os = "linux")]
@@ -860,6 +876,7 @@ mod tests {
             devices: vec![device_fact("Pixel", LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 })],
             adb: None,
             usb_debugging_off: false,
+            graphics_failed: false,
             #[cfg(target_os = "linux")]
             missing_tools: Vec::new(),
             #[cfg(target_os = "linux")]
@@ -938,6 +955,15 @@ mod tests {
         assert_eq!(checks[2].title, "A VPN is on: Tailscale", "it says which one");
         assert!(checks[3].detail.starts_with("Last seen 3 hours ago."), "{}", checks[3].detail);
         assert_eq!(checks[3].fix, Some("reconnect"));
+    }
+
+    #[test]
+    fn a_graphics_driver_that_failed_has_a_row_and_a_working_one_none() {
+        let mut f = facts();
+        assert!(diagnose(&f, 0).iter().all(|c| c.id != "graphics"));
+        f.graphics_failed = true;
+        let checks = diagnose(&f, 0);
+        assert_eq!(checks.iter().find(|c| c.id == "graphics").map(|c| c.outcome), Some(Outcome::Warn));
     }
 
     #[test]

@@ -201,7 +201,7 @@ Item {
                     readonly property real breath: breathClock.running ? 0.4 + 0.4 * breathClock.wave : 0.55
                     opacity: item.status === "waiting" ? breath : item.status === "paused" ? 0.45 : 1
                     LoopClock { id: breathClock; running: item.status === "waiting" && item.motion; period: 1800 }
-                    layer.enabled: barSlot.visible && width > 0 && height > 0 && fill.reach > 0
+                    layer.enabled: Theme.shaders && barSlot.visible && width > 0 && height > 0 && fill.reach > 0
                     layer.smooth: true
                     layer.effect: MultiEffect {
                         maskEnabled: true
@@ -212,13 +212,14 @@ Item {
                     Rectangle {
                         width: fill.reach
                         height: parent.height
+                        radius: Theme.shaders ? 0 : height / 2
                         color: Theme.primary
                     }
                     Rectangle {
                         id: sheen
                         readonly property real span: Math.min(72, Math.max(24, fill.reach * 0.6))
                         readonly property real at: sheenClock.swing
-                        visible: item.status === "running" && item.motion && fill.reach > span
+                        visible: item.status === "running" && item.motion && Theme.shaders && fill.reach > span
                         x: -span + (fill.reach + span) * at
                         width: span
                         height: parent.height

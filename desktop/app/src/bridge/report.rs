@@ -931,12 +931,16 @@ fn doctor_checks() -> Vec<(String, String)> {
 }
 
 /// What this PC says about itself in a report: [`pc_facts`], its graphics
-/// cards and how the last update went. The daily count doesn't carry those.
+/// cards, whether they draw the app, and how the last update went. The daily count doesn't carry those.
 fn facts_for_a_report() -> DeviceFacts {
     let last_update = crate::updater::last().map(|last| crate::updater::for_report(&last, now()));
+    let drawing = crate::graphics::for_report(crate::graphics::drawing()).map(str::to_owned);
     DeviceFacts {
         hardware: crate::graphics::cards(),
-        extra: last_update.into_iter().map(|line| ("last_update".into(), line)).collect(),
+        extra: [("drawing", drawing), ("last_update", last_update)]
+            .into_iter()
+            .filter_map(|(name, line)| Some((name.into(), line?)))
+            .collect(),
         ..pc_facts()
     }
 }

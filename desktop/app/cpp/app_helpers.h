@@ -108,6 +108,10 @@ void trim_memory_caches();
 // component caches when windows are unloaded.
 void register_qml_engine(QQmlEngine *engine);
 void register_qml_app_engine(QQmlApplicationEngine &engine);
+// Before the first window, once the app object is made (drawing.cpp): draws
+// this run with the processor, or with the graphics card and opens the app
+// again without it when its driver gives nothing to draw with.
+void choose_drawing(bool without_card);
 // Whether Qt Quick can draw with this PC's graphics driver, or Windows' own
 // renderer without one, tried with no window (trial.cpp).
 bool graphics_work();

@@ -479,7 +479,8 @@ Item {
             width: phoneArt.innerW
             height: phoneArt.innerH
 
-            readonly property bool wanted: root.picture.length > 0
+            // Without shaders nothing cuts it to the screen's shape.
+            readonly property bool wanted: Theme.shaders && root.picture.length > 0
             // Which image is in front; the other one loads the next picture.
             property bool frontIsA: true
             readonly property Image front: frontIsA ? picA : picB

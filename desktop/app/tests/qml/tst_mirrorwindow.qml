@@ -510,6 +510,25 @@ Item {
             }
         }
 
+        function test_without_the_graphics_card_the_picture_has_no_layer() {
+            // Its effect would draw nothing, and the picture with it (#1838).
+            const windows = Mirror.windows
+            const info = JSON.parse(windows)[0]
+            const dark = () => button("Dark picture: swap light and dark") || button("Show the picture as it is")
+            try {
+                info.dark = true
+                Mirror.windows = JSON.stringify([info])
+                tryVerify(() => video().layer.enabled)
+                verify(dark().shown)
+                Appearance.withoutCard = true
+                verify(!video().layer.enabled)
+                verify(!dark().shown, "nothing swaps them")
+            } finally {
+                Appearance.withoutCard = false
+                Mirror.windows = windows
+            }
+        }
+
         function test_side_bar_runs_down_the_edge() {
             Preferences.mirrorToolbarLayout = "side"
             wait(20)

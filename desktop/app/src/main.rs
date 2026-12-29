@@ -870,6 +870,8 @@ fn main() -> ExitCode {
         app.as_mut().set_application_name(&QString::from("Nectarlink"));
         app.as_mut().set_application_version(&QString::from(env!("CARGO_PKG_VERSION")));
     }
+    // Before any window: Qt settles how it draws with the first one.
+    graphics::choose_drawing(options.reopened == Some(core_stop::Why::CantDraw));
     // Before any QML loads, so every string is right on the first pass.
     let language = i18n::install(&settings.language, &settings.layout_direction);
     // Before any window, so what doesn't follow the setting live still matches it.

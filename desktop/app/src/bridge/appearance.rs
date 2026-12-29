@@ -48,6 +48,8 @@ pub mod qobject {
         #[qproperty(QString, phone_colors)]
         /// Whether Windows shows this app's notifications.
         #[qproperty(bool, toasts_enabled)]
+        /// This run draws with the processor, where effects made with shaders stay empty.
+        #[qproperty(bool, without_card)]
         type Appearance = super::AppearanceRust;
 
         /// Re-reads whether Windows shows this app's notifications (the user
@@ -77,6 +79,7 @@ pub struct AppearanceRust {
     contrast_colors: QString,
     phone_colors: QString,
     toasts_enabled: bool,
+    without_card: bool,
 }
 
 /// The Appearance's thread handle while QML has it.
@@ -107,6 +110,7 @@ impl cxx_qt::Initialize for qobject::Appearance {
         // On Linux, whether notifications show is asked off this thread:
         // until it's answered, they're taken to, so no warning flashes up.
         self.as_mut().set_toasts_enabled(true);
+        self.as_mut().set_without_card(crate::graphics::drawing() != crate::graphics::Drawing::Card);
         let qt = self.qt_thread();
         super::attach(&APPEARANCE, qt.clone(), || self.as_mut().refresh_appearance());
         super::subscribe(qt, Changes::STATUS | Changes::DEVICES, Self::refresh_phone_colors);

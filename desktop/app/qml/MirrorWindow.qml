@@ -678,7 +678,7 @@ Window {
         keepShape: win.info.app === true && !win.flexible
         fillsNearShape: win.info.app === true
         windowIcon: win.taskbar.picture || win.info.icon || ""
-        layer.enabled: win.dark && win.visible && win.visibility !== Window.Minimized && frameSize.width > 0
+        layer.enabled: Theme.shaders && win.dark && win.visible && win.visibility !== Window.Minimized && frameSize.width > 0
         layer.effect: ShaderEffect {
             fragmentShader: "qrc:/shaders/darken.frag.qsb"
         }
@@ -1118,7 +1118,7 @@ Window {
             // takes the newest one and keeps it.
             frozen: frost.visible
             watchChanges: win.zooming
-            layer.enabled: win.dark && frost.visible
+            layer.enabled: Theme.shaders && win.dark && frost.visible
             layer.effect: ShaderEffect {
                 fragmentShader: "qrc:/shaders/darken.frag.qsb"
             }
@@ -1441,7 +1441,8 @@ Window {
                 }
                 IconButton {
                     id: darkBtn
-                    readonly property bool shown: true
+                    // A shader swaps them.
+                    readonly property bool shown: Theme.shaders
                     readonly property bool on: win.dark
                     visible: shown && win.sideToolbar
                     iconPath: Icons.moon

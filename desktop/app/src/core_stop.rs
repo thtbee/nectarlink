@@ -13,6 +13,11 @@
 //! the new copy doesn't start, this one stays open and says so, with a button
 //! that opens it again. The new copy says the same when its core can't start
 //! either; it says that it reopened only once the core is ready.
+//!
+//! It opens again the same way, with the core fine, when the graphics driver gives
+//! it nothing to draw with (`cpp/drawing.cpp`, #1838): how Qt draws is settled for
+//! as long as the app runs. The new copy draws with the processor, so it can't come
+//! to this again, and the start after that has the graphics card again.
 
 use std::{
     ffi::OsString,
@@ -60,6 +65,9 @@ pub const RECORDINGS_WITHIN: Duration = Duration::from_secs(6);
 /// How long the interface may take to start quitting, before what it would save
 /// is saved from here.
 const UI_WITHIN: Duration = Duration::from_secs(4);
+/// How long an update that's under way may hold up opening again without the
+/// graphics card.
+const UPDATE_WITHIN: Duration = Duration::from_secs(10);
 /// How long quitting may take once the core has stopped, recordings included.
 const QUIT_WITHIN: Duration = Duration::from_secs(15);
 /// How long the new copy waits for this one to end: longer than all of the above.
@@ -71,6 +79,8 @@ pub const START_TRIES: u32 = 5;
 pub const START_EVERY: Duration = Duration::from_secs(3);
 
 static STOPPED: AtomicBool = AtomicBool::new(false);
+/// A window couldn't be drawn with the graphics card.
+static CANT_DRAW: AtomicBool = AtomicBool::new(false);
 /// The system's error code, 0 when the panic had none.
 static CODE: AtomicI32 = AtomicI32::new(0);
 /// The user pressed Reopen.
@@ -102,6 +112,9 @@ pub enum Why {
     Other,
     /// The user pressed Reopen.
     Asked,
+    /// By itself: the graphics driver gave nothing to draw with. This copy draws
+    /// with the processor.
+    CantDraw,
 }
 
 impl Why {
@@ -110,6 +123,7 @@ impl Why {
             Why::Resources => "resources",
             Why::Other => "other",
             Why::Asked => "asked",
+            Why::CantDraw => "cant-draw",
         }
     }
 
@@ -126,6 +140,7 @@ impl Why {
         match text {
             "resources" => Why::Resources,
             "other" => Why::Other,
+            "cant-draw" => Why::CantDraw,
             _ => Why::Asked,
         }
     }
@@ -257,6 +272,24 @@ pub fn reopen() {
     }
 }
 
+/// Called from `cpp/drawing.cpp`, on the interface's thread, when Qt can't draw a
+/// window with the graphics card: NectarLink opens again without it. False when it
+/// can't, as nothing waits to do it.
+#[cfg_attr(windows, allow(dead_code))]
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn nectarlink_cant_draw() -> bool {
+    if WATCHER.get().is_none() {
+        return false;
+    }
+    // Every window that's open says so.
+    if !CANT_DRAW.swap(true, Ordering::AcqRel) {
+        tracing::error!("the graphics driver gives NectarLink nothing to draw with");
+        wake();
+    }
+    true
+}
+
 /// The app has started to quit. With the core stopped, the thread here ends the
 /// process if that takes too long: the usual watchdog is a new thread, which the
 /// system may not start.
@@ -283,13 +316,24 @@ fn next(stopped: bool, quitting: bool, asked: bool) -> Next {
     }
 }
 
-/// Waits until the core has stopped. In a copy opened by the one before, says
-/// that it reopened once its core is ready, and gives why it was opened and the
-/// error when the core won't start.
-fn wait_for_end(reopened: Option<Why>) -> Option<(Why, String)> {
+/// Why this copy can't go on.
+#[derive(Debug, PartialEq, Eq)]
+enum End {
+    /// The core stopped.
+    Stopped,
+    /// It was opened by the copy before, for this reason, and its core won't start.
+    NotStarted(Why, String),
+    /// Nothing can be drawn with the graphics card.
+    CantDraw,
+}
+
+/// Waits until this copy can't go on. In one opened by the copy before, says that
+/// it reopened once its core is ready.
+fn wait_for_end(reopened: Option<Why>) -> End {
     wait_for_end_with(
         reopened,
         &STOPPED,
+        &CANT_DRAW,
         &INTERFACE_UP,
         || core_host::try_host()?.hub.read(|s| opened(s.status.as_ref())),
         |why| {
@@ -303,13 +347,17 @@ fn wait_for_end(reopened: Option<Why>) -> Option<(Why, String)> {
 fn wait_for_end_with(
     mut reopened: Option<Why>,
     stopped_flag: &AtomicBool,
+    cant_draw: &AtomicBool,
     interface_ready: &AtomicBool,
     current_status: impl Fn() -> Option<Opened>,
     mut on_ready: impl FnMut(Why),
-) -> Option<(Why, String)> {
+) -> End {
     loop {
         if stopped_flag.load(Ordering::Acquire) {
-            return None;
+            return End::Stopped;
+        }
+        if cant_draw.load(Ordering::Acquire) {
+            return End::CantDraw;
         }
         let known = reopened
             .filter(|_| interface_ready.load(Ordering::Acquire))
@@ -322,7 +370,7 @@ fn wait_for_end_with(
             Some((why, Opened::Failed(error))) => {
                 // The same from here on as a core that stopped.
                 stopped_flag.store(true, Ordering::Release);
-                return Some((why, error));
+                return End::NotStarted(why, error);
             }
             None => std::thread::park(),
         }
@@ -345,11 +393,16 @@ struct Watch {
 
 impl Watch {
     fn run(mut self, reopened: Option<Why>) {
-        let failed = wait_for_end(reopened);
+        let mut end = wait_for_end(reopened);
+        if end == End::CantDraw && !quitting_now() {
+            self.on_cant_draw();
+            // Still here: the phones stay connected, so it goes on without a window.
+            end = wait_for_end_with(None, &STOPPED, &AtomicBool::new(false), &INTERFACE_UP, || None, |_| {});
+        }
         if !quitting_now() {
-            match failed {
-                Some((why, error)) => self.on_failed_start(why, &error),
-                None => self.on_stop(),
+            match end {
+                End::NotStarted(why, error) => self.on_failed_start(why, &error),
+                End::Stopped | End::CantDraw => self.on_stop(),
             }
         }
         loop {
@@ -399,6 +452,30 @@ impl Watch {
             }
         }
         self.say_stopped();
+    }
+
+    /// Nothing shows in this copy's windows: opens NectarLink again, drawn by the
+    /// processor. When that doesn't work, a notification says so, and without a tray
+    /// icon to quit it from, this copy ends.
+    fn on_cant_draw(&self) {
+        // Mostly a look for updates, over in a moment. Not in the middle of installing one.
+        let asked = Instant::now();
+        while crate::bridge::updater::busy() && asked.elapsed() < UPDATE_WITHIN {
+            std::thread::sleep(LOOK_EVERY);
+        }
+        if quitting_now() {
+            return;
+        }
+        let Err(e) = self.reopen(Why::CantDraw) else { return };
+        tracing::error!(error = %e, "couldn't open NectarLink again without the graphics card");
+        toast::show(own_toast(
+            "NectarLink".into(),
+            tr!("CoreStop", "NectarLink couldn't reopen. Quit it, then open it again."),
+            Vec::new(),
+        ));
+        if !crate::quit::has_tray() {
+            crate::bridge::app::request_quit();
+        }
     }
 
     /// This copy was opened again, and its core doesn't start. It stays open to say
@@ -479,7 +556,7 @@ fn quitting_now() -> bool {
 /// Ends the process after `limit`, unless it has ended before.
 fn end_after(limit: Duration) -> ! {
     std::thread::sleep(limit);
-    tracing::error!("quitting takes too long with the core stopped, ending the process");
+    tracing::error!("quitting takes too long, ending the process");
     crash::end_run();
     #[cfg(windows)]
     crate::platform::resources::end_now();
@@ -622,7 +699,9 @@ fn stopped_toast(resources: bool) -> toast::Toast {
 /// In the new copy: says why NectarLink closed and opened, when it did by itself.
 pub fn announce(why: Why) {
     let body = match why {
-        Why::Asked => return,
+        // Connection Doctor says why it's slower: a pop-up would come at every start
+        // for as long as the driver doesn't work.
+        Why::Asked | Why::CantDraw => return,
         Why::Resources => {
             tr!("CoreStop", "Windows ran out of system resources. If it happens again, restart the PC.")
         }
@@ -727,7 +806,7 @@ mod tests {
         let options = crate::bootstrap::parse_options_from(arguments(Why::Resources, false, &test));
         assert_eq!(options.reopened, Some(Why::Resources));
         assert!(options.minimized && options.data_dir.is_some() && options.share.is_none());
-        for why in [Why::Resources, Why::Other, Why::Asked] {
+        for why in [Why::Resources, Why::Other, Why::Asked, Why::CantDraw] {
             assert_eq!(Why::parse(why.as_str()), why);
         }
     }
@@ -819,6 +898,7 @@ mod tests {
                 let res = wait_for_end_with(
                     Some(Why::Resources),
                     &stopped_flag,
+                    &AtomicBool::new(false),
                     &ready_flag,
                     || hub.read(|s| opened(s.status.as_ref())),
                     |_| {},
@@ -833,7 +913,7 @@ mod tests {
         let outcome = rx
             .recv_timeout(Duration::from_secs(2))
             .expect("interface_up must wake watcher when Failed was set beforehand");
-        assert_eq!(outcome, Some((Why::Resources, "no resources".into())));
+        assert_eq!(outcome, End::NotStarted(Why::Resources, "no resources".into()));
         assert!(stopped_flag.load(Ordering::Acquire));
         watcher.join().unwrap();
 
@@ -855,6 +935,7 @@ mod tests {
                 wait_for_end_with(
                     Some(Why::Other),
                     &stopped_flag,
+                    &AtomicBool::new(false),
                     &ready_flag,
                     || hub.read(|s| opened(s.status.as_ref())),
                     |why| {
@@ -872,6 +953,27 @@ mod tests {
         assert_eq!(why, Why::Other);
         stopped_flag.store(true, Ordering::Release);
         watcher.thread().unpark();
-        assert_eq!(watcher.join().unwrap(), None);
+        assert_eq!(watcher.join().unwrap(), End::Stopped);
+    }
+
+    #[test]
+    fn a_window_that_cant_be_drawn_ends_the_wait_and_a_stopped_core_comes_first() {
+        let wait = |stopped: bool, cant_draw: bool| {
+            wait_for_end_with(
+                None,
+                &AtomicBool::new(stopped),
+                &AtomicBool::new(cant_draw),
+                &AtomicBool::new(true),
+                || None,
+                |_| {},
+            )
+        };
+        assert_eq!(wait(false, true), End::CantDraw);
+        assert_eq!(wait(true, true), End::Stopped);
+    }
+
+    #[test]
+    fn with_nothing_to_open_it_again_qt_ends_the_app_as_before() {
+        assert!(!nectarlink_cant_draw(), "no copy waits for it here");
     }
 }

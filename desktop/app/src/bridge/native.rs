@@ -125,6 +125,11 @@ pub mod ffi {
         /// Records the active QML engine so `trim_memory_caches` can run GC and
         /// clear component caches.
         fn register_qml_app_engine(engine: Pin<&mut QQmlApplicationEngine>);
+        /// Before the first window, once the app object is made: draws this run
+        /// with the processor, or with the graphics card and opens the app again
+        /// without it when its driver gives nothing to draw with (not on Windows,
+        /// where Qt goes over to Windows' own renderer).
+        fn choose_drawing(without_card: bool);
         /// Whether Qt Quick can draw here: loads the graphics driver as the
         /// first window does, with no window (`--trial`).
         fn graphics_work() -> bool;

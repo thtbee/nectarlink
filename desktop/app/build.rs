@@ -898,6 +898,7 @@ fn main() {
             "cpp/linux_media_tray.cpp",
             "cpp/quit_watch.cpp",
             "cpp/closing_click.cpp",
+            "cpp/drawing.cpp",
             "cpp/trial.cpp",
             "cpp/input_region.h",
             "cpp/input_region.cpp",
@@ -1043,6 +1044,7 @@ fn main() {
     println!("cargo:rerun-if-changed=cpp/linux_media_tray.cpp");
     println!("cargo:rerun-if-changed=cpp/quit_watch.cpp");
     println!("cargo:rerun-if-changed=cpp/closing_click.cpp");
+    println!("cargo:rerun-if-changed=cpp/drawing.cpp");
     println!("cargo:rerun-if-changed=cpp/trial.cpp");
     println!("cargo:rerun-if-changed=cpp/frame_stats.h");
     println!("cargo:rerun-if-changed=cpp/input_region.h");

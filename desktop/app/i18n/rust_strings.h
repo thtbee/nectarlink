@@ -520,6 +520,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Doctor", "It hasn't connected yet."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "It was disconnected on this PC. Select Reconnect on Home."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "It works, but slower. A VPN or a guest Wi-Fi often causes this."), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "Its driver didn't work, so everything draws slower. Restart your PC to try again."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Keep %1 reachable in the background (%2)"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Last seen %1."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Leave the guest Wi-Fi if you're on one, turn off AP isolation in the router, or use a USB cable."), // desktop/app/src/doctor.rs
@@ -527,6 +528,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Doctor", "NectarLink is in the top bar"), // desktop/app/src/linux/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "NectarLink isn't allowed through Windows Firewall"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "NectarLink isn't allowed through the firewall"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "NectarLink runs without your graphics card"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Needed to connect by USB cable."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Needs the desktop portal (xdg-desktop-portal) or access to /dev/uinput."), // desktop/app/src/linux/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "No answer. The connection may have just dropped."), // desktop/app/src/doctor.rs

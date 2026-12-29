@@ -15,7 +15,8 @@ Item {
     property alias implicitImageHeight: image.implicitHeight
     property real radius: Theme.radiusMd
 
-    readonly property bool layerActive: root.visible && root.width > 0 && root.height > 0 && root.radius > 0
+    // Without shaders the corners stay square.
+    readonly property bool layerActive: Theme.shaders && root.visible && root.width > 0 && root.height > 0 && root.radius > 0
         && (image.status === Image.Ready || image.opacity > 0)
     // The layers follow the image's status, which goes back to Loading when a
     // change of display scale reloads it (see LayerGate).
