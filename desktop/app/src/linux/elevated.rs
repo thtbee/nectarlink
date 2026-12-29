@@ -5,6 +5,8 @@
 #![allow(unsafe_code)]
 
 use std::{
+    io::Write,
+    os::unix::fs::FileExt,
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::Mutex,
@@ -19,7 +21,16 @@ pub enum Error {
     Other(String),
 }
 
+/// What `pkexec` says, in every language, when the password was wrong too often, or this account
+/// may not. Its exit code is the same without a program that asks for one.
+const NOT_AUTHORIZED: &str = "Not authorized";
+
 impl Error {
+    /// It did ask, and the answer wasn't good enough: another try can work.
+    pub fn not_authorized(&self) -> bool {
+        matches!(self, Self::Other(why) if why == NOT_AUTHORIZED)
+    }
+
     #[allow(non_snake_case)]
     pub fn Failed(msg: String) -> Self {
         Self::Other(msg)
@@ -88,9 +99,13 @@ fn as_root(program: &Path, elevated: bool) -> Result<Command, Error> {
     Ok(command)
 }
 
-pub fn classify_exit_code(code: Option<i32>, ran_via_pkexec: bool) -> Result<i32, Error> {
+/// `said`: what it wrote to stderr, where that was read.
+fn classify_exit_code(code: Option<i32>, ran_via_pkexec: bool, said: &str) -> Result<i32, Error> {
     match code {
         Some(126) if ran_via_pkexec => Err(Error::Declined),
+        Some(127) if ran_via_pkexec && said.contains(NOT_AUTHORIZED) => {
+            Err(Error::Failed(NOT_AUTHORIZED.into()))
+        }
         // Not allowed to, no program to ask with, or the program didn't start.
         Some(127) if ran_via_pkexec => Err(Error::Failed("pkexec couldn't run it as root".into())),
         Some(c) => Ok(c),
@@ -131,7 +146,7 @@ pub fn start(program: &Path, params: &str) -> Result<Process, Error> {
         for _ in 0..10 {
             match child.try_wait() {
                 Ok(Some(status)) => {
-                    classify_exit_code(status.code(), true)?;
+                    classify_exit_code(status.code(), true, "")?;
                     break;
                 }
                 Ok(None) => std::thread::sleep(Duration::from_millis(10)),
@@ -148,8 +163,23 @@ pub fn start(program: &Path, params: &str) -> Result<Process, Error> {
 /// prompt was dismissed.
 pub fn run(program: &Path, args: &[&str]) -> Result<i32, Error> {
     let elevated = is_elevated();
-    let status = as_root(program, elevated)?.args(args).status().map_err(|e| Error::Failed(e.to_string()))?;
-    classify_exit_code(status.code(), !elevated)
+    let mut command = as_root(program, elevated)?;
+    let (code, said) = run_and_hear(command.args(args)).map_err(|e| Error::Failed(e.to_string()))?;
+    classify_exit_code(code, !elevated, &said)
+}
+
+/// Runs `command` and waits for it to end: its exit code, and the start of what it wrote to stderr,
+/// which goes on to this program's own. By a file without a name, not a pipe: were this program to
+/// end meanwhile, writing to that would end a package manager in the middle of its work.
+fn run_and_hear(command: &mut Command) -> std::io::Result<(Option<i32>, String)> {
+    let Ok((file, stderr)) = tempfile::tempfile().and_then(|file| Ok((file.try_clone()?, file))) else {
+        return Ok((command.status()?.code(), String::new()));
+    };
+    let code = command.stderr(stderr).status()?.code();
+    let mut said = [0u8; 4096];
+    let len = file.read_at(&mut said, 0).unwrap_or(0);
+    let _ = std::io::stderr().write_all(&said[..len]);
+    Ok((code, String::from_utf8_lossy(&said[..len]).into_owned()))
 }
 
 /// Runs `script` as root in the system's shell, stopping at the first command
@@ -195,10 +225,26 @@ mod tests {
 
     #[test]
     fn tells_a_dismissed_prompt_from_one_that_couldnt_run() {
-        assert_eq!(classify_exit_code(Some(126), true), Err(Error::Declined));
-        assert!(matches!(classify_exit_code(Some(127), true), Err(Error::Other(_))));
-        assert_eq!(classify_exit_code(Some(0), true), Ok(0));
-        assert_eq!(classify_exit_code(Some(1), true), Ok(1));
-        assert_eq!(classify_exit_code(Some(127), false), Ok(127));
+        assert_eq!(classify_exit_code(Some(126), true, ""), Err(Error::Declined));
+        let no_agent =
+            "Error creating textual authentication agent: Error opening current controlling terminal";
+        assert!(!classify_exit_code(Some(127), true, no_agent).unwrap_err().not_authorized());
+        assert_eq!(classify_exit_code(Some(0), true, ""), Ok(0));
+        assert_eq!(classify_exit_code(Some(1), true, ""), Ok(1));
+        assert_eq!(classify_exit_code(Some(127), false, ""), Ok(127));
+        // As pkexec ends after a password that was wrong too often.
+        let run = |script: &str| run_and_hear(Command::new("/bin/sh").args(["-c", script])).unwrap();
+        let (code, said) =
+            run("echo 'Error executing command as another user: Not authorized' >&2; exit 127");
+        assert!(classify_exit_code(code, true, &said).unwrap_err().not_authorized());
+    }
+
+    #[test]
+    fn what_a_command_leaves_running_isnt_waited_for() {
+        let started = std::time::Instant::now();
+        let left =
+            run_and_hear(Command::new("/bin/sh").args(["-c", "echo left >&2; sleep 20 & exit 3"])).unwrap();
+        assert_eq!(left, (Some(3), "left\n".into()));
+        assert!(started.elapsed() < Duration::from_secs(10));
     }
 }

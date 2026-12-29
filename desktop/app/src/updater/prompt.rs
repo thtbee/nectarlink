@@ -211,6 +211,7 @@ fn install_as_root(script: &str, staged: &str, update: &Update) -> Result<(), St
         Ok(0) => return Ok(()),
         Ok(code) => format!("the install as root exited with status {code}"),
         Err(elevated::Error::Declined) => "the administrator prompt was declined".into(),
+        Err(e) if e.not_authorized() => "the administrator's password wasn't given".into(),
         Err(e) => return Err(by_hand(update, &e.to_string())),
     };
     tracing::warn!(error = why, "update failed");
