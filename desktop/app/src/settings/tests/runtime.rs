@@ -756,3 +756,29 @@ fn runtime_values_set_from_many_threads_at_once_all_stay() {
         assert_eq!(nickname_for(&format!("phone{t}")), Some(format!("Phone {t}")));
     }
 }
+
+/// The fields older versions read are only for a file without places: here they'd
+/// bring the last device back.
+#[test]
+fn the_last_device_around_the_monitors_can_be_taken_away() {
+    let _store = ScopedStore::new();
+    let device = nectarlink_core::DeviceId([7; 32]).to_string();
+    let place = BesidePlace {
+        device: device.clone(),
+        side: "right".into(),
+        monitor: "m1".into(),
+        ..BesidePlace::default()
+    };
+    set_beside_places(vec![place.clone()]);
+    assert_eq!(beside_places(), [place]);
+    assert_eq!(
+        read_runtime(|s| (s.phone_beside.clone(), s.phone_beside_side.clone())),
+        (device, "right".into())
+    );
+    set_beside_places(Vec::new());
+    assert_eq!(beside_places(), []);
+    assert_eq!(read_runtime(|s| (s.phone_beside.clone(), s.phone_beside_side.clone())), Default::default());
+    // Nor does the file bring it back at the next start.
+    let saved = serde_json::to_string(&read_runtime(Settings::clone)).unwrap();
+    assert_eq!(serde_json::from_str::<Settings>(&saved).unwrap().sanitized().beside_places, []);
+}
