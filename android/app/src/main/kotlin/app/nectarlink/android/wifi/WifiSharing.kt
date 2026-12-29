@@ -78,6 +78,9 @@ internal object WifiSharing {
 
     fun offered(pcId: String, offer: WifiOffer) = offers.update { it + (pcId to offer) }
 
+    /** Whether an offer from [pcId] waits for an answer. */
+    fun waits(pcId: String): Boolean = pcId in offers.value
+
     /**
      * Takes [pcId]'s offer [id] to answer it: only the first of two taps gets it, and a tap
      * meant for one offer never answers the next.

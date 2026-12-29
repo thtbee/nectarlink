@@ -88,7 +88,8 @@ internal object WifiOffers {
             .addAction(0, context.getString(R.string.wifi_save), save)
             .addAction(0, context.getString(R.string.wifi_not_now), no)
             .setDeleteIntent(no)
-            .setAutoCancel(true)
+            // It goes once the offer is taken ([WifiSaveActivity]): a PC's own tap leaves it here to answer.
+            .setAutoCancel(false)
             .setTimeoutAfter(ANSWER_WITHIN_MS)
             // The network's name tells where someone is: not on the lock screen.
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
@@ -145,7 +146,11 @@ class WifiSaveActivity : ComponentActivity() {
         // Not a PC's own tap in its window with this phone's screen.
         if (savedInstanceState != null || PcInput.answeredByPc(this)) return finishOverlay()
         val taken = WifiSharing.takeOffer(pc, intent.getStringExtra(WifiOffers.EXTRA_OFFER).orEmpty())
-            ?: return over(R.string.wifi_offer_over)
+        if (taken == null) {
+            // Unless it's another offer's by now.
+            if (!WifiSharing.waits(pc)) WifiOffers.dismiss(this, pc)
+            return over(R.string.wifi_offer_over)
+        }
         WifiOffers.dismiss(this, pc)
         offer = taken
         when {

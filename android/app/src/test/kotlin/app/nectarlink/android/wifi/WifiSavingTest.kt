@@ -15,6 +15,7 @@ import android.content.pm.PackageInfo
 import android.net.wifi.WifiNetworkSuggestion
 import android.provider.Settings
 import app.nectarlink.android.R
+import app.nectarlink.android.mirror.PcInput
 import app.nectarlink.core.WifiNetwork
 import app.nectarlink.core.WifiOffer
 import app.nectarlink.core.WifiOutcome
@@ -26,6 +27,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -110,6 +112,34 @@ class WifiSavingTest {
             shadowOf(notification.contentIntent).savedIntent.getStringExtra(WifiOffers.EXTRA_OFFER)
         assertEquals("a1", offerOf(first))
         assertEquals("a2", offerOf(second))
+    }
+
+    @Test
+    fun aPcsOwnTapLeavesTheQuestionAndOneThatsOverGoes() {
+        // Kept in memory for the process, with a clock that starts over for each test.
+        fun forgetTaps() = PcInput::class.java.getDeclaredField("lastTapMs").apply { isAccessible = true }.setLong(PcInput, 0)
+        val manager = shadowOf(app.getSystemService(NotificationManager::class.java))
+        shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val offer = WifiOffer("a1", "Cafe", WifiSecurity.PSK, hidden = false)
+        WifiSharing.offered("pc", offer)
+        assertTrue(WifiOffers.show(app, "pc", "Desk", offer))
+        val question = manager.allNotifications.single()
+        assertEquals("a tap alone doesn't remove it", 0, question.flags and Notification.FLAG_AUTO_CANCEL)
+        fun tap() = Robolectric.buildActivity(WifiSaveActivity::class.java, shadowOf(question.contentIntent).savedIntent).create()
+        try {
+            PcInput.pointerEntered("pc")
+            PcInput.buttons(app, "pc", 1)
+            PcInput.buttons(app, "pc", 0)
+            tap()
+            assertEquals(1, manager.allNotifications.size)
+            assertNotNull("still there to answer", WifiSharing.takeOffer("pc", "a1"))
+        } finally {
+            PcInput.pointerLeft("pc")
+            PcInput.stopPointer()
+            forgetTaps()
+        }
+        tap()
+        assertTrue(manager.allNotifications.isEmpty())
     }
 
     @Test
