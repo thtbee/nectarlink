@@ -454,6 +454,30 @@ jobs:
           path: target/package/*-setup.exe
           retention-days: 14
 
+  # Needs the published versions and their real feeds, so it can fail for reasons that aren't
+  # this commit's. Not required.
+  desktop-update:
+    name: An update arrives by itself (${{ matrix.from }})
+    needs: desktop
+    runs-on: windows-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        from: [GitHub, the second place]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: nectarlink-windows-x64
+          path: target/package
+      - name: Install this build and wait for the newest published version
+        shell: pwsh
+        run: ./scripts/smoke-update-arrives.ps1 ${{ matrix.from != 'GitHub' && '-WithoutGitHub' || '' }}
+
   desktop-arm64:
     name: Windows app (ARM64 cross build)
     needs: changes

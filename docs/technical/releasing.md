@@ -320,6 +320,11 @@ Signing. Either plugs in after `package.ps1` builds the installer, before
 
 ## Testing an update before publishing
 
+CI runs `scripts/smoke-update-arrives.ps1` on each Windows build: it installs the build, leaves it alone, and
+waits until the app has found the newest published version in the real feed, downloaded it before a quiet moment,
+installed it and opened again. It does so once from GitHub and once from the second place, with GitHub out of
+reach. Right after a release there's nothing newer than the build, and it says so.
+
 Updaters only look at the latest published release, so test with two
 versions on a test PC and phone: install version N from its draft's files,
 publish N+1, and check that both apps update by themselves (`update.log` on
