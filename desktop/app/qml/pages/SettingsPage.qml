@@ -1739,18 +1739,36 @@ Item {
                 description: deviceCard.isLevel && deviceCard.besideDwellMs < 300
                     ? howLong + "\n" + qsTr("Longer over a maximized window or the taskbar, so you can reach what's there.")
                     : howLong
-                ValueSlider {
-                    objectName: "besideDwellSlider"
-                    width: 200
-                    from: 0
-                    to: 2000
-                    step: 100
-                    value: deviceCard.besideDwellMs
-                    label: qsTr("Edge delay")
-                    valueText: deviceCard.besideDwellMs === 0
-                        ? qsTr("Instant")
-                        : qsTr("%1 s").arg((deviceCard.besideDwellMs / 1000).toFixed(1))
-                    onMoved: (v) => deviceCard.saveBeside({ dwellMs: v })
+                Row {
+                    spacing: 10
+                    Txt {
+                        id: dwellText
+                        objectName: "besideDwellText"
+                        anchors.verticalCenter: parent.verticalCenter
+                        // As wide as its widest text, so the slider stays put while it's dragged.
+                        width: Math.ceil(Math.max(dwellMetrics.advanceWidth(qsTr("Instant")),
+                                                  dwellMetrics.advanceWidth(qsTr("%1 s").arg("2.0")))) + 2
+                        horizontalAlignment: Text.AlignRight
+                        role: "bodySmall"
+                        muted: true
+                        text: dwellSlider.valueText
+                        FontMetrics { id: dwellMetrics; font: dwellText.font }
+                    }
+                    ValueSlider {
+                        id: dwellSlider
+                        objectName: "besideDwellSlider"
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 200
+                        from: 0
+                        to: 2000
+                        step: 100
+                        value: deviceCard.besideDwellMs
+                        label: qsTr("Edge delay")
+                        valueText: deviceCard.besideDwellMs === 0
+                            ? qsTr("Instant")
+                            : qsTr("%1 s").arg((deviceCard.besideDwellMs / 1000).toFixed(1))
+                        onMoved: (v) => deviceCard.saveBeside({ dwellMs: v })
+                    }
                 }
             }
             // Which key is which on a Mac (Discussion #432).

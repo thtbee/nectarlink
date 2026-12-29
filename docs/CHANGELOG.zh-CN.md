@@ -409,6 +409,8 @@ missing.
   鼠标在电脑旁边的 Mac 上移动更流畅
 - A click on a Mac brings the window forward again on macOS 27
   在 macOS 27 上，点击窗口内容会再次将其置于前台
+- Edge delay shows how long it is again
+  “边缘延迟”再次显示所设的时长
 - Elevated no longer restarts when Wireless debugging goes off while USB debugging is on
   USB 调试开启时，关闭无线调试不再导致 Elevated 重启
 - On macOS 27, NectarLink leads you to the right permission
