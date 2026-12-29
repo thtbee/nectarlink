@@ -333,6 +333,12 @@ missing.
 
 ### Fixed
 
+- Pairing again after "Stop reconnecting" makes one connection
+  “停止重新连接”后再次配对时，只建立一个连接
+- A phone or PC whose app restarted is asked again for its texts, calls and wallpaper
+  应用重启后，会重新获取短信、通话和壁纸
+- "When phone connects" rules no longer run again when only the phone's app restarted
+  仅手机应用重启时，“手机连接时”规则不再重复运行
 - A second PC's mouse no longer takes over from the first without a word
   第二台电脑的鼠标不再悄悄取代第一台的
 - Unlock with phone no longer says that an account isn't set up

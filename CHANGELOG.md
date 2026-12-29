@@ -594,6 +594,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Pairing again after "Stop reconnecting" makes one connection** instead of sometimes two, so the first thing you
+  send right after it arrives.
+- **A phone or PC whose app restarted is asked again for its texts, calls and wallpaper,** also when it was back at
+  once.
+- **"When phone connects" rules no longer run again when only the phone's app restarted.**
 - **A second PC's mouse no longer takes over from the first without a word** on a phone or PC that has one already.
   It stays where it is, and NectarLink says why. Two PCs beside each other never swap their mice either
   ([#1807](https://github.com/thtbee/nectarlink/issues/1807)).
