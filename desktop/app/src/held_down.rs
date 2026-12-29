@@ -242,10 +242,10 @@ fn let_go_of_code(code: u32) -> bool {
         for button in BUTTONS.into_iter().filter(|&button| code & u32::from(button_bit(button)) != 0) {
             input::release_button_of_another_copy(button);
         }
-    } else if let Some(held) = input::HeldKey::of_code(code) {
-        if !input::let_go_of_key(&held) {
-            return false;
-        }
+    } else if let Some(held) = input::HeldKey::of_code(code)
+        && !input::let_go_of_key(&held)
+    {
+        return false;
     }
     input::held_input_reaches()
 }
