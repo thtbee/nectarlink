@@ -322,3 +322,32 @@ fn the_light_of_any_keyboard_says_whether_caps_lock_is_on() {
     assert_eq!(lit(dir.path(), "capslock"), Some(true));
     assert_eq!(lit(&dir.path().join("none"), "capslock"), None);
 }
+
+#[test]
+fn each_desktop_has_its_own_keys_for_a_gesture() {
+    use nectarlink_core::TouchGesture as G;
+    let pressed = |desktop: &str, gesture| {
+        let Chord { mods, name, .. } = KeysOf::of(desktop).gesture(gesture).expect("a chord");
+        (mods.to_vec(), name)
+    };
+    // GNOME 46 to 49 and KDE Plasma 6, as they come.
+    for (desktop, gesture, mods, name) in [
+        ("ubuntu:GNOME", G::Search, vec![], "win"),
+        ("ubuntu:GNOME", G::Notifications, vec![KeyMod::Win], "v"),
+        ("GNOME", G::DesktopNext, vec![KeyMod::Ctrl, KeyMod::Alt], "right"),
+        ("GNOME", G::TaskView, vec![], "win"),
+        ("KDE", G::Search, vec![], "win"),
+        ("KDE", G::Notifications, vec![KeyMod::Win], "n"),
+        ("KDE", G::DesktopPrevious, vec![KeyMod::Win, KeyMod::Ctrl], "left"),
+        ("KDE", G::TaskView, vec![KeyMod::Win], "w"),
+    ] {
+        assert_eq!(pressed(desktop, gesture), (mods, name), "{desktop} {gesture:?}");
+        // `wtype` gets it by this name.
+        assert!(resolve_key(name).is_some(), "{name}");
+    }
+    assert_eq!(KeysOf::of("Budgie:GNOME"), KeysOf::Other);
+    assert!(KeysOf::of("GNOME").task_view().is_some() && KeysOf::of("KDE").task_view().is_some());
+    for desktop in ["Hyprland", "sway", "niri", "X-Cinnamon", ""] {
+        assert_eq!(KeysOf::of(desktop).task_view(), None, "{desktop}: Super+Tab, as before");
+    }
+}

@@ -226,6 +226,9 @@ pub fn press_key(key: &str, mods: &[KeyMod]) {
         let _ = crate::links::power(PowerAction::Lock);
         return;
     }
+    if key.eq_ignore_ascii_case("task_view") && mods.is_empty() && own_task_view() {
+        return;
+    }
     let is_sign = nectarlink_core::remote_keys::SIGNS.contains(&key);
     if is_sign || (key.len() == 1 && mods.is_empty()) {
         // Where this layout has it, with the Shift or AltGr a sign takes.
