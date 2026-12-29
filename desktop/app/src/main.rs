@@ -1022,6 +1022,9 @@ fn main() -> ExitCode {
     if !settings::flush(Duration::from_secs(2)) {
         tracing::warn!("settings changes weren't all saved before quitting");
     }
+    if !badges::flush(Duration::from_secs(2)) {
+        tracing::warn!("what was looked at wasn't saved before quitting");
+    }
     if let Some(host) = core_host::try_host() {
         notification_store::flush(&host.data_dir);
     }
