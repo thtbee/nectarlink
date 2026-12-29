@@ -3,7 +3,7 @@
 # A release published (by a maintainer, from the release workflow's draft):
 # the stable channel's feed points at it, where installs on Stable find it
 # (write-feed.py, publish-feed.sh). Run by hand to point it at a given
-# release again.
+# release again, also an older one: whoever hasn't updated yet then stays where they are.
 name: Channels
 
 on:
@@ -96,6 +96,9 @@ jobs:
         run: bash .github/scripts/sign-feed.sh seal . stable.json stable.sig.json
       - name: Publish the stable feed
         id: feed
+        env:
+          # By hand it may go back to an older release, which takes the newer one back.
+          TAKE_BACK: ${{ github.event_name == 'workflow_dispatch' }}
         run: bash .github/scripts/publish-feed.sh stable stable.json stable.sig.json
       - name: Tell Discord
         # Once, when it's published; pointing the feed again posts nothing.
