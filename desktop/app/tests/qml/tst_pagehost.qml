@@ -124,6 +124,60 @@ Item {
             tryVerify(() => !home.visible, 5000)
         }
 
+        // Qt's renderer leaves out what's under 0.001: at 0 the frame that's
+        // waited for would draw nothing of the new page, and all its work would
+        // land in the first frame of the movement.
+        function test_the_first_frame_has_the_new_page_in_it_unseen() {
+            const home = host.currentItem
+            const settings = go("settings")
+            settle(settings)
+            tryVerify(() => !home.visible, 2000)
+            const clock = findChild(host, "pageFadeClock")
+            host.current = "home"
+            const back = slotOf(home), old = slotOf(settings)
+            verify(!clock.running, "nothing moves before that frame")
+            verify(back.visible && back.opacity >= 0.001, "drawn: " + back.opacity)
+            verify(back.opacity * 255 < 0.5, "and not seen")
+            verify(old.opacity < 0.999 && (1 - old.opacity) * 255 < 0.5, "the old page is sorted anew here too")
+            settle(home)
+            compare(old.opacity, 1)
+            verify(!clock.running)
+        }
+
+        function test_the_old_page_goes_only_at_the_end() {
+            const home = host.currentItem
+            const settings = go("settings")
+            settle(settings)
+            host.current = "home"
+            const back = slotOf(home), old = slotOf(settings)
+            host._onFrame()
+            findChild(host, "pageFadeClock").stop()
+            let steps = 0
+            while (old.leaving && steps < 200) {
+                verify(old.visible && old.opacity >= 0.001, "still drawn")
+                verify(back.opacity < 0.999, "both change their place in the renderer at the end")
+                host._advance(7)
+                steps++
+            }
+            verify(steps > 10, "a fade, not a jump: " + steps)
+            verify(!settings.visible)
+            compare(back.opacity, 1)
+            compare(back.shift, 0)
+        }
+
+        function test_a_late_frame_doesnt_make_it_jump() {
+            const settings = go("settings")
+            settle(settings)
+            host.current = "home"
+            host._onFrame()
+            findChild(host, "pageFadeClock").stop()
+            host._advance(200)
+            compare(host._fadeMs, 25)
+            verify(slotOf(settings).leaving, "the fade goes on")
+            findChild(host, "pageFadeClock").start()
+            settle(host.currentItem)
+        }
+
         function test_reduced_motion_fades_without_moving() {
             Appearance.reduceMotion = true
             host.current = "calls"

@@ -10,8 +10,9 @@ import app.nectarlink
 // it is instant and it keeps its scroll and what was typed. Only the current
 // page is `active` (pages pause their timers, previews and watchers on it);
 // the others are hidden. Switching crossfades the two pages, the new one
-// rising a few pixels, and the movement starts on the first frame the new
-// page is on screen, so building it never eats the animation. The window is
+// rising a few pixels. One frame is drawn first with the new page there but too
+// faint to see: the renderer's work for it is done in that frame, while nothing
+// moves yet. The window is
 // destroyed when it closes to the tray, and its pages with it, so the tray's
 // memory is unchanged. The large ones (`unload`) are also dropped a few
 // minutes after they're left; a page that says `keepBuilt`, or has a sheet
@@ -44,6 +45,14 @@ Item {
     property real enterShift: 8
     property int enterDuration: 200
     property int exitDuration: 100
+    // The most one frame moves a switch on: a late frame makes it a little
+    // longer instead of making it jump.
+    readonly property int maxStep: 25
+    // There for the renderer, which leaves out what's under 0.001, and not for
+    // the eye: less than half a step of an 8-bit colour. A page that's all but
+    // opaque is kept this far from it too: at 0.999 the renderer sorts its
+    // items anew, and that belongs in the first or the last frame.
+    readonly property real faint: 0.0015
 
     // The current page, once it's built (null before).
     readonly property Item currentItem: _currentItem
@@ -61,6 +70,8 @@ Item {
     property Item _shownSlot: null
     property Item _buildQueued: null
     property var _enterQueued: []
+    // How far the switch is, in ms. Every page in it moves by this one clock.
+    property real _fadeMs: 0
     property var _slots: []
     property bool _preloadDone: false
     readonly property bool _waitingForFrame: _buildQueued !== null || _enterQueued.length > 0
@@ -75,6 +86,7 @@ Item {
             _buildQueued = null
             _enterQueued = []
             _preloadDone = false
+            fadeClock.stop()
             preloadTimer.stop()
             quietCollect.stop()
             _shownSlot = null
@@ -114,6 +126,8 @@ Item {
         if (!slot || slot === _shownSlot)
             return
         quietCollect.request()
+        // A switch under way holds still until this page is ready to come in.
+        fadeClock.stop()
         const previous = _shownSlot
         _shownSlot = slot
         _currentItem = slot.status === Loader.Ready ? slot.item : null
@@ -200,6 +214,10 @@ Item {
             return
         }
         slot.prepareEnter(host.reduceMotion ? 0 : host.enterShift)
+        for (const s of _slots) {
+            if (s.leaving)
+                s.opacity = Math.min(s.opacity, 1 - faint)
+        }
         _enterQueued = _enterQueued.filter(s => s !== slot).concat([slot])
         frameFallback.restart()
     }
@@ -214,18 +232,50 @@ Item {
         }
         const entering = _enterQueued
         _enterQueued = []
-        for (const slot of entering) {
-            if (slot !== _shownSlot)
-                continue
-            for (const s of _slots) {
-                if (s !== slot && s.leaving)
-                    s.fadeOut()
-            }
-            slot.enter()
+        if (entering.indexOf(_shownSlot) < 0)
+            return
+        for (const s of _slots) {
+            s.fromOpacity = s.opacity
+            s.fromShift = s.shift
         }
+        _fadeMs = 0
+        fadeClock.restart()
     }
 
-    // The frame the new page is first drawn in: the heavy one.
+    function _outCubic(x) { return 1 - Math.pow(1 - x, 3) }
+    // One frame of the switch, `ms` after the one before.
+    function _advance(ms) {
+        _fadeMs += Math.min(ms, maxStep)
+        const part = duration => duration > 0 ? Math.min(1, _fadeMs / duration) : 1
+        const enterFor = reduceMotion ? Theme.fadeFast : enterDuration
+        const exitFor = reduceMotion ? Theme.fadeFast : exitDuration
+        const riseFor = reduceMotion ? 0 : enterDuration + 40
+        if (_fadeMs >= Math.max(enterFor, exitFor, riseFor)) {
+            // The picture is the final one already, so putting the old page
+            // away and the new one's last sort cost a frame nobody sees.
+            fadeClock.stop()
+            for (const s of _slots) {
+                if (s.leaving || s === _shownSlot)
+                    s.appear()
+            }
+            return
+        }
+        for (const s of _slots) {
+            if (s === _shownSlot) {
+                s.opacity = Math.min(1 - faint, s.fromOpacity + (1 - s.fromOpacity) * _outCubic(part(enterFor)))
+                s.shift = s.fromShift * (1 - _outCubic(part(riseFor)))
+            } else if (s.leaving) {
+                s.opacity = Math.max(faint, s.fromOpacity * Math.pow(1 - part(exitFor), 2))
+            }
+        }
+    }
+    FrameAnimation {
+        id: fadeClock
+        objectName: "pageFadeClock"
+        onTriggered: host._advance(frameTime * 1000)
+    }
+
+    // The frame the new page is first drawn in, `faint`: the heavy one.
     Connections {
         target: host.Window.window
         enabled: host._waitingForFrame
@@ -295,6 +345,9 @@ Item {
             property bool leaving: false
             property bool preloading: false
             property real shift: 0
+            // Where the switch under way found it.
+            property real fromOpacity: 1
+            property real fromShift: 0
 
             width: host.width
             height: host.height
@@ -326,63 +379,27 @@ Item {
                 setSource(host.sourceFor(key), { active: false })
             }
             function hold() {
-                enterAnim.stop()
                 if (status === Loader.Ready)
                     leaving = true
             }
+            // As it is when nothing moves: whole, and on screen only if it's
+            // the current one.
             function appear() {
-                exitAnim.stop()
-                enterAnim.stop()
                 leaving = false
                 opacity = 1
                 shift = 0
             }
             function prepareEnter(fromShift) {
-                exitAnim.stop()
-                enterAnim.stop()
                 // Caught while fading out: it comes back from where it is.
                 if (!leaving) {
-                    opacity = 0
+                    opacity = host.faint
                     shift = fromShift
                 }
                 leaving = false
             }
-            function enter() { enterAnim.restart() }
-            function fadeOut() { exitAnim.restart() }
 
             onLoaded: host._slotReady(slot)
             onStatusChanged: if (status === Loader.Error) host._slotReady(slot)
-
-            ParallelAnimation {
-                id: enterAnim
-                NumberAnimation {
-                    target: slot
-                    property: "opacity"
-                    to: 1
-                    duration: host.reduceMotion ? Theme.fadeFast : host.enterDuration
-                    easing.type: Easing.OutCubic
-                }
-                NumberAnimation {
-                    target: slot
-                    property: "shift"
-                    to: 0
-                    duration: host.reduceMotion ? 0 : host.enterDuration + 40
-                    easing.type: Easing.OutCubic
-                }
-            }
-            NumberAnimation {
-                id: exitAnim
-                target: slot
-                property: "opacity"
-                to: 0
-                duration: host.reduceMotion ? Theme.fadeFast : host.exitDuration
-                easing.type: Easing.OutQuad
-                onFinished: {
-                    slot.leaving = false
-                    slot.opacity = 1
-                    slot.shift = 0
-                }
-            }
         }
     }
 }

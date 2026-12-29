@@ -1097,3 +1097,5 @@ missing.
   电脑上的播放、暂停和切歌也能控制不理会其他应用的手机音乐应用
 - On a PC with two graphics cards, your phone's screen is decoded on the one that draws it
   电脑有两块显卡时，手机画面在绘制界面的那块显卡上解码
+- Switching pages on the PC no longer stutters
+  电脑上切换页面不再卡顿
