@@ -11,8 +11,8 @@
 
 use std::{
     collections::{BTreeSet, HashMap},
-    sync::OnceLock,
-    time::{Duration, UNIX_EPOCH},
+    sync::{Mutex, OnceLock},
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use nectarlink_core::{DeviceId, LinkState, MediaAction};
@@ -104,6 +104,43 @@ fn players() -> Vec<PlayerView> {
     phones.into_iter().chain(crate::media::local_views()).filter(|p| shown(p, &hidden)).collect()
 }
 
+fn unix_ms(at: SystemTime) -> u64 {
+    at.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
+}
+
+/// Where a player is, in a way that stays the same while it only plays on.
+#[derive(Debug, Clone, PartialEq)]
+struct Place {
+    device: DeviceId,
+    player: String,
+    playing: bool,
+    /// When what plays was at its start, in Unix milliseconds. Paused, the position itself.
+    at: i64,
+}
+
+/// Players tell their position a little early or late: only more than this is a jump.
+const JUMP_MS: u64 = 2_000;
+
+impl Place {
+    fn of(view: &PlayerView) -> Option<Place> {
+        let position = i64::try_from(view.player.position?).ok()?;
+        let playing = view.player.playing;
+        let at = if playing { unix_ms(view.at) as i64 - position } else { position };
+        Some(Place { device: view.device, player: view.player.id.clone(), playing, at })
+    }
+
+    /// Notes where the player is `now` in `kept`, unless it's still where that says, and
+    /// gives what's there then.
+    fn keep(kept: &mut Option<Place>, now: Option<Place>) -> Option<i64> {
+        let same = matches!((&*kept, &now), (Some(kept), Some(now))
+            if kept.at.abs_diff(now.at) <= JUMP_MS && Place { at: kept.at, ..now.clone() } == *kept);
+        if !same {
+            *kept = now;
+        }
+        kept.as_ref().map(|place| place.at)
+    }
+}
+
 /// What a widget shows.
 struct Snapshot {
     ready: bool,
@@ -111,10 +148,13 @@ struct Snapshot {
     media: Value,
     /// Where the player is, apart: it moves on by itself, which is no change.
     position: Value,
+    /// A jump to somewhere else is one ([`Place`]).
+    place: Option<i64>,
 }
 
 impl Snapshot {
-    fn new(ready: bool, devices: Value, player: Option<&PlayerView>) -> Snapshot {
+    /// `kept`: where the player was the last time.
+    fn new(ready: bool, devices: Value, player: Option<&PlayerView>, kept: &mut Option<Place>) -> Snapshot {
         let text = |value: &Option<String>| {
             value.as_deref().map(str::trim).filter(|t| !t.is_empty()).map(str::to_owned)
         };
@@ -136,15 +176,16 @@ impl Snapshot {
         let position = player.map_or(Value::Null, |view| {
             json!({
                 "positionMs": view.player.position,
-                "positionAt": view.at.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64),
+                "positionAt": unix_ms(view.at),
             })
         });
-        Snapshot { ready, devices, media, position }
+        let place = Place::keep(kept, player.and_then(Place::of));
+        Snapshot { ready, devices, media, position, place }
     }
 
     /// Changes when something shown does.
     fn revision(&self) -> String {
-        let shown = json!([self.ready, self.devices, self.media]).to_string();
+        let shown = json!([self.ready, self.devices, self.media, self.place]).to_string();
         blake3::hash(shown.as_bytes()).to_hex()[..16].to_owned()
     }
 
@@ -190,10 +231,12 @@ fn devices_json(s: &AppState) -> Value {
 }
 
 fn snapshot() -> Snapshot {
+    static KEPT: Mutex<Option<Place>> = Mutex::new(None);
     let (ready, devices) =
         with_state(|s| (matches!(s.status, Some(crate::state::CoreStatus::Ready { .. })), devices_json(s)))
             .unwrap_or_else(|| (false, json!([])));
-    Snapshot::new(ready, devices, current_player().as_ref())
+    let player = current_player();
+    Snapshot::new(ready, devices, player.as_ref(), &mut KEPT.lock().unwrap_or_else(|e| e.into_inner()))
 }
 
 /// `GET /v1/widget`. With `?since=` a revision, it answers once something
@@ -350,10 +393,7 @@ fn can_press(
 mod tests {
     use super::*;
     use nectarlink_core::MediaPlayer;
-    use std::sync::{
-        Mutex,
-        atomic::{AtomicBool, Ordering},
-    };
+    use std::sync::atomic::{AtomicBool, Ordering};
 
     fn player(device: DeviceId, id: &str, title: &str) -> PlayerView {
         PlayerView {
@@ -377,7 +417,7 @@ mod tests {
     }
 
     fn with_title(title: &str) -> Snapshot {
-        Snapshot::new(true, json!([]), Some(&player(LOCAL_DEVICE, "music", title)))
+        Snapshot::new(true, json!([]), Some(&player(LOCAL_DEVICE, "music", title)), &mut None)
     }
 
     #[test]
@@ -385,17 +425,44 @@ mod tests {
         let mut later = player(LOCAL_DEVICE, "music", "One");
         later.player.position = Some(90_000);
         later.at += Duration::from_secs(89);
-        let later = Snapshot::new(true, json!([]), Some(&later));
+        let later = Snapshot::new(true, json!([]), Some(&later), &mut None);
         assert_eq!(later.revision(), with_title("One").revision());
         assert_ne!(later.revision(), with_title("Two").revision());
-        assert_ne!(later.revision(), Snapshot::new(true, json!([]), None).revision());
+        assert_ne!(later.revision(), Snapshot::new(true, json!([]), None, &mut None).revision());
 
         let body = later.reply().2;
         assert_eq!(body["media"]["positionMs"], 90_000);
         assert_eq!(body["media"]["positionAt"], 99_000);
         assert_eq!(body["media"]["device"], Value::Null, "this PC");
         assert_eq!(body["media"]["artist"], Value::Null, "blank");
-        assert!(Snapshot::new(true, json!([]), None).reply().2["media"].is_null());
+        assert!(Snapshot::new(true, json!([]), None, &mut None).reply().2["media"].is_null());
+    }
+
+    #[test]
+    fn a_jump_to_another_position_is_a_change() {
+        let mut kept = None;
+        let mut now = player(LOCAL_DEVICE, "music", "One");
+        let mut revision = |now: &PlayerView| Snapshot::new(true, json!([]), Some(now), &mut kept).revision();
+        let before = revision(&now);
+        // It plays on, and tells its position now and then, never quite exactly.
+        for off in [900, 0, 1_800, 200] {
+            now.at += Duration::from_secs(10);
+            now.player.position = Some(unix_ms(now.at) - 9_000 + off);
+            assert_eq!(revision(&now), before, "{off}");
+        }
+        now.player.position = Some(170_000);
+        let jumped = revision(&now);
+        assert_ne!(jumped, before);
+        assert_eq!(revision(&now), jumped);
+
+        // Paused, it stays where it is, however long that is, until someone moves it.
+        now.player.playing = false;
+        let paused = revision(&now);
+        assert_ne!(paused, jumped);
+        now.at += Duration::from_secs(60);
+        assert_eq!(revision(&now), paused);
+        now.player.position = Some(20_000);
+        assert_ne!(revision(&now), paused);
     }
 
     #[test]

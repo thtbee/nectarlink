@@ -518,7 +518,7 @@ For a widget on the desktop or in a panel: each device's battery and connection,
 - `name` is the name the user gave the device, else its own. `link` and `battery` are as in `GET /v1/devices`. `lastSeen` is in Unix seconds, only while the device is offline (`null` if it never connected).
 - `media` is the player NectarLink's tray icon acts on, on a phone or this PC (`"device": null`), or `null` when there's none. `title`, `artist`, `durationMs`, `positionMs` and `artPath` can be `null`.
 - `positionMs` was right at `positionAt` (Unix milliseconds) and moves on by itself while `playing`.
-- `revision` changes when anything here does, apart from the position.
+- `revision` changes when anything here does. The position moving on is no change, but a jump to another one is.
 
 **Don't ask on a timer.** Pass the last `revision` as `?since=5f0c2b9e4d7a40c1`: the answer comes when something is different, or after 20 seconds as it is then. Ask again with the `revision` it has. Up to 16 requests can wait at a time; more get `503` (`too_many_requests`). When the API is turned off meanwhile, the answer is `409` (`unavailable`) or the connection closes. After an error, wait a few seconds before you ask again.
 
