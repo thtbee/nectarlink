@@ -309,7 +309,7 @@
     <string name="closed_often_text">Il a fermé NectarLink plusieurs fois cette semaine, ce qui coupe la connexion à votre PC. Ses paramètres de batterie peuvent l\'éviter.</string>
     <string name="background_on">Autorisé à rester connecté en arrière-plan</string>
     <string name="settings_run_in_background">Fonctionner en arrière-plan</string>
-    <string name="settings_run_in_background_hint">Désactivé, NectarLink se connecte uniquement quand il est ouvert, sans la notification permanente.</string>
+    <string name="settings_run_in_background_hint">Si cette option est désactivée, NectarLink se connecte uniquement quand il est ouvert, sans la notification permanente.</string>
     <string name="home_background_off_title">La connexion en arrière-plan est désactivée</string>
     <string name="home_background_off_text">Votre PC ne joint ce téléphone que lorsque NectarLink est ouvert.</string>
     <string name="battery_open_oem_settings">Paramètres de batterie</string>
@@ -650,7 +650,7 @@
     <string name="start_without_asking_toggle">Démarrer la caméra et le microphone sans demander</string>
     <string name="start_without_asking_hint">Ce PC peut les activer sans rien toucher sur le téléphone.</string>
     <string name="mirror_ask_toggle">Demander avant de partager mon écran</string>
-    <string name="mirror_ask_hint">Ce PC attend votre accord avant de voir votre écran ou d\'ouvrir une appli ici. D\'ici là, il ne peut pas non plus écrire ni utiliser sa souris. Désactivé, Elevated partage aussitôt.</string>
+    <string name="mirror_ask_hint">Ce PC attend votre accord avant de voir votre écran ou d\'ouvrir une appli ici. D\'ici là, il ne peut pas non plus écrire ni utiliser sa souris. Si cette option est désactivée, Elevated partage aussitôt.</string>
     <string name="manage_apps_toggle">Gérer les applis depuis ce PC</string>
     <string name="manage_apps_hint">Il peut effacer le stockage d\'une appli, et désactiver, retirer ou restaurer des applis. Infos sur l\'appli et Forcer l\'arrêt fonctionnent sans ceci.</string>
     <string name="clip_share_toggle">Partager mon presse-papiers avec lui</string>
@@ -726,7 +726,7 @@
     <string name="storage_add_folder">Ajouter un dossier</string>
     <string name="storage_remove_folder">Retirer</string>
     <string name="storage_pc_toggle">Parcourir le stockage de ce téléphone</string>
-    <string name="storage_pc_toggle_hint">L\'autre appareil peut lister, ouvrir, envoyer, renommer et supprimer vos fichiers partagés.</string>
+    <string name="storage_pc_toggle_hint">L\'autre appareil peut voir, ouvrir, renommer et supprimer vos fichiers partagés, et en ajouter.</string>
     <string name="storage_request_title">%1$s souhaite parcourir le stockage de ce téléphone</string>
     <string name="storage_request_text">Autoriser %1$s à parcourir votre stockage partagé (ou les dossiers choisis) ? Il pourra aussi y envoyer, renommer et supprimer des fichiers.</string>
     <string name="action_not_now">Pas maintenant</string>
@@ -1567,7 +1567,7 @@
     <string name="banking_not_paused">NectarLink n\'a pas pu désactiver ces réglages. Désactivez vous-même les Options pour les développeurs et Assist avant d\'ouvrir une appli bancaire.</string>
     <string name="banking_cant_change">Certaines vérifient aussi ce que NectarLink ne peut pas désactiver, comme root, Shizuku ou des applis hors du Play Store.</string>
     <string name="banking_other_accessibility_title">Mettre en pause d\'autres services d\'accessibilité</string>
-    <string name="banking_other_accessibility_text">Met aussi en pause les services d\'accessibilité d\'autres applis, tant qu\'Elevated est actif. Les lecteurs d\'écran et autres services d\'assistance restent actifs. Ne choisissez que ceux dont vous pouvez vous passer.</string>
+    <string name="banking_other_accessibility_text">Tant qu\'une appli bancaire est ouverte, met aussi en pause les services d\'accessibilité d\'autres applis. Nécessite Elevated. Les lecteurs d\'écran et autres services d\'assistance restent actifs. Ne choisissez que ceux dont vous pouvez vous passer.</string>
     <string name="banking_other_accessibility_choose">Choisir des services</string>
     <string name="banking_other_accessibility_empty">Aucun service d\'accessibilité sur ce téléphone ne peut être mis en pause.</string>
     <string name="banking_other_accessibility_none">Aucun choisi.</string>

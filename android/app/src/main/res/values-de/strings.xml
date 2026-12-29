@@ -123,9 +123,9 @@
     <string name="control_harmony_blocked">HarmonyOS lässt Android-Apps den Bildschirm nicht steuern.</string>
     <string name="elevated_harmony_unavailable">Braucht das Kabellose Debugging von Android, das HarmonyOS Android-Apps nicht anbietet.</string>
     <string name="dnd_access_title">Nicht stören und Lautlos-Modus</string>
-    <string name="dnd_access_off">Dein PC kann beides ändern.</string>
+    <string name="dnd_access_off">Damit kann dein PC beides ändern.</string>
     <string name="write_settings_title">Bildschirmhelligkeit</string>
-    <string name="write_settings_off">Dein PC kann sie ändern.</string>
+    <string name="write_settings_off">Damit kann dein PC sie ändern.</string>
     <string name="local_network_title">Deinen PC in diesem Netzwerk erreichen</string>
     <string name="local_network_text">Erlaube NectarLink, Geräte in deinem Netzwerk zu erreichen, damit es deinen PC findet.</string>
     <string name="channel_elevated">Einrichtung für Kabelloses Debugging</string>
@@ -566,7 +566,7 @@
     <string name="gamepad_partway_hint">Nach unten schieben, um fester zu drücken</string>
     <string name="gamepad_leave">Verlassen</string>
     <string name="gamepad_reconnects">Die Verbindung kommt von selbst zurück.</string>
-    <string name="gamepad_intro">Daumen auf die Sticks, Zeigefinger nach oben. Zum Klicken einen Stick zweimal antippen und halten.</string>
+    <string name="gamepad_intro">Daumen auf die Sticks, Zeigefinger oben. Zum Klicken einen Stick zweimal antippen und halten.</string>
     <string name="gamepad_open_download">Download auf %1$s öffnen</string>
     <string name="settings_gamepad_auto_hide">Gamepad-Tasten bei angeschlossenem Controller ausblenden</string>
     <string name="remote_air_no_gyro_title">Kein Gyroskop in diesem Telefon</string>
@@ -768,7 +768,7 @@
 
     <!-- Phone storage in File Explorer -->
     <string name="storage_all_files_title">Zugriff auf alle Dateien</string>
-    <string name="storage_all_files_off">Dein PC kann die Ordner dieses Telefons durchsuchen. Unter „Dateien und Fotos“ kannst du auch nur einzelne auswählen.</string>
+    <string name="storage_all_files_off">Damit kann dein PC die Ordner dieses Telefons durchsuchen. Unter „Dateien und Fotos“ kannst du auch nur einzelne auswählen.</string>
     <string name="storage_saf_title">Nur ausgewählte Ordner</string>
     <string name="storage_add_folder">Ordner hinzufügen</string>
     <string name="storage_remove_folder">Entfernen</string>
@@ -1758,7 +1758,7 @@
     <string name="banking_not_paused">NectarLink konnte diese Einstellungen nicht ausschalten. Schalte Entwickleroptionen und Assist selbst aus, bevor du eine Banking-App öffnest.</string>
     <string name="banking_cant_change">Manche prüfen auch Dinge, die NectarLink nicht ausschalten kann, etwa Root, Shizuku oder Apps von außerhalb des Play Store.</string>
     <string name="banking_other_accessibility_title">Andere Bedienungshilfen pausieren</string>
-    <string name="banking_other_accessibility_text">Pausiert auch Bedienungshilfen anderer Apps, solange Elevated läuft. Screenreader und andere assistive Dienste bleiben an. Wähle nur solche, auf die du verzichten kannst.</string>
+    <string name="banking_other_accessibility_text">Pausiert auch Bedienungshilfen anderer Apps, während eine Banking-App geöffnet ist. Benötigt Elevated. Screenreader und andere assistive Dienste bleiben an. Wähle nur solche, auf die du verzichten kannst.</string>
     <string name="banking_other_accessibility_choose">Dienste auswählen</string>
     <string name="banking_other_accessibility_empty">Auf diesem Telefon gibt es keine Bedienungshilfen, die pausiert werden können.</string>
     <string name="banking_other_accessibility_none">Keine ausgewählt.</string>
@@ -2091,15 +2091,15 @@
     <string name="proximity_override_stop">Nicht mehr als in der Nähe zählen</string>
     <string name="proximity_allow_once">Einmal erlauben</string>
     <string name="channel_proximity_requests">Anfragen zum einmaligen Erlauben</string>
-    <string name="proximity_ask_mirror">%1$s möchte deinen Bildschirm spiegeln, aber dieses Telefon kann nicht erkennen, ob es in der Nähe ist.</string>
-    <string name="proximity_ask_camera">%1$s möchte deine Kamera nutzen, aber dieses Telefon kann nicht erkennen, ob es in der Nähe ist.</string>
-    <string name="proximity_ask_microphone">%1$s möchte dein Mikrofon nutzen, aber dieses Telefon kann nicht erkennen, ob es in der Nähe ist.</string>
-    <string name="proximity_ask_storage">%1$s möchte deine Dateien durchsuchen, aber dieses Telefon kann nicht erkennen, ob es in der Nähe ist.</string>
-    <string name="proximity_ask_photos">%1$s möchte deine Fotos öffnen, aber dieses Telefon kann nicht erkennen, ob es in der Nähe ist.</string>
-    <string name="proximity_ask_texts">%1$s möchte SMS senden oder löschen, aber dieses Telefon kann nicht erkennen, ob es in der Nähe ist.</string>
-    <string name="proximity_ask_dial">%1$s möchte einen Anruf starten, aber dieses Telefon kann nicht erkennen, ob es in der Nähe ist.</string>
-    <string name="proximity_ask_photo_delete">%1$s möchte Fotos löschen, aber dieses Telefon kann nicht erkennen, ob es in der Nähe ist.</string>
-    <string name="proximity_ask_phone_toggle">%1$s möchte die Einstellungen dieses Telefons ändern, aber dieses Telefon kann nicht erkennen, ob es in der Nähe ist.</string>
+    <string name="proximity_ask_mirror">%1$s möchte deinen Bildschirm spiegeln, aber dieses Telefon kann nicht erkennen, ob der PC in der Nähe ist.</string>
+    <string name="proximity_ask_camera">%1$s möchte deine Kamera nutzen, aber dieses Telefon kann nicht erkennen, ob der PC in der Nähe ist.</string>
+    <string name="proximity_ask_microphone">%1$s möchte dein Mikrofon nutzen, aber dieses Telefon kann nicht erkennen, ob der PC in der Nähe ist.</string>
+    <string name="proximity_ask_storage">%1$s möchte deine Dateien durchsuchen, aber dieses Telefon kann nicht erkennen, ob der PC in der Nähe ist.</string>
+    <string name="proximity_ask_photos">%1$s möchte deine Fotos öffnen, aber dieses Telefon kann nicht erkennen, ob der PC in der Nähe ist.</string>
+    <string name="proximity_ask_texts">%1$s möchte SMS senden oder löschen, aber dieses Telefon kann nicht erkennen, ob der PC in der Nähe ist.</string>
+    <string name="proximity_ask_dial">%1$s möchte einen Anruf starten, aber dieses Telefon kann nicht erkennen, ob der PC in der Nähe ist.</string>
+    <string name="proximity_ask_photo_delete">%1$s möchte Fotos löschen, aber dieses Telefon kann nicht erkennen, ob der PC in der Nähe ist.</string>
+    <string name="proximity_ask_phone_toggle">%1$s möchte die Einstellungen dieses Telefons ändern, aber dieses Telefon kann nicht erkennen, ob der PC in der Nähe ist.</string>
     <string name="channel_proximity_asks">Anfragen zu Grenzen bei Abwesenheit</string>
     <string name="proximity_settings_asked">%1$s bittet darum, zu ändern, was dieses Telefon einschränkt, wenn du weg bist</string>
     <!-- Customizable Home (#476) -->

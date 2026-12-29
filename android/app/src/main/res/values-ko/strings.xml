@@ -517,7 +517,7 @@
     <string name="settings_hide_phone_keyboard">PC에서 입력하는 동안 휴대폰 키보드 숨기기</string>
     <string name="settings_hide_phone_keyboard_hint">입력을 멈추면 다시 나타납니다.</string>
     <string name="settings_wheel_finger">손가락처럼 앱 스크롤</string>
-    <string name="settings_wheel_finger_hint">PC의 마우스 휠과 터치패드가 이 휴대전화의 앱을 손가락처럼 스크롤합니다. 실제 마우스 휠이 필요한 앱이 있으면 끄세요.</string>
+    <string name="settings_wheel_finger_hint">PC의 마우스 휠과 터치패드가 이 휴대폰의 앱을 손가락처럼 스크롤합니다. 실제 마우스 휠이 필요한 앱이 있으면 끄세요.</string>
     <string name="settings_touchpad_sensitivity">터치패드 속도</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">스타일러스</string>
@@ -1750,7 +1750,7 @@
     <string name="banking_not_paused">NectarLink가 이 설정을 끌 수 없었습니다. 뱅킹 앱을 열기 전에 개발자 옵션과 Assist를 직접 끄세요.</string>
     <string name="banking_cant_change">일부 앱은 루트, Shizuku, Play 스토어 외부의 앱 등 NectarLink가 끌 수 없는 항목도 검사합니다.</string>
     <string name="banking_other_accessibility_title">다른 접근성 서비스 일시중지</string>
-    <string name="banking_other_accessibility_text">Elevated가 실행 중이면 다른 앱의 접근성 서비스도 일시중지합니다. 화면 읽기 프로그램과 기타 보조 기능 서비스는 계속 켜져 있습니다. 없어도 되는 것만 선택하세요.</string>
+    <string name="banking_other_accessibility_text">뱅킹 앱이 열려 있는 동안 다른 앱의 접근성 서비스도 일시중지합니다. Elevated가 필요합니다. 화면 읽기 프로그램과 기타 보조 기능 서비스는 계속 켜져 있습니다. 없어도 되는 것만 선택하세요.</string>
     <string name="banking_other_accessibility_choose">서비스 선택</string>
     <string name="banking_other_accessibility_empty">이 휴대전화에는 일시중지할 수 있는 접근성 서비스가 없습니다.</string>
     <string name="banking_other_accessibility_none">선택한 항목이 없습니다.</string>

@@ -119,9 +119,9 @@
     <string name="control_harmony_blocked">\u200FHarmonyOS به برنامه‌های اندروید اجازه کنترل صفحه را نمی‌دهد.</string>
     <string name="elevated_harmony_unavailable">به «اشکال‌زدایی بی‌سیم» اندروید نیاز دارد که HarmonyOS آن را در اختیار برنامه‌های اندروید نمی‌گذارد.</string>
     <string name="dnd_access_title">مزاحم نشوید و حالت بی‌صدا</string>
-    <string name="dnd_access_off">کامپیوتر می‌تواند این‌ها را عوض کند.</string>
+    <string name="dnd_access_off">به کامپیوتر امکان می‌دهد این‌ها را عوض کند.</string>
     <string name="write_settings_title">روشنایی صفحه</string>
-    <string name="write_settings_off">کامپیوتر می‌تواند آن را عوض کند.</string>
+    <string name="write_settings_off">به کامپیوتر امکان می‌دهد آن را عوض کند.</string>
     <string name="local_network_title">دسترسی به کامپیوتر در این شبکه</string>
     <string name="clipboard_startup_title">ارسال آخرین متن کپی‌شده هنگام شروع</string>
     <string name="clipboard_startup_text">وقتی NectarLink شروع به کار می‌کند یا Elevated دوباره وصل می‌شود، آخرین متنی که کپی کرده‌اید به کامپیوترهای جفت‌شده‌ای می‌رود که اشتراک کلیپ‌بوردشان روشن است. متنی که حساس علامت خورده روی همین گوشی می‌ماند.</string>
@@ -131,8 +131,8 @@
     <string name="elevated_not_set_up">همین‌طور بی‌صدا کردن، نگه داشتن و صفحه شماره‌گیری تماس‌ها از کامپیوتر.</string>
     <string name="elevated_turn_on_wireless">روشن کردن دوباره اشکال‌زدایی بی‌سیم</string>
     <string name="elevated_turn_on_wireless_hint">فقط در شبکه‌هایی که قبلاً در آن‌ها کار کرده است.</string>
-    <string name="elevated_without_wifi">روشن ماندن Elevated بدون Wi-Fi</string>
-    <string name="elevated_without_wifi_hint">اشکال‌زدایی USB را روشن می‌کند تا وقتی Wi-Fi قطع می‌شود، اندروید Elevated را متوقف نکند. پس از راه‌اندازی دوبارهٔ گوشی، Elevated برای شروع به Wi-Fi نیاز دارد.</string>
+    <string name="elevated_without_wifi">روشن ماندن Elevated بدون وای‌فای</string>
+    <string name="elevated_without_wifi_hint">اشکال‌زدایی USB را روشن می‌کند تا وقتی وای‌فای قطع می‌شود، اندروید Elevated را متوقف نکند. پس از راه‌اندازی دوبارهٔ گوشی، Elevated برای شروع به وای‌فای نیاز دارد.</string>
     <string name="elevated_watchdog_title">برگرداندن NectarLink اگر گوشی آن را ببندد</string>
     <string name="elevated_watchdog_hint">تا وقتی Elevated در حال اجراست کار می‌کند. اگر از NectarLink خارج شوید یا «توقف اجباری» بزنید، بسته می‌ماند.</string>
     <string name="elevated_waiting">در انتظار اشکال‌زدایی بی‌سیم. آن را در «گزینه‌های توسعه‌دهندگان» روشن کنید.</string>
@@ -183,11 +183,11 @@
     <string name="mirror_request_title_both">صفحه و صدایتان با %1$s به اشتراک گذاشته شود؟</string>
     <string name="mirror_request_text_both">صفحه و صدایی که روی این گوشی پخش می‌شود به کامپیوتر می‌رود، نه میکروفون شما. برای پایان دادن، در اعلان روی «توقف» بزنید.</string>
     <string name="mirror_request_title_sound">‏%1$s می‌خواهد صدای گوشی‌تان را پخش کند</string>
-    <string name="mirror_request_text">«اجازه دادن» تا پایان کار این کامپیوتر، صفحه و پنجره‌های برنامه‌ها را شامل می‌شود. با «همیشه اجازه دادن» دیگر پرسیده نمی‌شود و ماوس و صفحه‌کلید این کامپیوتر هر زمان اینجا کار می‌کنند.</string>
+    <string name="mirror_request_text">«اجازه دادن» تا پایان کار این کامپیوتر، صفحه و پنجره‌های برنامه‌ها را شامل می‌شود. با «همیشه اجازه دادن» دیگر پرسیده نمی‌شود و ماوس و کیبورد این کامپیوتر هر زمان اینجا کار می‌کنند.</string>
     <string name="mirror_request_text_android">برای اشتراک‌گذاری بزنید. حتی اگر پرسیدن خاموش باشد، اندروید تأیید شما را می‌خواهد.</string>
     <string name="mirror_request_explain_sound">اندروید برای اشتراک صفحه از شما اجازه می‌خواهد. فقط صدایی که روی این گوشی پخش می‌شود به کامپیوتر می‌رود، نه صفحه یا میکروفون. برای پایان دادن، در اعلان روی «توقف» بزنید.</string>
     <string name="mirror_request_text_sound">برای اشتراک‌گذاری بزنید. اندروید برای اشتراک صفحه اجازه می‌خواهد؛ فقط صدا به کامپیوتر می‌رود.</string>
-    <string name="mirror_ask_sound_text">«اجازه دادن» فقط برای همین صداست. با «همیشه اجازه دادن» دیگر پرسیده نمی‌شود، برای صفحه، پنجره‌های برنامه‌ها، ماوس و صفحه‌کلید هم.</string>
+    <string name="mirror_ask_sound_text">«اجازه دادن» فقط برای همین صداست. با «همیشه اجازه دادن» دیگر پرسیده نمی‌شود، برای صفحه، پنجره‌های برنامه‌ها، ماوس و کیبورد هم.</string>
     <string name="action_always_allow_pc">همیشه اجازه دادن</string>
     <string name="mirror_since">از %1$s</string>
     <string name="mirror_sharing">صفحه‌تان با %1$s به اشتراک گذاشته شده</string>
@@ -515,7 +515,7 @@
     <string name="settings_hide_phone_keyboard">پنهان کردن کیبورد گوشی هنگام تایپ از کامپیوتر</string>
     <string name="settings_hide_phone_keyboard_hint">وقتی تمام کنید برمی‌گردد.</string>
     <string name="settings_wheel_finger">پیمایش برنامه‌ها مانند انگشت</string>
-    <string name="settings_wheel_finger_hint">چرخ ماوس و تاچ‌پد رایانه، برنامه‌های این گوشی را همان‌طور پیمایش می‌کنند که انگشت می‌کند. اگر برنامه‌ای به چرخ ماوس واقعی نیاز دارد، این را خاموش کنید.</string>
+    <string name="settings_wheel_finger_hint">چرخ ماوس و تاچ‌پد کامپیوتر، برنامه‌های این گوشی را همان‌طور پیمایش می‌کنند که انگشت می‌کند. اگر برنامه‌ای به چرخ ماوس واقعی نیاز دارد، این را خاموش کنید.</string>
     <string name="settings_touchpad_sensitivity">سرعت تاچ‌پد</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">قلم</string>
@@ -758,7 +758,7 @@
     <string name="pc_audio_use_phone_mic_sub">ارسال صدای میکروفون این گوشی به کامپیوتر</string>
     <string name="pc_audio_use_phone_mic_on">کامپیوتر صدای میکروفون این گوشی را می‌شنود</string>
     <string name="storage_all_files_title">دسترسی به همه فایل‌ها</string>
-    <string name="storage_all_files_off">کامپیوتر می‌تواند پوشه‌های این گوشی را مرور کند. در «فایل‌ها و عکس‌ها» می‌توانید فقط بعضی را انتخاب کنید.</string>
+    <string name="storage_all_files_off">به کامپیوتر امکان می‌دهد پوشه‌های این گوشی را مرور کند. در «فایل‌ها و عکس‌ها» می‌توانید فقط بعضی را انتخاب کنید.</string>
     <string name="storage_saf_title">فقط پوشه‌های انتخاب‌شده</string>
     <string name="storage_add_folder">افزودن پوشه</string>
     <string name="storage_remove_folder">حذف</string>
@@ -1627,7 +1627,7 @@
     <string name="banking_not_paused">\u200FNectarLink نتوانست این تنظیم‌ها را خاموش کند. پیش از باز کردن برنامه بانکی، خودتان «گزینه‌های توسعه‌دهندگان» و Assist را خاموش کنید.</string>
     <string name="banking_cant_change">بعضی چیزهایی را هم بررسی می‌کنند که NectarLink نمی‌تواند خاموش کند، مثل روت، Shizuku یا برنامه‌های بیرون از Play Store.</string>
     <string name="banking_other_accessibility_title">توقف سرویس‌های دسترس‌پذیری دیگر</string>
-    <string name="banking_other_accessibility_text">تا وقتی Elevated اجراست، سرویس‌های دسترس‌پذیری برنامه‌های دیگر را هم متوقف می‌کند. صفحه‌خوان‌ها و سرویس‌های کمکی دیگر روشن می‌مانند. فقط آن‌هایی را انتخاب کنید که بدونشان مشکلی ندارید.</string>
+    <string name="banking_other_accessibility_text">وقتی برنامه بانکی باز است، سرویس‌های دسترس‌پذیری برنامه‌های دیگر را هم متوقف می‌کند. به Elevated نیاز دارد. صفحه‌خوان‌ها و سرویس‌های کمکی دیگر روشن می‌مانند. فقط آن‌هایی را انتخاب کنید که بدونشان مشکلی ندارید.</string>
     <string name="banking_other_accessibility_choose">انتخاب سرویس‌ها</string>
     <string name="banking_other_accessibility_empty">هیچ سرویس دسترس‌پذیری‌ای روی این گوشی قابل توقف نیست.</string>
     <string name="banking_other_accessibility_none">چیزی انتخاب نشده.</string>

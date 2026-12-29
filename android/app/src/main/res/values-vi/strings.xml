@@ -846,13 +846,13 @@
     <string name="data_desk_tasks_subtitle">Chỉ được giữ trên điện thoại này, không bao giờ gửi đến PC hay sao lưu.</string>
     <string name="data_desk_tasks_clear_title">Xóa các việc cần làm của bạn?</string>
     <string name="data_desk_tasks_clear_text">Toàn bộ danh sách việc cần làm trên đồng hồ để bàn sẽ bị xóa, dù đã xong hay chưa.</string>
-    <string name="start_empty_title">Khởi động trống</string>
+    <string name="start_empty_title">Xóa lịch sử khi khởi động</string>
     <string name="start_empty_hint">Xóa lịch sử của điện thoại này mỗi khi NectarLink khởi động.</string>
     <string name="start_empty_kinds">Nội dung cần xóa</string>
     <string name="start_empty_kinds_hint">Clip đã ghim, tệp và những gì chưa gửi vẫn được giữ.</string>
     <string name="start_empty_transfers">Lịch sử chuyển</string>
     <string name="start_empty_chats">Cuộc trò chuyện</string>
-    <string name="start_empty_ask_title">Khởi động trống mỗi lần?</string>
+    <string name="start_empty_ask_title">Xóa lịch sử mỗi lần khởi động?</string>
     <string name="start_empty_ask_text">Từ lần khởi động tới, NectarLink xóa lịch sử bảng nhớ tạm, lịch sử chuyển, cuộc trò chuyện và Timeline của điện thoại này mỗi khi khởi động: sau khi thoát, khởi động lại máy hoặc gặp sự cố, và khi Android đã đóng ứng dụng trong nền. Không thể hoàn tác. Clip đã ghim, tệp và những gì chưa gửi vẫn được giữ, và các thiết bị khác của bạn vẫn giữ bản sao của chúng.</string>
     <string name="data_clear_everything_hint">Các thiết bị đã ghép nối và cài đặt được giữ lại.</string>
 <string name="data_clear_everything_button">Xóa mọi thứ…</string>
@@ -1032,7 +1032,7 @@
 <string name="widget_unlock_offline">%1$s chưa kết nối nên không thể mở khóa lúc này.</string>
 <!-- Companion Device Manager proximity wake -->
 <string name="companion_wake_title">Đánh thức khi PC ở gần</string>
-<string name="companion_wake_on">Bật</string>
+<string name="companion_wake_on">Đang bật</string>
     <string name="companion_wake_off">Trên Android 12+, điện thoại đánh thức NectarLink khi PC ở trong tầm Bluetooth.</string>
 <string name="companion_wake_associate">Bật</string>
 <!-- Flick to Send sheet -->
@@ -1193,7 +1193,7 @@
 <string name="walkthrough_power_elevated_hide_steps">Ẩn các bước</string>
 <string name="walkthrough_power_elevated_show_steps">Hiện các bước</string>
 <string name="walkthrough_power_elevated_steps_heading">Thiết lập gỡ lỗi không dây</string>
-<string name="walkthrough_power_elevated_step1">1. Trong Cài đặt › Giới thiệu điện thoại, chạm vào Số bản dựng 7 lần để bật Tùy chọn nhà phát triển.</string>
+<string name="walkthrough_power_elevated_step1">1. Trong Cài đặt › Giới thiệu về điện thoại, chạm vào Số bản dựng 7 lần để bật Tùy chọn nhà phát triển.</string>
 <string name="walkthrough_power_elevated_step2">2. Chạm Thiết lập để mở Tùy chọn nhà phát triển.</string>
 <string name="walkthrough_power_elevated_step3">3. Bật Gỡ lỗi không dây, chạm Ghép nối thiết bị bằng mã ghép nối, rồi nhập mã vào thông báo.</string>
 <string name="walkthrough_done_title">Hoàn tất thiết lập</string>
@@ -1377,7 +1377,7 @@
 <!-- 14. LocalSend -->
 <string name="guide_localsend_title">LocalSend</string>
 <string name="guide_localsend_summary">Chia sẻ tệp với các thiết bị LocalSend ở gần mà không cần ghép nối.</string>
-<string name="guide_localsend_where">Cài đặt › Tệp và ảnh › LocalSend (và Trang chủ › LocalSend gần đây)</string>
+<string name="guide_localsend_where">Cài đặt › Tệp và ảnh › LocalSend (và Trang chủ › LocalSend ở gần)</string>
     <string name="guide_localsend_phone_1">Bật LocalSend trong Cài đặt › Tệp và ảnh. Các thiết bị ở gần sẽ hiện trên Trang chủ.</string>
     <string name="guide_localsend_pc_1">Dùng bất kỳ thiết bị LocalSend nào trên cùng mạng.</string>
 <string name="guide_localsend_privacy">Tắt cho đến khi bạn bật. Tệp gửi đến luôn được hỏi trước.</string>
@@ -1412,7 +1412,7 @@
     <string name="guide_continuity_where">Trong một thông báo, khi PC yêu cầu</string>
     <string name="guide_continuity_phone_1">Nhấn vào yêu cầu, chụp ảnh hoặc căn các góc tài liệu, rồi nhấn Gửi.</string>
     <string name="guide_continuity_pc_1">Chọn Chụp ảnh hoặc Quét tài liệu trong NectarLink trên PC.</string>
-<string name="guide_continuity_privacy">Ảnh chụp chỉ được gửi khi bạn chạm Dùng ảnh hoặc Gửi bản quét.</string>
+<string name="guide_continuity_privacy">Ảnh chụp chỉ được gửi khi bạn chạm Dùng ảnh hoặc Gửi ảnh quét.</string>
     <string name="guide_continuity_limits">Yêu cầu kết thúc sau 2 phút.</string>
 <!-- 19. Voice recorder -->
 <string name="guide_recorder_title">Ghi âm</string>
@@ -1681,7 +1681,7 @@
 <string name="banking_not_paused">NectarLink không tắt được các cài đặt này. Hãy tự tắt Tùy chọn nhà phát triển và Assist trước khi mở ứng dụng ngân hàng.</string>
 <string name="banking_cant_change">Một số còn kiểm tra những thứ NectarLink không thể tắt, như root, Shizuku hoặc ứng dụng từ ngoài Cửa hàng Play.</string>
 <string name="banking_other_accessibility_title">Tạm dừng các dịch vụ trợ năng khác</string>
-<string name="banking_other_accessibility_text">Tạm dừng cả dịch vụ trợ năng của các ứng dụng khác khi Elevated đang chạy. Trình đọc màn hình và các dịch vụ hỗ trợ khác vẫn bật. Chỉ chọn những dịch vụ bạn không cần đến.</string>
+<string name="banking_other_accessibility_text">Khi một ứng dụng ngân hàng đang mở, tạm dừng cả dịch vụ trợ năng của các ứng dụng khác. Cần Elevated. Trình đọc màn hình và các dịch vụ hỗ trợ khác vẫn bật. Chỉ chọn những dịch vụ bạn không cần đến.</string>
 <string name="banking_other_accessibility_choose">Chọn dịch vụ</string>
 <string name="banking_other_accessibility_empty">Không có dịch vụ trợ năng nào trên điện thoại này có thể tạm dừng.</string>
 <string name="banking_other_accessibility_none">Chưa chọn dịch vụ nào.</string>
@@ -2014,15 +2014,15 @@
     <string name="proximity_override_stop">Ngừng tính là ở gần</string>
     <string name="proximity_allow_once">Cho phép một lần</string>
     <string name="channel_proximity_requests">Yêu cầu cho phép một lần</string>
-    <string name="proximity_ask_mirror">%1$s muốn phản chiếu màn hình của bạn, nhưng điện thoại này không biết mình có ở gần không.</string>
-    <string name="proximity_ask_camera">%1$s muốn dùng camera của bạn, nhưng điện thoại này không biết mình có ở gần không.</string>
-    <string name="proximity_ask_microphone">%1$s muốn dùng micrô của bạn, nhưng điện thoại này không biết mình có ở gần không.</string>
-    <string name="proximity_ask_storage">%1$s muốn duyệt tệp của bạn, nhưng điện thoại này không biết mình có ở gần không.</string>
-    <string name="proximity_ask_photos">%1$s muốn mở ảnh của bạn, nhưng điện thoại này không biết mình có ở gần không.</string>
-    <string name="proximity_ask_texts">%1$s muốn gửi hoặc xóa tin nhắn, nhưng điện thoại này không biết mình có ở gần không.</string>
-    <string name="proximity_ask_dial">%1$s muốn gọi điện, nhưng điện thoại này không biết mình có ở gần không.</string>
-    <string name="proximity_ask_photo_delete">%1$s muốn xóa ảnh, nhưng điện thoại này không biết mình có ở gần không.</string>
-    <string name="proximity_ask_phone_toggle">%1$s muốn thay đổi cài đặt của điện thoại này, nhưng điện thoại này không biết mình có ở gần không.</string>
+    <string name="proximity_ask_mirror">%1$s muốn phản chiếu màn hình của bạn, nhưng điện thoại này không biết PC có ở gần không.</string>
+    <string name="proximity_ask_camera">%1$s muốn dùng camera của bạn, nhưng điện thoại này không biết PC có ở gần không.</string>
+    <string name="proximity_ask_microphone">%1$s muốn dùng micrô của bạn, nhưng điện thoại này không biết PC có ở gần không.</string>
+    <string name="proximity_ask_storage">%1$s muốn duyệt tệp của bạn, nhưng điện thoại này không biết PC có ở gần không.</string>
+    <string name="proximity_ask_photos">%1$s muốn mở ảnh của bạn, nhưng điện thoại này không biết PC có ở gần không.</string>
+    <string name="proximity_ask_texts">%1$s muốn gửi hoặc xóa tin nhắn, nhưng điện thoại này không biết PC có ở gần không.</string>
+    <string name="proximity_ask_dial">%1$s muốn gọi điện, nhưng điện thoại này không biết PC có ở gần không.</string>
+    <string name="proximity_ask_photo_delete">%1$s muốn xóa ảnh, nhưng điện thoại này không biết PC có ở gần không.</string>
+    <string name="proximity_ask_phone_toggle">%1$s muốn thay đổi cài đặt của điện thoại này, nhưng điện thoại này không biết PC có ở gần không.</string>
     <string name="channel_proximity_asks">Yêu cầu thay đổi giới hạn khi vắng mặt</string>
     <string name="proximity_settings_asked">%1$s muốn thay đổi những gì điện thoại này giới hạn khi bạn đi vắng</string>
     <!-- Customizable Home (#476) -->

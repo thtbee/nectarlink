@@ -160,7 +160,7 @@
     <string name="elevated_try_again">Спробувати ще раз</string>
     <string name="elevated_steps_title">Налаштування бездротового налагодження</string>
     <string name="elevated_steps">1. У розділі «Налаштування › Про телефон» натисніть «Номер складання» 7 разів, щоб увімкнути параметри розробника.\n2. Під\'єднавшись до Wi-Fi, увімкніть у них бездротове налагодження, відкрийте його й натисніть «Підключити пристрій за допомогою коду».\n3. Не закривайте код і введіть його в сповіщенні NectarLink.\n\nПоки Elevated увімкнено, на ПК надходять і одноразові коди зі сповіщень, які Android приховує як конфіденційні.</string>
-    <string name="elevated_steps_usb">Або скористайтеся кабелем: на кроці 2 увімкніть натомість налагодження USB і підключіть телефон до сполученого ПК. Тоді Elevated працює, доки ви його не від\'єднаєте. На ПК потрібен adb: там у NectarLink відкрийте Налаштування › Встановити на телефон.</string>
+    <string name="elevated_steps_usb">Або скористайтеся кабелем: на кроці 2 увімкніть натомість налагодження USB і підключіть телефон до спареного ПК. Тоді Elevated працює, доки ви його не від\'єднаєте. На ПК потрібен adb: там у NectarLink відкрийте Налаштування › Встановити на телефон.</string>
     <string name="elevated_open_developer">Відкрити параметри розробника</string>
     <string name="elevated_pair_title">Спарити NectarLink з бездротовим налагодженням</string>
     <string name="elevated_pair_text">У «Бездротовому налагодженні» натисніть «Підключити пристрій за допомогою коду» й введіть код тут.</string>
@@ -1249,7 +1249,7 @@
     <string name="walkthrough_power_elevated_hide_steps">Сховати кроки</string>
     <string name="walkthrough_power_elevated_show_steps">Показати кроки</string>
     <string name="walkthrough_power_elevated_steps_heading">Налаштування бездротового налагодження</string>
-    <string name="walkthrough_power_elevated_step1">1. У Налаштування › Про телефон натисніть «Номер збірки» 7 разів, щоб увімкнути параметри розробника.</string>
+    <string name="walkthrough_power_elevated_step1">1. У Налаштування › Про телефон натисніть «Номер складання» 7 разів, щоб увімкнути параметри розробника.</string>
     <string name="walkthrough_power_elevated_step2">2. Натисніть «Налаштувати», щоб відкрити параметри розробника.</string>
     <string name="walkthrough_power_elevated_step3">3. Увімкніть «Бездротове налагодження», натисніть «Підключити пристрій за допомогою коду» й введіть код у сповіщенні.</string>
 
@@ -1573,7 +1573,7 @@
     <string name="guide_away_where">Налаштування › Підключення › Підключатися через мобільний інтернет</string>
     <string name="guide_away_need_1">Батарея без обмежень, у Налаштування › Батарея і фон.</string>
     <string name="guide_away_phone_1">Увімкніть «Підключатися через мобільний інтернет» у Налаштування › Підключення.</string>
-    <string name="guide_away_pc_1">Увімкніть це і на ПК, у розділі «Налаштування › Підключення».</string>
+    <string name="guide_away_pc_1">Увімкніть це і на ПК, у розділі «Налаштування › З\'єднання».</string>
     <string name="guide_away_privacy">Ретранслятори не можуть прочитати те, що через них проходить.</string>
     <string name="guide_away_limits">Файли, надіслані так, витрачають ваш мобільний трафік.</string>
 
@@ -1768,7 +1768,7 @@
     <string name="banking_not_paused">NectarLink не зміг вимкнути ці налаштування. Перед відкриттям банківського застосунку самі вимкніть параметри розробника й Assist.</string>
     <string name="banking_cant_change">Деякі перевіряють і те, що NectarLink вимкнути не може: root, Shizuku або застосунки не з Play Маркету.</string>
     <string name="banking_other_accessibility_title">Призупиняти інші служби спеціальних можливостей</string>
-    <string name="banking_other_accessibility_text">Призупиняє і служби спеціальних можливостей інших застосунків, поки працює Elevated. Програми зчитування з екрана та інші допоміжні служби лишаються ввімкненими. Вибирайте лише ті, без яких можете обійтися.</string>
+    <string name="banking_other_accessibility_text">Поки відкрито банківський застосунок, призупиняє і служби спеціальних можливостей інших застосунків. Потрібен Elevated. Програми зчитування з екрана та інші допоміжні служби лишаються ввімкненими. Вибирайте лише ті, без яких можете обійтися.</string>
     <string name="banking_other_accessibility_choose">Вибрати служби</string>
     <string name="banking_other_accessibility_empty">На цьому телефоні немає служб спеціальних можливостей, які можна призупинити.</string>
     <string name="banking_other_accessibility_none">Нічого не вибрано.</string>

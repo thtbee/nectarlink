@@ -115,7 +115,7 @@
     <string name="input_service_label">\u200FNectarLink: التحكم من جهاز الكمبيوتر الخاص بك</string>
     <string name="input_service_description">يتيح لماوس الكمبيوتر ولوحة مفاتيحه النقر والتمرير والكتابة على هذا الهاتف أثناء مشاركة شاشته مع كمبيوتر مقترن أو الكتابة عليه من الكمبيوتر. للكتابة، يقرأ حقل النص الذي تكتب فيه ويعثر على زر الإرسال. ولا يجمع ما على شاشتك ولا يشاركه.</string>
     <string name="control_title">استخدم الماوس ولوحة المفاتيح بجهاز الكمبيوتر الخاص بك</string>
-    <string name="control_off">شغّل Assist للنقر والسحب والكتابة هنا من الكمبيوتر. اسمه في سهولة الاستخدام \"NectarLink: التحكم من جهاز الكمبيوتر الخاص بك\".</string>
+    <string name="control_off">شغّل Assist للنقر والسحب والكتابة هنا من الكمبيوتر. اسمه في تسهيل الاستخدام \"NectarLink: التحكم من جهاز الكمبيوتر الخاص بك\".</string>
     <string name="control_harmony_blocked">لا يسمح نظام HarmonyOS لتطبيقات Android بالتحكم في الشاشة.</string>
     <string name="elevated_harmony_unavailable">يحتاج إلى ميزة تصحيح الأخطاء اللاسلكي في Android، ولا يوفّرها HarmonyOS لتطبيقات Android.</string>
     <string name="dnd_access_title">عدم الإزعاج والوضع الصامت</string>
@@ -519,7 +519,7 @@
     <string name="settings_hide_from_recents">إخفاء من التطبيقات الأخيرة</string>
     <string name="settings_hide_from_recents_hint">عندها لا يُغلق NectarLink عن طريق الخطأ عند مسح التطبيقات الأخيرة.</string>
     <string name="settings_assist_on_demand">\u200FAssist فقط أثناء استخدام الكمبيوتر للهاتف</string>
-    <string name="settings_assist_on_demand_hint">للتطبيقات التي لا تُفتح أثناء تشغيل خدمة سهولة الاستخدام.</string>
+    <string name="settings_assist_on_demand_hint">للتطبيقات التي لا تُفتح أثناء تشغيل خدمة تسهيل الاستخدام.</string>
     <string name="settings_hide_phone_keyboard">إخفاء لوحة مفاتيح الهاتف أثناء الكتابة من الكمبيوتر</string>
     <string name="settings_hide_phone_keyboard_hint">تعود بمجرد توقفك.</string>
     <string name="settings_wheel_finger">تمرير التطبيقات كالإصبع</string>
@@ -1058,7 +1058,7 @@
     <string name="mirror_allow_pc_control">السماح بالتحكم بماوس الكمبيوتر</string>
     <string name="action_open_controls">عناصر التحكم</string>
     <string name="remote_input_requested_title">حاول الكمبيوتر التحكم في هذا الهاتف</string>
-    <string name="remote_input_requested_text">شغّل Assist للسماح بذلك. اسمه في سهولة الاستخدام \"NectarLink: التحكم من جهاز الكمبيوتر الخاص بك\".</string>
+    <string name="remote_input_requested_text">شغّل Assist للسماح بذلك. اسمه في تسهيل الاستخدام \"NectarLink: التحكم من جهاز الكمبيوتر الخاص بك\".</string>
     <string name="permissions_setup_title">الأذونات والإعداد (المتبقي: %1$d)</string>
     <string name="permissions_setup_subtitle">الإشعارات والمكالمات والرسائل النصية والصور والعمل في الخلفية</string>
     <string name="permissions_setup_optional_title">أذونات اختيارية</string>
@@ -1179,7 +1179,7 @@
     <string name="walkthrough_power_standard_title">قياسي</string>
     <string name="walkthrough_power_standard_desc">الإشعارات والمكالمات والرسائل والصور والملفات ومربع إرسال الحافظة ونسخ الشاشة للعرض فقط.</string>
     <string name="walkthrough_power_assist_title">Assist</string>
-    <string name="walkthrough_power_assist_sub">خدمة إمكانية الوصول</string>
+    <string name="walkthrough_power_assist_sub">خدمة تسهيل الاستخدام</string>
     <string name="walkthrough_power_assist_desc">يضيف التحكم بالماوس ولوحة المفاتيح من الكمبيوتر أثناء نسخ الشاشة.</string>
     <string name="walkthrough_power_assist_manage">إدارة</string>
     <string name="walkthrough_power_assist_open">تشغيل</string>
@@ -1201,7 +1201,7 @@
     <string name="walkthrough_done_no_pc">لا يوجد بعد · يمكنك الإقران في أي وقت من الرئيسية</string>
     <string name="walkthrough_done_power_label">مستوى القدرات</string>
     <string name="walkthrough_done_power_elevated">\u200FElevated (تصحيح الأخطاء اللاسلكي)</string>
-    <string name="walkthrough_done_power_assist">\u200FAssist (خدمة إمكانية الوصول)</string>
+    <string name="walkthrough_done_power_assist">\u200FAssist (خدمة تسهيل الاستخدام)</string>
     <string name="walkthrough_done_power_standard">قياسي</string>
     <string name="walkthrough_done_permissions_label">الأذونات</string>
     <string name="walkthrough_done_no_permissions">لم يُمنح أي إذن بعد</string>
@@ -1545,7 +1545,7 @@
     <string name="queue_kind_camera_request">طلب كاميرا</string>
     <string name="settings_theme_artwork_body">مطابقة ألوان التطبيق مع غلاف ما يُشغَّل</string>
     <string name="banking_title">الإيقاف المؤقت للتطبيقات المصرفية</string>
-    <string name="banking_text">لا تُفتح بعض التطبيقات المصرفية أثناء تشغيل خيارات المطوّرين أو تصحيح الأخطاء أو إحدى خدمات سهولة الاستخدام. يوقفها NectarLink أثناء فتح هذه التطبيقات ويعيد تشغيلها عند مغادرتها.</string>
+    <string name="banking_text">لا تُفتح بعض التطبيقات المصرفية أثناء تشغيل خيارات المطوّرين أو تصحيح الأخطاء أو إحدى خدمات تسهيل الاستخدام. يوقفها NectarLink أثناء فتح هذه التطبيقات ويعيد تشغيلها عند مغادرتها.</string>
     <plurals name="banking_chosen">
         <item quantity="zero">التطبيقات المحددة: %1$d</item>
         <item quantity="one">\u200F%1$d تطبيق محدد</item>
@@ -1567,7 +1567,7 @@
     <string name="banking_not_paused">تعذّر على NectarLink إيقاف هذه الإعدادات. أوقف خيارات المطوّرين وAssist بنفسك قبل فتح تطبيق مصرفي.</string>
     <string name="banking_cant_change">يتحقق بعضها أيضًا من أمور لا يستطيع NectarLink إيقافها، مثل صلاحيات الجذر (root) أو Shizuku أو تطبيقات من خارج متجر Play.</string>
     <string name="banking_other_accessibility_title">إيقاف خدمات تسهيل الاستخدام الأخرى مؤقتًا</string>
-    <string name="banking_other_accessibility_text">يوقف مؤقتًا خدمات سهولة الاستخدام في التطبيقات الأخرى أيضًا، أثناء عمل Elevated. تظل قارئات الشاشة وخدمات المساعدة الأخرى قيد التشغيل. اختر فقط ما يمكنك الاستغناء عنه.</string>
+    <string name="banking_other_accessibility_text">أثناء فتح تطبيق مصرفي، يوقف هذا مؤقتًا خدمات تسهيل الاستخدام في التطبيقات الأخرى أيضًا. يتطلب Elevated. تظل قارئات الشاشة وخدمات المساعدة الأخرى قيد التشغيل. اختر فقط ما يمكنك الاستغناء عنه.</string>
     <string name="banking_other_accessibility_choose">اختيار الخدمات</string>
     <string name="banking_other_accessibility_empty">لا توجد على هذا الهاتف خدمات تسهيل استخدام يمكن إيقافها مؤقتًا.</string>
     <string name="banking_other_accessibility_none">لم يتم اختيار أي خدمة.</string>
@@ -1984,9 +1984,9 @@
     <string name="disclosure_apps_title">تطبيقاتك على جهاز الكمبيوتر الخاص بك</string>
     <string name="disclosure_apps_text">يرسل NectarLink أسماء التطبيقات على هذا الهاتف وأيقوناتها إلى أجهزة الكمبيوتر المقترنة، لتعرف التطبيق الذي جاء منه الإشعار، وتفتح التطبيقات من الكمبيوتر وتلغي تثبيتها من هناك. مع Elevated، يشمل ذلك التطبيقات في ملفات العمل والملفات الشخصية المستنسخة.</string>
     <string name="disclosure_control_title">التحكم في هذا الهاتف من جهاز الكمبيوتر الخاص بك</string>
-    <string name="disclosure_control_text">يستخدم NectarLink خدمة إمكانية الوصول في Android ليتمكن الكمبيوتر المقترن من التحكم في هذا الهاتف: النقر والسحب والتمرير والكتابة من ماوس الكمبيوتر ولوحة مفاتيحه، وقراءة حقل النص الذي تكتب فيه لوضع النص فيه والضغط على إرسال. لا يتصرف إلا بناءً على ما تفعله على الكمبيوتر، ولا يتصرف من تلقاء نفسه أبدًا، ولا يجمع محتوى شاشتك أو يشاركه. ويخفي أيضًا لوحة مفاتيح هذا الهاتف أثناء الكتابة من الكمبيوتر، ما لم توقف ذلك في الإعدادات.</string>
+    <string name="disclosure_control_text">يستخدم NectarLink خدمة تسهيل الاستخدام في Android ليتمكن الكمبيوتر المقترن من التحكم في هذا الهاتف: النقر والسحب والتمرير والكتابة من ماوس الكمبيوتر ولوحة مفاتيحه، وقراءة حقل النص الذي تكتب فيه لوضع النص فيه والضغط على إرسال. لا يتصرف إلا بناءً على ما تفعله على الكمبيوتر، ولا يتصرف من تلقاء نفسه أبدًا، ولا يجمع محتوى شاشتك أو يشاركه. ويخفي أيضًا لوحة مفاتيح هذا الهاتف أثناء الكتابة من الكمبيوتر، ما لم توقف ذلك في الإعدادات.</string>
     <string name="disclosure_elevated_text">تمنح ميزة Elevated تطبيق NectarLink صلاحيات لا تملكها التطبيقات العادية. وهي تستخدم تصحيح الأخطاء اللاسلكي في هذا الهاتف نفسه، أو Shizuku أو صلاحيات الجذر (root) إذا اخترتها، وتعمل على هذا الهاتف فقط. باستخدامها، يمكن لـ NectarLink مشاركة الشاشة والصوت دون السؤال في كل مرة، وإظهار مؤشر الكمبيوتر، وفتح التطبيقات في نوافذ مستقلة على الكمبيوتر، ونقل صوت المكالمات إلى الكمبيوتر (دون تسجيله أبدًا)، والتحكم في المكالمات، وتشغيل Wi-Fi وBluetooth ونقطة الاتصال والموقع أو إيقافها، وضبط السطوع والتدوير. كما تمنح نفسها إذن الوصول إلى وضع عدم الإزعاج وتعديل إعدادات النظام. ويمكنها قراءة ما تنسخه على هذا الهاتف أثناء عمل NectarLink في الخلفية، لإرساله إلى أجهزة الكمبيوتر. ولا تعيد تفعيل تصحيح الأخطاء اللاسلكي بعد إعادة التشغيل إلا إذا فعّلت ذلك في الإعدادات. أنت من يفعّل Elevated، ويمكنك إيقافها من الإعدادات في أي وقت. في Android 13 والإصدارات الأقدم، يظل Android يسأل قبل كل مشاركة للشاشة ما لم يستخدم Elevated صلاحيات الروت.</string>
-    <string name="disclosure_elevated_pause">إذا فعّلت «Assist فقط أثناء استخدام الكمبيوتر للهاتف» أو الإيقاف المؤقت للتطبيقات المصرفية، فإنها تمنح نفسها إذن الوصول إلى بيانات الاستخدام لمعرفة التطبيق المفتوح، وتوقف خدمة إمكانية الوصول الخاصة بها وتعيد تشغيلها من أجل تلك التطبيقات. ولا تشغّل أبدًا خدمة أوقفتها أنت.</string>
+    <string name="disclosure_elevated_pause">إذا فعّلت «Assist فقط أثناء استخدام الكمبيوتر للهاتف» أو الإيقاف المؤقت للتطبيقات المصرفية، فإنها تمنح نفسها إذن الوصول إلى بيانات الاستخدام لمعرفة التطبيق المفتوح، وتوقف خدمة تسهيل الاستخدام الخاصة بها وتعيد تشغيلها من أجل تلك التطبيقات. ولا تشغّل أبدًا خدمة أوقفتها أنت.</string>
     <string name="disclosure_usage_text">للإيقاف المؤقت أثناء فتح تطبيق مصرفي، يحتاج NectarLink إلى معرفة التطبيق الظاهر في المقدمة. يتحقق من ذلك على الهاتف فقط ولا يرسله إلى أي مكان أبدًا.</string>
     <string name="disclosure_private">تنتقل هذه البيانات إلى أجهزتك المقترنة فقط، مشفّرة بين الطرفين، ولا تصل إلينا أبدًا.</string>
     <string name="disclosure_continue">متابعة</string>
@@ -2010,8 +2010,8 @@
     <string name="report_copied_play">تم نسخ التقرير.</string>
     <string name="app_window_locked">الهاتف مقفل. افتح قفله، ثم افتح التطبيق مرة أخرى.</string>
     <string name="reconnect_give_up_never_stop">عدم التوقف أبدًا</string>
-    <string name="settings_assist_always_listed">إبقاء Assist في قائمة سهولة الاستخدام في Android</string>
-    <string name="settings_assist_always_listed_hint">عندما يكون Assist متوقفًا، لا تراه تطبيقات البنوك. فعّل هذا إذا لم تجد Assist في إعدادات سهولة الاستخدام في Android. عندها يمكن لتطبيقات البنوك رؤيته.</string>
+    <string name="settings_assist_always_listed">إبقاء Assist في قائمة تسهيل الاستخدام في Android</string>
+    <string name="settings_assist_always_listed_hint">عندما يكون Assist متوقفًا، لا تراه تطبيقات البنوك. فعّل هذا إذا لم تجد Assist في إعدادات تسهيل الاستخدام في Android. عندها يمكن لتطبيقات البنوك رؤيته.</string>
     <string name="settings_save_folder">حفظ الملفات المستلمة في</string>
     <string name="settings_save_folder_unreachable">لا يمكن استخدام هذا المجلد الآن. تُحفظ الملفات المستلمة في %1$s.</string>
     <string name="settings_save_folder_own">مجلد NectarLink الخاص. يحذفه Android مع الملفات التي فيه عند إلغاء تثبيت NectarLink. اختر مجلدًا آخر للاحتفاظ بها.</string>

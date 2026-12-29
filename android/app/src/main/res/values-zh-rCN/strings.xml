@@ -1003,7 +1003,7 @@
     <string name="widget_unlock_asking">正在解锁 %1$s… 出现提示时请验证指纹。</string>
     <string name="widget_unlock_offline">%1$s 未连接，现在无法解锁。</string>
     <string name="companion_wake_title">电脑在附近时唤醒</string>
-    <string name="companion_wake_on">开启</string>
+    <string name="companion_wake_on">已开启</string>
     <string name="companion_wake_off">在 Android 12+ 上，电脑进入蓝牙范围时手机会唤醒 NectarLink。</string>
     <string name="companion_wake_associate">开启</string>
     <string name="channel_pc_notifications">电脑通知</string>
@@ -1615,7 +1615,7 @@
     <string name="banking_not_paused">NectarLink 无法关闭这些设置。打开银行应用前，请自行关闭开发者选项和 Assist。</string>
     <string name="banking_cant_change">部分应用还会检查 NectarLink 无法关闭的内容，例如 root、Shizuku 或来自 Play 商店以外的应用。</string>
     <string name="banking_other_accessibility_title">暂停其他无障碍服务</string>
-    <string name="banking_other_accessibility_text">Elevated 运行期间，也会暂停其他应用的无障碍服务。屏幕阅读器和其他辅助服务会保持开启。请只选择你可以不用的服务。</string>
+    <string name="banking_other_accessibility_text">打开银行应用时，也会暂停其他应用的无障碍服务。需要 Elevated。屏幕阅读器和其他辅助服务会保持开启。请只选择你可以不用的服务。</string>
     <string name="banking_other_accessibility_choose">选择服务</string>
     <string name="banking_other_accessibility_empty">此手机上没有可暂停的无障碍服务。</string>
     <string name="banking_other_accessibility_none">未选择。</string>

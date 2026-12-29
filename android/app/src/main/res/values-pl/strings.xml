@@ -159,7 +159,7 @@
     <string name="elevated_turn_off">Wyłącz</string>
     <string name="elevated_try_again">Spróbuj ponownie</string>
     <string name="elevated_steps_title">Skonfiguruj debugowanie bezprzewodowe</string>
-    <string name="elevated_steps">1. W Ustawienia › Telefon – informacje dotknij 7 razy pozycji Numer kompilacji, aby włączyć Opcje programisty.\n2. Przy połączeniu z Wi-Fi włącz w nich Debugowanie bezprzewodowe, otwórz je i dotknij Sparuj urządzenie za pomocą kodu parowania.\n3. Zostaw kod otwarty i wpisz go w powiadomieniu NectarLink.\n\nGdy Elevated jest włączony, na komputer docierają też kody jednorazowe z powiadomień, które Android ukrywa jako poufne.</string>
+    <string name="elevated_steps">1. W Ustawienia › Informacje o telefonie dotknij 7 razy pozycji Numer kompilacji, aby włączyć Opcje programisty.\n2. Przy połączeniu z Wi-Fi włącz w nich Debugowanie bezprzewodowe, otwórz je i dotknij Sparuj urządzenie za pomocą kodu parowania.\n3. Zostaw kod otwarty i wpisz go w powiadomieniu NectarLink.\n\nGdy Elevated jest włączony, na komputer docierają też kody jednorazowe z powiadomień, które Android ukrywa jako poufne.</string>
     <string name="elevated_steps_usb">Możesz też użyć kabla: w kroku 2 włącz zamiast tego debugowanie USB i podłącz telefon do sparowanego komputera. Elevated działa wtedy, dopóki go nie odłączysz. Komputer potrzebuje adb: w NectarLink na komputerze Ustawienia › Zainstaluj na telefonie.</string>
     <string name="elevated_open_developer">Otwórz Opcje programisty</string>
     <string name="elevated_pair_title">Sparuj NectarLink przez debugowanie bezprzewodowe</string>
@@ -1779,7 +1779,7 @@
     <string name="banking_not_paused">NectarLink nie mógł wyłączyć tych ustawień. Przed otwarciem aplikacji bankowej wyłącz samodzielnie opcje programisty i Assist.</string>
     <string name="banking_cant_change">Niektóre sprawdzają też rzeczy, których NectarLink nie może wyłączyć, np. root, Shizuku lub aplikacje spoza Sklepu Play.</string>
     <string name="banking_other_accessibility_title">Wstrzymuj inne usługi ułatwień dostępu</string>
-    <string name="banking_other_accessibility_text">Wstrzymuje też usługi ułatwień dostępu innych aplikacji, gdy działa Elevated. Czytniki ekranu i inne usługi wspomagające pozostają włączone. Wybierz tylko te, bez których możesz się obejść.</string>
+    <string name="banking_other_accessibility_text">Gdy otwarta jest aplikacja bankowa, wstrzymuje też usługi ułatwień dostępu innych aplikacji. Wymaga Elevated. Czytniki ekranu i inne usługi wspomagające pozostają włączone. Wybierz tylko te, bez których możesz się obejść.</string>
     <string name="banking_other_accessibility_choose">Wybierz usługi</string>
     <string name="banking_other_accessibility_empty">Na tym telefonie nie ma usług ułatwień dostępu, które można wstrzymać.</string>
     <string name="banking_other_accessibility_none">Nic nie wybrano.</string>
@@ -2255,7 +2255,7 @@
     <string name="guide_assist_limits_play">Działa tylko na podstawie tego, co robisz w oknie telefonu na komputerze, nigdy samodzielnie.</string>
     <string name="report_limited_play">Z tej sieci przyszło dziś zbyt wiele zgłoszeń. Wyślij je jutro.</string>
     <string name="report_failed_play">Nie udało się wysłać zgłoszenia. Spróbuj ponownie za jakiś czas.</string>
-    <string name="elevated_steps_play">1. W Ustawienia › Telefon – informacje dotknij 7 razy pozycji Numer kompilacji, aby włączyć Opcje programisty.\n2. Przy połączeniu z Wi-Fi włącz w nich Debugowanie bezprzewodowe, otwórz je i dotknij Sparuj urządzenie za pomocą kodu parowania.\n3. Zostaw kod otwarty i wpisz go w powiadomieniu NectarLink.</string>
+    <string name="elevated_steps_play">1. W Ustawienia › Informacje o telefonie dotknij 7 razy pozycji Numer kompilacji, aby włączyć Opcje programisty.\n2. Przy połączeniu z Wi-Fi włącz w nich Debugowanie bezprzewodowe, otwórz je i dotknij Sparuj urządzenie za pomocą kodu parowania.\n3. Zostaw kod otwarty i wpisz go w powiadomieniu NectarLink.</string>
     <string name="report_copied_play">Zgłoszenie jest skopiowane.</string>
     <string name="settings_section_power">Dostęp i uprawnienia</string>
     <string name="settings_section_calls">Rozmowy i wiadomości</string>
@@ -2574,7 +2574,7 @@
     <string name="pages_put_back_hint">Tak jak na początku</string>
     <string name="pages_was_put_back">Zresetowano: %1$s</string>
     <string name="pages_put_all_back">Resetuj wszystko</string>
-    <string name="pages_put_all_back_hint">Znikną też twoje własne strony. Cofnij je przywróci.</string>
+    <string name="pages_put_all_back_hint">Znikną też Twoje własne strony. Cofnij je przywróci.</string>
     <string name="pages_all_was_put_back">Wszystko zresetowano</string>
     <string name="pages_delete">Usuń: %1$s</string>
     <string name="pages_deleted">Usunięto: %1$s</string>

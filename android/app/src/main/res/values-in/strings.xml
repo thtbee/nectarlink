@@ -118,7 +118,7 @@
     <string name="clip_accept_toggle">Terima papan kliknya</string>
     <string name="clip_accept_hint">Apa yang disalinnya masuk ke papan klip ponsel ini.</string>
     <string name="storage_all_files_title">Akses semua file</string>
-    <string name="storage_all_files_off">PC Anda dapat menelusuri folder ponsel ini. Anda juga dapat memilih sebagian saja di File dan foto.</string>
+    <string name="storage_all_files_off">Memungkinkan PC Anda menelusuri folder ponsel ini. Anda juga dapat memilih sebagian saja di File dan foto.</string>
     <string name="storage_saf_title">Hanya folder terpilih</string>
     <string name="storage_add_folder">Tambah folder</string>
     <string name="storage_remove_folder">Hapus</string>
@@ -1462,9 +1462,9 @@
     <string name="control_harmony_blocked">HarmonyOS tidak mengizinkan aplikasi Android mengontrol layar.</string>
     <string name="elevated_harmony_unavailable">Memerlukan Wireless debugging Android, yang tidak disediakan HarmonyOS untuk aplikasi Android.</string>
     <string name="dnd_access_title">Jangan Ganggu dan mode senyap</string>
-    <string name="dnd_access_off">PC Anda dapat mengubahnya.</string>
+    <string name="dnd_access_off">Memungkinkan PC Anda mengubahnya.</string>
     <string name="write_settings_title">Kecerahan layar</string>
-    <string name="write_settings_off">PC Anda dapat mengubahnya.</string>
+    <string name="write_settings_off">Memungkinkan PC Anda mengubahnya.</string>
     <string name="local_network_title">Jangkau PC di jaringan ini</string>
     <string name="local_network_text">Izinkan NectarLink menjangkau perangkat di jaringan Anda agar dapat menemukan PC Anda.</string>
     <string name="channel_elevated">Pengaturan Wireless debugging</string>
@@ -1900,7 +1900,7 @@
     <string name="banking_not_paused">NectarLink tidak dapat mematikan pengaturan ini. Matikan sendiri Opsi pengembang dan Assist sebelum membuka aplikasi perbankan.</string>
     <string name="banking_cant_change">Beberapa juga memeriksa hal yang tidak bisa dimatikan NectarLink, seperti root, Shizuku, atau aplikasi dari luar Play Store.</string>
     <string name="banking_other_accessibility_title">Jeda layanan aksesibilitas lain</string>
-    <string name="banking_other_accessibility_text">Juga menjeda layanan aksesibilitas aplikasi lain, selama Elevated berjalan. Pembaca layar dan layanan bantu lainnya tetap aktif. Pilih hanya yang tidak Anda perlukan.</string>
+    <string name="banking_other_accessibility_text">Saat aplikasi perbankan terbuka, layanan aksesibilitas aplikasi lain juga dijeda. Perlu Elevated. Pembaca layar dan layanan bantu lainnya tetap aktif. Pilih hanya yang tidak Anda perlukan.</string>
     <string name="banking_other_accessibility_choose">Pilih layanan</string>
     <string name="banking_other_accessibility_empty">Tidak ada layanan aksesibilitas di ponsel ini yang dapat dijeda.</string>
     <string name="banking_other_accessibility_none">Belum ada yang dipilih.</string>

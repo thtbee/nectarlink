@@ -123,9 +123,9 @@
     <string name="control_harmony_blocked">HarmonyOS, Android uygulamalarının ekranı kontrol etmesine izin vermez.</string>
     <string name="elevated_harmony_unavailable">Android\'in Kablosuz hata ayıklama özelliği gerekir. HarmonyOS bunu Android uygulamalarına sunmaz.</string>
     <string name="dnd_access_title">Rahatsız Etmeyin ve sessiz mod</string>
-    <string name="dnd_access_off">Bilgisayarınız bunları değiştirebilir.</string>
+    <string name="dnd_access_off">Bilgisayarınızın bunları değiştirmesini sağlar.</string>
     <string name="write_settings_title">Ekran parlaklığı</string>
-    <string name="write_settings_off">Bilgisayarınız bunu değiştirebilir.</string>
+    <string name="write_settings_off">Bilgisayarınızın bunu değiştirmesini sağlar.</string>
     <string name="local_network_title">Bu ağda bilgisayarınıza ulaşın</string>
     <string name="local_network_text">NectarLink\'in bilgisayarınızı bulabilmesi için ağınızdaki cihazlara ulaşmasına izin verin.</string>
     <string name="channel_elevated">Kablosuz hata ayıklama kurulumu</string>
@@ -160,7 +160,7 @@
     <string name="elevated_try_again">Tekrar dene</string>
     <string name="elevated_steps_title">Kablosuz hata ayıklamayı ayarlayın</string>
     <string name="elevated_steps">1. Geliştirici seçenekleri\'ni açmak için Ayarlar › Telefon hakkında bölümünde Derleme numarası\'na 7 kez dokunun.\n2. Wi-Fi\'a bağlıyken Geliştirici seçenekleri\'nde Kablosuz hata ayıklama\'yı açın, içine girin ve Cihazı eşleme koduyla eşle\'ye dokunun.\n3. Kodu açık tutun ve NectarLink bildirimine yazın.\n\nElevated açıkken, Android\'in hassas olduğu için gizlediği bildirimlerdeki tek kullanımlık kodlar da bilgisayarınıza ulaşır.</string>
-    <string name="elevated_steps_usb">Ya da kablo kullanın: 2. adımda bunun yerine USB hata ayıklamayı açın ve telefonu eşlenmiş bilgisayarınıza takın. Elevated, kabloyu çıkarana kadar çalışır. Bilgisayarda adb gerekir: oradaki NectarLink\'te Ayarlar › Telefona yükle.</string>
+    <string name="elevated_steps_usb">Ya da kablo kullanın: 2. adımda bunun yerine USB hata ayıklamayı açın ve telefonu eşleştirilmiş bilgisayarınıza takın. Elevated, kabloyu çıkarana kadar çalışır. Bilgisayarda adb gerekir: oradaki NectarLink\'te Ayarlar › Telefona yükle.</string>
     <string name="elevated_open_developer">Geliştirici seçeneklerini aç</string>
     <string name="elevated_pair_title">NectarLink\'i Kablosuz hata ayıklama ile eşleştirin</string>
     <string name="elevated_pair_text">Kablosuz hata ayıklama bölümünde Eşleme kodu ile cihazı eşle\'ye dokunun, ardından kodu buraya yazın.</string>
@@ -768,7 +768,7 @@
 
     <!-- Phone storage in File Explorer -->
     <string name="storage_all_files_title">Tüm dosyalara erişim</string>
-    <string name="storage_all_files_off">Bilgisayarınız bu telefonun klasörlerine göz atabilir. Dosyalar ve fotoğraflar bölümünde yalnızca bazılarını da seçebilirsiniz.</string>
+    <string name="storage_all_files_off">Bilgisayarınızın bu telefonun klasörlerine göz atmasını sağlar. Dosyalar ve fotoğraflar bölümünde yalnızca bazılarını da seçebilirsiniz.</string>
     <string name="storage_saf_title">Yalnızca seçili klasörler</string>
     <string name="storage_add_folder">Klasör ekle</string>
     <string name="storage_remove_folder">Kaldır</string>
@@ -1757,7 +1757,7 @@
     <string name="banking_not_paused">NectarLink bu ayarları kapatamadı. Bir bankacılık uygulaması açmadan önce Geliştirici seçenekleri\'ni ve Assist\'i kendiniz kapatın.</string>
     <string name="banking_cant_change">Bazıları NectarLink\'in kapatamayacağı şeyleri de kontrol eder: root, Shizuku veya Play Store dışından uygulamalar gibi.</string>
     <string name="banking_other_accessibility_title">Diğer erişilebilirlik hizmetlerini duraklat</string>
-    <string name="banking_other_accessibility_text">Elevated çalışırken diğer uygulamaların erişilebilirlik hizmetlerini de duraklatır. Ekran okuyucular ve diğer yardımcı hizmetler açık kalır. Yalnızca onlarsız yapabileceklerinizi seçin.</string>
+    <string name="banking_other_accessibility_text">Bir bankacılık uygulaması açıkken diğer uygulamaların erişilebilirlik hizmetlerini de duraklatır. Elevated gerekir. Ekran okuyucular ve diğer yardımcı hizmetler açık kalır. Yalnızca onlarsız yapabileceklerinizi seçin.</string>
     <string name="banking_other_accessibility_choose">Hizmetleri seç</string>
     <string name="banking_other_accessibility_empty">Bu telefonda duraklatılabilecek bir erişilebilirlik hizmeti yok.</string>
     <string name="banking_other_accessibility_none">Hiçbiri seçilmedi.</string>

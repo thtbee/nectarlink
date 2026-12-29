@@ -162,7 +162,7 @@
     <string name="elevated_try_again">Reintentar</string>
     <string name="elevated_steps_title">Configurar la depuración inalámbrica</string>
     <string name="elevated_steps">1. En Ajustes › Información del teléfono, toca Número de compilación 7 veces para activar las Opciones de desarrollador.\n2. Con Wi-Fi, activa ahí Depuración inalámbrica, ábrela y toca Vincular dispositivo con código de sincronización.\n3. Deja el código abierto y escríbelo en la notificación de NectarLink.\n\nCon Elevated activado, también llegan a tu PC los códigos de un solo uso de las notificaciones que Android oculta por ser sensibles.</string>
-    <string name="elevated_steps_usb">O usa un cable: en el paso 2, activa en su lugar la depuración por USB y conecta el teléfono a tu PC vinculado. Elevated funciona entonces hasta que lo desconectes. El PC necesita adb: allí, en NectarLink, Ajustes › Instalar en un teléfono.</string>
+    <string name="elevated_steps_usb">O usa un cable: en el paso 2, activa en su lugar la depuración por USB y conecta el teléfono a tu PC emparejado. Elevated funciona entonces hasta que lo desconectes. El PC necesita adb: allí, en NectarLink, Ajustes › Instalar en un teléfono.</string>
     <string name="elevated_open_developer">Abrir opciones de desarrollador</string>
     <string name="elevated_pair_title">Emparejar NectarLink con depuración inalámbrica</string>
     <string name="elevated_pair_text">En Depuración inalámbrica, toca Emparejar dispositivo con código de emparejamiento y escribe el código aquí.</string>
@@ -1244,7 +1244,7 @@
     <string name="walkthrough_power_elevated_hide_steps">Ocultar pasos</string>
     <string name="walkthrough_power_elevated_show_steps">Mostrar pasos</string>
     <string name="walkthrough_power_elevated_steps_heading">Configuración de depuración inalámbrica</string>
-    <string name="walkthrough_power_elevated_step1">1. En Ajustes › Acerca del teléfono, toca Número de compilación 7 veces para activar las opciones de desarrollador.</string>
+    <string name="walkthrough_power_elevated_step1">1. En Ajustes › Información del teléfono, toca Número de compilación 7 veces para activar las opciones de desarrollador.</string>
     <string name="walkthrough_power_elevated_step2">2. Toca Configurar para abrir las opciones de desarrollador.</string>
     <string name="walkthrough_power_elevated_step3">3. Activa la depuración inalámbrica, toca Vincular dispositivo con código de sincronización y escribe el código en la notificación.</string>
 
@@ -1771,7 +1771,7 @@
     <string name="banking_not_paused">NectarLink no pudo desactivar estos ajustes. Desactiva tú las opciones de desarrollador y Assist antes de abrir una aplicación bancaria.</string>
     <string name="banking_cant_change">Algunas también comprueban cosas que NectarLink no puede desactivar, como el root, Shizuku o aplicaciones de fuera de Play Store.</string>
     <string name="banking_other_accessibility_title">Pausar otros servicios de accesibilidad</string>
-    <string name="banking_other_accessibility_text">Pausa también los servicios de accesibilidad de otras aplicaciones, mientras Elevated está en marcha. Los lectores de pantalla y otros servicios de asistencia siguen activos. Elige solo los que no necesites.</string>
+    <string name="banking_other_accessibility_text">Mientras una aplicación bancaria está abierta, pausa también los servicios de accesibilidad de otras aplicaciones. Necesita Elevated. Los lectores de pantalla y otros servicios de asistencia siguen activos. Elige solo los que no necesites.</string>
     <string name="banking_other_accessibility_choose">Elegir servicios</string>
     <string name="banking_other_accessibility_empty">No hay servicios de accesibilidad en este teléfono que se puedan pausar.</string>
     <string name="banking_other_accessibility_none">Ninguno elegido.</string>

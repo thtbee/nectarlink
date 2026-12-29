@@ -1225,7 +1225,7 @@
     <string name="walkthrough_power_elevated_hide_steps">手順を非表示にする</string>
     <string name="walkthrough_power_elevated_show_steps">手順を表示</string>
     <string name="walkthrough_power_elevated_steps_heading">ワイヤレス デバッグの設定</string>
-    <string name="walkthrough_power_elevated_step1">1. 「設定」＞「端末情報」で「ビルド番号」を7回タップし、「開発者向けオプション」をオンにします。</string>
+    <string name="walkthrough_power_elevated_step1">1. 「設定」＞「デバイス情報」で「ビルド番号」を7回タップし、「開発者向けオプション」をオンにします。</string>
     <string name="walkthrough_power_elevated_step2">2. 「セットアップ」をタップして、開発者向けオプションを開きます。</string>
     <string name="walkthrough_power_elevated_step3">3. ワイヤレス デバッグをオンにし、「ペア設定コードによるデバイスのペア設定」をタップして、通知にコードを入力します。</string>
 
@@ -1746,7 +1746,7 @@
     <string name="banking_not_paused">NectarLinkはこれらの設定をオフにできませんでした。銀行アプリを開く前に、開発者向けオプションとAssistを自分でオフにしてください。</string>
     <string name="banking_cant_change">root、Shizuku、Playストア以外のアプリなど、NectarLinkがオフにできないものをチェックするアプリもあります。</string>
     <string name="banking_other_accessibility_title">ほかのユーザー補助サービスを一時停止</string>
-    <string name="banking_other_accessibility_text">Elevatedの動作中は、ほかのアプリのユーザー補助サービスも一時停止します。スクリーンリーダーなどの支援サービスはオンのままです。なくても困らないものだけを選んでください。</string>
+    <string name="banking_other_accessibility_text">銀行アプリを開いている間は、ほかのアプリのユーザー補助サービスも一時停止します。Elevated が必要です。スクリーンリーダーなどの支援サービスはオンのままです。なくても困らないものだけを選んでください。</string>
     <string name="banking_other_accessibility_choose">サービスを選択</string>
     <string name="banking_other_accessibility_empty">このスマートフォンには一時停止できるユーザー補助サービスがありません。</string>
     <string name="banking_other_accessibility_none">選択されていません。</string>

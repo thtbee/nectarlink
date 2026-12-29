@@ -1003,7 +1003,7 @@
     <string name="widget_unlock_asking">正在解鎖 %1$s… 出現提示時請驗證指紋。</string>
     <string name="widget_unlock_offline">%1$s 未連線，現在無法解鎖。</string>
     <string name="companion_wake_title">電腦在附近時喚醒</string>
-    <string name="companion_wake_on">開啟</string>
+    <string name="companion_wake_on">已開啟</string>
     <string name="companion_wake_off">在 Android 12+ 上，電腦進入藍牙範圍時手機會喚醒 NectarLink。</string>
     <string name="companion_wake_associate">開啟</string>
     <string name="channel_pc_notifications">電腦通知</string>
@@ -1615,7 +1615,7 @@
     <string name="banking_not_paused">NectarLink 無法關閉這些設定。開啟銀行應用程式前，請自行關閉開發人員選項和 Assist。</string>
     <string name="banking_cant_change">部分應用程式還會檢查 NectarLink 無法關閉的內容，例如 root、Shizuku 或來自 Play 商店以外的應用程式。</string>
     <string name="banking_other_accessibility_title">暫停其他無障礙服務</string>
-    <string name="banking_other_accessibility_text">Elevated 執行期間，也會暫停其他應用程式的無障礙服務。螢幕閱讀器和其他輔助服務會保持開啟。請只選擇你可以不用的服務。</string>
+    <string name="banking_other_accessibility_text">開啟銀行應用程式時，也會暫停其他應用程式的無障礙服務。需要 Elevated。螢幕閱讀器和其他輔助服務會保持開啟。請只選擇你可以不用的服務。</string>
     <string name="banking_other_accessibility_choose">選擇服務</string>
     <string name="banking_other_accessibility_empty">這支手機上沒有可暫停的無障礙服務。</string>
     <string name="banking_other_accessibility_none">未選擇。</string>
@@ -2525,7 +2525,7 @@
     <string name="wifi_end_closed_text">密碼沒有傳送。</string>
     <string name="wifi_offer_title">%1$s 正在分享 %2$s</string>
     <string name="wifi_offer_title_locked">%1$s 正在分享 Wi-Fi 網路</string>
-    <string name="wifi_offer_text">點按即可儲存到此手機。</string>
+    <string name="wifi_offer_text">輕觸即可儲存到此手機。</string>
     <string name="wifi_hidden">這是隱藏的網路，此裝置會在任何地方依名稱搜尋它。</string>
     <string name="wifi_save">儲存</string>
     <string name="wifi_not_now">稍後再說</string>

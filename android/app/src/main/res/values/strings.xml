@@ -805,7 +805,7 @@
     <string name="storage_add_folder">Add folder</string>
     <string name="storage_remove_folder">Remove</string>
     <string name="storage_pc_toggle">Browse this phone\'s storage</string>
-    <string name="storage_pc_toggle_hint">The other device can list, open, upload, rename and delete your shared files.</string>
+    <string name="storage_pc_toggle_hint">The other device can see, open, rename and delete your shared files, and add new ones.</string>
     <string name="storage_request_title">%1$s wants to browse this phone\'s storage</string>
     <string name="storage_request_text">Allow %1$s to browse your shared storage (or the folders you picked)? It can also upload, rename and delete files there.</string>
     <string name="action_not_now">Not now</string>
@@ -1804,7 +1804,7 @@
     <string name="banking_not_paused">NectarLink couldn\'t turn these settings off. Turn off Developer options and Assist yourself before you open a banking app.</string>
     <string name="banking_cant_change">Some also check things NectarLink can\'t turn off, such as root, Shizuku or apps from outside the Play Store.</string>
     <string name="banking_other_accessibility_title">Pause other accessibility services</string>
-    <string name="banking_other_accessibility_text">Pauses other apps\' accessibility services too, while Elevated runs. Screen readers and other assistive services stay on. Choose only ones you can do without.</string>
+    <string name="banking_other_accessibility_text">While a banking app is open, this pauses other apps\' accessibility services too. Needs Elevated. Screen readers and other assistive services stay on. Choose only ones you can do without.</string>
     <string name="banking_other_accessibility_choose">Choose services</string>
     <string name="banking_other_accessibility_empty">No accessibility services on this phone can be paused.</string>
     <string name="banking_other_accessibility_none">None chosen.</string>
