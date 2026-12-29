@@ -276,7 +276,7 @@ pub fn set_enabled(on: bool) {
     save_settings(move |s| s.adb_commands = on);
     if !on {
         for (_, phone) in lock(&PHONES).drain() {
-            stop_run(&phone);
+            let_go(&phone);
         }
         lock(&HISTORY).clear();
     }
@@ -714,6 +714,12 @@ fn stop_run(phone: &Phone) {
     }
 }
 
+/// `phone` isn't one of [`PHONES`] any more: nothing finds what it runs and saves after this.
+fn let_go(phone: &Phone) {
+    stop_run(phone);
+    end_file(&phone.output, &phone.saving);
+}
+
 /// Stops what runs on `phone`, whoever started it.
 pub fn stop(phone: &DeviceId) {
     if let Some(phone) = lock(&PHONES).get(phone) {
@@ -743,7 +749,7 @@ pub fn on_event(event: &NodeEvent) {
     if let NodeEvent::DeviceRemoved(phone) = event
         && let Some(phone) = lock(&PHONES).remove(phone)
     {
-        stop_run(&phone);
+        let_go(&phone);
     }
 }
 
@@ -806,10 +812,11 @@ pub fn save_output(phone: DeviceId, path: PathBuf) {
         saving.add(output.start_record().to_owned());
         *lock(&slot) = Some(saving);
     }
+    let saving = slot.clone();
     let writer = nectarlink_core::threads::spawn("adb-save", move || {
         let whole = write_file(&path, to_write, &state);
         // It's still there after an error.
-        lock(&slot).take_if(|saving| Arc::ptr_eq(&saving.state, &state));
+        lock(&saving).take_if(|saving| Arc::ptr_eq(&saving.state, &state));
         changed();
         crate::bridge::app::show_message(if whole {
             tr!("TextsBackup", "Saved to %1", i18n::name(&path.display().to_string()))
@@ -817,9 +824,9 @@ pub fn save_output(phone: DeviceId, path: PathBuf) {
             tr!("AdbCommands", "Not all of the output could be saved.")
         });
     });
-    // A command that has ended prints nothing more.
+    // A command that has ended prints nothing more, and the phone may be gone by now.
     if writer.is_none() || !running_on().contains(&phone) {
-        stop_saving(&phone);
+        end_file(&output, &slot);
     }
     if writer.is_none() {
         crate::bridge::app::show_message(tr!("AdbCommands", "Not all of the output could be saved."));
@@ -830,12 +837,17 @@ pub fn save_output(phone: DeviceId, path: PathBuf) {
 /// Ends the file that gets the output, if there's one.
 pub fn stop_saving(phone: &DeviceId) {
     let parts = lock(&PHONES).get(phone).map(|entry| (entry.output.clone(), entry.saving.clone()));
-    if let Some((output, slot)) = parts {
-        lock(&output).stop_record();
-        if lock(&slot).take().is_some() {
-            changed();
-        }
+    if let Some((output, slot)) = parts
+        && end_file(&output, &slot)
+    {
+        changed();
     }
+}
+
+/// Ends the file that gets `output`. Whether there was one.
+fn end_file(output: &Mutex<Output>, slot: &Mutex<Option<Saving>>) -> bool {
+    lock(output).stop_record();
+    lock(slot).take().is_some()
 }
 
 /// The same text as [`whole_output`], for the clipboard.
@@ -1196,6 +1208,33 @@ mod tests {
         assert_eq!(view(&phone).saving, None);
         becomes(&after, "three\nfour\nfive\nsix\n");
         lock(&PHONES).remove(&phone);
+    }
+
+    /// Its writer would wait for more for as long as the app runs, with the file open.
+    #[test]
+    fn a_file_ends_with_its_phone() {
+        let phone = DeviceId([0xB1; 32]);
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("logcat.txt");
+        let (run, saving) = {
+            let mut phones = lock(&PHONES);
+            let entry = phones.entry(phone).or_default();
+            let run = Arc::new(Run::new(By::Rule, "logcat"));
+            take_output(&entry.begin(run.clone()), &entry.saving, b"one\n");
+            (run, entry.saving.clone())
+        };
+        save_output(phone, path.clone());
+        assert!(lock(&saving).is_some());
+        on_event(&NodeEvent::DeviceRemoved(phone));
+        assert!(lock(&saving).is_none());
+        ended(phone, &run, Last::Stopped);
+        // The writer lets go of it last.
+        let until = Instant::now() + Duration::from_secs(20);
+        while Arc::strong_count(&saving) > 1 {
+            assert!(Instant::now() < until, "its thread still waits");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "one\n");
     }
 
     #[test]
