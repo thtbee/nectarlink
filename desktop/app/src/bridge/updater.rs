@@ -202,6 +202,12 @@ pub(crate) fn trying() {
     }
 }
 
+/// Whether the user asked for the update that's being installed, and so gets the window back.
+#[cfg(any(windows, test))]
+pub(crate) fn asked_for() -> bool {
+    installing().is_some()
+}
+
 /// The installer that was started stopped, and this copy goes on. `why`: for the user.
 #[cfg(windows)]
 pub(crate) fn installer_stopped(why: String) {
@@ -365,5 +371,19 @@ impl qobject::Updater {
     pub fn mark_whats_new_seen(mut self: Pin<&mut Self>) {
         nectarlink_core::whats_new::mark_seen(&core_host::host().data_dir);
         self.as_mut().set_whats_new_pending(false);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_install_the_user_asked_for_is_known_until_it_stops() {
+        assert!(!asked_for());
+        show_install(-1.0, String::new());
+        assert!(asked_for());
+        install_failed();
+        assert!(!asked_for());
     }
 }

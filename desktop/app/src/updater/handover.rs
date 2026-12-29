@@ -120,13 +120,15 @@ pub(super) fn open_again(shown: bool) -> Result<Opener, String> {
 }
 
 /// Setup asks this copy, like every other on the PC, to make way for an update
-/// (`win::setup_asks`): it saves and quits, and with `reopen` comes back in the
-/// tray once setup is done, unless something already waits to open it.
+/// (`win::setup_asks`): it saves and quits, and with `reopen` comes back once setup
+/// is done, unless something already waits to open it. In the tray, or with its
+/// window when the user asked for this update: a version without the updater
+/// installs as soon as it's unpacked, before [`hand_over`].
 #[cfg(windows)]
 pub fn make_way(reopen: bool) {
     if reopen
         && !OPENER.load(Ordering::Acquire)
-        && let Err(e) = open_again(false)
+        && let Err(e) = open_again(crate::bridge::updater::asked_for())
     {
         tracing::warn!(error = e, "nothing opens this copy again after the update");
     }
