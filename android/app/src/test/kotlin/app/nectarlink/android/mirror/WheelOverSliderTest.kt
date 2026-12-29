@@ -54,6 +54,28 @@ class WheelOverSliderTest {
         assertFalse(slow.at(null, 5f, 5f, density = 1f))
     }
 
+    /** A list that scrolls keeps its app busy: the finger mustn't become a wheel in the middle of it. */
+    @Test
+    fun `while the app is slow, what was found there before counts`() {
+        val answers = CountDownLatch(1)
+        val asked = AtomicInteger()
+        val busy = WheelOverSlider(now = { now }, waitMs = 50) { _, _, _ ->
+            if (asked.incrementAndGet() > 1) answers.await()
+            false
+        }
+        val until = System.nanoTime() + 5_000_000_000
+        while (busy.at(null, 5f, 5f, density = 1f) && System.nanoTime() < until) Thread.sleep(5)
+        repeat(30) {
+            now += 100
+            assertFalse("notch $it", busy.at(null, 5f, 5f, density = 1f))
+        }
+        now += 500
+        assertFalse("a notch now and then", busy.at(null, 5f, 5f, density = 1f))
+        while (asked.get() < 2 && System.nanoTime() < until) Thread.sleep(5)
+        assertEquals("still the second look", 2, asked.get())
+        answers.countDown()
+    }
+
     @Test
     fun `where nothing can be seen the finger scrolls as before`() {
         val blind = WheelOverSlider(now = { now }, waitMs = 5_000) { _, _, _ -> error("the window is gone") }

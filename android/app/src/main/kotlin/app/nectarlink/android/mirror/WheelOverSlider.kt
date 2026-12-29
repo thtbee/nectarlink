@@ -5,9 +5,11 @@ package app.nectarlink.android.mirror
 import android.os.SystemClock
 import android.util.Log
 import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import kotlin.math.hypot
 
 /**
@@ -16,8 +18,8 @@ import kotlin.math.hypot
  * none of them, instead of becoming a finger (`WheelFinger`).
  *
  * Only Assist sees what's under the pointer. Without it, and for a bar that an app draws
- * itself and doesn't describe as one, nothing is found. An app that doesn't answer in time
- * gets the wheel as it is too.
+ * itself and doesn't describe as one, nothing is found. While an app hasn't answered yet,
+ * what was found there last counts, and with nothing found yet it gets the wheel as it is.
  *
  * [look] asks what's at a point of a display (null: the phone's screen). It runs on a thread
  * of its own, one at a time. Call [at] from one thread for each display.
@@ -27,7 +29,17 @@ internal class WheelOverSlider(
     private val waitMs: Long = WAIT_MS,
     private val look: (display: Int?, x: Float, y: Float) -> Boolean,
 ) {
-    private class Look(val display: Int?, val x: Float, val y: Float, val at: Long, val found: Future<Boolean>)
+    /** [before] is what was known at this place when it was asked, if anything. */
+    private class Look(val display: Int?, val x: Float, val y: Float, val at: Long, val before: Boolean?, val found: Future<Boolean>) {
+        /** What's known here after at most [waitMs]. A look that failed found nothing, as without Assist. */
+        fun known(waitMs: Long): Boolean? = try {
+            found.get(waitMs, TimeUnit.MILLISECONDS)
+        } catch (_: TimeoutException) {
+            before
+        } catch (_: ExecutionException) {
+            false
+        }
+    }
 
     private val looker = Executors.newSingleThreadExecutor { r -> Thread(r, "wheel-slider").apply { isDaemon = true } }
     private var last: Look? = null
@@ -37,19 +49,18 @@ internal class WheelOverSlider(
     @Synchronized
     fun at(display: Int?, x: Float, y: Float, density: Float): Boolean {
         val time = now()
-        val same = last?.takeIf {
-            it.display == display && hypot(it.x - x, it.y - y) <= NEAR * density &&
-                time - turnedAt < TURNING_MS && time - it.at < KEPT_MS
-        }
+        val turning = time - turnedAt < TURNING_MS
         turnedAt = time
-        val asked = same ?: run {
-            // An app that hangs is asked once, not for every notch.
-            if (last?.found?.isDone == false) return true
-            Look(display, x, y, time, looker.submit(Callable { look(display, x, y) })).also { last = it }
-        }
-        return runCatching { asked.found.get(if (asked === same) 0 else waitMs, TimeUnit.MILLISECONDS) }
-            // Failed isn't slow: then nothing is known, as without Assist.
-            .getOrElse { it is java.util.concurrent.TimeoutException }
+        val here = last?.takeIf { it.display == display && hypot(it.x - x, it.y - y) <= NEAR * density }
+        val known = here?.known(0L)
+        if (here != null && (!here.found.isDone || (turning && time - here.at < KEPT_MS))) return known ?: true
+        // An app that hangs is asked once, not for every notch.
+        if (last?.found?.isDone == false) return true
+        val asked = Look(display, x, y, time, known, looker.submit(Callable { look(display, x, y) }))
+        last = asked
+        // In the middle of a scroll nothing waits: the new answer counts from the notch after it.
+        if (turning && known != null) return known
+        return asked.known(waitMs) ?: true
     }
 
     companion object {
@@ -64,7 +75,7 @@ internal class WheelOverSlider(
         /** The wheel counts as still turning for this long after a notch. */
         private const val TURNING_MS = 300L
 
-        /** An answer isn't used for longer than this, however long the wheel turns. */
+        /** After this long the place is looked at anew, however long the wheel turns. */
         private const val KEPT_MS = 2_000L
 
         /** The phone's own, which asks Assist. */
