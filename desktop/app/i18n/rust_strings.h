@@ -1263,6 +1263,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Storage", "Unsaved file"), // desktop/app/src/linux/storage/kept.rs
     QT_TRANSLATE_NOOP("Storage", "What you wrote is in %1 on this PC."), // desktop/app/src/linux/storage/kept.rs
     QT_TRANSLATE_NOOP("Storage", "You can open and copy its files. What you add or change stays on this PC."), // desktop/app/src/storage/imp/win.rs
+    QT_TRANSLATE_NOOP("Storage", "Your version is saved. The phone's is now “%1”."), // desktop/app/src/storage/imp/saving.rs
     QT_TRANSLATE_NOOP("StoredData", "A newer version changed your data, so this one can't read it. The next update brings it back."), // desktop/app/src/stored_data.rs
     QT_TRANSLATE_NOOP("StoredData", "Changes since then are missing, and so are chats from your phone's apps. Unsent items are paused."), // desktop/app/src/stored_data.rs
     QT_TRANSLATE_NOOP("StoredData", "Check your settings"), // desktop/app/src/stored_data.rs
