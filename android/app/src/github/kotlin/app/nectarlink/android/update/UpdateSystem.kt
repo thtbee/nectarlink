@@ -52,8 +52,10 @@ internal interface UpdateSystem {
     /**
      * A connection for `url`, asking for the bytes from `from` on when that's past 0,
      * and only if it changed from `etag` when there's one (a 304 answers otherwise).
+     * [direct]: for the second place, whose redirects aren't followed. It gives up on
+     * connecting sooner, as it's asked after GitHub.
      */
-    fun connect(url: String, from: Long = 0, etag: String? = null): HttpURLConnection
+    fun connect(url: String, from: Long = 0, etag: String? = null, direct: Boolean = false): HttpURLConnection
 
     /** The feed inside a signed one, or null when its signatures don't hold. */
     fun openFeed(signed: ByteArray): String?
@@ -79,13 +81,13 @@ internal class AndroidUpdateSystem(private val context: Context) : UpdateSystem 
     override fun now(): Long = System.currentTimeMillis()
     override suspend fun pause(ms: Long) = delay(ms)
 
-    override fun connect(url: String, from: Long, etag: String?): HttpURLConnection {
+    override fun connect(url: String, from: Long, etag: String?, direct: Boolean): HttpURLConnection {
         if (!url.startsWith("https://")) throw IOException("only https")
         return (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15_000
+            connectTimeout = if (direct) 8_000 else 15_000
             // A stalled connection fails soon, so the download resumes on a fresh one.
             readTimeout = 20_000
-            instanceFollowRedirects = true
+            instanceFollowRedirects = !direct
             setRequestProperty("User-Agent", "Nectarlink/${BuildConfig.VERSION_NAME} (Android)")
             setRequestProperty("Accept", "application/vnd.github+json, application/octet-stream")
             if (from > 0) setRequestProperty("Range", "bytes=$from-")

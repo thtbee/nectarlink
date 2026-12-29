@@ -58,6 +58,11 @@ import java.security.MessageDigest
  *
  * Downloads resume where they stopped: across a dropped or changed network
  * (it waits for one to come back), and across restarts of the app.
+ *
+ * Feeds and APKs come from GitHub. When it doesn't give one, the project's second
+ * place is asked ([SECOND_PLACE]), every time anew. Its feed is held to the same
+ * signatures and is refused when it's older than one already taken, and its APK to
+ * the hash in the signed feed, so it can't bring anything GitHub couldn't.
  */
 @androidx.compose.runtime.Stable
 class AppUpdater internal constructor(context: Context, private val system: UpdateSystem) {
@@ -372,9 +377,10 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
         var newest: Update? = null
         var failure: Exception? = null
         var outdated = false
+        val again = Again()
         for (feedChannel in feeds) {
             val feed = try {
-                fetchFeed(feedChannel) ?: continue
+                fetchFeed(feedChannel, again) ?: continue
             } catch (_: OutdatedFeed) {
                 outdated = true
                 continue
@@ -403,15 +409,74 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
      */
     internal data class Latest(val update: Update?, val outdated: Boolean)
 
+    /** What one check that reads more than one feed knows about the second place. */
+    private class Again {
+        /** It couldn't be reached a moment ago: the next feed doesn't wait for it too. */
+        var secondOutOfReach = false
+    }
+
     /**
-     * The channel's feed, checked for what it must be, or null when none is
-     * published. Read signed (`<channel>.sig.json`) and only kept once its
+     * The channel's feed from GitHub or, when that gives no usable one, from the second
+     * place. An answer of "not modified" is one, and so is a signed feed that's older than
+     * one already taken. When neither has one, GitHub's failure is what's said.
+     */
+    private fun fetchFeed(channel: Channel, again: Again): JSONObject? {
+        val failure: Exception = try {
+            return githubFeed(channel)
+        } catch (e: OutdatedFeed) {
+            throw e
+        } catch (e: IOException) {
+            e
+        } catch (e: org.json.JSONException) {
+            e
+        }
+        if (again.secondOutOfReach) throw failure
+        val second = try {
+            secondFeed(channel, again)
+        } catch (e: IOException) {
+            // Neither has one: none is published.
+            if (listOf(failure, e).all { it is HttpStatus && it.code == HttpURLConnection.HTTP_NOT_FOUND }) return null
+            Log.i(TAG, "the second place has no ${channel.key} feed either: $e")
+            throw failure
+        } catch (e: org.json.JSONException) {
+            Log.i(TAG, "the second place has no ${channel.key} feed either: $e")
+            throw failure
+        }
+        Log.i(TAG, "GitHub gave no ${channel.key} feed ($failure); the second place did")
+        return second
+    }
+
+    /**
+     * The second place's feed, held to all that GitHub's is. One that isn't news is an
+     * error here: GitHub failed, so nobody knows whether there's an update. It isn't kept,
+     * and has no ETag: those are GitHub's.
+     */
+    private fun secondFeed(channel: Channel, again: Again): JSONObject {
+        val connection = try {
+            system.connect("${SECOND_PLACE}channels/${channel.key}.sig.json", direct = true).also { it.responseCode }
+        } catch (e: IOException) {
+            again.secondOutOfReach = true
+            throw e
+        }
+        val envelope = try {
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) throw HttpStatus(connection.responseCode)
+            readLimited(connection, MAX_FEED)
+        } finally {
+            connection.disconnect()
+        }
+        val text = system.openFeed(envelope) ?: throw UnverifiedFeed()
+        return takeFeed(channel, checkedFeed(JSONObject(text), channel)) ?: throw OutdatedFeed()
+    }
+
+    /**
+     * GitHub's feed, checked for what it must be, or null when it was signed too
+     * long ago. Read signed (`<channel>.sig.json`) and only kept once its
      * signatures hold against the keys built into the app. A conditional
      * request: while the feed is unchanged GitHub answers 304, and the signed
      * copy kept from last time is opened again, so a key this build no longer
      * trusts can't live on in it.
      */
-    private fun fetchFeed(channel: Channel): JSONObject? {
+    private fun githubFeed(channel: Channel): JSONObject? {
         val etagKey = "signedFeedEtag.${channel.key}"
         val envelopeKey = "signedFeedEnvelope.${channel.key}"
         // Earlier builds kept the opened feed, not what was signed.
@@ -443,7 +508,6 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
                     }
                     checked
                 }
-                HttpURLConnection.HTTP_NOT_FOUND -> return null
                 else -> throw HttpStatus(code)
             }
         } finally {
@@ -618,22 +682,52 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
         if (apk.isFile && sha256(apk) == expected) return apk
         apk.delete()
 
-        retrying(update, automatic) { fetchInto(update, part) }
-        if (sha256(part) != expected) {
-            part.delete()
-            throw DamagedException()
+        val failure: Exception? = try {
+            retrying(update, automatic, MAX_ATTEMPTS) { fetchInto(update, update.apkUrl, part) }
+            if (sha256(part) == expected) null else DamagedException()
+        } catch (e: DamagedException) {
+            e
+        } catch (e: IOException) {
+            e
         }
+        if (failure == null) return keep(part, apk)
+        if (failure is DamagedException) part.delete()
+        val second = secondUrl(update.version, update.apkName) ?: throw failure
+        Log.i(TAG, "GitHub didn't give ${update.apkName} ($failure); asking the second place")
+        while (true) {
+            // What's there already may be what's wrong, so then it's loaded whole, once.
+            val goesOn = part.length() > 0
+            try {
+                retrying(update, automatic, SECOND_ATTEMPTS, direct = true) { fetchInto(update, second, part, direct = true) }
+            } catch (e: DamagedException) {
+                part.delete()
+                throw e
+            } catch (e: IOException) {
+                Log.i(TAG, "the second place didn't give ${update.apkName} either: $e")
+                throw failure
+            }
+            if (sha256(part) == expected) {
+                Log.i(TAG, "${update.apkName} came from the second place")
+                return keep(part, apk)
+            }
+            part.delete()
+            if (!goesOn) throw DamagedException()
+        }
+    }
+
+    private fun keep(part: File, apk: File): File {
         if (!part.renameTo(apk)) throw IOException("can't keep the download")
         return apk
     }
 
     /**
      * Runs [block], and after a network error waits for a connection and
-     * tries again. Gives up after [MAX_ATTEMPTS] tries in a row that got
+     * tries again. Gives up after [attempts] tries in a row that got
      * nowhere; any progress resets the count. An [automatic] download goes on only over
-     * a network that isn't metered.
+     * a network that isn't metered. [direct]: from the second place, which isn't waited
+     * for without a network. That was done for GitHub.
      */
-    private suspend fun <T> retrying(update: Update, automatic: Boolean, block: suspend () -> T): T {
+    private suspend fun <T> retrying(update: Update, automatic: Boolean, attempts: Int, direct: Boolean = false, block: suspend () -> T): T {
         var failures = 0
         var lastDone = downloaded()
         while (true) {
@@ -643,12 +737,12 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
             } catch (e: DamagedException) {
                 throw e
             } catch (e: HttpStatus) {
-                if (e.code in 400..499 && e.code != 408 && e.code != 429) throw e
+                if (e.code in 300..499 && e.code != 408 && e.code != 429) throw e
                 failures = nextFailure(failures, lastDone).also { lastDone = downloaded() }
-                if (failures > MAX_ATTEMPTS) throw e
+                if (failures > attempts || direct && system.network() == UpdateNetwork.None) throw e
             } catch (e: IOException) {
                 failures = nextFailure(failures, lastDone).also { lastDone = downloaded() }
-                if (failures > MAX_ATTEMPTS) throw e
+                if (failures > attempts || direct && system.network() == UpdateNetwork.None) throw e
             }
             setWaiting(update, true)
             awaitNetwork(automatic)
@@ -680,9 +774,9 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
     }
 
     /** Downloads into `part`, continuing from what it already holds. */
-    private fun fetchInto(update: Update, part: File) {
+    private fun fetchInto(update: Update, url: String, part: File, direct: Boolean = false) {
         val have = part.length()
-        val connection = system.connect(update.apkUrl, from = have)
+        val connection = system.connect(url, from = have, direct = direct)
         try {
             val append = when (val code = connection.responseCode) {
                 HttpURLConnection.HTTP_PARTIAL -> true
@@ -919,7 +1013,13 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
         /** The channels' signed feeds: `<FEEDS><channel>.sig.json`. */
         private const val FEEDS = "https://raw.githubusercontent.com/thtbee/nectarlink/channels/"
 
-        /** The only place an update is downloaded from. */
+        /**
+         * Asked when GitHub doesn't give a feed or an APK: `channels/<channel>.sig.json` and
+         * `v<version>/<file name>`, filled by the release workflows. No feed names it.
+         */
+        private const val SECOND_PLACE = "https://downloads.nectarlink.org/"
+
+        /** The only place a feed may say an update is. */
         private const val RELEASE_DOWNLOADS = "https://github.com/thtbee/nectarlink/releases/download/"
         private const val NOTES = "https://github.com/thtbee/nectarlink/"
         private const val FEED_SCHEMA = 1
@@ -956,6 +1056,7 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
         private const val HINT_EVERY_MS = 10L * 60 * 1000
         private const val MAX_APK = 300L * 1024 * 1024
         private const val MAX_ATTEMPTS = 6
+        private const val SECOND_ATTEMPTS = 2
         private const val NETWORK_WAIT_MS = 2L * 60 * 1000
         private const val NETWORK_LOOK_MS = 1_000L
 
@@ -1040,6 +1141,15 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
             onError(e)
             InstallChoice.Install(remembered, refreshed = false)
         }
+
+        /**
+         * Where the second place has the file [name] of [version]: only for a published version
+         * (`1.2.3` or `1.2.3-nightly.4`) and a plain file name, null for anything else.
+         */
+        internal fun secondUrl(version: String, name: String): String? =
+            "${SECOND_PLACE}v$version/$name".takeIf { PUBLISHED.matches(version) && isPlainName(name) }
+
+        private val PUBLISHED = Regex("[0-9]+\\.[0-9]+\\.[0-9]+(-nightly\\.[0-9]+)?")
 
         /** A file name to save under: plain characters only, never a path. */
         internal fun isPlainName(name: String): Boolean =
