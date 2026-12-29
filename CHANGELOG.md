@@ -456,6 +456,8 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **Set up Elevated with a USB cable:** the steps on the phone now say how, and the **Apps** page on the PC has a
+  button to get adb when it's missing ([Discussion #1840](https://github.com/thtbee/nectarlink/discussions/1840)).
 - **Shorter, clearer texts** in the phone and PC apps, in every language. The Features guide on the phone is much
   shorter too.
 - **A PC you pair from now on asks on the phone** before it sees the screen or opens an app in a window. Tap

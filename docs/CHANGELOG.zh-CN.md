@@ -216,6 +216,8 @@ missing.
 
 ### Changed
 
+- Set up Elevated with a USB cable
+  可以用 USB 数据线设置 Elevated
 - Shorter, clearer texts
   文字更简短、更清楚
 - A PC you pair from now on asks on the phone
