@@ -841,6 +841,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             _state.update {
                 it.copy(status = CoreStatus.Ready(started.deviceId()))
             }
+            // Kept by the core for PCs that connect later. One with a newer version ignores it.
+            if (!BuildConfig.DEBUG) {
+                OwnBuild.channel(BuildConfig.VERSION_NAME)?.let { channel ->
+                    runCatching { started.announceUpdate(channel, BuildConfig.VERSION_NAME) }
+                        .onFailure { if (it is CancellationException) throw it }
+                }
+            }
             startTook = "core ${coreUpMs - startedMs} ms, ready ${android.os.SystemClock.elapsedRealtime() - startedMs} ms"
             timeline.pruneOldTempCaches()
             transfers.saveLeftovers()
