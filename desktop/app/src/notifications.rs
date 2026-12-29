@@ -421,6 +421,66 @@ fn open_picture_file(path: &Path) -> std::io::Result<Vec<u8>> {
     picture_key()?.unprotect(&std::fs::read(path)?)
 }
 
+/// How high each picture saved this run is for its width, by its file's name:
+/// a list leaves the room for one before it has loaded.
+fn shapes<T>(f: impl FnOnce(&mut HashMap<String, f32>) -> T) -> T {
+    static SHAPES: Mutex<Option<HashMap<String, f32>>> = Mutex::new(None);
+    f(SHAPES.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new))
+}
+
+/// More than the feeds of a few phones hold; past it they're noted anew.
+const SHAPES_KEPT: usize = 2000;
+
+fn note_shape(name: &str, picture: &[u8]) {
+    shapes(|known| {
+        if known.contains_key(name) {
+            return;
+        }
+        if known.len() >= SHAPES_KEPT {
+            known.clear();
+        }
+        if let Some((width, height)) = picture_size(picture) {
+            known.insert(name.to_owned(), height as f32 / width as f32);
+        }
+    });
+}
+
+/// The notification picture `name`'s height for its width, or 0 when it isn't known.
+pub fn picture_shape(name: &str) -> f32 {
+    shapes(|known| known.get(name).copied().unwrap_or(0.0))
+}
+
+/// The width and height a JPEG or PNG says it has. `None` for others, and for a
+/// photo with camera data, which may say to turn it.
+fn picture_size(picture: &[u8]) -> Option<(u32, u32)> {
+    let be = |at: usize, len: usize| {
+        picture.get(at..at + len).map(|b| b.iter().fold(0u32, |n, b| (n << 8) | u32::from(*b)))
+    };
+    let known = |width: u32, height: u32| (width > 0 && height > 0).then_some((width, height));
+    if picture.starts_with(b"\x89PNG\r\n\x1a\n") {
+        return known(be(16, 4)?, be(20, 4)?);
+    }
+    if !picture.starts_with(&[0xFF, 0xD8]) {
+        return None;
+    }
+    // Each segment: FF, what it is, its length with these two bytes.
+    let mut at = 2;
+    loop {
+        let (mark, len) = (be(at, 2)?, be(at + 2, 2)? as usize);
+        match mark {
+            // The frame: its precision, then the height and the width. Not C4, C8
+            // and CC, which are tables.
+            0xFFC0..=0xFFCF if !matches!(mark, 0xFFC4 | 0xFFC8 | 0xFFCC) => {
+                return known(be(at + 7, 2)?, be(at + 5, 2)?);
+            }
+            0xFFE1 if picture.get(at + 4..at + 8) == Some(b"Exif") => return None,
+            // The picture itself, or no JPEG after all.
+            0xFFDA | 0..=0xFEFF => return None,
+            _ => at += 2 + len.max(2),
+        }
+    }
+}
+
 /// The notification picture `name` (a file's name in [`images_dir`]) as a data
 /// URL for QML, or "".
 pub fn picture_url(name: &str) -> String {
@@ -507,6 +567,7 @@ fn save_images(event: &NodeEvent) -> Vec<((DeviceId, String), Option<std::path::
                 "{:016x}{PICTURE_SUFFIX}",
                 fnv(&[device.to_string().as_bytes(), n.key.as_bytes(), image])
             );
+            note_shape(&name, image);
             let path = dir.join(name);
             let saved = std::fs::create_dir_all(&dir).and_then(|()| {
                 // It comes again with every list the phone sends.
@@ -1400,6 +1461,30 @@ mod tests {
     #[test]
     fn hashing_picture_parts_keeps_existing_cache_names() {
         assert_eq!(fnv(&[b"h", b"el", b"lo"]), 0xa430_d846_80aa_bd0b);
+    }
+
+    #[test]
+    fn a_pictures_shape_is_read_from_its_header() {
+        let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+        png.extend([0, 0, 2, 128, 0, 0, 1, 64]);
+        assert_eq!(picture_size(&png), Some((640, 320)));
+        assert_eq!(picture_size(&png[..22]), None, "cut short");
+
+        // JFIF, a table, then the frame: 8 bits, 300 high, 400 wide.
+        let jpeg = [
+            &[0xFF, 0xD8, 0xFF, 0xE0, 0, 4, 1, 1, 0xFF, 0xC4, 0, 3, 9][..],
+            &[0xFF, 0xC2, 0, 11, 8, 1, 44, 1, 144, 1, 1, 17, 0],
+        ]
+        .concat();
+        assert_eq!(picture_size(&jpeg), Some((400, 300)));
+        let from_a_camera = [&jpeg[..2], &[0xFF, 0xE1, 0, 8], b"Exif\0\0", &jpeg[2..]].concat();
+        assert_eq!(picture_size(&from_a_camera), None, "it may be turned");
+        assert_eq!(picture_size(&[0xFF, 0xD8, 0xFF, 0xDA, 0, 2]), None);
+        assert_eq!(picture_size(b"GIF89a"), None);
+
+        note_shape("00000000000000f1.pic", &jpeg);
+        assert_eq!(picture_shape("00000000000000f1.pic"), 0.75);
+        assert_eq!(picture_shape("00000000000000f2.pic"), 0.0);
     }
 
     #[test]

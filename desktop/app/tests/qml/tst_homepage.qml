@@ -186,6 +186,21 @@ Item {
             compare(Object.keys(frames(page, {})).length, 0)
         }
 
+        // Emptied and filled again, the card grew and faded in at each return.
+        function test_the_notifications_stay_while_home_is_hidden() {
+            addPhone()
+            const page = make()
+            const model = findChild(page, "homeNotifications").model
+            const limit = model.previewLimit
+            verify(limit > 0)
+            verify(!model.previewPaused)
+            page.active = false
+            verify(model.previewPaused, "nothing is read for a page nobody sees")
+            compare(model.previewLimit, limit, "and its rows stay")
+            page.active = true
+            verify(!model.previewPaused)
+        }
+
         function test_another_pcs_screen_opens_from_its_page() {
             Mirror.started = []
             addPhone("lan", { deviceId: "pc", name: "Studio", kind: "desktop", os: "windows" })

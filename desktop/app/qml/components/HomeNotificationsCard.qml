@@ -139,7 +139,8 @@ HomeCardFrame {
                 objectName: "homeNotifications"
                 model: NotificationModel {
                     previewDevice: home.deviceId
-                    previewLimit: page.visible ? feed.limit : 0
+                    previewLimit: feed.limit
+                    previewPaused: !page.visible
                 }
                 delegate: NotificationItem {
                     width: list.width

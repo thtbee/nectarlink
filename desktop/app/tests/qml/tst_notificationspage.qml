@@ -137,6 +137,20 @@ Item {
             tryCompare(sheet, "visible", false)
         }
 
+        // What's below a picture doesn't move when it has loaded.
+        function test_a_picture_has_its_room_before_it_has_loaded() {
+            const square = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGP4v4DhPwgzwBgAX4oKeUfxrOMAAAAASUVORK5CYII="
+            NotificationList.pictures = { "00000000000000a2.pic": square }
+            NotificationList.shapes = { "00000000000000a2.pic": 1 }
+            setRows([{ key: "k1", imageId: "00000000000000a2.pic" }])
+            const picture = findChild(findChild(page, "notificationsRepeater").itemAt(0), "notificationPicture")
+            const room = Math.min(220, picture.width)
+            verify(picture.visible)
+            compare(picture.height, room)
+            tryCompare(picture, "status", Image.Ready)
+            compare(picture.height, room)
+        }
+
         function test_list_shows_items_and_phone_name_when_multiple_paired() {
             setDevices([
                 { deviceId: "dev-1", name: "Pixel 9", kind: "phone" },

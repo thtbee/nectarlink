@@ -5,4 +5,5 @@ import QtQuick
 ListModel {
     property string previewDevice: ""
     property int previewLimit: 0
+    property bool previewPaused: false
 }
