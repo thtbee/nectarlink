@@ -1252,6 +1252,10 @@ impl Reads {
     }
 }
 
+/// Only Windows says when a monitor changes. The page listens for it everywhere.
+#[cfg(not(windows))]
+const _: fn(Pin<&mut qobject::Preferences>, QString) = qobject::Preferences::beside_layout_read;
+
 /// Hands **Around your monitors** the monitors as they are now. Not for the window's thread:
 /// Windows can take seconds to say.
 #[cfg(windows)]
