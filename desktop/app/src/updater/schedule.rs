@@ -421,6 +421,19 @@ pub(super) fn quiet_for(locked: bool, waits: Option<Duration>, window: bool) -> 
 /// would cut off: what quitting would ask about ([`crate::quit::gather`]), a
 /// screen or webcam still starting, or a call.
 pub(super) fn quiet() -> bool {
+    // The update closes every copy on the PC, and the rest speaks for this
+    // account only: another one may be in the middle of something. One that's
+    // signed in but not in use doesn't count, or the two would wait for each
+    // other for good. Its copy is asked to make way too, and comes back.
+    #[cfg(windows)]
+    if crate::platform::programs::used_in_another_session(APP_EXE) {
+        return false;
+    }
+    quiet_here()
+}
+
+/// [`quiet`], for this account only: while the update task runs, that counts as another one.
+pub(super) fn quiet_here() -> bool {
     // Where the desktop can't say, a locked PC is one nobody uses.
     let locked = crate::platform::session_locked();
     let waits = available().and_then(|update| staged_for(&update));
@@ -428,14 +441,6 @@ pub(super) fn quiet() -> bool {
     let active =
         || crate::platform::input::user_active_within_ms(quiet_for.as_millis() as u32).unwrap_or(!locked);
     if in_use(active) {
-        return false;
-    }
-    // The update closes every copy on the PC, and the above speaks for this
-    // account only: another one may be in the middle of something. One that's
-    // signed in but not in use doesn't count, or the two would wait for each
-    // other for good. Its copy is asked to make way too, and comes back.
-    #[cfg(windows)]
-    if crate::platform::programs::used_in_another_session(APP_EXE) {
         return false;
     }
     let mirroring = crate::mirror::windows().iter().any(|(_, shown)| {

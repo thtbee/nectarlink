@@ -225,6 +225,8 @@ fn the_app_quits_for_the_task_only_once_that_installs() {
     {
         assert!(matches!(said(no), Some(Err(_))), "{no}");
     }
+    let waits = said("[2] looking for the update\n[3] 0.3.0 waits: somebody uses the PC again\n");
+    assert!(waits.unwrap().unwrap_err().ends_with(WAITS));
     assert_eq!(task_said("", "[2] installing 0.3.0\n"), Some(Ok(())), "the first update there");
 }
 

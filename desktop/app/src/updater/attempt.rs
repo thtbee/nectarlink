@@ -96,6 +96,18 @@ pub(super) fn note_asked(data_dir: &Path, version: &str) -> std::io::Result<()> 
     write(data_dir, &after_asking(read(data_dir), version, now()))
 }
 
+/// The attempt just noted wasn't one after all: `before` is what there was.
+#[cfg(any(windows, test))]
+pub(super) fn put_back(data_dir: &Path, before: Option<Attempt>) {
+    let done = match before {
+        Some(before) => write(data_dir, &before),
+        None => std::fs::remove_file(data_dir.join(ATTEMPT_FILE)),
+    };
+    if let Err(e) = done {
+        tracing::debug!(error = %e, "couldn't take the attempt back");
+    }
+}
+
 /// This version is running: an attempt at it (or an older one) went through.
 pub(super) fn settle(data_dir: &Path, current: &str) {
     if read(data_dir).is_some_and(|attempt| !is_newer(&attempt.version, current)) {
@@ -163,6 +175,19 @@ mod tests {
         assert!(should_tell(dir.path()) && !failed_again(dir.path()));
         settle(dir.path(), "0.2.1");
         assert_eq!(read(dir.path()), None);
+    }
+
+    #[test]
+    fn an_update_that_only_waited_isnt_an_attempt() {
+        let dir = tempfile::tempdir().unwrap();
+        for before in [None, Some(asked("0.2.0", 2, 5))] {
+            if let Some(before) = &before {
+                write(dir.path(), before).unwrap();
+            }
+            note_asked(dir.path(), "0.2.0").unwrap();
+            put_back(dir.path(), before.clone());
+            assert_eq!(read(dir.path()), before);
+        }
     }
 
     #[test]

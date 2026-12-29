@@ -604,7 +604,7 @@ change things that need a step from you, and its notes say so.
 - **NectarLink on the PC says so when it can't start** because the PC has run out of system resources, with a
   button to try again. Before, it closed without a word.
 - **An automatic update of the PC app no longer closes it when you've just come back.** It looks again once the
-  update is downloaded, and also waits while this PC's mouse is on a device beside it.
+  update is downloaded and right before it installs, and also waits while this PC's mouse is on a device beside it.
 - **The phone goes on looking for updates when Android never finished one,** as when its question was swiped away.
   Before, NectarLink said "Installing" until it was closed. A download that broke off goes on after an hour, not a day.
 - **After an update, the phone reconnects by itself also when its first start takes long.**

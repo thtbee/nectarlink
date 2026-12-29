@@ -23,6 +23,7 @@ impl From<String> for NotInstalled {
 /// this copy; a hidden relauncher opens the new version afterwards. `shown`: open
 /// its window again (the user asked for the update) rather than start in the tray.
 /// Blocks until the task has said what it does. After an error this copy goes on.
+/// Nobody asked for one that isn't `shown`: it waits when somebody is back.
 #[cfg(windows)]
 pub(super) fn install_with_task(mut shown: bool) -> Result<(), NotInstalled> {
     let _turn = hand_over_turn(shown).ok_or(NotInstalled::NotNow)?;
@@ -35,7 +36,9 @@ pub(super) fn install_with_task(mut shown: bool) -> Result<(), NotInstalled> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     // Without a note of it, a task that can't install would be asked again
     // after every restart: only a click goes on then.
-    if let Err(e) = attempt::note_asked(&core_host::host().data_dir, &update.version)
+    let data_dir = &core_host::host().data_dir;
+    let earlier = attempt::read(data_dir);
+    if let Err(e) = attempt::note_asked(data_dir, &update.version)
         && !shown
     {
         return Err(format!("couldn't note the attempt: {e}").into());
@@ -46,6 +49,7 @@ pub(super) fn install_with_task(mut shown: bool) -> Result<(), NotInstalled> {
     if shown {
         crate::bridge::updater::handed_over();
     }
+    let mut hold = None;
     let mut cmd = std::process::Command::new(windows.join(r"System32\schtasks.exe"));
     cmd.args(["/Run", "/TN", TASK]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
     cmd.creation_flags(CREATE_NO_WINDOW);
@@ -58,14 +62,22 @@ pub(super) fn install_with_task(mut shown: bool) -> Result<(), NotInstalled> {
                 // It was in the tray, or the window was closed, and now the user waits for it.
                 if !shown && USER_JOINED.load(Ordering::Acquire) {
                     shown = true;
+                    hold = None;
                     if let Err(e) = open_again(true) {
                         tracing::warn!(error = e, "the new version opens in the tray");
                     }
+                }
+                if !shown && hold.is_none() && !quiet_here() {
+                    hold = crate::platform::setup_asks::hold_update();
                 }
             })
         });
     if let Err(e) = started {
         cancel_relauncher();
+        if e.ends_with(WAITS) {
+            attempt::put_back(data_dir, earlier);
+            return Err(NotInstalled::NotNow);
+        }
         return Err(e.into());
     }
     toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
@@ -103,6 +115,8 @@ pub(super) fn turn_of<'a>(
 
 /// The task's first line, before it needs the network.
 const LOOKING: &str = "looking for the update";
+/// How its last line ends when an app has it wait (`setup_asks::hold_update`).
+pub(super) const WAITS: &str = "waits: somebody uses the PC again";
 /// How long the task may take to start and say [`LOOKING`].
 #[cfg(windows)]
 const TASK_STARTS_WITHIN: Duration = Duration::from_secs(60);
@@ -434,7 +448,17 @@ pub fn run_service() -> ExitCode {
         *CHANNEL.lock().unwrap_or_else(|e| e.into_inner()) = Some(channel);
     }
     log(LOOKING);
-    install_latest(&log, false)
+    let goes_on = || {
+        #[cfg(windows)]
+        {
+            !crate::platform::setup_asks::update_held()
+        }
+        #[cfg(not(windows))]
+        {
+            true
+        }
+    };
+    install_latest(&log, false, &goes_on)
 }
 
 /// After the administrator prompt, when there's no update task (Windows):
@@ -448,7 +472,8 @@ pub fn run_elevated(channel: Option<&str>, open_after: bool) -> ExitCode {
         *CHANNEL.lock().unwrap_or_else(|e| e.into_inner()) = Some(channel);
     }
     let log = |message: &str| tracing::info!(step = %message, "update");
-    install_latest(&log, open_after)
+    // The user asked for this one.
+    install_latest(&log, open_after, &|| true)
 }
 
 /// Where the update service or the elevated update stopped, as its exit
@@ -501,8 +526,8 @@ impl ServiceExit {
 
 /// Installs the latest release if it's newer than this copy, from a copy in
 /// [`service_dir`] checked there; with `open_after`, the installer opens the
-/// new version (`/RUN`).
-fn install_latest(log: &dyn Fn(&str), open_after: bool) -> ExitCode {
+/// new version (`/RUN`). It only starts when it still `goes_on` by then.
+fn install_latest(log: &dyn Fn(&str), open_after: bool, goes_on: &dyn Fn() -> bool) -> ExitCode {
     let update = match latest_or_left() {
         Ok(Some(update)) => update,
         Ok(None) => {
@@ -533,6 +558,13 @@ fn install_latest(log: &dyn Fn(&str), open_after: bool) -> ExitCode {
             return ServiceExit::Download.code();
         }
     };
+    // The last moment: setup closes every copy.
+    if !goes_on() {
+        drop(verified);
+        let _ = std::fs::remove_dir_all(&dir);
+        log(&format!("{} {WAITS}", update.version));
+        return ExitCode::SUCCESS;
+    }
     let path = &verified.path;
     // Not waited for: the installer replaces this program, which must not be running.
     #[cfg(windows)]

@@ -9,6 +9,10 @@
 //! (`nectarlink.nsi`, `SignalCopies`) sets those of all numbers. Only SYSTEM
 //! and administrators may open them. One whose name somebody else took is
 //! never used: the copy takes the next number.
+//!
+//! The other way round, a copy has an update wait that nobody asked for, by an
+//! event that's only there while somebody uses the PC again ([`hold_update`]).
+//! The update task looks for it right before it starts setup.
 
 #![allow(unsafe_code)]
 
@@ -21,7 +25,9 @@ use windows::{
             Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1},
             PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES,
         },
-        System::Threading::{CreateEventW, INFINITE, WaitForMultipleObjects},
+        System::Threading::{
+            CreateEventW, INFINITE, OpenEventW, SYNCHRONIZATION_SYNCHRONIZE, WaitForMultipleObjects,
+        },
     },
     core::HSTRING,
 };
@@ -93,6 +99,42 @@ fn new_event(name: &str) -> Option<HANDLE> {
     Some(event)
 }
 
+const HOLD: &str = r"Global\NectarLink.UpdateWaits";
+
+/// The update task starts no setup while this is there. It goes with this process.
+#[derive(Debug)]
+pub struct Hold(HANDLE);
+
+impl Drop for Hold {
+    fn drop(&mut self) {
+        // SAFETY: we own the handle.
+        let _ = unsafe { CloseHandle(self.0) };
+    }
+}
+
+/// Has the update task wait, `None` when another copy has it wait already. Any
+/// account may: it could turn automatic updates off for the PC just as well.
+pub fn hold_update() -> Option<Hold> {
+    new_event(HOLD).map(Hold)
+}
+
+/// Whether some copy has the update task wait.
+pub fn update_held() -> bool {
+    is_there(HOLD)
+}
+
+fn is_there(name: &str) -> bool {
+    // SAFETY: a plain call with a valid name; the handle is closed right away.
+    match unsafe { OpenEventW(SYNCHRONIZATION_SYNCHRONIZE, false, &HSTRING::from(name)) } {
+        Ok(event) => {
+            // SAFETY: opened above.
+            let _ = unsafe { CloseHandle(event) };
+            true
+        }
+        Err(_) => false,
+    }
+}
+
 fn events(prefix: &str) -> Option<Events> {
     (0..NUMBERS).find_map(|n| {
         let update = new_event(&format!("{prefix}.Update.{n}"))?;
@@ -158,6 +200,19 @@ mod tests {
         // SAFETY: as above.
         unsafe { SetEvent(first.quit) }.unwrap();
         assert_eq!(wait(&first, 0), Some(Asked::Quit));
+    }
+
+    #[test]
+    fn an_update_waits_only_as_long_as_somebody_holds_it() {
+        // As the update task opens it, but by its own maker, who may too.
+        let name = format!("{}.UpdateWaits", prefix("hold"));
+        assert!(!is_there(&name));
+        // SAFETY: a valid name. With the maker's own rights, as this test isn't SYSTEM.
+        let hold = Hold(unsafe { CreateEventW(None, false, false, &HSTRING::from(name.as_str())) }.unwrap());
+        assert!(is_there(&name));
+        assert!(new_event(&name).is_none(), "one is enough");
+        drop(hold);
+        assert!(!is_there(&name));
     }
 
     #[test]
