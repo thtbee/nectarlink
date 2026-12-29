@@ -9,6 +9,7 @@ import app.nectarlink.core.WifiShareEnd
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 
 /** The core's switch for sharing Wi-Fi networks with a device, either way. On until turned off. */
@@ -80,6 +81,14 @@ internal object WifiSharing {
 
     /** Whether an offer from [pcId] waits for an answer. */
     fun waits(pcId: String): Boolean = pcId in offers.value
+
+    /** [pcId]'s offer [id] while it waits for an answer. */
+    fun waiting(pcId: String, id: String): WifiOffer? = offers.value[pcId]?.takeIf { it.id == id }
+
+    /** Returns once [pcId]'s offer [id] was answered, or is over. */
+    suspend fun untilOver(pcId: String, id: String) {
+        offers.first { it[pcId]?.id != id }
+    }
 
     /**
      * Takes [pcId]'s offer [id] to answer it: only the first of two taps gets it, and a tap

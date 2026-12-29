@@ -548,10 +548,10 @@
             android:theme="@style/Theme.Nectarlink.Overlay" />
 
         <!-- Saves a Wi-Fi network a PC shares, in Android's own window (#1781). Turning the
-             phone mustn't start it again: the offer is good for one answer. -->
+             phone, dark mode or a controller mustn't start it again: the offer is good for one answer. -->
         <activity
             android:name=".wifi.WifiSaveActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|touchscreen|uiMode|density|fontScale|locale|layoutDirection"
             android:excludeFromRecents="true"
             android:exported="false"
             android:taskAffinity=""

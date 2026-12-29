@@ -147,6 +147,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         pendingStopJob?.cancel()
         pendingStopJob = null
         core.start()
+        app.nectarlink.android.wifi.WifiOffers.askAgain(this)
     }
 
     override fun onStop(owner: LifecycleOwner) {
