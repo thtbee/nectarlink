@@ -28,7 +28,7 @@ The Linux app is new in 0.1.5 and does what the Windows app does, with these dif
 - **Another PC's mouse on Wayland**: It stays on the main screen, because Wayland places the pointer only on a screen that's being shared. With X11 it reaches every monitor.
 - **Your device key isn't encrypted on disk unless you turn it on.** With GNOME Keyring, KWallet or KeePassXC running, **Settings › Storage and privacy › This PC's key** encrypts it; the keyring then has to be unlocked at each start. Otherwise `identity.key`, clipboard history, notification history and the send queue are protected only by file permissions, so use full-disk encryption if someone could read your disk. See [Privacy and Security](privacy-and-security.md#1-device-identity-keys).
 - **Some features need a package or a permission first**, such as `v4l2loopback` for the phone as webcam, FUSE for phone storage, and access to `/dev/uinput` for the phone's gamepad and pen. The one-command install sets these up, the `.deb` and `.rpm` the last one, and the **Connection Doctor** says what's missing.
-- **The phone's folder holds one version of a file while programs here write to it.** Two programs on this PC share it, but a change made on the phone meanwhile is replaced when they save.
+- **NectarLink forgets which files your programs have open when it restarts.** If you save a file in the phone's folder that you opened before the restart, it can replace a change made on the phone meanwhile. Open the file again first. Two programs on this PC that save the same file replace each other's changes, as they do in any folder.
 
 ## On macOS
 
@@ -36,6 +36,8 @@ The Mac app is a preview. Besides what's marked in the table above:
 
 - **It doesn't update itself**, and the phone as webcam waits for a signed app. See [Getting Started](getting-started.md#on-macos-preview).
 - **Connection Doctor doesn't check the Mac's firewall or VPNs.** If a phone can't connect, look in **System Settings › Network** and, for the permission to find devices, in **Privacy & Security › Local Network**.
+- **NectarLink forgets which files your programs have open when it restarts**, as [on Linux](#on-linux).
+- **Saving a file that changed on the phone can keep one copy more than needed**, as macOS doesn't say which program read which version. See [Mounting Phone Storage on a Mac](files-and-transfers.md#mounting-phone-storage-on-a-mac).
 - **The phone's folder stays in Finder without answering after a crash**, until NectarLink starts again.
 
 ## Detailed Notes on Key Platform Boundaries

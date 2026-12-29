@@ -160,13 +160,21 @@ fn compare_shown(
     }
 }
 
+/// The places at `key` and in it.
+fn keys_at_and_in<T>(files: &std::collections::BTreeMap<String, T>, key: &str) -> Vec<String> {
+    let inside = format!("{key}/");
+    let below = files.range(inside.clone()..).map(|(k, _)| k).take_while(|k| k.starts_with(&inside));
+    files.get_key_value(key).map(|(k, _)| k).into_iter().chain(below).cloned().collect()
+}
+
 /// The version of the phone's file that each file here was made from, by its
 /// place in the phone's folder. A placeholder carries its own, but a program
 /// that saves by putting a new file in its place takes that away, and the new
 /// file is still made from it. Only what a placeholder here showed is noted, or
 /// what this PC sent: never what the phone merely listed, which may be a file
-/// nobody saw here. On Linux and the Mac, what a program read counts as shown.
+/// nobody saw here. Linux and the Mac keep what each program read ([`Versions`]).
 #[derive(Debug, Default)]
+#[cfg_attr(not(windows), allow(dead_code))]
 struct Known(std::collections::BTreeMap<String, PhoneVersion>);
 
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -179,10 +187,7 @@ impl Known {
 
     /// The places at `rel` and in it.
     fn at_and_in(&self, rel: &str) -> Vec<String> {
-        let key = Self::key(rel);
-        let inside = format!("{key}/");
-        let below = self.0.range(inside.clone()..).map(|(k, _)| k).take_while(|k| k.starts_with(&inside));
-        self.0.contains_key(&key).then_some(&key).into_iter().chain(below).cloned().collect()
+        keys_at_and_in(&self.0, &Self::key(rel))
     }
 
     fn get(&self, rel: &str) -> Option<PhoneVersion> {

@@ -32,8 +32,8 @@ use nectarlink_core::{DeviceId, LinkState, NodeEvent, StorageEntry};
 use crate::core_host;
 use crate::state::{Changes, CoreStatus};
 use crate::storage::{
-    Origin, PhoneVersion, Saved, Versions, base_sync_dir, find_named, folder_names, name_key,
-    sanitize_folder_name,
+    Origin, PhoneVersion, Program, Saved, Versions, base_sync_dir, find_named, folder_names, forget_versions,
+    name_key, sanitize_folder_name, versions_of,
 };
 
 mod abi;
@@ -272,7 +272,9 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
         };
         let stop = Arc::new(AtomicBool::new(false));
         let phone = core_host::host().hub.read(|s| s.name_of(device)).unwrap_or_else(|| name.clone());
-        let state = FuseState::new(Link::new(*device, phone, stage_dir()));
+        let mut link = Link::new(*device, phone, stage_dir());
+        link.versions = versions_of(*device);
+        let state = FuseState::new(link);
         let link = Arc::clone(&state.link);
         let fuse_state = Arc::new(Mutex::new(state));
         let mounted = Arc::new(MountedDevice {
@@ -320,6 +322,7 @@ pub fn on_event(event: &NodeEvent) {
             let _ = std::thread::Builder::new().name("storage-linux-unpair".into()).spawn(move || {
                 let _guard = lock(&LINUX_RECONCILING);
                 unmount_device(device, None, true);
+                forget_versions(device);
             });
         }
         NodeEvent::LinkChanged { device, link } => {

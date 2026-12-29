@@ -31,7 +31,8 @@ use crate::{
     core_host,
     state::{Changes, CoreStatus},
     storage::{
-        Origin, PhoneVersion, Versions, base_sync_dir, find_named, folder_names, sanitize_folder_name,
+        Origin, PhoneVersion, Versions, base_sync_dir, find_named, folder_names, forget_versions,
+        sanitize_folder_name, versions_of,
     },
 };
 
@@ -341,7 +342,8 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
         let (auth_user, auth_pass) = generate_mount_credentials();
         let expected_auth = format_basic_auth(&auth_user, &auth_pass);
         let stop = Arc::new(AtomicBool::new(false));
-        let dir_cache = Arc::new(Mutex::new(DirCache::default()));
+        let versions = versions_of(*device);
+        let dir_cache = Arc::new(Mutex::new(DirCache { versions, ..DirCache::default() }));
         let mounted = Arc::new(MountedDevice {
             device: *device,
             device_name: name.clone(),
@@ -390,6 +392,7 @@ pub fn on_event(event: &NodeEvent) {
             let _ = std::thread::Builder::new().name("storage-mac-unpair".into()).spawn(move || {
                 let _guard = lock(&MAC_RECONCILING);
                 unmount_device(device, None);
+                forget_versions(device);
             });
         }
         NodeEvent::LinkChanged { device, link } => {

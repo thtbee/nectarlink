@@ -7,22 +7,32 @@
 //! the PC's goes beside it under a name of its own. The folders on Linux and the Mac save
 //! through [`save`], [`rename`] and [`delete`]. File Explorer has placeholders to look
 //! after too, and shares [`phone_version`] and [`send_beside`].
+//!
+//! A read doesn't tell what it's for: an editor taking the file in, a preview, or an
+//! editor that only looks whether it changed. So [`Versions`] keeps what each program
+//! ([`Program`]) read, and one that read two versions may hold either. A save whose
+//! version can't be told goes beside the phone's: at worst that's a copy too many.
 
 #![cfg_attr(windows, allow(dead_code))]
 
 use std::{
-    collections::HashMap,
+    collections::{BTreeMap, HashMap},
     path::Path,
-    sync::{Mutex, MutexGuard},
+    sync::{Arc, Mutex, MutexGuard},
+    time::{Duration, Instant},
 };
 
 use nectarlink_core::{DeviceId, Error, Node, StorageVersion, StorageWriteDone};
 
-use super::{Known, MOST_COMPARED, PhoneVersion, Sending, sending};
+use super::{Known, MOST_COMPARED, PhoneVersion, Sending, keys_at_and_in, sending};
 use crate::{i18n::tr, platform};
 
 /// How often a save looks again when the phone's file changes at that very moment.
 const TRIES: usize = 3;
+/// Some editors read a file back right after they saved it, which isn't opening it anew.
+const READS_BACK: Duration = Duration::from_secs(3);
+/// With more programs than this noted for one file, those that ended are put together.
+const MOST_READERS: usize = 16;
 
 impl From<StorageVersion> for PhoneVersion {
     fn from(version: StorageVersion) -> Self {
@@ -118,66 +128,339 @@ pub(crate) struct Origin {
 pub(crate) enum Saved {
     /// To its own place, where the phone has this version now.
     There(PhoneVersion),
+    /// Nowhere: the phone's file, of this version, holds the very same.
+    Same(PhoneVersion),
     /// Beside the phone's version, which stays.
     Beside(Beside),
 }
 
-/// What this PC knows of the files in one phone's folder.
+/// A program on this PC, for as long as it runs. Only Linux says which one asks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub(crate) struct Program {
+    pid: u32,
+    /// When it started: a later one can get the same number.
+    started: u64,
+}
+
+impl Program {
+    /// The program one of whose threads is `task`.
+    #[cfg(target_os = "linux")]
+    pub(crate) fn of(task: u32) -> Option<Self> {
+        let status = std::fs::read(format!("/proc/{task}/status")).ok()?;
+        let status = String::from_utf8_lossy(&status);
+        let pid = status.lines().find_map(|line| line.strip_prefix("Tgid:"))?.trim().parse().ok()?;
+        Some(Self { pid, started: Self::started(pid)? })
+    }
+
+    #[cfg(target_os = "linux")]
+    fn started(pid: u32) -> Option<u64> {
+        let stat = std::fs::read(format!("/proc/{pid}/stat")).ok()?;
+        let stat = String::from_utf8_lossy(&stat);
+        // The name before the last bracket can hold anything. The 22nd field, from the 3rd.
+        stat.rsplit_once(')')?.1.split_whitespace().nth(19)?.parse().ok()
+    }
+
+    #[cfg(target_os = "linux")]
+    fn runs(self) -> bool {
+        Self::started(self.pid) == Some(self.started)
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    fn runs(self) -> bool {
+        true
+    }
+}
+
+/// Which version of a file a program was given.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+enum Took {
+    #[default]
+    Nothing,
+    One(PhoneVersion),
+    /// More than one: what it has can be from any of them.
+    Several,
+}
+
+impl Took {
+    fn with(self, other: Took) -> Took {
+        match (self, other) {
+            (Took::Nothing, took) | (took, Took::Nothing) => took,
+            (one, other) if one == other => one,
+            _ => Took::Several,
+        }
+    }
+
+    /// Whoever has the version `from` has `to` now.
+    fn moved_on(&mut self, from: Option<PhoneVersion>, to: PhoneVersion) {
+        if from.is_some_and(|from| *self == Took::One(from)) {
+            *self = Took::One(to);
+        }
+    }
+}
+
+/// What one program has of a file.
+#[derive(Debug, Clone)]
+struct Reader {
+    /// `None` stands for all that can't be told apart: every program on a Mac, and on
+    /// Linux those that ended.
+    who: Option<Program>,
+    took: Took,
+    /// Where its last save went, beside the phone's version, and when.
+    copy: Option<(Beside, Instant)>,
+}
+
 #[derive(Debug, Default)]
+struct File {
+    readers: Vec<Reader>,
+    /// The version that was last saved from here.
+    ours: Option<PhoneVersion>,
+}
+
+impl File {
+    fn known(&self, who: Option<Program>) -> bool {
+        self.readers.iter().any(|reader| reader.who == who)
+    }
+
+    fn reader(&mut self, who: Option<Program>) -> &mut Reader {
+        let at = self.readers.iter().position(|reader| reader.who == who).unwrap_or_else(|| {
+            self.readers.push(Reader { who, took: Took::Nothing, copy: None });
+            self.readers.len() - 1
+        });
+        &mut self.readers[at]
+    }
+
+    /// What a save by `who` is made from. One that wasn't seen reading the file may have
+    /// what any other read.
+    fn took(&self, who: Option<Program>) -> Took {
+        let own = self.readers.iter().find(|reader| who.is_some() && reader.who == who);
+        own.map_or_else(
+            || self.readers.iter().fold(Took::Nothing, |all, reader| all.with(reader.took)),
+            |own| own.took,
+        )
+    }
+
+    /// Whose copy a save by `who` goes on in: those never seen reading share one.
+    fn saves_as(&self, who: Option<Program>) -> Option<Program> {
+        who.filter(|_| self.known(who))
+    }
+
+    fn copy(&self, who: Option<Program>) -> Option<&Beside> {
+        let who = self.saves_as(who);
+        let reader = self.readers.iter().find(|reader| reader.who == who)?;
+        reader.copy.as_ref().map(|(copy, _)| copy)
+    }
+
+    fn set_copy(&mut self, who: Option<Program>, copy: Beside) {
+        let who = self.saves_as(who);
+        self.reader(who).copy = Some((copy, Instant::now()));
+    }
+
+    /// Puts the programs that ended together, once there are many.
+    fn tidy(&mut self, runs: fn(Program) -> bool) {
+        if self.readers.len() < MOST_READERS {
+            return;
+        }
+        let (kept, ended): (Vec<Reader>, Vec<Reader>) =
+            std::mem::take(&mut self.readers).into_iter().partition(|reader| reader.who.is_none_or(runs));
+        self.readers = kept;
+        for reader in ended {
+            let rest = self.reader(None);
+            rest.took = rest.took.with(reader.took);
+        }
+    }
+}
+
+/// What this PC knows of the files in one phone's folder.
+#[derive(Debug)]
 pub(crate) struct Versions {
-    /// The version of each file that was last read or saved here.
-    known: Known,
-    /// The PC's version of a file, by the file's own place.
-    beside: HashMap<String, Beside>,
+    /// Which versions were read and saved here, by the file's place ([`Known::key`]).
+    files: BTreeMap<String, File>,
     /// Files moved away here with a version from the phone nobody saw, and where from.
     /// Programs move a file aside while they save, and delete it after.
     aside: HashMap<String, String>,
+    runs: fn(Program) -> bool,
+}
+
+impl Default for Versions {
+    fn default() -> Self {
+        Self { files: BTreeMap::new(), aside: HashMap::new(), runs: Program::runs }
+    }
 }
 
 impl Versions {
-    /// A program was given the `version` of `rel`: what it saves there is made from it.
-    pub(crate) fn seen(&mut self, rel: &str, version: PhoneVersion) {
-        self.known.note(rel, version);
-        self.beside.remove(&Known::key(rel));
+    fn file(&mut self, rel: &str) -> &mut File {
+        let file = self.files.entry(Known::key(rel)).or_default();
+        file.tidy(self.runs);
+        file
     }
 
-    /// What a program that writes all of `rel` anew made it from. `listed` is the version
+    /// `who` was given the `version` of `rel`.
+    pub(crate) fn seen(&mut self, who: Option<Program>, rel: &str, version: PhoneVersion) {
+        let reader = self.file(rel).reader(who);
+        let before = reader.took;
+        reader.took = before.with(Took::One(version));
+        // What it saves next can be the phone's version with a change, and the copy has
+        // what it saved before: neither takes the place of the other.
+        if before != Took::One(version)
+            && reader.copy.as_ref().is_some_and(|(_, saved_at)| saved_at.elapsed() >= READS_BACK)
+        {
+            reader.copy = None;
+        }
+    }
+
+    /// What `who` made a file from that it writes all of anew. `listed` is the version
     /// the folder showed, for a file nobody opened here: whoever replaces it saw that one.
-    pub(crate) fn origin(&self, rel: &str, listed: Option<PhoneVersion>) -> Origin {
-        let copy = self.beside.get(&Known::key(rel)).cloned();
-        // With a copy beside it, the version listed now is the one it must not replace.
-        let listed = listed.filter(|_| copy.is_none());
-        Origin { base: self.known.get(rel).or(listed), copy }
+    pub(crate) fn origin(&self, who: Option<Program>, rel: &str, listed: Option<PhoneVersion>) -> Origin {
+        let Some(file) = self.files.get(&Known::key(rel)) else {
+            return Origin { base: listed, copy: None };
+        };
+        let copy = file.copy(who).cloned();
+        let base = match file.took(who) {
+            Took::One(version) => Some(version),
+            Took::Several => None,
+            // With a copy beside it, the version listed now is the one it must not replace.
+            Took::Nothing => listed.filter(|_| copy.is_none()),
+        };
+        Origin { base, copy }
     }
 
-    /// `whole`: the file was written anew here, so the next one written anew takes the
-    /// place of a copy beside the phone's. A change to a part of it doesn't.
-    pub(crate) fn saved(&mut self, rel: &str, saved: &Saved, whole: bool) {
+    /// Whether anyone read or saved `rel` here.
+    fn is_known(&self, rel: &str) -> bool {
+        self.files.get(&Known::key(rel)).is_some_and(|file| !file.readers.is_empty())
+    }
+
+    /// `who` saved `rel`, made from the version `base`. `whole`: it was written anew here,
+    /// so the next one written anew takes the place of a copy beside the phone's. A change
+    /// to a part of it doesn't.
+    pub(crate) fn saved(
+        &mut self,
+        who: Option<Program>,
+        rel: &str,
+        base: Option<PhoneVersion>,
+        saved: &Saved,
+        whole: bool,
+    ) {
         match saved {
-            Saved::There(version) => self.seen(rel, *version),
+            Saved::There(version) => self.put(who, rel, base, *version, whole),
+            // The phone's own change can be what's the same. Whoever may have an older
+            // version still does.
+            Saved::Same(_) if self.file(rel).took(who) == Took::Several => {}
+            Saved::Same(version) => self.put(who, rel, base, *version, whole),
             Saved::Beside(copy) => {
-                self.known.note(&copy.path, copy.version);
+                let before = self.file(rel).copy(who).filter(|before| before.path == copy.path);
+                let before = before.map(|before| before.version);
+                self.put(who, &copy.path, before, copy.version, whole);
                 if whole {
-                    self.beside.insert(Known::key(rel), copy.clone());
+                    self.file(rel).set_copy(who, copy.clone());
                 }
             }
         }
     }
 
-    fn moved(&mut self, from: &str, to: &str) {
-        self.known.forget(to);
-        self.known.moved(from, to);
-        for rel in [from, to] {
-            self.beside.remove(&Known::key(rel));
-            self.aside.remove(&Known::key(rel));
+    /// The phone has the `version` of `rel` from here, in place of the one `over`.
+    fn put(
+        &mut self,
+        who: Option<Program>,
+        rel: &str,
+        over: Option<PhoneVersion>,
+        version: PhoneVersion,
+        whole: bool,
+    ) {
+        let file = self.file(rel);
+        // Programs here share a file as they do on this PC's own disk: what they replace of
+        // each other's isn't the phone's.
+        file.readers.iter_mut().for_each(|reader| reader.took.moved_on(over, version));
+        if whole {
+            let reader = file.reader(who);
+            (reader.took, reader.copy) = (Took::One(version), None);
         }
+        file.ours = Some(version);
     }
 
-    fn gone(&mut self, rel: &str) {
-        self.known.forget(rel);
-        self.beside.remove(&Known::key(rel));
-        self.aside.remove(&Known::key(rel));
+    /// The running programs, other than `who`, that have something of a file which isn't
+    /// at its place anymore. They may still save there.
+    fn still_there(&self, who: Option<Program>, file: &File) -> Vec<Reader> {
+        let others = file.readers.iter();
+        let others = others.filter(|reader| reader.who != who && reader.who.is_some_and(self.runs));
+        others.map(|reader| Reader { copy: None, ..reader.clone() }).collect()
     }
+
+    /// `who` moved `from`, with everything in it, to `to`. The file itself was the version
+    /// `before`, is `after` now, and took the place of the version `over`.
+    fn moved(
+        &mut self,
+        who: Option<Program>,
+        (from, to): (&str, &str),
+        before: Option<PhoneVersion>,
+        after: Option<PhoneVersion>,
+        over: Option<PhoneVersion>,
+    ) {
+        let (from_key, to_key) = (Known::key(from), Known::key(to));
+        for key in keys_at_and_in(&self.files, &from_key) {
+            let Some(mut file) = self.files.remove(&key) else { continue };
+            // Written here, it's a program's save. Otherwise it's another file, put there.
+            let save = key == from_key && before.is_some() && file.ours == before;
+            if key == from_key
+                && let Some(after) = after
+            {
+                file.readers.iter_mut().for_each(|reader| reader.took.moved_on(before, after));
+                if save {
+                    file.ours = Some(after);
+                }
+            }
+            if from_key == to_key {
+                self.files.insert(key, file);
+                continue;
+            }
+            let stay = self.still_there(who, &file);
+            let target = self.files.entry(format!("{to_key}{}", &key[from_key.len()..])).or_default();
+            target.ours = file.ours;
+            if save && let Some(after) = after {
+                target.readers.iter_mut().for_each(|reader| reader.took.moved_on(over, after));
+            }
+            for reader in file.readers {
+                let there = target.reader(reader.who);
+                if save && reader.who == who {
+                    (there.took, there.copy) = (reader.took, None);
+                } else {
+                    there.took = there.took.with(reader.took);
+                }
+            }
+            if !stay.is_empty() {
+                self.files.insert(key, File { readers: stay, ours: None });
+            }
+        }
+        self.aside.remove(&from_key);
+        self.aside.remove(&to_key);
+    }
+
+    /// `who` deleted `rel`.
+    fn gone(&mut self, who: Option<Program>, rel: &str) {
+        let gone = Known::key(rel);
+        for key in keys_at_and_in(&self.files, &gone) {
+            let Some(file) = self.files.remove(&key) else { continue };
+            let stay = self.still_there(who, &file);
+            if !stay.is_empty() {
+                self.files.insert(key, File { readers: stay, ours: None });
+            }
+        }
+        self.aside.remove(&gone);
+    }
+}
+
+/// What's known of each phone's files. Programs keep what they opened while its folder is
+/// away or mounted anew, so this stays too.
+static VERSIONS: Mutex<BTreeMap<DeviceId, Arc<Mutex<Versions>>>> = Mutex::new(BTreeMap::new());
+
+pub(crate) fn versions_of(device: DeviceId) -> Arc<Mutex<Versions>> {
+    let mut all = VERSIONS.lock().unwrap_or_else(|e| e.into_inner());
+    Arc::clone(all.entry(device).or_default())
+}
+
+/// `device` was unpaired.
+pub(crate) fn forget_versions(device: DeviceId) {
+    VERSIONS.lock().unwrap_or_else(|e| e.into_inner()).remove(&device);
 }
 
 fn lock(versions: &Mutex<Versions>) -> MutexGuard<'_, Versions> {
@@ -215,7 +498,7 @@ pub(crate) async fn save(
             Sending::Over(versions) => versions,
             Sending::KeepBoth(_) => break,
             Sending::Compare(_) => match node.storage_same_content(device, rel, source).await {
-                Ok(Some(same)) => return Ok(Saved::There(same.into())),
+                Ok(Some(same)) => return Ok(Saved::Same(same.into())),
                 Ok(None) => break,
                 Err(Error::NotFound) => continue,
                 Err(e) => return Err(e),
@@ -301,57 +584,52 @@ async fn free_beside(node: &Node, device: DeviceId, rel: &str) -> Result<String,
     Ok(copy)
 }
 
-/// Renames `from` to `to` on the phone and gives the path it has then: another than `to`
+/// Renames `from` to `to` on the phone for `who`, and gives the path it has then: another than `to`
 /// when a file there would be replaced that changed on the phone since it was read here.
 /// Many programs save by writing a new file and renaming it over the old one.
 pub(crate) async fn rename(
     node: &Node,
     device: DeviceId,
     versions: &Mutex<Versions>,
+    who: Option<Program>,
     from: &str,
     to: &str,
     replace: bool,
 ) -> Result<String, Error> {
-    let (moving, over) = {
+    let (moves_known, moving, replaces_known, over) = {
         let versions = lock(versions);
-        (versions.known.get(from), versions.origin(to, None))
+        let moving = versions.origin(who, from, None).base;
+        (versions.is_known(from), moving, versions.is_known(to), versions.origin(who, to, None))
     };
     let mut target = to.to_owned();
     let mut replaces = replace;
+    let mut replaced = over.base;
     let other_file = Known::key(from) != Known::key(to);
     if replace
         && other_file
-        && (over.base.is_some() || over.copy.is_some())
+        && replaces_known
         && phone_version(node, device, to).await?.is_some_and(|there| over.base != Some(there))
     {
-        (target, replaces) = match still_there(node, device, over.copy.as_ref()).await? {
-            Some(copy) => (copy.path.clone(), true),
-            None => (free_beside(node, device, to).await?, false),
+        (target, replaces, replaced) = match still_there(node, device, over.copy.as_ref()).await? {
+            Some(copy) => (copy.path.clone(), true, Some(copy.version)),
+            None => (free_beside(node, device, to).await?, false, None),
         };
     }
     // Only for a file known here: a folder, or one nobody opened, has nothing to compare.
-    let before = match moving {
-        Some(_) => phone_version(node, device, from).await?,
-        None => None,
-    };
+    let before = if moves_known { phone_version(node, device, from).await? } else { None };
     node.storage_rename(device, from, target.as_str(), replaces).await?;
     // Some phones can't keep the date.
-    let after = match moving {
-        Some(_) => phone_version(node, device, &target).await.ok().flatten(),
-        None => None,
-    };
+    let after = if moves_known { phone_version(node, device, &target).await.ok().flatten() } else { None };
     let mut versions = lock(versions);
-    versions.moved(from, &target);
-    let unseen = before.is_some() && before != moving;
-    if unseen {
+    let same = after.filter(|after| before.is_some_and(|before| before.size == after.size));
+    versions.moved(who, (from, &target), before, same, replaced);
+    if before.is_some() && before != moving {
         versions.aside.insert(Known::key(&target), from.to_owned());
-    } else if let Some(after) = after.filter(|after| before.is_some_and(|before| before.size == after.size)) {
-        versions.known.note(&target, after);
     }
     if target != to
         && let Some(version) = after.or(moving)
     {
-        versions.beside.insert(Known::key(to), Beside { path: target.clone(), version });
+        versions.file(to).set_copy(who, Beside { path: target.clone(), version });
     }
     Ok(target)
 }
@@ -363,6 +641,7 @@ pub(crate) async fn delete(
     node: &Node,
     device: DeviceId,
     versions: &Mutex<Versions>,
+    who: Option<Program>,
     rel: &str,
 ) -> Result<Option<String>, Error> {
     let from = lock(versions).aside.get(&Known::key(rel)).cloned();
@@ -371,11 +650,11 @@ pub(crate) async fn delete(
     {
         let kept = free_beside(node, device, &from).await?;
         node.storage_rename(device, rel, kept.as_str(), false).await?;
-        lock(versions).gone(rel);
+        lock(versions).gone(who, rel);
         return Ok(Some(kept));
     }
     node.storage_delete(device, rel, true).await?;
-    lock(versions).gone(rel);
+    lock(versions).gone(who, rel);
     Ok(None)
 }
 

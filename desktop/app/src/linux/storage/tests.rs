@@ -141,6 +141,8 @@ fn handle(nodeid: u64, rel_path: &str) -> OpenFileHandle {
     OpenFileHandle {
         nodeid,
         rel_path: rel_path.to_owned(),
+        who: None,
+        appends: false,
         wrote: false,
         flushed: false,
         seen: None,
@@ -352,7 +354,7 @@ fn unsaved_writes_decide_the_reported_size() {
     let mut spool = Spool::create(&dir).unwrap();
     spool.write_at(0, &[0; 9]).unwrap();
     spool.mark_unsaved("Pixel", "a.bin").unwrap();
-    state.start_edit(ino, spool, false, Origin::default());
+    state.start_edit(ino, spool, false, Origin::default(), None);
     assert_eq!(state.unsaved_len(ino), Some(9));
     state.edits.get_mut(&ino).unwrap().spool.mark_saved();
     assert_eq!(state.unsaved_len(ino), None, "saved: the phone knows");
@@ -471,6 +473,8 @@ mod fuse_requests {
         ours: UnixDatagram,
         theirs: UnixDatagram,
         unique: u64,
+        /// The thread that asks.
+        pid: u32,
         spools: PathBuf,
     }
 
@@ -487,7 +491,7 @@ mod fuse_requests {
             );
             let (ours, theirs) = UnixDatagram::pair().unwrap();
             theirs.set_nonblocking(true).unwrap();
-            Self { state: Arc::new(Mutex::new(state)), ours, theirs, unique: 0, spools }
+            Self { state: Arc::new(Mutex::new(state)), ours, theirs, unique: 0, pid: 0, spools }
         }
 
         /// Sends one request: whether the loop goes on, and the reply if one came.
@@ -500,7 +504,7 @@ mod fuse_requests {
                 nodeid,
                 uid: 0,
                 gid: 0,
-                pid: 0,
+                pid: self.pid,
                 padding: 0,
             };
             let go_on = handle_fuse_request(self.ours.as_raw_fd(), &self.state, hdr, body);
@@ -541,7 +545,7 @@ mod fuse_requests {
             let mut h = handle(nodeid, rel_path);
             h.wrote = true;
             let mut state = lock(&self.state);
-            state.start_edit(nodeid, spool, false, Origin::default());
+            state.start_edit(nodeid, spool, false, Origin::default(), None);
             state.handles.insert(fh, h);
         }
 
@@ -664,7 +668,7 @@ mod fuse_requests {
         // The phone's own file with a change in it: that's nowhere else.
         let mut spool = Spool::create(&k.spools).unwrap();
         spool.write_at(0, b"the phone's").unwrap();
-        lock(&k.state).start_edit(3, spool, true, Origin::default());
+        lock(&k.state).start_edit(3, spool, true, Origin::default(), None);
         lock(&k.state).save_refused(3, -libc::ENOSPC);
         assert!(!refused(&k));
     }
@@ -720,10 +724,41 @@ mod fuse_requests {
 
         // Read by an editor, then changed on the phone, which the folder shows by now.
         let link = Arc::clone(&lock(&k.state).link);
-        lock(&link.versions).seen("DCIM/a.jpg", read);
+        *lock(&link.versions) = Versions::default();
+        lock(&link.versions).seen(None, "DCIM/a.jpg", read);
         k.open(3, libc::O_WRONLY | libc::O_TRUNC);
         assert_eq!(base(&k), Some(read));
         assert_eq!(lock(&k.state).unsaved(3).unwrap().origin, Origin { base: Some(read), copy: None });
+    }
+
+    /// A viewer that shows what the phone changed doesn't have the editor save over it.
+    #[test]
+    fn a_change_is_made_from_what_that_very_program_read() {
+        let mut k = Kernel::new("programs");
+        let mut other = Command::new("sleep").arg("60").spawn().unwrap();
+        let (editor, viewer) = (std::process::id(), other.id());
+        let (old, new) = (PhoneVersion { size: 5, modified: 900 }, PhoneVersion { size: 5, modified: 1500 });
+        let link = Arc::clone(&lock(&k.state).link);
+        // Every thread is its program.
+        // SAFETY: always safe.
+        let thread = unsafe { libc::syscall(libc::SYS_gettid) } as u32;
+        assert_eq!(Program::of(thread), Program::of(editor));
+        assert!(Program::of(editor).is_some() && Program::of(editor) != Program::of(viewer));
+        lock(&link.versions).seen(Program::of(editor), "DCIM/a.jpg", old);
+        lock(&link.versions).seen(Program::of(viewer), "DCIM/a.jpg", new);
+
+        let mut made_from = |pid: u32| {
+            k.pid = pid;
+            k.open(3, libc::O_WRONLY | libc::O_TRUNC);
+            lock(&k.state).edits[&3].origin.base
+        };
+        assert_eq!(made_from(viewer), Some(new));
+        // The same file, still open there: now it's what the editor has.
+        assert_eq!(made_from(editor), Some(old));
+        // Another one, which wasn't seen reading it, may have either.
+        assert_eq!(made_from(0), None);
+        other.kill().unwrap();
+        other.wait().unwrap();
     }
 
     #[test]

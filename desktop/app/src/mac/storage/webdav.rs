@@ -146,7 +146,8 @@ pub(super) fn handle_get_or_head(
             .await
             .map_err(|e| core_err_to_http(&e))?;
         let version = PhoneVersion { size: meta.size, modified: meta.modified.max(0) };
-        lock(&versions).seen(&rel_owned, version);
+        // macOS asks for every program, and doesn't say which.
+        lock(&versions).seen(None, &rel_owned, version);
         let mut remaining = length;
         while remaining > 0 {
             let want = (remaining as usize).min(STREAM_READ_CHUNK_BYTES);
@@ -269,7 +270,7 @@ fn made_from(device: DeviceId, cache: &Mutex<DirCache>, rel: &str) -> (String, O
         .map(|(_, entry)| PhoneVersion { size: entry.size, modified: entry.modified.max(0) });
     let rel = found.map_or_else(|| rel.to_owned(), |(path, _)| path);
     let versions = Arc::clone(&lock(cache).versions);
-    let origin = lock(&versions).origin(&rel, listed);
+    let origin = lock(&versions).origin(None, &rel, listed);
     (rel, origin)
 }
 
@@ -283,7 +284,7 @@ fn note_saved(
 ) {
     let versions = Arc::clone(&lock(cache).versions);
     // Finder always sends the whole file.
-    lock(&versions).saved(rel, saved, true);
+    lock(&versions).saved(None, rel, origin.base, saved, true);
     if let crate::storage::Saved::Beside(copy) = saved
         && origin.copy.as_ref().is_none_or(|before| before.path != copy.path)
     {
@@ -355,7 +356,7 @@ pub(super) fn handle_delete(
     };
     let rel_owned = found.ok().flatten().map_or_else(|| rel.to_owned(), |(path, _)| path);
     let versions = Arc::clone(&lock(cache).versions);
-    let deleting = crate::storage::delete(&node, device, &versions, &rel_owned);
+    let deleting = crate::storage::delete(&node, device, &versions, None, &rel_owned);
     match core_host::host().runtime.block_on(deleting) {
         Ok(kept) => {
             if let Some(kept) = kept {
@@ -402,7 +403,7 @@ pub(super) fn handle_move(
     let replace = !req.headers.get("overwrite").is_some_and(|v| v.trim().eq_ignore_ascii_case("f"));
     let old_owned = found.map_or_else(|| rel.to_owned(), |(path, _)| path);
     let versions = Arc::clone(&lock(cache).versions);
-    let renaming = crate::storage::rename(&node, device, &versions, &old_owned, &dest_rel, replace);
+    let renaming = crate::storage::rename(&node, device, &versions, None, &old_owned, &dest_rel, replace);
     match core_host::host().runtime.block_on(renaming) {
         Ok(renamed_to) => {
             if renamed_to != dest_rel {
