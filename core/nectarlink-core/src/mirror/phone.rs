@@ -112,8 +112,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             // Lost a moment ago, not stopped: the yes it had counts on.
             let takes_monitor = asks_for_screen && options.monitor.is_some() && options.is_valid();
             // Nor to a screen that another device sees now: it goes on waiting, and what it
-            // was allowed stays as it is.
-            let in_use = asks_for_screen && options.no_prompt && shared.platform.screen_is_anothers(&peer);
+            // was allowed stays as it is. One that couldn't come back anyway hears that.
+            let in_use = asks_for_screen
+                && options.no_prompt
+                && (allowed || (takes_monitor && shared.monitor_is_lost(&peer)))
+                && shared.platform.screen_is_anothers(&peer);
             let came_back = !allowed && !in_use && takes_monitor && shared.monitor_comes_back(&peer).await;
             let allowed = allowed || came_back;
             let mut stopped = false;

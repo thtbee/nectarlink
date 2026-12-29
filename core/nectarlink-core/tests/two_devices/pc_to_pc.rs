@@ -520,6 +520,41 @@ async fn a_monitor_waits_while_another_device_sees_the_screen() {
     assert_eq!(ask(&laptop, &studio, monitor_again()).await.unwrap(), PcViewAnswer::Stopped);
 }
 
+/// Laptop's lid was closed when a phone opened Studio's screen, and Studio's user stopped
+/// sharing. Studio never saw Laptop wait, and Laptop knows of nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn stop_sharing_holds_for_a_monitor_that_wasnt_even_there() {
+    let (mut studio, laptop) = a_monitor_allowed_once().await;
+    let laptop_id = laptop.node.device_id();
+    studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, true).unwrap();
+    let away = leaves(laptop, &mut studio).await;
+    studio.node.pc_views_stopped();
+    assert!(studio.node.pc_view_is_stopped(laptop_id));
+    let laptop = comes_back(away, &mut studio).await;
+    for _ in 0..2 {
+        assert_eq!(ask(&laptop, &studio, monitor_again()).await.unwrap(), PcViewAnswer::Stopped);
+    }
+    nobody_was_asked(&mut studio);
+    let by_hand = MirrorStart { no_prompt: false, ..monitor_again() };
+    assert_eq!(ask(&laptop, &studio, by_hand).await.unwrap(), PcViewAnswer::Starting);
+    assert!(!studio.node.pc_view_is_stopped(laptop_id));
+}
+
+/// "It comes back by itself" is only said to one that can.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_that_has_to_ask_isnt_told_that_another_device_looks() {
+    let (studio, laptop) = a_monitor_allowed_once().await;
+    let laptop_id = laptop.node.device_id();
+    studio.platform.screen_in_use.store(true, std::sync::atomic::Ordering::SeqCst);
+    studio.node.pc_view_taken(laptop_id);
+    assert_eq!(ask(&laptop, &studio, monitor_again()).await.unwrap(), PcViewAnswer::InUse);
+    // The time that "Allow once" has is over, or the switch was turned off.
+    studio.node.set_pc_mirror_session_allowed(laptop_id, false);
+    assert!(matches!(ask(&laptop, &studio, monitor_again()).await, Err(Error::Denied)));
+    studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, true).unwrap();
+    assert_eq!(ask(&laptop, &studio, monitor_again()).await.unwrap(), PcViewAnswer::InUse);
+}
+
 /// A locked PC says yes and sends nothing yet. What ends that ask is known here all the same,
 /// though no stream ends with it.
 #[tokio::test(flavor = "multi_thread")]

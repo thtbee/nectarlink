@@ -331,6 +331,24 @@ impl Node {
         self.shared.stop_view_for_good(&peer);
     }
 
+    /// This PC's user stopped sharing: no other PC comes back by itself after that, wherever
+    /// it is now: at this screen, waiting for it, or not even connected.
+    pub fn pc_views_stopped(&self) {
+        match self.shared.store.list_peers() {
+            Ok(peers) => {
+                for peer in peers.iter().filter(|p| self.shared.is_desktop(&p.id)) {
+                    self.shared.stop_view_for_good(&peer.id);
+                }
+            }
+            Err(e) => tracing::warn!(error = %e, "can't tell which PCs may not come back"),
+        }
+    }
+
+    /// Whether that holds for `peer` now: until someone there asks.
+    pub fn pc_view_is_stopped(&self, peer: DeviceId) -> bool {
+        self.shared.monitor_was_stopped(&peer)
+    }
+
     /// Another device sees this PC's screen now, which `peer` used as a monitor. To what
     /// it was allowed once that's as a lost connection: it may come back for a moment.
     pub fn pc_view_taken(&self, peer: DeviceId) {

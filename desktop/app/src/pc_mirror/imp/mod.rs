@@ -147,17 +147,22 @@ pub fn is_anothers(peer: &DeviceId) -> bool {
 const TOAST_GROUP: &str = "monitor-waits";
 
 /// Says here that the monitor on `pc` waits while `to` looks: windows on it are out of sight.
-fn monitor_waits(pc: DeviceId, to: DeviceId) -> platform::toast::Toast {
+/// That it comes back only where it surely does: allowed `for_good`, not only for this once.
+fn monitor_waits(pc: DeviceId, to: DeviceId, for_good: bool) -> platform::toast::Toast {
     let name = |device| core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_default();
     platform::toast::Toast {
         device: TOAST_GROUP.into(),
         key: pc.to_string(),
         title: tr!("PcScreenWindow", "The monitor on %1 is off for now", name(pc)),
-        body: tr!(
-            "PcScreenWindow",
-            "%1 is looking at this PC. The monitor comes back once that's over.",
-            name(to)
-        ),
+        body: if for_good {
+            tr!(
+                "PcScreenWindow",
+                "%1 is looking at this PC. The monitor comes back once that's over.",
+                name(to)
+            )
+        } else {
+            tr!("App", "%1 is viewing this PC's screen", name(to))
+        },
         attribution: "NectarLink".into(),
         icon: None,
         image: None,
@@ -176,7 +181,10 @@ fn make_way(from: DeviceId, to: DeviceId, send_stop: bool) {
     let Some(node) = core_host::node() else { return };
     VIEWERS.lock().unwrap_or_else(|e| e.into_inner()).waiting.push(from);
     node.pc_view_taken(from);
-    platform::toast::show(monitor_waits(from, to));
+    let for_good = node
+        .device_toggles(from)
+        .is_ok_and(|on| on.iter().any(|(name, on)| *name == nectarlink_core::PC_SCREEN_TOGGLE && *on));
+    platform::toast::show(monitor_waits(from, to, for_good));
     core_host::spawn(async move {
         let code = nectarlink_core::MIRROR_NOTICE_PC_IN_USE;
         if let Err(e) = node.mirror_notice(from, nectarlink_core::MIRROR_SCREEN, code).await {
@@ -388,6 +396,10 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
         if options.no_prompt && guard.as_ref().is_some_and(|s| s.peer != peer) {
             return Err("another device sees this PC's screen now".into());
         }
+        // Or this PC's user, who stopped sharing: `stop_all` says so before it takes this lock.
+        if options.no_prompt && core_host::node().is_some_and(|node| node.pc_view_is_stopped(peer)) {
+            return Err("this PC's user stopped sharing".into());
+        }
         #[cfg(target_os = "linux")]
         if use_portal {
             if let Some(active) = guard.as_mut().filter(|s| s.peer == peer)
@@ -561,12 +573,13 @@ fn take_session(peer: &DeviceId, which: impl Fn(&ActiveSession) -> bool) -> bool
 }
 
 /// Stops any active PC-to-phone mirroring session. This PC's user wants nobody to see it, so
-/// a monitor that waits for its turn doesn't come back either.
+/// no monitor comes back by itself either, whether it waits for its turn or isn't here yet.
 pub fn stop_all() {
-    let waiting = std::mem::take(&mut VIEWERS.lock().unwrap_or_else(|e| e.into_inner()).waiting);
     if let Some(node) = core_host::node() {
-        waiting.into_iter().for_each(|pc| node.pc_view_stopped(pc));
+        node.pc_views_stopped();
     }
+    let waiting = std::mem::take(&mut VIEWERS.lock().unwrap_or_else(|e| e.into_inner()).waiting);
+    waiting.iter().for_each(|pc| platform::toast::remove(TOAST_GROUP, &pc.to_string()));
     let stopped = {
         let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(s) = guard.take() {

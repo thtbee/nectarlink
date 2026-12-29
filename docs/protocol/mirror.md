@@ -887,8 +887,13 @@ size of that monitor in its own pixels (each side 320 to 16384):
   few seconds with `no_prompt`. The PC answers the error `IN_USE` as long as the other
   device looks, and for 15 seconds after, as a phone that turns starts its view anew. So a
   viewer never takes the screen back by itself; only `mirror.start` without `no_prompt`
-  does. When the PC's user stops sharing meanwhile, that holds for the one that waits too
-  (`STOPPED`). For "Allow once" it counts as a lost connection.
+  does. The viewer also asks with `no_prompt` when it changes something about a picture
+  that shows (the size, the sound, another screen), as it may not have heard yet that the
+  view is over. `IN_USE` is only for a viewer that may come back; any other gets `DENIED`.
+  For "Allow once" it counts as a lost connection.
+- **Stop sharing is for every PC.** When the PC's user stops sharing, whoever looked, no
+  paired PC comes back by itself after that: also not one that waits, or that wasn't
+  connected. Each gets `STOPPED` until someone there asks.
 - A yes given for this once ("Allow once") outlives a lost connection for 2
   minutes, counted from the first loss by a clock that goes on during sleep, for
   that view only: the same paired PC, its `mirror.start` with `monitor`, in the

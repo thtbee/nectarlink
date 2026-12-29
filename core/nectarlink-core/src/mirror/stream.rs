@@ -659,7 +659,7 @@ impl Shared {
     }
 
     /// Whether `peer` asks by itself for a monitor that was stopped here.
-    pub(super) fn monitor_was_stopped(&self, peer: &DeviceId) -> bool {
+    pub(crate) fn monitor_was_stopped(&self, peer: &DeviceId) -> bool {
         self.pc_monitors.lock().unwrap_or_else(|e| e.into_inner()).is_stopped(peer)
     }
 
