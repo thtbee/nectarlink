@@ -580,6 +580,8 @@ change things that need a step from you, and its notes say so.
   asking for a report ([#1736](https://github.com/thtbee/nectarlink/issues/1736)).
 - **Add folder starts with no phone folder picked.** **DCIM/Camera** was picked for you, so it could sync without
   you noticing ([#1717](https://github.com/thtbee/nectarlink/issues/1717)).
+- **Updates still arrive when GitHub can't be reached.** The PC and phone apps then get them from the project's own
+  second address, `downloads.nectarlink.org`, with the same signature and checksums. GitHub is always asked first.
 
 ### Fixed
 

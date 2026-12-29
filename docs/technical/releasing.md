@@ -159,6 +159,46 @@ before `1.2.3`. So a nightly install moves to the release when it's out, and
 a phone can't go from a nightly back to an older release without
 reinstalling.
 
+### The second place
+
+The apps ask `https://downloads.nectarlink.org` when GitHub doesn't give them a feed or a file
+(from 0.1.8 and nightly.11 on; versions before only know GitHub). It's a Cloudflare R2 bucket,
+`nectarlink-downloads`, with
+
+- `v<version>/<file name>`: every file the version's feed names, cached for a year;
+- `channels/<channel>.sig.json`: the same signed feeds as on the `channels` branch, cached for five minutes.
+
+`.github/scripts/second-place.py` fills it, as the last step of `nightly.yml` and `channels.yml`: the
+files first, each checked against the signed feed, and then the feed. By then everything on GitHub is
+published, so a failure there makes the run red and changes nothing else. Afterwards it removes older
+versions: the newest two releases, the newest two nightlies and what the feeds there name stay. A
+version is 0.7 to 0.8 GB, and 10 GB are free.
+
+It needs three secrets in the `feed-signing` environment: `R2_ENDPOINT`
+(`https://<account ID>.r2.cloudflarestorage.com`), `R2_KEY_ID` and `R2_SECRET`, from an R2 API token that
+may only read and write objects in this bucket. With none of them set the step says so and does nothing.
+
+To do it again, after a failure or for a version that's out already:
+
+```
+gh workflow run "Second place" -f channel=nightly
+```
+
+It copies what the channel's feed on GitHub names now, and what's there already isn't sent again. For
+stable, running `channels.yml` with the release's tag does it too, and signs the feed afresh. Check with
+
+```
+curl -sI https://downloads.nectarlink.org/channels/nightly.sig.json
+```
+
+which has to answer 200 without a redirect or a challenge page: the apps take neither.
+
+**When the repository moves** (to an organisation, say), the feeds go on naming files under
+`github.com/thtbee/nectarlink`: every installed app drops any other address. `write-feed.py` writes them that
+way whatever the repository is called. GitHub sends the old address on to the new one until somebody
+takes the old name, and after that the apps take the files, and the feeds, from the second place. Those
+from before nightly.11 can't, and need the old address, so leave `thtbee/nectarlink` free.
+
 ### Canary
 
 `canary.yml` builds `main` as it is, for people who want to try what landed
@@ -189,7 +229,7 @@ them and check them. Their secrets belong to an environment
 |---|---|---|---|
 | `canary-signing` | Canary, Nightly | `main` | No |
 | `release-signing` | Release | tags `v*` | Yes, once per release |
-| `feed-signing` | Nightly, Channels: the update feed's key | `main` and tags `v*` | Yes |
+| `feed-signing` | Nightly, Channels: the update feed's key. Those and Second place: the keys of [the second place](#the-second-place) | `main` and tags `v*` | Yes |
 
 A secret in the environment is used before a repository secret of the same
 name. The feed's signer is compiled in a job of its own too (`signer`).

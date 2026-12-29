@@ -224,8 +224,8 @@ in light and dark. In English, German, Turkish, Simplified Chinese, Traditional 
   switches, and on the phone you choose what each PC can use: texts, calls,
   photos, the screen, the camera and more. Remote control of the PC, shell
   commands, the PC's folders and phone storage are off until you allow them.
-- **The only internet traffic** is the update check against GitHub (which you
-  can turn off), a daily count you can turn off, problem reports you choose to send, and, if you turn it on,
+- **The only internet traffic** is the update check, which you can turn off (against
+  GitHub, or the project's own `downloads.nectarlink.org` when GitHub fails), a daily count you can turn off, problem reports you choose to send, and, if you turn it on,
   **Connect over mobile data**, which relays encrypted traffic it can't read.
   Voice typing uses your phone's own speech recognizer, which may use its
   provider's servers.

@@ -320,6 +320,8 @@ missing.
   若崩溃发生在其他程序的代码中，会直接说明
 - Add folder starts with no phone folder picked
   “添加文件夹”不再预先选中手机文件夹
+- Updates still arrive when GitHub can't be reached
+  无法访问 GitHub 时，仍可从备用地址获取更新
 
 ### Fixed
 
