@@ -164,9 +164,8 @@ object MirrorRequests {
     internal fun ask(context: Context, request: MirrorRequest, pcName: String, open: Boolean = true): Boolean {
         val pcId = request.pcId
         if (AskPause.holds(pcId)) {
-            // A PC isn't told of a no to its sound alone ([MirrorConsentActivity]).
-            if (request.soundOnly) return false
-            main.postDelayed({ if (!waitsForScreen(pcId)) MirrorConsentActivity.onRefused(context, pcId) }, AppWindowRequests.CANT_ASK_MS)
+            // For the sound alone too: "couldn't ask" would send people to look for what's wrong.
+            main.postDelayed({ if (waiting[pcId] == null) MirrorConsentActivity.onRefused(context, pcId) }, AppWindowRequests.CANT_ASK_MS)
             return true
         }
         val notifications = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
@@ -284,6 +283,8 @@ object MirrorRequests {
             .setNegativeButton(R.string.action_not_now) { _, _ -> no() }
             .setOnCancelListener { no() }
             .show()
+        // A touch beside it was likely meant for what was there before: only Back and Not now are a no.
+        dialog.setCanceledOnTouchOutside(false)
         // Nothing may lie over a yes and pass a tap meant for something else through to it.
         for (button in listOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEUTRAL)) {
             dialog.getButton(button)?.apply {
@@ -493,6 +494,8 @@ class MirrorConsentActivity : ComponentActivity() {
         if (result.resultCode == Activity.RESULT_OK && data != null && asked != null) {
             // Android's own question may have taken longer than a yes lasts by itself.
             if (agreed) ScreenYes.give(asked.pcId)
+            // A yes too, for a PC that NectarLink itself doesn't ask about.
+            AskPause.lift(asked.pcId)
             MirrorService.start(this, asked, result.resultCode, data)
             finishOverlay()
         } else {
@@ -543,6 +546,7 @@ class MirrorConsentActivity : ComponentActivity() {
                     .setNegativeButton(R.string.action_cancel) { _, _ -> refuse() }
                     .setOnCancelListener { refuse() }
                     .show()
+                    .apply { setCanceledOnTouchOutside(false) }
             }
             // With Elevated, Android may share the screen without its own prompt, so
             // a request that opened by itself asks here instead of starting at once.

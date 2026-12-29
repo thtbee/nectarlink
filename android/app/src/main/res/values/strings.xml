@@ -208,6 +208,7 @@
     <string name="mirror_sharing">Sharing your screen with %1$s</string>
     <string name="mirror_sharing_sound">Sharing your phone\'s sound with %1$s</string>
     <string name="mirror_start_failed">Couldn\'t start screen sharing. Try again.</string>
+    <string name="mirror_already_shared">Already shared with %1$s. Stop that first.</string>
     <string name="mirror_no_prompt">This phone\'s own screen sharing is missing or turned off, so a PC can\'t show its screen.</string>
     <string name="no_file_picker">Android\'s own Files app is missing or turned off, so files and folders can\'t be picked.</string>
     <string name="action_stop">Stop</string>

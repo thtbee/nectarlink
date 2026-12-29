@@ -188,6 +188,7 @@
     <string name="mirror_sharing">正在與 %1$s 分享螢幕</string>
     <string name="mirror_sharing_sound">正在與 %1$s 分享手機聲音</string>
     <string name="mirror_start_failed">無法開始螢幕分享。請重試。</string>
+    <string name="mirror_already_shared">已在與 %1$s 分享。請先停止。</string>
     <string name="mirror_no_prompt">這支手機沒有系統內建的螢幕分享功能，或該功能已停用，因此電腦無法顯示它的螢幕。</string>
     <string name="no_file_picker">系統內建的「檔案」應用程式不存在或已停用，因此無法選擇檔案和資料夾。</string>
     <string name="action_stop">停止</string>

@@ -1533,6 +1533,7 @@
     <string name="mirror_sharing">Berbagi layar dengan %1$s</string>
     <string name="mirror_sharing_sound">Berbagi suara ponsel dengan %1$s</string>
     <string name="mirror_start_failed">Tidak dapat memulai berbagi layar. Coba lagi.</string>
+    <string name="mirror_already_shared">Sudah dibagikan dengan %1$s. Hentikan itu dulu.</string>
     <string name="mirror_no_prompt">Fitur berbagi layar ponsel ini tidak ada atau dinonaktifkan, jadi PC tidak dapat menampilkan layarnya.</string>
     <string name="no_file_picker">Aplikasi File bawaan Android tidak ada atau dinonaktifkan, jadi file dan folder tidak dapat dipilih.</string>
     <string name="action_stop">Hentikan</string>

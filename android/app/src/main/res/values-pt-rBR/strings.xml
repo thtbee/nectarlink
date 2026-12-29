@@ -194,6 +194,7 @@
     <string name="mirror_sharing">Compartilhando sua tela com %1$s</string>
     <string name="mirror_sharing_sound">Compartilhando o som do seu celular com %1$s</string>
     <string name="mirror_start_failed">Não foi possível iniciar o compartilhamento de tela. Tente novamente.</string>
+    <string name="mirror_already_shared">Já compartilhado com %1$s. Pare isso primeiro.</string>
     <string name="mirror_no_prompt">O compartilhamento de tela deste celular não existe ou está desativado, por isso um PC não pode mostrar a tela dele.</string>
     <string name="no_file_picker">O app Arquivos do Android não existe ou está desativado, por isso não é possível escolher arquivos nem pastas.</string>
     <string name="action_stop">Parar</string>

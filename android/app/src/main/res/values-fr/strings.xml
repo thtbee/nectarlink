@@ -190,6 +190,7 @@
     <string name="mirror_sharing">Partage de votre écran avec %1$s</string>
     <string name="mirror_sharing_sound">Partage du son de votre téléphone avec %1$s</string>
     <string name="mirror_start_failed">Impossible de démarrer le partage d\'écran. Réessayez.</string>
+    <string name="mirror_already_shared">Déjà partagé avec %1$s. Arrêtez-le d\'abord.</string>
     <string name="mirror_no_prompt">Le partage d\'écran de ce téléphone est absent ou désactivé : un PC ne peut donc pas afficher son écran.</string>
     <string name="no_file_picker">L\'appli Fichiers d\'Android est absente ou désactivée : impossible de choisir des fichiers ou des dossiers.</string>
     <string name="action_stop">Arrêter</string>

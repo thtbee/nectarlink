@@ -188,6 +188,7 @@
     <string name="mirror_sharing">Экран показывается на %1$s</string>
     <string name="mirror_sharing_sound">Звук телефона передаётся на %1$s</string>
     <string name="mirror_start_failed">Не удалось начать показ экрана. Попробуйте снова.</string>
+    <string name="mirror_already_shared">Уже показывается на %1$s. Сначала остановите это.</string>
     <string name="mirror_no_prompt">На этом телефоне нет системного показа экрана или он отключён, поэтому ПК не может показать его экран.</string>
     <string name="no_file_picker">Системного приложения «Файлы» нет или оно отключено, поэтому выбрать файлы и папки нельзя.</string>
     <string name="action_stop">Остановить</string>

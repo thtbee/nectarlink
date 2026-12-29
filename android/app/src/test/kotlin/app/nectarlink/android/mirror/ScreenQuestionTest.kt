@@ -270,11 +270,12 @@ class ScreenQuestionTest {
             assertEquals("nobody is asked, no $i", 0, questions())
             pass(AppWindowRequests.CANT_ASK_MS)
             assertEquals("and it hears no", listOf(PC), refused)
-            assertFalse("nor for the sound", MirrorRequests.ask(app, request(soundOnly = true), "Studio"))
+            assertTrue("nor for the sound", MirrorRequests.ask(app, request(soundOnly = true), "Studio"))
             ended.clear()
             askForApp()
             pass(AppWindowRequests.CANT_ASK_MS)
             assertEquals("nor for an app window", listOf<Pair<UInt, String?>>(1u to null), ended)
+            assertEquals("the sound hears no as well", listOf(PC, PC), refused)
             assertTrue("no question opened by itself", shadowOf(app).nextStartedActivity == null)
 
             assertTrue(ask())
@@ -289,6 +290,37 @@ class ScreenQuestionTest {
         pass(AskPause.PAUSES_MS[0])
         assertFalse(AskPause.holds(PC))
         assertFalse("a PC of its own", AskPause.quiet("other"))
+    }
+
+    @Test
+    fun `a yes to Android's own question ends the pause as well`() {
+        MirrorAsk.set(app, PC, false)
+        fun androidSays(result: Int) {
+            val screen = Robolectric.buildActivity(MirrorConsentActivity::class.java, request().toIntent(Intent())).setup().get()
+            val android = shadowOf(screen).nextStartedActivityForResult
+            shadowOf(screen).receiveResult(android.intent, result, Intent())
+        }
+        androidSays(Activity.RESULT_CANCELED)
+        assertTrue(AskPause.holds(PC))
+        androidSays(Activity.RESULT_OK)
+        assertFalse(AskPause.holds(PC) || AskPause.quiet(PC))
+    }
+
+    @Test
+    fun `a touch beside the question is no answer`() {
+        fun question() = shadowOf(ShadowDialog.getLatestDialog())
+        Robolectric.buildActivity(MirrorConsentActivity::class.java, request(audio = true).toIntent(Intent())).setup()
+        assertFalse(question().isCancelableOnTouchOutside)
+        assertTrue("Back is", question().isCancelable)
+        MirrorAsk.set(app, PC, false)
+        Robolectric.buildActivity(MirrorConsentActivity::class.java, request(audio = true).toIntent(Intent())).setup()
+        assertFalse("nor for a PC that needn't ask", question().isCancelableOnTouchOutside)
+        MirrorAsk.set(app, PC, true)
+        askForApp()
+        val content = shadowOf(shadowOf(manager).allNotifications.single().contentIntent).savedIntent
+        Robolectric.buildActivity(AppWindowAskActivity::class.java, content).setup()
+        assertFalse(question().isCancelableOnTouchOutside)
+        assertTrue(refused.isEmpty() && !AskPause.quiet(PC))
     }
 
     @Test
@@ -359,7 +391,7 @@ class ScreenQuestionTest {
             assertTrue(screen.isFinishing)
             assertFalse("Android isn't asked for nothing", androidAsks(screen))
             assertEquals(listOf(PC), refused)
-            assertTrue(ShadowToast.getTextOfLatestToast().contains("Sharing your screen with"))
+            assertTrue(ShadowToast.getTextOfLatestToast().startsWith("Already shared with"))
             // The other one took it while Android asked.
             MirrorService.start(app, request(), Activity.RESULT_OK, Intent())
             assertEquals(listOf(PC, PC), refused)

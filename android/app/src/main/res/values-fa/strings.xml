@@ -194,6 +194,7 @@
     <string name="mirror_sharing">صفحه‌تان با %1$s به اشتراک گذاشته شده</string>
     <string name="mirror_sharing_sound">صدای گوشی‌تان با %1$s به اشتراک گذاشته شده</string>
     <string name="mirror_start_failed">اشتراک صفحه شروع نشد. دوباره امتحان کنید.</string>
+    <string name="mirror_already_shared">از قبل با %1$s به اشتراک گذاشته شده. اول آن را متوقف کنید.</string>
     <string name="mirror_no_prompt">اشتراک صفحهٔ خود این گوشی وجود ندارد یا خاموش است، برای همین کامپیوتر نمی‌تواند صفحه‌اش را نشان دهد.</string>
     <string name="no_file_picker">برنامه «فایل‌ها»ی خود اندروید وجود ندارد یا خاموش است، برای همین نمی‌توان فایل یا پوشه‌ای انتخاب کرد.</string>
     <string name="action_stop">توقف</string>

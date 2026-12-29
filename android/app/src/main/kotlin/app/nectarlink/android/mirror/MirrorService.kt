@@ -863,11 +863,8 @@ class MirrorService : Service() {
             val running = current ?: return false
             val other = running.pcId?.takeIf { it != request.pcId } ?: return false
             val name = (context.applicationContext as? NectarlinkApplication)?.core?.state?.value?.nameOf(other)
-            val sharing = context.getString(
-                if (running.soundOnly) R.string.mirror_sharing_sound else R.string.mirror_sharing,
-                name.orEmpty().ifEmpty { context.getString(R.string.your_pc) },
-            )
-            startFailed(context, request.pcId, request.soundOnly, sharing)
+            val taken = context.getString(R.string.mirror_already_shared, name.orEmpty().ifEmpty { context.getString(R.string.your_pc) })
+            startFailed(context, request.pcId, request.soundOnly, taken)
             return true
         }
 
@@ -889,7 +886,7 @@ class MirrorService : Service() {
 
         private fun showStartFailed(context: Context, why: String?) {
             val appContext = context.applicationContext ?: context
-            val text = listOfNotNull(appContext.getString(R.string.mirror_start_failed), why).joinToString("\n")
+            val text = why ?: appContext.getString(R.string.mirror_start_failed)
             val show = Runnable {
                 Toast.makeText(appContext, text, if (why == null) Toast.LENGTH_SHORT else Toast.LENGTH_LONG).show()
             }
