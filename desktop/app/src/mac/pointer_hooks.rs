@@ -9,15 +9,20 @@
 //!
 //! - Control+Option+Esc lets go in the tap itself, before anyone else hears of it.
 //! - A watchdog on another thread lets go when the tap or the flow hangs, the
-//!   permission is taken away, macOS turned the tap off or the screen is locked
-//!   (`mac_tap::must_let_go`).
+//!   permission is taken away, macOS turned the tap off, the Mac or its display
+//!   slept, the screen is locked or a password field has the keyboard
+//!   (`mac_tap::must_let_go`). The taps' thread watches the watchdog.
 //! - A panic in here lets go. If the app crashes or is killed, its taps go with it,
 //!   and macOS turns off a tap that doesn't answer.
 //!
 //! Letting go is one flag ([`HELD`]): without it the tap passes everything on.
 //!
-//! macOS gives the keys to nobody else while a password field is active, so
-//! typing goes on on the Mac then. Gestures of more than two fingers stay the Mac's.
+//! macOS gives the keys to nobody else while a password field is active, so the
+//! mouse stays on the Mac then. Gestures of more than two fingers stay the Mac's.
+//!
+//! The cursor is never hidden, so there's none to bring back. It's cut loose
+//! from the mouse (`CGAssociateMouseAndMouseCursorPosition`), which Apple only
+//! promises to the app in front: where it moves all the same it's put back.
 
 #![allow(unsafe_code)]
 
@@ -25,8 +30,8 @@ use std::{
     cell::RefCell,
     ffi::c_void,
     sync::{
-        Arc, LazyLock, Mutex,
-        atomic::{AtomicBool, AtomicI32, AtomicU8, AtomicU32, Ordering},
+        Arc, LazyLock, Mutex, MutexGuard, TryLockError,
+        atomic::{AtomicBool, AtomicI32, AtomicU8, AtomicU32, AtomicU64, Ordering},
         mpsc,
     },
     time::{Duration, Instant},
@@ -73,6 +78,8 @@ unsafe extern "C" {
     safe fn CGWarpMouseCursorPosition(to: CGPoint) -> i32;
     fn CGGetActiveDisplayList(most: u32, displays: *mut u32, count: *mut u32) -> i32;
     fn CGMainDisplayID() -> u32;
+    fn CGEventSourceCreate(state: i32) -> Ref;
+    fn CGEventSourceSetLocalEventsSuppressionInterval(source: *const c_void, seconds: f64);
 }
 
 #[link(name = "ApplicationServices", kind = "framework")]
@@ -152,18 +159,26 @@ static HELD_BUTTONS: AtomicU8 = AtomicU8::new(0);
 static WHEEL_REST: AtomicI32 = AtomicI32::new(0);
 /// When the taps' thread last went round ([`now`]).
 static TAP_ROUND: AtomicU32 = AtomicU32::new(0);
-/// The tap that holds, while there is one.
+/// When the watchdog did.
+static DOG_ROUND: AtomicU32 = AtomicU32::new(0);
+/// Where the cursor stays while the mouse is away, as the bits of two `f64`s.
+static STAYS_AT: [AtomicU64; 2] = [AtomicU64::new(0), AtomicU64::new(0)];
+/// It moved all the same this time.
+static STRAYED: AtomicBool = AtomicBool::new(false);
+/// Counts the times the mouse went over.
+static VISIT: AtomicU32 = AtomicU32::new(0);
+/// The tap that holds, while there is one. [`HELD`] is only set with it locked.
 static HOLDING: Mutex<Option<Tap>> = Mutex::new(None);
 /// The run loop of the taps' thread, while it runs.
 static RUN_LOOP: Mutex<Option<RunLoop>> = Mutex::new(None);
 
 thread_local! {
     static NEAR: RefCell<NearEdge> = RefCell::default();
-    /// Whose each key is, on the taps' thread.
-    static OWNERS: RefCell<KeyOwners> = RefCell::default();
+    /// Whose each key is, on the taps' thread, and during which visit.
+    static OWNERS: RefCell<(u32, KeyOwners)> = RefCell::default();
 }
 
-fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -366,6 +381,8 @@ unsafe extern "C" fn holding(_: *mut c_void, kind: u32, event: Ref, _: *mut c_vo
                 false
             }
             _ if (1u64 << kind) & MOVES != 0 => {
+                // SAFETY: a live event.
+                hold_cursor(unsafe { CGEventGetLocation(event.cast_const()) });
                 let (dx, dy) = moved_by(event);
                 queue(Event::Delta(dx, dy, now()));
                 false
@@ -381,6 +398,19 @@ unsafe extern "C" fn holding(_: *mut c_void, kind: u32, event: Ref, _: *mut c_vo
             }
         }
     })
+}
+
+/// Puts the cursor back where it stays, if this move took it along.
+fn hold_cursor(at: CGPoint) {
+    let [x, y] = [0, 1].map(|i| f64::from_bits(STAYS_AT[i].load(Ordering::Relaxed)));
+    if mac_tap::strayed((at.x, at.y), (x, y)) {
+        CGWarpMouseCursorPosition(CGPoint { x, y });
+        if !STRAYED.swap(true, Ordering::Relaxed) {
+            tracing::info!(
+                "macOS moves the cursor with the mouse on another device; it's put back each time"
+            );
+        }
+    }
 }
 
 /// A key while the mouse is on another device: whether this Mac gets it.
@@ -412,7 +442,13 @@ fn key(kind: u32, event: Ref, flags: u64) -> bool {
         held_here: down && kind == KEY_DOWN && field(event, FIELD_REPEATS) != 0,
         pc_mods: 0,
     };
-    let to = OWNERS.with_borrow_mut(|owners| {
+    let to = OWNERS.with_borrow_mut(|(during, owners)| {
+        // What came up after the last visit wasn't seen here. Its release, next
+        // time, would be kept from the Mac.
+        let visit = VISIT.load(Ordering::Acquire);
+        if std::mem::replace(during, visit) != visit {
+            *owners = KeyOwners::default();
+        }
         let to = owners.key(owned(down), &[]);
         if caps {
             owners.key(owned(false), &[]);
@@ -459,6 +495,9 @@ pub(crate) fn start_hooks() -> Option<Running> {
         tracing::info!("can't watch the mouse for a device beside this Mac: no permission");
         return None;
     }
+    // In case it was left cut loose.
+    CGAssociateMouseAndMouseCursorPosition(1);
+    DOG_ROUND.store(now(), Ordering::Release);
     let stop = Arc::new(AtomicBool::new(false));
     let (ready, started) = mpsc::sync_channel(1);
     let of_taps = stop.clone();
@@ -468,12 +507,10 @@ pub(crate) fn start_hooks() -> Option<Running> {
         return None;
     }
     let of_dog = stop.clone();
-    let watched = std::thread::Builder::new()
-        .name("pointer-watchdog".into())
-        .spawn(move || {
-            pthread_set_qos_class_self_np(USER_INTERACTIVE, 0);
-            watchdog(&of_dog);
-        });
+    let watched = std::thread::Builder::new().name("pointer-watchdog".into()).spawn(move || {
+        pthread_set_qos_class_self_np(USER_INTERACTIVE, 0);
+        watchdog(&of_dog);
+    });
     if watched.is_err() {
         // Never without it.
         stop.store(true, Ordering::Release);
@@ -490,6 +527,11 @@ pub(crate) fn stop_hooks(hooks: Running) {
 fn taps(stop: &AtomicBool, ready: &mpsc::SyncSender<bool>) {
     /// How often it goes round when nothing happens.
     const ROUND: f64 = 0.25;
+    /// How soon it asks for a listening tap again, in ms: when macOS turned it
+    /// off, and when it doesn't allow one. Asking can show its question.
+    const AGAIN: [u32; 2] = [1_000, 10_000];
+    /// The watchdog looks every second or sooner.
+    const DOG_GONE: Duration = Duration::from_secs(5);
     pthread_set_qos_class_self_np(USER_INTERACTIVE, 0);
     // SAFETY: this thread's run loop, kept for the others.
     let me = unsafe {
@@ -497,7 +539,9 @@ fn taps(stop: &AtomicBool, ready: &mpsc::SyncSender<bool>) {
         CFRetain(run_loop);
         RunLoop(run_loop)
     };
+    let _warps = Warps::start();
     HELD_BUTTONS.store(buttons_down(), Ordering::Relaxed);
+    let mut asked = now();
     let mut listener = Tap::new(LISTENS, MOVES | BUTTONS, listening, &me);
     let works = listener.is_some();
     // SAFETY: the same run loop, kept once more.
@@ -512,57 +556,91 @@ fn taps(stop: &AtomicBool, ready: &mpsc::SyncSender<bool>) {
         // SAFETY: this thread's run loop, in its default mode.
         unsafe { CFRunLoopRunInMode(kCFRunLoopDefaultMode, ROUND, 0) };
         TAP_ROUND.store(now(), Ordering::Release);
-        if listener.as_ref().is_none_or(|tap| !tap.is_on()) {
+        if has_the_mouse() && silent_for(&DOG_ROUND) > DOG_GONE {
+            let_go_because("nobody watches it");
+        }
+        let again = AGAIN[usize::from(listener.is_none())];
+        if listener.as_ref().is_none_or(|tap| !tap.is_on())
+            && now().wrapping_sub(asked) >= again
+            && input::accessibility_granted()
+        {
             // Turned off by macOS after a slow answer, or after a sleep.
+            asked = now();
             listener = Tap::new(LISTENS, MOVES | BUTTONS, listening, &me);
         }
     }
-    let_go_because("not watching any more");
+    // Locked first: nothing is held on this run loop from here on.
     let mut shared = lock(&RUN_LOOP);
+    let_go_because("not watching any more");
+    lock(&HOLDING).take();
     // Unless a later thread's is there already.
     if shared.as_ref().is_some_and(|run_loop| run_loop.0 == mine) {
-        lock(&HOLDING).take();
         *shared = None;
     }
 }
 
+/// macOS ignores the mouse for a quarter of a second after the cursor is put
+/// somewhere. With this it's a twentieth, for as long as it lives.
+struct Warps(Ref);
+
+impl Warps {
+    fn start() -> Self {
+        const SECONDS: f64 = 0.05;
+        // SAFETY: a new event source, null-checked, and released once below.
+        unsafe {
+            let source = CGEventSourceCreate(mac::EVENT_SOURCE_COMBINED_SESSION);
+            if !source.is_null() {
+                CGEventSourceSetLocalEventsSuppressionInterval(source, SECONDS);
+            }
+            Warps(source)
+        }
+    }
+}
+
+impl Drop for Warps {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            // SAFETY: made in `start`, not used after.
+            unsafe { CFRelease(self.0) };
+        }
+    }
+}
+
 /// Lets go when anything hangs ([`mac_tap::must_let_go`]), and looks whether
-/// the displays changed. On a thread that waits for nobody.
+/// the displays changed.
 fn watchdog(stop: &AtomicBool) {
     const HELD_EVERY: Duration = Duration::from_millis(250);
     const ELSE_EVERY: Duration = Duration::from_millis(1_000);
+    /// More than the two clocks are apart by themselves.
+    const A_SLEEP: u64 = 500;
     let mut displays = screens();
-    let mut secure = false;
     let mut allowed = true;
+    let mut slept = slept_ms();
+    let mut round = 0u32;
     while !stop.load(Ordering::Acquire) {
+        DOG_ROUND.store(now(), Ordering::Release);
         std::thread::sleep(if has_the_mouse() { HELD_EVERY } else { ELSE_EVERY });
+        let before = std::mem::replace(&mut slept, slept_ms());
         if has_the_mouse() {
+            round = round.wrapping_add(1);
             let health = Health {
-                allowed: input::accessibility_granted(),
+                // The second asks more of macOS, once a second.
+                allowed: input::accessibility_granted() && (!round.is_multiple_of(4) || may_hold()),
                 // Never waits: the flow may hang with it locked.
-                tap_off: HOLDING.try_lock().is_ok_and(|tap| tap.as_ref().is_some_and(|tap| !tap.is_on())),
-                locked: super::session_locked(),
-                tap_silent: Duration::from_millis(
-                    now().wrapping_sub(TAP_ROUND.load(Ordering::Acquire)).min(60_000).into(),
-                ),
+                tap_off: try_holding().is_some_and(|tap| tap.as_ref().is_none_or(|tap| !tap.is_on())),
+                locked: super::session_locked() || super::another_session_shown(),
+                slept: slept.saturating_sub(before) > A_SLEEP,
+                dark: input::display_asleep(),
+                keys_kept: keys_are_kept(),
+                tap_silent: silent_for(&TAP_ROUND),
                 flow_stuck: pointer_out::stuck_for(),
             };
             if let Some(why) = mac_tap::must_let_go(health) {
                 let_go_because(why);
             }
-            let is_secure = IsSecureEventInputEnabled() != 0;
-            if is_secure && !secure {
-                tracing::info!("a password field on this Mac has the keyboard, so the keys stay here");
-            }
-            secure = is_secure;
-            continue;
         }
-        if let Ok(mut tap) = HOLDING.try_lock() {
-            // One that was let go of without the flow.
-            if !has_the_mouse() {
-                tap.take();
-            }
-        }
+        // At once: a tap that isn't allowed any more holds up every app's input.
+        drop_unused_tap();
         let granted = input::accessibility_granted();
         let now = screens();
         if now != displays || granted != allowed {
@@ -570,6 +648,74 @@ fn watchdog(stop: &AtomicBool) {
             pointer_out::screens_changed();
         }
     }
+    let_go_because("nobody watches it any more");
+    drop_unused_tap();
+}
+
+/// How long ago one of the threads last said that it goes round.
+fn silent_for(round: &AtomicU32) -> Duration {
+    Duration::from_millis(now().wrapping_sub(round.load(Ordering::Acquire)).min(60_000).into())
+}
+
+/// The tap that holds, unless someone else has it now.
+fn try_holding() -> Option<MutexGuard<'static, Option<Tap>>> {
+    match HOLDING.try_lock() {
+        Ok(tap) => Some(tap),
+        Err(TryLockError::Poisoned(tap)) => Some(tap.into_inner()),
+        Err(TryLockError::WouldBlock) => None,
+    }
+}
+
+/// Takes away a tap that was let go of. The flow does too, unless it hangs.
+fn drop_unused_tap() {
+    if let Some(mut tap) = try_holding()
+        && !has_the_mouse()
+    {
+        tap.take();
+        no_nap(false);
+    }
+}
+
+/// Whether macOS gives this app a tap that holds events now. `AXIsProcessTrusted`
+/// goes on saying yes once the app is taken off the list, and a tap in place
+/// then stops every app's input, without a word to the tap.
+fn may_hold() -> bool {
+    /// `kCGTailAppendEventTap`.
+    const LAST: u32 = 1;
+    /// `kCGEventTabletProximity`: next to never comes, so this one holds nothing up.
+    const RARE: u64 = 1 << 24;
+    // SAFETY: a callback that lives for the whole program and takes no info.
+    let port = unsafe { CGEventTapCreate(SESSION_TAP, LAST, HOLDS, RARE, listening, std::ptr::null_mut()) };
+    if port.is_null() {
+        return false;
+    }
+    drop(Tap(port));
+    true
+}
+
+/// Whether macOS gives the keys to one app alone: a password field is active,
+/// or Terminal's Secure Keyboard Entry is on. No tap sees them then, and
+/// Control+Option+Esc wouldn't bring the mouse back.
+fn keys_are_kept() -> bool {
+    IsSecureEventInputEnabled() != 0
+}
+
+/// How long this Mac has slept since it started, in ms.
+fn slept_ms() -> u64 {
+    let read = |clock| {
+        let mut at = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+        // SAFETY: writes the time to our own local.
+        unsafe { libc::clock_gettime(clock, &mut at) };
+        at.tv_sec as u64 * 1_000 + at.tv_nsec as u64 / 1_000_000
+    };
+    // Only the first goes on while it sleeps.
+    read(libc::CLOCK_MONOTONIC_RAW).saturating_sub(read(libc::CLOCK_UPTIME_RAW))
+}
+
+/// Keeps macOS from slowing this app's threads down in the background.
+fn no_nap(on: bool) {
+    // SAFETY: any thread, any number of times.
+    unsafe { super::nl_mac_no_nap(on) };
 }
 
 /// The mouse buttons physically down now, in [`Event::Button`]'s bits.
@@ -687,7 +833,11 @@ impl Os for Mac {
     }
 
     fn has_the_mouse(&self) -> Option<&'static str> {
-        None
+        self.keeps_the_keys().then_some("a password field has the keyboard")
+    }
+
+    fn keeps_the_keys(&self) -> bool {
+        keys_are_kept()
     }
 
     /// The tap that holds the mouse has the keyboard too.
@@ -733,17 +883,30 @@ impl Os for Mac {
     }
 
     fn hold(&self, _: Bounds) -> Option<(i32, i32)> {
-        let at = self.cursor()?;
-        let tap = {
-            let run_loop = lock(&RUN_LOOP);
-            Tap::new(HOLDS, MOVES | BUTTONS | KEYS | 1 << SCROLL, holding, run_loop.as_ref()?)?
-        };
+        let (x, y) = input::cursor_at()?;
+        // Both locked until it's held: the taps' thread can't end in between,
+        // nor the watchdog take the new tap for one that was let go of.
+        let run_loop = lock(&RUN_LOOP);
+        let mut holding_tap = lock(&HOLDING);
+        let events = MOVES | BUTTONS | KEYS | 1 << SCROLL;
+        *holding_tap = Some(Tap::new(HOLDS, events, holding, run_loop.as_ref()?)?);
+        no_nap(true);
         WHEEL_REST.store(0, Ordering::Relaxed);
-        *lock(&HOLDING) = Some(tap);
+        STAYS_AT[0].store(x.to_bits(), Ordering::Relaxed);
+        STAYS_AT[1].store(y.to_bits(), Ordering::Relaxed);
+        STRAYED.store(false, Ordering::Relaxed);
+        VISIT.fetch_add(1, Ordering::AcqRel);
         HELD.store(true, Ordering::Release);
         // The cursor stays where it is while the mouse goes on saying how far it moves.
         CGAssociateMouseAndMouseCursorPosition(0);
-        Some(at)
+        // Let go of in this very moment: that one may have come before the line above.
+        if !has_the_mouse() {
+            CGAssociateMouseAndMouseCursorPosition(1);
+            holding_tap.take();
+            no_nap(false);
+            return None;
+        }
+        Some((x.floor() as i32, y.floor() as i32))
     }
 
     /// Nothing moves the cursor, and moves are measured by themselves.
@@ -754,7 +917,9 @@ impl Os for Mac {
     fn give_back(&self, (x, y): (i32, i32)) {
         // Let go of already, the user may have moved it since.
         if has_the_mouse() {
-            CGWarpMouseCursorPosition(CGPoint { x: f64::from(x), y: f64::from(y) });
+            // The display it left from may be gone.
+            let (x, y) = input::on_a_display(f64::from(x), f64::from(y));
+            CGWarpMouseCursorPosition(CGPoint { x, y });
         }
         self.let_go();
     }
@@ -762,6 +927,7 @@ impl Os for Mac {
     fn let_go(&self) -> bool {
         let held = let_go_now();
         lock(&HOLDING).take();
+        no_nap(false);
         held
     }
 }
@@ -784,5 +950,14 @@ mod tests {
     fn letting_go_works_with_nothing_held() {
         assert!(!os().let_go());
         assert!(!has_the_mouse());
+        drop_unused_tap();
+        assert!(lock(&HOLDING).is_none());
+    }
+
+    #[test]
+    fn a_moment_awake_is_no_sleep() {
+        let before = slept_ms();
+        std::thread::sleep(Duration::from_millis(50));
+        assert!(slept_ms().saturating_sub(before) < 500);
     }
 }

@@ -199,6 +199,8 @@ pub(super) struct Flow<O: Os> {
     /// Where the cursor was when the shortcut took the mouse over (#1411):
     /// the shortcuts bring it back there. `None` when it went over the edge.
     pub(super) came_from: Option<(i32, i32)>,
+    /// The user heard that a password field keeps the mouse here.
+    told_of_keys: bool,
     /// What the key being handled types, where the system said so ([`Event::Typed`]).
     pub(super) typed: Option<String>,
     /// Where it left the PC's screen, to come back there.
@@ -299,6 +301,7 @@ impl<O: Os> Flow<O> {
             owed: HashSet::new(),
             cant_say_where: HashSet::new(),
             came_from: None,
+            told_of_keys: false,
             typed: None,
             left_at: (0, 0),
             waited: LagLog::default(),
@@ -647,9 +650,14 @@ impl<O: Os> Flow<O> {
         let Some((edge, pushed_ms)) = over else { return };
         if let Some(why) = self.os.has_the_mouse().or_else(|| self.os.looks_at_this_pc(edge.device)) {
             tracing::debug!(why, "the mouse stays: an app here has it");
+            // Once, until a push goes through again.
+            if self.os.keeps_the_keys() && !std::mem::replace(&mut self.told_of_keys, true) {
+                self.os.say_it_stays(edge.device, Stays::KeysKept);
+            }
             self.watches.iter_mut().for_each(EdgeWatch::disarm);
             return;
         }
+        self.told_of_keys = false;
         if self.os.screens() != self.edges.screens {
             tracing::debug!("the mouse stays: the monitors changed");
             return self.os.look_again();

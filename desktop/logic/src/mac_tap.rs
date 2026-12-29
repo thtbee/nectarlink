@@ -230,6 +230,11 @@ pub fn pushed_to(edges: &Edges, (x, y): (i32, i32), (dx, dy): (i32, i32)) -> (i3
     to
 }
 
+/// Whether the cursor at `at` left `stays`, where it's held.
+pub fn strayed(at: (f64, f64), stays: (f64, f64)) -> bool {
+    (at.0 - stays.0).abs() > 1.0 || (at.1 - stays.1).abs() > 1.0
+}
+
 /// A scroll in Windows' units, 120 a notch: a trackpad says points, a wheel
 /// lines, of which macOS makes more the faster it turns.
 pub fn wheel_delta(continuous: bool, points: i64, lines: i64) -> i32 {
@@ -249,6 +254,12 @@ pub struct Health {
     pub tap_off: bool,
     /// The screen is locked, or another user's is shown.
     pub locked: bool,
+    /// The Mac slept since the last look: nobody expects the mouse elsewhere then.
+    pub slept: bool,
+    /// The display is off.
+    pub dark: bool,
+    /// A password field has the keyboard to itself, so Control+Option+Esc doesn't get here.
+    pub keys_kept: bool,
     /// How long ago the tap's thread last went round.
     pub tap_silent: Duration,
     /// How long the flow has had something to do without doing any of it.
@@ -267,6 +278,12 @@ pub fn must_let_go(health: Health) -> Option<&'static str> {
         Some("macOS turned it off")
     } else if health.locked {
         Some("the screen is locked")
+    } else if health.slept {
+        Some("the Mac slept")
+    } else if health.dark {
+        Some("the display is off")
+    } else if health.keys_kept {
+        Some("a password field has the keyboard")
     } else if health.tap_silent > STUCK {
         Some("the tap hangs")
     } else if health.flow_stuck > STUCK {
@@ -374,6 +391,12 @@ mod tests {
     }
 
     #[test]
+    fn a_held_cursor_strays_by_more_than_a_rounding() {
+        assert!(!strayed((1439.99, 400.2), (1439.5, 400.0)));
+        assert!(strayed((1436.0, 400.0), (1439.5, 400.0)) && strayed((1439.5, 402.0), (1439.5, 400.0)));
+    }
+
+    #[test]
     fn a_trackpad_and_a_wheel_scroll_notches() {
         assert_eq!(wheel_delta(false, 10, 1), 120);
         assert_eq!(wheel_delta(false, -10, -2), -240);
@@ -392,6 +415,9 @@ mod tests {
             Health { allowed: false, ..well },
             Health { tap_off: true, ..well },
             Health { locked: true, ..well },
+            Health { slept: true, ..well },
+            Health { dark: true, ..well },
+            Health { keys_kept: true, ..well },
             Health { tap_silent: long, ..well },
             Health { flow_stuck: long, ..well },
         ] {

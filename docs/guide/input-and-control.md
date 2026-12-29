@@ -190,9 +190,9 @@ The other PC can be on Windows, Linux or a Mac. On a Mac, allow NectarLink to us
 
 - macOS has to [let NectarLink use the mouse and keyboard](#allow-it-on-a-mac). **Around your monitors** shows a button for it.
 - Command is Ctrl there, Control is the Windows key and Option is Alt, so Command+C copies on a PC too. On another Mac each key is itself. On a phone, Option types its characters as on the Mac. An accent you type as a key of its own (Option+E, then E) doesn't reach the letter on a phone, a Mac or an older NectarLink.
-- **Control+Option+Esc** brings the mouse back from anywhere. The Mac also takes its mouse and keyboard back by itself if NectarLink hangs or closes, the permission is taken away, or the screen locks.
+- **Control+Option+Esc** brings the mouse back from anywhere. The Mac also takes its mouse and keyboard back by itself if NectarLink hangs or closes, the permission is taken away, the display it left from is unplugged, or the Mac locks or sleeps.
 - The Mac's cursor stays at the edge while the mouse is away. Gestures with three or more fingers still work on the Mac.
-- While a password field is active on the Mac, macOS gives the keys to nobody else, so what you type stays on the Mac. If typing doesn't reach the other device, check for one, also in Terminal (**Secure Keyboard Entry**).
+- While a password field is active on the Mac, macOS gives the keys to nobody else, **Control+Option+Esc** included. So the mouse stays on the Mac then, or comes back to it, and a notification says why when you push it against the edge. **Secure Keyboard Entry** in Terminal does the same for as long as it's on.
 - The menu bar and the Dock get their push first, as the taskbar does on Windows.
 - macOS doesn't recognise NectarLink after an update yet, so you may have to allow it again each time.
 

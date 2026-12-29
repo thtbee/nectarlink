@@ -153,6 +153,20 @@ pub fn session_locked() -> bool {
     session_lock_state().unwrap_or(false)
 }
 
+/// Whether another user's session is on the screen (fast user switching).
+/// `false` when macOS doesn't say.
+#[allow(unsafe_code)]
+pub(crate) fn another_session_shown() -> bool {
+    let dictionary = unsafe { CGSessionCopyCurrentDictionary() };
+    if dictionary.is_null() {
+        return false;
+    }
+    let shown = dictionary_bool(dictionary, "kCGSSessionOnConsoleKey");
+    // SAFETY: CGSessionCopyCurrentDictionary returns one reference we own.
+    unsafe { CFRelease(dictionary) };
+    shown == Some(false)
+}
+
 /// The lock decision on its own, so it can be tested without CoreFoundation.
 /// Only `true` means locked: the key is absent while the screen is unlocked.
 fn is_locked(screen_locked: Option<bool>) -> bool {
@@ -319,6 +333,8 @@ unsafe extern "C" {
     fn nl_mac_os_version(major: *mut i64, minor: *mut i64, patch: *mut i64);
     /// `mac_system.mm`: the serial number, NUL-terminated in `out`.
     fn nl_mac_serial_number(out: *mut std::ffi::c_char, size: usize) -> bool;
+    /// `mac_system.mm`: keeps macOS from slowing the app down in the background. Any thread.
+    fn nl_mac_no_nap(on: bool);
     /// `mac_system.mm`: on battery now, and has a battery.
     fn nl_mac_power(on_battery: *mut bool, has_battery: *mut bool);
 }
