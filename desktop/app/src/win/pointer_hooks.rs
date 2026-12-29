@@ -574,8 +574,16 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
             let info = unsafe { &*(lparam.0 as *const MSLLHOOKSTRUCT) };
             let msg = wparam.0 as u32;
             track_buttons(msg, info.mouseData);
+            let own = is_own(info.dwExtraInfo);
             if ON_PHONE.load(Ordering::Acquire) {
                 match msg {
+                    // Made here for this PC, with its mouse still over there: never the phone's.
+                    // A button that comes up still does so on the PC.
+                    WM_LBUTTONUP | WM_RBUTTONUP | WM_MBUTTONUP if own => {
+                        // SAFETY: passing the event on.
+                        return unsafe { CallNextHookEx(None, code, wparam, lparam) };
+                    }
+                    _ if own => {}
                     WM_MOUSEMOVE => {
                         let (px, py) = (PARK_X.load(Ordering::Relaxed), PARK_Y.load(Ordering::Relaxed));
                         queue(Event::Delta(info.pt.x - px, info.pt.y - py, info.time));
@@ -597,7 +605,9 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
             if matches!(msg, WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN | WM_XBUTTONDOWN) {
                 queue(Event::Pressed);
             }
-            if msg == WM_MOUSEMOVE && from_held_cursor(info.pt.x, info.pt.y) {
+            // Not one made here: a tap on the PC's picture goes where it says, and its click
+            // would land at the edge the mouse came back at.
+            if msg == WM_MOUSEMOVE && !own && from_held_cursor(info.pt.x, info.pt.y) {
                 // It would put the cursor back in the middle of the screen,
                 // over where the mouse just came back.
                 return LRESULT(1);
@@ -627,6 +637,11 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
         // SAFETY: passing the event on if the hook body panicked.
         unsafe { CallNextHookEx(None, code, wparam, lparam) }
     })
+}
+
+/// Whether NectarLink made an event with this extra word, for a phone or another PC.
+fn is_own(extra: usize) -> bool {
+    extra == super::input::OWN_INPUT
 }
 
 /// The moves the flow has to hear of now that the mouse moved: hardly ever any.
@@ -732,7 +747,8 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
             let info = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
             let down = matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
             let up = matches!(wparam.0 as u32, WM_KEYUP | WM_SYSKEYUP);
-            if (down || up) && !key_for_the_pc(info, down) {
+            // What's typed here for this PC goes to it, wherever its mouse is.
+            if (down || up) && !is_own(info.dwExtraInfo) && !key_for_the_pc(info, down) {
                 if up && !KEYS_WANTED.get() && !remote_keys_held() {
                     // The last key let go after the mouse came back: this hook
                     // can go now, though not from inside itself.
@@ -1029,6 +1045,51 @@ mod tests {
     };
 
     use super::*;
+
+    /// An event of the mouse as Windows hands it to the hook: whether it's kept from the PC.
+    fn hooked(msg: u32, at: (i32, i32), extra: usize) -> bool {
+        let info = MSLLHOOKSTRUCT {
+            pt: POINT { x: at.0, y: at.1 },
+            mouseData: 0,
+            flags: LLMHF_INJECTED,
+            time: 0,
+            dwExtraInfo: extra,
+        };
+        // SAFETY: what Windows calls it with.
+        let answer = unsafe {
+            mouse_proc(HC_ACTION as i32, WPARAM(msg as usize), LPARAM(std::ptr::from_ref(&info) as isize))
+        };
+        answer == LRESULT(1)
+    }
+
+    /// A remote desktop's mouse is the user's; what this app does for a phone isn't.
+    #[test]
+    fn only_input_made_here_is_told_from_the_users() {
+        const OWN: usize = crate::win::input::OWN_INPUT;
+        let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+        let (tx, rx) = mpsc::channel();
+        crate::pointer_out::listen(Some(tx));
+        let Some((x, y)) = cursor() else { return };
+        // Just back from the phone, whose cursor was held here.
+        let park = (x + 400, y + 300);
+        PARK_X.store(park.0, Ordering::Relaxed);
+        PARK_Y.store(park.1, Ordering::Relaxed);
+        // SAFETY: no preconditions.
+        CAME_BACK_AT.store(unsafe { GetTickCount() }.max(1), Ordering::Release);
+        assert!(hooked(WM_MOUSEMOVE, park, 0), "worked out from the held cursor");
+        assert!(!hooked(WM_MOUSEMOVE, park, OWN), "a tap on the PC's picture");
+        CAME_BACK_AT.store(0, Ordering::Release);
+        while rx.try_recv().is_ok() {}
+
+        ON_PHONE.store(true, Ordering::Release);
+        assert!(hooked(WM_LBUTTONDOWN, park, OWN) && !hooked(WM_LBUTTONUP, park, OWN));
+        assert!(hooked(WM_MOUSEMOVE, (x, y), OWN));
+        assert!(rx.try_recv().is_err(), "none of it goes to the phone");
+        assert!(hooked(WM_LBUTTONDOWN, park, 0) && hooked(WM_LBUTTONUP, park, 0));
+        assert!(matches!(rx.try_recv(), Ok(Event::Button(1, true))));
+        ON_PHONE.store(false, Ordering::Release);
+        crate::pointer_out::listen(None);
+    }
     use crate::pointer_out::Mods;
 
     /// A layout with the Greek tone, and whether to unload it: one this PC has

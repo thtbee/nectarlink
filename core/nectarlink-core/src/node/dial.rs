@@ -289,6 +289,13 @@ pub(super) fn keeps_existing_session(is_usb: bool, existing: &Session, dialer: D
     }
 }
 
+/// Whether a session that comes up while another one with the same device, over `existing`,
+/// still works only moves the link: the cable was plugged in. Any other one that takes over
+/// says that the device lost the old one, or that its app started again.
+pub(super) fn moves_to_the_cable(is_usb: bool, existing: ConnectionPath) -> bool {
+    is_usb && !matches!(existing, ConnectionPath::Usb | ConnectionPath::UsbNetwork)
+}
+
 /// What wakes a peer's reconnect loop, and why ([`Supervisor`]).
 pub(super) struct DialSignals {
     pub(super) wake: Arc<Notify>,
@@ -585,4 +592,18 @@ pub(super) fn closed_as_reconnect_off(conn: &Connection) -> bool {
         Some(iroh::endpoint::ConnectionError::ApplicationClosed(close))
             if close.error_code == VarInt::from_u32(CLOSE_NORMAL) && close.reason.as_ref() == RECONNECT_OFF
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_cable_plugged_in_moves_a_link_that_works() {
+        assert!(moves_to_the_cable(true, ConnectionPath::Lan));
+        assert!(!moves_to_the_cable(false, ConnectionPath::Lan), "its app started again");
+        assert!(!moves_to_the_cable(false, ConnectionPath::Usb), "the cable came out");
+        assert!(!moves_to_the_cable(true, ConnectionPath::Usb));
+        assert!(!moves_to_the_cable(true, ConnectionPath::UsbNetwork));
+    }
 }

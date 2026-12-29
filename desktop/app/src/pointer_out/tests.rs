@@ -492,12 +492,62 @@ fn a_new_connection_to_the_device_brings_the_mouse_back() {
     let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
     let (mut flow, mut sent) = on_phone();
     flow.session = Some(7);
-    flow.handle(Event::Session(ONE, 7));
-    flow.handle(Event::Session(TWO, 9));
+    flow.handle(Event::Session(ONE, 7, false));
+    flow.handle(Event::Session(TWO, 9, false));
     assert!(matches!(flow.state, State::OnPhone { .. }), "the same one again, or another device's");
-    flow.handle(Event::Session(ONE, 8));
+    // The cable was plugged in while it worked there.
+    flow.handle(Event::Session(ONE, 8, true));
+    flow.handle(Event::Session(ONE, 8, true));
+    assert!(matches!(flow.state, State::OnPhone { .. }));
+    assert!(sent.try_recv().is_err());
+    flow.handle(Event::Session(ONE, 9, false));
     assert!(matches!(flow.state, State::Watching));
     assert!(matches!(sent.try_recv(), Ok(Out::Leave)));
+}
+
+/// The Wi-Fi went, and it's back through the cable: over there that looks like the same link
+/// going on, with the mouse on it.
+#[test]
+fn a_device_lost_with_the_mouse_on_it_hears_that_it_left() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let (mut flow, _sent) = on_phone();
+    flow.handle(Event::Gone(ONE));
+    assert!(matches!(flow.state, State::Watching));
+    flow.handle(Event::Session(TWO, 4, true));
+    assert!(flow.os.sent.borrow().is_empty());
+    for _ in 0..2 {
+        flow.handle(Event::Session(ONE, 5, true));
+    }
+    let mut sent = flow.os.sent.take();
+    assert_eq!(sent.len(), 1, "once");
+    assert_eq!(sent[0].0, ONE);
+    assert!(matches!(sent[0].1.try_recv(), Ok(Out::Leave)));
+}
+
+/// What a phone sends without end asks for the mouse once.
+#[test]
+fn the_mouse_is_asked_back_once_a_visit_and_nothing_waits_for_it_again() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let (tx, rx) = mpsc::channel();
+    *lock(&super::EVENTS) = Some(tx);
+    *lock(&super::ON) = None;
+    assert!(!super::asked_back(), "it's at home");
+    for _ in 0..2 {
+        super::gone_to(ONE);
+        // A flow that's busy: it never comes back here.
+        for _ in 0..20 {
+            assert!(super::asked_back());
+        }
+        super::bring_back();
+        let from = Instant::now();
+        for _ in 0..20 {
+            super::bring_back();
+        }
+        assert!(from.elapsed() < super::BACK_WITHIN, "only the first waits");
+        assert_eq!(rx.try_iter().filter(|event| matches!(event, Event::Wanted)).count(), 1);
+    }
+    *lock(&super::ON) = None;
+    *lock(&super::EVENTS) = None;
 }
 
 /// Moving one device, or another one going, leaves the mouse where it is.

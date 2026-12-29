@@ -11,7 +11,7 @@ use std::time::Instant;
 use nectarlink_core::{DeviceId, MirrorInput, PointerEdge, PointerMove, PointerScreen};
 
 use super::{
-    Event, ON, Os, Stays, lock,
+    Event, ON, Os, Stays, gone_to, lock,
     send::{Enter, Out, moves_waited, send_drag_events},
 };
 use crate::pointer_flow::{
@@ -190,6 +190,9 @@ pub(super) struct Flow<O: Os> {
     pub(super) handoff: u32,
     /// The session it went over through. Another one's device has let the mouse go.
     pub(super) session: Option<u64>,
+    /// Devices whose connection went with the mouse on them, or just after: they may not have
+    /// heard that it left, and are told over the next one.
+    owed: HashSet<DeviceId>,
     /// The phones that said they can't report where their pointer is: skip
     /// `pointer.where` on later handoffs until they disconnect (#1455).
     pub(super) cant_say_where: HashSet<DeviceId>,
@@ -291,6 +294,7 @@ impl<O: Os> Flow<O> {
             lone: Lone::default(),
             handoff: 0,
             session: None,
+            owed: HashSet::new(),
             cant_say_where: HashSet::new(),
             came_from: None,
             left_at: (0, 0),
@@ -405,7 +409,7 @@ impl<O: Os> Flow<O> {
                 self.mods = Mods::already_held(self.os.mods(), caps, self.os.right_alt_held());
                 self.lone = Lone::default();
                 self.by_position = self.to_pc && takes_positions(self.edge.device);
-                *lock(&ON) = Some(self.edge.device);
+                gone_to(self.edge.device);
                 crate::settings::set_phone_beside_last(&self.edge.device.to_string());
                 crate::input_share::enter_remote(self.edge.device);
                 tracing::info!(
@@ -584,16 +588,25 @@ impl<O: Os> Flow<O> {
             }
             (state, Event::Gone(device)) => {
                 self.cant_say_where.remove(&device);
+                if device == self.edge.device {
+                    self.owed.insert(device);
+                }
                 if device == self.edge.device && matches!(state, State::OnPhone { .. }) {
                     self.come_back(None, "phone lost");
                 }
             }
             // It connected anew without going offline in between, as when NectarLink starts
             // again there. The mouse left there with the old connection.
-            (State::OnPhone { .. }, Event::Session(device, now))
+            (State::OnPhone { .. }, Event::Session(device, now, carried))
                 if device == self.edge.device && self.session.is_some_and(|was| was < now) =>
             {
-                self.come_back(None, "phone connected anew");
+                self.session = Some(now);
+                if !carried {
+                    self.come_back(None, "phone connected anew");
+                }
+            }
+            (_, Event::Session(device, ..)) if self.owed.remove(&device) => {
+                let _ = self.os.way_to(device, self.handoff).send(Out::Leave);
             }
             (State::OnPhone { .. }, Event::Lost(handoff)) if handoff == self.handoff => {
                 self.come_back(None, "phone lost")
@@ -946,6 +959,7 @@ impl<O: Os> Flow<O> {
         }
         self.edge = edge;
         self.session = self.os.session(edge.device);
+        self.owed.remove(&edge.device);
         self.came_from = came_from;
         self.to_pc = is_pc(edge.device);
         self.to_mac = self.to_pc && is_mac(edge.device);

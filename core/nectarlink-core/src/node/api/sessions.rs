@@ -45,6 +45,13 @@ impl Node {
         self.shared.session(peer).map(|s| s.epoch)
     }
 
+    /// [`Self::session_epoch`], and whether that session took over from one that still worked,
+    /// as when a cable is plugged in: then nothing that was on the other device is gone.
+    pub fn session_carried_on(&self, peer: &DeviceId) -> Option<(u64, bool)> {
+        let carries_on = |s: &Session| s.carries_on.load(std::sync::atomic::Ordering::Relaxed);
+        self.shared.session(peer).map(|s| (s.epoch, carries_on(&s)))
+    }
+
     /// How many heartbeat pings this device sent `peer` on the current
     /// session (tests: a quiet healthy link sends none after the first).
     #[doc(hidden)]

@@ -822,6 +822,10 @@ pub fn handle_pen(peer: &DeviceId, samples: &[nectarlink_core::PenSample]) {
     // A pen that only went away (the phone saying it has one) takes
     // nothing over.
     if samples.iter().any(nectarlink_core::PenSample::is_near) {
+        // On the phone's connection itself, which mustn't wait.
+        if crate::pointer_out::asked_back() {
+            return;
+        }
         let _ = crate::input_share::enter_remote(*peer);
     }
     crate::pen_player::follow(samples);

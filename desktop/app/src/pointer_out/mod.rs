@@ -12,7 +12,11 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicBool, Ordering},
+    mpsc,
+};
 
 use nectarlink_core::{DeviceId, PointerScreen};
 
@@ -71,8 +75,9 @@ pub(crate) enum Event {
     Lost(u32),
     /// This device went offline.
     Gone(DeviceId),
-    /// This device is connected through the session with this number.
-    Session(DeviceId, u64),
+    /// This device is connected through the session with this number. `true`: it took over
+    /// from one that still worked, by the cable, so what was on the device is there still.
+    Session(DeviceId, u64, bool),
     /// The edges that send the mouse over changed: a device came, went or was
     /// moved, or a monitor was.
     Edges(Arc<Edges>),
@@ -106,15 +111,41 @@ pub(crate) fn queue(event: Event) {
 /// How long input for this PC waits for its own mouse to be back.
 const BACK_WITHIN: std::time::Duration = std::time::Duration::from_millis(250);
 
-/// Before what a phone does with this PC's mouse and keyboard. While they're on another
-/// device, that takes everything the hooks see, made by NectarLink too: they come back first.
-pub(crate) fn bring_back() {
+/// The mouse was asked back from where it is now.
+static ASKED_BACK: AtomicBool = AtomicBool::new(false);
+/// That took too long once: nothing else waits for it.
+static GAVE_UP: AtomicBool = AtomicBool::new(false);
+
+/// The mouse is on `device` now.
+fn gone_to(device: DeviceId) {
+    ASKED_BACK.store(false, Ordering::Release);
+    GAVE_UP.store(false, Ordering::Release);
+    *lock(&ON) = Some(device);
+}
+
+/// Before a phone uses this PC's mouse: asks it back when it's on another device, once a
+/// visit. Whether it's still there. Doesn't wait.
+pub(crate) fn asked_back() -> bool {
     if lock(&ON).is_none() {
+        return false;
+    }
+    if !ASKED_BACK.swap(true, Ordering::AcqRel) {
+        queue(Event::Wanted);
+    }
+    true
+}
+
+/// The same, and waits for it, for what has to land where the phone means it. Not on a
+/// thread a connection runs on.
+pub(crate) fn bring_back() {
+    if !asked_back() {
         return;
     }
-    queue(Event::Wanted);
-    let asked = std::time::Instant::now();
-    while lock(&ON).is_some() && asked.elapsed() < BACK_WITHIN {
+    let from = std::time::Instant::now();
+    while lock(&ON).is_some() && !GAVE_UP.load(Ordering::Acquire) {
+        if from.elapsed() >= BACK_WITHIN {
+            GAVE_UP.store(true, Ordering::Release);
+        }
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
 }

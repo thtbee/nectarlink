@@ -128,6 +128,8 @@ pub(crate) struct Session {
     /// same path with no "offline" between, has a different one
     /// ([`crate::Node::session_epoch`]).
     pub(crate) epoch: u64,
+    /// It took over from one that still worked ([`crate::Node::session_carried_on`]).
+    pub(crate) carries_on: AtomicBool,
     /// Who opened the connection; used to resolve duplicate connections.
     pub dialer: DeviceId,
     pub conn: Connection,
@@ -277,6 +279,7 @@ impl Session {
             peer,
             clip_no_history,
             epoch: NEXT_EPOCH.fetch_add(1, Ordering::Relaxed),
+            carries_on: AtomicBool::new(false),
             dialer,
             conn,
             ring_command: Default::default(),

@@ -53,6 +53,7 @@ impl Shared {
         }
         // The PC says `pc_active` only when it changes, so a new session takes it over.
         let quieted = sessions.get(&peer).is_some_and(|s| s.is_quieted());
+        let mut carries_on = false;
         if let Some(existing) = sessions.get(&peer).filter(|s| s.is_alive()) {
             let over_there = !is_usb && dialer == peer && existing.started.elapsed() >= KEPT_OVER_A_GREETING;
             if !over_there && keeps_existing_session(is_usb, existing, dialer) {
@@ -60,6 +61,7 @@ impl Shared {
                 conn.close(VarInt::from_u32(CLOSE_DUPLICATE), b"duplicate");
                 return None;
             }
+            carries_on = moves_to_the_cable(is_usb, existing.path());
             existing.close(CLOSE_DUPLICATE, b"duplicate");
         }
 
@@ -108,6 +110,7 @@ impl Shared {
         // it: replacing a held session must not let one out (prime_proximity below
         // is too late for that).
         session.hold_for_proximity(held_while_away);
+        session.carries_on.store(carries_on, std::sync::atomic::Ordering::Relaxed);
         if quieted {
             session.set_quieted(true);
         }
@@ -170,7 +173,12 @@ impl Shared {
         self.prime_proximity(&session);
         self.publish_new_session(&session);
         // Only now: nothing the peer sends is handled before it's online here.
-        match replaced.filter(|_| self.we_offer(crate::MIRROR_POINTER)) {
+        let pointer_of = replaced.filter(|_| self.we_offer(crate::MIRROR_POINTER));
+        // The cable was plugged in, and the peer's app goes on: so does its mouse, if it's here.
+        if let Some(old) = pointer_of.as_ref().filter(|_| carries_on) {
+            crate::pointer::goes_on(self, old, &session);
+        }
+        match pointer_of.filter(|_| !carries_on) {
             // Its mouse was on this device through the old one, and can't be sent back
             // over that any more. Left here, it would keep others out, and a button down.
             // Awaited, or it could take away one that comes in over the new session.

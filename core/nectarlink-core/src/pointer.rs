@@ -192,6 +192,15 @@ pub(crate) fn let_out(shared: &Shared, session: &Arc<Session>) {
     }
 }
 
+/// `next` took over from `before`, which still worked: a mouse that was here through that one
+/// still is, and its moves come over the stream.
+pub(crate) fn goes_on(shared: &Shared, before: &Arc<Session>, next: &Arc<Session>) {
+    let mut guest = lock(&shared.pointer_guest);
+    if guest.as_ref().is_some_and(|s| std::ptr::eq(s.as_ptr(), Arc::as_ptr(before))) {
+        *guest = Some(Arc::downgrade(next));
+    }
+}
+
 /// The mouse came in, with `visit` when its moves come as datagrams.
 pub(crate) fn begin(shared: &Arc<Shared>, session: &Arc<Session>, visit: Option<u32>) {
     let mouse = visit.map(|visit| {

@@ -320,8 +320,30 @@ pub(crate) fn hold_buttons(peer: DeviceId, before: u8, now: u8) {
     );
 }
 
+/// What each phone had down in its last `hold`, and in which session.
+static HELD_BEFORE: LazyLock<Mutex<HashMap<DeviceId, nectarlink_core::RemoteHold>>> =
+    LazyLock::new(Mutex::default);
+
+/// Whether `hold` has something down that wasn't in `before`. A phone says it all again every
+/// 100 ms, and only a press takes the mouse.
+fn presses_anew(before: Option<&nectarlink_core::RemoteHold>, hold: &nectarlink_core::RemoteHold) -> bool {
+    let before = before.filter(|before| before.session == hold.session);
+    hold.keys.iter().any(|key| before.is_none_or(|b| !b.keys.contains(key)))
+        || hold.buttons.iter().any(|button| before.is_none_or(|b| !b.buttons.contains(button)))
+}
+
 /// A phone said everything it has down on this PC now.
 pub fn hold(peer: &DeviceId, hold: nectarlink_core::RemoteHold) -> Result<(), String> {
+    let anew = {
+        let mut before = HELD_BEFORE.lock().unwrap_or_else(|e| e.into_inner());
+        let anew = presses_anew(before.get(peer), &hold);
+        if hold.keys.is_empty() && hold.buttons.is_empty() {
+            before.remove(peer);
+        } else {
+            before.insert(*peer, hold.clone());
+        }
+        anew
+    };
     if !hold.keys.is_empty() || !hold.buttons.is_empty() {
         #[cfg(target_os = "macos")]
         if !input_permission_ready() {
@@ -329,7 +351,9 @@ pub fn hold(peer: &DeviceId, hold: nectarlink_core::RemoteHold) -> Result<(), St
             notify_accessibility_needed_once();
             return Err(nectarlink_core::ACCESSIBILITY_REQUIRED.into());
         }
-        crate::pointer_out::bring_back();
+        if anew {
+            crate::pointer_out::bring_back();
+        }
         let _ = crate::input_share::enter_remote(*peer);
         #[cfg(windows)]
         platform::hidden_admin::input_comes();
@@ -614,7 +638,12 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) -> Result<(), String> {
             | RemoteInput::PadOff
             | RemoteInput::Magnify { .. }
     );
-    if mouse_or_keys {
+    if matches!(input, RemoteInput::Move { .. } | RemoteInput::Scroll { .. }) {
+        // On the phone's connection itself, which mustn't wait: these are lost until it's back.
+        if crate::pointer_out::asked_back() {
+            return Ok(());
+        }
+    } else if mouse_or_keys {
         crate::pointer_out::bring_back();
     }
     let _ = crate::input_share::enter_remote(*peer);
@@ -983,6 +1012,24 @@ mod tests {
         assert!(needs_input_permission(&RemoteInput::Move { dx: 1.0, dy: 2.0 }));
         assert!(!needs_input_permission(&RemoteInput::Laser { on: true, x: 0.5, y: 0.5 }));
         assert!(!needs_input_permission(&RemoteInput::PadOff));
+    }
+
+    #[test]
+    fn a_hold_said_again_takes_the_mouse_only_once() {
+        let hold = |session, keys: &[&'static str], buttons: &[MouseButton]| nectarlink_core::RemoteHold {
+            session,
+            n: 1,
+            keys: keys.to_vec(),
+            buttons: buttons.to_vec(),
+        };
+        let shift = hold(1, &["shift"], &[]);
+        assert!(presses_anew(None, &shift));
+        assert!(!presses_anew(Some(&shift), &shift), "every 100 ms, while it stays on");
+        assert!(presses_anew(Some(&shift), &hold(1, &["shift", "a"], &[])));
+        assert!(presses_anew(Some(&shift), &hold(1, &["shift"], &[MouseButton::Left])));
+        assert!(!presses_anew(Some(&hold(1, &["shift", "a"], &[])), &shift), "one that's let go");
+        assert!(!presses_anew(Some(&shift), &hold(1, &[], &[])));
+        assert!(presses_anew(Some(&shift), &hold(2, &["shift"], &[])), "another connection");
     }
 
     #[test]
