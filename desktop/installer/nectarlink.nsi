@@ -1193,6 +1193,15 @@ Section "Install"
   Call KeepWayBack
   Call FlushRegistry
   Call SwapIn
+  ; The app goes last. If something else did, a virus scanner or whoever took the
+  ; new app away meanwhile: the old one can't stay with the new files.
+  ${If} $R6 == 0
+    Pop $0
+    Push $0
+    ${If} $0 != "${EXE}"
+      StrCpy $R6 1
+    ${EndIf}
+  ${EndIf}
   ${If} $R6 != 0
     Call SwapBack
     ${If} $R6 == 0

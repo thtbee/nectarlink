@@ -336,6 +336,19 @@ $update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
 Check 'setup runs again after that' ($update.ExitCode -eq 0)
 CheckWhole 'setup finishes it too'
 
+# A virus scanner takes the new app away once it's unpacked: the old one mustn't stay with the
+# new version's other files.
+$newApp = Join-Path $dir 'new\nectarlink-desktop.exe'
+$swaps = Join-Path $dir 'update.busy'
+$update = Start-Process $Setup -ArgumentList '/S' -PassThru
+$null = $update.Handle
+while (-not $update.HasExited -and -not [IO.File]::Exists($swaps)) { }
+[IO.File]::Delete($newApp)
+$update.WaitForExit()
+Check 'setup stops when its new app is taken away' ($update.ExitCode -eq 2)
+Check 'and says so' ((Get-Content (Join-Path $dir 'update.log') -Tail 1) -eq 'setup stopped: some files were in use')
+CheckWhole 'the version that was there is whole'
+
 # Windows' camera service can hold the webcam DLL open; the update must still
 # put the new one in place rather than skip it.
 $staged = Join-Path (Split-Path $Setup) 'Nectarlink'
