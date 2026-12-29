@@ -326,9 +326,13 @@ missing.
   “添加文件夹”不再预先选中手机文件夹
 - Updates still arrive when GitHub can't be reached
   无法访问 GitHub 时，仍可从备用地址获取更新
+- Updates of the PC app arrive sooner
+  电脑应用会更快收到并安装更新
 
 ### Fixed
 
+- The PC app no longer goes a day or more without looking for updates
+  电脑应用不再出现一天以上不检查更新的情况
 - NectarLink on the PC says so when it can't start
   电脑应用无法启动时会给出提示
 - An automatic update of the PC app no longer closes it when you've just come back

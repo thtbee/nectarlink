@@ -586,9 +586,16 @@ change things that need a step from you, and its notes say so.
   you noticing ([#1717](https://github.com/thtbee/nectarlink/issues/1717)).
 - **Updates still arrive when GitHub can't be reached.** The PC and phone apps then get them from the project's own
   second address, `downloads.nectarlink.org`, with the same signature and checksums. GitHub is always asked first.
+- **Updates of the PC app arrive sooner.** With **Install updates automatically** on, a new version is downloaded as
+  soon as it's found, not over a metered network. A quiet moment then only installs it, and **Update** has it at
+  once. A quiet moment is now 5 minutes without anyone at the PC, or a minute when it's locked. Opening the window
+  looks for a new version too.
 
 ### Fixed
 
+- **The PC app no longer goes a day or more without looking for updates.** One check without internet, as right after
+  a start or a sleep, held up the next for 12 hours, and a sleeping PC's time didn't count. Two accounts signed in
+  on one PC could also keep an update from ever installing by itself.
 - **NectarLink on the PC says so when it can't start** because the PC has run out of system resources, with a
   button to try again. Before, it closed without a word.
 - **An automatic update of the PC app no longer closes it when you've just come back.** It looks again once the

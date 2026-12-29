@@ -297,12 +297,15 @@ Signing. Either plugs in after `package.ps1` builds the installer, before
 
 - **Windows** (`desktop/app/src/updater/`): checks its channel's feed 30
   seconds after start, then every 12 hours on Stable and every hour on
-  Nightly (twice as long on battery), and sooner when a phone tells it of a
+  Nightly (twice as long on battery), sooner after a check that failed, when
+  the window opens, and when a phone tells it of a
   build (`update_relay.rs`, `event.update`); it tells its phones when it sees
   one. The **Nectarlink Update** task reads the channel from
   `%ProgramData%\Nectarlink\update-channel`, which the app writes; any user
   may change it, and it only picks between this repository's own builds. With **Install updates automatically** on,
-  it waits until nobody has used the PC for 10 minutes and nothing is in
+  it downloads the installer when it finds one (not over a metered network,
+  `stage_ahead`), waits until nobody has used the PC for a few minutes
+  (`quiet_for`) and nothing is in
   progress, then starts the **Nectarlink Update** task that the installer
   registers (`desktop/installer/nectarlink.nsi`). The task runs as SYSTEM,
   downloads and checks the installer itself, and runs it silently; a hidden
