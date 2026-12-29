@@ -580,18 +580,21 @@ fn send_chat_reply(device: DeviceId, thread_id: String, body: String) -> bool {
             s.sending = false;
             // Only for the phone still shown; and a reply that failed stays,
             // marked "Not sent", rather than vanish or say "Sending…" forever.
+            // Also while another phone is shown: its chat has it once it's open again.
+            if result.is_err() {
+                // The chat's own messages say, once they come.
+                if matches!(result, Err(Error::Timeout)) {
+                    s.unsure_replies.insert(local_id);
+                }
+                s.failed_replies.push(reply.clone());
+            }
             if s.device == Some(device) {
                 s.chat_threads = refreshed_threads;
                 if result.is_err() {
                     let open = s.thread.as_deref() == Some(&thread_id);
                     if open && !s.chat_messages.iter().any(|m| m.id == local_id) {
-                        s.chat_messages.push(reply.clone());
+                        s.chat_messages.push(reply);
                     }
-                    // The chat's own messages say, once they come.
-                    if matches!(result, Err(Error::Timeout)) {
-                        s.unsure_replies.insert(local_id);
-                    }
-                    s.failed_replies.push(reply);
                 }
                 if result.is_ok() && s.thread.as_deref() == Some(&thread_id) {
                     set_chat_messages(s, &thread_id, refreshed_messages);
@@ -628,6 +631,13 @@ fn send_text(device: DeviceId, thread: Option<String>, to: Vec<String>, name: St
     let local_id = format!("local:{now}:{seq}");
     if state(|s| !s.shows(device, thread.as_deref())) {
         return not_loaded();
+    }
+    if state(State::lost_kept_sim) {
+        crate::bridge::app::show_message(tr!(
+            "Messages",
+            "Not sent. The SIM this was for isn't in the phone any more. Send again to use another."
+        ));
+        return false;
     }
     let Some((attachments, mut unsent, sim, started)) = state(|s| {
         // Again, under the lock that sends it.
@@ -714,6 +724,9 @@ fn send_text(device: DeviceId, thread: Option<String>, to: Vec<String>, name: St
         } else {
             node.send_sms_on(device, to.clone(), body, attachments, sim).await
         };
+        if result.is_ok() {
+            drop_sent_again(&unsent);
+        }
         // The phone may have sent it: its own list says, once it can be read.
         let unsure = matches!(result, Err(Error::Timeout));
         if unsure {
@@ -859,6 +872,25 @@ pub(super) fn keep(text: Kept) {
     kept(|all| all.push(Kept { id: next_id(), ..text }));
 }
 
+impl Kept {
+    /// Whether this is what was `sent` now: the same words and picture to the same people.
+    fn is_same_as(&self, sent: &Kept) -> bool {
+        let to = |k: &Kept| k.to.split(", ").map(String::from).collect::<Vec<_>>();
+        let picture = |k: &Kept| k.attachment.as_ref().map(|a| a.data.clone()).unwrap_or_default();
+        self.device == sent.device
+            && self.body.trim() == sent.body.trim()
+            && same_people(&to(self), &to(sent))
+            && picture(self) == picture(sent)
+    }
+}
+
+/// `sent` went out: what failed before with the same words to the same people is dealt with,
+/// and isn't offered again. Its bubble stays, and so does a draft.
+pub(super) fn drop_sent_again(sent: &Kept) {
+    state(|s| s.unsent.retain(|(_, failed)| !failed.is_same_as(sent)));
+    kept(|all| all.retain(|k| k.kind == KeptKind::Draft || !k.is_same_as(sent)));
+}
+
 pub(super) fn forget_kept(device: DeviceId) {
     kept(|all| all.retain(|k| k.device != device));
 }
@@ -916,7 +948,8 @@ pub fn keep_draft(device: DeviceId, to: String, name: String, body: String) {
         if !s.shows(device, None) {
             return (None, None);
         }
-        let sim = s.sim();
+        // Its own also when that's gone: the user hears of it before it's sent.
+        let sim = s.kept_sim().cloned().or_else(|| s.sim());
         s.end_kept_sim();
         (s.staged_attachment.take().filter(|a| a.pending.is_none() && a.error.is_empty()), sim)
     });

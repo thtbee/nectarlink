@@ -679,7 +679,9 @@ change things that need a step from you, and its notes say so.
   instead.
 - **A home screen shortcut to a PC you unpaired no longer sends to your other PC.** It says that PC isn't paired.
 - **A reply that wasn't sent is no longer lost** when you pick another phone or close the window. It comes back to
-  the box, or waits above the conversations as **Not sent**, with its picture and its SIM.
+  the box, or waits above the conversations as **Not sent**, with its picture and its SIM. A reply to a chat app
+  stays in its conversation, marked **Not sent**. If that SIM is no longer in the phone, NectarLink says so before the
+  text goes out on another.
 - **A text on a SIM that's no longer in the phone says it wasn't sent.** It looked sent, and never went out. Update the
   phone.
 - **New messages in the open conversation count on the badge while the window is minimized.** They counted as read.

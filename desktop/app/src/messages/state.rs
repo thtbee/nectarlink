@@ -131,7 +131,7 @@ pub(super) struct State {
     pub(super) link_body: Option<String>,
     /// Bumped when the phone changes, so late answers are dropped.
     pub(super) generation: u64,
-    /// Chat replies that didn't go out, kept (marked "Not sent") when the
+    /// Chat replies that didn't go out, of every phone, kept (marked "Not sent") when the
     /// conversation is read again from the database, which never had them.
     pub(super) failed_replies: Vec<ChatMessageRecord>,
     /// Those of them the phone got and never answered for: they may have gone out.
@@ -149,7 +149,13 @@ pub(super) struct State {
 impl State {
     /// An empty state in place of this one, with what wasn't sent still to be kept.
     pub(super) fn emptied(&mut self) -> State {
-        State { generation: self.generation.wrapping_add(1), left: self.take_unsent(), ..State::default() }
+        State {
+            generation: self.generation.wrapping_add(1),
+            left: self.take_unsent(),
+            failed_replies: std::mem::take(&mut self.failed_replies),
+            unsure_replies: std::mem::take(&mut self.unsure_replies),
+            ..State::default()
+        }
     }
 
     /// The texts that didn't go out and still say so, not those deleted since or found among
@@ -221,20 +227,23 @@ pub(super) fn shown_chat_messages<'a>(
     shown
 }
 
-/// Shows `messages` read for `thread`, with the replies to it that didn't go out. One that may
-/// have is dropped once the chat has it.
+/// Shows `messages` read for `thread` of the phone shown, with the replies to it that didn't go
+/// out. One that may have is dropped once the chat has it.
 pub(super) fn set_chat_messages(s: &mut State, thread: &str, mut messages: Vec<ChatMessageRecord>) {
     let unsure = &s.unsure_replies;
+    // Another phone's chat can have the same name.
+    let device = s.device;
+    let is_here = |reply: &ChatMessageRecord| Some(reply.peer) == device && reply.thread_id == thread;
     s.failed_replies.retain(|reply| {
         !unsure.contains(&reply.id)
-            || reply.thread_id != thread
+            || !is_here(reply)
             || !messages.iter().any(|m| {
                 m.self_sent
                     && m.text.trim() == reply.text.trim()
                     && (m.time_ms - reply.time_ms).abs() <= SENT_MATCH_MS
             })
     });
-    messages.extend(s.failed_replies.iter().filter(|m| m.thread_id == thread).cloned());
+    messages.extend(s.failed_replies.iter().filter(|m| is_here(m)).cloned());
     s.chat_messages = messages;
 }
 
@@ -248,6 +257,23 @@ impl State {
         }
     }
 
+    /// The SIM of the kept text being written, unless another was picked since.
+    pub(super) fn kept_sim(&self) -> Option<&String> {
+        self.chosen_sims.get("").filter(|_| self.sim_of_kept)
+    }
+
+    /// Whether the kept text about to be sent was for a SIM that's gone from the phone: then
+    /// it's the user's to say that it goes out on another. Only asked once.
+    pub(super) fn lost_kept_sim(&mut self) -> bool {
+        let gone = self.thread.is_none()
+            && self.sims_loaded
+            && self.kept_sim().is_some_and(|sim| !self.sims.sims.iter().any(|s| s.id == *sim));
+        if gone {
+            self.end_kept_sim();
+        }
+        gone
+    }
+
     /// That message was sent or set aside: the next new one isn't for its SIM.
     pub(super) fn end_kept_sim(&mut self) {
         if std::mem::take(&mut self.sim_of_kept) {
@@ -259,6 +285,10 @@ impl State {
     /// here, else the one the conversation last used, else the phone's
     /// default, else the first. `None` with fewer than two SIMs.
     pub(super) fn sim(&self) -> Option<String> {
+        // Not known yet whether it's still there: the phone says so if it isn't.
+        if self.thread.is_none() && !self.sims_loaded && self.kept_sim().is_some() {
+            return self.kept_sim().cloned();
+        }
         let sims = &self.sims.sims;
         if sims.len() < 2 {
             return None;
@@ -546,7 +576,11 @@ fn is_seen_file(name: &str) -> bool {
 pub fn clear_cache() {
     clear_files(&files_dir(), None);
     // All of it goes, also what's marked "Not sent".
-    state(|s| s.unsent.clear());
+    state(|s| {
+        s.unsent.clear();
+        s.failed_replies.clear();
+        s.unsure_replies.clear();
+    });
     clear_shown(true);
 }
 
@@ -566,6 +600,7 @@ pub fn clear_files_at(data_dir: &Path) {
 pub(super) fn forget_device(device: DeviceId) {
     forget_same_texts(device);
     clear_files(&files_dir(), Some(device));
+    state(|s| s.failed_replies.retain(|reply| reply.peer != device));
     clear_shown(state(|s| s.device == Some(device)));
 }
 

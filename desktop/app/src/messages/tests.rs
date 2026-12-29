@@ -187,6 +187,80 @@ fn a_text_goes_out_on_the_sim_picked_then_the_conversations_then_the_default() {
     assert_eq!(s.sim().as_deref(), Some("1"));
 }
 
+/// Its SIM was taken out: it goes out on another only once the user knows.
+#[test]
+fn a_kept_text_never_goes_out_on_another_sim_unasked() {
+    let sim = |id: &str| nectarlink_core::CallSim { id: id.into(), label: format!("SIM {id}") };
+    let list = |sims| super::CallSims { sims, default: Some("1".into()) };
+    let mut s = super::State::default();
+    s.resume_sim(Some("2".into()));
+    // Opened again, the phone's SIMs aren't listed yet: it's still for that one.
+    assert_eq!(s.sim().as_deref(), Some("2"));
+    assert!(!s.lost_kept_sim());
+    (s.sims, s.sims_loaded) = (list(vec![sim("1"), sim("2")]), true);
+    assert_eq!(s.sim().as_deref(), Some("2"));
+    assert!(!s.lost_kept_sim());
+
+    s.sims = list(vec![sim("1")]);
+    assert_eq!(s.kept_sim().map(String::as_str), Some("2"), "set aside again, it's still known");
+    assert!(s.lost_kept_sim(), "said before it's sent");
+    assert!(!s.lost_kept_sim(), "once");
+    assert_eq!(s.sim(), None);
+    // The same with others to pick from, unless one was picked.
+    s.sims = list(vec![sim("1"), sim("3")]);
+    s.resume_sim(Some("2".into()));
+    assert!(s.lost_kept_sim());
+    assert_eq!(s.sim().as_deref(), Some("1"));
+}
+
+/// The user typed it again, and it went out: it isn't offered a second time.
+#[test]
+fn what_was_sent_again_isnt_brought_back() {
+    let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let phone = DeviceId([35; 32]);
+    let text = |to: &str, body: &str, kind| Kept {
+        id: 0,
+        device: phone,
+        to: to.into(),
+        name: String::new(),
+        body: body.into(),
+        attachment: None,
+        sim: None,
+        kind,
+    };
+    let sam = "+1 212 555 0100";
+    let with_picture = Kept {
+        attachment: Some(StagedAttachment { data: vec![1], ..StagedAttachment::default() }),
+        ..text(sam, "on my way", KeptKind::Failed)
+    };
+    keep(text(sam, "on my way", KeptKind::Failed));
+    keep(text(sam, "on my way", KeptKind::Draft));
+    keep(text(sam, "something else", KeptKind::Failed));
+    keep(text("+447700900123", "on my way", KeptKind::Failed));
+    keep(with_picture);
+    state(|s| s.unsent = vec![("local:1:1".into(), text(sam, "on my way", KeptKind::Failed))]);
+    drop_sent_again(&text("+12125550100", " on my way", KeptKind::Failed));
+    assert!(state(|s| std::mem::take(&mut s.unsent)).is_empty());
+    let left = kept_json(Some(phone));
+    let left: Vec<_> = left
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|k| (k["to"] == sam, k["body"].as_str().unwrap(), k["state"].as_str().unwrap()))
+        .collect();
+    assert_eq!(
+        left,
+        [
+            (true, "on my way", "failed"),
+            (false, "on my way", "failed"),
+            (true, "something else", "failed"),
+            (true, "on my way", "draft")
+        ],
+        "the first is the one with a picture"
+    );
+    forget_kept(phone);
+}
+
 /// Two lists are on their way at once: the one asked for later stays.
 #[test]
 fn an_older_list_never_takes_the_place_of_a_newer_one() {
@@ -330,13 +404,22 @@ fn a_reply_that_didnt_go_out_stays_when_the_conversation_is_read_again() {
         self_sent: true,
         avatar: None,
     };
-    let mut s = State { failed_replies: vec![record(-5, "unsent")], ..State::default() };
+    let shown = |phone| State { device: Some(DeviceId([phone; 32])), ..State::default() };
+    let mut s = State { failed_replies: vec![record(-5, "unsent")], ..shown(1) };
     set_chat_messages(&mut s, "chat:a", vec![record(1, "from the phone")]);
     assert_eq!(s.chat_messages.len(), 2);
     assert_eq!(chat_message_json(&s.chat_messages[1], Some("failed"))["status"], "failed");
     assert_eq!(chat_message_json(&record(-6, "x"), None)["status"], "pending");
     set_chat_messages(&mut s, "chat:b", Vec::new());
     assert!(s.chat_messages.is_empty(), "only in its own conversation");
+
+    // The window was closed, or another phone picked, with a chat of the same name.
+    let mut s = State { device: Some(DeviceId([2; 32])), ..s.emptied() };
+    set_chat_messages(&mut s, "chat:a", Vec::new());
+    assert!(s.chat_messages.is_empty(), "another phone's chat, though it's called the same");
+    let mut s = State { device: Some(DeviceId([1; 32])), ..s.emptied() };
+    set_chat_messages(&mut s, "chat:a", Vec::new());
+    assert_eq!(s.chat_messages, [record(-5, "unsent")]);
 
     // One the phone may have sent goes once the chat has it, and not before.
     s.unsure_replies.insert(-5);

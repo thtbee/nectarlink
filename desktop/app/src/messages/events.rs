@@ -332,7 +332,7 @@ pub fn on_event(event: &NodeEvent) {
             forget_device(*d);
             forget_kept(*d);
             if Some(*d) == device {
-                state(|s| *s = State { generation: s.generation.wrapping_add(1), ..State::default() });
+                state(|s| *s = s.emptied());
                 changed();
             } else if device.is_some() {
                 READS.run(reload);
