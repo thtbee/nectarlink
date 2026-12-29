@@ -1058,6 +1058,9 @@ Section "Install"
     InitPluginsDir
     StrCpy $AppDir "$PLUGINSDIR\app"
   ${Else}
+    ; Updates come when nobody uses the PC, which is also when it goes to sleep:
+    ; not before setup ends. ES_CONTINUOUS | ES_SYSTEM_REQUIRED.
+    System::Call 'kernel32::SetThreadExecutionState(i 0x80000001)'
     ReadRegStr $PreviousDir HKLM "Software\${APP}" "InstallDir"
     ReadRegDWORD $R0 HKLM "Software\${APP}" "Updating"
     ${If} $PreviousDir != ""

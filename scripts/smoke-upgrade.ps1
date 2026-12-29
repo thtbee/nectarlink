@@ -277,11 +277,13 @@ try {
     while (-not $update.HasExited -and -not $finishTask) {
         $finishTask = (schtasks.exe /Query /TN 'Nectarlink Finish Update' /XML 2>$null) -join ' '
     }
+    $awake = (powercfg.exe /requests) -join ' '
     $update.WaitForExit()
 } finally { $held.Dispose() }
 Check 'were setup ended there, a task would finish the update, soon and until it could' (
     $finishTask -match '<BootTrigger' -and $finishTask -match '<LogonTrigger' -and
     $finishTask -match '<RegistrationTrigger>.*<Interval>PT5M</Interval>.*<Delay>PT5M</Delay>.*</RegistrationTrigger>')
+Check "the PC doesn't go to sleep while setup works" ($awake -match [regex]::Escape((Split-Path $Setup -Leaf)))
 Check "setup says it couldn't" ($update.ExitCode -eq 2 -and (Select-String -Path $heldLog -Pattern '^error Some of' -Quiet) -and
     -not (Select-String -Path $heldLog -Pattern '^done' -Quiet))
 Check "$oldVersion is still the version recorded" ((DisplayVersion) -eq $oldVersion)
