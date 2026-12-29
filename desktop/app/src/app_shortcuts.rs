@@ -559,9 +559,22 @@ pub fn refresh_menu_icon(data_dir: &Path, device: DeviceId, pkg: &str, png: &Pat
     }
 }
 
-/// Deletes every Linux menu icon copy kept for `device`.
+/// Deletes every icon kept for `device`'s apps: the copies for the Linux menu, and those
+/// Windows shows for a window or shortcut. Not the ones all phones share.
 pub fn remove_device_menu_icons(data_dir: &Path, device: DeviceId) {
     let _ = std::fs::remove_dir_all(menu_icons_dir(data_dir, device));
+    let own = ico_ending(device);
+    for entry in std::fs::read_dir(shortcut_icons(data_dir)).into_iter().flatten().flatten() {
+        if entry.file_name().to_str().is_some_and(|name| name.ends_with(&own)) {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
+/// How the name of an `.ico` for one of `device`'s apps ends.
+fn ico_ending(device: DeviceId) -> String {
+    let tag: String = device.to_string().chars().take(8).collect();
+    format!("-{tag}.ico")
 }
 
 /// The `.ico` a Windows shortcut and the taskbar need for `png_path`, each
@@ -573,8 +586,7 @@ pub fn remove_device_menu_icons(data_dir: &Path, device: DeviceId) {
 fn current_ico(data_dir: &Path, device: DeviceId, pkg: &str, png_path: &Path) -> Option<PathBuf> {
     let ico = ico_from_png(&std::fs::read(png_path).ok()?)?;
     let dir = shortcut_icons(data_dir);
-    let tag: String = device.to_string().chars().take(8).collect();
-    let path = dir.join(format!("{pkg}-{tag}.ico"));
+    let path = dir.join(format!("{pkg}{}", ico_ending(device)));
     if let Ok(kept) = std::fs::read(&path)
         && (kept == ico || ico_side(&kept) > ico_side(&ico))
     {
@@ -939,6 +951,28 @@ mod tests {
 
         remove_device_menu_icons(dir.path(), phone);
         assert!(menu_icon_keys(dir.path(), phone).is_empty());
+    }
+
+    /// Which apps a phone has goes with it.
+    #[test]
+    fn an_unpaired_phones_icons_go_and_no_others() {
+        let dir = tempfile::tempdir().unwrap();
+        let png = dir.path().join("app.png");
+        std::fs::write(&png, screen_png(48).unwrap()).unwrap();
+        let make = |device, pkg| current_ico(dir.path(), device, pkg, &png).unwrap();
+        let (phone, other) = (DeviceId([7; 32]), DeviceId([8; 32]));
+        let gone = [make(phone, "com.example.app"), make(phone, "com.example.other")];
+        let stays = [
+            make(other, "com.example.app"),
+            screen_ico(dir.path()).unwrap(),
+            screen_picture(dir.path()).unwrap(),
+        ];
+        // From before each phone had its own: another one's shortcut may show it.
+        let untagged = shortcut_icons(dir.path()).join("com.example.app.ico");
+        std::fs::write(&untagged, "old").unwrap();
+        remove_device_menu_icons(dir.path(), phone);
+        assert!(gone.iter().all(|path| !path.exists()));
+        assert!(stays.iter().chain([&untagged]).all(|path| path.exists()));
     }
 
     /// Shortcuts are found by what they run, so renaming one on the desktop
