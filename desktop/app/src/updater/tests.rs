@@ -235,6 +235,8 @@ fn matches_linux_appimage_and_deb_files() {
         assert!(PRIVILEGED_DEB_INSTALL_SCRIPT.contains("install -d -m 0700 -o 0 -g 0"));
         assert!(PRIVILEGED_DEB_INSTALL_SCRIPT.contains("sha256sum -c --status -"));
         assert!(PRIVILEGED_DEB_INSTALL_SCRIPT.contains("dpkg -i -- \"$dst\""));
+        // Another package manager at work is waited for.
+        assert!(PRIVILEGED_DEB_INSTALL_SCRIPT.contains("apt-get -o DPkg::Lock::Timeout=120 install -y"));
         assert_eq!(pick(&feed9(), LinuxInstallKind::Rpm).unwrap().installer_name, rpm_name);
         assert_eq!(pick(&feed9(), LinuxInstallKind::Tarball).unwrap().installer_name, tarball_name);
         assert!(PRIVILEGED_RPM_INSTALL_SCRIPT.contains("sha256sum -c --status -"));
@@ -242,6 +244,7 @@ fn matches_linux_appimage_and_deb_files() {
         // Only our unsigned file skips the signature check, not the repositories' packages.
         for script in [PRIVILEGED_RPM_INSTALL_SCRIPT, RPM_INSTALL_COMMAND] {
             assert!(script.contains("zypper --non-interactive install --allow-unsigned-rpm -- \"$1\""));
+            assert!(script.contains("ZYPP_LOCK_TIMEOUT=120 zypper"));
             assert!(!script.contains("--no-gpg-checks"));
         }
         // An RPM install never falls back to a tarball, a second copy in /opt.

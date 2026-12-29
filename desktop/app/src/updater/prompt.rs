@@ -85,6 +85,8 @@ pub(super) fn install_with_prompt(_update: &Update, _staged: &Path) -> Result<()
 /// root-owned `0700` directory (`/var/cache/nectarlink-update`), verifies its
 /// SHA-256 digest as root on the root-owned copy, and only then runs
 /// `dpkg -i`. Prevents TOCTOU replacement in the user-writable cache directory.
+/// apt waits up to two minutes for another package manager, such as the system's own updates;
+/// dnf does by itself, and zypper with `ZYPP_LOCK_TIMEOUT`.
 #[cfg(target_os = "linux")]
 pub(super) const PRIVILEGED_DEB_INSTALL_SCRIPT: &str = "\
 dir=\"/var/cache/nectarlink-update\"\n\
@@ -94,7 +96,7 @@ trap 'rm -rf -- \"$dir\"' EXIT\n\
 dst=\"$dir/nectarlink-update.deb\"\n\
 install -m 0600 -o 0 -g 0 \"$1\" \"$dst\"\n\
 printf '%s  %s\\n' \"$2\" \"$dst\" | sha256sum -c --status -\n\
-apt-get install -y -- \"$dst\" || dpkg -i -- \"$dst\"\n";
+apt-get -o DPkg::Lock::Timeout=120 install -y -- \"$dst\" || dpkg -i -- \"$dst\"\n";
 
 /// Installs the RPM in `$1` with whichever package manager the system has.
 /// Its SHA-256 is checked before this runs; release RPMs aren't GPG-signed.
@@ -103,7 +105,7 @@ macro_rules! rpm_install_command {
     () => {
         "\
 if command -v dnf >/dev/null 2>&1; then dnf install -y --nogpgcheck -- \"$1\"; \
-elif command -v zypper >/dev/null 2>&1; then zypper --non-interactive install --allow-unsigned-rpm -- \"$1\"; \
+elif command -v zypper >/dev/null 2>&1; then ZYPP_LOCK_TIMEOUT=120 zypper --non-interactive install --allow-unsigned-rpm -- \"$1\"; \
 else rpm -U --replacepkgs -- \"$1\"; fi"
     };
 }
