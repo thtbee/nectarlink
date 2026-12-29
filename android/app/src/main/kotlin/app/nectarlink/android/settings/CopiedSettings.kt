@@ -169,6 +169,16 @@ internal class SettingsNow(private val context: Context, private val state: Core
     private fun pcs(): Set<String> = state.devices.filter { !it.isAndroid }.map { it.id }.toSet()
 
     /**
+     * Off only because of who made this [phone] (`SoftKeyboardState.onByDefault`), and never
+     * touched: that's nothing to turn off on another one.
+     */
+    fun offForItsMaker(setting: CopiedSetting, phone: ThisPhone): Boolean {
+        val place = setting.place as? Place.Saved ?: return false
+        return !phone.typesWithKeyboardHidden && place.file == SoftKeyboardHider.PREFS && place.name == SoftKeyboardHider.ENABLED &&
+            !context.getSharedPreferences(place.file, Context.MODE_PRIVATE).contains(place.name)
+    }
+
+    /**
      * What goes in a file. What's chosen for each PC goes in only where all of them have
      * the same, as what a PC starts with on the other phone.
      */

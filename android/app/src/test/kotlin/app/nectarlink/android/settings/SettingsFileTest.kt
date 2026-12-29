@@ -31,6 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
+import org.robolectric.shadows.ShadowBuild
 
 /** What goes in the phone's settings file, and what reading one changes and leaves out (#1709). */
 @RunWith(RobolectricTestRunner::class)
@@ -318,6 +319,25 @@ class SettingsFileTest {
         PagesStore(context).save(mine)
         val state = CoreState()
         assertEquals(SettingsFound.Settings(emptyMap()), found(JSONObject(SettingsFile.export(context, state)), now = SettingsNow(context, state)::value))
+    }
+
+    @Test
+    fun `hiding the keyboard goes in a file only when it's not just the maker's default`() {
+        val key = "screen.hideKeyboard"
+        val now = SettingsNow(context, CoreState())
+        val vivo = able.copy(typesWithKeyboardHidden = false)
+        assertEquals(listOf(key), CopiedSettings.all.filter { now.offForItsMaker(it, vivo) }.map { it.key })
+        assertTrue(CopiedSettings.all.none { now.offForItsMaker(it, able) })
+        fun exported() = JSONObject(SettingsFile.export(context, CoreState())).getJSONObject("settings")
+        ShadowBuild.setManufacturer("vivo")
+        ShadowBuild.setBrand("vivo")
+        assertFalse(exported().has(key))
+        // Turned off by its owner, it comes along.
+        context.getSharedPreferences("soft_keyboard_hider", 0).edit().putBoolean("enabled", false).commit()
+        assertFalse(exported().getBoolean(key))
+        assertFalse(now.offForItsMaker(setting(key), vivo))
+        // And a file that says so, from an older version too, is taken as before.
+        assertEquals(mapOf(key to false), found(file(key to false), now = { if (it.key == key) true else defaults(it) }).changes.mapKeys { it.key.key })
     }
 
     @Test

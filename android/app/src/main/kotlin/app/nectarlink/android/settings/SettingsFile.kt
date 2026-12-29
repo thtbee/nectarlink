@@ -53,7 +53,8 @@ internal object SettingsFile {
     fun export(context: Context, state: CoreState): String {
         val phone = ThisPhone.of(context)
         val now = SettingsNow(context, state)
-        val values = CopiedSettings.all.associateWith { now.copied(it) }.filter { (setting, value) -> setting.works(phone, value) }
+        val values = CopiedSettings.all.filterNot { now.offForItsMaker(it, phone) }
+            .associateWith { now.copied(it) }.filter { (setting, value) -> setting.works(phone, value) }
         return write(values, BuildConfig.VERSION_NAME)
     }
 
