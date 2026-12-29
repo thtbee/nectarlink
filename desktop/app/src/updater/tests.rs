@@ -906,6 +906,8 @@ fn leftovers_go_and_what_was_just_downloaded_stays() {
         ("Nectarlink-0.1.8-x64-setup.exe", 2 * hour),
         ("Nectarlink-0.1.8-x64-setup.exe.part", 2 * hour),
         ("Nectarlink-0.1.9-x64-setup.exe.part", Duration::ZERO),
+        ("update.sig.json", 2 * hour),
+        ("update.sig.json.part", 2 * hour),
         ("keep.1234", 2 * hour),
         ("someone's.exe", 2 * hour),
     ] {
@@ -928,4 +930,95 @@ fn two_accounts_dont_write_one_file() {
     drop(held);
     assert!(std::fs::read_dir(dir.path()).unwrap().next().is_none(), "nothing stays of it");
     hold_folder(dir.path()).unwrap();
+}
+
+/// A folder as the app leaves it: 0.1.8's installer (`hello`), and the feed naming it, signed at
+/// `signed_at` with `key`.
+fn left_folder(key: &nectarlink_feed_signature::SigningKey, signed_at: u64) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    let name = "Nectarlink-0.1.8-x64-setup.exe";
+    std::fs::write(dir.path().join(name), "hello").unwrap();
+    let feed = format!(
+        r#"{{"schema":1,"channel":"stable","version":"0.1.8","notes":"","files":[{{"name":"{name}","url":"{RELEASE_DOWNLOADS}v0.1.8/{name}","sha256":"{HELLO_SHA256}","size":5}}],"seq":{signed_at},"signed_at":{signed_at}}}"#
+    );
+    leave_feed(dir.path(), key.seal(&feed).unwrap().as_bytes()).unwrap();
+    dir
+}
+
+#[test]
+fn an_update_without_a_network_is_only_the_installer_beside_its_signed_feed() {
+    use nectarlink_feed_signature::{PublicKeys, SigningKey};
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+    let (key, _) = SigningKey::generate("test").unwrap();
+    let (ed25519, ml_dsa_65) = key.public_keys();
+    let keys = [PublicKeys { id: "test", ed25519: &ed25519, ml_dsa_65: &ml_dsa_65 }];
+    let left = |dir: &Path, current: &str| left_update(dir, Channel::Stable, current, SETUP, &keys);
+
+    let dir = left_folder(&key, now);
+    let installer = dir.path().join("Nectarlink-0.1.8-x64-setup.exe");
+    let update = left(dir.path(), "0.1.7").unwrap();
+    assert_eq!((update.version.as_str(), update.sha256.as_str()), ("0.1.8", HELLO_SHA256));
+    assert_eq!(service_accepts_for(&update, Channel::Stable, "0.1.7", SETUP), Ok(()));
+    // Not newer than what's installed.
+    for current in ["0.1.8", "0.1.9"] {
+        assert!(left(dir.path(), current).is_err(), "{current}");
+    }
+    // None for this kind of install.
+    assert!(left_update(dir.path(), Channel::Stable, "0.1.7", &["-arm64-setup.exe"], &keys).is_err());
+    // Another file by that name, of the same size or not, or none.
+    for other in ["jello", "hello, and more"] {
+        std::fs::write(&installer, other).unwrap();
+        assert!(left(dir.path(), "0.1.7").is_err(), "{other}");
+    }
+    std::fs::remove_file(&installer).unwrap();
+    assert!(left(dir.path(), "0.1.7").is_err());
+    // The right file under another name doesn't count.
+    std::fs::write(dir.path().join("Nectarlink-0.1.9-x64-setup.exe"), "hello").unwrap();
+    assert!(left(dir.path(), "0.1.7").is_err());
+
+    // Signed too long ago, or with a key that isn't ours.
+    let old = left_folder(&key, now - 181 * 24 * 3600);
+    assert!(left(old.path(), "0.1.7").is_err());
+    let (other, _) = SigningKey::generate("test").unwrap();
+    assert!(left(left_folder(&other, now).path(), "0.1.7").is_err());
+
+    // No feed, or a file far too large to be one.
+    let dir = left_folder(&key, now);
+    let feed = dir.path().join(LEFT_FEED);
+    std::fs::write(&feed, vec![b' '; nectarlink_feed_signature::MAX_ENVELOPE + 1]).unwrap();
+    assert!(left(dir.path(), "0.1.7").is_err());
+    std::fs::remove_file(&feed).unwrap();
+    assert!(left(dir.path(), "0.1.7").is_err());
+}
+
+#[test]
+fn whats_left_beside_the_download_counts_only_when_neither_place_answers() {
+    let newer = || Ok(service_update("0.1.8"));
+    fn unasked() -> Result<Update, String> {
+        panic!("looked at what's left")
+    }
+    // An answer stands, whatever it was.
+    assert_eq!(or_left(Ok(None), true, unasked), Ok(None));
+    assert_eq!(or_left(Ok(Some(service_update("0.1.9"))), true, unasked), Ok(Some(service_update("0.1.9"))));
+    assert_eq!(or_left(Err("HTTP 503".into()), true, unasked), Err("HTTP 503".into()));
+    // None at all.
+    assert_eq!(or_left(Err("no route".into()), false, newer), Ok(Some(service_update("0.1.8"))));
+    let failed = or_left(Err("no route".into()), false, || Err("no feed".into())).unwrap_err();
+    assert!(failed.starts_with("no route") && failed.contains("no feed"), "{failed}");
+}
+
+#[test]
+fn the_feed_left_beside_a_download_is_the_newest_one() {
+    let dir = tempfile::tempdir().unwrap();
+    assert!(read_left_feed(dir.path()).is_err());
+    // One a write that was cut off left there doesn't matter.
+    std::fs::write(dir.path().join(format!("{LEFT_FEED}.part")), "ha").unwrap();
+    for signed in ["one", "two"] {
+        leave_feed(dir.path(), signed.as_bytes()).unwrap();
+        assert_eq!(read_left_feed(dir.path()).unwrap(), signed.as_bytes());
+    }
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    // It goes with the installers.
+    clear_installers(dir.path(), &[]);
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
 }

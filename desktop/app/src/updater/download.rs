@@ -20,11 +20,14 @@ fn sha256_read(mut reader: impl std::io::Read) -> std::io::Result<String> {
     Ok(hasher.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
-/// Removes our installers from the staging folder `dir`, except `keep`.
+/// Removes our installers, and the feed left beside one, from the staging folder `dir`, except `keep`.
 pub(super) fn clear_installers(dir: &Path, keep: &[&Path]) {
     for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let path = entry.path();
-        if !keep.contains(&path.as_path()) && is_old_installer(&entry.file_name().to_string_lossy()) {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        let ours = is_old_installer(&name) || name.strip_suffix(".part").unwrap_or(&name) == LEFT_FEED;
+        if ours && !keep.contains(&path.as_path()) {
             let _ = std::fs::remove_file(path);
         }
     }
@@ -123,7 +126,7 @@ pub(super) fn clear_leftovers() {
     }
 }
 
-/// Removes our installers in `dir` that nothing was written to for `unused`.
+/// Removes what's ours in `dir` ([`clear_installers`]) that nothing was written to for `unused`.
 pub(super) fn clear_unused(dir: &Path, unused: Duration) {
     let recent = |file: &std::fs::DirEntry| {
         let changed = file.metadata().and_then(|file| file.modified()).ok();
@@ -150,6 +153,64 @@ pub(super) fn hold_folder(dir: &Path) -> Result<std::fs::File, StageError> {
         .map_err(|e| StageError::Folder(format!("another account may be downloading: {e}")))
 }
 
+/// The signed feed the app leaves beside its download, for the update task when that reaches
+/// neither place ([`latest_or_left`]). `nectarlink.nsi` removes it with the folder.
+pub(super) const LEFT_FEED: &str = "update.sig.json";
+
+/// Leaves the signed feed that names this update beside its installer in `dir`. Only on Windows:
+/// elsewhere what installs doesn't look into this folder. Without it an update still installs,
+/// as long as the task reaches a place.
+fn leave_feed_for(update: &Update, dir: &Path) {
+    if cfg!(windows)
+        && let Some(signed) = feed::signed_with(&update.installer_name, &update.sha256)
+        && let Err(e) = leave_feed(dir, &signed)
+    {
+        tracing::info!(error = %e, "couldn't leave the feed beside the installer");
+    }
+}
+
+pub(super) fn leave_feed(dir: &Path, signed: &[u8]) -> std::io::Result<()> {
+    let part = dir.join(format!("{LEFT_FEED}.part"));
+    let _ = std::fs::remove_file(&part);
+    // New, and then renamed: nothing somebody put there is written through.
+    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&part)?;
+    let written = std::io::Write::write_all(&mut file, signed);
+    drop(file);
+    let left = written.and_then(|()| std::fs::rename(&part, dir.join(LEFT_FEED)));
+    if left.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    left
+}
+
+/// What [`leave_feed`] left in `dir`, or whatever else has its name there: at most as much as a
+/// signed feed may be.
+pub(super) fn read_left_feed(dir: &Path) -> std::io::Result<Vec<u8>> {
+    use std::io::Read;
+    let file = open_staged(&dir.join(LEFT_FEED))?;
+    if !is_plain_file(&file)? {
+        return Err(std::io::Error::other("not a regular file"));
+    }
+    let limit = nectarlink_feed_signature::MAX_ENVELOPE as u64;
+    let mut signed = Vec::new();
+    file.take(limit + 1).read_to_end(&mut signed)?;
+    if signed.len() as u64 > limit {
+        return Err(std::io::Error::other("too large"));
+    }
+    Ok(signed)
+}
+
+/// Whether the installer in `dir` is the one `update` names, by its size and SHA-256.
+pub(super) fn holds_installer(dir: &Path, update: &Update) -> std::io::Result<bool> {
+    use std::io::Read;
+    let file = open_staged(&dir.join(&update.installer_name))?;
+    if !is_plain_file(&file)? || !installer_size_fits(file.metadata()?.len(), update.size) {
+        return Ok(false);
+    }
+    // No further than it may be long, in case it grows meanwhile.
+    Ok(sha256_read(file.take(installer_limit(update.size) + 1))? == update.sha256)
+}
+
 fn stage_now(
     update: &Update,
     go_on: &dyn Fn() -> bool,
@@ -172,6 +233,7 @@ fn stage_now(
     let path = dir.join(&update.installer_name);
     let part = dir.join(format!("{}.part", update.installer_name));
     if sha256_file(&path).is_ok_and(|h| h == update.sha256) {
+        leave_feed_for(update, &dir);
         return Ok(path);
     }
     #[cfg(windows)]
@@ -182,6 +244,7 @@ fn stage_now(
     can_write(&path, &part)?;
     second_place::download(&update.wanted(), &part, MAX_INSTALLER, go_on, progress)?;
     std::fs::rename(&part, &path).map_err(|e| StageError::Disk(e.to_string()))?;
+    leave_feed_for(update, &dir);
     Ok(path)
 }
 

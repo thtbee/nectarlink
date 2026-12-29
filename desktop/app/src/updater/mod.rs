@@ -30,6 +30,9 @@
 //! The task takes that file only when it matches the release's sums, which
 //! it fetches itself, and copies it somewhere only SYSTEM can write before
 //! checking and running it; otherwise it downloads the installer itself.
+//! The app leaves the signed feed there too ([`LEFT_FEED`]), for when the task
+//! can reach neither place: then it takes only the installer beside it that
+//! the feed names ([`latest_or_left`]).
 //!
 //! The installer replaces the running app, so once the download is ready the
 //! app starts a small hidden relauncher and quits; the relauncher opens the
