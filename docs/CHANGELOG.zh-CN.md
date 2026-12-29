@@ -339,6 +339,8 @@ missing.
   应用重启后，会重新获取短信、通话和壁纸
 - "When phone connects" rules no longer run again when only the phone's app restarted
   仅手机应用重启时，“手机连接时”规则不再重复运行
+- NectarLink opens on Linux when the graphics driver doesn't work
+  Linux 显卡驱动无法工作时，NectarLink 也能打开
 - A second PC's mouse no longer takes over from the first without a word
   第二台电脑的鼠标不再悄悄取代第一台的
 - Unlock with phone no longer says that an account isn't set up

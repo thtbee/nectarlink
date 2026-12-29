@@ -175,6 +175,12 @@ The phone's **USB tethering** is on, and the connection goes over it rather than
 
 - If the whole mirror window stays black only while a specific app (such as a banking app, password manager, or DRM video player) is open on your phone, that app sets Android's `FLAG_SECURE` window flag to block screen capture. Switching back to your phone's home screen restores the image immediately.
 
+### NectarLink Runs Without Your Graphics Card (Linux)
+
+When the graphics driver doesn't work, NectarLink closes once, opens again by itself and draws everything with the processor. That happens after a driver update without a restart, in a session without a graphics card, or when it starts before the desktop is ready. `Connection Doctor` then has a row that says so, and it's in the report under `drawing`.
+
+It's slower then, and plainer: pictures have square corners, there's no blur or honeycomb, your wallpaper isn't on the phone on Home, and **Dark picture** isn't offered in app windows. The next time you open NectarLink it uses the graphics card again. If the row comes back, restart the PC, then look at the driver.
+
 ### "Needs Windows' Media Feature Pack" on Windows N Editions
 
 Windows N and KN editions (for example Windows 11 Pro N or Enterprise N LTSC) come without Windows' media components. NectarLink starts and connects without them, but showing the phone's video (mirroring and app windows), sharing the PC's screen, recordings and the phone webcam need them. Add them in **Settings › System › Optional features › View features**: search for **Media Feature Pack**, install it, and restart the PC.
