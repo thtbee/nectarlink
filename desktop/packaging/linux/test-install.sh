@@ -313,6 +313,22 @@ check home-folder docker.io/library/ubuntu:24.04 '
     # The menu entry starts the launcher by its full path, which the session PATH may not have.
     grep -qxF "Exec=\"/home/user/.local/bin/nectarlink-desktop\" %U" /home/user/.local/share/applications/nectarlink.desktop
     grep -qxF "Exec=\"/home/user/.local/bin/nectarlink-desktop\" --task find-phone" /home/user/.local/share/applications/nectarlink.desktop
+    # An update that can not copy everything (a full disk) leaves the version there whole.
+    app=/home/user/.local/share/nectarlink-app
+    whole() { (cd "$app" && find . -type f -exec sha256sum {} + | sort -k2 && ls -A); }
+    whole > /tmp/before
+    mkdir /tmp/unpacked /tmp/full
+    tar -xzf /dist/Nectarlink-9.9.9-linux-"$(uname -m)".tar.gz -C /tmp/unpacked
+    printf "%s\n" "#!/bin/sh" "case \"\$*\" in */qml*) exit 1 ;; esac" "exec /bin/cp \"\$@\"" > /tmp/full/cp
+    chmod 755 /tmp/full/cp
+    if su user -c "PATH=/tmp/full:\$PATH bash /tmp/unpacked/Nectarlink-*/install.sh"; then
+        echo "the stand-in for a full disk was not used" >&2
+        exit 1
+    fi
+    whole | diff /tmp/before -
+    # With room again it installs, and leaves nothing of its own behind.
+    su user -c "bash /tmp/unpacked/Nectarlink-*/install.sh"
+    whole | diff /tmp/before -
     # Starting at login on a window manager, as the app sets it up: the user
     # unit and its link, and a block in the compositor config.
     units=/home/user/.config/systemd/user

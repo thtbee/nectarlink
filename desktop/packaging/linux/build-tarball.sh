@@ -119,25 +119,36 @@ else
 fi
 
 mkdir -p "${PREFIX}" "$(dirname "${BIN_LINK}")" "${APPS_DIR}" "${META_DIR}" "${ICON_ROOT}"
-install -m 0755 "${SELF_DIR}/nectarlink-desktop" "${PREFIX}/nectarlink-desktop"
-[[ ! -f "${SELF_DIR}/nectarlink-agent" ]] || install -m 0755 "${SELF_DIR}/nectarlink-agent" "${PREFIX}/nectarlink-agent"
+# All of it is copied beside the version before first, and then takes its place by
+# renaming: a full disk stops it here, with that version still whole.
+NEW="${PREFIX}/.new"
+OLD="${PREFIX}/.old"
+rm -rf "${NEW}" "${OLD}"
+trap 'rm -rf "${NEW}" "${OLD}"' EXIT
+mkdir "${NEW}" "${OLD}"
+install -m 0755 "${SELF_DIR}/nectarlink-desktop" "${NEW}/nectarlink-desktop"
+[[ ! -f "${SELF_DIR}/nectarlink-agent" ]] || install -m 0755 "${SELF_DIR}/nectarlink-agent" "${NEW}/nectarlink-agent"
 for adapter in "${SELF_DIR}"/libnectarlink-video-ffmpeg*.so; do
-    [[ ! -f "${adapter}" ]] || install -m 0755 "${adapter}" "${PREFIX}/"
+    [[ ! -f "${adapter}" ]] || install -m 0755 "${adapter}" "${NEW}/"
 done
-[[ -f "${SELF_DIR}/VERSION" ]] && install -m 0644 "${SELF_DIR}/VERSION" "${PREFIX}/VERSION"
-[[ -f "${SELF_DIR}/qt.conf" ]] && install -m 0644 "${SELF_DIR}/qt.conf" "${PREFIX}/qt.conf"
-install -m 0644 "${SELF_DIR}/LICENSE" "${PREFIX}/LICENSE"
-install -m 0644 "${SELF_DIR}/THIRD-PARTY-NOTICES.txt" "${PREFIX}/THIRD-PARTY-NOTICES.txt"
+for file in VERSION qt.conf LICENSE THIRD-PARTY-NOTICES.txt; do
+    [[ ! -f "${SELF_DIR}/${file}" ]] || install -m 0644 "${SELF_DIR}/${file}" "${NEW}/${file}"
+done
 for dir in lib plugins qml; do
-    if [[ -d "${SELF_DIR}/${dir}" ]]; then
-        rm -rf "${PREFIX:?}/${dir}"
-        # Owned by whoever installs: root's copy must not stay writable by the
-        # user who unpacked it, since every user on the PC runs these libraries.
-        cp -a --no-preserve=ownership "${SELF_DIR}/${dir}" "${PREFIX}/${dir}"
-    fi
+    # Owned by whoever installs: root's copy must not stay writable by the
+    # user who unpacked it, since every user on the PC runs these libraries.
+    [[ ! -d "${SELF_DIR}/${dir}" ]] || cp -a --no-preserve=ownership "${SELF_DIR}/${dir}" "${NEW}/${dir}"
 done
 for qm in "${SELF_DIR}"/nectarlink_*.qm; do
-    [[ -f "${qm}" ]] && install -m 0644 "${qm}" "${PREFIX}/$(basename "${qm}")"
+    [[ ! -f "${qm}" ]] || install -m 0644 "${qm}" "${NEW}/$(basename "${qm}")"
+done
+# On the disk before it's in use, or a power cut could leave empty files.
+sync -f "${NEW}" 2>/dev/null || true
+for item in "${NEW}"/*; do
+    name="$(basename "${item}")"
+    # A folder can't take another's place.
+    [[ ! -d "${item}" || ! -e "${PREFIX}/${name}" ]] || mv -T "${PREFIX}/${name}" "${OLD}/${name}"
+    mv -fT "${item}" "${PREFIX}/${name}"
 done
 if [[ -d "${PREFIX}/lib" ]]; then
     # An earlier install may have left a symlink here; writing through it
