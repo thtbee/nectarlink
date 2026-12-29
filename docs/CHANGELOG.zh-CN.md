@@ -325,6 +325,8 @@ missing.
 
 ### Fixed
 
+- An automatic update of the PC app no longer closes it when you've just come back
+  你刚回到电脑前时，自动更新不再关闭电脑应用
 - In Russian, the text about Elevated names the right Android versions
   俄语中关于 Elevated 的说明现已写明正确的 Android 版本
 - The pairing page on the PC says what a phone shows during setup too

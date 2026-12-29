@@ -59,29 +59,12 @@ pub fn start() {
                 if AUTO.load(Ordering::Relaxed)
                     && AUTO_INSTALL.load(Ordering::Relaxed)
                     && available().is_some_and(|update| attempt::may_try_now(&update.version))
-                    && quiet()
-                    && task_may_install()
-                    && task_registered()
                 {
-                    tracing::info!("installing the update at a quiet moment");
-                    if let Some((started, update)) = prepare_install() {
-                        match stage(&update, |_, _| {}) {
-                            // Without the shared folder the task downloads it for itself.
-                            Ok(_) | Err(StageError::Folder(_))
-                                if eligible(started, *revision(), channel(), &update)
-                                    && AUTO.load(Ordering::Relaxed)
-                                    && AUTO_INSTALL.load(Ordering::Relaxed) =>
-                            {
-                                if let Err(e) = install_with_task(false) {
-                                    tracing::warn!(error = e, "the automatic update didn't start");
-                                }
-                            }
-                            Ok(_) | Err(StageError::Folder(_)) => {}
-                            Err(e) => {
-                                tracing::info!(error = %e, "the automatic update couldn't be downloaded yet")
-                            }
+                    at_a_quiet_moment(quiet, download_by_itself, || {
+                        if let Err(e) = install_with_task(false) {
+                            tracing::warn!(error = e, "the automatic update didn't start");
                         }
-                    }
+                    });
                 }
                 if wait_for_soon(left.min(LOOK_FOR_QUIET)) {
                     // Asked early: check now, or once the minimum gap is over.
@@ -95,6 +78,44 @@ pub fn start() {
     });
     if let Err(e) = spawned {
         tracing::warn!(error = %e, "won't check for updates");
+    }
+}
+
+/// Installs an update by itself when it's `quiet`, and still is once it's downloaded: that can take
+/// a while, and somebody may be back by then. What's downloaded stays for the next quiet moment.
+pub(super) fn at_a_quiet_moment(
+    quiet: impl Fn() -> bool,
+    download: impl FnOnce() -> bool,
+    install: impl FnOnce(),
+) {
+    if !quiet() || !download() {
+        return;
+    }
+    if quiet() {
+        install();
+    } else {
+        tracing::info!("somebody uses the PC again; the update waits");
+    }
+}
+
+/// Downloads the update found, for the task to install. Whether it may.
+fn download_by_itself() -> bool {
+    if !task_may_install() || !task_registered() {
+        return false;
+    }
+    tracing::info!("installing the update at a quiet moment");
+    let Some((started, update)) = prepare_install() else { return false };
+    match stage(&update, |_, _| {}) {
+        // Without the shared folder the task downloads it for itself.
+        Ok(_) | Err(StageError::Folder(_)) => {
+            eligible(started, *revision(), channel(), &update)
+                && AUTO.load(Ordering::Relaxed)
+                && AUTO_INSTALL.load(Ordering::Relaxed)
+        }
+        Err(e) => {
+            tracing::info!(error = %e, "the automatic update couldn't be downloaded yet");
+            false
+        }
     }
 }
 
@@ -189,9 +210,11 @@ fn announce(update: &Update) {
 /// screen or webcam still starting, or a call.
 pub(super) fn quiet() -> bool {
     // Where the desktop can't say, a locked PC is one nobody uses.
-    let in_use = crate::platform::input::user_active_within_ms(QUIET_FOR.as_millis() as u32)
-        .unwrap_or_else(|| !crate::platform::session_locked());
-    if in_use {
+    let active = || {
+        crate::platform::input::user_active_within_ms(QUIET_FOR.as_millis() as u32)
+            .unwrap_or_else(|| !crate::platform::session_locked())
+    };
+    if in_use(active) {
         return false;
     }
     // The update closes every copy on the PC, and the above speaks for this
@@ -207,6 +230,17 @@ pub(super) fn quiet() -> bool {
     let webcam = !matches!(crate::webcam::phase(), crate::webcam::Phase::Idle);
     !(mirroring || calling || webcam || crate::pc_mirror::is_active())
         && crate::quit::gather(false).is_empty()
+}
+
+/// Whether somebody uses this PC: with its own input (`active`), or with its mouse on a device
+/// beside it, which Windows needn't count as input. Not by `input_share`: a phone that used
+/// Control PC once stays the one there until it disconnects.
+pub(crate) fn in_use(active: impl FnOnce() -> bool) -> bool {
+    #[cfg(windows)]
+    if crate::platform::pointer_hooks::has_the_mouse() {
+        return true;
+    }
+    active()
 }
 
 /// Whether the installer registered [`TASK`] on this PC.

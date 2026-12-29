@@ -789,3 +789,26 @@ fn the_files_of_nightly_10s_updater_go_and_the_data_stays() {
     left.sort();
     assert_eq!(left, ["identity.key", "nectarlink.db", "update-attempt.json"]);
 }
+
+#[test]
+fn an_update_installs_by_itself_only_while_nobody_is_there() {
+    use std::cell::Cell;
+    // Whether it's quiet before the download and after it, and what's done then.
+    for (before, after, downloads, installs) in
+        [(true, true, true, true), (true, false, true, false), (false, true, false, false)]
+    {
+        let (quiet, downloaded, installed) = (Cell::new(before), Cell::new(false), Cell::new(false));
+        at_a_quiet_moment(
+            || quiet.get(),
+            || {
+                downloaded.set(true);
+                quiet.set(after);
+                true
+            },
+            || installed.set(true),
+        );
+        assert_eq!((downloaded.get(), installed.get()), (downloads, installs), "{before}, {after}");
+    }
+    // Nothing to install, or it couldn't be downloaded.
+    at_a_quiet_moment(|| true, || false, || panic!("installed without a download"));
+}
