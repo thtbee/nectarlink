@@ -336,6 +336,8 @@ internal fun PcMirrorView(
             if (isFullScreen && controlsEnabled && PhysicalGamepadMapper.shouldAutoHide(
                     autoHideEnabled = currentAutoHideGamepad,
                     currentlyHidden = currentControlsHidden,
+                    // It has no options that hiding would close.
+                    choosing = false,
                     activePhysicalInput = true,
                     nowMs = now,
                     revealedManuallyAtMs = revealedControlsAtMs,
