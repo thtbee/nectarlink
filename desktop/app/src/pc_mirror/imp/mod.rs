@@ -2014,7 +2014,7 @@ impl<'a> ScreenShare<'a> {
             // Nothing changed on the screen, and the phone has it: not copied,
             // converted and encoded again just yet.
             if let Some(received) = caster.latest_at() {
-                let pointer = portal.draws_pointer().then(x11_pointer).flatten();
+                let pointer = portal.draws_pointer().then(gamescope_pointer).flatten();
                 let wanted = self.encoder.is_none() || self.force_keyframe.load(Ordering::Relaxed);
                 if !self.still.send((received, pointer), wanted, Instant::now()) {
                     std::thread::sleep(self.frame_interval);
@@ -2026,7 +2026,7 @@ impl<'a> ScreenShare<'a> {
                     if portal.draws_pointer() {
                         let (w, h) = caster.size;
                         if let Some((cx, cy)) =
-                            self.drawn_pointer.place(x11_pointer(), (w, h), Instant::now())
+                            self.drawn_pointer.place(gamescope_pointer(), (w, h), Instant::now())
                         {
                             draw_cursor_pointer(&mut self.bgra, w, h, cx, cy);
                         }

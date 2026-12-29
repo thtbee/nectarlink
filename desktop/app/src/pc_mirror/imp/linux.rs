@@ -2,6 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
 use super::*;
+pub(super) use crate::platform::gamescope_pointer::PointerAt;
 
 #[cfg(target_os = "linux")]
 #[derive(Default)]
@@ -828,40 +829,11 @@ pub(super) fn primary_screen_dimensions() -> (u32, u32) {
     .unwrap_or((1920, 1080))
 }
 
-/// Where the pointer is, and the size of the screen it is on.
-pub(super) type PointerAt = ((i32, i32), (u32, u32));
-
-/// Where X has the pointer, and the size of its screen. In Gamescope's
-/// session Xwayland's pointer follows Gamescope's own.
+/// Where Gamescope's pointer is, and the size of the screen it is on; nothing
+/// while Gamescope hides it.
 #[cfg(target_os = "linux")]
-pub(super) fn x11_pointer() -> Option<PointerAt> {
-    with_x11_display(|api, dpy| unsafe {
-        let root = (api.default_root_window)(dpy);
-        let mut attrs: XWindowAttributes = std::mem::zeroed();
-        if (api.get_window_attributes)(dpy, root, &mut attrs) == 0 || attrs.width <= 0 || attrs.height <= 0 {
-            return None;
-        }
-        let mut root_ret: std::ffi::c_ulong = 0;
-        let mut child_ret: std::ffi::c_ulong = 0;
-        let mut root_x: std::ffi::c_int = 0;
-        let mut root_y: std::ffi::c_int = 0;
-        let mut win_x: std::ffi::c_int = 0;
-        let mut win_y: std::ffi::c_int = 0;
-        let mut mask_ret: std::ffi::c_uint = 0;
-        let on_screen = (api.query_pointer)(
-            dpy,
-            root,
-            &mut root_ret,
-            &mut child_ret,
-            &mut root_x,
-            &mut root_y,
-            &mut win_x,
-            &mut win_y,
-            &mut mask_ret,
-        ) != 0;
-        (on_screen && root_x >= 0 && root_y >= 0)
-            .then_some(((root_x, root_y), (attrs.width as u32, attrs.height as u32)))
-    })
+pub(super) fn gamescope_pointer() -> Option<PointerAt> {
+    platform::gamescope_pointer::pointer().filter(|&at| !platform::gamescope_pointer::parked(at))
 }
 
 /// The pointer drawn into a picture that comes without one (Gamescope's):
@@ -1521,7 +1493,7 @@ pub(super) fn run_wayland_session(
             tracing::info!(node = source.node_id, serial = ?source.serial, size = ?source.size,
                 "sharing Gamescope's screen");
             if remote_input_allowed(peer) {
-                platform::input::prepare_gamescope_pointer();
+                platform::input::prepare_gamescope_input();
             }
             ScreenPortal::gamescope(source)
         }

@@ -19,6 +19,7 @@ pub(crate) mod dbus;
 pub mod doctor;
 pub mod elevated;
 pub(crate) mod gamescope;
+pub(crate) mod gamescope_pointer;
 #[cfg(linux_gst_nvenc)]
 pub(crate) mod gst_nvenc;
 pub mod h264;

@@ -17,6 +17,7 @@ pub fn move_relative(dx: f32, dy: f32) {
     if ix == 0 && iy == 0 {
         return;
     }
+    forget_aim();
     if with_uinput(|u| u.move_relative(ix, iy)) {
         return;
     }
@@ -54,14 +55,14 @@ pub fn pointer_screens() -> Vec<Screen> {
             return screens;
         }
     }
-    let (w, h) = display_dimensions();
+    let (w, h) = pointer_screen();
     vec![Screen::new(0, 0, w, h, 1.0)]
 }
 
 /// Puts the cursor on the pixel (`x`, `y`) of [`pointer_screens`] (D432).
 pub fn put_pointer_at(x: i32, y: i32) {
     if !x11_desktop() {
-        let (w, h) = display_dimensions();
+        let (w, h) = pointer_screen();
         let along = |at: i32, size: i32| at as f32 / (size - 1).max(1) as f32;
         return move_absolute(along(x, w), along(y, h));
     }
@@ -83,11 +84,11 @@ pub fn move_absolute(x: f32, y: f32) {
     if !x.is_finite() || !y.is_finite() {
         return;
     }
-    let (w, h) = display_dimensions();
-    let (px, py) = normalized_to_pixels(x, y, w, h);
-    if gamescope_session() && with_uinput_pointer((w, h), |p| p.move_to(px, py)) {
+    if gamescope_session() && mouse_to(x, y, button_held()) {
         return;
     }
+    let (w, h) = pointer_screen();
+    let (px, py) = normalized_to_pixels(x, y, w, h);
     if with_wayland_portal(|p| p.move_absolute(x, y, w, h)) {
         return;
     }
@@ -120,16 +121,18 @@ pub fn mirror_touch(action: TouchAction, x: f32, y: f32) {
         TouchAction::Down => true,
         TouchAction::Up => false,
     };
+    let held = button_held();
     if let Ok(mut s) = STATE.lock() {
         s.held_left = down;
     }
-    let (w, h) = display_dimensions();
+    let (w, h) = pointer_screen();
     let (px, py) = normalized_to_pixels(x, y, w, h);
     let sx = px.to_string();
     let sy = py.to_string();
     for path in touch_paths(gamescope_session(), has_wayland_display()) {
         let done = match path {
-            TouchPath::UinputPointer => with_uinput_pointer((w, h), |p| p.press_at(px, py, BTN_LEFT, down)),
+            // One device, so the press can't land before the move.
+            TouchPath::UinputMouse => mouse_to(x, y, held) && with_uinput(|u| u.button(BTN_LEFT, down)),
             TouchPath::XTest => with_xtest(|api, dpy| unsafe {
                 let _ = (api.fake_motion)(dpy, -1, px, py, 0);
                 let _ = (api.fake_button)(dpy, 1, c_int::from(down), 0);
@@ -148,6 +151,12 @@ pub fn mirror_touch(action: TouchAction, x: f32, y: f32) {
             return;
         }
     }
+}
+
+/// Whether the phone holds a mouse button down.
+fn button_held() -> bool {
+    let s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+    s.held_left || s.held_right || s.held_middle
 }
 
 fn x11_button_num(button: MouseButton) -> c_uint {
@@ -229,9 +238,8 @@ pub fn mouse_button(button: MouseButton, action: ButtonAction) {
     }
 }
 
-/// Releases a single held mouse button: releases Gamescope's `UINPUT_POINTER`
-/// if active, never opens a Wayland portal consent prompt, and avoids XTest on
-/// Wayland.
+/// Releases a single held mouse button: never opens a Wayland portal consent
+/// prompt, and avoids XTest on Wayland, except in Gamescope's session.
 pub fn release_button(button: MouseButton) {
     {
         let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
@@ -269,20 +277,11 @@ fn release_buttons_os(left: bool, right: bool, middle: bool) {
     if !left && !right && !middle {
         return;
     }
-    // A tap in Gamescope's session presses the uinput pointer's button. The
-    // kernel drops a release for a button that isn't down, so this is safe
-    // whichever device pressed it, and the other backends still run.
-    if let Some(pointer) = UINPUT_POINTER.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
-        let held = [(left, BTN_LEFT), (middle, BTN_MIDDLE), (right, BTN_RIGHT)];
-        let mut events: Vec<_> =
-            held.into_iter().filter(|&(down, _)| down).map(|(_, btn)| (EV_KEY, btn, 0)).collect();
-        events.push((EV_SYN, SYN_REPORT, 0));
-        let _ = pointer.write(&events);
-    }
-    // Nor does a tap from the phone's view of the screen go through uinput on X11: XTest
+    // A tap from the phone's view of the screen doesn't go through uinput on X11: XTest
     // pressed it, and only XTest lets it go. The X server drops a release too for a button
     // its XTest pointer doesn't hold.
-    let xtest_released = !has_wayland_display() && release_with_xtest(left, right, middle);
+    let xtest_released =
+        (gamescope_session() || !has_wayland_display()) && release_with_xtest(left, right, middle);
     if with_uinput(|u| {
         let mut ok = true;
         if left {
