@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
+use nectarlink_desktop_logic::decoder_watch::{DECODES_WITHIN, Next, STARTS_WITHIN, Watch, after};
+
 use super::*;
 
 /// Where the core puts a phone's video (or the screen's sound, from a
@@ -27,7 +29,7 @@ pub(super) struct Sink {
     pub(super) window: Window,
     /// Another PC's screen: its sound doesn't go by the phones' switches.
     pc: bool,
-    pub(super) video: OnceLock<Video>,
+    pub(super) video: Mutex<Option<Video>>,
     pub(super) sound: Mutex<Option<Player>>,
 }
 
@@ -105,30 +107,58 @@ pub(super) struct Video {
     /// Packets waiting for the decoder.
     pub(super) waiting: Arc<AtomicUsize>,
     pub(super) sequence: AtomicUsize,
+    watch: Arc<Watch>,
+    /// The stream's format, for a decoder that takes over.
+    config: MirrorConfig,
+    /// How many of the stream's decoders hung before this one.
+    hangs: u32,
+}
+
+/// Decoders on the graphics cards hung twice in a row: the processor decodes
+/// until the app starts again.
+static CARDS_HANG: AtomicBool = AtomicBool::new(false);
+
+/// What to do about a stream's decoder that hung, its `hangs`th.
+pub(crate) fn after_hang(hangs: u32) -> Next {
+    let next = after(hangs);
+    tracing::warn!(hangs, ?next, "a video decoder hangs");
+    if next == Next::Processor {
+        CARDS_HANG.store(true, Ordering::Release);
+    }
+    next
+}
+
+/// Whether decoders may use the graphics cards.
+pub(crate) fn cards_decode() -> bool {
+    !CARDS_HANG.load(Ordering::Acquire)
 }
 
 impl Sink {
     pub(super) fn new(window: Window) -> Sink {
-        Sink { window, pc: pc::shows(&window), video: OnceLock::new(), sound: Mutex::new(None) }
+        Sink { window, pc: pc::shows(&window), video: Mutex::new(None), sound: Mutex::new(None) }
     }
 }
 
 impl Video {
-    /// Starts the decoder thread for a stream whose first config says `codec`.
-    pub(super) fn start(window: Window, first: &MirrorConfig) -> Video {
+    /// Starts the decoder thread for a stream of the format `config`, whose
+    /// decoders before it hung `hangs` times.
+    fn start(window: Window, config: MirrorConfig, hangs: u32) -> Video {
         let (queue, items) = sync_channel(BACKLOG);
         let waiting = Arc::new(AtomicUsize::new(0));
         let counter = waiting.clone();
+        let watch = Arc::new(Watch::default());
+        let watched = watch.clone();
+        let (codec, size) = (config.codec.clone(), (config.width, config.height));
+        let video = Video { queue, waiting, sequence: AtomicUsize::new(0), watch, config, hangs };
         if STOPPING.load(Ordering::Acquire) {
-            return Video { queue, waiting, sequence: AtomicUsize::new(0) };
+            return video;
         }
         let number = newest_decoder(window, |newest| {
             *newest += 1;
             *newest
         });
-        let (codec, size) = (first.codec.clone(), (first.width, first.height));
         let started = std::thread::Builder::new().name("mirror-decoder".into()).spawn(move || {
-            decode(window, &codec, size, &items, &counter);
+            decode(window, &codec, size, &items, &counter, &watched);
             // Another PC's screen changes streams without a stop: the newer
             // one's pictures stay.
             if newest_decoder(window, |newest| *newest) == number && !pc::is_changing(&window) {
@@ -143,7 +173,42 @@ impl Video {
             }
             Err(e) => tracing::error!(error = %e, "can't start the video decoder"),
         }
-        Video { queue, waiting, sequence: AtomicUsize::new(0) }
+        video
+    }
+
+    /// Puts another decoder in place of one that hangs; whether it did. The
+    /// thread that hangs is left to itself.
+    fn unhang(&mut self, window: Window) -> bool {
+        if !self.watch.hangs(Instant::now()) {
+            return false;
+        }
+        self.watch.leave();
+        let hangs = self.hangs + 1;
+        if after_hang(hangs) == Next::GiveUp {
+            give_up(window, &self.config.codec);
+            // Nobody takes packets any more.
+            self.queue = sync_channel(1).0;
+            self.watch = Arc::default();
+        } else {
+            *self = Video::start(window, self.config.clone(), hangs);
+            // It asks for a keyframe with the first packet it gets.
+            let _ = self.queue.try_send(Item::Config(self.config.clone()));
+        }
+        true
+    }
+
+    /// Tells the decoder the stream's format. That matters: it waits for room
+    /// rather than drop it, but not for a decoder that hangs.
+    fn configure(&mut self, window: Window, config: MirrorConfig) {
+        self.config = config.clone();
+        let mut item = Item::Config(config);
+        while let Err(TrySendError::Full(back)) = self.queue.try_send(item) {
+            if self.unhang(window) {
+                return;
+            }
+            item = back;
+            std::thread::sleep(Duration::from_millis(5));
+        }
     }
 }
 
@@ -219,9 +284,10 @@ impl MirrorSink for Sink {
         if !can_record(codec) {
             stop_recording(self.window);
         }
-        let video = self.video.get_or_init(|| Video::start(self.window, &config));
-        // The format matters: wait for room rather than drop it.
-        let _ = video.queue.send(Item::Config(config));
+        let mut video = self.video.lock().unwrap_or_else(|e| e.into_inner());
+        video
+            .get_or_insert_with(|| Video::start(self.window, config.clone(), 0))
+            .configure(self.window, config);
     }
 
     fn packet(&self, keyframe: bool, time_us: u64, data: Vec<u8>) {
@@ -245,7 +311,9 @@ impl MirrorSink for Sink {
         {
             self.keyframe_please();
         }
-        let Some(video) = self.video.get() else { return };
+        let mut video = self.video.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(video) = video.as_mut() else { return };
+        video.unhang(self.window);
         let sequence = video.sequence.fetch_add(1, Ordering::Relaxed);
         // Count before publishing: the decoder can receive immediately.
         video.waiting.fetch_add(1, Ordering::AcqRel);
@@ -263,7 +331,9 @@ impl MirrorSink for Sink {
             // The decoder is behind; it starts over at the next keyframe.
             Err(TrySendError::Full(_)) => {
                 video.waiting.fetch_sub(1, Ordering::AcqRel);
-                self.keyframe_please();
+                if !video.watch.is_slow(Instant::now()) {
+                    self.keyframe_please();
+                }
             }
         }
     }
@@ -274,8 +344,15 @@ impl MirrorSink for Sink {
         if !matches!(phase(&self.window), Some(Phase::Asking)) && !pc::is_changing(&self.window) {
             stop_recording(self.window);
         }
-        if let Some(video) = self.video.get() {
-            let _ = video.queue.send(Item::Ended);
+        let Some(video) = self.video.lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
+        // With no room for it, the decoder ends once it has done what's queued.
+        let _ = video.queue.try_send(Item::Ended);
+        if video.watch.hangs(Instant::now()) {
+            // It doesn't get to that.
+            video.watch.leave();
+            if !pc::is_changing(&self.window) {
+                finished(self.window);
+            }
         }
     }
 
@@ -369,8 +446,12 @@ fn give_up(window: Window, codec: &str) {
 }
 
 /// A decoder for `stream`'s pictures, on the GPU when the PC has one (falling
-/// back to software on its own). On Windows, on the card that draws them.
+/// back to software on its own). On Windows, on the card that draws them. On
+/// the processor once decoders on the GPU hung.
 pub(crate) fn new_decoder(codec: &str, stream: &str, size: (u32, u32)) -> Result<Decoder, String> {
+    if !cards_decode() {
+        return Decoder::new_for_codec(codec).map_err(|e| e.to_string());
+    }
     #[cfg(windows)]
     let made = Decoder::for_stream(codec, stream, size);
     #[cfg(not(windows))]
@@ -389,12 +470,19 @@ pub(super) fn decode(
     first_size: (u32, u32),
     items: &Receiver<Item>,
     waiting: &AtomicUsize,
+    watch: &Watch,
 ) {
     let stream = window.key();
     // On the GPU, so big phone screens and several app windows stay smooth. In
     // the first config's codec, so an H.265 stream doesn't start an H.264
     // decoder only to replace it at once.
-    let mut decoder = match new_decoder(codec, &stream, first_size) {
+    let starting = watch.doing(Instant::now(), STARTS_WITHIN);
+    let made = new_decoder(codec, &stream, first_size);
+    drop(starting);
+    if watch.was_left() {
+        return;
+    }
+    let mut decoder = match made {
         Ok(decoder) => decoder,
         Err(e) => {
             tracing::error!(error = %e, %codec, "no decoder for codec");
@@ -417,6 +505,11 @@ pub(super) fn decode(
     let mut stats = Stats::new();
     let mut last_shown = Instant::now();
     while let Some(item) = next_item(items, &STOPPING) {
+        if watch.was_left() {
+            return;
+        }
+        let within = if matches!(item, Item::Config(_)) { STARTS_WITHIN } else { DECODES_WITHIN };
+        let _doing = watch.doing(Instant::now(), within);
         match item {
             Item::Config(config) => {
                 if decoder.codec() != config.codec {
@@ -446,17 +539,21 @@ pub(super) fn decode(
                 gate.reset();
                 // Another size can belong on another card.
                 #[cfg(windows)]
-                match decoder.follow(&stream, size) {
-                    Ok(true) => gpu_off = GpuOff::default(),
-                    Ok(false) => {}
-                    Err(error) => tracing::warn!(%error, "no decoder for the new size; keeping the old one"),
+                if cards_decode() {
+                    match decoder.follow(&stream, size) {
+                        Ok(true) => gpu_off = GpuOff::default(),
+                        Ok(false) => {}
+                        Err(error) => {
+                            tracing::warn!(%error, "no decoder for the new size; keeping the old one");
+                        }
+                    }
                 }
             }
             Item::Packet { keyframe, time_us, data, sequence, received } => {
                 waiting.fetch_sub(1, Ordering::AcqRel);
                 // The window drew for the first time, or went to another card.
                 #[cfg(windows)]
-                if decoder.window_moved(&stream) {
+                if cards_decode() && decoder.window_moved(&stream) {
                     match decoder.follow(&stream, size) {
                         Ok(true) => {
                             tracing::info!(gpu = decoder.on_gpu(), "decoding moved with the window");
@@ -488,6 +585,9 @@ pub(super) fn decode(
                 let decoded_frames = decoder.decode_frames(&data, time_us);
                 #[cfg(not(windows))]
                 let decoded_frames = decoder.decode(&data, time_us);
+                if watch.was_left() {
+                    return;
+                }
                 let frames = match decoded_frames {
                     Ok(frames) => frames,
                     Err(e) => {
@@ -605,7 +705,12 @@ pub(super) fn decode(
                         stats.shown(window, decoded, converted.elapsed());
                     } else {
                         #[cfg(windows)]
-                        let cpu_picture = match decoder.read_frame(frame) {
+                        let read = decoder.read_frame(frame);
+                        if watch.was_left() {
+                            return;
+                        }
+                        #[cfg(windows)]
+                        let cpu_picture = match read {
                             Ok(picture) => picture,
                             Err(error) => {
                                 tracing::warn!(%error, "mirror frame readback failed");
@@ -838,5 +943,45 @@ impl Stats {
     fn restart_log(&mut self) {
         let adapt = std::mem::replace(&mut self.adapt, adaptive::Window::new());
         *self = Stats { adapt, ..Stats::new() };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn config(width: u32) -> MirrorConfig {
+        MirrorConfig { codec: "h264".into(), width, height: 1920, session: 1822, display: None }
+    }
+
+    /// A new format waited for room in the queue, for ever with a decoder that
+    /// hangs, and the core's thread with it (#1822).
+    #[test]
+    fn a_decoder_that_hangs_holds_nobody_up() {
+        let (done, finished) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let window = Window { device: DeviceId([22; 32]), session: 1822 };
+            // Its queue is full, and it's at something for longer than it may.
+            let (queue, _items) = sync_channel(1);
+            queue.try_send(Item::Ended).unwrap();
+            let watch = Arc::new(Watch::default());
+            let _doing = watch.doing(Instant::now(), Duration::ZERO);
+            std::thread::sleep(Duration::from_millis(5));
+            let mut video = Video {
+                queue,
+                waiting: Arc::default(),
+                sequence: AtomicUsize::new(7),
+                watch: watch.clone(),
+                config: config(864),
+                hangs: 0,
+            };
+            video.configure(window, config(1080));
+            assert!(watch.was_left(), "the thread that hangs is given up");
+            assert_eq!((video.hangs, video.config.width), (1, 1080), "another one has the new format");
+            assert_eq!(video.sequence.load(Ordering::Relaxed), 0, "and starts from the beginning");
+            assert!(!video.watch.was_left() && !video.unhang(window));
+            done.send(()).unwrap();
+        });
+        finished.recv_timeout(Duration::from_secs(20)).expect("it waited for a decoder that hangs");
     }
 }

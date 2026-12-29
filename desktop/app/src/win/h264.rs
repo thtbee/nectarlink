@@ -48,7 +48,10 @@ use windows::{
     core::Interface,
 };
 
-use nectarlink_desktop_logic::decode_place::{Drawing, Place, places, shares, stays};
+use nectarlink_desktop_logic::{
+    decode_place::{Drawing, Place, places, shares, stays},
+    decoder_watch::Silence,
+};
 
 use crate::bridge::native::ffi;
 
@@ -364,6 +367,10 @@ fn has_slice(codec: &str, data: &[u8]) -> bool {
 /// that goes on is stuck, and another adapter or software takes over.
 const FULL_FOR: Duration = Duration::from_millis(500);
 
+/// How often a decoder may change its format or answer without a picture, for
+/// one packet. A stream that starts does it once or twice.
+const MOST_EMPTY: u32 = 32;
+
 /// Puts one access unit into a decoder. `put` says `Some(why)` while it's full:
 /// then what's ready is taken out first (`take`) and it's tried again, until
 /// nothing came out for `patience`.
@@ -399,6 +406,7 @@ pub struct Decoder {
     drawing: Drawing,
     size: (u32, u32),
     places: Vec<Place>,
+    silence: Silence,
     /// Where GPU pictures are copied to be read, reused while the size stays.
     staging: Option<(ID3D11Texture2D, D3D11_TEXTURE2D_DESC)>,
     /// The decoded size, as the output type says (padded).
@@ -626,6 +634,7 @@ impl Decoder {
                 drawing: Drawing::NotYet,
                 size: (0, 0),
                 places: Vec::new(),
+                silence: Silence::default(),
                 staging: None,
                 coded: (0, 0),
                 provides_samples: false,
@@ -703,7 +712,13 @@ impl Decoder {
     /// Decode without reading GPU pixels back. Reference frames are still
     /// decoded even when the caller discards their output to catch up.
     pub fn decode_frames(&mut self, data: &[u8], time_us: u64) -> windows::core::Result<Vec<DecodedFrame>> {
-        let result = self.decode_on(data, time_us);
+        let mut result = self.decode_on(data, time_us);
+        if let Ok(frames) = &result
+            && self.silence.packet(frames.is_empty() && has_slice(&self.codec, data))
+        {
+            tracing::warn!(codec = self.codec, gpu = self.on_gpu(), "the decoder gives no pictures");
+            result = Err(E_FAIL.into());
+        }
         if result.is_err() && self.gpu.is_some() {
             self.recover_gpu();
         }
@@ -743,7 +758,12 @@ impl Decoder {
     fn drain(&mut self, expects_picture: bool) -> windows::core::Result<Vec<DecodedFrame>> {
         let mut pictures = Vec::new();
         let mut waits = 0u32;
+        // Answers without a picture, which a broken decoder can give for ever.
+        let mut empty = 0u32;
         loop {
+            if empty > MOST_EMPTY {
+                return Err(E_FAIL.into());
+            }
             let provided = if self.provides_samples {
                 None
             } else {
@@ -775,6 +795,8 @@ impl Decoder {
                             height: self.coded.1,
                             colors: self.colors,
                         });
+                    } else {
+                        empty += 1;
                     }
                 }
                 Err(e) if e.code() == MF_E_TRANSFORM_NEED_MORE_INPUT => {
@@ -791,7 +813,10 @@ impl Decoder {
                     }
                     return Ok(pictures);
                 }
-                Err(e) if e.code() == MF_E_TRANSFORM_STREAM_CHANGE => self.choose_output()?,
+                Err(e) if e.code() == MF_E_TRANSFORM_STREAM_CHANGE => {
+                    empty += 1;
+                    self.choose_output()?;
+                }
                 Err(e) => return Err(e),
             }
         }
