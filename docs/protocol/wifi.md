@@ -67,8 +67,8 @@ offer that's declined, missed or too old never carried it, and it's never in a n
 That's how NectarLink's own apps behave. The sender can't check it: a modified device can fetch
 the password without asking its user, once the offer reached it. So an offer is made only for a
 device its user trusts with the password, and the sender goes by what it knows itself, whether
-the password was fetched. When it was and the result is `declined` or `failed`, or the offer is
-cancelled after it, the sender says that the other device got the password.
+the password was fetched. When it was and the result is `declined` or `failed`, the offer itself is
+refused, or it's cancelled after it, the sender says that the other device got the password.
 
 ## 4. Rules
 

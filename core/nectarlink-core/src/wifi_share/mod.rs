@@ -173,13 +173,21 @@ pub(crate) async fn offer(
     // Taken back if this stops half way, the app closing its window included.
     let mut unsent = Unsent { shared, peer, id, armed: true };
     let answer = session.request(env, ANSWER_LIMIT).await;
+    let answered = answer.is_ok();
     let answer = answer.and_then(|reply| reply.expect(types::OK).map_err(Error::of_answer));
     if let Err(error) = answer {
+        let over = lock(&shared.wifi_offers).take_sent(&peer, id);
+        unsent.armed = false;
+        let end = over.and_then(|going| not_taken(&going, answered));
+        if let Some(end) = end {
+            tracing::info!(peer = %peer.short(), ?end, "a Wi-Fi network this device offered is over");
+            shared.emit(NodeEvent::WifiShareEnded { device: peer, offer: id, end });
+        }
         if matches!(error, Error::Timeout) {
             // It may be on that screen by now.
             let _ = session.send(Envelope::new(types::WIFI_CANCEL, &WireId { offer: id.0 })?).await;
         }
-        return Err(error);
+        return if end.is_some() { Ok(()) } else { Err(error) };
     }
     if !lock(&shared.wifi_offers).is_sent(&peer, id) {
         // Taken back meanwhile, or answered already.
@@ -198,6 +206,16 @@ pub(crate) async fn offer(
         }
     });
     Ok(())
+}
+
+/// How an offer the other device didn't take ended, if its password had left by then: with a
+/// refusal (`answered`), or without a word. None while it's still here.
+fn not_taken(going: &Going, answered: bool) -> Option<WifiShareEnd> {
+    going.given().then_some(if answered {
+        WifiShareEnd::Answered { outcome: WifiOutcome::Failed, given: true }
+    } else {
+        WifiShareEnd::Unheard
+    })
 }
 
 struct Unsent<'a> {
@@ -432,6 +450,25 @@ mod tests {
             assert_eq!(WifiOutcome::from_wire(outcome.as_wire()), outcome);
         }
         assert_eq!(WifiOutcome::from_wire("later"), Shown);
+    }
+
+    #[test]
+    fn an_offer_that_isnt_taken_says_when_its_password_left() {
+        let (peer, id, now) = (DeviceId([1; 32]), WifiOfferId::new(), Instant::now());
+        let end = |fetched: bool, answered: bool| {
+            let mut offers = Offers::default();
+            let key = Some("correct horse".to_owned().into());
+            assert!(offers.send(peer, Going::new(id, 7, key, now + OFFER_TTL), now));
+            if fetched {
+                assert!(offers.give(&peer, id, 7, now).is_some());
+            }
+            not_taken(&offers.take_sent(&peer, id).unwrap(), answered)
+        };
+        assert_eq!(end(false, true), None);
+        assert_eq!(end(false, false), None);
+        let refused = WifiShareEnd::Answered { outcome: WifiOutcome::Failed, given: true };
+        assert_eq!(end(true, true), Some(refused));
+        assert_eq!(end(true, false), Some(WifiShareEnd::Unheard));
     }
 
     #[test]
