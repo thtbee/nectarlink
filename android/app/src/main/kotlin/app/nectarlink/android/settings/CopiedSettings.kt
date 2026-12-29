@@ -131,7 +131,16 @@ internal class CopiedSetting(
         default is Int -> raw as? Int
         default is Float -> (raw as? Number)?.toFloat()
         else -> raw as? String
-    }?.let(takes)
+    }?.let { value ->
+        // A file can be made by hand: whatever it trips over, it's a value the app wouldn't take.
+        try {
+            takes(value)
+        } catch (_: RuntimeException) {
+            null
+        } catch (_: StackOverflowError) {
+            null
+        }
+    }
 
     /** [value] as a file holds it. */
     fun json(value: Any): Any = when {

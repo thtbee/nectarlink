@@ -79,6 +79,14 @@ class PagesEditingTest {
     }
 
     @Test
+    fun `a side with more than it takes now can still be changed, but not get wider`() {
+        val screen = PageKinds.fresh(PageKind.SCREEN).let { it.copy(screen = checkNotNull(it.screen).copy(left = ButtonRow(List(15) { n -> named("x$n") }))) }
+        val renamed = checkNotNull(BoardEdits.change(screen, Board.SIDES, "x3") { it.copy(name = "Mine") })
+        assertEquals("Mine", BoardEdits.button(renamed, Board.SIDES, "x3")?.name)
+        assertNull(BoardEdits.change(screen, Board.SIDES, "x3") { it.copy(width = 2) })
+    }
+
+    @Test
     fun `buttons go to the emptier side in full screen, and what leaves the bar waits in its menu`() {
         val screen = PageKinds.fresh(PageKind.SCREEN)
         val added = checkNotNull(BoardEdits.add(screen, Board.SIDES, named("refresh")))
@@ -262,6 +270,10 @@ class PagesEditingTest {
         assertEquals("a tap clicks again", PadGesture.TAP.standard, page.does(PadGesture.TAP))
         assertEquals(OpensFirst.LastUsed, mended.first)
         assertEquals(ControlPages.MOST, PageRules.mended(ControlPages(List(40) { PageKinds.fresh(PageKind.EMPTY, "own_$it") })).pages.size)
+        // Any number of a standard kind, which only a file made by hand has.
+        val many = PageRules.mended(ControlPages(List(40) { PageKinds.fresh(PageKind.TOUCHPAD, "own_$it") }))
+        assertEquals(ControlPages.MOST, many.pages.size)
+        assertTrue(many.pages.map { it.id }.containsAll(PageKinds.standard().pages.map { it.id }))
         val hidden = PageRules.mended(ControlPages(PageKinds.standard().pages.map { it.copy(hidden = true) }))
         assertNotNull(hidden.shown.firstOrNull())
     }

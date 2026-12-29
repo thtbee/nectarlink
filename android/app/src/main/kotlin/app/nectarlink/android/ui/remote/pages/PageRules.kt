@@ -36,8 +36,9 @@ internal object PageRules {
         val pages = read.pages.distinctBy { it.id }.map(::mended).toMutableList()
         // The four standard pages can be hidden, never gone.
         for (kind in PageKind.entries) if (kind.standard && pages.none { it.id == kind.saved }) pages += PageKinds.fresh(kind)
-        val own = pages.filter { !it.kind.standard }
-        for (page in own.drop(ControlPages.MOST - pages.count { it.kind.standard })) pages -= page
+        // By its ID too: a file made by hand can have any number of a standard kind.
+        val (standard, own) = pages.partition { it.kind.standard && it.id == it.kind.saved }
+        for (page in own.drop(ControlPages.MOST - standard.size)) pages -= page
         if (pages.all { it.hidden }) pages[0] = pages[0].copy(hidden = false)
         val first = (read.first as? OpensFirst.Page)?.takeIf { asked -> pages.any { it.id == asked.id && !it.hidden } }
         return read.copy(pages = pages, first = first ?: OpensFirst.LastUsed, screens = read.screens.mapValues { mended(it.value) })

@@ -341,6 +341,19 @@ class SettingsFileTest {
     }
 
     @Test
+    fun `a file made by hand with too many pages is read, not tripped over`() {
+        val pages = PageKinds.standard()
+        val many = pages.copy(pages = List(30) { pages.pages[0].copy(id = "own_$it") })
+        assertEquals(1, found(file("screen.controlPages" to JSONObject(PagesJson.write(many)))).changes.size)
+    }
+
+    @Test
+    fun `a value the app trips over is left out like any it wouldn't take`() {
+        val odd = CopiedSetting("x", Place.Language, "", takes = { throw IllegalArgumentException("odd") })
+        assertNull(odd.read("anything"))
+    }
+
+    @Test
     fun `other files are refused whole`() {
         fun problem(text: String) = SettingsFile.parse(text, able, defaults)
         assertEquals(SettingsFound.Problem.NOT_SETTINGS, problem("not json"))

@@ -112,12 +112,12 @@ internal object BoardEdits {
         return page.withRows(board, rows.mapAt(spot.row) { it.without(spot.place) })
     }
 
-    /** With [change] made to the button [id]; null when it gets too wide for its row. */
+    /** With [change] made to the button [id]; null when it gets too wide for its row. One that's over already can stay so. */
     fun change(page: ControlPage, board: Board, id: String, change: (PageButton) -> PageButton): ControlPage? {
         val rows = page.rowsOf(board)
         val spot = rows.spotOf(id) ?: return page
         val next = rows.mapAt(spot.row) { row -> row.copy(buttons = row.buttons.mapAt(spot.place, change)) }
-        if (next[spot.row].width > RowRoom.of(board)) return null
+        if (next[spot.row].width > maxOf(RowRoom.of(board), rows[spot.row].width)) return null
         return page.withRows(board, next)
     }
 
