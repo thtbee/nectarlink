@@ -172,11 +172,12 @@ pub fn hold_key(held: &HeldKey) -> bool {
 /// The desktop repeats it.
 pub fn repeat_held_key(_held: &HeldKey) {}
 
-/// Lets go of `held`.
-pub fn let_go_of_key(held: &HeldKey) {
+/// Lets go of `held`. Always `true`: once a way to send it is gone, so is what it held.
+pub fn let_go_of_key(held: &HeldKey) -> bool {
     // First, so that a shortcut in between lets go of its own Ctrl.
     down().retain(|code| *code != held.code);
     held.send(&[(held.code, false)]);
+    true
 }
 
 /// Lets go of a button that another copy of NectarLink pressed.

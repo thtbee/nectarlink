@@ -164,11 +164,11 @@ pub fn repeat_held_key(held: &HeldKey) {
     send_raw(&around);
 }
 
-/// Lets go of `held`.
-pub fn let_go_of_key(held: &HeldKey) {
+/// Lets go of `held`. `false` when Windows didn't take it.
+pub fn let_go_of_key(held: &HeldKey) -> bool {
     // First, so that a shortcut in between lets go of its own Ctrl.
     down().retain(|key| *key != held.key);
-    send_raw(&[held.release()]);
+    send_raw(&[held.release()])
 }
 
 /// Lets go of a button that another copy of NectarLink pressed.
@@ -179,12 +179,13 @@ pub fn release_button_of_another_copy(button: MouseButton) {
 }
 
 /// Whether what's sent now reaches the program in front: not at the lock screen or
-/// an administrator prompt (which are looked for anew), nor while an
+/// an administrator prompt (which are looked for anew), nor while another user is
+/// in front or Remote Desktop is disconnected, nor while an
 /// administrator's window has the focus, which Windows keeps input from, releases
 /// too, without an error.
 pub fn held_input_reaches() -> bool {
     static ELEVATED: OnceLock<bool> = OnceLock::new();
-    if !look_at_desktop() {
+    if !look_at_desktop() || crate::platform::secure_desktop::no_input_desktop() {
         return false;
     }
     // SAFETY: a plain query.

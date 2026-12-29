@@ -299,7 +299,8 @@ one once nothing is.
 The PC lets go of everything a phone holds:
 
 - when a `hold` hasn't come for 1 second. If the phone still holds it after
-  that, its next `hold` presses it again;
+  that, a later `hold` presses it again: not the first one, nor any within 50 ms
+  of it, which may have waited on a stalled link;
 - when the link drops, the phone is unpaired, or `remote_input` is turned off;
 - when NectarLink on the PC quits. Where the system leaves a key down after
   the program that pressed it is gone (Windows, macOS, X11), a crash has to be

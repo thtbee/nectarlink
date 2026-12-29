@@ -149,9 +149,9 @@ impl Hands for System {
     }
 
     fn release(&mut self, held: &input::HeldKey) -> bool {
-        input::let_go_of_key(held);
+        let taken = input::let_go_of_key(held);
         // Looked at after it was sent: a prompt that came up just before swallowed it.
-        if !input::held_input_reaches() {
+        if !taken || !input::held_input_reaches() {
             return false;
         }
         if let Some(code) = held.code() {
@@ -219,6 +219,9 @@ pub fn second_copy_main() -> Option<ExitCode> {
     if args.next().as_deref() != Some(ARG.as_ref()) || args.next().is_some() {
         return None;
     }
+    // A first look now, while the desktop is the user's: it tells a PC where the look
+    // never works from one with another user in front later.
+    let _ = input::held_input_reaches();
     let mut left = left_down(io::stdin().lock());
     loop {
         left.retain(|&code| !let_go_of_code(code));
@@ -240,7 +243,9 @@ fn let_go_of_code(code: u32) -> bool {
             input::release_button_of_another_copy(button);
         }
     } else if let Some(held) = input::HeldKey::of_code(code) {
-        input::let_go_of_key(&held);
+        if !input::let_go_of_key(&held) {
+            return false;
+        }
     }
     input::held_input_reaches()
 }

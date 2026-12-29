@@ -21,6 +21,8 @@ struct Pc {
     away: bool,
     /// It comes up right as the next release is sent.
     away_at_release: bool,
+    /// It doesn't take a release, though its desktop seems to be there.
+    refuses: bool,
     repeats: bool,
 }
 
@@ -57,7 +59,7 @@ impl Hands for Fake {
         if std::mem::take(&mut pc.away_at_release) {
             pc.away = true;
         }
-        if pc.away {
+        if pc.away || pc.refuses {
             return false;
         }
         pc.done.push(format!("-{key}"));
@@ -149,9 +151,55 @@ fn a_phone_that_goes_quiet_is_let_go_after_a_second() {
     assert_eq!((w.down(), w.buttons()), (vec!["ctrl", "w"], RIGHT));
     w.wait(101);
     assert_eq!((w.down(), w.buttons()), (vec![], 0));
-    // The Wi-Fi is back, and the finger never left.
+    // The Wi-Fi is back, and the finger never left: down again with the next word.
+    w.holds(ONE, &["w"], 0);
+    assert_eq!(w.down(), Vec::<&str>::new());
+    w.wait(100);
     w.holds(ONE, &["w"], 0);
     assert_eq!(w.down(), ["w"]);
+}
+
+#[test]
+fn what_a_stall_held_up_presses_nothing_again() {
+    let mut w = World::new();
+    w.holds(ONE, &["space"], LEFT);
+    w.wait(2_000);
+    assert_eq!(w.done(), ["+space", "-space"]);
+    // All of it at once, and the finger was gone before the end.
+    for _ in 0..19 {
+        w.holds(ONE, &["space"], LEFT);
+        assert_eq!(w.buttons(), 0);
+    }
+    w.holds(ONE, &[], 0);
+    assert_eq!((w.done(), w.buttons()), (vec![], 0));
+    // Later presses count at once.
+    w.wait(500);
+    w.holds(ONE, &["space"], LEFT);
+    assert_eq!((w.down(), w.buttons()), (vec!["space"], LEFT));
+}
+
+#[test]
+fn a_new_session_after_a_silence_counts_from_its_first_word() {
+    let mut w = World::new();
+    w.says(ONE, 1, 1, &["w"], 0);
+    w.wait(1_100);
+    w.says(ONE, 2, 1, &["a"], 0);
+    assert_eq!(w.down(), ["a"]);
+}
+
+/// Windows with another user in front: the release is refused, not lost.
+#[test]
+fn a_release_that_was_refused_is_tried_until_it_arrives() {
+    let mut w = World::new();
+    w.holds(ONE, &["w"], 0);
+    w.pc.0.borrow_mut().refuses = true;
+    w.holds(ONE, &[], 0);
+    w.wait(60_000);
+    assert_eq!(w.down(), ["w"]);
+    w.pc.0.borrow_mut().refuses = false;
+    w.wait(100);
+    assert_eq!(w.down(), Vec::<&str>::new());
+    assert_eq!(w.held.next_look(w.now), None);
 }
 
 #[test]

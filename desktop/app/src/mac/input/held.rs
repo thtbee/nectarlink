@@ -120,8 +120,8 @@ pub fn repeat_held_key(held: &HeldKey) {
     post(held.0, true, true);
 }
 
-/// Lets go of `held`.
-pub fn let_go_of_key(held: &HeldKey) {
+/// Lets go of `held`. Always `true`: macOS doesn't say whether it took it.
+pub fn let_go_of_key(held: &HeldKey) -> bool {
     down().retain(|key| *key != held.0);
     if let MacKey::Modifier { flag, .. } = held.0 {
         let mut last = LET_GO.lock().unwrap_or_else(|e| e.into_inner());
@@ -130,6 +130,7 @@ pub fn let_go_of_key(held: &HeldKey) {
         *last = Some((others | flag, Instant::now()));
     }
     post(held.0, false, false);
+    true
 }
 
 /// Lets go of a button that another copy of NectarLink pressed.

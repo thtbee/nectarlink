@@ -454,9 +454,10 @@ fn look_at_desktop() -> bool {
 }
 
 fn look(mut desktop: std::sync::MutexGuard<'_, crate::platform::secure_desktop::Watch>) -> bool {
-    use crate::platform::secure_desktop::{Change, InputDesktop, LastLook, input_desktop};
+    use crate::platform::secure_desktop::{Change, InputDesktop, LastLook, input_desktop, no_input_desktop};
     let shown = input_desktop() == InputDesktop::Secure;
-    if desktop.observe(shown) == Some(Change::Gone) {
+    // Another user in front isn't the way back: a release now would be lost.
+    if !no_input_desktop() && desktop.observe(shown) == Some(Change::Gone) {
         release_held_buttons();
         close_switcher();
         crate::remote::clear_held_ownership();

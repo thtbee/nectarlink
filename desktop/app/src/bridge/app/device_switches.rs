@@ -49,6 +49,10 @@ pub(super) fn write_device_toggle(
             });
             return;
         }
+        if name_str == "remote_input" && !on {
+            // What it said between the switch moving and the write counted still.
+            crate::held_down::not_allowed(id);
+        }
         #[cfg(windows)]
         if name_str == "remote_input" && !on {
             // Cover steps accepted between the switch moving and the write.

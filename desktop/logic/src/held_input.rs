@@ -26,6 +26,9 @@ pub mod guard;
 
 /// No word from a phone for this long: everything it holds is let go.
 pub const RELEASE_AFTER: Duration = Duration::from_millis(1000);
+/// After such a silence, words that come closer together than this waited on the way:
+/// what they say may be over already. A phone says it every 100 ms.
+const CAUGHT_UP_AFTER: Duration = Duration::from_millis(50);
 /// How often to look, while anything is down, whether it still may be.
 pub const LOOK_EVERY: Duration = Duration::from_millis(100);
 
@@ -102,9 +105,31 @@ struct Phone {
     up_buttons: u8,
     /// The buttons that were pressed for it.
     pressed_buttons: u8,
+    /// It went quiet with something down, in this session.
+    quiet: Option<Quiet>,
+}
+
+struct Quiet {
+    session: u64,
+    /// Its first word since.
+    back: Option<Instant>,
 }
 
 impl Phone {
+    /// Whether what it says at `came` may be from before it went quiet.
+    fn catches_up(&mut self, session: u64, came: Instant) -> bool {
+        let Some(quiet) = self.quiet.as_mut().filter(|quiet| quiet.session == session) else {
+            self.quiet = None;
+            return false;
+        };
+        let back = *quiet.back.get_or_insert(came);
+        if came.saturating_duration_since(back) < CAUGHT_UP_AFTER {
+            return true;
+        }
+        self.quiet = None;
+        false
+    }
+
     fn holds(&self) -> bool {
         !self.keys.is_empty() || self.buttons != 0
     }
@@ -170,6 +195,7 @@ impl<H: Hands> Held<H> {
             up_keys: Vec::new(),
             up_buttons: 0,
             pressed_buttons: 0,
+            quiet: None,
         });
         let number = (hold.session, hold.n);
         // An old one can't press anything again.
@@ -178,8 +204,11 @@ impl<H: Hands> Held<H> {
         }
         this.last = number;
         this.seen = came;
-        if now.saturating_duration_since(came) >= RELEASE_AFTER {
-            // It waited here (a desktop asking the user, say): too late to count.
+        // It waited here (a desktop asking the user, say): too late to count.
+        let late = now.saturating_duration_since(came) >= RELEASE_AFTER;
+        // Or the link stood still, and all it held up comes at once: pressing now would
+        // click where the pointer is by now, for a finger that's long gone.
+        if this.catches_up(hold.session, came) || late {
             this.let_go();
         } else {
             this.up_keys.retain(|key| hold.keys.contains(key));
@@ -216,6 +245,7 @@ impl<H: Hands> Held<H> {
         for (id, phone) in &mut self.phones {
             if phone.holds() && now.saturating_duration_since(phone.seen) >= RELEASE_AFTER {
                 phone.let_go();
+                phone.quiet = Some(Quiet { session: phone.last.0, back: None });
                 quiet.push(*id);
             }
         }
