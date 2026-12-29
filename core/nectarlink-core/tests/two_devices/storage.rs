@@ -871,6 +871,32 @@ async fn a_fetch_ends_when_the_file_changed_or_nobody_comes_back() {
     let (ended, ()) = tokio::join!(fetch("written", WAIT, true), written);
     assert!(matches!(ended, Err(Error::Protocol(_))), "{ended:?}");
 
+    // One that only got longer meanwhile, as a log does, arrives as it was. With something
+    // else in it as well, it's a mix.
+    let was = std::fs::read(&film).unwrap();
+    for (name, writes_over) in [("log", false), ("both", true)] {
+        let mut hold = pc.node.hold_at("fetch.read");
+        let grows = async {
+            use std::io::{Seek, SeekFrom, Write};
+            with_timeout("some of it is here", hold.reached()).await;
+            let mut there = std::fs::OpenOptions::new().write(true).open(&film).unwrap();
+            there.seek(SeekFrom::End(0)).unwrap();
+            there.write_all(b"one more line").unwrap();
+            if writes_over {
+                there.rewind().unwrap();
+                there.write_all(&[7; 5]).unwrap();
+            }
+            hold.release();
+        };
+        let (ended, ()) = tokio::join!(fetch(name, WAIT, true), grows);
+        if writes_over {
+            assert!(matches!(ended, Err(Error::Protocol(_))), "{ended:?}");
+        } else {
+            assert_eq!(ended.unwrap().version.size, size);
+            assert!(std::fs::read(into.path().join(name)).unwrap() == was);
+        }
+    }
+
     let mut hold = pc.node.hold_at("fetch.read");
     let changed = async {
         with_timeout("some of it is here", hold.reached()).await;

@@ -91,7 +91,8 @@ impl Node {
     /// Copies the file `path` on a connected device into `file`, a new one at `part`, and
     /// goes on where it was when the connection drops: it waits up to `wait_for` for the
     /// device to come back, and uses that connection only if `may_go_on` says so. `part`
-    /// stays, also when this fails. A file that changes there meanwhile is an error.
+    /// stays, also when this fails. A file that changes there meanwhile is an error,
+    /// unless it only got longer: then it arrives as it was.
     pub async fn storage_fetch(
         &self,
         peer: DeviceId,

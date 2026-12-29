@@ -78,10 +78,12 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
     pub(super) async fn run(
         &mut self,
         writer: &mut PartWriter,
-        mut hasher: Option<&mut blake3::Hasher>,
+        hasher: Option<&mut blake3::Hasher>,
         mut first: Option<(StorageReadMeta, RecvStream)>,
         mut doing: impl FnMut(Doing),
     ) -> std::result::Result<StorageVersion, Stopped> {
+        let mut own = blake3::Hasher::new();
+        let mut hasher = Some(hasher.unwrap_or(&mut own));
         let mut file: Option<StorageVersion> = None;
         let mut done = 0u64;
         let (mut tries, mut give_up_at) = (0u32, None);
@@ -103,7 +105,8 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
                 continue;
             }
             if let Some(file) = file.filter(|file| file.size == done) {
-                self.check_at_end(file).await?;
+                let came = hasher.as_ref().map(|hasher| hasher.finalize());
+                self.check_at_end(file, came).await?;
                 if self.is_cancelled() {
                     return Err(Stopped::Cancelled);
                 }
@@ -260,7 +263,12 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
 
     /// Whether the other device still has the `file` that came: one written meanwhile would
     /// be a bit of both versions. All of it is here, so not being able to ask is no error.
-    async fn check_at_end(&self, file: StorageVersion) -> std::result::Result<(), TransferFailure> {
+    /// One that only got longer, such as a log, still begins with what `came`.
+    async fn check_at_end(
+        &self,
+        file: StorageVersion,
+        came: Option<blake3::Hash>,
+    ) -> std::result::Result<(), TransferFailure> {
         let Some(session) = self.session() else { return Ok(()) };
         // Reading nothing of it tells its size and date now.
         let asked = tokio::select! {
@@ -268,7 +276,36 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
             () = self.cancelled() => return Ok(()),
             asked = open_read_stream(self.shared, &session, self.path.clone(), 0, Some(0)) => asked,
         };
-        asked.map_or(Ok(()), |(now, _)| self.check(&now, Some(file)))
+        let Ok((now, _)) = asked else { return Ok(()) };
+        if now.size > file.size
+            && let Some(came) = came
+        {
+            let begins = tokio::select! {
+                biased;
+                () = self.cancelled() => return Ok(()),
+                begins = self.hash_of_first(&session, file.size) => begins,
+            };
+            match begins {
+                Some(begins) if begins != came => {}
+                _ => return Ok(()),
+            }
+        }
+        self.check(&now, Some(file))
+    }
+
+    /// What the first `length` bytes of the file hash to now, or `None` when they don't all come.
+    async fn hash_of_first(&self, session: &Arc<Session>, length: u64) -> Option<blake3::Hash> {
+        let (_, mut recv) =
+            open_read_stream(self.shared, session, self.path.clone(), 0, Some(length)).await.ok()?;
+        let mut hasher = blake3::Hasher::new();
+        let mut got = 0u64;
+        while got < length {
+            let chunk =
+                tokio::time::timeout(STREAM_TIMEOUT, recv.read_chunk(CHUNK_SIZE)).await.ok()?.ok()??;
+            got += chunk.len() as u64;
+            hasher.update(&chunk);
+        }
+        (got == length).then(|| hasher.finalize())
     }
 
     fn is_cancelled(&self) -> bool {

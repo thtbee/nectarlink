@@ -657,11 +657,11 @@ change things that need a step from you, and its notes say so.
   get the plain mouse wheel back, turn off **Scroll apps like a finger** in the phone's **Settings › Screen and
   control**. Thanks to Del on Discord.
 - **A file changed on the phone isn't lost when you save it on Linux or a Mac.** If it changed there while you had
-  it open on the PC, both versions are kept, as in File Explorer, and a notification says so.
+  it open on the PC, your save goes into the file and the phone's version is kept beside it. A notification says so.
 - **Synced files and downloads go on after a dropped connection.** A large file from the phone in a synced folder,
   or one you get on the phone from **Browse PC files**, goes on where it was instead of starting again or ending.
 - **A file that changes while it's copied from the other device no longer arrives as a mix of both versions.** The
-  copy fails instead, and you can start it again.
+  copy fails instead, and you can start it again. A file that only got longer, such as a log, still arrives.
 - **A setting you search for in Settings always shows where it is.** With several devices, one that only shows for
   the device beside your PC stayed out of sight. In a narrow window, so did the section of a setting that's hidden.
 - **Turning the phone's screen on no longer drops a connection that only needs a moment to wake up.** The same goes
