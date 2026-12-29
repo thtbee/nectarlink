@@ -877,6 +877,10 @@ impl Os for Mac {
         true
     }
 
+    fn ctrl_tab_switches(&self) -> bool {
+        true
+    }
+
     /// Control stands in for it, and is pressed for much else.
     fn win_is_home(&self) -> bool {
         false

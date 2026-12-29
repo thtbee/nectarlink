@@ -183,6 +183,11 @@ pub(super) struct Flow<O: Os> {
     /// That PC takes keys by where they are on the keyboard (#1450). Asked
     /// each time too: it may have been updated.
     pub(super) by_position: bool,
+    /// That PC can hold its window switcher open (`input.gestures`). Asked
+    /// again as `by_position` is.
+    pub(super) has_switcher: bool,
+    /// Its switcher is open, for as long as Command is held here.
+    switching: bool,
     /// Modifiers pressed on their own there.
     pub(super) lone: Lone,
     /// Counts the times the mouse went over, so an answer or a failed send
@@ -232,6 +237,11 @@ fn facing(os: &impl Os, edges: &Edges, edge: &Edge, x: i32, y: i32) -> FacingEdg
 /// Whether `device` types a key by where it is on the keyboard.
 fn takes_positions(device: DeviceId) -> bool {
     crate::core_host::node().is_some_and(|node| node.peer_offers(device, nectarlink_core::INPUT_POSITIONS))
+}
+
+/// Whether `device` can hold its window switcher open.
+fn has_switcher(device: DeviceId) -> bool {
+    crate::core_host::node().is_some_and(|node| node.peer_offers(device, nectarlink_core::INPUT_GESTURES))
 }
 
 /// Whether `device` is a PC (a desktop or laptop) rather than a phone.
@@ -295,6 +305,8 @@ impl<O: Os> Flow<O> {
             to_pc: false,
             to_mac: false,
             by_position: false,
+            has_switcher: false,
+            switching: false,
             lone: Lone::default(),
             handoff: 0,
             session: None,
@@ -422,6 +434,8 @@ impl<O: Os> Flow<O> {
                 self.mods = Mods::already_held(self.os.mods(), caps, self.os.right_alt_held());
                 self.lone = Lone::default();
                 self.by_position = self.to_pc && takes_positions(self.edge.device);
+                self.has_switcher = self.to_pc && has_switcher(self.edge.device);
+                self.switching = false;
                 gone_to(self.edge.device);
                 crate::settings::set_phone_beside_last(&self.edge.device.to_string());
                 crate::input_share::enter_remote(self.edge.device);
@@ -715,6 +729,9 @@ impl<O: Os> Flow<O> {
             if let Some(keys) = self.mac_keys() {
                 return self.mac_key(code, scan, down, win_alone, keys);
             }
+            if self.switch_windows(code, down) {
+                return;
+            }
             // News of it can come after the mouse: only then was this PC allowed there.
             self.by_position |= down && takes_positions(self.edge.device);
             if self.by_position && !caps_repeats && self.press(code, scan, extended, down) {
@@ -766,6 +783,59 @@ impl<O: Os> Flow<O> {
         };
         if let (Some(input), State::OnPhone { out, .. }) = (input, &self.state) {
             let _ = out.send(Out::Input(input));
+        }
+    }
+
+    /// Command+Tab on a Mac's keyboard goes through the windows of the PC there,
+    /// as Alt+Tab does on its own: its switcher stays open while Command is
+    /// held, and letting go picks. Whether the key was for that.
+    fn switch_windows(&mut self, code: u16, down: bool) -> bool {
+        use nectarlink_core::{RemoteInput, TouchGesture, remote_keys};
+        if self.switching && !self.mods.ctrl {
+            self.close_switcher();
+        }
+        if !down || vk::is_modifier(code) || self.to_mac || !self.os.ctrl_tab_switches() {
+            return false;
+        }
+        let Held { ctrl, alt, shift, win } = self.mods.held();
+        if code == vk::TAB && ctrl && !alt && !win {
+            self.has_switcher |= has_switcher(self.edge.device);
+            if !self.has_switcher {
+                return false;
+            }
+            self.switching = true;
+            self.lone.spoil();
+            self.mods.accents.forget();
+            let gesture = if shift { TouchGesture::SwitcherPrevious } else { TouchGesture::SwitcherNext };
+            self.send_remote(RemoteInput::Gesture { gesture });
+            return true;
+        }
+        // Control+Option+Esc still brings the mouse back.
+        if !self.switching || alt || win {
+            return false;
+        }
+        // The PC holds Alt meanwhile: without Command, Esc closes the switcher and the
+        // arrows move in it. Any other key would be a shortcut with Alt.
+        let key = match code {
+            vk::ESCAPE => remote_keys::ESCAPE,
+            vk::LEFT => remote_keys::LEFT,
+            vk::RIGHT => remote_keys::RIGHT,
+            vk::UP => remote_keys::UP,
+            vk::DOWN => remote_keys::DOWN,
+            _ => return true,
+        };
+        self.send_remote(RemoteInput::Key { key: key.into(), mods: Vec::new() });
+        if code == vk::ESCAPE {
+            self.close_switcher();
+        }
+        true
+    }
+
+    /// The PC there lets go of Alt: the window picked comes up.
+    fn close_switcher(&mut self) {
+        if std::mem::take(&mut self.switching) {
+            let gesture = nectarlink_core::TouchGesture::SwitcherDone;
+            self.send_remote(nectarlink_core::RemoteInput::Gesture { gesture });
         }
     }
 
@@ -1029,6 +1099,7 @@ impl<O: Os> Flow<O> {
     fn come_back(&mut self, fraction: Option<f32>, why: &'static str) {
         // By this flow's own word: the hook thread clears `ON_PHONE` too when it ends.
         let was_on_phone = matches!(self.state, State::OnPhone { .. });
+        self.close_switcher();
         let mut held_again = 0;
         let mut at_exit_ms = None;
         if let State::OnPhone { track, out, buttons, drag, held_again: times, .. } = &mut self.state {
