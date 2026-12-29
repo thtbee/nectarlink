@@ -100,7 +100,8 @@ the toggle off answers `declined`. The limits outlive a connection.
 - It saves only the network it asked about: the one with that `offer`, name and `sec`.
 - The question says when the network is hidden: a device that has it saved asks for it by name,
   in reach or not.
-- It answers `failed` at once when it has no way to ask, as with notifications off on a phone.
+- It answers `failed` at once when it has no way to ask, as with notifications off on a phone and
+  NectarLink not open there.
 - An `open` or `owe` network is saved so that it isn't joined by itself, where the system
   lets an app say so. The question warns about it.
 - Control characters, ones that can't be seen or turn text around, and spaces at either end show

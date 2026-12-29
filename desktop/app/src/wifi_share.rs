@@ -699,7 +699,16 @@ fn end_words(end: WifiShareEnd, device: &str, network: &str) -> (String, String)
             (tr!("WifiShare", "%1 didn't save it", device), kept_or_not(given))
         }
         WifiShareEnd::Answered { outcome: WifiOutcome::Failed, given } => {
-            (tr!("WifiShare", "%1 couldn't save it", device), kept_or_not(given))
+            let title = tr!("WifiShare", "%1 couldn't save it", device);
+            if given {
+                return (title, kept_or_not(true));
+            }
+            // A phone with no way to ask says this at once.
+            let hint = tr!(
+                "WifiShare",
+                "If NectarLink's notifications are off there, turn them on and share it again."
+            );
+            (title, format!("{} {hint}", not_sent()))
         }
         WifiShareEnd::Answered { outcome: WifiOutcome::Shown, .. } | WifiShareEnd::Unheard => {
             (tr!("WifiShare", "Sent to %1", device), tr!("WifiShare", "It hasn't said whether it saved it."))
@@ -774,8 +783,11 @@ mod tests {
         let says = |outcome, given| words(WifiShareEnd::Answered { outcome, given });
         assert_eq!(says(WifiOutcome::Saved, true).0, "Pixel has Cafe now");
         assert_eq!(says(WifiOutcome::Exists, false).0, "Pixel already has Cafe");
+        assert_eq!(says(WifiOutcome::Declined, false).1, "The password wasn't sent.");
+        // It may have had no way to ask.
+        let failed = says(WifiOutcome::Failed, false).1;
+        assert!(failed.starts_with("The password wasn't sent. If NectarLink's notifications"), "{failed}");
         for outcome in [WifiOutcome::Declined, WifiOutcome::Failed] {
-            assert_eq!(says(outcome, false).1, "The password wasn't sent.");
             assert_eq!(says(outcome, true).1, "It got the password, but says it didn't save it.");
         }
         // Whatever isn't known isn't claimed.

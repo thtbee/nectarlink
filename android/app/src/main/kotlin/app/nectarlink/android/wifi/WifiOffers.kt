@@ -19,6 +19,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.text.BidiFormatter
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
@@ -47,6 +49,9 @@ internal object WifiOffers {
     const val EXTRA_PC = "wifi_pc"
     const val EXTRA_OFFER = "wifi_offer"
 
+    /** The PC's name, when the screen opens by itself and asks first ([ask]). */
+    const val EXTRA_FROM = "wifi_from"
+
     /** Shows [offer]; false if notifications are off. */
     fun show(context: Context, pcId: String, pcName: String, offer: WifiOffer): Boolean {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return false
@@ -60,7 +65,7 @@ internal object WifiOffers {
         ) {
             return false
         }
-        val from = apart(pcName.ifEmpty { context.getString(R.string.your_pc) })
+        val from = from(context, pcName)
         fun builder(title: String) = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
@@ -98,6 +103,18 @@ internal object WifiOffers {
         return runCatching { NotificationManagerCompat.from(context).notify(TAG, pcId.hashCode(), notification) }.isSuccess
     }
 
+    /** Asks about [offer] on the screen instead, with NectarLink open there; false when it isn't. */
+    fun ask(context: Context, pcId: String, pcName: String, offer: WifiOffer): Boolean =
+        ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
+            runCatching { context.startActivity(askIntent(context, pcId, pcName, offer)) }.isSuccess
+
+    internal fun askIntent(context: Context, pcId: String, pcName: String, offer: WifiOffer): Intent =
+        about(context, WifiSaveActivity::class.java, pcId, offer.id)
+            .putExtra(EXTRA_FROM, from(context, pcName))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    private fun from(context: Context, pcName: String) = apart(pcName.ifEmpty { context.getString(R.string.your_pc) })
+
     /** An answer to [offer] alone: with it as the action, the next offer's answers are other ones to Android. */
     private fun about(context: Context, target: Class<*>, pcId: String, offer: String) =
         Intent(context, target).setAction(offer).putExtra(EXTRA_PC, pcId).putExtra(EXTRA_OFFER, offer)
@@ -118,7 +135,8 @@ class WifiNoReceiver : BroadcastReceiver() {
 }
 
 /**
- * Saves a network a PC shares, once its notification was tapped. It has no look of its own:
+ * Saves a network a PC shares, once its notification was tapped, or its question here answered
+ * where there's no notification ([WifiOffers.ask]). It has no look of its own:
  * Android's window for the network, or a plain question where Android has none.
  */
 class WifiSaveActivity : ComponentActivity() {
@@ -143,8 +161,10 @@ class WifiSaveActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pc = intent.getStringExtra(WifiOffers.EXTRA_PC).orEmpty()
+        // Set when nobody tapped anything yet.
+        val from = intent.getStringExtra(WifiOffers.EXTRA_FROM)
         // Not a PC's own tap in its window with this phone's screen.
-        if (savedInstanceState != null || PcInput.answeredByPc(this)) return finishOverlay()
+        if (savedInstanceState != null || (from == null && PcInput.answeredByPc(this))) return finishOverlay()
         val taken = WifiSharing.takeOffer(pc, intent.getStringExtra(WifiOffers.EXTRA_OFFER).orEmpty())
         if (taken == null) {
             // Unless it's another offer's by now.
@@ -153,6 +173,16 @@ class WifiSaveActivity : ComponentActivity() {
         }
         WifiOffers.dismiss(this, pc)
         offer = taken
+        if (from == null) return save(taken)
+        ask(
+            getString(R.string.wifi_offer_title, from, apart(taken.name)),
+            getString(R.string.wifi_hidden).takeIf { taken.hidden },
+            R.string.wifi_save,
+        ) { save(taken) }
+    }
+
+    /** The user said yes to [taken]. */
+    private fun save(taken: WifiOffer) {
         when {
             !WifiSaving.canJoin(this, taken.security) ->
                 done(WifiOutcome.FAILED, getString(R.string.wifi_needs_wpa3, apart(taken.name)))
@@ -216,7 +246,7 @@ class WifiSaveActivity : ComponentActivity() {
         runCatching { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
-    private fun ask(title: String, text: String, yes: Int, onYes: () -> Unit) {
+    private fun ask(title: String, text: String?, yes: Int, onYes: () -> Unit) {
         systemDialog()
             .setTitle(title)
             .setMessage(text)

@@ -33,6 +33,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
+import org.robolectric.shadows.ShadowAlertDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -140,6 +141,20 @@ class WifiSavingTest {
         }
         tap()
         assertTrue(manager.allNotifications.isEmpty())
+    }
+
+    @Test
+    fun withoutNotificationsTheOpenAppAsksFirst() {
+        val offer = WifiOffer("a1", "Cafe", WifiSecurity.PSK, hidden = false)
+        WifiSharing.offered("pc", offer)
+        assertFalse("NectarLink isn't open", WifiOffers.ask(app, "pc", "Desk", offer))
+        assertTrue(WifiSharing.waits("pc"))
+        val screen = Robolectric.buildActivity(WifiSaveActivity::class.java, WifiOffers.askIntent(app, "pc", "Desk", offer)).create().get()
+        assertFalse("it waits for the answer", screen.isFinishing)
+        val question = ShadowAlertDialog.getLatestAlertDialog()
+        assertTrue(question.isShowing)
+        assertEquals(app.getString(R.string.wifi_offer_title, apart("Desk"), apart("Cafe")), shadowOf(question).title.toString())
+        assertFalse("only one screen asks", WifiSharing.waits("pc"))
     }
 
     @Test

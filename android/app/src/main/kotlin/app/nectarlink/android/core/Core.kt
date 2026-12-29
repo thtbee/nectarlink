@@ -1649,8 +1649,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             }
             is Event.WifiOffered -> {
                 WifiSharing.offered(event.id, event.offer)
-                // Nowhere else to ask here, so the PC needn't wait.
-                if (!WifiOffers.show(context, event.id, _state.value.distinctName(event.id), event.offer) &&
+                val name = _state.value.distinctName(event.id)
+                // With no way to ask here, the PC needn't wait.
+                if (!WifiOffers.show(context, event.id, name, event.offer) &&
+                    !WifiOffers.ask(context, event.id, name, event.offer) &&
                     WifiSharing.takeOffer(event.id, event.offer.id) != null
                 ) {
                     finishWifi(event.id, event.offer.id, WifiOutcome.FAILED)

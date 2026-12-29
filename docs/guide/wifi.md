@@ -38,4 +38,4 @@ Give a paired phone or PC one Wi-Fi network, so you don't type its password agai
 - **A network you type** is taken for a visible one with WPA2, or with WPA2 and WPA3 mixed. To share a hidden one or one with only WPA3, scan its QR code on the phone, or pick it from the list on a Windows PC.
 - If a network needs WPA3 and the device can't use that, it says so.
 - After five networks in ten minutes, or three in a row that weren't accepted, a device has to wait before it can offer another one.
-- The phone needs notifications on for NectarLink to take a network from a PC.
+- To take a network from a PC, the phone needs notifications on for NectarLink, or NectarLink open on its screen.
