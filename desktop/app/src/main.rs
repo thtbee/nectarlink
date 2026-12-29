@@ -158,6 +158,7 @@ pub(crate) use nectarlink_desktop_logic::section_status;
 mod screen_icon;
 mod screen_on;
 mod second_phone;
+mod second_place;
 mod send_to;
 mod session_end;
 mod settings;

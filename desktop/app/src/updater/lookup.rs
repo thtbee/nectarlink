@@ -10,8 +10,9 @@ pub(super) fn latest() -> Result<Option<Update>, String> {
 
 /// From the channel feeds: Stable reads the stable feed, Nightly both (a
 /// release newer than the last nightly is for nightly installs too). Only
-/// signed feeds count (feed.rs), so there's no other way to learn of a build:
-/// one would let whoever can change the releases get around the signature.
+/// signed feeds count (feed.rs), from GitHub or the second place, so there's no
+/// other way to learn of a build: one would let whoever can change the releases
+/// get around the signature.
 fn latest_for(channel: Channel, current: &str) -> Result<Option<Update>, String> {
     let feeds: &[Channel] = match channel {
         Channel::Stable => &[Channel::Stable],
@@ -19,8 +20,9 @@ fn latest_for(channel: Channel, current: &str) -> Result<Option<Update>, String>
     };
     let mut newest: Option<Update> = None;
     let mut failed = None;
+    let mut again = feed::Again::default();
     for &feed_channel in feeds {
-        match feed::fetch(feed_channel) {
+        match feed::fetch(feed_channel, &mut again) {
             Ok(Some(found)) => {
                 crate::update_relay::seen(feed_channel, &found.version);
                 if let Some(update) = feed_update(&found, current)

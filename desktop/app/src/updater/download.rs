@@ -45,7 +45,6 @@ pub(super) fn clear_used_installer() {
 /// cut short before), checks it, and returns its path. Reuses one already
 /// downloaded and checked.
 pub fn stage(update: &Update, progress: impl FnMut(u64, u64)) -> Result<PathBuf, StageError> {
-    let expected = update.sha256.clone();
     #[cfg(not(windows))]
     let dir = prepare_unix_staging_dir()?;
     #[cfg(windows)]
@@ -64,20 +63,12 @@ pub fn stage(update: &Update, progress: impl FnMut(u64, u64)) -> Result<PathBuf,
     let part = dir.join(format!("{}.part", update.installer_name));
     // Older versions' installers.
     clear_installers(&dir, &[&path, &part]);
-    if sha256_file(&path).is_ok_and(|h| h == expected) {
+    if sha256_file(&path).is_ok_and(|h| h == update.sha256) {
         return Ok(path);
     }
     let _ = std::fs::remove_file(&path);
     can_write(&path, &part)?;
-    http::download(&update.installer_url, &part, MAX_INSTALLER, progress).map_err(StageError::Network)?;
-    match sha256_file(&part) {
-        Ok(actual) if actual == expected => {}
-        Ok(_) => {
-            let _ = std::fs::remove_file(&part);
-            return Err(StageError::Damaged);
-        }
-        Err(e) => return Err(StageError::Disk(e.to_string())),
-    }
+    second_place::download(&update.wanted(), &part, MAX_INSTALLER, progress)?;
     std::fs::rename(&part, &path).map_err(|e| StageError::Disk(e.to_string()))?;
     Ok(path)
 }
@@ -227,9 +218,9 @@ pub(super) fn download_verified(update: &Update, dir: &Path) -> Result<Verified,
             Err(e) => tracing::info!(error = %e, "the app's download wasn't copied; downloading again"),
         }
     }
-    if let Err(e) = http::download(&update.installer_url, &path, installer_limit(update.size), |_, _| {}) {
+    if let Err(e) = second_place::download(&update.wanted(), &path, installer_limit(update.size), |_, _| {}) {
         let _ = std::fs::remove_file(&path);
-        return Err(e);
+        return Err(e.to_string());
     }
     match open_checked(&path, &update.sha256) {
         Ok(held) => Ok(Verified { path, _held: held }),

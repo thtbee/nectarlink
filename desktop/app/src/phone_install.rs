@@ -33,7 +33,7 @@ use std::{
 
 use sha2::{Digest, Sha256};
 
-use crate::{core_host, platform::http, state::Changes, version};
+use crate::{core_host, platform::http, second_place, state::Changes, version};
 
 /// The phone app's package.
 pub const PACKAGE: &str = "app.nectarlink";
@@ -682,7 +682,7 @@ fn crc32(data: &[u8]) -> u32 {
 /// The newest phone app on this PC's update channel: (version, file).
 fn latest_apk() -> Result<(String, crate::feed::FeedFile), String> {
     let channel = crate::updater::channel();
-    let feed = crate::feed::fetch(channel)?.ok_or("no release feed")?;
+    let feed = crate::feed::fetch(channel, &mut Default::default())?.ok_or("no release feed")?;
     if too_old(&feed.version, channel, env!("CARGO_PKG_VERSION")) {
         return Err(format!("the release feed offers {}, older than this app", feed.version));
     }
@@ -719,18 +719,24 @@ fn phone_app(serial: &str) -> Result<(String, PathBuf), Problem> {
     }
     let total = file.size;
     let mut last = Instant::now();
-    http::download(&file.url, &path, MAX_APK, |done, of| {
+    let wanted = second_place::Wanted {
+        version: &version,
+        name: &file.name,
+        url: &file.url,
+        sha256: &file.sha256,
+        size: file.size,
+    };
+    second_place::download(&wanted, &path, MAX_APK, |done, of| {
         if last.elapsed() > Duration::from_millis(120) {
             last = Instant::now();
             let total = if total > 0 { total } else { of };
             update(|s| s.job = Job::Downloading { serial: serial.to_owned(), done, total });
         }
     })
-    .map_err(Problem::Download)?;
-    if sha256_file(&path).ok().as_deref() != Some(file.sha256.as_str()) {
-        let _ = std::fs::remove_file(&path);
-        return Err(Problem::Damaged);
-    }
+    .map_err(|e| match e {
+        second_place::Failed::Damaged => Problem::Damaged,
+        second_place::Failed::Network(e) | second_place::Failed::Disk(e) => Problem::Download(e),
+    })?;
     Ok((version, path))
 }
 

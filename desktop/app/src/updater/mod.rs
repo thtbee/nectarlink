@@ -22,7 +22,9 @@
 //! published SHA-256 ([`service_accepts`]).
 //!
 //! The app downloads the installer first, as the user, showing progress and
-//! resuming after a dropped connection ([`stage`]), into a shared folder.
+//! resuming after a dropped connection ([`stage`]), into a shared folder:
+//! from GitHub, or from the second place when GitHub doesn't give it
+//! (`second_place.rs`).
 //! The task takes that file only when it matches the release's sums, which
 //! it fetches itself, and copies it somewhere only SYSTEM can write before
 //! checking and running it; otherwise it downloads the installer itself.
@@ -52,7 +54,8 @@ use sha2::{Digest, Sha256};
 use crate::{
     core_host,
     feed::{self, RELEASE_DOWNLOADS},
-    platform::{autostart, http, toast},
+    platform::{autostart, toast},
+    second_place,
     state::Changes,
     version::{self, Channel},
 };
@@ -104,6 +107,17 @@ pub struct Update {
 }
 
 impl Update {
+    /// Its installer, to be downloaded.
+    fn wanted(&self) -> second_place::Wanted<'_> {
+        second_place::Wanted {
+            version: &self.version,
+            name: &self.installer_name,
+            url: &self.installer_url,
+            sha256: &self.sha256,
+            size: self.size,
+        }
+    }
+
     /// How to name it to people: "0.1.5" or "Nightly 7 (Amber Clover)".
     pub fn title(&self) -> String {
         match (crate::version::nightly_build(&self.version), &self.name) {

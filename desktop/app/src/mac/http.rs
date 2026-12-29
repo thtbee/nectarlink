@@ -37,6 +37,33 @@ fn curl_get_args(url: &str) -> [&str; 14] {
     ]
 }
 
+/// [`curl_get_args`] for the second place: a redirect is an error (`-f` alone
+/// takes one for an answer), and it gives up soon.
+fn curl_direct_args(url: &str) -> [&str; 16] {
+    [
+        "-q",
+        "-sS",
+        "-L",
+        "--max-redirs",
+        "0",
+        "-f",
+        "--proto",
+        "=https",
+        "--proto-redir",
+        "=https",
+        "--connect-timeout",
+        "8",
+        "--max-time",
+        "20",
+        "--",
+        url,
+    ]
+}
+
+/// What a download from the second place has beside [`curl_download_args`]. The
+/// last of an option given twice counts.
+const DIRECT_DOWNLOAD: [&str; 4] = ["--max-redirs", "0", "--connect-timeout", "8"];
+
 fn curl_download_args(limit_str: &str) -> [&str; 18] {
     [
         "-q",
@@ -99,8 +126,18 @@ fn run_limited(
 }
 
 pub fn get(url: &str, limit: usize) -> Result<Vec<u8>, String> {
+    get_by(&curl_get_args(url), url, limit)
+}
+
+/// Fetches an `https://` URL from the second place: a redirect is an error like
+/// any answer but 200, and it gives up soon.
+pub fn get_direct(url: &str, limit: usize) -> Result<Vec<u8>, String> {
+    get_by(&curl_direct_args(url), url, limit)
+}
+
+fn get_by(args: &[&str], url: &str, limit: usize) -> Result<Vec<u8>, String> {
     validate_https(url)?;
-    let (status, body, errors) = run_limited(Command::new("curl").args(curl_get_args(url)), &[], limit)?;
+    let (status, body, errors) = run_limited(Command::new("curl").args(args), &[], limit)?;
     if !status.success() {
         return Err(format!("curl error: {}", errors.trim()));
     }
@@ -209,7 +246,22 @@ pub fn get_retrying(url: &str, limit: usize) -> Result<Vec<u8>, String> {
 /// Downloads `url` into `file`, going on where a download that stopped left
 /// off. `progress(done, 0)` reports as it goes: curl doesn't say how much is
 /// coming.
-pub fn download(
+pub fn download(url: &str, file: &Path, limit: u64, progress: impl FnMut(u64, u64)) -> Result<(), String> {
+    download_by(&[], url, file, limit, progress)
+}
+
+/// [`download`] from the second place, never through a redirect.
+pub fn download_direct(
+    url: &str,
+    file: &Path,
+    limit: u64,
+    progress: impl FnMut(u64, u64),
+) -> Result<(), String> {
+    download_by(&DIRECT_DOWNLOAD, url, file, limit, progress)
+}
+
+fn download_by(
+    more: &[&str],
     url: &str,
     file: &Path,
     limit: u64,
@@ -223,6 +275,7 @@ pub fn download(
     let limit_str = limit.to_string();
     let mut child = Command::new("curl")
         .args(curl_download_args(&limit_str))
+        .args(more)
         .arg("-o")
         .arg(file)
         .args(["--", url])
@@ -291,5 +344,14 @@ mod tests {
         assert!(dl_args.windows(2).any(|w| w == ["--connect-timeout", "15"]));
         assert!(!dl_args.contains(&"--max-time"));
         assert!(dl_args.windows(2).any(|w| w == ["--speed-time", "60"]));
+
+        // The second place's redirects end it with an error.
+        let direct = curl_direct_args("https://example.com/a");
+        assert_eq!(direct[0], "-q");
+        assert!(direct.windows(2).any(|w| w == ["--max-redirs", "0"]));
+        assert!(direct.windows(2).any(|w| w == ["--proto", "=https"]) && direct.contains(&"-f"));
+        assert_eq!(direct[direct.len() - 2..], ["--", "https://example.com/a"]);
+        assert!(DIRECT_DOWNLOAD.windows(2).any(|w| w == ["--max-redirs", "0"]));
+        assert_eq!(get_direct("http://example.com/a", 10).unwrap_err(), "only https");
     }
 }
