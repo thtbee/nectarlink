@@ -95,7 +95,8 @@ the toggle off answers `declined`. The limits outlive a connection.
   is Android's own window, opened by a tap on a notification.
 - It never replaces a network it has. The same name with the same kind of security gives
   `exists`, with another kind `failed`, both only after its user agreed, so an offer can't be
-  used to find out what a device has saved. Every name in every saved profile counts.
+  used to find out what a device has saved. Every name in every saved profile counts. One saved for
+  WPA2 and WPA3 mixed is the same kind as `psk` and as `sae`.
 - It saves only the network it asked about: the one with that `offer`, name and `sec`.
 - The question says when the network is hidden: a device that has it saved asks for it by name,
   in reach or not.

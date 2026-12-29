@@ -49,9 +49,9 @@ pub fn read(xml: &str) -> Option<Profile> {
     Some(Profile { ssid, kind: kind(&values), hidden })
 }
 
-/// Every network a profile is for, and its kind: a company's can be for several. `None` when
-/// it can't be read, or a name in it can't.
-fn all_names(xml: &str) -> Option<(Vec<Vec<u8>>, Kind)> {
+/// Every network a profile is for, and the kinds it joins: a company's can be for several
+/// networks. `None` when it can't be read, or a name in it can't.
+fn all_names(xml: &str) -> Option<(Vec<Vec<u8>>, Vec<Kind>)> {
     let values = Values::of(xml)?;
     let mut names: Vec<Option<Vec<u8>>> = Vec::new();
     for (path, text) in &values.0 {
@@ -66,7 +66,11 @@ fn all_names(xml: &str) -> Option<(Vec<Vec<u8>>, Kind)> {
         }
     }
     let names: Option<Vec<_>> = names.into_iter().collect();
-    names.filter(|names| !names.is_empty()).map(|names| (names, kind(&values)))
+    let mut kinds = vec![kind(&values)];
+    if is_mixed(&values) && kinds[0] == Kind::Shared(WifiSecurity::Psk) {
+        kinds.push(Kind::Shared(WifiSecurity::Sae));
+    }
+    names.filter(|names| !names.is_empty()).map(|names| (names, kinds))
 }
 
 /// What's here already for a network.
@@ -90,8 +94,8 @@ pub fn here<'a>(
     let mut found = Here::Nothing;
     for (profile, xml) in profiles {
         match xml.and_then(all_names) {
-            Some((names, kind)) if names.iter().any(|name| name == ssid) => {
-                if kind == Kind::Shared(security) {
+            Some((names, kinds)) if names.iter().any(|name| name == ssid) => {
+                if kinds.contains(&Kind::Shared(security)) {
                     return Here::Same;
                 }
                 found = Here::Other;
@@ -101,6 +105,12 @@ pub fn here<'a>(
         }
     }
     found
+}
+
+/// Whether it's for WPA2 and WPA3 mixed. Windows 11 writes that as WPA3 with this beside it.
+fn is_mixed(values: &Values) -> bool {
+    values.one("MSM/security/authEncryption/transitionMode") == Some("true")
+        && values.one("MSM/security/authEncryption/authentication") == Some("WPA3SAE")
 }
 
 fn kind(values: &Values) -> Kind {
@@ -117,6 +127,7 @@ fn kind(values: &Values) -> Kind {
     let typed = value("sharedKey/keyType") == "passPhrase";
     match authentication {
         "WPA2PSK" | "WPAPSK" if typed => Kind::Shared(WifiSecurity::Psk),
+        "WPA3SAE" if typed && is_mixed(values) => Kind::Shared(WifiSecurity::Psk),
         "WPA3SAE" if typed => Kind::Shared(WifiSecurity::Sae),
         "open" if value("authEncryption/encryption") == "none" => Kind::Shared(WifiSecurity::Open),
         "OWE" => Kind::Shared(WifiSecurity::Owe),
@@ -157,6 +168,8 @@ pub fn network(xml: &str) -> Result<WifiNetwork, NoNetwork> {
 /// one without only when the user picks it, or a stranger's network with a common name would do.
 pub fn write(network: &WifiNetwork, name: &str) -> Zeroizing<String> {
     let (authentication, encryption) = match network.security() {
+        // Also for WPA2 and WPA3 mixed: before Windows 11, `transitionMode` is passed over, and
+        // WPA3 with it would be WPA3 only.
         WifiSecurity::Psk => ("WPA2PSK", "AES"),
         WifiSecurity::Sae => ("WPA3SAE", "AES"),
         WifiSecurity::Open => ("open", "none"),
@@ -345,7 +358,7 @@ mod tests {
     fn auth(authentication: &str, encryption: &str, one_x: bool) -> String {
         format!(
             "<authEncryption><authentication>{authentication}</authentication><encryption>{encryption}</encryption>\
-             <useOneX>{one_x}</useOneX><transitionMode xmlns=\"v4\">true</transitionMode></authEncryption>"
+             <useOneX>{one_x}</useOneX></authEncryption>"
         )
     }
 
@@ -365,6 +378,58 @@ mod tests {
         );
         let network = network(&xml).unwrap();
         assert_eq!((network.shown_name().as_str(), network.key()), ("Home", Some("a&b <cd>")));
+    }
+
+    /// Microsoft's "WPA3-Personal with transition mode profile sample".
+    const MIXED: &str = r#"<?xml version="1.0"?>
+<WLANProfile xmlns="http://www.microsoft.com/networking/WLAN/profile/v1">
+    <name>SampleWpa3TransitionProfile</name>
+    <SSIDConfig>
+        <SSID>
+            <name>SampleWpa3TransitionProfile</name>
+        </SSID>
+    </SSIDConfig>
+    <connectionType>ESS</connectionType>
+    <connectionMode>auto</connectionMode>
+    <MSM>
+        <security>
+            <authEncryption>
+                <authentication>WPA3SAE</authentication>
+                <encryption>AES</encryption>
+                <useOneX>false</useOneX>
+                <transitionMode xmlns="http://www.microsoft.com/networking/WLAN/profile/v4">true</transitionMode>
+            </authEncryption>
+            <sharedKey>
+                <keyType>passPhrase</keyType>
+                <protected>false</protected>
+                <keyMaterial>TestPassword1!</keyMaterial>
+            </sharedKey>
+        </security>
+    </MSM>
+</WLANProfile>"#;
+
+    #[test]
+    fn wpa2_and_wpa3_mixed_isnt_wpa3_only() {
+        const NAME: &str = "SampleWpa3TransitionProfile";
+        let mixed = network(MIXED).unwrap();
+        assert_eq!((mixed.security(), mixed.key()), (WifiSecurity::Psk, Some("TestPassword1!")));
+        let look = |xml: &str, security| here([(NAME, Some(xml))], NAME.as_bytes(), security);
+        // It joins either kind.
+        assert_eq!(look(MIXED, WifiSecurity::Psk), Here::Same);
+        assert_eq!(look(MIXED, WifiSecurity::Sae), Here::Same);
+        assert_eq!(look(MIXED, WifiSecurity::Open), Here::Other);
+
+        let only = MIXED.replace(">true</transitionMode>", ">false</transitionMode>");
+        assert_eq!(network(&only).unwrap().security(), WifiSecurity::Sae);
+        assert_eq!(look(&only, WifiSecurity::Sae), Here::Same);
+        assert_eq!(look(&only, WifiSecurity::Psk), Here::Other);
+
+        // Saved here, every Windows joins it: with WPA2, which it has too.
+        let written = write(&mixed, NAME);
+        let values = Values::of(&written).unwrap();
+        assert_eq!(values.one("MSM/security/authEncryption/authentication"), Some("WPA2PSK"));
+        assert_eq!(network(&written), Ok(mixed));
+        assert_eq!(look(&written, WifiSecurity::Psk), Here::Same);
     }
 
     #[test]
