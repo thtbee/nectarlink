@@ -2462,6 +2462,7 @@
     <string name="pages_text">Metin yaz</string>
     <string name="pages_text_hint">Bir adres, bir selam</string>
     <string name="pages_text_note">Yazdığınız gibi bu telefonda saklanır. Parola için uygun değildir.</string>
+    <string name="pages_text_enter">Her yeni satır Enter\'a basar; bu, birçok sohbet uygulamasında mesajı gönderir.</string>
     <string name="pages_several">Birkaç adım</string>
     <string name="pages_several_hint">Art arda, en fazla 8</string>
     <string name="pages_several_note">Her biri, bilgisayar öncekini bitirene kadar bekler. Biri başarısız olursa kalanlar durur.</string>

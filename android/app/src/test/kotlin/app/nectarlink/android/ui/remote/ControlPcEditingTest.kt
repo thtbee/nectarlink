@@ -355,6 +355,21 @@ class ControlPcEditingTest {
     }
 
     @Test
+    fun `writing a text says what a new line does once there is one`() {
+        show()
+        tap(R.string.pages_edit)
+        tap(R.string.pages_add_button)
+        compose.onAllNodes(called(text(R.string.pages_text))).onFirst().performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).performTextInput("Best regards,")
+        compose.waitForIdle()
+        compose.onNode(hasText(text(R.string.pages_text_enter))).assertDoesNotExist()
+        compose.onNode(hasSetTextAction()).performTextInput("\nBee")
+        compose.waitForIdle()
+        compose.onNode(hasText(text(R.string.pages_text_enter))).assertExists()
+    }
+
+    @Test
     fun `a combination is put together from its keys`() {
         show()
         tap(R.string.pages_edit)

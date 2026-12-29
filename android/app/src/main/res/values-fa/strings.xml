@@ -2312,6 +2312,7 @@
     <string name="pages_text">نوشتن متن</string>
     <string name="pages_text_hint">نشانی، سلام و احوال‌پرسی</string>
     <string name="pages_text_note">همان‌طور که می‌نویسید روی این گوشی می‌ماند. جای رمز عبور نیست.</string>
+    <string name="pages_text_enter">هر خط تازه Enter را می‌زند که در بسیاری از برنامه‌های گفتگو پیام را می‌فرستد.</string>
     <string name="pages_several">چند مرحله</string>
     <string name="pages_several_hint">پشت سر هم، تا ۸ مرحله</string>
     <string name="pages_several_note">هر مرحله صبر می‌کند تا کامپیوتر قبلی را تمام کند. اگر یکی انجام نشود، بقیه متوقف می‌شوند.</string>

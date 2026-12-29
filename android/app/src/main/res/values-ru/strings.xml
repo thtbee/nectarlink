@@ -2352,6 +2352,7 @@
     <string name="pages_text">Ввести текст</string>
     <string name="pages_text_hint">Адрес, приветствие</string>
     <string name="pages_text_note">Хранится на этом телефоне так, как вы написали. Не место для пароля.</string>
+    <string name="pages_text_enter">Каждая новая строка нажимает Enter, а во многих чатах это отправляет сообщение.</string>
     <string name="pages_several">Несколько шагов</string>
     <string name="pages_several_hint">Один за другим, до 8</string>
     <string name="pages_several_note">Каждый ждёт, пока ПК выполнит предыдущий. Если один не удался, остальные не выполняются.</string>

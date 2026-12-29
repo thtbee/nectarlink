@@ -2446,6 +2446,7 @@
     <string name="pages_text">텍스트 입력</string>
     <string name="pages_text_hint">주소, 인사말</string>
     <string name="pages_text_note">쓴 그대로 이 휴대폰에 저장됩니다. 비밀번호는 넣지 마세요.</string>
+    <string name="pages_text_enter">줄을 바꿀 때마다 Enter가 눌리며, 많은 채팅 앱에서는 메시지가 전송됩니다.</string>
     <string name="pages_several">여러 단계</string>
     <string name="pages_several_hint">차례로, 최대 8개</string>
     <string name="pages_several_note">각 단계는 PC가 앞 단계를 마칠 때까지 기다립니다. 하나가 실패하면 나머지는 멈춥니다.</string>

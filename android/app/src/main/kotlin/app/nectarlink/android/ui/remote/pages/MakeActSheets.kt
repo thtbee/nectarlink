@@ -70,6 +70,7 @@ internal fun ColumnScope.TextSheet(onUse: (Act) -> Unit) {
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
     )
+    if (text.trim().any { it == '\n' || it == '\r' }) SheetNote(stringResource(R.string.pages_text_enter))
     SheetNote(stringResource(R.string.pages_text_note))
     UseButton(enabled = text.isNotBlank()) { onUse(Act.Typed(text.trim())) }
 }

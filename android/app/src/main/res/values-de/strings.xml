@@ -2463,6 +2463,7 @@
     <string name="pages_text">Text schreiben</string>
     <string name="pages_text_hint">Eine Adresse, ein Gruß</string>
     <string name="pages_text_note">Bleibt so, wie du ihn schreibst, auf diesem Telefon. Nichts für Passwörter.</string>
+    <string name="pages_text_enter">Jede neue Zeile drückt Enter, und das sendet in vielen Chat-Apps die Nachricht.</string>
     <string name="pages_several">Mehrere Schritte</string>
     <string name="pages_several_hint">Nacheinander, bis zu 8</string>
     <string name="pages_several_note">Jeder wartet, bis der PC den vorigen erledigt hat. Klappt einer nicht, enden auch die übrigen.</string>

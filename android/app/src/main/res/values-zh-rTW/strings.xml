@@ -2318,6 +2318,7 @@
     <string name="pages_text">輸入文字</string>
     <string name="pages_text_hint">地址、問候語</string>
     <string name="pages_text_note">依你寫的原樣存在本手機上。請勿存放密碼。</string>
+    <string name="pages_text_enter">每次換行都會按下 Enter，在許多聊天應用程式中會直接送出訊息。</string>
     <string name="pages_several">多個步驟</string>
     <string name="pages_several_hint">依序執行，最多 8 步</string>
     <string name="pages_several_note">每一步都會等電腦完成上一步。如果有一步失敗，其餘步驟不再執行。</string>

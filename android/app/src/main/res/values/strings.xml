@@ -2499,6 +2499,7 @@
     <string name="pages_text">Type a text</string>
     <string name="pages_text_hint">An address, a greeting</string>
     <string name="pages_text_note">Kept on this phone as you write it. Not the place for a password.</string>
+    <string name="pages_text_enter">Each new line presses Enter, which sends the message in many chat apps.</string>
     <string name="pages_several">Several steps</string>
     <string name="pages_several_hint">One after the other, up to 8</string>
     <string name="pages_several_note">Each waits until the PC has done the one before. If one fails, the rest stop.</string>

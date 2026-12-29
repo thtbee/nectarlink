@@ -2385,6 +2385,7 @@
     <string name="pages_text">Gõ văn bản</string>
     <string name="pages_text_hint">Địa chỉ, lời chào</string>
     <string name="pages_text_note">Lưu trên điện thoại này đúng như bạn viết. Đừng để mật khẩu ở đây.</string>
+    <string name="pages_text_enter">Mỗi dòng mới sẽ nhấn Enter, và nhiều ứng dụng trò chuyện sẽ gửi tin nhắn ngay lúc đó.</string>
     <string name="pages_several">Nhiều bước</string>
     <string name="pages_several_hint">Lần lượt, tối đa 8</string>
     <string name="pages_several_note">Mỗi bước chờ PC làm xong bước trước. Nếu một bước lỗi, các bước còn lại dừng.</string>

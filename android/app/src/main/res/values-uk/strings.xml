@@ -2494,6 +2494,7 @@
     <string name="pages_text">Ввести текст</string>
     <string name="pages_text_hint">Адреса, привітання</string>
     <string name="pages_text_note">Зберігається на цьому телефоні так, як ви написали. Не місце для пароля.</string>
+    <string name="pages_text_enter">Кожен новий рядок натискає Enter, а в багатьох чатах це надсилає повідомлення.</string>
     <string name="pages_several">Кілька кроків</string>
     <string name="pages_several_hint">Один за одним, до 8</string>
     <string name="pages_several_note">Кожен чекає, доки ПК виконає попередній. Якщо один не вдався, решта не виконується.</string>

@@ -2493,6 +2493,7 @@
     <string name="pages_text">Wpisz tekst</string>
     <string name="pages_text_hint">Adres, pozdrowienie</string>
     <string name="pages_text_note">Zostaje na tym telefonie tak, jak go wpiszesz. To nie miejsce na hasło.</string>
+    <string name="pages_text_enter">Każdy nowy wiersz naciska Enter, a to w wielu czatach wysyła wiadomość.</string>
     <string name="pages_several">Kilka kroków</string>
     <string name="pages_several_hint">Jeden po drugim, do 8</string>
     <string name="pages_several_note">Każdy czeka, aż komputer wykona poprzedni. Jeśli jeden się nie uda, pozostałe się nie wykonają.</string>

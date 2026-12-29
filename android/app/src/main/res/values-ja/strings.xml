@@ -2445,6 +2445,7 @@
     <string name="pages_text">テキストを入力</string>
     <string name="pages_text_hint">住所、あいさつなど</string>
     <string name="pages_text_note">書いたとおりにこのスマートフォンに保存されます。パスワードには使わないでください。</string>
+    <string name="pages_text_enter">改行するたびに Enter が押されます。多くのチャットアプリではメッセージが送信されます。</string>
     <string name="pages_several">複数のステップ</string>
     <string name="pages_several_hint">順番に、8つまで</string>
     <string name="pages_several_note">それぞれ、PCが前のステップを終えるまで待ちます。1つ失敗すると残りは実行されません。</string>

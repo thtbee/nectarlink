@@ -2481,6 +2481,7 @@
     <string name="pages_text">Escribir un texto</string>
     <string name="pages_text_hint">Una dirección, un saludo</string>
     <string name="pages_text_note">Se guarda en este teléfono tal como lo escribes. No es lugar para una contraseña.</string>
+    <string name="pages_text_enter">Cada línea nueva pulsa Intro, que en muchas apps de chat envía el mensaje.</string>
     <string name="pages_several">Varios pasos</string>
     <string name="pages_several_hint">Uno tras otro, hasta 8</string>
     <string name="pages_several_note">Cada uno espera a que el PC termine el anterior. Si uno falla, no siguen los demás.</string>

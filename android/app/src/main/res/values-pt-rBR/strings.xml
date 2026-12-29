@@ -2467,6 +2467,7 @@
     <string name="pages_text">Digitar um texto</string>
     <string name="pages_text_hint">Um endereço, uma saudação</string>
     <string name="pages_text_note">Fica neste celular como você escreveu. Não é lugar para senhas.</string>
+    <string name="pages_text_enter">Cada nova linha pressiona Enter, o que envia a mensagem em muitos apps de conversa.</string>
     <string name="pages_several">Várias etapas</string>
     <string name="pages_several_hint">Uma após a outra, até 8</string>
     <string name="pages_several_note">Cada uma espera o PC terminar a anterior. Se uma falhar, as outras param.</string>

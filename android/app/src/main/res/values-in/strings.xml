@@ -2366,6 +2366,7 @@
     <string name="pages_text">Ketik teks</string>
     <string name="pages_text_hint">Alamat, salam</string>
     <string name="pages_text_note">Disimpan di ponsel ini seperti yang Anda tulis. Bukan tempat untuk sandi.</string>
+    <string name="pages_text_enter">Setiap baris baru menekan Enter, yang mengirim pesan di banyak aplikasi obrolan.</string>
     <string name="pages_several">Beberapa langkah</string>
     <string name="pages_several_hint">Satu per satu, hingga 8</string>
     <string name="pages_several_note">Tiap langkah menunggu PC menyelesaikan yang sebelumnya. Jika satu gagal, sisanya berhenti.</string>

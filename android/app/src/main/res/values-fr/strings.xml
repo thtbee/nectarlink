@@ -2328,6 +2328,7 @@
     <string name="pages_text">Écrire un texte</string>
     <string name="pages_text_hint">Une adresse, une formule</string>
     <string name="pages_text_note">Gardé sur ce téléphone tel que vous l\'écrivez. Pas d\'endroit pour un mot de passe.</string>
+    <string name="pages_text_enter">Chaque nouvelle ligne appuie sur Entrée, ce qui envoie le message dans beaucoup d\'applis de discussion.</string>
     <string name="pages_several">Plusieurs étapes</string>
     <string name="pages_several_hint">L\'une après l\'autre, 8 au plus</string>
     <string name="pages_several_note">Chacune attend que le PC ait fini la précédente. Si l\'une échoue, les autres s\'arrêtent.</string>

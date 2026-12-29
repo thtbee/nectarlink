@@ -2376,6 +2376,7 @@
     <string name="pages_text">كتابة نص</string>
     <string name="pages_text_hint">عنوان أو تحية</string>
     <string name="pages_text_note">يُحفظ على هذا الهاتف كما تكتبه. ليس مكانًا لكلمة مرور.</string>
+    <string name="pages_text_enter">كل سطر جديد يضغط Enter، وهذا يرسل الرسالة في كثير من تطبيقات الدردشة.</string>
     <string name="pages_several">عدة خطوات</string>
     <string name="pages_several_hint">واحدة تلو الأخرى، حتى 8</string>
     <string name="pages_several_note">تنتظر كل خطوة حتى ينهي الكمبيوتر ما قبلها. إذا فشلت واحدة، تتوقف البقية.</string>
