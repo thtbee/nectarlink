@@ -1013,6 +1013,8 @@ pub(super) struct WaylandScreenCaster {
     /// The size a virtual screen is to have, while the desktop is asked for it.
     pub(super) ask_size: Option<(u32, u32)>,
     pub(super) mode: WaylandCaptureMode,
+    /// Until the first picture from Gamescope, which sends none of a still screen by itself.
+    first_picture: Option<platform::gamescope_pointer::FirstPicture>,
 }
 
 #[cfg(target_os = "linux")]
@@ -1129,8 +1131,10 @@ impl WaylandScreenCaster {
         ask_size: Option<(u32, u32)>,
     ) -> anyhow::Result<Self> {
         let mode = WaylandCaptureMode::PipeWire;
+        let first_picture =
+            portal.draws_pointer().then(platform::gamescope_pointer::FirstPicture::ask).flatten();
         let (child, latest_frame) = Self::spawn_pipeline(runtime, portal, &target, size, ask_size, mode)?;
-        Ok(Self { target, started: Instant::now(), child, latest_frame, size, ask_size, mode })
+        Ok(Self { target, started: Instant::now(), child, latest_frame, size, ask_size, mode, first_picture })
     }
 
     pub(super) fn recover(
@@ -1150,6 +1154,9 @@ impl WaylandScreenCaster {
             "switching Wayland screen capture pipeline");
         let _ = self.child.kill();
         let _ = self.child.wait();
+        // Gamescope's picture went to the pipeline that failed, if any came: ask for another.
+        self.first_picture =
+            portal.draws_pointer().then(platform::gamescope_pointer::FirstPicture::ask).flatten();
         let (child, latest_frame) =
             Self::spawn_pipeline(runtime, portal, &self.target, self.size, self.ask_size, next)?;
         self.child = child;
@@ -1186,6 +1193,7 @@ impl WaylandScreenCaster {
             Some(frame) => {
                 bgra.clear();
                 bgra.extend_from_slice(&frame.pixels);
+                self.first_picture = None;
                 return Ok(true);
             }
             None if self.started.elapsed() >= FRAME_TIMEOUT => "capture supplied no frames",

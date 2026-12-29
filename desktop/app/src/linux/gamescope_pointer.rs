@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
-//! Where the pointer is in a Gamescope session.
+//! What Gamescope's X servers say and do for sharing its screen: where the
+//! pointer is, and a first picture of a still screen.
 //!
 //! Gamescope runs more than one Xwayland: Steam's own windows are on the first,
 //! games and other apps started from Steam on the next. The pointer moves only
@@ -57,6 +58,28 @@ type GetGeometry = unsafe extern "C" fn(
     *mut c_uint,
     *mut c_uint,
 ) -> c_int;
+/// `XCreateSimpleWindow`.
+type CreateWindow = unsafe extern "C" fn(
+    *mut c_void,
+    c_ulong,
+    c_int,
+    c_int,
+    c_uint,
+    c_uint,
+    c_uint,
+    c_ulong,
+    c_ulong,
+) -> c_ulong;
+type ChangeProperty = unsafe extern "C" fn(
+    *mut c_void,
+    c_ulong,
+    c_ulong,
+    c_ulong,
+    c_int,
+    c_int,
+    *const c_uchar,
+    c_int,
+) -> c_int;
 
 struct Api {
     open_display: unsafe extern "C" fn(*const c_char) -> *mut c_void,
@@ -66,6 +89,11 @@ struct Api {
     query_pointer: QueryPointer,
     get_geometry: GetGeometry,
     free: unsafe extern "C" fn(*mut c_void) -> c_int,
+    close_display: unsafe extern "C" fn(*mut c_void) -> c_int,
+    create_window: CreateWindow,
+    change_property: ChangeProperty,
+    map_window: unsafe extern "C" fn(*mut c_void, c_ulong) -> c_int,
+    sync: unsafe extern "C" fn(*mut c_void, c_int) -> c_int,
 }
 
 fn api() -> Option<&'static Api> {
@@ -91,16 +119,21 @@ fn api() -> Option<&'static Api> {
             query_pointer: sym(lib, c"XQueryPointer")?,
             get_geometry: sym(lib, c"XGetGeometry")?,
             free: sym(lib, c"XFree")?,
+            close_display: sym(lib, c"XCloseDisplay")?,
+            create_window: sym(lib, c"XCreateSimpleWindow")?,
+            change_property: sym(lib, c"XChangeProperty")?,
+            map_window: sym(lib, c"XMapWindow")?,
+            sync: sym(lib, c"XSync")?,
         })
     })
     .as_ref()
 }
 
-/// An open connection to an X server, kept for as long as the app runs.
+/// An open connection to an X server. The ones in `SERVERS` stay open.
 #[derive(Clone, Copy)]
 struct Display(*mut c_void);
 
-// SAFETY: only used with `SERVERS` locked.
+// SAFETY: used with `SERVERS` locked, or by the one `FirstPicture` it belongs to.
 unsafe impl Send for Display {}
 
 impl Display {
@@ -216,8 +249,15 @@ fn servers(own: Option<String>) -> Vec<String> {
 struct Servers {
     open: HashMap<String, Display>,
     /// Gamescope's first Xwayland, which says where the pointer is.
-    first: Option<Display>,
+    first: Option<(String, Display)>,
     looked: Option<Instant>,
+}
+
+static SERVERS: Mutex<Option<Servers>> = Mutex::new(None);
+
+/// The X server this app's own windows are on.
+fn own_server() -> Option<String> {
+    std::env::var("DISPLAY").ok().filter(|name| !name.is_empty())
 }
 
 impl Servers {
@@ -240,7 +280,8 @@ impl Servers {
         self.looked = Some(Instant::now());
         self.first = servers(own.map(str::to_owned)).into_iter().find_map(|name| {
             let display = self.display(api, &name)?;
-            (display.cards(api, c"GAMESCOPE_XWAYLAND_SERVER_ID").first() == Some(&0)).then_some(display)
+            let first = display.cards(api, c"GAMESCOPE_XWAYLAND_SERVER_ID").first() == Some(&0);
+            first.then_some((name, display))
         });
     }
 }
@@ -252,20 +293,28 @@ impl Servers {
 /// While the pointer is hidden, Gamescope tells Steam it's in the bottom right
 /// corner ([`parked`]).
 pub(crate) fn pointer() -> Option<PointerAt> {
-    static SERVERS: Mutex<Option<Servers>> = Mutex::new(None);
     if super::x11_lost() {
         return None;
     }
     let api = api()?;
     let mut servers = SERVERS.lock().unwrap_or_else(|e| e.into_inner());
     let servers = servers.get_or_insert_default();
-    let own = std::env::var("DISPLAY").ok().filter(|name| !name.is_empty());
+    let own = own_server();
     servers.find_first(api, own.as_deref());
-    let name = match servers.first {
-        Some(first) => display_name(&first.cards(api, c"GAMESCOPE_MOUSE_FOCUS_DISPLAY"))?,
+    let name = match &servers.first {
+        Some((_, first)) => display_name(&first.cards(api, c"GAMESCOPE_MOUSE_FOCUS_DISPLAY"))?,
         None => own?,
     };
     servers.display(api, &name)?.pointer(api)
+}
+
+/// Gamescope's first Xwayland, or this app's own when it can't be told.
+fn first_server(api: &Api) -> Option<String> {
+    let mut servers = SERVERS.lock().unwrap_or_else(|e| e.into_inner());
+    let servers = servers.get_or_insert_default();
+    let own = own_server();
+    servers.find_first(api, own.as_deref());
+    servers.first.as_ref().map(|(name, _)| name.clone()).or(own)
 }
 
 /// Whether Gamescope has put the pointer away: X has it in the last pixel then,
@@ -274,9 +323,87 @@ pub(crate) fn parked(((x, y), (width, height)): PointerAt) -> bool {
     x + 1 >= width as i32 && y + 1 >= height as i32
 }
 
+/// Makes Gamescope send a picture of a screen where nothing changes.
+///
+/// Gamescope's PipeWire stream only gets a picture when a window has drawn
+/// since the last one, whoever that one went to, so a new viewer of a still
+/// screen waits for Steam's clock to change. An overlay that comes up counts as a
+/// change (from Gamescope 3.17), on the first server only, and this one is a
+/// single pixel. It goes away when this is dropped, with its connection.
+pub(crate) struct FirstPicture(Display);
+
+impl FirstPicture {
+    pub(crate) fn ask() -> Option<Self> {
+        const XA_CARDINAL: c_ulong = 6;
+        if super::x11_lost() {
+            return None;
+        }
+        let api = api()?;
+        let overlay = Self(Display::open(api, &first_server(api)?)?);
+        let display = overlay.0.0;
+        // SAFETY: `display` is an open display, and the property's one 32-bit
+        // value is a long, as Xlib wants it.
+        unsafe {
+            let atom = (api.intern_atom)(display, c"GAMESCOPE_EXTERNAL_OVERLAY".as_ptr(), 1);
+            if atom == 0 {
+                return None;
+            }
+            let window = (api.create_window)(display, (api.root)(display), 0, 0, 1, 1, 0, 0, 0);
+            let yes: c_ulong = 1;
+            (api.change_property)(display, window, atom, XA_CARDINAL, 32, 0, (&raw const yes).cast(), 1);
+            (api.map_window)(display, window);
+            (api.sync)(display, 0);
+        }
+        Some(overlay)
+    }
+}
+
+impl Drop for FirstPicture {
+    fn drop(&mut self) {
+        if let Some(api) = api().filter(|_| !super::x11_lost()) {
+            // SAFETY: `self.0` is open and nothing else uses it.
+            unsafe {
+                (api.close_display)(self.0.0);
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A second viewer of a still screen. Needs a Gamescope session (3.17 or
+    /// newer) with a window that doesn't redraw, and `gst-launch-1.0`.
+    #[test]
+    #[ignore = "needs a Gamescope session with a still window"]
+    fn a_still_gamescope_screen_gives_a_first_picture() {
+        use std::{io::Read, process::Command, sync::mpsc};
+        let source = super::super::gamescope::screen_source().expect("Gamescope's screen");
+        let viewer = |nudge: bool| {
+            let _overlay = nudge.then(|| FirstPicture::ask().expect("an overlay"));
+            let mut gst = Command::new("gst-launch-1.0")
+                .args(["-q", "pipewiresrc", &format!("path={}", source.node_id), "!", "video/x-raw", "!"])
+                .args(["fdsink", "fd=1"])
+                .stdout(std::process::Stdio::piped())
+                .spawn()
+                .unwrap();
+            let mut out = gst.stdout.take().unwrap();
+            let (told, got) = mpsc::channel();
+            std::thread::spawn(move || told.send(out.read_exact(&mut [0; 64]).is_ok()));
+            let came = got.recv_timeout(Duration::from_secs(4)) == Ok(true);
+            let _ = gst.kill();
+            let _ = gst.wait();
+            came
+        };
+        assert!(viewer(true), "the first viewer");
+        // The overlay going away is a change too: the next viewer has that one.
+        viewer(false);
+        assert!(!viewer(false), "the screen isn't still, or Gamescope repeats its picture");
+        assert!(viewer(true), "a new viewer of a still screen");
+        viewer(false);
+        assert!(!viewer(false) && viewer(true), "and the one after");
+    }
 
     fn card(bytes: [u8; 4]) -> c_ulong {
         c_ulong::from(u32::from_ne_bytes(bytes))

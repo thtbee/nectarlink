@@ -272,7 +272,7 @@ On Linux Wayland, NectarLink automatically tries the CUDA/NVENC capture path for
 
 Game Mode on Bazzite, SteamOS and other Gamescope sessions works too. There's no screen sharing dialog there: the PC shares the picture Gamescope shows, read straight from PipeWire, so it needs the same GStreamer PipeWire plugin (`gst-launch-1.0` and `pipewiresrc`) as Wayland.
 
-Gamescope takes input only from input devices, so in Game Mode taps and moves from the phone go through a virtual pointer, **NectarLink Virtual Pointer**, which needs the same access to `/dev/uinput` as the touchpad. Gamescope's picture comes without its pointer, so the PC draws one in while the pointer moves, and hides it a few seconds after it stops, as Gamescope does.
+In Game Mode, taps and moves from the phone go through the same virtual mouse as the touchpad, **NectarLink Virtual Input**, which needs access to `/dev/uinput`. On a PC with Steam that access usually comes with Steam. Without it, NectarLink hands them to Gamescope through its Xwayland. Gamescope's picture comes without its pointer, so the PC draws one in while the pointer moves, and hides it a few seconds after it stops, as Gamescope does. Gamescope sends a picture only when something on its screen changes. From Gamescope 3.17 NectarLink gets the first one right away; with an older one, a still screen can take a while to show.
 
 ## What the Options Do
 
