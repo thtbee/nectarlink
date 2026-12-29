@@ -328,7 +328,7 @@
     <string name="battery_guide_oppo_realme">Em Informações do app › Uso da bateria, ative Permitir atividade em segundo plano e Permitir inicialização automática.</string>
     <string name="battery_guide_vivo">Em Informações do app › Bateria, selecione Sem restrições (alto consumo de bateria em segundo plano). Permita também a inicialização automática.</string>
     <string name="battery_guide_huawei">Em Inicialização de apps (Gerenciador do telefone), desative Gerenciar automaticamente para o NectarLink e mantenha Inicialização automática, Inicialização secundária e Executar em segundo plano ativadas.</string>
-    <string name="battery_guide_transsion">Em Informações do app › Bateria, escolha Sem restrições. Em Configurações › Bateria › Power Consumption Ranking › NectarLink, escolha No Restrictions. Se o seu celular tiver o Phone Master, ative nele a inicialização automática.</string>
+    <string name="battery_guide_transsion">Em Informações do app › Bateria, escolha Sem restrições. Em Configurações › Bateria › Power Consumption Ranking › NectarLink, escolha No Restrictions. Se o seu celular tiver o Phone Master, ative nele a inicialização automática. Um widget do NectarLink na tela inicial também pode ajudar.</string>
     <string name="battery_guide_pixel">Em Informações do app › Uso da bateria pelo app, toque em Permitir o uso em segundo plano e selecione Sem restrições.</string>
     <string name="action_manage">Gerenciar</string>
     <string name="action_app_info">Informações do app</string>

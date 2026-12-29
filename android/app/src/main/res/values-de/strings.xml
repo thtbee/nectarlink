@@ -328,7 +328,7 @@
     <string name="battery_guide_oppo_realme">Schalte unter „App-Info › Akkunutzung“ „Hintergrundaktivität zulassen“ und „Automatischen Start zulassen“ ein.</string>
     <string name="battery_guide_vivo">Wähle unter „App-Info › Akku“ die Option „Nicht eingeschränkt (Hoher Hintergrundstromverbrauch)“. Erlaube auch „Autostart“.</string>
     <string name="battery_guide_huawei">Schalte unter „App-Start“ (Telefonmanager) „Automatisch verwalten“ für NectarLink aus und lass „Auto-Start“, „Sekundärer Start“ und „Im Hintergrund ausführen“ an.</string>
-    <string name="battery_guide_transsion">Wähle unter „App-Info › Akku“ die Option „Uneingeschränkt“. Wähle unter „Einstellungen › Akku › Power Consumption Ranking › NectarLink“ die Option „No Restrictions“. Hat dein Telefon Phone Master, schalte dort den Autostart ein.</string>
+    <string name="battery_guide_transsion">Wähle unter „App-Info › Akku“ die Option „Uneingeschränkt“. Wähle unter „Einstellungen › Akku › Power Consumption Ranking › NectarLink“ die Option „No Restrictions“. Hat dein Telefon Phone Master, schalte dort den Autostart ein. Auch ein NectarLink-Widget auf dem Startbildschirm kann helfen.</string>
     <string name="battery_guide_pixel">Tippe unter „App-Info › Akkunutzung der App“ auf „Hintergrundnutzung zulassen“ und wähle „Uneingeschränkt“.</string>
     <string name="action_manage">Verwalten</string>
     <string name="action_app_info">App-Info</string>

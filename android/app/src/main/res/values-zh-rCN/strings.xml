@@ -322,7 +322,7 @@
     <string name="battery_guide_oppo_realme">在应用信息 › 电池用量中开启“允许后台活动”和“允许自启动”。</string>
     <string name="battery_guide_vivo">在应用信息 › 电池中选择“不受限制（高耗电后台运行）”。也请允许自启动。</string>
     <string name="battery_guide_huawei">在“应用启动管理”（手机管家）中关闭 NectarLink 的“自动管理”，并保持“自启动”“关联启动”“允许后台活动”开启。</string>
-    <string name="battery_guide_transsion">在应用信息 › 电池中选择“无限制”。在设置 › 电池 › 耗电排行（Power Consumption Ranking） › NectarLink 中选择“无限制（No Restrictions）”。如果手机有 Phone Master，请在其中开启自启动。</string>
+    <string name="battery_guide_transsion">在应用信息 › 电池中选择“无限制”。在设置 › 电池 › 耗电排行（Power Consumption Ranking） › NectarLink 中选择“无限制（No Restrictions）”。如果手机有 Phone Master，请在其中开启自启动。在主屏幕上添加一个 NectarLink 小组件也可能有帮助。</string>
     <string name="battery_guide_pixel">在应用信息 › 应用的电池使用情况中点按“允许后台使用”，并选择“不受限制”。</string>
     <string name="action_manage">管理</string>
     <string name="action_app_info">应用信息</string>

@@ -330,7 +330,7 @@
     <string name="battery_guide_oppo_realme">У Про застосунок › Використання батареї увімкніть «Дозволити фонову активність» і «Дозволити автозапуск».</string>
     <string name="battery_guide_vivo">У Про застосунок › Батарея виберіть «Без обмежень» (високе енергоспоживання у фоні). Дозвольте й автозапуск.</string>
     <string name="battery_guide_huawei">У Запуск додатків (Диспетчер телефона) вимкніть «Управляти автоматично» для NectarLink і залиште ввімкненими «Автозапуск», «Вторинний запуск» і «Виконувати у фоновому режимі».</string>
-    <string name="battery_guide_transsion">У Про застосунок › Батарея виберіть «Без обмежень». У Налаштування › Батарея › Power Consumption Ranking › NectarLink виберіть No Restrictions. Якщо на телефоні є Phone Master, увімкніть у ньому автозапуск.</string>
+    <string name="battery_guide_transsion">У Про застосунок › Батарея виберіть «Без обмежень». У Налаштування › Батарея › Power Consumption Ranking › NectarLink виберіть No Restrictions. Якщо на телефоні є Phone Master, увімкніть у ньому автозапуск. Може допомогти й віджет NectarLink на головному екрані.</string>
     <string name="battery_guide_pixel">У Про застосунок › Використання заряду додатком натисніть «Дозволити використання у фоновому режимі» й виберіть «Без обмежень».</string>
     <string name="action_manage">Керувати</string>
     <string name="action_app_info">Про застосунок</string>

@@ -320,7 +320,7 @@
     <string name="battery_guide_oppo_realme">Dans Infos sur l\'appli › Utilisation de la batterie, activez Autoriser l\'activité en arrière-plan et Autoriser le démarrage automatique.</string>
     <string name="battery_guide_vivo">Dans Infos sur l\'appli › Batterie, sélectionnez Non restreinte (Consommation élevée en arrière-plan). Autorisez aussi le Démarrage automatique.</string>
     <string name="battery_guide_huawei">Dans Lancement d\'application (Gestionnaire de téléphone), désactivez Gérée automatiquement pour NectarLink, et gardez Lancement automatique, Lancement secondaire et Exécution en arrière-plan activés.</string>
-    <string name="battery_guide_transsion">Dans Infos sur l\'appli › Batterie, sélectionnez Non restreinte. Dans Paramètres › Batterie › Power Consumption Ranking › NectarLink, choisissez No Restrictions. Si votre téléphone a Phone Master, activez-y le Démarrage automatique.</string>
+    <string name="battery_guide_transsion">Dans Infos sur l\'appli › Batterie, sélectionnez Non restreinte. Dans Paramètres › Batterie › Power Consumption Ranking › NectarLink, choisissez No Restrictions. Si votre téléphone a Phone Master, activez-y le Démarrage automatique. Un widget NectarLink sur l\'écran d\'accueil peut aussi aider.</string>
     <string name="battery_guide_pixel">Dans Infos sur l\'appli › Utilisation de la batterie par les applis, touchez Autoriser l\'utilisation en arrière-plan et sélectionnez Non restreinte.</string>
     <string name="action_manage">Gérer</string>
     <string name="action_app_info">Infos sur l\'appli</string>

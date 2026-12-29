@@ -350,7 +350,7 @@
     <string name="battery_guide_oppo_realme">In App info › Battery usage, turn on Allow background activity and Allow auto-launch.</string>
     <string name="battery_guide_vivo">In App info › Battery, select Unrestricted (High background power usage). Allow Autostart too.</string>
     <string name="battery_guide_huawei">In App launch (Phone Manager), turn off Manage automatically for NectarLink, and keep Auto-launch, Secondary launch and Run in background on.</string>
-    <string name="battery_guide_transsion">In App info › Battery, select Unrestricted. In Settings › Battery › Power Consumption Ranking › NectarLink, choose No Restrictions. If your phone has Phone Master, turn on Auto-start there.</string>
+    <string name="battery_guide_transsion">In App info › Battery, select Unrestricted. In Settings › Battery › Power Consumption Ranking › NectarLink, choose No Restrictions. If your phone has Phone Master, turn on Auto-start there. A NectarLink widget on your Home screen can help too.</string>
     <string name="battery_guide_pixel">In App info › App battery usage, tap Allow background usage and select Unrestricted.</string>
     <string name="action_manage">Manage</string>
     <string name="action_app_info">App info</string>

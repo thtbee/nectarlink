@@ -327,7 +327,7 @@
     <string name="battery_guide_oppo_realme">「アプリ情報」›「バッテリー使用量」で、「バックグラウンド動作を許可」と「自動起動を許可」をオンにします。</string>
     <string name="battery_guide_vivo">「アプリ情報」›「バッテリー」で「制限なし（バックグラウンドでの電力使用量が多い）」を選びます。自動起動も許可してください。</string>
     <string name="battery_guide_huawei">「アプリ起動」（端末マネージャー）でNectarLinkの「自動的に管理」をオフにし、「自動起動」「他のアプリによる起動」「バックグラウンドで実行」はオンのままにします。</string>
-    <string name="battery_guide_transsion">「アプリ情報」›「バッテリー」で「制限なし」を選びます。「設定」›「バッテリー」› Power Consumption Ranking › NectarLink で「No Restrictions」を選びます。Phone Masterがある場合は、そこで自動起動をオンにします。</string>
+    <string name="battery_guide_transsion">「アプリ情報」›「バッテリー」で「制限なし」を選びます。「設定」›「バッテリー」› Power Consumption Ranking › NectarLink で「No Restrictions」を選びます。Phone Masterがある場合は、そこで自動起動をオンにします。ホーム画面にNectarLinkのウィジェットを置くのも効果がある場合があります。</string>
     <string name="battery_guide_pixel">「アプリ情報」›「アプリのバッテリー使用量」で「バックグラウンドでの使用を許可」をタップし、「制限なし」を選びます。</string>
     <string name="action_manage">管理</string>
     <string name="action_app_info">アプリ情報</string>

@@ -328,7 +328,7 @@
     <string name="battery_guide_oppo_realme">Uygulama bilgileri › Pil kullanımı bölümünde Arka plan etkinliğine izin ver ve Otomatik başlatmaya izin ver seçeneklerini açın.</string>
     <string name="battery_guide_vivo">Uygulama bilgileri › Pil bölümünde Kısıtlanmamış\'ı (Yüksek arka plan güç kullanımı) seçin. Otomatik başlat\'a da izin verin.</string>
     <string name="battery_guide_huawei">Uygulama başlatma\'da (Telefon Yöneticisi) NectarLink için Otomatik olarak yönetiliyor\'u kapatın; Otomatik başlatma, İkincil başlatma ve Arka planda çalışma açık kalsın.</string>
-    <string name="battery_guide_transsion">Uygulama bilgileri › Pil bölümünde Kısıtlanmamış\'ı seçin. Ayarlar › Pil › Power Consumption Ranking › NectarLink bölümünde No Restrictions\'ı seçin. Telefonunuzda Phone Master varsa orada otomatik başlatmayı açın.</string>
+    <string name="battery_guide_transsion">Uygulama bilgileri › Pil bölümünde Kısıtlanmamış\'ı seçin. Ayarlar › Pil › Power Consumption Ranking › NectarLink bölümünde No Restrictions\'ı seçin. Telefonunuzda Phone Master varsa orada otomatik başlatmayı açın. Ana ekrandaki bir NectarLink widget\'ı da yardımcı olabilir.</string>
     <string name="battery_guide_pixel">Uygulama bilgileri › Uygulamaların pil kullanımı bölümünde Arka planda kullanıma izin ver\'e dokunun ve Kısıtlanmamış\'ı seçin.</string>
     <string name="action_manage">Yönet</string>
     <string name="action_app_info">Uygulama bilgileri</string>

@@ -330,7 +330,7 @@
     <string name="battery_guide_oppo_realme">W Informacje o aplikacji › Użycie baterii włącz Zezwalaj na aktywność w tle i Zezwalaj na automatyczne uruchamianie.</string>
     <string name="battery_guide_vivo">W Informacje o aplikacji › Bateria wybierz Bez ograniczeń (Wysokie zużycie energii w tle). Zezwól też na Autostart.</string>
     <string name="battery_guide_huawei">W Uruchamianie aplikacji (Menedżer telefonu) wyłącz Zarządzaj automatycznie dla NectarLink i zostaw włączone Automatyczne uruchamianie, Uruchamianie pośrednie i Działanie w tle.</string>
-    <string name="battery_guide_transsion">W Informacje o aplikacji › Bateria wybierz Bez ograniczeń. W Ustawienia › Bateria › Power Consumption Ranking › NectarLink wybierz No Restrictions. Jeśli telefon ma Phone Master, włącz w nim autostart.</string>
+    <string name="battery_guide_transsion">W Informacje o aplikacji › Bateria wybierz Bez ograniczeń. W Ustawienia › Bateria › Power Consumption Ranking › NectarLink wybierz No Restrictions. Jeśli telefon ma Phone Master, włącz w nim autostart. Pomóc może też widżet NectarLink na ekranie głównym.</string>
     <string name="battery_guide_pixel">W Informacje o aplikacji › Wykorzystanie baterii przez aplikacje dotknij Zezwalaj na użycie w tle i wybierz Bez ograniczeń.</string>
     <string name="action_manage">Zarządzaj</string>
     <string name="action_app_info">Informacje o aplikacji</string>

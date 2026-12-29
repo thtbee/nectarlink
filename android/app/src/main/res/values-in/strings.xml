@@ -1666,7 +1666,7 @@
     <string name="battery_guide_oppo_realme">Di Info aplikasi › Penggunaan baterai, aktifkan Izinkan aktivitas latar belakang dan Izinkan peluncuran otomatis.</string>
     <string name="battery_guide_vivo">Di Info aplikasi › Baterai, pilih Tidak dibatasi (Penggunaan daya latar belakang tinggi). Izinkan juga Mulai otomatis.</string>
     <string name="battery_guide_huawei">Di Peluncuran aplikasi (Pengelola Ponsel), matikan Kelola secara otomatis untuk NectarLink, lalu biarkan Peluncuran otomatis, Peluncuran sekunder, dan Jalankan di latar belakang tetap aktif.</string>
-    <string name="battery_guide_transsion">Di Info aplikasi › Baterai, pilih Tidak dibatasi. Di Setelan › Baterai › Power Consumption Ranking › NectarLink, pilih No Restrictions. Jika ponsel Anda punya Phone Master, aktifkan Mulai otomatis di sana.</string>
+    <string name="battery_guide_transsion">Di Info aplikasi › Baterai, pilih Tidak dibatasi. Di Setelan › Baterai › Power Consumption Ranking › NectarLink, pilih No Restrictions. Jika ponsel Anda punya Phone Master, aktifkan Mulai otomatis di sana. Widget NectarLink di layar utama juga bisa membantu.</string>
     <string name="battery_guide_pixel">Di Info aplikasi › Penggunaan baterai aplikasi, ketuk Izinkan penggunaan di latar belakang dan pilih Tidak dibatasi.</string>
     <string name="action_manage">Kelola</string>
     <string name="action_app_info">Info aplikasi</string>

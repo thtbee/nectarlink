@@ -327,7 +327,7 @@
     <string name="battery_guide_oppo_realme">في معلومات التطبيق › استخدام البطارية، فعّل السماح بالنشاط في الخلفية والسماح بالتشغيل التلقائي.</string>
     <string name="battery_guide_vivo">في معلومات التطبيق › البطارية، اختر غير مقيد (استخدام عالٍ للطاقة في الخلفية). واسمح أيضًا بالتشغيل التلقائي.</string>
     <string name="battery_guide_huawei">في تشغيل التطبيقات (مدير الهاتف)، أوقف «الإدارة تلقائيًا» لـ NectarLink وأبقِ التشغيل التلقائي والتشغيل الثانوي والتشغيل في الخلفية مفعّلة.</string>
-    <string name="battery_guide_transsion">في معلومات التطبيق › البطارية، اختر غير مقيّد. وفي الإعدادات › البطارية › ترتيب استهلاك الطاقة (Power Consumption Ranking) › NectarLink، اختر بلا قيود (No Restrictions). إذا كان في هاتفك Phone Master، ففعّل التشغيل التلقائي فيه.</string>
+    <string name="battery_guide_transsion">في معلومات التطبيق › البطارية، اختر غير مقيّد. وفي الإعدادات › البطارية › ترتيب استهلاك الطاقة (Power Consumption Ranking) › NectarLink، اختر بلا قيود (No Restrictions). إذا كان في هاتفك Phone Master، ففعّل التشغيل التلقائي فيه. قد تفيد أيضًا أداة NectarLink على الشاشة الرئيسية.</string>
     <string name="battery_guide_pixel">في معلومات التطبيق › استخدام التطبيقات للبطارية، انقر على السماح بالاستخدام في الخلفية واختر غير مقيد.</string>
     <string name="action_manage">إدارة</string>
     <string name="action_app_info">معلومات التطبيق</string>
