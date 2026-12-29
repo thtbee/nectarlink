@@ -383,11 +383,13 @@ pub fn normalize_beside_places(places: Vec<BesidePlace>) -> Vec<BesidePlace> {
     kept
 }
 
-/// The device and side that 0.1.7 and older take from `places`: the first that's
-/// on, at a side they know if there is one.
+/// The device and side that older versions take from `places`: the first that's on,
+/// at a side they know if there is one. 0.1.7 knows left and right, the first
+/// Nightlies after it the top as well.
 pub fn place_for_older(places: &[BesidePlace]) -> (String, String) {
     let on = || places.iter().filter(|p| !p.off);
-    let first = on().find(|p| p.side != "bottom").or_else(|| on().next());
+    let at = |sides: &[&str]| on().find(|p| sides.contains(&p.side.as_str()));
+    let first = at(&["left", "right"]).or_else(|| at(&["top"])).or_else(|| on().next());
     first.map(|p| (p.device.clone(), p.side.clone())).unwrap_or_default()
 }
 

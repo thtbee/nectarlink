@@ -1152,6 +1152,13 @@ fn the_one_device_beside_the_pc_becomes_a_place_and_older_versions_still_find_it
     let new = Settings { beside_places: below.clone(), ..Settings::default() }.sanitized();
     assert_eq!((new.phone_beside.as_str(), new.phone_beside_side.as_str()), ("b", "left"));
     assert_eq!(new.beside_places, below);
+    // Nor does 0.1.7 know the top one.
+    let side = |places: &[BesidePlace]| place_for_older(places);
+    let above = [beside("a", "top", "m1", false), beside("b", "left", "m2", false)];
+    assert_eq!(side(&above), ("b".into(), "left".into()));
+    assert_eq!(side(&above[..1]), ("a".into(), "top".into()), "Nightlies do");
+    let under = [beside("a", "bottom", "m1", false), beside("b", "top", "m2", false)];
+    assert_eq!(side(&under), ("b".into(), "top".into()));
 }
 
 #[test]
