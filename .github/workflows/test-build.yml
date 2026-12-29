@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+# A Mac disk image of this branch to try, which says in its name and in Help
+# and about that it's a test. Signed ad-hoc, and nothing here is released. Only on the throwaway branch
+# ci/mac-mouse-test-4.
+name: Test build
+
+on:
+  push:
+    branches: [ci/mac-mouse-test-4]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  QT_VERSION: "6.12.0"
+  # After every nightly of 0.1.8 and before 0.1.8 itself: the app offers this
+  # build no nightly, and 0.1.8 once it's out (desktop/logic/src/version.rs).
+  VERSION: "0.1.8-test.4"
+
+jobs:
+  mac:
+    name: Mac disk image
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install the pinned Rust toolchain
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Set the version
+        run: |
+          set -euo pipefail
+          old=$(awk -F'"' '/^version = "/ { print $2; exit }' Cargo.toml)
+          pattern="${old//./\\.}"
+          sed -i.orig -e "s/^version = \"$pattern\"/version = \"$VERSION\"/" \
+            -e "/path = /s/version = \"$pattern\"/version = \"$VERSION\"/" Cargo.toml
+          rm Cargo.toml.orig
+          cargo update --workspace
+      - name: Keep this machine's paths out of the build
+        run: python3 scripts/build-paths.py
+      - name: Install Qt
+        uses: ./.github/actions/install-qt
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: mac
+          arch: clang_64
+      - name: Build the disk image
+        run: bash desktop/packaging/macos/build-dmg.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nectarlink-0.1.8-test.4-macos
+          path: dist/Nectarlink-0.1.8-test.4-*.dmg
+          if-no-files-found: error
+          retention-days: 14
