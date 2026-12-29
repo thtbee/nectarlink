@@ -862,6 +862,9 @@ impl DrawnPointer {
         let ((x, y), (screen_w, screen_h)) = pointer?;
         if self.last != Some((x, y)) {
             if self.last.is_some() {
+                if self.moved.is_none() {
+                    tracing::info!("the pointer moved: drawn into Gamescope's picture");
+                }
                 self.moved = Some(now);
             }
             self.last = Some((x, y));

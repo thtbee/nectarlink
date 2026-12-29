@@ -8,6 +8,19 @@ pub(super) struct UinputDevice {
 }
 
 impl UinputDevice {
+    fn make() -> Option<Self> {
+        let device = Self::open();
+        if device.is_some() {
+            tracing::info!("made the virtual keyboard and mouse");
+        } else {
+            let made = std::io::Error::last_os_error();
+            // The older path was tried last, and its error would hide a refusal here.
+            let opened = std::fs::OpenOptions::new().write(true).open("/dev/uinput").err();
+            tracing::warn!(error = %opened.unwrap_or(made), "can't make the virtual keyboard and mouse");
+        }
+        device
+    }
+
     fn open() -> Option<Self> {
         let fd = open_uinput()?;
 
@@ -61,7 +74,12 @@ impl UinputDevice {
         let size = std::mem::size_of::<InputEvent>();
         // SAFETY: `ev` is a repr(C) `input_event` struct written atomically to `self.fd`.
         let written = unsafe { libc::write(self.fd, (&raw const ev).cast::<c_void>(), size) };
-        written == size as isize
+        let took = written == size as isize;
+        if !took {
+            let error = std::io::Error::last_os_error();
+            tracing::warn!(%error, "the virtual keyboard and mouse didn't take an event");
+        }
+        took
     }
 
     pub(super) fn syn(&self) -> bool {
@@ -139,7 +157,7 @@ static UINPUT: Mutex<Option<(std::time::Instant, Option<UinputDevice>)>> = Mutex
 pub(super) fn with_uinput<F: FnOnce(&UinputDevice) -> bool>(f: F) -> bool {
     let mut guard = UINPUT.lock().unwrap_or_else(|e| e.into_inner());
     if guard.as_ref().is_none_or(|(at, device)| device.is_none() && at.elapsed() >= RETRY) {
-        *guard = Some((std::time::Instant::now(), UinputDevice::open()));
+        *guard = Some((std::time::Instant::now(), UinputDevice::make()));
     }
     let Some((made, Some(device))) = guard.as_ref() else { return false };
     std::thread::sleep(SETTLE.saturating_sub(made.elapsed()));
@@ -150,7 +168,7 @@ pub(super) fn with_uinput<F: FnOnce(&UinputDevice) -> bool>(f: F) -> bool {
 pub fn prepare() {
     let mut guard = UINPUT.lock().unwrap_or_else(|e| e.into_inner());
     if guard.is_none() {
-        *guard = Some((std::time::Instant::now(), UinputDevice::open()));
+        *guard = Some((std::time::Instant::now(), UinputDevice::make()));
     }
 }
 
@@ -161,6 +179,15 @@ static AIMED: Mutex<Option<(std::time::Instant, (i32, i32))>> = Mutex::new(None)
 const JUST_NOW: std::time::Duration = std::time::Duration::from_millis(250);
 /// Further than any screen is wide: Gamescope stops the pointer at the edge.
 const PAST_THE_EDGE: i32 = -32_000;
+
+/// Notes in the log which way taps reach Gamescope, when that changes.
+pub(super) fn note_tap_path(path: TouchPath) {
+    static NOTED: Mutex<Option<TouchPath>> = Mutex::new(None);
+    let mut noted = NOTED.lock().unwrap_or_else(|e| e.into_inner());
+    if noted.replace(path) != Some(path) {
+        tracing::info!(virtual_mouse = path == TouchPath::UinputMouse, "a tap went to Gamescope");
+    }
+}
 
 /// Forgets where the pointer was put: something else moves it.
 pub(super) fn forget_aim() {
@@ -224,11 +251,14 @@ pub(super) fn gamescope_session() -> bool {
 /// screen starts, and notes in the log how input gets there.
 pub(crate) fn prepare_gamescope_input() {
     prepare();
+    let pointer = super::gamescope_pointer::pointer();
+    let (width, height) = pointer.map_or((0, 0), |(_, size)| size);
     tracing::info!(
         uinput = uinput_writable(),
-        display = ?std::env::var_os("DISPLAY"),
-        pointer = ?super::gamescope_pointer::pointer(),
-        "input for Gamescope"
+        pointer = pointer.is_some(),
+        width,
+        height,
+        "input for Gamescope's screen"
     );
 }
 

@@ -129,7 +129,8 @@ pub fn mirror_touch(action: TouchAction, x: f32, y: f32) {
     let (px, py) = normalized_to_pixels(x, y, w, h);
     let sx = px.to_string();
     let sy = py.to_string();
-    for path in touch_paths(gamescope_session(), has_wayland_display()) {
+    let gamescope = gamescope_session();
+    for path in touch_paths(gamescope, has_wayland_display()) {
         let done = match path {
             // One device, so the press can't land before the move.
             TouchPath::UinputMouse => mouse_to(x, y, held) && with_uinput(|u| u.button(BTN_LEFT, down)),
@@ -148,6 +149,9 @@ pub fn mirror_touch(action: TouchAction, x: f32, y: f32) {
             }
         };
         if done {
+            if gamescope {
+                note_tap_path(path);
+            }
             return;
         }
     }

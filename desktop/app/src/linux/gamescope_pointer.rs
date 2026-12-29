@@ -251,6 +251,8 @@ struct Servers {
     /// Gamescope's first Xwayland, which says where the pointer is.
     first: Option<(String, Display)>,
     looked: Option<Instant>,
+    /// The server the pointer was last on, for the log.
+    noted: Option<String>,
 }
 
 static SERVERS: Mutex<Option<Servers>> = Mutex::new(None);
@@ -258,6 +260,11 @@ static SERVERS: Mutex<Option<Servers>> = Mutex::new(None);
 /// The X server this app's own windows are on.
 fn own_server() -> Option<String> {
     std::env::var("DISPLAY").ok().filter(|name| !name.is_empty())
+}
+
+/// The number in a display's name (`:1`), for the log.
+pub(crate) fn number(name: &str) -> i64 {
+    name.trim_start_matches(':').split('.').next().and_then(|n| n.parse().ok()).unwrap_or(-1)
 }
 
 impl Servers {
@@ -305,6 +312,15 @@ pub(crate) fn pointer() -> Option<PointerAt> {
         Some((_, first)) => display_name(&first.cards(api, c"GAMESCOPE_MOUSE_FOCUS_DISPLAY"))?,
         None => own?,
     };
+    if servers.noted.as_ref() != Some(&name) {
+        // When it isn't the app's own, `$DISPLAY` would say the pointer stands still.
+        tracing::info!(
+            server = number(&name),
+            app_server = own_server().map_or(-1, |own| number(&own)),
+            "the X server that has Gamescope's pointer"
+        );
+        servers.noted = Some(name.clone());
+    }
     servers.display(api, &name)?.pointer(api)
 }
 
@@ -421,6 +437,11 @@ mod tests {
         assert_eq!(display_name(&[card(*b"game")]), None);
         assert_eq!(display_name(&[card(*b":\0\0\0")]), None);
         assert_eq!(display_name(&[]), None);
+    }
+
+    #[test]
+    fn the_log_names_a_server_by_its_number() {
+        assert_eq!((number(":0"), number(":1.0"), number("tv")), (0, 1, -1));
     }
 
     #[test]
