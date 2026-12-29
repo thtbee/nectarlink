@@ -672,6 +672,7 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
         dropped(peer, "secure_desktop");
         return;
     }
+    crate::pointer_out::bring_back();
     let _ = crate::input_share::enter_remote(*peer);
     #[cfg(windows)]
     platform::hidden_admin::input_comes();
@@ -746,6 +747,7 @@ pub fn handle_mouse(peer: &DeviceId, mouse: nectarlink_core::MirrorMouse) {
         dropped(peer, "secure_desktop");
         return;
     }
+    crate::pointer_out::bring_back();
     let _ = crate::input_share::enter_remote(*peer);
     #[cfg(windows)]
     platform::hidden_admin::input_comes();

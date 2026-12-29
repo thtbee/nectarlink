@@ -220,6 +220,13 @@ pub fn say_not_there(connected: bool) {
     });
 }
 
+/// The device shows this PC's screen, as one more monitor or in a window.
+pub fn say_it_shows_this_pc(device: DeviceId) {
+    let name = core_host::try_host().and_then(|host| host.hub.read(|s| s.name_of(&device)));
+    let name = name.unwrap_or_else(|| tr!("App", "Your phone"));
+    say(tr!("Shortcuts", "%1 shows this PC's screen now, so the mouse can't go over to it.", name));
+}
+
 /// Another computer's mouse is on this one.
 pub fn say_another_mouse_is_here() {
     say(another_mouse_is_here());

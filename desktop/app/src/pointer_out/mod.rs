@@ -83,6 +83,8 @@ pub(crate) enum Event {
     Fired,
     /// The shortcut that takes the mouse to the phone, or back (#1411).
     Switch,
+    /// A phone moves or clicks this PC's mouse, or types here, while it's over there.
+    Wanted,
     /// The shortcut that locks the phone, while the mouse is on it (#1633).
     LockPhone,
     /// Asks nothing: whether there's a flow to hear it.
@@ -98,6 +100,22 @@ static ON: Mutex<Option<DeviceId>> = Mutex::new(None);
 pub(crate) fn queue(event: Event) {
     if let Some(tx) = lock(&EVENTS).as_ref() {
         let _ = tx.send(event);
+    }
+}
+
+/// How long input for this PC waits for its own mouse to be back.
+const BACK_WITHIN: std::time::Duration = std::time::Duration::from_millis(250);
+
+/// Before what a phone does with this PC's mouse and keyboard. While they're on another
+/// device, that takes everything the hooks see, made by NectarLink too: they come back first.
+pub(crate) fn bring_back() {
+    if lock(&ON).is_none() {
+        return;
+    }
+    queue(Event::Wanted);
+    let asked = std::time::Instant::now();
+    while lock(&ON).is_some() && asked.elapsed() < BACK_WITHIN {
+        std::thread::sleep(std::time::Duration::from_millis(5));
     }
 }
 
@@ -127,6 +145,8 @@ pub(crate) enum Stays {
     NotThere,
     /// Another computer's mouse is on this one.
     Guest,
+    /// It shows this PC's screen.
+    ShowsThisPc,
 }
 
 /// What only the system can tell or do. Everything is in the pixels its hooks
@@ -175,11 +195,17 @@ pub(crate) trait Os {
         &crate::pointer_in::OWNER
     }
 
+    /// Why `device` doesn't take the mouse while it shows this PC's screen, or `None`.
+    fn looks_at_this_pc(&self, device: DeviceId) -> Option<&'static str> {
+        flow::looks_at_this_pc(device)
+    }
+
     /// Tells the user that the mouse can't go over to `device`.
     fn say_it_stays(&self, device: DeviceId, why: Stays) {
         match why {
             Stays::NotThere => crate::beside_shortcuts::say_not_there(device_is_there(device)),
             Stays::Guest => crate::beside_shortcuts::tell_another_mouse_is_here(device),
+            Stays::ShowsThisPc => crate::beside_shortcuts::say_it_shows_this_pc(device),
         }
     }
 

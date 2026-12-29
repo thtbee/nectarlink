@@ -47,6 +47,8 @@ struct Fake {
     sent: RefCell<Vec<(DeviceId, UnboundedReceiver<Out>)>>,
     /// Why it said the mouse stays.
     said: RefCell<Vec<(DeviceId, Stays)>>,
+    /// The device that shows this PC's screen.
+    shows_this_pc: Cell<Option<DeviceId>>,
 }
 
 impl Os for Fake {
@@ -108,6 +110,9 @@ impl Os for Fake {
     }
     fn owner(&self) -> &MouseOwner {
         &self.owner
+    }
+    fn looks_at_this_pc(&self, device: DeviceId) -> Option<&'static str> {
+        (self.shows_this_pc.get() == Some(device)).then_some("it shows this screen")
     }
     fn say_it_stays(&self, device: DeviceId, why: Stays) {
         self.said.borrow_mut().push((device, why));
@@ -443,6 +448,41 @@ fn two_computers_that_both_send_their_mouse_never_send_them_past_each_other() {
     right.handle(Event::Moved(900, 500, 3000, true));
     push(&mut right, -1290, 500);
     assert!(answer(&mut right, TWO, &left.os) && on_the_other(&right));
+}
+
+/// Someone takes Control PC on the sofa, with the mouse left on the tablet.
+#[test]
+fn a_phone_that_uses_this_pc_brings_its_mouse_back() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let (mut flow, mut sent) = on_phone();
+    flow.came_from = Some((400, 300));
+    flow.handle(Event::Wanted);
+    assert!(matches!(flow.state, State::Watching));
+    assert_eq!(flow.os.cursor.get(), (400, 300));
+    assert!(matches!(sent.try_recv(), Ok(Out::Leave)));
+    // At home it changes nothing.
+    flow.handle(Event::Wanted);
+    assert!(matches!(flow.state, State::Watching));
+    assert!(sent.try_recv().is_err());
+}
+
+/// A laptop at the edge that's a monitor of this PC now.
+#[test]
+fn the_shortcut_says_why_the_mouse_doesnt_go_to_a_device_that_shows_this_pc() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let (events, _rx) = mpsc::channel();
+    let mut flow = Flow::new(Fake::default(), events);
+    flow.handle(Event::Edges(edges()));
+    for device in [ONE, TWO] {
+        flow.os.shows_this_pc.set(Some(device));
+        flow.handle(Event::Switch);
+        let asked = flow.os.asked.take();
+        let said = flow.os.said.take();
+        // Which of the two it goes to depends on the one it was on last.
+        assert!(asked.iter().all(|ask| ask.device != device));
+        assert_eq!(said, if asked.is_empty() { vec![(device, Stays::ShowsThisPc)] } else { vec![] });
+        flow.handle(Event::Locked);
+    }
 }
 
 /// NectarLink started again over there: no "offline" comes in between, and the mouse left with

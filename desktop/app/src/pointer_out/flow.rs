@@ -249,7 +249,7 @@ fn is_mac(device: DeviceId) -> bool {
 
 /// A PC that sees this one's screen in a window doesn't take its mouse over
 /// the edge meanwhile: the two would steer each other in a circle.
-fn looks_at_this_pc(device: DeviceId) -> Option<&'static str> {
+pub(super) fn looks_at_this_pc(device: DeviceId) -> Option<&'static str> {
     (crate::pc_mirror::active_peer() == Some(device) && is_pc(device)).then_some("that PC sees this screen")
 }
 
@@ -559,6 +559,7 @@ impl<O: Os> Flow<O> {
             }
             (State::Watching, Event::Switch) => self.go_over_from_here(),
             (State::OnPhone { .. }, Event::Switch) => self.come_back_from_shortcut("shortcut"),
+            (State::OnPhone { .. }, Event::Wanted) => self.come_back_from_shortcut("a phone uses this PC"),
             // Pressed again before the phone answered: it stays.
             (State::Entering { .. }, Event::Switch) => self.come_back(None, "shortcut"),
             (State::OnPhone { out, .. }, Event::LockPhone) if !self.to_pc => {
@@ -618,7 +619,7 @@ impl<O: Os> Flow<O> {
             }
         }
         let Some((edge, pushed_ms)) = over else { return };
-        if let Some(why) = self.os.has_the_mouse().or_else(|| looks_at_this_pc(edge.device)) {
+        if let Some(why) = self.os.has_the_mouse().or_else(|| self.os.looks_at_this_pc(edge.device)) {
             tracing::debug!(why, "the mouse stays: an app here has it");
             self.watches.iter_mut().for_each(EdgeWatch::disarm);
             return;
@@ -904,9 +905,9 @@ impl<O: Os> Flow<O> {
         let Some(&edge) = self.edges.way_to(device, x, y) else {
             return self.os.say_it_stays(device, Stays::NotThere);
         };
-        if let Some(why) = looks_at_this_pc(edge.device) {
+        if let Some(why) = self.os.looks_at_this_pc(edge.device) {
             tracing::debug!(why, "the mouse stays");
-            return;
+            return self.os.say_it_stays(device, Stays::ShowsThisPc);
         }
         if self.os.owner().has_guest() {
             return crate::beside_shortcuts::say_another_mouse_is_here();

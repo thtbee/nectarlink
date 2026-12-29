@@ -329,6 +329,7 @@ pub fn hold(peer: &DeviceId, hold: nectarlink_core::RemoteHold) -> Result<(), St
             notify_accessibility_needed_once();
             return Err(nectarlink_core::ACCESSIBILITY_REQUIRED.into());
         }
+        crate::pointer_out::bring_back();
         let _ = crate::input_share::enter_remote(*peer);
         #[cfg(windows)]
         platform::hidden_admin::input_comes();
@@ -606,15 +607,19 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) -> Result<(), String> {
         notify_accessibility_needed_once();
         return Err(nectarlink_core::ACCESSIBILITY_REQUIRED.into());
     }
-    let _ = crate::input_share::enter_remote(*peer);
-    #[cfg(windows)]
-    if !matches!(
+    let mouse_or_keys = !matches!(
         input,
         RemoteInput::Laser { .. }
             | RemoteInput::Pad { .. }
             | RemoteInput::PadOff
             | RemoteInput::Magnify { .. }
-    ) {
+    );
+    if mouse_or_keys {
+        crate::pointer_out::bring_back();
+    }
+    let _ = crate::input_share::enter_remote(*peer);
+    #[cfg(windows)]
+    if mouse_or_keys {
         platform::hidden_admin::input_comes();
     }
     if matches!(input, RemoteInput::Move { .. } | RemoteInput::Button { .. } | RemoteInput::Scroll { .. }) {
