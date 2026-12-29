@@ -218,16 +218,21 @@ const MAX_PENDING: usize = 4;
 const VT_COULD_NOT_FIND_VIDEO_DECODER: i32 = -12906;
 /// `kVTCouldNotCreateInstanceErr`.
 const VT_COULD_NOT_CREATE_INSTANCE: i32 = -12907;
+/// `kVTVideoDecoderMalfunctionErr`.
+const VT_VIDEO_DECODER_MALFUNCTION: i32 = -12911;
 /// `kVTVideoDecoderNotAvailableNowErr`.
 const VT_VIDEO_DECODER_NOT_AVAILABLE_NOW: i32 = -12913;
 
-/// Whether `status` is one of the three VideoToolbox codes that mean a
-/// hardware decoder cannot be opened. Other failures (bad parameters, bad
+/// Whether `status` is one of the four VideoToolbox codes that mean a
+/// hardware decoder cannot be opened, also because it's broken. Other failures (bad parameters, bad
 /// data, allocation) must surface instead of being treated as "no hardware".
 pub(super) fn hardware_decoder_unavailable(status: i32) -> bool {
     matches!(
         status,
-        VT_COULD_NOT_FIND_VIDEO_DECODER | VT_COULD_NOT_CREATE_INSTANCE | VT_VIDEO_DECODER_NOT_AVAILABLE_NOW
+        VT_COULD_NOT_FIND_VIDEO_DECODER
+            | VT_COULD_NOT_CREATE_INSTANCE
+            | VT_VIDEO_DECODER_MALFUNCTION
+            | VT_VIDEO_DECODER_NOT_AVAILABLE_NOW
     )
 }
 
@@ -779,7 +784,7 @@ fn describe(status: OSStatus, doing: &str) -> String {
         VT_COULD_NOT_CREATE_INSTANCE => "kVTCouldNotCreateInstanceErr",
         -12909 => "kVTVideoDecoderBadDataErr",
         -12910 => "kVTVideoDecoderUnsupportedDataFormatErr",
-        -12911 => "kVTVideoDecoderMalfunctionErr",
+        VT_VIDEO_DECODER_MALFUNCTION => "kVTVideoDecoderMalfunctionErr",
         VT_VIDEO_DECODER_NOT_AVAILABLE_NOW => "kVTVideoDecoderNotAvailableNowErr",
         -12916 => "kVTFormatDescriptionChangeNotSupportedErr",
         -17690 => "kVTVideoDecoderRemovedErr",

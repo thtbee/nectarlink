@@ -361,6 +361,7 @@ mod tests {
         assert!(!vt::hardware_decoder_unavailable(-12909));
         assert!(vt::hardware_decoder_unavailable(-12906));
         assert!(vt::hardware_decoder_unavailable(-12907));
+        assert!(vt::hardware_decoder_unavailable(-12911));
         assert!(vt::hardware_decoder_unavailable(-12913));
         assert!(!vt::hardware_in_use(false, None));
         assert!(!vt::hardware_in_use(true, Some(false)));
