@@ -432,6 +432,21 @@ class AppUpdaterFlowTest {
     }
 
     @Test
+    fun `a download that failed goes on in an hour`() = run {
+        val whole = apkAnswer
+        apkAnswer = { throw IOException("offline") }
+        updater.updateIfDue()
+        assertEquals(AppUpdater.Reason.Offline, (updater.state.value as AppUpdater.State.Failed).reason)
+        apkAnswer = whole
+        updater.updateIfDue()
+        assertTrue(system.installed.isEmpty())
+
+        system.clock += 3600L * 1000
+        updater.updateIfDue()
+        assertEquals(1, system.installed.size)
+    }
+
+    @Test
     fun `the second place isn't asked while GitHub works`() = run {
         updater.updateIfDue()
         assertEquals(1, system.installed.size)

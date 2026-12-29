@@ -305,7 +305,7 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
 
     /**
      * Checks when due: daily on Stable, hourly on Nightly (call when the
-     * app comes to the front), and an hour after a check that failed. A paired PC's
+     * app comes to the front), and an hour after a check or a download that failed. A paired PC's
      * hints ([onHint]) come sooner. Never with automatic checks off.
      */
     private suspend fun checkIfDue() {
@@ -643,6 +643,8 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
                     return
                 }
                 Log.w(TAG, "update download failed", it)
+                // Goes on where it stopped at the next check: in an hour, as after one that failed.
+                if (it !is DamagedException) prefs.edit { remove(LAST_CHECK).putLong(LAST_TRY, system.now()) }
                 _state.value = State.Failed(target, if (it is DamagedException) Reason.Damaged else Reason.Offline)
                 return
             }
