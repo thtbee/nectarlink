@@ -75,6 +75,18 @@ To remove it all again, end the same command with `sh -s -- --uninstall`
 instead of `sh`. See [Installing on Linux](docs/guide/getting-started.md#on-linux)
 for the details.
 
+If you prefer Flatpak, the community repository
+[FlatPark](https://flatpark.org/apps/org.nectarlink.desktop/) packages the
+release for 64-bit Intel and AMD PCs:
+
+```bash
+flatpak remote-add --if-not-exists --user flatpark https://dl.flatpark.org/flatpark.flatpakrepo
+flatpak install --user flatpark org.nectarlink.desktop
+```
+
+A few features need an extra permission there or don't work: see
+[Flatpak, from FlatPark](docs/guide/getting-started.md#flatpak-from-flatpark).
+
 > [!NOTE]
 > SmartScreen may warn about the Windows installer the first time, because it
 > isn't code-signed yet: choose **More info**, then **Run anyway**. On Android,

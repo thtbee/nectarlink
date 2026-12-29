@@ -58,6 +58,15 @@ curl -fsSL https://github.com/thtbee/nectarlink/releases/latest/download/install
 
 它会为你的系统挑选合适的包（apt 用 .deb，dnf 或 zypper 用 .rpm，其它系统用 tarball），先对照该版本发布的 SHA-256 校验再连同依赖一起安装。接着它还会把手机配置为摄像头、配置为键鼠、只对本地网络放行防火墙。要全部卸载，在命令末尾用 `sh -s -- --uninstall` 代替 `sh` 即可。细节见 [Linux 安装指南](guide/getting-started.md#on-linux)。
 
+如果你更喜欢 Flatpak，社区软件源 [FlatPark](https://flatpark.org/apps/org.nectarlink.desktop/) 为 64 位 Intel 和 AMD 电脑打包了正式版：
+
+```bash
+flatpak remote-add --if-not-exists --user flatpark https://dl.flatpark.org/flatpark.flatpakrepo
+flatpak install --user flatpark org.nectarlink.desktop
+```
+
+在那里，有些功能需要额外权限，有些无法使用：见 [Flatpak（来自 FlatPark）](guide/getting-started.md#flatpak-from-flatpark)。
+
 > [!NOTE]
 > SmartScreen 第一次运行 Windows 安装程序时可能弹出警告，因为它还没有代码签名：选择 **More info**，再点 **Run anyway**。在 Android 上，安装时按提示允许你的浏览器或文件管理器安装应用。
 

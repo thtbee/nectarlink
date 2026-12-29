@@ -46,6 +46,24 @@ You can also download a package from the GitHub Releases page yourself: `nectarl
 
 Each kind of install updates itself the same way it was installed.
 
+#### Flatpak, from FlatPark
+
+[FlatPark](https://flatpark.org/apps/org.nectarlink.desktop/) is a community Flatpak repository. Its maintainers package NectarLink for 64-bit Intel and AMD PCs from the `.tar.gz` on the GitHub Releases page:
+
+```bash
+flatpak remote-add --if-not-exists --user flatpark https://dl.flatpark.org/flatpark.flatpakrepo
+flatpak install --user flatpark org.nectarlink.desktop
+```
+
+`flatpak update` brings new versions. A Flatpak runs in a sandbox, so some things differ from the other packages:
+
+- The phone as a webcam, and the phone as a keyboard and mouse on X11, need access to all devices: `flatpak override --user --device=all org.nectarlink.desktop`. The webcam also needs the `v4l2loopback` driver, which you install yourself.
+- Bluetooth, locking the PC from the phone and showing the phone your whole home folder need extra permissions too. FlatPark's page lists the command for each.
+- Starting at login, **Send to** in the file manager and the phone's storage in the file manager don't work.
+- It can't open your firewall. If the phone doesn't find the PC, allow UDP 5353 and NectarLink's own UDP port from your local network. The port is 7718 from 0.1.8 on, unless something else has it; up to 0.1.7 it's a free one that NectarLink picks once and keeps.
+
+If something goes wrong with this package, tell [FlatPark](https://github.com/flatpark/flatpark/issues) first.
+
 ### On macOS (preview)
 
 1. Download `Nectarlink-<version>-macos-universal.dmg` from the project's GitHub Releases page and open it. One file runs on both Apple silicon and Intel Macs. Up to 0.1.6 it was `Nectarlink-<version>-macos-arm64.dmg`, for Apple silicon only.
