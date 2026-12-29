@@ -86,8 +86,10 @@ QtObject {
     function macKeys(shortcut) {
         const parts = shortcut.split("+")
         const key = parts.pop()
-        return (parts.indexOf("Alt") >= 0 ? "\u2325" : "") + (parts.indexOf("Shift") >= 0 ? "\u21e7" : "")
-            + (parts.indexOf("Ctrl") >= 0 ? "\u2318" : "") + key
+        const has = (names) => parts.some((part) => names.indexOf(part) >= 0)
+        // Also as German, Spanish and French keyboards and texts name them.
+        return (has(["Alt"]) ? "\u2325" : "") + (has(["Shift", "Umschalt", "May\u00fas", "Maj"]) ? "\u21e7" : "")
+            + (has(["Ctrl", "Strg"]) ? "\u2318" : "") + key
     }
 
     // A text with shortcuts in it, such as "Undo (Ctrl+Z)", as this system
@@ -96,7 +98,7 @@ QtObject {
         return Qt.platform.os === "osx" ? withMacKeys(text) : text
     }
     function withMacKeys(text) {
-        return text.replace(/\b(?:(?:Ctrl|Alt|Shift)\+)+[A-Za-z0-9]+/g, (keys) => macKeys(keys))
+        return text.replace(/\b(?:(?:Ctrl|Strg|Alt|Shift|Umschalt|May\u00fas|Maj)\+)+[A-Za-z0-9\u00c0-\u024f]+/g, (keys) => macKeys(keys))
     }
 
     // A number that stands by itself in the language's own digits: Persian's, which Qt
