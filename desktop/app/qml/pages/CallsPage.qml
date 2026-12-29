@@ -391,7 +391,7 @@ Item {
         anchors.left: list.right
         anchors.right: parent.right
         height: parent.height
-        contentHeight: Math.max(height, rightColumn.height + Theme.contentPadding * 2)
+        contentHeight: Math.max(height, rightColumn.height + Theme.pageTop + Theme.contentPadding)
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 
@@ -399,7 +399,7 @@ Item {
             id: rightColumn
             width: Math.min(380, rightPane.width - Theme.contentPadding * 2)
             x: Math.max(Theme.contentPadding, (rightPane.width - width) / 2)
-            y: Math.max(Theme.contentPadding, (rightPane.height - height) / 2)
+            y: Math.max(Theme.pageTop, (rightPane.height - height) / 2)
             spacing: 16
 
             // Active call on the phone (reuses CallCard).

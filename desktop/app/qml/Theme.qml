@@ -500,6 +500,8 @@ QtObject {
     readonly property int railWidth: layout.railWidth
     readonly property int topBarHeight: layout.topBarHeight
     readonly property int contentPadding: layout.contentPadding
+    // From the top bar to a page's first card.
+    readonly property int pageTop: layout.pageTop
     readonly property int gutter: layout.gutter
     function space(step) { return Tokens.data.spacing.scale[step] }
 

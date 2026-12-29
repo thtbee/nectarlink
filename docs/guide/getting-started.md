@@ -190,6 +190,8 @@ The phone pairs this way, without its pairing screen open, only with a PC that r
 
 The device at the bottom of the sidebar, above the **+** button, is the one the pages show; click it to pick another. To keep the ones you use most a click away, pin them: open that list and click the pin next to a device, or turn on **Pin to the sidebar** in **Settings › Devices**. Pinned devices stand in the sidebar in your order, each with a dot that shows whether it's connected and a count of what's new on it. A long name takes two lines when there's room, and the whole name is in its tooltip. Drag one to change the order, or focus it and press `Ctrl+Shift+Up` or `Ctrl+Shift+Down` (`Cmd` on a Mac). Right-click one, or press `Shift+F10`, to move or unpin it. Devices that aren't pinned are under **More**, which stands for the device the pages show when that one isn't pinned.
 
+With two or more devices paired, they're also beside the page's title at the top of the window, on the pages that are about one device: click one to switch. On **Notifications** they filter the list, with **All phones** first. When they don't all fit, the rest are behind a button such as **+2**.
+
 In a shorter window the pinned devices drop their names (hover one to see its name and whether it's connected), and when even that doesn't fit, the last ones move to the top of the **More** list. Up to 8 devices can be pinned. Unpairing a device unpins it.
 
 The list of devices also shows each connected device's battery, with a bolt while it charges. When it's low (20%, or the phone's own lower limit from **Battery limit alerts**), the battery is filled in and has a **!** before the number. To see every connected device's battery without opening NectarLink, rest the pointer on the tray icon.

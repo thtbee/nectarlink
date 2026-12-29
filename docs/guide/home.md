@@ -74,7 +74,7 @@ Phone controls shows small toggles, all the same size, in the order you chose: t
 
 ## Customizing
 
-Click **Customize** at the top of Home, press `Ctrl+E`, or run **Customize Home** from the Command Palette. A bar replaces the top of the page with **Undo**, **Redo**, **Reset**, **Add cards** and **Done**. Each card shows its size choices and **Hide**. The cards stay as they are but don't react to clicks while you arrange them.
+Click the pencil (**Customize Home**) at the top of Home, press `Ctrl+E`, or run **Customize Home** from the Command Palette. A bar replaces the top of the page with **Undo**, **Redo**, **Reset**, **Add cards** and **Done**. Each card shows its size choices and **Hide**. The cards stay as they are but don't react to clicks while you arrange them.
 
 - **Move a card:** drag it from anywhere on the card. The other cards make room, and a soft outline shows where it will land. Let go and it settles there. `Esc` while you're still holding it puts it back. Near the top or bottom of the window, Home scrolls.
 - **Resize a card:** drag its left or right edge to make it wider or narrower, a column at a time. Drag its bottom edge to step through its sizes. The corner does both. A small label says what you'll get, such as **Large · 7 columns**.

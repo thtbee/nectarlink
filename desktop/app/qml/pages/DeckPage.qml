@@ -336,7 +336,7 @@ Item {
     Flickable {
         id: deckFlick
         anchors.fill: parent
-        contentHeight: mainCol.height + Theme.contentPadding * 2
+        contentHeight: mainCol.height + Theme.pageTop + Theme.contentPadding
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 

@@ -1099,9 +1099,9 @@ Item {
         // On the right in a right-to-left language, as the pages follow.
         anchors.left: parent.left
         anchors.leftMargin: Theme.contentPadding
-        y: Theme.contentPadding
+        y: Theme.pageTop
         width: 232
-        height: parent.height - Theme.contentPadding * 2
+        height: parent.height - Theme.pageTop - Theme.contentPadding
         groups: page.groups
         categories: page.categories
         currentSection: page.currentSection
@@ -1119,9 +1119,9 @@ Item {
     Rectangle {
         visible: !page.onePage
         x: page.rtl ? categoryRail.x - 16 - width : categoryRail.x + categoryRail.width + 16
-        y: Theme.contentPadding
+        y: Theme.pageTop
         width: 1
-        height: parent.height - Theme.contentPadding * 2
+        height: parent.height - Theme.pageTop - Theme.contentPadding
         color: Theme.outlineVariant
         opacity: 0.6
     }
@@ -1135,7 +1135,7 @@ Item {
         y: 0
         width: page.onePage ? parent.width : parent.width - Theme.contentPadding - categoryRail.width - 33
         height: parent.height
-        contentHeight: column.height + Theme.contentPadding * 2
+        contentHeight: column.height + Theme.pageTop + Theme.contentPadding
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 
@@ -1168,7 +1168,7 @@ Item {
             width: Math.min(840, contentFlickable.width - Theme.contentPadding * 2)
             // At the same edge as every page's column (PageColumn).
             x: LayoutMirroring.enabled ? contentFlickable.width - width - Theme.contentPadding : Theme.contentPadding
-            y: Theme.contentPadding
+            y: Theme.pageTop
             spacing: page.onePage ? 0 : Theme.gutter
             transform: Translate { id: sectionTranslate; y: 0 }
 

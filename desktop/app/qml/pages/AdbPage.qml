@@ -269,6 +269,7 @@ Item {
         visible: page.known
         anchors.fill: parent
         anchors.margins: Theme.contentPadding
+        anchors.topMargin: Theme.pageTop
         readonly property bool wide: width >= 820
         readonly property bool narrow: width < 560
 

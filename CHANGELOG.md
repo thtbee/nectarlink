@@ -452,6 +452,8 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **One line at the top of the PC app.** Your devices sit beside the page's title, the window's buttons are smaller,
+  and every page starts higher up. In a small window, the devices that don't fit are behind a button such as **+2**.
 - **Set up Elevated with a USB cable:** the steps on the phone now say how, and the **Apps** page on the PC has a
   button to get adb when it's missing ([Discussion #1840](https://github.com/thtbee/nectarlink/discussions/1840)).
 - **Shorter, clearer texts** in the phone and PC apps, in every language. The Features guide on the phone is much

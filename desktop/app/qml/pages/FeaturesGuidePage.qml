@@ -600,7 +600,7 @@ Item {
         // The same column as the other pages: 22 from the edge, 1040 at most.
         anchors.leftMargin: Theme.contentPadding
         anchors.rightMargin: Math.max(Theme.contentPadding, parent.width - Theme.contentPadding - 1040)
-        anchors.topMargin: 16
+        anchors.topMargin: Theme.pageTop
         anchors.bottomMargin: 20
         spacing: 14
 

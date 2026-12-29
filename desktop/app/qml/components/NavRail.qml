@@ -37,7 +37,7 @@ Rectangle {
     // Room between the logo mark and the bottom controls (device chip / pinned
     // stack + pair button). Keeping that reserve guarantees the phone entry is
     // never dropped at small heights in any theme.
-    readonly property real navTop: mark.y + mark.height + Theme.gutter
+    readonly property real navTop: mark.y + mark.height + navFlick.anchors.topMargin
     readonly property real bottomReserve: deviceStack.active
         ? deviceStack.compactHeight + deviceStack.anchors.topMargin + deviceStack.anchors.bottomMargin
         : (DeviceList.count > 0
@@ -75,12 +75,12 @@ Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         // Centered on the top bar, level with the page title and the window buttons.
         y: (Theme.topBarHeight - height) / 2
-        width: 38; height: 38
+        width: 32; height: 32
         radius: Theme.radiusSm
         color: Theme.graphite ? Theme.surfaceContent : Theme.primary
         PathIcon {
             anchors.centerIn: parent
-            size: 22
+            size: 20
             path: Icons.mark
             largePath: Icons.markLarge
             color: Theme.graphite ? Theme.surface : Theme.primaryContent
@@ -93,7 +93,7 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: mark.bottom
-        anchors.topMargin: Theme.gutter
+        anchors.topMargin: 12
         height: Math.max(0, Math.min(navColumn.height, rail.navRoom))
         contentWidth: width
         contentHeight: navColumn.height

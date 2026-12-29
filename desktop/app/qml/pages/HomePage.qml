@@ -197,7 +197,7 @@ Item {
     Flickable {
         id: homeFlick
         anchors.fill: parent
-        contentHeight: column.height + Theme.contentPadding * 2
+        contentHeight: column.height + Theme.pageTop + Theme.contentPadding
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 
@@ -206,7 +206,7 @@ Item {
             readonly property real maxContentWidth: 1680
             width: Math.min(parent.width - Theme.contentPadding * 2, maxContentWidth)
             x: Math.round((parent.width - width) / 2)
-            y: Theme.contentPadding
+            y: Theme.pageTop
             spacing: Theme.gutter
 
             // Gentle "What's new" banner for returning or upgraded users.
@@ -1309,7 +1309,7 @@ Item {
             const top = frame.mapToItem(column, 0, 0).y
             const room = homeFlick.height
             if (top < homeFlick.contentY || top + Math.min(frame.height, room) > homeFlick.contentY + room)
-                homeFlick.contentY = Math.max(0, Math.min(top - Theme.contentPadding, homeFlick.contentHeight - room))
+                homeFlick.contentY = Math.max(0, Math.min(top - Theme.pageTop, homeFlick.contentHeight - room))
             frame.flash()
         })
     }

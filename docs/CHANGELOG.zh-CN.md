@@ -212,6 +212,8 @@ missing.
 
 ### Changed
 
+- One line at the top of the PC app
+  电脑应用的顶部合并为一行，页面空间更大
 - Set up Elevated with a USB cable
   可以用 USB 数据线设置 Elevated
 - Shorter, clearer texts

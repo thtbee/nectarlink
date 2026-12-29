@@ -21,6 +21,9 @@ FocusScope {
     // Play's optical nudge (px right), passed to the icon.
     property int iconOpticalX: 0
     property string text: ""
+    // Off: the icon alone, for a bar with no room for the text. It's still
+    // the button's name.
+    property bool showText: true
     property string label
     property bool tonal: false
     property bool filled: false
@@ -39,8 +42,10 @@ FocusScope {
         : (tonal ? Theme.secondaryContainerContent : Theme.surfaceContentVariant)
     signal clicked
 
-    readonly property bool hasText: text.length > 0
+    readonly property bool hasText: showText && text.length > 0
     readonly property real textWidth: contentRow.implicitWidth + 24
+    // How wide it is with its text, also while that isn't shown.
+    readonly property real fullWidth: (iconPath.length > 0 ? glyph.width + 6 : 0) + buttonText.implicitWidth + 24
     readonly property string effectiveTip: label.length > 0 ? label : text
     property bool _tipShown: false
     // Clicked: no tip again until the pointer comes back.
@@ -56,10 +61,10 @@ FocusScope {
     onEnabledChanged: if (!enabled) { _tipShown = false }
 
     Accessible.role: Accessible.Button
-    Accessible.name: hasText ? text : label
+    Accessible.name: text.length > 0 ? text : label
     Accessible.description: badgeCount > 0 ? qsTr("%1 pending").arg(badgeCount)
         : (dot ? qsTr("New changes")
-            : (hasText && label.length > 0 && label !== text ? label : ""))
+            : (text.length > 0 && label.length > 0 && label !== text ? label : ""))
     Accessible.onPressAction: if (enabled) button.clicked()
     function pressKey(event) {
         if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
@@ -112,6 +117,7 @@ FocusScope {
             anchors.centerIn: parent
             spacing: button.hasText ? 6 : 0
             Icon {
+                id: glyph
                 visible: button.iconPath.length > 0
                 anchors.verticalCenter: parent.verticalCenter
                 size: button.iconSize

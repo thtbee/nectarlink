@@ -15,6 +15,8 @@ Rectangle {
     property bool interactive: false
     // Straight on the page, not on a card or a sheet: the card's tone there.
     property bool raised: false
+    // 28 high with a smaller icon, for the title bar.
+    property bool compact: false
     // Its fill while it isn't selected, in the looks that give it one.
     property color restColor: Theme.bloomLight ? (raised ? Theme.surface : Theme.secondaryContainer)
         : Theme.surfaceContainerHigh
@@ -22,10 +24,12 @@ Rectangle {
     property alias verbatim: label.verbatim
     signal clicked()
 
-    implicitHeight: 32
+    implicitHeight: compact ? 28 : 32
     // From the label's full width, not the Row's, so a chip given less
     // room than this elides its label instead of growing past it.
-    implicitWidth: (glyph.visible ? glyph.width + row.spacing : 0) + label.implicitWidth + 24
+    implicitWidth: glyphRoom + label.implicitWidth + 24
+    // Not from the icon's `visible`, which is also off while the chip is hidden.
+    readonly property real glyphRoom: iconPath.length > 0 ? glyph.width + row.spacing : 0
     radius: Theme.pill(height)
     color: Theme.graphite
         ? (selected ? Theme.surfaceContent : "transparent")
@@ -98,7 +102,7 @@ Rectangle {
             visible: chip.iconPath.length > 0
             anchors.verticalCenter: parent.verticalCenter
             // Graphite's mono chips are denser.
-            size: Theme.graphite ? Theme.iconXs : Theme.iconSm
+            size: Theme.graphite || chip.compact ? Theme.iconXs : Theme.iconSm
             name: chip.iconPath
             filled: chip.selected
             color: label.color
@@ -106,7 +110,7 @@ Rectangle {
         Txt {
             id: label
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(0, Math.min(implicitWidth, chip.width - 24 - (glyph.visible ? glyph.width + row.spacing : 0)))
+            width: Math.max(0, Math.min(implicitWidth, chip.width - 24 - chip.glyphRoom))
             elide: Text.ElideRight
             text: chip.text
             role: "label"

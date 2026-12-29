@@ -4,15 +4,59 @@ import QtQuick
 import QtQuick.Window
 import app.nectarlink
 
-// The main window's title bar: back to Home, the page's title and the
-// screen sharing pill. Its action buttons are placed with it in MainWindow.
+// The main window's title bar, one line: back to Home, the page's title, the
+// devices, the screen sharing pill and the action buttons. When it's tight,
+// Commands loses its text first, then the devices fold, and the title elides
+// last. Nothing in it wraps or overlaps.
 Item {
+    id: bar
     required property NativeWindow window
-    required property Item topBarActions
+    // The devices, on the pages that are about one.
+    readonly property bool showDevices: DeviceList.count > 1
+        && ["home", "notifications", "messages", "calls", "photos", "apps", "adb"].indexOf(window.page) >= 0
+    property int currentDevice: 0
+    // Notifications has All first, and filters.
+    readonly property bool filtersDevices: window.page === "notifications"
+    property string deviceFilter: ""
+    property alias pendingOpen: actions.pendingOpen
+    property alias whatsNewOpen: actions.whatsNewOpen
+    property alias refreshButton: actions.refreshButton
+    property alias whatsNewButton: actions.whatsNewButton
+    signal devicePicked(int index, string deviceId)
+    signal allDevicesPicked()
+    signal moreDevicesRequested(Item source, var entries, bool fromKeyboard)
+    signal pendingToggled()
+    signal whatsNewToggled()
+
+    function spinRefresh() { actions.spinRefresh() }
+    // What was picked in the menu for the devices that didn't fit.
+    function pickDevice(key) { devices.pick(key) }
+
+    // Where things go, from the leading edge. All from the widths things want,
+    // never from the ones they were given, so no step waits for another.
+    readonly property real titleStart: backToHome.visible ? Theme.contentPadding + backToHome.width : Theme.contentPadding
+    readonly property real titleWidth: Math.ceil(pageTitle.implicitWidth)
+    readonly property int endMargin: 6
+    readonly property bool tight: titleStart + titleWidth
+        + (showDevices ? 12 + devices.naturalWidth : 0)
+        + (sharingPill.shown ? 16 + sharingPill.fullWidth : 0)
+        + 16 + actions.wideWidth + endMargin > width
+    // Long words, larger text and the sharing pill in the smallest window:
+    // Clear chat's text goes too, before the title has no room at all.
+    readonly property bool iconsOnly: tight && roomBeside(actions.tightWidth) < 60
+    readonly property real actionsWidth: iconsOnly ? actions.leastWidth : tight ? actions.tightWidth : actions.wideWidth
+    readonly property real actionsStart: width - endMargin - actionsWidth
+    // For the title and the devices.
+    readonly property real middle: roomBeside(actionsWidth)
+    function roomBeside(buttons) {
+        return width - endMargin - buttons - 16 - titleStart - (sharingPill.shown ? 16 + sharingPill.leastWidth : 0)
+    }
 
     height: Theme.topBarHeight
     IconButton {
         id: backToHome
+        objectName: "backToHome"
+        compact: true
         anchors.left: parent.left
         anchors.leftMargin: Theme.contentPadding - 6
         anchors.verticalCenter: parent.verticalCenter
@@ -24,13 +68,11 @@ Item {
     }
     Txt {
         id: pageTitle
+        objectName: "pageTitle"
         anchors.left: backToHome.visible ? backToHome.right : parent.left
         anchors.leftMargin: backToHome.visible ? 6 : Theme.contentPadding
         anchors.verticalCenter: parent.verticalCenter
-        // A long name leaves room for the actions, and for the sharing pill while it shows.
-        width: Math.min(implicitWidth, Math.max(60, (sharingPill.rtl ? parent.width - topBarActions.x - topBarActions.width : topBarActions.x)
-            - (backToHome.visible ? backToHome.width + Theme.contentPadding : Theme.contentPadding) - 16
-            - (sharingPill.shown ? sharingPill.leastWidth + 16 : 0)))
+        width: Math.max(0, Math.min(bar.titleWidth, bar.middle - (bar.showDevices ? 12 + devices.width : 0)))
         elide: Text.ElideRight
         text: window.page === "home" ? qsTranslate("MainWindow", "Home")
             : window.page === "notifications" ? qsTranslate("MainWindow", "Notifications")
@@ -46,23 +88,42 @@ Item {
             : window.page === "guide" ? qsTranslate("MainWindow", "Features guide")
             : qsTranslate("MainWindow", "Settings")
         role: "headline"
-        size: 20
+        size: 17
+        weight: Theme.graphiteType && !Theme.fontPicked ? 400 : 600
         Accessible.role: Accessible.Heading
         Accessible.name: text
+    }
+    DevicePillBar {
+        id: devices
+        anchors.left: pageTitle.right
+        anchors.leftMargin: 12
+        anchors.verticalCenter: parent.verticalCenter
+        visible: bar.showDevices
+        room: Math.max(leastWidth, bar.middle - bar.titleWidth - 12)
+        width: implicitWidth
+        height: implicitHeight
+        current: bar.currentDevice
+        showAllOption: bar.filtersDevices
+        allSelected: bar.filtersDevices && bar.deviceFilter === ""
+        selectedDeviceId: bar.deviceFilter
+        onPicked: (index, deviceId) => bar.devicePicked(index, deviceId)
+        onAllClicked: bar.allDevicesPicked()
+        onMoreRequested: (source, entries, fromKeyboard) => bar.moreDevicesRequested(source, entries, fromKeyboard)
     }
     // Screen sharing: a live pill in the title bar, so the page never shifts. It sits
     // centered, and slides aside rather than overlap the title or the actions.
     Rectangle {
         id: sharingPill
+        objectName: "sharingPill"
         readonly property bool shown: Prompts.pcMirrorActive
         readonly property bool rtl: LayoutMirroring.enabled
-        readonly property real titleEnd: rtl ? parent.width - pageTitle.x : pageTitle.x + pageTitle.width
-        readonly property real actionsStart: rtl ? parent.width - topBarActions.x - topBarActions.width : topBarActions.x
-        readonly property real room: actionsStart - titleEnd - 32
+        readonly property real titleEnd: bar.titleStart + pageTitle.width + (bar.showDevices ? 12 + devices.width : 0)
+        readonly property real room: bar.actionsStart - titleEnd - 32
         readonly property real offset: Math.max(titleEnd + 16,
-            Math.min((parent.width - width) / 2, actionsStart - width - 16))
+            Math.min((parent.width - width) / 2, bar.actionsStart - width - 16))
         // The light and Stop alone, for a title bar with no room for the text.
         readonly property real leastWidth: 14 + 10 + 8 + stopSharing.width + 4
+        readonly property real fullWidth: Math.ceil(leastWidth + sharingLabel.implicitWidth + 12)
         readonly property bool camera: Prompts.pcMirrorCamera
         readonly property string fullText: camera
             ? (Prompts.pcMirrorDeviceName.length > 0
@@ -73,7 +134,7 @@ Item {
                 : qsTranslate("MainWindow", "Sharing screen")
 
         height: 34
-        width: Math.max(leastWidth, Math.min(14 + 10 + 8 + sharingLabel.implicitWidth + 12 + stopSharing.width + 4, room))
+        width: Math.max(leastWidth, Math.min(fullWidth, room))
         radius: height / 2
         x: rtl ? parent.width - width - offset : offset
         anchors.verticalCenter: parent.verticalCenter
@@ -154,5 +215,17 @@ Item {
             onClicked: Prompts.stopPcMirror()
             Component.onCompleted: window.addCaptionHole(stopSharing)
         }
+    }
+    MainTopBarActions {
+        id: actions
+        objectName: "topBarActions"
+        anchors.right: parent.right
+        anchors.rightMargin: bar.endMargin
+        anchors.verticalCenter: parent.verticalCenter
+        window: bar.window
+        tight: bar.tight
+        iconsOnly: bar.iconsOnly
+        onPendingToggled: bar.pendingToggled()
+        onWhatsNewToggled: bar.whatsNewToggled()
     }
 }

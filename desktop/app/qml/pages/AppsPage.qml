@@ -427,7 +427,7 @@ Item {
         anchors.fill: parent
         anchors.leftMargin: Theme.contentPadding
         anchors.rightMargin: Theme.contentPadding
-        anchors.topMargin: Theme.contentPadding
+        anchors.topMargin: Theme.pageTop
 
         Row {
             id: toolbar
