@@ -137,6 +137,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
 
     var controlsHidden by remember { mutableStateOf(false) }
     var autoHidden by remember { mutableStateOf(false) }
+    var choosing by remember { mutableStateOf(false) }
     var revealedManuallyAtMs by remember { mutableLongStateOf(0L) }
     val autoHide by remember(context) { GamepadPrefs.autoHideControls(context) }.collectAsStateWithLifecycle()
     val options by remember(context) { GamepadPrefs.options(context) }.collectAsStateWithLifecycle()
@@ -185,6 +186,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
             if (PhysicalGamepadMapper.shouldAutoHide(
                     autoHideEnabled = currentAutoHide,
                     currentlyHidden = currentControlsHidden,
+                    choosing = choosing,
                     activePhysicalInput = true,
                     nowMs = now,
                     revealedManuallyAtMs = revealedManuallyAtMs,
@@ -274,6 +276,8 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
         access = access,
         controllerName = physicalBridge.takeIf { it.hasController }?.let { it.primaryName.orEmpty() },
         controlsHidden = controlsHidden,
+        choosing = choosing,
+        onChoosing = { choosing = it },
         pad = { shown },
         onTouch = ::onTouch,
         options = options,
@@ -306,6 +310,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
  * All that the Gamepad shows, for what the PC said ([access], null while it plugs a controller in).
  * The pad itself says whether it works: filled when it plays, outlines when it can't.
  * [controllerName] is that of a controller attached to the phone, empty for one without a name.
+ * [choosing] is whether the options are open.
  */
 @Composable
 internal fun GamepadContent(
@@ -313,6 +318,8 @@ internal fun GamepadContent(
     access: Core.PadAccess?,
     controllerName: String?,
     controlsHidden: Boolean,
+    choosing: Boolean,
+    onChoosing: (Boolean) -> Unit,
     pad: () -> PadSnapshot,
     onTouch: (PadSnapshot) -> Unit,
     options: GamepadOptions,
@@ -329,12 +336,12 @@ internal fun GamepadContent(
     val colors = MaterialTheme.colorScheme
     val density = LocalDensity.current
     val live = access == Core.PadAccess.Allowed
-    var choosing by remember { mutableStateOf(false) }
+    val latestChoosing by rememberUpdatedState(choosing)
     val latestHidden by rememberUpdatedState(controlsHidden)
     var size by remember { mutableStateOf(IntSize.Zero) }
     val layout = rememberPadLayout(size, options.size / 100f)
     val padDesc = stringResource(R.string.gamepad_title, pcName)
-    BackHandler(enabled = choosing) { choosing = false }
+    BackHandler(enabled = choosing) { onChoosing(false) }
 
     Box(Modifier.fillMaxSize().onSizeChanged { size = it }) {
         Surface(
@@ -355,7 +362,7 @@ internal fun GamepadContent(
                     description = padDesc,
                     layout = layout,
                     live = live,
-                    takesTouches = { !latestHidden && !choosing },
+                    takesTouches = { !latestHidden && !latestChoosing },
                     pad = pad,
                     onTouch = onTouch,
                     partway = options.partway,
@@ -371,7 +378,7 @@ internal fun GamepadContent(
                         else -> controllerName
                     },
                     maxWidth = with(density) { min(layout.freeAtTop.toDp(), 220.dp) },
-                    onClick = { choosing = true },
+                    onClick = { onChoosing(true) },
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.captionBar).only(WindowInsetsSides.Top))
@@ -405,11 +412,11 @@ internal fun GamepadContent(
                 autoHide = autoHide.takeIf { controllerName != null },
                 onAutoHide = onAutoHide,
                 onHideControls = {
-                    choosing = false
+                    onChoosing(false)
                     onHideControls()
                 },
                 onLeave = onClose,
-                onDone = { choosing = false },
+                onDone = { onChoosing(false) },
             )
         }
     }

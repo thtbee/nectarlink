@@ -339,10 +339,11 @@ internal object PhysicalGamepadMapper {
             KeyEvent.isGamepadButton(keyCode)
     }
 
-    /** Whether auto-hide should hide controls on this physical controller input. */
+    /** Whether auto-hide should hide controls on this physical controller input. Never while someone is [choosing] in the options. */
     fun shouldAutoHide(
         autoHideEnabled: Boolean,
         currentlyHidden: Boolean,
+        choosing: Boolean,
         activePhysicalInput: Boolean,
         nowMs: Long,
         revealedManuallyAtMs: Long,
@@ -350,6 +351,7 @@ internal object PhysicalGamepadMapper {
     ): Boolean =
         autoHideEnabled &&
             !currentlyHidden &&
+            !choosing &&
             activePhysicalInput &&
             (revealedManuallyAtMs == 0L || nowMs - revealedManuallyAtMs >= graceMs)
 }

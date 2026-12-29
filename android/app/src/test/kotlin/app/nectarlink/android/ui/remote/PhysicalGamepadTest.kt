@@ -424,6 +424,7 @@ class PhysicalGamepadTest {
             PhysicalGamepadMapper.shouldAutoHide(
                 autoHideEnabled = false,
                 currentlyHidden = false,
+                choosing = false,
                 activePhysicalInput = true,
                 nowMs = 10_000L,
                 revealedManuallyAtMs = 0L,
@@ -433,6 +434,7 @@ class PhysicalGamepadTest {
             PhysicalGamepadMapper.shouldAutoHide(
                 autoHideEnabled = true,
                 currentlyHidden = false,
+                choosing = false,
                 activePhysicalInput = true,
                 nowMs = 10_000L,
                 revealedManuallyAtMs = 0L,
@@ -443,6 +445,7 @@ class PhysicalGamepadTest {
             PhysicalGamepadMapper.shouldAutoHide(
                 autoHideEnabled = true,
                 currentlyHidden = false,
+                choosing = false,
                 activePhysicalInput = true,
                 nowMs = 12_999L,
                 revealedManuallyAtMs = 10_000L,
@@ -453,9 +456,21 @@ class PhysicalGamepadTest {
             PhysicalGamepadMapper.shouldAutoHide(
                 autoHideEnabled = true,
                 currentlyHidden = false,
+                choosing = false,
                 activePhysicalInput = true,
                 nowMs = 13_000L,
                 revealedManuallyAtMs = 10_000L,
+            ),
+        )
+        // Someone is in the options, with a thumb on a stick: they stay.
+        assertFalse(
+            PhysicalGamepadMapper.shouldAutoHide(
+                autoHideEnabled = true,
+                currentlyHidden = false,
+                choosing = true,
+                activePhysicalInput = true,
+                nowMs = 13_000L,
+                revealedManuallyAtMs = 0L,
             ),
         )
     }

@@ -68,6 +68,7 @@ class GamepadContentTest {
     private var access by mutableStateOf<PadAccess?>(PadAccess.Allowed)
     private var controller by mutableStateOf<String?>(null)
     private var hidden by mutableStateOf(false)
+    private var choosing by mutableStateOf(false)
     private var pad by mutableStateOf(PadSnapshot())
     private var options by mutableStateOf(GamepadOptions())
     private var appearance by mutableStateOf(Appearance(theme = "bloom", mode = "light", dynamicColor = false))
@@ -88,6 +89,8 @@ class GamepadContentTest {
                             access = access,
                             controllerName = controller,
                             controlsHidden = hidden,
+                            choosing = choosing,
+                            onChoosing = { choosing = it },
                             pad = { pad },
                             onTouch = { pad = it },
                             options = options,
