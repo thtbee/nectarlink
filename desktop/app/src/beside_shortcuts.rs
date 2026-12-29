@@ -6,8 +6,8 @@
 //! rules.
 //!
 //! The platform's tray registers them with the app's other shortcuts and
-//! hands them to [`run`]. Only Windows moves its mouse to a phone
-//! (`pointer_out`), so Linux has only the one that locks the phone,
+//! hands them to [`run`]. Linux doesn't move its mouse to a phone
+//! (`pointer_out`), so it has only the one that locks the phone,
 //! and macOS has no global shortcuts yet.
 
 use nectarlink_core::{DeviceId, Error, FeatureState, LinkState, MirrorInput};
@@ -236,6 +236,16 @@ pub fn say_another_mouse_is_here() {
 pub fn tell_another_mouse_is_here(device: DeviceId) {
     let name = core_host::try_host().and_then(|host| host.hub.read(|s| s.name_of(&device)));
     crate::platform::toast::show(cant_go_over_toast(device, name, another_mouse_is_here()));
+}
+
+/// A push at the edge of `device` while macOS keeps the keyboard for one app.
+pub fn tell_keys_are_kept(device: DeviceId) {
+    let name = core_host::try_host().and_then(|host| host.hub.read(|s| s.name_of(&device)));
+    let body = tr!(
+        "Shortcuts",
+        "A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal."
+    );
+    crate::platform::toast::show(cant_go_over_toast(device, name, body));
 }
 
 fn another_mouse_is_here() -> String {
