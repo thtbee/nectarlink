@@ -352,6 +352,39 @@ fn a_device_put_at_the_only_monitor_stays_on_that_side() {
     assert_eq!(places, [at(PHONE, None, Side::Left), at(MAC, None, Side::Right)]);
 }
 
+/// One picked for the monitor has the edge, and one for "the outermost" waits behind it.
+#[test]
+fn where_two_places_meet_the_one_that_has_the_edge_gives_way() {
+    let laptop = monitor("a", 0, 0, 1920, 1200);
+    let alone = std::slice::from_ref(&laptop);
+    let right = Side::Right;
+    // Put there in the dock, and the phone with only the other monitor on.
+    let mut places = vec![at(MAC, Some("a"), right), at(PHONE, None, right)];
+    assert_eq!(edges(&places, alone), [(MAC, "a".into(), right)]);
+    put(&mut places, alone, PHONE, 0, right);
+    assert_eq!(places, [at(MAC, None, right), at(PHONE, Some("a"), right)], "they swap");
+    assert_eq!(edges(&places, alone), [(PHONE, "a".into(), right)]);
+    // Dropped where it is already, it stays, and so does the one that waits.
+    let before = places.clone();
+    put(&mut places, alone, PHONE, 0, right);
+    assert_eq!(places, before);
+
+    // A third one takes the edge, not the place of the one that waits.
+    let docked = [laptop.clone(), monitor("b", 1920, 0, 2560, 1440)];
+    let mut places = vec![at(PHONE, None, right), at(MAC, Some("b"), right)];
+    put(&mut places, &docked, LAPTOP, 1, right);
+    assert_eq!(places, [at(PHONE, None, right), at(LAPTOP, Some("b"), right)]);
+    // From another side, with one waiting.
+    let mut places = vec![at(PHONE, None, right), at(MAC, Some("a"), right), at(LAPTOP, None, Side::Left)];
+    put(&mut places, alone, LAPTOP, 0, right);
+    let swapped = [at(PHONE, None, right), at(MAC, None, Side::Left), at(LAPTOP, Some("a"), right)];
+    assert_eq!(places, swapped);
+
+    // No edge there any more: another monitor is against it now.
+    put(&mut places, &docked, PHONE, 0, right);
+    assert_eq!(places, swapped);
+}
+
 #[test]
 fn the_devices_that_cant_take_the_mouse_now_are_known() {
     let mut places = vec![at(MAC, Some("1"), Side::Left), at(PHONE, Some("gone"), Side::Top)];

@@ -160,20 +160,24 @@ pub fn whereabouts(places: &[Place], monitors: &[Monitor]) -> Vec<(usize, usize,
     found
 }
 
-/// Puts `device` at that edge of `monitors[at]`. The device that has it takes
-/// the place this one had, or none: one device an edge, one edge a device.
+/// Puts `device` at that edge of `monitors[at]`, if it's free for one. The device
+/// that has it takes the place this one had, or none: one device an edge, one edge
+/// a device. One that only waits there keeps its place.
 ///
 /// With only one monitor there nobody picked one: the device is at the outermost
 /// then, whichever it is, so a laptop's stays on its side in the dock and with the
 /// lid closed.
 pub fn put(places: &mut Vec<Place>, monitors: &[Monitor], device: DeviceId, at: usize, side: Side) {
-    let Some(monitor) = monitors.get(at) else { return };
+    if !free_edges(monitors).contains(&(at, side)) {
+        return;
+    }
+    let has_it = whereabouts(places, monitors)
+        .into_iter()
+        .find(|&(p, m, _)| m == at && places[p].side == side)
+        .map(|(p, ..)| places[p].device);
     let before = places.iter().position(|p| p.device == device);
     let old = before.map(|p| places.remove(p));
-    let there = |p: &Place| p.is_at(monitors, at, side);
-    let picked = (monitors.len() > 1).then(|| monitor.id.clone());
-    let new = Place { device, side, monitor: picked, on: true };
-    if let Some(other) = places.iter().position(there) {
+    if let Some(other) = places.iter().position(|p| Some(p.device) == has_it) {
         // One at every outermost monitor may still have another of them.
         let elsewhere = places[other].monitor.is_none()
             && (0..monitors.len()).any(|m| m != at && places[other].is_at(monitors, m, side));
@@ -188,8 +192,14 @@ pub fn put(places: &mut Vec<Place>, monitors: &[Monitor], device: DeviceId, at: 
             }
         }
     }
+    let mut monitor = (monitors.len() > 1).then(|| monitors[at].id.clone());
+    // One that waits for that side of the outermost has this place already: the
+    // monitor itself comes before it.
+    if places.iter().any(|p| p.side == side && p.monitor == monitor) {
+        monitor = Some(monitors[at].id.clone());
+    }
     let to = before.unwrap_or(places.len()).min(places.len());
-    places.insert(to, new);
+    places.insert(to, Place { device, side, monitor, on: true });
 }
 
 impl Edges {
