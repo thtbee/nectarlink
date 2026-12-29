@@ -620,11 +620,11 @@ change things that need a step from you, and its notes say so.
   app that looks through the folders, such as FastStone Image Viewer, stood still for ten seconds at each try. Now
   only the first try waits that long, and the next ones a second, until the phone answers again. Thanks to [@jed84](https://github.com/jed84) for the report
   ([#1850](https://github.com/thtbee/nectarlink/issues/1850)).
-- **In Steam's Game Mode, taps on the PC's screen land where you tap.** In **Control PC › Screen** on Bazzite and other
-  Gamescope sessions, a tap clicked wherever the pointer already was. The pointer in the picture now also shows when
-  NectarLink was started from Steam, and no longer jumps to the corner when it hides. A still screen shows right away
-  instead of when something on it changes. Thanks to Salme Bale on Discord
-  for the reports.
+- **In Steam's Game Mode, taps on the PC's screen land where you tap.** In **Control PC › Screen** on Bazzite and
+  other Gamescope sessions, a tap clicked wherever the pointer already was. The pointer in the picture now also shows
+  when NectarLink was started from Steam, is large enough to see on a phone, and no longer jumps to the corner when it
+  hides. A still screen shows right away instead of when something on it changes. Thanks to Salme Bale on Discord for
+  the reports ([#1855](https://github.com/thtbee/nectarlink/issues/1855)).
 - **More Tecno, Infinix and itel phones stay connected with the screen off,** on Android 14 or later with Elevated
   running. Some still froze NectarLink in Nightly 10, so it now asks the phone's own freezer to leave it alone.
   Turning Elevated off undoes that. Thanks to [@fiksofficial](https://github.com/fiksofficial), who found the setting

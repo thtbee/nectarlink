@@ -2025,10 +2025,10 @@ impl<'a> ScreenShare<'a> {
                 Ok(true) => {
                     if portal.draws_pointer() {
                         let (w, h) = caster.size;
-                        if let Some((cx, cy)) =
+                        if let Some(at) =
                             self.drawn_pointer.place(gamescope_pointer(), (w, h), Instant::now())
                         {
-                            draw_cursor_pointer(&mut self.bgra, w, h, cx, cy);
+                            draw_cursor_pointer(&mut self.bgra, w, h, at, pointer_scale((w, h)));
                         }
                     }
                     if self.last_video.is_none() && self.encoder.is_some() {

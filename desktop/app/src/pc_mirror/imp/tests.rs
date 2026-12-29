@@ -1109,6 +1109,29 @@ fn the_drawn_pointer_shows_while_it_moves() {
 
 #[cfg(target_os = "linux")]
 #[test]
+fn the_drawn_pointer_is_large_enough_for_a_phone() {
+    assert_eq!([(2560, 1440), (1920, 1080), (1280, 720), (854, 480)].map(pointer_scale), [4, 3, 2, 1]);
+    assert_eq!(pointer_scale((320, 200)), 1);
+    // The pixels drawn, as a box from the tip.
+    let drawn = |scale| {
+        let mut frame = vec![7u8; 100 * 80 * 4];
+        draw_cursor_pointer(&mut frame, 100, 80, (5, 6), scale);
+        let changed: Vec<_> =
+            (0..100 * 80).filter(|i| frame[i * 4] != 7).map(|i| (i % 100, i / 100)).collect();
+        let far = |side: fn(&(usize, usize)) -> usize| changed.iter().map(side).max().unwrap() + 1;
+        assert!(changed.contains(&(5, 6)), "the tip is where the pointer is");
+        (far(|p| p.0) - 5, far(|p| p.1) - 6)
+    };
+    assert_eq!(drawn(1), (10, 14));
+    assert_eq!(drawn(4), (40, 56));
+    // Half out of the picture: cut off, not wrapped or out of bounds.
+    let mut frame = vec![0u8; 100 * 80 * 4];
+    draw_cursor_pointer(&mut frame, 100, 80, (95, 75), 4);
+    draw_cursor_pointer(&mut frame, 100, 80, (-10, -10), 4);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
 fn wayland_black_frame_probe_ignores_alpha_and_small_cursor() {
     let mut frame = [0u8; 320 * 240 * 4];
     for pixel in frame.as_chunks_mut::<4>().0 {

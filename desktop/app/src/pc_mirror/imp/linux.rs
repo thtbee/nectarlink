@@ -877,8 +877,17 @@ impl DrawnPointer {
     }
 }
 
+/// How many times its own size the pointer is drawn into Gamescope's picture:
+/// about a twenty-fifth of the picture's shorter side. At its own size it can't
+/// be made out on a phone, which shows up to 2560 pixels across its width.
 #[cfg(target_os = "linux")]
-pub(super) fn draw_cursor_pointer(bgra: &mut [u8], dst_w: u32, dst_h: u32, cx: i32, cy: i32) {
+pub(super) fn pointer_scale((dst_w, dst_h): (u32, u32)) -> u32 {
+    (dst_w.min(dst_h) / 360).max(1)
+}
+
+/// Draws an arrow with its tip at (`cx`, `cy`), `scale` times its size.
+#[cfg(target_os = "linux")]
+pub(super) fn draw_cursor_pointer(bgra: &mut [u8], dst_w: u32, dst_h: u32, (cx, cy): (i32, i32), scale: u32) {
     // 12x16 arrow cursor bitmap (1 = black border, 2 = white fill).
     const CURSOR: [[u8; 10]; 14] = [
         [1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -896,12 +905,15 @@ pub(super) fn draw_cursor_pointer(bgra: &mut [u8], dst_w: u32, dst_h: u32, cx: i
         [1, 1, 0, 0, 1, 2, 1, 0, 0, 0],
         [0, 0, 0, 0, 0, 1, 1, 0, 0, 0],
     ];
-    for (dy, row) in CURSOR.iter().enumerate() {
+    let scale = scale.max(1) as usize;
+    for dy in 0..CURSOR.len() * scale {
         let py = cy + dy as i32;
         if py < 0 || py >= dst_h as i32 {
             continue;
         }
-        for (dx, &cell) in row.iter().enumerate() {
+        let row = &CURSOR[dy / scale];
+        for dx in 0..row.len() * scale {
+            let cell = row[dx / scale];
             if cell == 0 {
                 continue;
             }
@@ -1434,7 +1446,7 @@ pub(super) fn capture_screen(
         {
             let cx = ((root_x as i64) * (dst_w as i64) / (src_w as i64)) as i32;
             let cy = ((root_y as i64) * (dst_h as i64) / (src_h as i64)) as i32;
-            draw_cursor_pointer(bgra, dst_w, dst_h, cx, cy);
+            draw_cursor_pointer(bgra, dst_w, dst_h, (cx, cy), 1);
         }
 
         if let Some(destroy) = (*img).f.destroy_image {
