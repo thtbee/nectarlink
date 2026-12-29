@@ -246,6 +246,11 @@ pub(super) fn cursor_at() -> Option<(f64, f64)> {
     current_cursor_location().map(|at| (at.x, at.y))
 }
 
+/// (`x`, `y`), or the nearest point that's on a display.
+pub(super) fn on_a_display(x: f64, y: f64) -> (f64, f64) {
+    clamp_to_displays(x, y, &active_display_bounds())
+}
+
 #[allow(unsafe_code)]
 fn active_display_bounds() -> Vec<Rect> {
     const MAX_DISPLAYS: usize = 32;

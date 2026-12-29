@@ -43,6 +43,7 @@ struct Fake {
     owner: MouseOwner,
     is_a_mac: bool,
     not_allowed: bool,
+    keys_kept: Cell<bool>,
     /// What it asked other devices.
     asked: RefCell<Vec<Enter>>,
     /// What went to which.
@@ -84,7 +85,10 @@ impl Os for Fake {
         false
     }
     fn has_the_mouse(&self) -> Option<&'static str> {
-        None
+        self.keys_kept.get().then_some("a password field has the keyboard")
+    }
+    fn keeps_the_keys(&self) -> bool {
+        self.keys_kept.get()
     }
     fn watch_keys(&self, _: bool) {}
     fn mods(&self) -> u32 {
@@ -593,6 +597,29 @@ fn a_system_that_doesnt_let_go_of_its_mouse_keeps_it() {
     let (device, mut rx) = flow.os.sent.borrow_mut().pop().expect("it's told");
     assert_eq!(device, ONE);
     assert!(matches!(rx.try_recv(), Ok(Out::Leave)));
+}
+
+/// Control+Option+Esc wouldn't bring it back then.
+#[test]
+fn the_mouse_stays_while_a_password_field_has_the_keys_and_says_so_once() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let (mut flow, _sent) = on_phone();
+    flow.handle(Event::Locked);
+    let pushed = |flow: &mut Flow<Fake>| {
+        flow.handle(Event::Moved(900, 500, 900, true));
+        push(flow, 1925, 500);
+        (flow.os.asked.take().len(), flow.os.said.take())
+    };
+    flow.os.keys_kept.set(true);
+    assert_eq!(pushed(&mut flow), (0, vec![(ONE, Stays::KeysKept)]));
+    assert_eq!(pushed(&mut flow), (0, vec![]), "once");
+    flow.os.keys_kept.set(false);
+    assert_eq!(pushed(&mut flow), (1, vec![]));
+    // It became active while the device answered.
+    flow.os.keys_kept.set(true);
+    let screen = PointerScreen { width: 1080, height: 2400, scale: 2.0 };
+    flow.handle(Event::Entered(flow.handoff, ONE, Ok(screen)));
+    assert!(matches!(flow.state, State::Watching));
 }
 
 /// What a Mac's keys do: Option types, and Control isn't Home.

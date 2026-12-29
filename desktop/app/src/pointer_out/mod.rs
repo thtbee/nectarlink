@@ -205,6 +205,8 @@ pub(crate) enum Stays {
     Guest,
     /// It shows this PC's screen.
     ShowsThisPc,
+    /// The system keeps the keyboard for a password field.
+    KeysKept,
 }
 
 /// What only the system can tell or do. Everything is in the pixels its hooks
@@ -230,6 +232,11 @@ pub(crate) trait Os {
     /// Why the mouse should stay here though it's pushed against the edge, or
     /// `None` when it may go.
     fn has_the_mouse(&self) -> Option<&'static str>;
+
+    /// Whether that's because the system keeps the keyboard for a password field.
+    fn keeps_the_keys(&self) -> bool {
+        false
+    }
 
     /// Has the keyboard watched too, or not any more.
     fn watch_keys(&self, on: bool);
@@ -263,6 +270,7 @@ pub(crate) trait Os {
         match why {
             Stays::NotThere => crate::beside_shortcuts::say_not_there(device_is_there(device)),
             Stays::Guest => crate::beside_shortcuts::tell_another_mouse_is_here(device),
+            Stays::KeysKept => crate::beside_shortcuts::tell_keys_are_kept(device),
             Stays::ShowsThisPc => crate::beside_shortcuts::say_it_shows_this_pc(device),
         }
     }
