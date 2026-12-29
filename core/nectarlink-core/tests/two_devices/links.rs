@@ -69,9 +69,6 @@ async fn a_look_with_the_network_unchanged_keeps_a_phone_that_wakes_slowly() {
     wait_online(&mut phone, pc_id).await;
     wait_online(&mut pc, phone_id).await;
     let session = pc.node.session_epoch(&phone_id).expect("connected");
-    // The first one, after start, compares with nothing.
-    pc.node.network_changed().await;
-    tokio::time::sleep(Duration::from_millis(500)).await;
 
     phone_runtime.handle().spawn(async { std::thread::sleep(Duration::from_millis(2700)) });
     tokio::time::sleep(Duration::from_millis(100)).await;

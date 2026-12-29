@@ -293,7 +293,7 @@ pub(crate) struct Shared {
     mdns_retried: Mutex<std::collections::HashSet<DeviceId>>,
     /// This device's addresses as the last network change found them, to
     /// tell a change that only brought an interface up from one that took
-    /// something away. `None` until the first change.
+    /// something away. At first as they were at the start.
     networks_seen: Mutex<Option<Arc<[netdev::ipnet::IpNet]>>>,
     /// Each paired device's LocalSend fingerprint, from its hello: the
     /// LocalSend nearby list leaves those devices out.

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-use super::{NetworkChange, network_change};
+use super::{Arc, DeviceInfo, DeviceKind, NetworkChange, Node, NodeConfig, network_change};
 use netdev::ipnet::IpNet;
 
 fn nets(list: &[&str]) -> Vec<IpNet> {
@@ -41,4 +41,27 @@ fn the_same_addresses_or_nothing_seen_yet_are_no_change() {
 #[test]
 fn coming_back_from_no_network_only_adds() {
     assert_eq!(network_change(Some(&[][..]), &nets(&["192.168.1.20/24"])), NetworkChange::Added);
+}
+
+/// The first change after the start is one from where the start was.
+#[tokio::test]
+async fn the_networks_at_the_start_are_what_the_first_change_compares_with() {
+    let dir = tempfile::tempdir().unwrap();
+    let info = DeviceInfo {
+        name: "Mac".into(),
+        kind: DeviceKind::Laptop,
+        os: "macos".into(),
+        os_ver: "26".into(),
+        model: None,
+        accent: None,
+        screen: None,
+        install_id: None,
+    };
+    let mut config = NodeConfig::new(dir.path().to_path_buf(), info, "0.0.0-test");
+    config.localsend_port = 0;
+    let node = Node::start(config, Arc::new(crate::config::NoopPlatform)).await.unwrap();
+    let seen = node.shared.networks_seen.lock().unwrap().clone().expect("read at the start");
+    let read = node.shared.local_nets.settled().await.ips.clone();
+    assert_eq!(seen, read);
+    node.shutdown().await;
 }
