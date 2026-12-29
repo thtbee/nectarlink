@@ -52,3 +52,5 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/contents/$CHANNEL.sig.json?ref=channels" \
             -H "Accept: application/vnd.github.raw+json" > feed.sig.json
           python3 .github/scripts/second-place.py feed.sig.json
+          # Without its keys nothing was copied.
+          [ -z "$R2_ENDPOINT" ] || python3 .github/scripts/check-published.py feed.sig.json --second

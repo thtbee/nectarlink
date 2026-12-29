@@ -120,3 +120,8 @@ jobs:
           R2_KEY_ID: ${{ secrets.R2_KEY_ID }}
           R2_SECRET: ${{ secrets.R2_SECRET }}
         run: python3 .github/scripts/second-place.py stable.sig.json
+      - name: Check that the apps get it
+        if: ${{ !cancelled() && steps.feed.outcome == 'success' }}
+        env:
+          SECOND: ${{ secrets.R2_ENDPOINT != '' && '--second' || '' }}
+        run: python3 .github/scripts/check-published.py stable.sig.json $SECOND
