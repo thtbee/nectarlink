@@ -286,10 +286,10 @@ SettingsSection {
                     }
                     onVisibleChanged: if (visible) PhoneMic.refresh()
                 }
-
                 ListRow {
                     id: phoneLevel
-                    visible: Qt.platform.os === "windows" && PhoneMic.phase === "live"
+                    readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                    visible: !platformExcluded && PhoneMic.phase === "live"
                     width: parent.width
                     subRow: true
                     title: qsTranslate("SettingsPage", "Input level")

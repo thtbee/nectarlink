@@ -3063,7 +3063,7 @@ Item {
                         text: "www.vb-cable.com"
                         variant: "text"
                         iconPath: Icons.openExternal
-                        onClicked: Qt.openUrlExternally("https://vb-audio.com/Cable/")
+                        onClicked: Links.open("vbCable")
                     }
                     Button {
                         visible: !micPanel.missing

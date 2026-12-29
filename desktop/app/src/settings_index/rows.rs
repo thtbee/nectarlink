@@ -220,6 +220,8 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("sound", "Boost sound for phone speakers").words(noop!("SettingsSearch", "louder, volume")),
     row("sound", "Mute this PC while a phone plays its sound").on(PC),
     row("sound", "Phone sound buffer").words(noop!("SettingsSearch", "audio delay, latency, stutter")),
+    row("sound", "Microphone for other apps").on(WINDOWS).english("VB-CABLE, virtual microphone"),
+    row("sound", "Input level").on(WINDOWS).english("mic, meter"),
     row("sound", "Microphone volume").english("mic, louder"),
     row("sound", "Ring sound").words(noop!("SettingsSearch", "ringtone, find phone")),
     row("sound", "Show what's playing in Discord")
