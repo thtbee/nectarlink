@@ -34,6 +34,38 @@ fn a_burst_of_changes_reads_a_folder_now_and_once_more() {
     assert!(rereads.0.is_empty(), "nothing left behind");
 }
 
+/// #1850: FastStone asks for the phone's folders on its window's thread, one
+/// after the other, and each took the full wait.
+#[tokio::test(start_paused = true)]
+async fn a_phone_that_doesnt_answer_holds_a_program_up_once() {
+    use nectarlink_core::Error;
+    use std::{sync::Arc, time::Duration};
+    let silent: Arc<std::sync::atomic::AtomicBool> = Arc::default();
+    let folder = |takes: u64| async move {
+        // As the core has it: no answer within ten seconds is a timeout.
+        tokio::time::sleep(Duration::from_secs(takes.min(10))).await;
+        if takes < 10 { Ok(takes) } else { Err(Error::Timeout) }
+    };
+    let start = tokio::time::Instant::now();
+    let waited = || start.elapsed().as_secs();
+    assert!(matches!(list_for_program(Arc::clone(&silent), folder(9)).await, Ok(9)), "slow, but it answers");
+    assert_eq!(waited(), 9);
+    assert!(matches!(list_for_program(silent.clone(), folder(60)).await, Err(Error::Timeout)));
+    assert_eq!(waited(), 19, "the first one gets the full wait");
+    for _ in 0..5 {
+        assert!(matches!(list_for_program(silent.clone(), folder(60)).await, Err(Error::Timeout)));
+    }
+    assert_eq!(waited(), 24, "a second each for the rest");
+
+    // Those five end first, then one is answered, too late for who asked.
+    tokio::time::sleep(Duration::from_secs(20)).await;
+    assert!(matches!(list_for_program(silent.clone(), folder(5)).await, Err(Error::Timeout)));
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    let before = waited();
+    assert!(matches!(list_for_program(silent.clone(), folder(5)).await, Ok(5)), "it answers again");
+    assert_eq!(waited() - before, 5);
+}
+
 #[test]
 fn a_name_finds_what_the_phone_takes_for_the_same() {
     let entry =

@@ -589,6 +589,10 @@ change things that need a step from you, and its notes say so.
   button to try again. Before, it closed without a word.
 - **An automatic update of the PC app no longer closes it when you've just come back.** It looks again once the
   update is downloaded, and also waits while this PC's mouse is on a device beside it.
+- **Other apps freeze far less over the phone's folder in File Explorer.** While a connected phone didn't answer, an
+  app that looks through the folders, such as FastStone Image Viewer, stood still for ten seconds at each try. Now
+  only the first try waits that long, and the next ones a second, until the phone answers again. Thanks to [@jed84](https://github.com/jed84) for the report
+  ([#1850](https://github.com/thtbee/nectarlink/issues/1850)).
 - **In Russian, the text about Elevated names the right Android versions:** Android 13 and older asks before each
   screen share, unless Elevated uses root.
 - **The pairing page on the PC says what a phone shows during setup too.** It named a button that's only there

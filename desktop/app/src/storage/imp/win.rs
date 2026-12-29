@@ -165,6 +165,8 @@ pub(super) struct ActiveRoot {
     /// The phone was connected at the last sync: its folder is re-read
     /// only when it comes back, not on every sync.
     online: AtomicBool,
+    /// The phone let the last folder a program asked for time out ([`list_for_program`]).
+    silent: Arc<AtomicBool>,
 }
 
 #[cfg(windows)]
@@ -502,6 +504,7 @@ fn reconcile(desired: &[(DeviceId, String, String, bool)], disabled: &[(DeviceId
             {
                 let was_online = existing.online.swap(*online, Ordering::Relaxed);
                 if *online && !was_online {
+                    existing.silent.store(false, Ordering::Relaxed);
                     // Back after being away: what's on the phone may have changed.
                     let root = existing.clone();
                     core_host::spawn(refresh_known_folders(root));
@@ -747,6 +750,7 @@ fn register_and_connect(device: DeviceId, name: &str, folder: &str, online: bool
         examined: Mutex::default(),
         removing: Mutex::new(HashMap::new()),
         online: AtomicBool::new(online),
+        silent: Arc::default(),
     });
 
     if let Some(map) = active_roots().as_mut() {
@@ -937,7 +941,9 @@ unsafe extern "system" fn on_fetch_placeholders(
                 );
                 return;
             };
-            match list_folder(&node, root.device, &rel_path).await {
+            let (device, folder) = (root.device, rel_path.clone());
+            let listing = async move { list_folder(&node, device, &folder).await };
+            match list_for_program(root.silent.clone(), listing).await {
                 Ok(entries) => {
                     transfer_placeholders(connection_key, transfer_key, request_key, &entries);
                     // Windows finishes the folder once it has the answer.

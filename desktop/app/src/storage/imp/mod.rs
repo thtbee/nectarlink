@@ -510,6 +510,39 @@ pub fn relative_path_under_root(root_path: &Path, full_path: &Path) -> Option<St
     Some(parts.join("/"))
 }
 
+/// How long a program waits for a folder of a phone that let the last one
+/// time out.
+#[cfg_attr(not(windows), allow(dead_code))]
+const SILENT_WAIT: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Runs `listing`, a folder of the phone's that a program on this PC waits for.
+/// `silent` says whether the phone let the last one time out: many programs
+/// ask on their window's thread, for one folder after the other, and with the
+/// full wait each time they froze until NectarLink was closed (#1850). So the
+/// next ones wait [`SILENT_WAIT`] only. Their listing goes on after that, and
+/// any answer, however late, brings the full wait back.
+#[cfg_attr(not(windows), allow(dead_code))]
+async fn list_for_program<T: Send + 'static>(
+    silent: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    listing: impl Future<Output = nectarlink_core::Result<T>> + Send + 'static,
+) -> nectarlink_core::Result<T> {
+    use std::sync::atomic::Ordering;
+    let wait = silent.load(Ordering::Relaxed).then_some(SILENT_WAIT);
+    let mut listing = tokio::spawn(async move {
+        let listed = listing.await;
+        silent.store(matches!(listed, Err(nectarlink_core::Error::Timeout)), Ordering::Relaxed);
+        listed
+    });
+    let listed = match wait {
+        Some(wait) => match tokio::time::timeout(wait, &mut listing).await {
+            Ok(listed) => listed,
+            Err(_) => return Err(nectarlink_core::Error::Timeout),
+        },
+        None => listing.await,
+    };
+    listed.unwrap_or_else(|e| Err(nectarlink_core::Error::Internal(e.to_string())))
+}
+
 /// When to try registering a phone's folder again after it failed: a
 /// minute, then twice as long each time up to half an hour. A new name
 /// or folder is worth trying at once.

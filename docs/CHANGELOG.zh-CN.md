@@ -329,6 +329,8 @@ missing.
   电脑应用无法启动时会给出提示
 - An automatic update of the PC app no longer closes it when you've just come back
   你刚回到电脑前时，自动更新不再关闭电脑应用
+- Other apps freeze far less over the phone's folder in File Explorer
+  手机没有响应时，其他应用因文件资源管理器中的手机文件夹而卡住的时间大幅缩短
 - In Russian, the text about Elevated names the right Android versions
   俄语中关于 Elevated 的说明现已写明正确的 Android 版本
 - The pairing page on the PC says what a phone shows during setup too
