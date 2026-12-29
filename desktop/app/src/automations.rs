@@ -535,7 +535,8 @@ fn settle(phone: &DeviceId, mark: u64) {
 
 /// Fires the phone triggers on a real connect or disconnect only; a phone back
 /// within [`GONE_FOR`] was never gone. A new
-/// round-trip time is neither, and nor is a move to another path: leaving
+/// round-trip time is neither, nor is a new session that replaced the last
+/// one while it was online, and nor is a move to another path: leaving
 /// home moves the phone to the internet without it disconnecting, and a
 /// "When phone connects: Lock PC" rule mustn't lock the PC then.
 pub fn on_link_change(device: &DeviceId, change: LinkChange) {
@@ -557,7 +558,7 @@ pub fn on_link_change(device: &DeviceId, change: LinkChange) {
                 });
             }
         }
-        LinkChange::Moved => {
+        LinkChange::Moved | LinkChange::Replaced => {
             waiting(|w| w.returned(device));
         }
         LinkChange::RoundTrip | LinkChange::StillOffline => {}
@@ -1041,9 +1042,10 @@ mod tests {
     }
 
     #[test]
-    fn a_replaced_session_fires_connected() {
-        let links = [(lan(10), Some(1)), (lan(16), Some(2))];
-        assert_eq!(fired_by(&links), [TRIGGER_PHONE_CONNECTED, TRIGGER_PHONE_CONNECTED]);
+    fn a_replaced_session_fires_nothing_after_the_connect() {
+        // The phone's app restarted: also when the round trip reads the same.
+        let links = [(lan(10), Some(1)), (lan(16), Some(2)), (lan(16), Some(3))];
+        assert_eq!(fired_by(&links), [TRIGGER_PHONE_CONNECTED]);
     }
 
     #[test]

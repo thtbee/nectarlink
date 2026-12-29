@@ -21,10 +21,13 @@ pub enum LinkChange {
     /// A new round-trip time on the same session and path: only the number
     /// shown in Devices and the Doctor changes.
     RoundTrip,
-    /// Came online: from offline, seen for the first time, or through a new
-    /// session on the same path (the phone's app restarted and dialed again,
-    /// and its new session replaced the old one with no "offline" between).
+    /// Came online: from offline, seen for the first time, or on a new session
+    /// after the app fell behind events (it may have been offline meanwhile).
     Connected,
+    /// Still online on the same path, through a new session: the phone's app
+    /// restarted and dialed again, and its new session replaced the old one
+    /// with no "offline" between. Pages ask again; it never was gone.
+    Replaced,
     /// Still connected, now another way (Wi-Fi, cable, Bluetooth, internet),
     /// or again after the app fell behind events and can't tell what it
     /// missed. Pages may refresh; it isn't a new connection.
@@ -46,7 +49,7 @@ impl LinkChange {
     /// texts and calls again every few seconds.
     pub fn asks_again(self, new_session: bool, replayed: bool) -> bool {
         match self {
-            LinkChange::Connected => true,
+            LinkChange::Connected | LinkChange::Replaced => true,
             LinkChange::Moved => new_session || replayed,
             LinkChange::RoundTrip | LinkChange::Disconnected | LinkChange::StillOffline => false,
         }
@@ -81,7 +84,7 @@ impl LinkTracker {
             (Some(LinkState::Online { .. }), LinkState::Online { .. }) => {
                 let new_session = matches!((session_before, session), (Some(a), Some(b)) if a != b);
                 if new_session {
-                    LinkChange::Connected
+                    if replayed { LinkChange::Connected } else { LinkChange::Replaced }
                 } else if replayed {
                     LinkChange::Moved
                 } else {
@@ -231,14 +234,15 @@ mod tests {
     }
 
     #[test]
-    fn a_replaced_session_on_the_same_path_is_a_connect() {
+    fn a_replaced_session_on_the_same_path_asks_again_but_is_no_connect() {
         let mut links = LinkTracker::default();
         links.observe(PHONE, &online(ConnectionPath::Lan, 10), Some(3), false);
         // The phone's app restarted and dialed again: no "offline" between.
         assert_eq!(
             links.observe(PHONE, &online(ConnectionPath::Lan, 18), Some(7), false),
-            LinkChange::Connected
+            LinkChange::Replaced
         );
+        assert!(LinkChange::Replaced.asks_again(true, false));
         assert_eq!(
             links.observe(PHONE, &online(ConnectionPath::Lan, 40), Some(7), false),
             LinkChange::RoundTrip
@@ -256,7 +260,7 @@ mod tests {
         );
         assert_eq!(
             links.observe(PHONE, &online(ConnectionPath::Lan, 20), Some(5), false),
-            LinkChange::Connected
+            LinkChange::Replaced
         );
     }
 
