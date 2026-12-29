@@ -115,6 +115,8 @@ object InputServer {
     /** Starts an info diagnostic line from the helper to the app's log (#1509). */
     internal const val DIAG = "IL\t"
     private const val MAX_DIAG_CHARS = 400
+    /** Control-line prefix for what became of keeping the app unfrozen, a [KeepUnfrozen.State]'s word (#1784). */
+    internal const val UNFROZEN = "KU\t"
     /** How often the helper checks whether it should still be there ([endWhenNotNeeded]). */
     private const val NEEDED_CHECK_MS = 30_000L
     /** How long one `MANAGE` command may take before the helper gives up on it. */
@@ -157,8 +159,20 @@ object InputServer {
     private val keepUnfrozen by lazy {
         KeepUnfrozen(
             ShellFreezer,
+            HiberMode(
+                uid = {
+                    runForResult(HiberMode.UID_COMMAND, timeoutMs = HiberMode.COMMAND_MS)
+                        ?.let { (_, output) -> HiberMode.parseUid(output, PKG) }
+                },
+                run = { command -> runForResult(command, timeoutMs = HiberMode.COMMAND_MS)?.second },
+                note = HiberMode.NOTE,
+            ),
             screenOn = { phoneInteractive?.invoke() },
             now = SystemClock::elapsedRealtime,
+            tell = { state ->
+                System.err.println("keeping NectarLink unfrozen: ${state.word}")
+                tellApp(UNFROZEN + state.word)
+            },
             log = ::diag,
         )
     }
@@ -1420,7 +1434,7 @@ object InputServer {
      * watching the clipboard) and waits for the app to connect again.
      */
     private fun letGoOfApp() {
-        keepUnfrozen.want(0)
+        keepUnfrozen.appGone()
         runCatching { PointerFlow.stop() }
         runCatching { UhidBridge.closeAll() }
         watchClipboard(false)
@@ -1737,6 +1751,7 @@ object InputServer {
                 when {
                     // Takes up to a minute: the commands after it don't wait for that.
                     cmd == COMPILE_APP_COMMAND -> Thread { runAndTell(COMPILE_TIMEOUT_MS) }.start()
+                    cmd == KeepUnfrozen.GIVE_BACK -> tellApp("SW $seq ${if (keepUnfrozen.giveBackNow()) "ok" else "fail"}")
                     isGiveBackCommand(cmd) -> runAndTell(COMMAND_TIMEOUT_MS)
                     else -> tellApp("SW $seq fail")
                 }

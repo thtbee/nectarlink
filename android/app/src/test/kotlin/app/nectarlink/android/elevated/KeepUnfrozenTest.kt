@@ -31,13 +31,44 @@ class KeepUnfrozenTest {
         fun taken(): List<String> = mutableListOf<String>().also { calls.drainTo(it) }
     }
 
+    private class FakeHiber(var answer: Hiber.Answer = Hiber.Answer.NONE) : Hiber {
+        val calls = LinkedBlockingQueue<String>()
+        override var ours = false
+
+        override fun exempt(): Hiber.Answer {
+            calls.add("exempt")
+            if (answer == Hiber.Answer.SET) {
+                ours = true
+                answer = Hiber.Answer.ALREADY
+                return Hiber.Answer.SET
+            }
+            return answer
+        }
+
+        override fun giveBack(): Boolean {
+            calls.add("give back")
+            ours = false
+            return true
+        }
+
+        fun taken(): List<String> = mutableListOf<String>().also { calls.drainTo(it) }
+    }
+
     private val freezer = FakeFreezer()
+    private val hiber = FakeHiber()
     private var on: Boolean? = true
     private var time = 1_000_000L
-    private val logged = mutableListOf<String>()
+    private val told = java.util.Collections.synchronizedList(mutableListOf<KeepUnfrozen.State>())
 
     // The tests set `wanted` and look themselves: `want` would start the thread that does.
-    private fun keeper() = KeepUnfrozen(freezer, screenOn = { on }, now = { time }, log = { logged.add(it) })
+    private fun keeper() = KeepUnfrozen(
+        freezer,
+        hiber,
+        screenOn = { on },
+        now = { time },
+        tell = { told.add(it) },
+        log = {},
+    )
 
     /** Looks for [ms] as the helper's thread would on a phone that stays awake. */
     private fun KeepUnfrozen.lookFor(ms: Long) {
@@ -147,7 +178,7 @@ class KeepUnfrozenTest {
         keeper.lookFor(10 * 60_000L)
         assertEquals(List(KeepUnfrozen.MAX_MISSES) { "keep 42" }, freezer.taken())
         assertNull(keeper.look())
-        assertEquals(1, logged.size)
+        assertEquals(listOf(KeepUnfrozen.State.HIBER_NONE, KeepUnfrozen.State.ANDROID_REFUSED), told)
         // Nothing was marked, so there's nothing to let go of.
         keeper.wanted = 0
         assertNull(keeper.look())
@@ -183,6 +214,109 @@ class KeepUnfrozenTest {
         assertEquals("keep 43", freezer.calls.poll(5, TimeUnit.SECONDS))
         keeper.want(0)
         assertEquals("let go 43", freezer.calls.poll(5, TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun aFreezerThatHeedsIsAskedInsteadOfAndroid() {
+        hiber.answer = Hiber.Answer.SET
+        val keeper = keeper()
+        keeper.wanted = 42
+        keeper.lookFor(60_000L)
+        assertEquals(listOf("exempt"), hiber.taken())
+        on = false
+        keeper.lookFor(10 * 60_000L)
+        // Marked once for Android's own freezer, and no asking every ten seconds.
+        assertEquals(listOf("keep 42"), freezer.taken())
+        // Looked at once more as the screen went off, which is nothing new to tell.
+        assertEquals(listOf("exempt"), hiber.taken())
+        assertEquals(listOf(KeepUnfrozen.State.ANDROID_ASKED, KeepUnfrozen.State.HIBER_SET), told)
+    }
+
+    @Test
+    fun aFreezerThatForgotIsAskedAgainWhenTheScreenGoesOff() {
+        hiber.answer = Hiber.Answer.ALREADY
+        val keeper = keeper()
+        keeper.wanted = 42
+        keeper.lookFor(60_000L)
+        hiber.answer = Hiber.Answer.SET
+        on = false
+        keeper.lookFor(60_000L)
+        assertEquals(
+            listOf(KeepUnfrozen.State.ANDROID_ASKED, KeepUnfrozen.State.HIBER_ALREADY, KeepUnfrozen.State.HIBER_SET),
+            told,
+        )
+    }
+
+    @Test
+    fun androidIsAskedAgainOnceTheFreezerNoLongerHeeds() {
+        hiber.answer = Hiber.Answer.ALREADY
+        val keeper = keeper()
+        keeper.wanted = 42
+        keeper.lookFor(60_000L)
+        freezer.taken()
+        hiber.answer = Hiber.Answer.NONE
+        on = false
+        keeper.lookFor(60_000L)
+        assertTrue(freezer.taken().size >= 5)
+        assertEquals(KeepUnfrozen.State.HIBER_NONE, told.last())
+    }
+
+    @Test
+    fun aPhoneWithoutTheFreezerIsntAskedForever() {
+        val keeper = keeper()
+        keeper.wanted = 42
+        repeat(10) {
+            on = true
+            keeper.lookFor(20_000L)
+            on = false
+            keeper.lookFor(20_000L)
+        }
+        assertEquals(KeepUnfrozen.MAX_MISSES, hiber.taken().size)
+        assertEquals(1, told.count { it == KeepUnfrozen.State.HIBER_NONE })
+    }
+
+    @Test
+    fun theFreezerGetsNectarLinkBackOnlyWhenTheAppSaysSo() {
+        hiber.answer = Hiber.Answer.SET
+        val keeper = keeper()
+        keeper.want(42)
+        assertEquals("exempt", hiber.calls.poll(5, TimeUnit.SECONDS))
+        // Its connection ended, as when it's updated or the phone closed it.
+        keeper.appGone()
+        assertEquals("let go 42", generateSequence { freezer.calls.poll(5, TimeUnit.SECONDS) }.first { it != "keep 42" })
+        assertNull(hiber.calls.poll(200, TimeUnit.MILLISECONDS))
+        // Then it says it isn't meant to stay connected.
+        keeper.want(0)
+        assertEquals("give back", hiber.calls.poll(5, TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun whatAnEarlierHelperLeftIsGivenBackToo() {
+        val keeper = keeper()
+        hiber.ours = true
+        keeper.want(0)
+        assertEquals("give back", hiber.calls.poll(5, TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun turningElevatedOffGivesBackAtOnce() {
+        val keeper = keeper()
+        hiber.ours = true
+        assertTrue(keeper.giveBackNow())
+        assertEquals(listOf("give back"), hiber.taken())
+        assertEquals(listOf(KeepUnfrozen.State.HIBER_GIVEN_BACK), told)
+        // The user's own setting isn't touched.
+        assertTrue(keeper.giveBackNow())
+        assertEquals(emptyList<String>(), hiber.taken())
+    }
+
+    @Test
+    fun everyStateIsAWordTheActivityLogTakes() {
+        for (state in KeepUnfrozen.State.entries) {
+            assertTrue(state.word, Regex("[a-z0-9_]{1,32}").matches(state.word))
+            assertEquals(state, KeepUnfrozen.State.of(state.word))
+        }
+        assertNull(KeepUnfrozen.State.of("anything else"))
     }
 
     @Test

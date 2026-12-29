@@ -1249,10 +1249,17 @@ object Elevated {
         syncUnfrozen(writer)
     }
 
+    /**
+     * Whether the helper keeps this NectarLink unfrozen when asked ([KeepUnfrozen]). Only the main
+     * user's: another one says nothing, or it would end what the main user's asked for.
+     */
+    private val keptUnfrozenHere: Boolean
+        get() = mainUser && KeepUnfrozen.phoneNeedsIt(BackgroundAccess.detectOem(), Build.VERSION.SDK_INT)
+
     /** Asks the helper to keep this process unfrozen, on phones that need it ([KeepUnfrozen]). */
     private fun syncUnfrozen(writer: Writer) {
-        if (!KeepUnfrozen.phoneNeedsIt(BackgroundAccess.detectOem(), Build.VERSION.SDK_INT)) return
-        val wanted = mainUser && staysConnected(settingEnabled = true)
+        if (!keptUnfrozenHere) return
+        val wanted = staysConnected(settingEnabled = true)
         send(writer, InputServer.stayAwakeLine(if (wanted) android.os.Process.myPid() else 0))
     }
 
@@ -1260,7 +1267,7 @@ object Elevated {
     fun disarmWatchdog() {
         val writer = input ?: return
         send(writer, "${InputServer.WATCHDOG} 0")
-        send(writer, InputServer.stayAwakeLine(0))
+        if (keptUnfrozenHere) send(writer, InputServer.stayAwakeLine(0))
     }
 
     /**
@@ -1434,6 +1441,9 @@ object Elevated {
         lock.withLock {
             val writer = input ?: return@withLock false
             val given = prefs().getStringSet(GAVE, null).orEmpty()
+            if (keptUnfrozenHere && !ackedWriteTo(writer, GIVE_BACK_MS) { seq -> "CW $seq ${KeepUnfrozen.GIVE_BACK}" }) {
+                Log.i(TAG, "the phone's own freezer didn't take NectarLink back")
+            }
             for (cmd in GiveBack.commands(context.packageName, Build.VERSION.SDK_INT, given)) {
                 if (!ackedWriteTo(writer, GIVE_BACK_MS) { seq -> "CW $seq $cmd" }) Log.i(TAG, "giving back didn't work: $cmd")
             }
@@ -1540,6 +1550,14 @@ object Elevated {
                     }
                     if (line.startsWith(InputServer.DIAG)) {
                         Log.i(TAG, "helper: ${line.removePrefix(InputServer.DIAG)}")
+                        return@forEach
+                    }
+                    if (line.startsWith(InputServer.UNFROZEN)) {
+                        KeepUnfrozen.State.of(line.removePrefix(InputServer.UNFROZEN))?.let { state ->
+                            // The core writes it to the activity log a report shows, and to logcat with it.
+                            runCatching { app.nectarlink.core.logKeptUnfrozen(state.word) }
+                                .onFailure { Log.i(TAG, "keeping NectarLink unfrozen: ${state.word}") }
+                        }
                         return@forEach
                     }
                     if (line.startsWith(CallAudio.ENDED)) {

@@ -32,27 +32,49 @@ internal interface Freezer {
  *
  * HiOS has a second freezer (`Hiber/sceneManager`, `ff_freeze`) that freezes apps some 14 seconds
  * after the screen goes off, a foreground service and a widget or not, and thaws them when it comes
- * on (#1784). A frozen NectarLink answers nothing, so its PC shows it as disconnected. `am unfreeze
- * --sticky` every 10 seconds kept a TECNO KL6 connected; the helper, which isn't frozen itself,
- * asks for the same.
+ * on (#1784). A frozen NectarLink answers nothing, so its PC shows it as disconnected. The helper,
+ * which isn't frozen itself, asks that freezer to leave NectarLink alone ([HiberMode]): when the
+ * app connects, and each time the screen goes off, in case the phone forgot.
+ *
+ * Where the phone doesn't confirm that, `am unfreeze --sticky` every 10 seconds is what's left. It
+ * kept a TECNO KL6 connected in one test and didn't in Nightly 10 (#1851).
  *
  * In Android's own code `--sticky` marks the process, for as long as it lives, as one its freezer
  * leaves alone. The same command thaws only what Android itself has noted as frozen, and in the
  * first Android 14 not even that. So the app is marked as soon as it connects, before
- * anything can freeze it, not once a freeze is seen. What HiOS makes of the mark isn't known: it's
- * set again every [KEEP_EVERY_MS] while the screen is off, as in the test that worked.
+ * anything can freeze it, not once a freeze is seen. Hiber keeps its own count and doesn't look at
+ * the mark, so it's set again every [KEEP_EVERY_MS] while the screen is off, as in that test.
  *
  * It holds no wake lock and sets no alarm. While the phone sleeps this sleeps too, and looks again
  * within [LOOK_OFF_MS] of the phone being awake for something else, such as the PC's packet.
  */
 internal class KeepUnfrozen(
     private val freezer: Freezer,
+    private val hiber: Hiber,
     /** Whether the phone's screen is on; null when it can't say, which counts as off. */
     private val screenOn: () -> Boolean?,
     /** Counts sleep too (`elapsedRealtime`). */
     private val now: () -> Long,
+    /** Told what became of it, once for each change. */
+    private val tell: (State) -> Unit,
     private val log: (String) -> Unit,
 ) {
+    /** What became of keeping NectarLink unfrozen: [word] for the activity log a report shows. */
+    enum class State(val word: String) {
+        HIBER_SET("hiber_set"),
+        HIBER_ALREADY("hiber_already"),
+        HIBER_NONE("hiber_none"),
+        HIBER_GIVEN_BACK("hiber_given_back"),
+        HIBER_KEPT("hiber_not_given_back"),
+        ANDROID_ASKED("android_asked"),
+        ANDROID_REFUSED("android_refused"),
+        ;
+
+        companion object {
+            fun of(word: String): State? = entries.firstOrNull { it.word == word }
+        }
+    }
+
     private val lock = ReentrantLock()
     private val changed = lock.newCondition()
     private var worker: Thread? = null
@@ -60,19 +82,43 @@ internal class KeepUnfrozen(
     /** The app's process to keep unfrozen; 0 for none. */
     @Volatile internal var wanted = 0
 
+    /** The app said it's no longer wanted: Hiber gets it back. */
+    @Volatile internal var backDue = false
+
+    /** Hiber is asked by one thread at a time, and not for a process no longer wanted. */
+    private val hiberLock = Any()
+
     // Only for the thread that looks.
     private var kept = 0
     private var marked = false
     private var lastTry = 0L
     private var misses = 0
+    private var exempt = false
+    private var hiberDue = false
+    private var hiberMisses = 0
+    private var wasOn = false
 
-    /** Keeps the app's process [pid] unfrozen from now on, or (0) no longer. */
-    fun want(pid: Int) {
+    /** Keeps the app's process [pid] unfrozen from now on, or (0) no longer: the app says so. */
+    fun want(pid: Int) = change(pid, back = pid == 0)
+
+    /** The app's connection ended. It's meant to come back, so Hiber goes on leaving it alone. */
+    fun appGone() = change(0, back = false)
+
+    /** Leaves NectarLink to Hiber again, now: Elevated is being turned off. Whether that's done. */
+    fun giveBackNow(): Boolean {
+        appGone()
+        return giveBack()
+    }
+
+    private fun change(pid: Int, back: Boolean) {
         lock.withLock {
-            if (wanted == pid) return
+            // An earlier helper may have left something to give back.
+            val due = back && (wanted != 0 || hiber.ours)
+            if (wanted == pid && !due) return
             wanted = pid
+            if (due) backDue = true else if (pid != 0) backDue = false
             if (worker == null) {
-                if (pid == 0) return
+                if (pid == 0 && !due) return
                 worker = thread(isDaemon = true, name = "keep-unfrozen") { run() }
             }
             changed.signalAll()
@@ -88,7 +134,7 @@ internal class KeepUnfrozen(
             }
             lock.withLock {
                 when {
-                    wanted != seen -> {}
+                    wanted != seen || backDue -> {}
                     pause == null -> changed.await()
                     else -> changed.await(pause, TimeUnit.MILLISECONDS)
                 }
@@ -105,23 +151,73 @@ internal class KeepUnfrozen(
             kept = pid
             marked = false
             misses = 0
+            exempt = false
+            hiberDue = pid != 0
+            hiberMisses = 0
         }
-        if (pid == 0 || misses >= MAX_MISSES) return null
+        if (pid == 0) {
+            if (backDue) {
+                backDue = false
+                giveBack()
+            }
+            return null
+        }
         val on = screenOn() == true
+        if (wasOn && !on) hiberDue = true
+        wasOn = on
+        ask(pid, on)
+        if (hiberDue) {
+            hiberDue = false
+            if (hiberMisses < MAX_MISSES) askHiber(pid)
+        }
+        return when {
+            exempt -> LOOK_ON_MS
+            misses >= MAX_MISSES -> null
+            on -> LOOK_ON_MS
+            else -> LOOK_OFF_MS
+        }
+    }
+
+    /** Asks Android, if it's time to: once for a process, and again and again only where Hiber isn't known to heed. */
+    private fun ask(pid: Int, on: Boolean) {
+        if (misses >= MAX_MISSES) return
         val at = now()
         val first = !marked && misses == 0
-        if (first || (misses > 0 || !on) && at - lastTry >= KEEP_EVERY_MS) {
+        if (first || !exempt && (misses > 0 || !on) && at - lastTry >= KEEP_EVERY_MS) {
             lastTry = at
             if (freezer.keep(pid)) {
-                if (!marked) log("asked Android to keep NectarLink unfrozen")
+                if (!marked) tell(State.ANDROID_ASKED)
                 marked = true
                 misses = 0
             } else if (++misses >= MAX_MISSES) {
-                log("this phone can't keep NectarLink unfrozen")
-                return null
+                tell(State.ANDROID_REFUSED)
             }
         }
-        return if (on) LOOK_ON_MS else LOOK_OFF_MS
+    }
+
+    private fun askHiber(pid: Int) {
+        val answer = synchronized(hiberLock) {
+            if (wanted != pid) return
+            runCatching { hiber.exempt() }.getOrElse {
+                log("asking Hiber failed: $it")
+                Hiber.Answer.NONE
+            }
+        }
+        val was = exempt
+        exempt = answer != Hiber.Answer.NONE
+        when (answer) {
+            Hiber.Answer.SET -> tell(State.HIBER_SET)
+            Hiber.Answer.ALREADY -> if (!was) tell(State.HIBER_ALREADY)
+            Hiber.Answer.NONE -> if (was || hiberMisses == 0) tell(State.HIBER_NONE)
+        }
+        hiberMisses = if (exempt) 0 else hiberMisses + 1
+    }
+
+    private fun giveBack(): Boolean = synchronized(hiberLock) {
+        // Wanted again meanwhile.
+        if (wanted != 0) return false
+        if (!hiber.ours) return true
+        hiber.giveBack().also { tell(if (it) State.HIBER_GIVEN_BACK else State.HIBER_KEPT) }
     }
 
     companion object {
@@ -139,6 +235,9 @@ internal class KeepUnfrozen(
 
         /** Tries in a row Android didn't take before it's left at that, until the app connects again. */
         const val MAX_MISSES = 3
+
+        /** What the app sends as a command it waits on (`CW`) for [giveBackNow]. */
+        const val GIVE_BACK = "unfrozen-back"
 
         /**
          * Whether this phone needs it: only Transsion's, as other phones leave a foreground service

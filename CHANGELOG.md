@@ -593,6 +593,11 @@ change things that need a step from you, and its notes say so.
   app that looks through the folders, such as FastStone Image Viewer, stood still for ten seconds at each try. Now
   only the first try waits that long, and the next ones a second, until the phone answers again. Thanks to [@jed84](https://github.com/jed84) for the report
   ([#1850](https://github.com/thtbee/nectarlink/issues/1850)).
+- **More Tecno, Infinix and itel phones stay connected with the screen off,** on Android 14 or later with Elevated
+  running. Some still froze NectarLink in Nightly 10, so it now asks the phone's own freezer to leave it alone.
+  Turning Elevated off undoes that. Thanks to [@fiksofficial](https://github.com/fiksofficial), who found the setting
+  ([#1784](https://github.com/thtbee/nectarlink/issues/1784),
+  [#1851](https://github.com/thtbee/nectarlink/issues/1851)).
 - **In Russian, the text about Elevated names the right Android versions:** Android 13 and older asks before each
   screen share, unless Elevated uses root.
 - **The pairing page on the PC says what a phone shows during setup too.** It named a button that's only there
