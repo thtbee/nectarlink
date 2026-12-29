@@ -8208,8 +8208,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="613"/>
-        <source>The phone asks first. Mirror its screen, tap Always allow this PC on the phone, then try again.</source>
-        <translation>يسأل الهاتف أولاً. اعرض شاشته على الكمبيوتر، وانقر على «السماح دائمًا» على الهاتف، ثم حاول مرة أخرى.</translation>
+        <source>The phone asks first. On it, turn off Ask before sharing my screen for this PC, or mirror its screen, then try again.</source>
+        <translation>يسأل الهاتف أولاً. أوقف «السؤال قبل مشاركة شاشتي» لهذا الكمبيوتر على الهاتف، أو اعرض شاشته على الكمبيوتر، ثم حاول مرة أخرى.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="614"/>

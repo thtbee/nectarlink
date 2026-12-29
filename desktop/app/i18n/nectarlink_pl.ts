@@ -8287,8 +8287,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="613"/>
-        <source>The phone asks first. Mirror its screen, tap Always allow this PC on the phone, then try again.</source>
-        <translation>Telefon najpierw pyta. Zdubluj jego ekran, dotknij „Zawsze zezwalaj” na telefonie, a potem spróbuj ponownie.</translation>
+        <source>The phone asks first. On it, turn off Ask before sharing my screen for this PC, or mirror its screen, then try again.</source>
+        <translation>Telefon najpierw pyta. Wyłącz na nim „Pytaj przed udostępnieniem ekranu” dla tego komputera albo zdubluj jego ekran, a potem spróbuj ponownie.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="614"/>

@@ -8254,8 +8254,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="613"/>
-        <source>The phone asks first. Mirror its screen, tap Always allow this PC on the phone, then try again.</source>
-        <translation>Điện thoại sẽ hỏi trước. Hãy phản chiếu màn hình của nó, nhấn “Luôn cho phép” trên điện thoại rồi thử lại.</translation>
+        <source>The phone asks first. On it, turn off Ask before sharing my screen for this PC, or mirror its screen, then try again.</source>
+        <translation>Điện thoại sẽ hỏi trước. Trên điện thoại, hãy tắt “Hỏi trước khi chia sẻ màn hình” cho PC này, hoặc phản chiếu màn hình của nó, rồi thử lại.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="614"/>

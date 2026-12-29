@@ -8186,8 +8186,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="613"/>
-        <source>The phone asks first. Mirror its screen, tap Always allow this PC on the phone, then try again.</source>
-        <translation>Ponsel bertanya dulu. Cerminkan layarnya, ketuk Selalu izinkan di ponsel, lalu coba lagi.</translation>
+        <source>The phone asks first. On it, turn off Ask before sharing my screen for this PC, or mirror its screen, then try again.</source>
+        <translation>Ponsel bertanya dulu. Di ponsel, matikan “Tanya sebelum membagikan layar saya” untuk PC ini, atau cerminkan layarnya, lalu coba lagi.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="614"/>

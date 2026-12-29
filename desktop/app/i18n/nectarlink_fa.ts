@@ -7958,8 +7958,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="613"/>
-        <source>The phone asks first. Mirror its screen, tap Always allow this PC on the phone, then try again.</source>
-        <translation>گوشی اول می‌پرسد. صفحه‌اش را اینجا نمایش دهید، روی گوشی «همیشه اجازه دادن» را بزنید و دوباره امتحان کنید.</translation>
+        <source>The phone asks first. On it, turn off Ask before sharing my screen for this PC, or mirror its screen, then try again.</source>
+        <translation>گوشی اول می‌پرسد. روی گوشی «پرسیدن پیش از اشتراک صفحه» را برای این کامپیوتر خاموش کنید، یا صفحه‌اش را اینجا نمایش دهید و دوباره امتحان کنید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="614"/>

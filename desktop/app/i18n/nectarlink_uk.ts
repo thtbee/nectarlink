@@ -8204,8 +8204,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="613"/>
-        <source>The phone asks first. Mirror its screen, tap Always allow this PC on the phone, then try again.</source>
-        <translation>Телефон спершу запитує. Увімкніть трансляцію його екрана, натисніть «Завжди» на телефоні й спробуйте ще раз.</translation>
+        <source>The phone asks first. On it, turn off Ask before sharing my screen for this PC, or mirror its screen, then try again.</source>
+        <translation>Телефон спершу запитує. Вимкніть на ньому «Питати перед показом екрана» для цього ПК або увімкніть трансляцію його екрана й спробуйте ще раз.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="614"/>

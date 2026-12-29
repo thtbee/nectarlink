@@ -8172,8 +8172,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="613"/>
-        <source>The phone asks first. Mirror its screen, tap Always allow this PC on the phone, then try again.</source>
-        <translation>휴대폰에서 먼저 확인합니다. 화면을 미러링하고 휴대폰에서 ‘이 PC 항상 허용’을 탭한 다음 다시 시도하세요.</translation>
+        <source>The phone asks first. On it, turn off Ask before sharing my screen for this PC, or mirror its screen, then try again.</source>
+        <translation>휴대폰에서 먼저 확인합니다. 휴대폰에서 이 PC의 ‘화면 공유 전에 확인’을 끄거나 화면을 미러링한 다음 다시 시도하세요.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="614"/>

@@ -8278,8 +8278,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="613"/>
-        <source>The phone asks first. Mirror its screen, tap Always allow this PC on the phone, then try again.</source>
-        <translation>Das Telefon fragt zuerst. Spiegle seinen Bildschirm, tippe auf dem Telefon auf „Immer erlauben“ und versuche es dann noch einmal.</translation>
+        <source>The phone asks first. On it, turn off Ask before sharing my screen for this PC, or mirror its screen, then try again.</source>
+        <translation>Das Telefon fragt zuerst. Schalte dort „Vor dem Teilen des Bildschirms fragen“ für diesen PC aus oder spiegle seinen Bildschirm und versuche es dann noch einmal.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="614"/>

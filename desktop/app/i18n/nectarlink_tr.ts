@@ -8269,8 +8269,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="613"/>
-        <source>The phone asks first. Mirror its screen, tap Always allow this PC on the phone, then try again.</source>
-        <translation>Telefon önce soruyor. Ekranını yansıtın, telefonda “Her zaman” seçeneğine dokunun, ardından yeniden deneyin.</translation>
+        <source>The phone asks first. On it, turn off Ask before sharing my screen for this PC, or mirror its screen, then try again.</source>
+        <translation>Telefon önce soruyor. Telefonda bu bilgisayar için “Ekranımı paylaşmadan önce sor” seçeneğini kapatın ya da ekranını yansıtın, ardından yeniden deneyin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="614"/>

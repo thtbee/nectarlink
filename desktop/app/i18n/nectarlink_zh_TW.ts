@@ -8269,8 +8269,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="613"/>
-        <source>The phone asks first. Mirror its screen, tap Always allow this PC on the phone, then try again.</source>
-        <translation>手機會先詢問。請先鏡射螢幕，在手機上輕觸「一律允許這台電腦」，然後再試一次。</translation>
+        <source>The phone asks first. On it, turn off Ask before sharing my screen for this PC, or mirror its screen, then try again.</source>
+        <translation>手機會先詢問。請在手機上為這台電腦關閉「分享螢幕前先詢問」，或先鏡射螢幕，然後再試一次。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="614"/>

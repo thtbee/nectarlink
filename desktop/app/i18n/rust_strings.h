@@ -63,7 +63,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Agents", "The folder couldn't be saved. Try again."), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Tile"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "Types text"), // desktop/app/src/agents.rs
-    QT_TRANSLATE_NOOP("App", "%1 is viewing this PC's screen"), // desktop/app/src/sharing_sign.rs
+    QT_TRANSLATE_NOOP("App", "%1 is viewing this PC's screen"), // desktop/app/src/pc_mirror/imp/mod.rs
     QT_TRANSLATE_NOOP("App", "%1 is viewing this PC's webcam"), // desktop/app/src/sharing_sign.rs
     QT_TRANSLATE_NOOP("App", "%1 wants to be the microphone"), // desktop/app/src/second_phone.rs
     QT_TRANSLATE_NOOP("App", "%1 wants to be the webcam"), // desktop/app/src/second_phone.rs
@@ -610,7 +610,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Errors", "The device didn't answer in time."), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "The device isn't connected right now."), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "The device's app doesn't support that yet."), // desktop/app/src/bridge/app/errors.rs
-    QT_TRANSLATE_NOOP("Errors", "The phone asks first. Mirror its screen, tap Always allow this PC on the phone, then try again."), // desktop/app/src/bridge/app/errors.rs
+    QT_TRANSLATE_NOOP("Errors", "The phone asks first. On it, turn off Ask before sharing my screen for this PC, or mirror its screen, then try again."), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "The phone is away from this PC. Bring it closer and try again."), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "There isn't enough free space on the device."), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "This picture is %1. Only pictures up to %2 can wait for an offline device."), // desktop/app/src/bridge/app/errors.rs

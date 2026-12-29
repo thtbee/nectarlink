@@ -7240,7 +7240,7 @@
     </message>
     <message>
         <location filename="../rust_strings.h" line="613"/>
-        <source>The phone asks first. Mirror its screen, tap Always allow this PC on the phone, then try again.</source>
+        <source>The phone asks first. On it, turn off Ask before sharing my screen for this PC, or mirror its screen, then try again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
