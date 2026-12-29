@@ -80,6 +80,7 @@ If you prefer Flatpak, the community repository
 release for 64-bit Intel and AMD PCs:
 
 ```bash
+flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak remote-add --if-not-exists --user flatpark https://dl.flatpark.org/flatpark.flatpakrepo
 flatpak install --user flatpark org.nectarlink.desktop
 ```

@@ -51,6 +51,7 @@ Each kind of install updates itself the same way it was installed.
 [FlatPark](https://flatpark.org/apps/org.nectarlink.desktop/) is a community Flatpak repository. Its maintainers package NectarLink for 64-bit Intel and AMD PCs from the `.tar.gz` on the GitHub Releases page:
 
 ```bash
+flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak remote-add --if-not-exists --user flatpark https://dl.flatpark.org/flatpark.flatpakrepo
 flatpak install --user flatpark org.nectarlink.desktop
 ```

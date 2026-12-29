@@ -61,6 +61,7 @@ curl -fsSL https://github.com/thtbee/nectarlink/releases/latest/download/install
 如果你更喜欢 Flatpak，社区软件源 [FlatPark](https://flatpark.org/apps/org.nectarlink.desktop/) 为 64 位 Intel 和 AMD 电脑打包了正式版：
 
 ```bash
+flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak remote-add --if-not-exists --user flatpark https://dl.flatpark.org/flatpark.flatpakrepo
 flatpak install --user flatpark org.nectarlink.desktop
 ```
