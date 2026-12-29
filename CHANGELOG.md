@@ -449,6 +449,8 @@ change things that need a step from you, and its notes say so.
   only from the PC: not from a phone, an AI agent or the Deck. Thanks to
   [@s-shahriar](https://github.com/s-shahriar) for the idea
   ([#1733](https://github.com/thtbee/nectarlink/issues/1733)).
+- **An Update button at the top of the PC app** while a new version waits. With **Install updates automatically**
+  off, a notification pops up too, once for each version. With it on, only when the update has waited for a day.
 
 ### Changed
 

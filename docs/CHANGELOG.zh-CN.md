@@ -209,6 +209,8 @@ missing.
   在照片查看器中直接播放手机里的视频，无需先复制
 - Run adb commands on the phone you picked, from the PC
   可在电脑上对所选手机运行 adb 命令，默认关闭
+- An Update button at the top of the PC app
+  有新版本时，电脑应用顶部会显示“更新”按钮
 
 ### Changed
 

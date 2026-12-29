@@ -193,6 +193,7 @@ mod download;
 mod install;
 mod install_kind;
 mod lookup;
+mod notice;
 mod paths;
 mod prompt;
 mod schedule;

@@ -33,6 +33,9 @@ FocusScope {
     property bool dot: false
     // A count badge at the top right: e.g. pending offline sends (#1300). Hidden at 0.
     property int badgeCount: 0
+    // Working on what it was pressed for: takes no press, and keeps its size
+    // without its text, for whoever shows the progress there.
+    property bool busy: false
     // A held Enter or Space presses again and again: for steps, such as volume.
     property bool keyRepeats: false
     // On, in a bar over a picture or video: a patch of its own color behind
@@ -65,12 +68,12 @@ FocusScope {
     Accessible.description: badgeCount > 0 ? qsTr("%1 pending").arg(badgeCount)
         : (dot ? qsTr("New changes")
             : (text.length > 0 && label.length > 0 && label !== text ? label : ""))
-    Accessible.onPressAction: if (enabled) button.clicked()
+    Accessible.onPressAction: if (enabled && !busy) button.clicked()
     function pressKey(event) {
         if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
             return
         event.accepted = true
-        if (!event.isAutoRepeat || keyRepeats)
+        if (!busy && (!event.isAutoRepeat || keyRepeats))
             clicked()
     }
     Keys.onPressed: (event) => button.pressKey(event)
@@ -115,6 +118,7 @@ FocusScope {
         Row {
             id: contentRow
             anchors.centerIn: parent
+            opacity: button.busy ? 0 : 1
             spacing: button.hasText ? 6 : 0
             Icon {
                 id: glyph
@@ -254,6 +258,7 @@ FocusScope {
     MouseArea {
         id: mouse
         anchors.fill: parent
+        enabled: !button.busy
         hoverEnabled: true
         cursorShape: Theme.controlCursor
         onContainsMouseChanged: if (!containsMouse) { button._tipShown = false; button._tipDone = false }

@@ -56,6 +56,8 @@ Item {
             DeviceList.revision += 1
             TimelineModel.hasAny = false
             Prompts.pcMirrorActive = false
+            Updater.canUpdate = false
+            Updater.updateVersion = ""
             Prompts.pcMirrorDeviceName = ""
         }
 
@@ -186,7 +188,7 @@ Item {
         }
 
         // The title bar in the smallest window, beside the rail and the window's
-        // buttons: five devices, this PC's screen shared.
+        // buttons: five devices, this PC's screen shared, an update waiting.
         function test_the_title_bar_at_the_smallest_window_data() {
             const rows = []
             for (const size of [100, 125])
@@ -204,6 +206,8 @@ Item {
             fakeWindow.currentDeviceName = "Samsung Galaxy S26 Ultra"
             Prompts.pcMirrorDeviceName = "Samsung Galaxy S26 Ultra"
             Prompts.pcMirrorActive = true
+            Updater.canUpdate = true
+            Updater.updateVersion = "Nightly 12 (Amber Clover)"
             root.width = Theme.layout.minWindow[0] - Theme.railWidth - 3 * 46
             const bar = createTemporaryObject(topBar, root)
             wait(20)

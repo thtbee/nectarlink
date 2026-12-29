@@ -67,7 +67,7 @@ fn write(data_dir: &Path, attempt: &Attempt) -> std::io::Result<()> {
     std::fs::write(data_dir.join(ATTEMPT_FILE), text)
 }
 
-fn now() -> u64 {
+pub(super) fn now() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 

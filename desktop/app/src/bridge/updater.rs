@@ -124,6 +124,11 @@ pub(crate) fn busy() -> bool {
     BUSY.load(Ordering::Acquire)
 }
 
+/// Whether an update is being downloaded or installed now (any thread).
+pub(crate) fn installing_now() -> bool {
+    installing().is_some()
+}
+
 /// Downloads and starts the update (from the app or its notification),
 /// showing how far the download is. The app quits for the installer only
 /// once the download is checked; until then it keeps working.

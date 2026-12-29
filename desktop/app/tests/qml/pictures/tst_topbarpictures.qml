@@ -126,6 +126,9 @@ Rectangle {
             Preferences.amoled = false
             Preferences.textSize = 100
             Prompts.pcMirrorActive = false
+            Updater.canUpdate = false
+            Updater.updateVersion = ""
+            Updater.updateBusy = false
         }
 
         function save(name) {
@@ -175,6 +178,16 @@ Rectangle {
             Prompts.pcMirrorActive = true
             fake.page = "home"
             save("five-880-125-sharing")
+            Prompts.pcMirrorActive = false
+            Preferences.textSize = 100
+            Updater.canUpdate = true
+            Updater.updateVersion = "0.1.9"
+            save("update-880")
+            shot.width = 1140
+            save("update-1140")
+            Updater.updateProgress = 0.4
+            Updater.updateBusy = true
+            save("update-loading")
         }
     }
 }

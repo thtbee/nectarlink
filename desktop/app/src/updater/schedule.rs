@@ -56,6 +56,7 @@ pub fn start() {
             // While an update waits to install itself, look for a quiet moment.
             let next_check = checked + check_every();
             while let Some(left) = next_check.checked_duration_since(Instant::now()) {
+                remind();
                 if AUTO.load(Ordering::Relaxed)
                     && AUTO_INSTALL.load(Ordering::Relaxed)
                     && available().is_some_and(|update| attempt::may_try_now(&update.version))
@@ -187,7 +188,23 @@ pub(super) fn mark_checked() {
     core_host::host().hub.update(|_| Changes::UPDATE);
 }
 
+/// Tells about an update that has waited long enough, or since updates stopped
+/// installing by themselves ([`notice`]), once there's somebody to see it.
+fn remind() {
+    if let Some(update) = available()
+        && !quiet()
+        && notice::pops_up_now(&update.version)
+    {
+        tell(&update, true);
+    }
+}
+
 fn announce(update: &Update) {
+    tell(update, notice::pops_up_now(&update.version));
+}
+
+/// The notification about `update`: popping up, or quietly in the notification center.
+fn tell(update: &Update, pops_up: bool) {
     toast::show(toast::Toast {
         device: TOAST_GROUP.into(),
         key: AVAILABLE_TOAST_KEY.into(),
@@ -198,7 +215,7 @@ fn announce(update: &Update) {
         image: None,
         actions: vec![(ACTION_UPDATE.into(), tr!("Updater", "Update"))],
         reply: None,
-        silent: true,
+        silent: !pops_up,
         progress: None,
         call: false,
         persistent: false,

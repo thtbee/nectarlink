@@ -3,7 +3,7 @@
 import QtQuick
 import app.nectarlink
 
-// The title bar's action buttons. Commands and Clear chat say what they are;
+// The title bar's action buttons, Update first while there is one. Commands and Clear chat say what they are;
 // the others are icons with their names in a tip. MainTopBar says when there's
 // no room for Commands' text (`tight`), or for any (`iconsOnly`).
 Row {
@@ -23,7 +23,7 @@ Row {
     readonly property real wideWidth: {
         let sum = 0
         let count = 0
-        for (const button of [paletteTopBtn, timelineTopBtn, clearChatTopBtn, customizeTopBtn, refresh, whatsNewBtn]) {
+        for (const button of [updateTopBtn, paletteTopBtn, timelineTopBtn, clearChatTopBtn, customizeTopBtn, refresh, whatsNewBtn]) {
             if (!button.visible)
                 continue
             sum += button.text.length > 0 ? button.fullWidth : button.implicitWidth
@@ -41,6 +41,10 @@ Row {
 
     spacing: 2
 
+    UpdateButton {
+        id: updateTopBtn
+        Component.onCompleted: window.addCaptionHole(updateTopBtn)
+    }
     IconButton {
         id: paletteTopBtn
         objectName: "commandsButton"

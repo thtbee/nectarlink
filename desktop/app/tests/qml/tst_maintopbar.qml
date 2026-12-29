@@ -106,6 +106,10 @@ Item {
             Prompts.pcMirrorActive = false
             Prompts.pcMirrorDeviceName = ""
             TransferList.waitingCount = 0
+            Updater.canUpdate = false
+            Updater.updateVersion = ""
+            Updater.updateBusy = false
+            Updater.updateProgress = 0
             setDevices([])
         }
 
@@ -209,13 +213,15 @@ Item {
             Prompts.pcMirrorDeviceName = "Samsung Galaxy S26 Ultra"
             Prompts.pcMirrorActive = true
             TransferList.waitingCount = 3
+            Updater.canUpdate = true
+            Updater.updateVersion = "Nightly 12 (Amber Clover)"
             side.LayoutMirroring.enabled = data.rtl
             root.width = root.smallest
             settled(data.tag)
             verify(root.find(bar, "pageTitle").width >= 60, "the title still says something")
             compare(root.find(bar, "deviceBarMoreChip").visible, data.page !== "chat")
             compare(root.find(bar, "clearChat").visible, data.page === "chat")
-            verify(root.find(bar, "clearChat").hasText)
+            verify(root.find(bar, "updateButton").visible && root.find(bar, "updateButton").hasText)
         }
 
         function test_the_rest_of_the_devices_are_a_menu_away() {
@@ -228,6 +234,52 @@ Item {
             verify(moreSpy.signalArguments[0][0] === more)
             bar.pickDevice(moreSpy.signalArguments[0][1][0].key)
             compare(pickedSpy.count, 1)
+        }
+
+        function test_update_while_a_new_version_waits() {
+            const update = root.find(bar, "updateButton")
+            const progress = root.find(update, "updateProgress")
+            verify(!update.visible)
+            Updater.updateVersion = "0.1.9"
+            verify(!update.visible, "this copy doesn't update itself")
+            Updater.canUpdate = true
+            verify(update.visible)
+            verify(update.filled)
+            compare(update.height, 32)
+            compare(update.text, "Update")
+            compare(update.effectiveTip, "Update to 0.1.9")
+            settled("with Update")
+            verify(root.find(bar, "topBarActions").children[0] === update, "it's the first")
+
+            const before = Updater.installUpdateCalls
+            mouseClick(update)
+            compare(Updater.installUpdateCalls, before + 1)
+
+            // It downloads: how far, in the button, which stays as wide.
+            const width = update.width
+            Updater.updateBusy = true
+            Updater.updateProgress = -1
+            verify(progress.visible && progress.indeterminate)
+            Updater.updateProgress = 0.4
+            verify(!progress.indeterminate)
+            compare(progress.value, 0.4)
+            compare(update.width, width)
+            verify(progress.width > 0 && progress.width < width)
+            compare(update.opacity, 1)
+            mouseClick(update)
+            update.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Return)
+            compare(Updater.installUpdateCalls, before + 1, "not twice")
+
+            // It failed: the button is back.
+            Updater.updateBusy = false
+            Updater.updateProgress = -1
+            verify(!progress.visible)
+            keyClick(Qt.Key_Return)
+            compare(Updater.installUpdateCalls, before + 2)
+
+            Updater.updateVersion = ""
+            verify(!update.visible)
         }
 
         function test_no_button_drags_the_window() {

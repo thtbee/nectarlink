@@ -224,6 +224,7 @@ const QML: &[&str] = &[
     "qml/components/MainRingingSheet.qml",
     "qml/components/MainTopBar.qml",
     "qml/components/MainTopBarActions.qml",
+    "qml/components/UpdateButton.qml",
     "qml/components/NowPlayingChips.qml",
     "qml/components/NowPlayingExpandedControls.qml",
     "qml/components/NowPlayingHeader.qml",
