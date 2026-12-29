@@ -744,8 +744,9 @@ FunctionEnd
 ; app may not start any more, so it can't ask for the update again, and the
 ; update task runs the app. finish-update.cmd needs neither: a task runs it
 ; as SYSTEM at the next start or sign-in (starting a PC that was shut down
-; with fast startup isn't a start). Only where nobody else can change the
-; folder; elsewhere running setup again finishes it.
+; with fast startup isn't a start), and every 5 minutes until it's done, for
+; when only setup was ended or a file was held. Only where nobody else can
+; change the folder; elsewhere running setup again finishes it.
 Function KeepWayBack
   WriteRegDWORD HKLM "Software\${APP}" "Updating" 1
   FileOpen $Busy "$INSTDIR\update.busy" w
@@ -762,7 +763,9 @@ Function KeepWayBack
   FileWriteUTF16LE $0 '    <Description>Finishes an update of NectarLink that was cut off.</Description>$\r$\n'
   FileWriteUTF16LE $0 '    <SecurityDescriptor>D:(A;;FA;;;SY)(A;;FA;;;BA)</SecurityDescriptor>$\r$\n'
   FileWriteUTF16LE $0 '  </RegistrationInfo>$\r$\n'
-  FileWriteUTF16LE $0 '  <Triggers><BootTrigger/><LogonTrigger/></Triggers>$\r$\n'
+  FileWriteUTF16LE $0 '  <Triggers><BootTrigger/><LogonTrigger/>$\r$\n'
+  FileWriteUTF16LE $0 '    <RegistrationTrigger><Repetition><Interval>PT5M</Interval></Repetition><Delay>PT5M</Delay></RegistrationTrigger>$\r$\n'
+  FileWriteUTF16LE $0 '  </Triggers>$\r$\n'
   FileWriteUTF16LE $0 '  <Principals>$\r$\n'
   FileWriteUTF16LE $0 '    <Principal id="Author"><UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel></Principal>$\r$\n'
   FileWriteUTF16LE $0 '  </Principals>$\r$\n'

@@ -269,7 +269,19 @@ function UpdateLeftovers {
 }
 $before = InstalledFiles
 $held = [IO.File]::Open((Join-Path $dir 'Qt6Core.dll'), 'Open', 'Read', 'Read')
-try { $update = Start-Process $Setup -ArgumentList "/S /PROGRESS=$heldLog" -Wait -PassThru } finally { $held.Dispose() }
+try {
+    $update = Start-Process $Setup -ArgumentList "/S /PROGRESS=$heldLog" -PassThru
+    $null = $update.Handle
+    # It waits for that file for a while, in the middle of the swap.
+    $finishTask = ''
+    while (-not $update.HasExited -and -not $finishTask) {
+        $finishTask = (schtasks.exe /Query /TN 'Nectarlink Finish Update' /XML 2>$null) -join ' '
+    }
+    $update.WaitForExit()
+} finally { $held.Dispose() }
+Check 'were setup ended there, a task would finish the update, soon and until it could' (
+    $finishTask -match '<BootTrigger' -and $finishTask -match '<LogonTrigger' -and
+    $finishTask -match '<RegistrationTrigger>.*<Interval>PT5M</Interval>.*<Delay>PT5M</Delay>.*</RegistrationTrigger>')
 Check "setup says it couldn't" ($update.ExitCode -eq 2 -and (Select-String -Path $heldLog -Pattern '^error Some of' -Quiet) -and
     -not (Select-String -Path $heldLog -Pattern '^done' -Quiet))
 Check "$oldVersion is still the version recorded" ((DisplayVersion) -eq $oldVersion)

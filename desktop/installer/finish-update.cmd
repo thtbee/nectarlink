@@ -6,8 +6,9 @@ rem Finishes an update that was cut off (a shutdown, a power cut) while setup
 rem put the new files in place of the old ones: what's still in "new" goes to
 rem its place, whichever half came first. The app may not start in between, so
 rem nothing here needs it. Setup leaves this in the install folder with a task
-rem that runs it as SYSTEM at the next start or sign-in, for only as long as
-rem that takes, and only where nobody but administrators can change the folder.
+rem that runs it as SYSTEM at the next start or sign-in and every 5 minutes, for
+rem only as long as that takes, and only where nobody but administrators can
+rem change the folder.
 rem
 rem   finish-update.cmd SUFFIX VERSION    old files go to <name>.SUFFIX.old
 setlocal DisableDelayedExpansion
@@ -23,7 +24,7 @@ for %%F in (tls networkinformation Qt6Svg.dll) do (
 )
 for /f "delims=" %%F in ('dir /b /a "new"') do call :swap "%%F" "%~1"
 rd "new" 2>nul
-rem Something is held: the task stays, and tries again at the next start.
+rem Something is held: the task stays, and tries again soon.
 if exist "new\" exit /b 1
 "%REG%" add "HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\Nectarlink" /v DisplayVersion /t REG_SZ /d "%~2" /f >nul 2>&1
 :finished
