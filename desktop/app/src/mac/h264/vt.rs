@@ -76,6 +76,7 @@ unsafe extern "C" {
     static kCFTypeDictionaryValueCallBacks: u8;
     static kCFTypeArrayCallBacks: u8;
     static kCFBooleanTrue: CFTypeRef;
+    static kCFBooleanFalse: CFTypeRef;
 
     fn CFRelease(cf: CFTypeRef);
     fn CFEqual(cf1: CFTypeRef, cf2: CFTypeRef) -> Boolean;
@@ -166,6 +167,7 @@ unsafe extern "C" {
 
 #[link(name = "VideoToolbox", kind = "framework")]
 unsafe extern "C" {
+    static kVTVideoDecoderSpecification_EnableHardwareAcceleratedVideoDecoder: CFStringRef;
     static kVTVideoDecoderSpecification_RequireHardwareAcceleratedVideoDecoder: CFStringRef;
     static kVTDecompressionPropertyKey_UsingHardwareAcceleratedVideoDecoder: CFStringRef;
 
@@ -348,6 +350,15 @@ struct Frames {
     error: Option<String>,
 }
 
+/// Whether a session runs on Apple's hardware decoder.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Hardware {
+    Required,
+    /// VideoToolbox picks, hardware first.
+    Any,
+    Never,
+}
+
 /// A VideoToolbox decompression session decoding synchronously: each frame's
 /// picture is out before [`Session::decode`] returns.
 #[derive(Debug)]
@@ -360,19 +371,21 @@ pub(super) struct Session {
 }
 
 impl Session {
-    /// A session for `format`; with `require_hardware`, only on Apple's
-    /// hardware decoder (else VideoToolbox picks, hardware first).
-    pub(super) fn new(format: &Format, require_hardware: bool) -> Result<Session, StartError> {
+    /// A session for `format`.
+    pub(super) fn new(format: &Format, hardware: Hardware) -> Result<Session, StartError> {
         // SAFETY: the dictionaries retain their keys and values; constants
         // are the frameworks' own.
         let (specification, attributes) = unsafe {
-            let specification = if require_hardware {
-                Some(dictionary(&[(
+            let specification = match hardware {
+                Hardware::Required => Some(dictionary(&[(
                     kVTVideoDecoderSpecification_RequireHardwareAcceleratedVideoDecoder,
                     kCFBooleanTrue,
-                )])?)
-            } else {
-                None
+                )])?),
+                Hardware::Any => None,
+                Hardware::Never => Some(dictionary(&[(
+                    kVTVideoDecoderSpecification_EnableHardwareAcceleratedVideoDecoder,
+                    kCFBooleanFalse,
+                )])?),
             };
             // NV12 in whichever range the stream has; the format type says which.
             let number = |value: i32| {
@@ -420,7 +433,7 @@ impl Session {
         let reported = unsafe {
             bool_property(session.get(), kVTDecompressionPropertyKey_UsingHardwareAcceleratedVideoDecoder)
         };
-        let hardware = hardware_in_use(require_hardware, reported);
+        let hardware = hardware_in_use(hardware == Hardware::Required, reported);
         Ok(Session { session, sink, hardware })
     }
 

@@ -3,7 +3,7 @@
 
 use std::sync::Weak;
 
-use nectarlink_desktop_logic::decoder_watch::Watch;
+use nectarlink_desktop_logic::{decode_place::touches_card, decoder_watch::Watch};
 
 use super::*;
 use crate::decoder_hangs::{self, cards_decode};
@@ -133,14 +133,15 @@ impl Video {
     }
 
     /// Puts another decoder in place of one that hangs; whether it did. The
-    /// thread that hangs is left to itself. One on the processor had a minute
-    /// to go on, and there's nothing else left to try.
+    /// thread that hangs is left to itself. After one on the processor, which had
+    /// a minute to go on, or one made while the cards were off, there's nothing
+    /// left to try.
     fn unhang(&mut self) -> bool {
         if !self.watch.hangs() {
             return false;
         }
         self.watch.leave();
-        if self.watch.on_card() {
+        if self.watch.another_may_help() {
             *self = Self::start(self.slot.clone(), self.device, self.source, self.config.clone());
             let _ = self.queue.try_send(Item::Config(self.config.clone()));
             // The next keyframe can be a while away.
@@ -370,8 +371,10 @@ pub(super) fn decode(
     asks: &KeyframeAsks,
     watch: &Watch,
 ) {
-    let starting = watch.starting(cards_decode());
-    let made = crate::mirror::new_decoder("h264", PREVIEW_STREAM, (0, 0));
+    let cards = cards_decode();
+    watch.last_try(!cards);
+    let starting = watch.starting(cards);
+    let made = crate::mirror::new_decoder("h264", PREVIEW_STREAM, (0, 0), cards, watch);
     drop(starting);
     if watch.was_left() {
         return;
@@ -414,19 +417,24 @@ pub(super) fn decode(
         if watch.was_left() {
             return;
         }
+        let cards = cards_decode();
+        if cards {
+            watch.last_try(false);
+        }
         let _doing = match item {
             // That can take another decoder.
-            Item::Config(_) => watch.starting(cards_decode()),
+            Item::Config(_) => watch.starting(touches_card(cards, decoder.gpu_known())),
             // A Mac's says only later whether it's on the GPU.
-            _ => watch.doing(decoder.gpu_known() != Some(false)),
+            _ => watch.doing(touches_card(false, decoder.gpu_known())),
         };
         match item {
             Item::Config(config) => {
                 if decoder.codec() != config.codec {
                     let first = (config.width, config.height);
-                    match crate::mirror::new_decoder(&config.codec, PREVIEW_STREAM, first) {
+                    match crate::mirror::new_decoder(&config.codec, PREVIEW_STREAM, first, cards, watch) {
                         Ok(next) => {
                             decoder = next;
+                            watch.last_try(!cards);
                             tracing::info!(codec = %config.codec, gpu = decoder.gpu_known(), "webcam decoder changed");
                         }
                         Err(error) => {
@@ -441,9 +449,7 @@ pub(super) fn decode(
                 }
                 size = (config.width, config.height);
                 #[cfg(windows)]
-                if cards_decode()
-                    && let Err(error) = decoder.follow(PREVIEW_STREAM, size)
-                {
+                if cards && let Err(error) = decoder.follow(PREVIEW_STREAM, size) {
                     tracing::warn!(%error, "no webcam decoder for the new size; keeping the old one");
                 }
                 #[cfg(target_os = "macos")]
@@ -473,7 +479,6 @@ pub(super) fn decode(
                     Ok(pictures) => pictures,
                     Err(e) => {
                         tracing::debug!(error = %e, "webcam packet didn't decode");
-                        #[cfg(windows)]
                         crate::mirror::recover(&mut decoder, watch);
                         decoder.flush();
                         gate.reset();

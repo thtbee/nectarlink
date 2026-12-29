@@ -575,9 +575,9 @@ impl Decoder {
 
     /// After an error on a card, takes the next place for the stream, without
     /// that card; the processor unless `cards` may be used. For the caller to
-    /// do, since a new decoder can take longer than a packet.
-    pub fn recover(&mut self, cards: bool) {
-        let Some(gpu) = &self.gpu else { return };
+    /// do, since a new decoder can take longer than a packet. Whether it did.
+    pub fn recover(&mut self, cards: bool) -> bool {
+        let Some(gpu) = &self.gpu else { return false };
         let mut excluded = self.failed_adapters.clone();
         excluded.push(gpu.adapter_luid);
         let next = if cards {
@@ -585,9 +585,9 @@ impl Decoder {
         } else {
             Self::new_for_codec(&self.codec)
         };
-        if let Ok(decoder) = next {
-            *self = decoder;
-        }
+        let Ok(decoder) = next else { return false };
+        *self = decoder;
+        true
     }
 
     fn create_with_manager(codec: &str, gpu: Option<GpuDevice>) -> windows::core::Result<Decoder> {

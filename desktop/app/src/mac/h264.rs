@@ -44,8 +44,8 @@ impl Colors {
 
 pub struct Decoder {
     codec: String,
-    /// Whether to ask for Apple's hardware decoder first.
-    prefer_gpu: bool,
+    /// Whether to ask for Apple's hardware decoder.
+    hardware: vt::Hardware,
     sets: annexb::ParameterSets,
     /// The format of the latest SPS and PPS.
     format: Option<vt::Format>,
@@ -69,26 +69,24 @@ impl std::fmt::Debug for Decoder {
 }
 
 impl Decoder {
-    /// A low-latency decoder for `"h264"`; VideoToolbox picks its decoder.
+    /// A low-latency decoder for `"h264"` on the processor.
     pub fn new_for_codec(codec: &str) -> Result<Decoder, String> {
-        Self::create(codec, false)
+        Self::create(codec, vt::Hardware::Never)
     }
 
     /// As [`Decoder::new_for_codec`], asking for Apple's hardware decoder
     /// first and falling back to whichever VideoToolbox has.
     pub fn new_gpu(codec: &str) -> Result<Decoder, String> {
-        let mut decoder = Self::new_for_codec(codec)?;
-        decoder.prefer_gpu = true;
-        Ok(decoder)
+        Self::create(codec, vt::Hardware::Required)
     }
 
-    fn create(codec: &str, prefer_gpu: bool) -> Result<Decoder, String> {
+    fn create(codec: &str, hardware: vt::Hardware) -> Result<Decoder, String> {
         if codec != "h264" {
             return Err(format!("{} video can't be decoded on macOS yet, only H.264", codec.to_uppercase()));
         }
         Ok(Decoder {
             codec: codec.to_owned(),
-            prefer_gpu,
+            hardware,
             sets: annexb::ParameterSets::default(),
             format: None,
             session: None,
@@ -104,9 +102,18 @@ impl Decoder {
     }
 
     /// [`Decoder::on_gpu`] for the log: `None` until the first picture starts
-    /// a session, which then logs the state itself (#1156).
+    /// a session, which then logs the state itself (#1156). One made for the
+    /// processor knows at once.
     pub fn gpu_known(&self) -> Option<bool> {
-        self.session.as_ref().map(vt::Session::on_gpu)
+        match &self.session {
+            Some(session) => Some(session.on_gpu()),
+            None => (self.hardware == vt::Hardware::Never).then_some(false),
+        }
+    }
+
+    /// After an error: the next keyframe gets a new session by itself.
+    pub fn recover(&mut self, _cards: bool) -> bool {
+        false
     }
 
     pub fn codec(&self) -> &str {
@@ -131,7 +138,7 @@ impl Decoder {
         let session = match &mut self.session {
             Some(session) => session,
             none => {
-                let session = none.insert(open(format, &mut self.prefer_gpu)?);
+                let session = none.insert(open(format, &mut self.hardware)?);
                 let gpu = session.on_gpu();
                 if self.logged_gpu != Some(gpu) {
                     self.logged_gpu = Some(gpu);
@@ -181,11 +188,11 @@ impl Decoder {
     }
 }
 
-/// A session for `format`. Hardware is required when preferred. Only a
+/// A session for `format`. When hardware is required, only a
 /// decoder-unavailable status falls back, and then not again for this decoder.
-fn open(format: &vt::Format, prefer_gpu: &mut bool) -> Result<vt::Session, String> {
-    if *prefer_gpu {
-        match vt::Session::new(format, true) {
+fn open(format: &vt::Format, hardware: &mut vt::Hardware) -> Result<vt::Session, String> {
+    if *hardware == vt::Hardware::Required {
+        match vt::Session::new(format, *hardware) {
             Ok(session) => return Ok(session),
             Err(error) if error.hardware_unavailable() => {
                 tracing::info!(
@@ -193,12 +200,12 @@ fn open(format: &vt::Format, prefer_gpu: &mut bool) -> Result<vt::Session, Strin
                     error = %error,
                     "hardware H.264 decoder unavailable; VideoToolbox picks a decoder"
                 );
-                *prefer_gpu = false;
+                *hardware = vt::Hardware::Any;
             }
             Err(error) => return Err(error.into_message()),
         }
     }
-    vt::Session::new(format, false).map_err(vt::StartError::into_message)
+    vt::Session::new(format, *hardware).map_err(vt::StartError::into_message)
 }
 
 /// Presentation time in microseconds, strictly after `last` once one is set.
@@ -390,7 +397,7 @@ mod tests {
     fn the_gpu_state_is_unknown_until_a_picture_starts_the_session() {
         // The mirror's "decoder ready" line comes before any picture: it must
         // not say the hardware is off (#1156).
-        let mut decoder = Decoder::new_for_codec("h264").unwrap();
+        let mut decoder = Decoder::new_gpu("h264").unwrap();
         assert_eq!(decoder.gpu_known(), None);
         decoder.decode(include_bytes!("testdata/red-32x32.annexb"), 0).unwrap();
         assert_eq!(decoder.gpu_known(), Some(decoder.on_gpu()), "known once the session runs");
@@ -398,6 +405,15 @@ mod tests {
         decoder.flush();
         assert_eq!(decoder.gpu_known(), None, "a new session starts at the next keyframe");
         assert!(decoder.logged_gpu.is_some(), "the log keeps the last state it wrote");
+    }
+
+    #[test]
+    fn the_processors_decoder_never_uses_the_hardware() {
+        // It takes over when the hardware keeps hanging (#1822).
+        let mut decoder = Decoder::new_for_codec("h264").unwrap();
+        assert_eq!(decoder.gpu_known(), Some(false), "known before the first picture");
+        let pictures = decoder.decode(include_bytes!("testdata/red-32x32.annexb"), 0).unwrap();
+        assert_eq!((pictures.len(), decoder.gpu_known()), (1, Some(false)));
     }
 
     #[test]

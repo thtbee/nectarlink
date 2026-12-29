@@ -55,6 +55,7 @@ struct State {
     spent: Option<Duration>,
     hangs: bool,
     on_card: bool,
+    last_try: bool,
 }
 
 impl std::fmt::Debug for Watch {
@@ -85,7 +86,7 @@ impl Watch {
 
     fn now_at(&self, within: Option<Duration>) {
         let mut state = self.state();
-        *state = State { within, on_card: state.on_card, ..State::default() };
+        *state = State { within, on_card: state.on_card, last_try: state.last_try, ..State::default() };
     }
 
     /// The thread takes a packet, with a decoder on a card or on the processor.
@@ -138,6 +139,19 @@ impl Watch {
     /// Whether what it's at can hang in a graphics driver.
     pub fn on_card(&self) -> bool {
         self.state().on_card
+    }
+
+    /// Whether the thread's decoder was made while the cards were off: there's
+    /// nothing after it, on a card or not. That's over once the cards are on.
+    pub fn last_try(&self, last: bool) {
+        self.state().last_try = last;
+    }
+
+    /// Whether another decoder can help the stream when this one hangs. Without
+    /// an end to it, each would leave one more thread behind.
+    pub fn another_may_help(&self) -> bool {
+        let state = self.state();
+        state.on_card && !state.last_try
     }
 
     /// Tells who feeds the thread that it hangs.
@@ -403,6 +417,22 @@ mod tests {
         pc.wait(2);
         assert!(watch.hangs() && !watch.on_card());
         assert_eq!((pc.hangs.noticed.len(), pc.hangs.stuck), (0, 0));
+    }
+
+    #[test]
+    fn a_decoder_made_with_the_cards_off_is_the_last_one() {
+        let watch = Watch::default();
+        let _doing = watch.doing(true);
+        assert!(watch.another_may_help(), "the processor comes next");
+        // Made with the cards off, on a card all the same (a Mac, FFmpeg 9).
+        watch.last_try(true);
+        let _doing = watch.doing(true);
+        assert!(!watch.another_may_help());
+        // The cards are on again: a stall hours later doesn't end the stream.
+        watch.last_try(false);
+        assert!(watch.another_may_help());
+        let _doing = watch.doing(false);
+        assert!(!watch.another_may_help(), "on the processor");
     }
 
     #[test]

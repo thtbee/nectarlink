@@ -72,9 +72,47 @@ pub fn shares(decoder: Place, drawing: Drawing) -> bool {
     }
 }
 
+/// Makes a decoder: with `card` while the cards may be used, else with
+/// `processor`. Where the processor has none, the card is still better than no
+/// picture.
+pub fn make<D, E>(
+    cards: bool,
+    card: impl FnOnce() -> Result<D, E>,
+    processor: impl FnOnce() -> Result<D, E>,
+) -> Result<D, E> {
+    if cards {
+        return card();
+    }
+    processor().or_else(|error| card().map_err(|_| error))
+}
+
+/// Whether changing a decoder can hang in a graphics driver: one that's on a
+/// card is let go there, wherever the next goes (`cards`). `now` is whether it's
+/// on a card, `None` while it can't say yet.
+pub fn touches_card(cards: bool, now: Option<bool>) -> bool {
+    cards || now != Some(false)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn without_a_decoder_on_the_processor_the_card_is_used_again() {
+        let make = |cards, card, processor| super::make(cards, || card, || processor);
+        assert_eq!(make(true, Ok("card"), Ok("processor")), Ok("card"));
+        assert_eq!(make(false, Ok("card"), Ok("processor")), Ok("processor"));
+        assert_eq!(make(false, Ok("card"), Err("none")), Ok("card"));
+        assert_eq!(make(false, Err("no card"), Err("none")), Err("none"));
+    }
+
+    #[test]
+    fn a_decoder_on_a_card_can_hang_there_while_the_cards_are_off() {
+        assert!(touches_card(false, Some(true)), "it's flushed or let go on the card");
+        assert!(touches_card(false, None));
+        assert!(touches_card(true, Some(false)), "the next one may go to a card");
+        assert!(!touches_card(false, Some(false)));
+    }
 
     const INTEL: u64 = 0x9000;
     const NVIDIA: u64 = 36_044;

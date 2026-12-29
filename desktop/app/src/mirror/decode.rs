@@ -3,7 +3,10 @@
 
 use std::sync::Weak;
 
-use nectarlink_desktop_logic::decoder_watch::Watch;
+use nectarlink_desktop_logic::{
+    decode_place::{make, touches_card},
+    decoder_watch::Watch,
+};
 
 use super::*;
 use crate::decoder_hangs::{self, cards_decode};
@@ -166,14 +169,15 @@ impl Video {
     }
 
     /// Puts another decoder in place of one that hangs; whether it did. The
-    /// thread that hangs is left to itself. One on the processor had a minute
-    /// to go on, and there's nothing else left to try.
+    /// thread that hangs is left to itself. After one on the processor, which had
+    /// a minute to go on, or one made while the cards were off, there's nothing
+    /// left to try.
     fn unhang(&mut self, window: Window) -> bool {
         if !self.watch.hangs() {
             return false;
         }
         self.watch.leave();
-        if self.watch.on_card() {
+        if self.watch.another_may_help() {
             *self = Video::start(self.slot.clone(), window, self.config.clone());
             let _ = self.queue.try_send(Item::Config(self.config.clone()));
             // A still screen may send nothing by itself.
@@ -456,27 +460,36 @@ fn give_up(window: Window, codec: &str) {
 
 /// A decoder for `stream`'s pictures, on the GPU when the PC has one (falling
 /// back to software on its own). On Windows, on the card that draws them. On
-/// the processor while decoders on the GPU keep hanging.
-pub(crate) fn new_decoder(codec: &str, stream: &str, size: (u32, u32)) -> Result<Decoder, String> {
-    if !cards_decode() {
-        return Decoder::new_for_codec(codec).map_err(|e| e.to_string());
-    }
-    #[cfg(windows)]
-    let made = Decoder::for_stream(codec, stream, size);
-    #[cfg(not(windows))]
-    let made = {
-        let _ = (stream, size);
-        Decoder::new_gpu(codec)
+/// the processor without `cards`, if it has a decoder.
+pub(crate) fn new_decoder(
+    codec: &str,
+    stream: &str,
+    size: (u32, u32),
+    cards: bool,
+    watch: &Watch,
+) -> Result<Decoder, String> {
+    let on_card = || {
+        watch.makes_decoder(true);
+        #[cfg(windows)]
+        let made = Decoder::for_stream(codec, stream, size);
+        #[cfg(not(windows))]
+        let made = {
+            let _ = (stream, size);
+            Decoder::new_gpu(codec)
+        };
+        made.map_err(|e| e.to_string())
     };
-    made.map_err(|e| e.to_string())
+    make(cards, on_card, || Decoder::new_for_codec(codec).map_err(|e| e.to_string()))
 }
 
 /// After `decoder` failed: another card or the processor, which may take a
 /// while. It needs a keyframe then.
-#[cfg(windows)]
 pub(crate) fn recover(decoder: &mut Decoder, watch: &Watch) {
-    watch.makes_decoder(cards_decode());
-    decoder.recover(cards_decode());
+    let cards = cards_decode();
+    watch.makes_decoder(touches_card(cards, decoder.gpu_known()));
+    if decoder.recover(cards) {
+        watch.last_try(!cards);
+    }
 }
 
 /// The decoder thread: decodes everything (later pictures depend on
@@ -493,8 +506,10 @@ pub(super) fn decode(
     // On the GPU, so big phone screens and several app windows stay smooth. In
     // the first config's codec, so an H.265 stream doesn't start an H.264
     // decoder only to replace it at once.
-    let starting = watch.starting(cards_decode());
-    let made = new_decoder(codec, &stream, first_size);
+    let cards = cards_decode();
+    watch.last_try(!cards);
+    let starting = watch.starting(cards);
+    let made = new_decoder(codec, &stream, first_size, cards, watch);
     drop(starting);
     if watch.was_left() {
         return;
@@ -525,18 +540,24 @@ pub(super) fn decode(
         if watch.was_left() {
             return;
         }
+        let cards = cards_decode();
+        if cards {
+            watch.last_try(false);
+        }
         let _doing = match item {
             // That can take another decoder.
-            Item::Config(_) => watch.starting(cards_decode()),
+            Item::Config(_) => watch.starting(touches_card(cards, decoder.gpu_known())),
             // A Mac's says only later whether it's on the GPU.
-            _ => watch.doing(decoder.gpu_known() != Some(false)),
+            _ => watch.doing(touches_card(false, decoder.gpu_known())),
         };
         match item {
             Item::Config(config) => {
                 if decoder.codec() != config.codec {
-                    match new_decoder(&config.codec, &stream, (config.width, config.height)) {
+                    let next = (config.width, config.height);
+                    match new_decoder(&config.codec, &stream, next, cards, watch) {
                         Ok(next) => {
                             decoder = next;
+                            watch.last_try(!cards);
                             #[cfg(windows)]
                             {
                                 gpu_off = GpuOff::default();
@@ -560,7 +581,7 @@ pub(super) fn decode(
                 gate.reset();
                 // Another size can belong on another card.
                 #[cfg(windows)]
-                if cards_decode() {
+                if cards {
                     match decoder.follow(&stream, size) {
                         Ok(true) => gpu_off = GpuOff::default(),
                         Ok(false) => {}
@@ -574,7 +595,7 @@ pub(super) fn decode(
                 waiting.fetch_sub(1, Ordering::AcqRel);
                 // The window drew for the first time, or went to another card.
                 #[cfg(windows)]
-                if cards_decode() && decoder.window_moved(&stream) {
+                if cards && decoder.window_moved(&stream) {
                     watch.makes_decoder(true);
                     match decoder.follow(&stream, size) {
                         Ok(true) => {
@@ -614,7 +635,6 @@ pub(super) fn decode(
                     Ok(frames) => frames,
                     Err(e) => {
                         tracing::debug!(error = %e, "a video packet didn't decode");
-                        #[cfg(windows)]
                         recover(&mut decoder, watch);
                         decoder.flush();
                         gate.reset();
