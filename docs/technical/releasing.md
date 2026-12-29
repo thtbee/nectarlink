@@ -288,7 +288,9 @@ registry) isn't undone when a PC goes back, so it has to stay readable by the ve
 **The updater itself** goes into use last: setup puts a new one beside the old one, and the task points to it
 once the new version ran properly. Its file name has a hash of what's in it. Antivirus programs and Smart App
 Control judge an unsigned program by its reputation, so the fewer different updaters there are, the better:
-its version number is its own and nothing from the app's goes into it.
+its version number is its own and nothing from the app's goes into it. `scripts/build-updater.ps1` builds it with
+the C runtime in it, as it runs where the app's copy isn't, and `package.ps1` stops when it needs a DLL that
+doesn't come with Windows.
 
 For now it's still rebuilt with every release, and a rebuild isn't the same file: the compiler, a dependency or
 another crate's version number changes a few bytes. To ship the same file until its code changes:
@@ -307,8 +309,8 @@ another crate's version number changes a few bytes. To ship the same file until 
 ## Testing an update before publishing
 
 `.github/workflows/updater.yml` (started by hand) runs whole updates on Windows with builds that crash, hang,
-miss a DLL or can't use the data, cuts the swap and the way back off at every step, and checks what the task
-refuses.
+miss a DLL or can't use the data, cuts the swap and the way back off at every step, checks what the task
+refuses, and installs on a Windows without the Visual C++ runtime.
 
 Updaters only look at the latest published release, so test with two
 versions on a test PC and phone: install version N from its draft's files,

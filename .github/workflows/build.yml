@@ -124,7 +124,7 @@ jobs:
       - name: Keep the debug symbols
         shell: pwsh
         run: |
-          $pdbs = Get-ChildItem 'target/release' -Filter *.pdb -File
+          $pdbs = Get-ChildItem 'target/release', 'target/updater/release' -Filter *.pdb -File
           if (-not $pdbs) { throw 'no .pdb files in target/release' }
           $pdbs | ForEach-Object { $_.Name }
           Compress-Archive -Path $pdbs.FullName -DestinationPath "target/package/Nectarlink-$env:VERSION-windows-x64-symbols.zip"
@@ -200,7 +200,7 @@ jobs:
       - name: Keep the debug symbols
         shell: pwsh
         run: |
-          $pdbs = Get-ChildItem 'target/aarch64-pc-windows-msvc/release' -Filter *.pdb -File
+          $pdbs = Get-ChildItem 'target/aarch64-pc-windows-msvc/release', 'target/updater/aarch64-pc-windows-msvc/release' -Filter *.pdb -File
           if (-not $pdbs) { throw 'no .pdb files in target/aarch64-pc-windows-msvc/release' }
           $pdbs | ForEach-Object { $_.Name }
           Compress-Archive -Path $pdbs.FullName -DestinationPath "target/package/Nectarlink-$env:VERSION-windows-arm64-symbols.zip"

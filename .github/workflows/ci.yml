@@ -375,13 +375,19 @@ jobs:
         env:
           CARGO_PROFILE_RELEASE_DEBUG: limited
           CARGO_PROFILE_RELEASE_STRIP: none
-        run: cargo build --locked --release ${{ needs.changes.outputs.fast_profile == 'true' && '--config profile.release.package.nectarlink-desktop.codegen-units=16' || '' }} -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update
+        run: cargo build --locked --release ${{ needs.changes.outputs.fast_profile == 'true' && '--config profile.release.package.nectarlink-desktop.codegen-units=16' || '' }} -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov
+      - name: Release build of the updater, with the C runtime in it
+        shell: pwsh
+        env:
+          CARGO_PROFILE_RELEASE_DEBUG: limited
+          CARGO_PROFILE_RELEASE_STRIP: none
+        run: ./scripts/build-updater.ps1
       - name: The release build has no dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop.exe
       - name: The updater reads no feed but the project's
-        run: python3 scripts/check-no-test-feed.py target/release/nectarlink-updater.exe
+        run: python3 scripts/check-no-test-feed.py target/updater/release/nectarlink-updater.exe
       - name: The release build names no folder of this machine
-        run: python3 scripts/check-build-paths.py target/release/nectarlink-desktop.exe target/release/nectarlink-agent.exe target/release/nectarlink_vcam.dll target/release/nectarlink_credprov.dll target/release/nectarlink_shellmenu.dll target/release/nectarlink_thumbprov.dll target/release/nectarlink-updater.exe
+        run: python3 scripts/check-build-paths.py target/release/nectarlink-desktop.exe target/release/nectarlink-agent.exe target/release/nectarlink_vcam.dll target/release/nectarlink_credprov.dll target/release/nectarlink_shellmenu.dll target/release/nectarlink_thumbprov.dll target/updater/release/nectarlink-updater.exe
       - name: Install NSIS
         shell: pwsh
         run: ./scripts/install-nsis.ps1

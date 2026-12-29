@@ -14,7 +14,7 @@ on:
         description: One part of the test, or all
         type: choice
         default: all
-        options: [all, trial, return, refused, cut-off, held, updaters, blocked, without]
+        options: [all, trial, return, refused, cut-off, held, updaters, blocked, without, runtime]
 
 permissions:
   contents: read
@@ -38,15 +38,16 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cargo test --locked -p nectarlink-update
       - name: Build
-        run: cargo build --locked --release -p nectarlink-update --features test-feed --bins --examples
+        shell: pwsh
+        run: ./scripts/build-updater.ps1 -TestFeed
       - name: The check that keeps this build out of releases finds it
-        run: python3 scripts/check-no-test-feed.py --expect-present target/release/nectarlink-updater.exe
+        run: python3 scripts/check-no-test-feed.py --expect-present target/updater/release/nectarlink-updater.exe
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: updater-test
           path: |
-            target/release/nectarlink-updater.exe
-            target/release/examples/fake_app.exe
+            target/updater/release/nectarlink-updater.exe
+            target/updater/release/examples/fake_app.exe
           retention-days: 3
 
   test:
@@ -57,7 +58,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(inputs.part && inputs.part != 'all' && format('["{0}"]', inputs.part) || '["trial","return","refused","cut-off","held","updaters","blocked","without"]') }}
+        part: ${{ fromJSON(inputs.part && inputs.part != 'all' && format('["{0}"]', inputs.part) || '["trial","return","refused","cut-off","held","updaters","blocked","without","runtime"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

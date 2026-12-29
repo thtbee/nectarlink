@@ -20,10 +20,11 @@
   blocked   an app that's gone or can't be started once it's installed
   without   a later version that doesn't have this updater, by itself, by hand and with winget, and
             one after that which has it again. Needs -OldInstaller
+  runtime   a PC without the Visual C++ runtime. It's taken out of Windows and not put back
 #>
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('trial', 'return', 'refused', 'cut-off', 'held', 'updaters', 'blocked', 'without')]
+    [ValidateSet('trial', 'return', 'refused', 'cut-off', 'held', 'updaters', 'blocked', 'without', 'runtime')]
     [string]$Part,
     # nectarlink-updater.exe and fake_app.exe, built with the feature test-feed.
     [Parameter(Mandatory)][string]$Updater,
@@ -728,6 +729,29 @@ switch ($Part) {
         Offer (Setup '0.1.13')
         Update
         WaitFor 'and updates as ever' 60 { (Installed) -eq '0.1.13' -and (Value 'RanWell') -eq 1 -and (Value 'Previous') -eq '0.1.12' }
+    }
+    'runtime' {
+        # Before it goes: NSIS may need it. Windows' own (_clr0400) stays.
+        Setup $old | Out-Null
+        $new = Setup '0.1.10'
+        Get-ChildItem "$env:SystemRoot\System32" -File | Where-Object Name -match '^(vcruntime|msvcp|concrt)140(_(?!clr)\w+)?\.dll$' | ForEach-Object {
+            takeown.exe /f $_.FullName /a | Out-Null
+            icacls.exe $_.FullName /grant '*S-1-5-32-544:F' | Out-Null
+            Rename-Item $_.FullName "$($_.Name).away"
+        }
+        # Nor from another program that brings it.
+        $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+        Check 'the runtime is gone' (-not (Test-Path "$env:SystemRoot\System32\vcruntime140.dll") -and
+            -not (Test-Path "$env:SystemRoot\vcruntime140.dll"))
+        Write-Host '== a first install'
+        Fresh
+        CheckWhole $old
+        CheckRegistered
+        Write-Host '== and an update'
+        Offer $new
+        Update
+        WaitFor '0.1.10 runs well' 60 { (Installed) -eq '0.1.10' -and (Result).outcome -eq 'worked' -and (Value 'RanWell') -eq 1 }
+        CheckWhole '0.1.10'
     }
 }
 Write-Host "Passed: $Part"

@@ -109,11 +109,12 @@ if (-not $SkipBuild) {
     if ($isArm64) {
         $env:QMAKE = Join-Path $arm64ToolDir "qmake6.exe"
         if (-not (Test-Path $env:QMAKE)) { $env:QMAKE = Join-Path $arm64ToolDir "qmake.exe" }
-        Invoke-Native "the build" { cargo build --locked --release @profileArgs --target aarch64-pc-windows-msvc -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update }
+        Invoke-Native "the build" { cargo build --locked --release @profileArgs --target aarch64-pc-windows-msvc -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov }
     } else {
         $env:PATH = "$(Join-Path $targetKit 'bin');$env:PATH"
-        Invoke-Native "the build" { cargo build --locked --release @profileArgs -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update }
+        Invoke-Native "the build" { cargo build --locked --release @profileArgs -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov }
     }
+    & (Join-Path $PSScriptRoot 'build-updater.ps1') -Arch $Arch
 }
 $exe = Join-Path $targetDir 'nectarlink-desktop.exe'
 if (-not (Test-Path $exe)) { throw "no release build at $exe" }
@@ -129,8 +130,8 @@ if (-not (Test-Path $shellMenuDll)) { throw "no release build at $shellMenuDll" 
 $thumbProvDll = Join-Path $targetDir 'nectarlink_thumbprov.dll'
 if (-not (Test-Path $thumbProvDll)) { throw "no release build at $thumbProvDll" }
 
-# The updater, which updates itself last (desktop/update).
-$updaterExe = Join-Path $targetDir 'nectarlink-updater.exe'
+# The updater, which updates itself last (desktop/update). A build of its own (build-updater.ps1).
+$updaterExe = Join-Path $root "target\updater\$(if ($isArm64) { 'aarch64-pc-windows-msvc\' })release\nectarlink-updater.exe"
 if (-not (Test-Path $updaterExe)) { throw "no release build at $updaterExe" }
 
 # ---- Stage ----
@@ -354,6 +355,8 @@ if ($makeappx) {
 # Nothing left out that something staged needs: a missing DLL only shows on
 # a PC without it, as "the code execution cannot proceed".
 Test-StagedImport $stage @((Join-Path $targetKit 'bin'), (Join-Path $hostKit 'bin'), (Join-Path $QtRoot 'bin'), $crt.FullName, $targetDir)
+# The updater runs without any of that beside it: only what comes with Windows.
+Test-StagedImport $updaterDir
 
 $size = (Get-ChildItem $stage -Recurse -File | Measure-Object Length -Sum).Sum / 1MB
 Write-Host ("Staged {0:N1} MB in {1}" -f $size, $stage)
