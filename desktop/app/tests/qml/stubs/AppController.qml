@@ -22,6 +22,7 @@ QtObject {
     function reopenApp() { reopenAppCalls++ }
     function noteMainWindow(shown) {}
     function noteMainAsked() {}
+    function markSwitch(phase, pages) {}
     function collectsAtOnce() { return false }
     function stillForMs() { return 0 }
     property var workAreaForTest: null

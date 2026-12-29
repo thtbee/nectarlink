@@ -58,6 +58,9 @@ pub mod ffi {
         /// Steps animations at the screen's own rate, or on Qt's 16 ms timer
         /// when off. After the app object is made; can change at any time.
         fn pace_animations(on: bool);
+        /// A step of a switch between the main window's pages, for the frame
+        /// log. Nothing while that's off.
+        fn mark_page_switch(phase: &str, pages: &str);
         /// How long nothing in the app has moved, in ms: no animation, video
         /// or window, and no wheel, touch or mouse button.
         fn still_for_ms() -> i32;

@@ -15,6 +15,30 @@ pub(crate) fn ui_check_seconds() -> u64 {
         .map_or(UI_CHECK_SECONDS, |s| s.clamp(1, 600))
 }
 
+/// How long each page of `NECTARLINK_UI_CHECK_SWITCHES` stays, in ms: past the
+/// end of the switch to it, and short of the next page built ahead of time.
+/// `NECTARLINK_UI_CHECK_PAGE_MS` sets another, for a slow machine.
+const PAGE_STAYS_MS: u64 = 600;
+
+/// `NECTARLINK_UI_CHECK_SWITCHES`: goes through the main window's pages in the
+/// order given ("settings,home,…"), then quits. With `NECTARLINK_FRAME_LOG=1`
+/// each switch gets a line on stderr (`scripts/perf/page-switch.ps1`).
+pub(crate) fn switch_pages(pages: &str) {
+    let stays = std::env::var("NECTARLINK_UI_CHECK_PAGE_MS")
+        .ok()
+        .and_then(|ms| ms.trim().parse::<u64>().ok())
+        .map_or(PAGE_STAYS_MS, |ms| ms.clamp(100, 10_000));
+    // The window comes up and comes to rest.
+    std::thread::sleep(std::time::Duration::from_secs(3));
+    for page in pages.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+        if !crate::bridge::app::show_page(page) {
+            eprintln!("nectarlink: --ui-check: the window isn't there to open {page}");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(stays));
+    }
+    crate::bridge::app::request_quit();
+}
+
 /// `NECTARLINK_UI_CHECK_REOPEN`: how long the main window stays closed before
 /// each time it's opened again. Twice past the trim that follows closing it
 /// (`trayTrimTimer` in App.qml), then before it. NativeWindow warns when one shows with nothing in it or

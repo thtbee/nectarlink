@@ -23,6 +23,9 @@ void prepare_qt_without_log();
 // before any other thread (frame_log.cpp).
 void set_qt_environment();
 void register_qt_main_thread();
+// A step of a switch between the main window's pages, for the frame log
+// (frame_log.cpp); nothing while that's off. GUI thread.
+void mark_page_switch(rust::Str phase, rust::Str pages);
 void prepare_qt_for_ui_check();
 void set_ui_scale(int32_t percent);
 void set_text_render_type(bool native);

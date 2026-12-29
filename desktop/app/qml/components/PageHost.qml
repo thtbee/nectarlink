@@ -45,6 +45,10 @@ Item {
     // never visited).
     property var unload: []
     property int unloadDelay: 5 * 60 * 1000
+    // Told how each switch goes, for the frame log: "click" with both pages,
+    // "build" and "built" for one that isn't kept, "step" as it first changes,
+    // "end" and "settled".
+    property var mark: function (phase, pages) {}
     property var _states: ({})
     property bool reduceMotion: Theme.reduceMotion
     // The new page comes in fast and settles slowly, and the old one stays
@@ -145,6 +149,8 @@ Item {
         settleTimer.stop()
         _switching = true
         const previous = _shownSlot
+        if (previous)
+            mark("click", previous.key + ">" + slot.key)
         _shownSlot = slot
         slot.gone = false
         _currentItem = slot.status === Loader.Ready ? slot.item : null
@@ -161,6 +167,7 @@ Item {
         } else if (slot.status === Loader.Loading) {
             // Being preloaded: it finishes now (no longer asynchronous),
             // and onLoaded starts the transition.
+            mark("build", "")
         } else if (previous && previous.status === Loader.Ready && _windowShown) {
             _buildQueued = slot
             frameFallback.restart()
@@ -216,6 +223,7 @@ Item {
                 slot.item.active = Qt.binding(() => slot.isCurrent)
         }
         if (slot === _shownSlot) {
+            mark("built", "")
             _currentItem = slot.status === Loader.Ready ? slot.item : null
             _transition(_leavingSlot(), slot)
         }
@@ -251,8 +259,10 @@ Item {
         if (_buildQueued !== null) {
             const slot = _buildQueued
             _buildQueued = null
-            if (slot === _shownSlot)
+            if (slot === _shownSlot) {
+                mark("build", "")
                 slot.build()
+            }
             return
         }
         const entering = _enterQueued
@@ -268,6 +278,8 @@ Item {
 
     // One frame of the switch, `ms` after the one before.
     function _advance(ms) {
+        if (_fadeMs === 0 && ms > 0)
+            mark("step", "")
         _fadeMs += Math.min(ms, maxStep)
         _fadeTook += ms
         const part = duration => duration > 0 ? Math.min(1, _fadeMs / duration) : 1
@@ -284,6 +296,7 @@ Item {
                 if (s.leaving || s === _shownSlot)
                     s.appear()
             }
+            mark("end", "")
             settleTimer.restart()
             return
         }
@@ -304,6 +317,7 @@ Item {
         interval: 100
         onTriggered: {
             host._switching = false
+            host.mark("settled", "")
             if (host._shownSlot)
                 host._shownSlot.settled = true
             host._schedulePreload()

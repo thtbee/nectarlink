@@ -13,16 +13,21 @@
   component that didn't load. The QML tests can't catch that for the app's
   windows, which need the Rust singletons and NativeWindow.
 
-  It runs six times: once on a fresh folder (the first-run walkthrough),
+  It runs seven times: once on a fresh folder (the first-run walkthrough),
   once with the walkthrough done, so Home opens, twice more opening
-  Settings, once in each layout, and twice closing the window to the tray and
-  opening it again (-Passes picks some of them). Each time the app adds a pretend paired
+  Settings, once in each layout, twice closing the window to the tray and
+  opening it again, and once going through the pages (-Passes picks some of them). Each time the app adds a pretend paired
   phone to the folder, so the pages that only show with a phone load too.
 
   The reopen passes fail when the window was ever on screen before its first
   frame, or stayed hidden. In the second one the window is maximized and the
   app doesn't hear of its first frame, so the time limit has to show it. They
   look at the order things come in, not at how long they take.
+
+  The switches pass fails when going back to pages that are built already
+  left the window without a new frame for more than 0.4 s, twice. That's a
+  blocked interface even on a slow machine without a graphics card; how smooth
+  it is, scripts\perf\page-switch.ps1 measures on a real PC.
 
   -Exe defaults to the staged package (scripts\package.ps1), which has its
   Qt libraries next to it; for target\release, pass -Exe and have Qt's bin
@@ -33,8 +38,8 @@
 #>
 param(
     [string]$Exe,
-    [ValidateSet('walkthrough', 'home', 'settings-sidebar', 'settings-one-page', 'reopen', 'reopen-no-frame')]
-    [string[]]$Passes = @('walkthrough', 'home', 'settings-sidebar', 'settings-one-page', 'reopen', 'reopen-no-frame')
+    [ValidateSet('walkthrough', 'home', 'settings-sidebar', 'settings-one-page', 'reopen', 'reopen-no-frame', 'switches')]
+    [string[]]$Passes = @('walkthrough', 'home', 'settings-sidebar', 'settings-one-page', 'reopen', 'reopen-no-frame', 'switches')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -54,12 +59,13 @@ $reopenPasses = @{
     'reopen' = @{ NECTARLINK_UI_CHECK_REOPEN = '1'; NECTARLINK_HOLD_MS = '30000'; NECTARLINK_UI_CHECK_SECONDS = '90' }
     'reopen-no-frame' = @{ NECTARLINK_UI_CHECK_REOPEN = '1'; NECTARLINK_HOLD_NO_FRAME = '1'; NECTARLINK_UI_CHECK_SECONDS = '90' }
 }
+$switchPages = 'settings,notifications,home,settings,notifications,home,notifications,settings,home'
 foreach ($pass in $Passes) {
     Write-Host "UI check: $pass"
     $data = Join-Path $repo "target\ui-check\$pass"
     if (Test-Path $data) { Remove-Item -Recurse -Force $data }
     New-Item -ItemType Directory -Force $data | Out-Null
-    if ($pass -eq 'home') {
+    if ($pass -in 'home', 'switches') {
         [System.IO.File]::WriteAllText((Join-Path $data 'desktop-settings.json'), '{ "walkthroughCompleted": true }')
     }
     if ($reopenPasses.ContainsKey($pass)) {
@@ -78,7 +84,11 @@ foreach ($pass in $Passes) {
     $env:NECTARLINK_NO_ADB = '1'
     # A debug build keeps to this PC, so Windows Firewall doesn't ask about it.
     $env:NECTARLINK_LOOPBACK_ONLY = '1'
-    $extra = if ($reopenPasses.ContainsKey($pass)) { $reopenPasses[$pass] } else { @{} }
+    $extra = if ($reopenPasses.ContainsKey($pass)) { $reopenPasses[$pass] }
+        elseif ($pass -eq 'switches') {
+            @{ NECTARLINK_UI_CHECK_SWITCHES = $switchPages; NECTARLINK_UI_CHECK_PAGE_MS = '1500'
+               NECTARLINK_FRAME_LOG = '1'; NECTARLINK_UI_CHECK_SECONDS = '60' }
+        } else { @{} }
     foreach ($name in $extra.Keys) { Set-Item "Env:$name" $extra[$name] }
     $app = Start-Process $Exe -ArgumentList '--ui-check', '--data-dir', "`"$data`"" `
         -RedirectStandardError $stderr -PassThru -NoNewWindow
@@ -103,5 +113,13 @@ foreach ($pass in $Passes) {
         $how = if ($pass -eq 'reopen') { 'main_open_bare_ms=0 .*forced=false' } else { 'forced=true' }
         $wrong = @($opened | Where-Object { $_ -notmatch $how })
         if ($wrong.Count) { throw "UI check ($pass): expected $how in: $($wrong -join '; ')" }
+    }
+    if ($pass -eq 'switches') {
+        $kept = @(Select-String -Path $stderr -Pattern ' switch \S+ kept .* gap=([\d.]+) ')
+        if ($kept.Count -lt 4) { throw "UI check ($pass): only $($kept.Count) switches to a page that was built" }
+        $slow = @($kept | Where-Object {
+            [double]::Parse($_.Matches[0].Groups[1].Value, [cultureinfo]::InvariantCulture) -gt 400
+        })
+        if ($slow.Count -gt 1) { throw "UI check ($pass): the window stood still in: $(($slow | ForEach-Object { $_.Line }) -join '; ')" }
     }
 }

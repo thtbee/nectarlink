@@ -128,6 +128,12 @@ pub mod qobject {
         /// The main window came on screen, or was minimized or closed.
         #[qinvokable]
         fn note_main_window(self: &AppController, shown: bool);
+        /// How a switch between the main window's pages goes, for the frame log
+        /// (`NECTARLINK_FRAME_LOG`): "click" with the pages ("home>photos"),
+        /// "build", "built", "step", "end", "settled".
+        #[qinvokable]
+        #[cxx_name = "markSwitch"]
+        fn mark_switch(self: &AppController, phase: &QString, pages: &QString);
         /// The main window was asked for and is about to be built: the
         /// `[PERF] main_open_*` line counts from here.
         #[qinvokable]
@@ -707,6 +713,10 @@ impl qobject::AppController {
 
     pub fn note_main_window(&self, shown: bool) {
         crate::core_stop::note_window(shown);
+    }
+
+    pub fn mark_switch(&self, phase: &QString, pages: &QString) {
+        super::native::ffi::mark_page_switch(&String::from(phase), &String::from(pages));
     }
 
     pub fn note_main_asked(&self) {

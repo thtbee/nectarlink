@@ -23,6 +23,8 @@ Item {
         sourceFor: key => Qt.resolvedUrl(key === "big" ? "pagehost/BigPage.qml" : "pagehost/StubPage.qml")
         property var loadedKeys: []
         onPageLoaded: (key, item) => loadedKeys = loadedKeys.concat([key])
+        property var marks: []
+        mark: (phase, pages) => marks = marks.concat([pages.length > 0 ? phase + " " + pages : phase])
     }
 
     TestCase {
@@ -192,6 +194,19 @@ Item {
             tryCompare(host, "switching", false, 2000)
             verify(home.settled)
             verify(timer.running, "and the next page can be built ahead")
+        }
+
+        // For the frame log (cpp/frame_log.cpp).
+        function test_each_switch_says_how_it_goes() {
+            tryCompare(host, "switching", false, 2000)
+            host.marks = []
+            host.current = "deck"
+            tryCompare(host, "switching", false, 5000)
+            compare(host.marks, ["click home>deck", "build", "built", "step", "end", "settled"])
+            host.marks = []
+            host.current = "home"
+            tryCompare(host, "switching", false, 5000)
+            compare(host.marks, ["click deck>home", "step", "end", "settled"], "kept: nothing is built")
         }
 
         function test_a_late_frame_doesnt_make_it_jump() {

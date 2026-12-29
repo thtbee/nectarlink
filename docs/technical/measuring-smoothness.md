@@ -71,6 +71,24 @@ Windows are named by their QML type, with `#2` and so on for a second one of the
 by their title. The file is only appended to; delete it between runs if you want one run per file.
 It isn't part of a problem report. Each window costs about 50 KB while the log is on.
 
+### Switching pages
+
+With the log on, each switch between the main window's pages gets a line too, in ms from the click:
+
+```text
+2026-12-29T10:00:07Z switch home>settings kept rail=6.9 build=0.0 new=27.4 fade n=20 max=7.3 long=0 gap=19.6 settled=251.0
+```
+
+- **kept** or **built**: the page was there already, or had to be built (**build**).
+- **rail**: the first frame after the click. **new**: the first one with something of the new page.
+- **fade**: the frames from the fade's first step to the one that puts the old page away, the longest
+  time between two of them, and how many were long.
+- **gap**: the longest time without a new frame between the click and the end. No pauses are left out
+  here, so a build that holds everything up shows.
+- **settled**: the fade is over and nothing has started for 100 ms, so what waited for that starts now.
+
+`scripts\perf\page-switch.ps1` goes through the pages by itself and sums the lines up.
+
 ## Opening the main window
 
 Each time the main window opens, from the tray or at the start, the app writes one line to

@@ -376,6 +376,65 @@ private:
     std::vector<float> tickSamples_;
 };
 
+// One line for each switch between the main window's pages (PageHost.qml): how
+// long until the click showed, until the new page did, and every frame of the
+// fade. No idle limit here: a page that takes 300 ms to build is a gap of that.
+class SwitchLog
+{
+public:
+    void frame()
+    {
+        const std::lock_guard<std::mutex> guard(lock_);
+        if (on_)
+            switch_.frames.push_back(sinceClick());
+    }
+
+    // The line, once the switch has settled.
+    QString mark(const QString &phase, const QString &pages, double refreshHz)
+    {
+        const std::lock_guard<std::mutex> guard(lock_);
+        if (phase == QLatin1String("click")) {
+            on_ = true;
+            clickNs_ = frameClockNs();
+            pages_ = pages;
+            switch_ = {};
+            return {};
+        }
+        if (!on_)
+            return {};
+        const double now = sinceClick();
+        if (phase == QLatin1String("build"))
+            switch_.build = now;
+        else if (phase == QLatin1String("built"))
+            switch_.built = now;
+        else if (phase == QLatin1String("step"))
+            switch_.step = now;
+        else if (phase == QLatin1String("end"))
+            switch_.end = now;
+        if (phase != QLatin1String("settled"))
+            return {};
+        on_ = false;
+        const nl::frames::PageSwitchSummary s = nl::frames::summarizeSwitch(switch_, refreshHz);
+        return QStringLiteral("switch %1 %2 rail=%3 build=%4 new=%5 fade n=%6 max=%7 long=%8 gap=%9 ")
+                   .arg(pages_, switch_.build >= 0.0 ? QStringLiteral("built") : QStringLiteral("kept"),
+                        frameNumber(s.rail), frameNumber(s.build), frameNumber(s.shown))
+                   .arg(s.fadeFrames)
+                   .arg(frameNumber(s.longest))
+                   .arg(s.longFrames)
+                   .arg(frameNumber(s.gap))
+            + QStringLiteral("settled=%1\n").arg(frameNumber(now));
+    }
+
+private:
+    double sinceClick() const { return double(frameClockNs() - clickNs_) / 1e6; }
+
+    std::mutex lock_;
+    bool on_ = false;
+    qint64 clickNs_ = 0;
+    QString pages_;
+    nl::frames::PageSwitch switch_;
+};
+
 // Finds every Qt Quick window as it first shows and gives it a WindowFrameLog.
 class FrameLogger final : public QObject
 {
@@ -398,6 +457,14 @@ public:
                                loop.isEmpty() ? QStringLiteral("default") : QString::fromLatin1(loop))
                           .arg(int(idleMs_))
                           .arg(kFrameLogPeriodMs / 1000));
+    }
+
+    void markSwitch(const QString &phase, const QString &pages)
+    {
+        const QScreen *screen = mainWindow_ ? mainWindow_->screen() : nullptr;
+        const QString line = switches_.mark(phase, pages, screen ? screen->refreshRate() : 60.0);
+        if (!line.isEmpty())
+            writeFrameLog(QDateTime::currentDateTimeUtc().toString(Qt::ISODate) + QLatin1Char(' ') + line);
     }
 
 protected:
@@ -436,6 +503,10 @@ private:
         QString name = QString::fromLatin1(window->metaObject()->className());
         if (const qsizetype cut = name.indexOf(QLatin1String("_QML")); cut > 0)
             name.truncate(cut);
+        if (name == QLatin1String("MainWindow")) {
+            mainWindow_ = window;
+            connect(window, &QQuickWindow::frameSwapped, this, [this] { switches_.frame(); }, Qt::DirectConnection);
+        }
         const int seen = ++seen_[name];
         if (seen > 1)
             name += QStringLiteral("#%1").arg(seen);
@@ -473,14 +544,22 @@ private:
     QTimer timer_;
     QList<QPointer<WindowFrameLog>> logs_;
     QHash<QString, int> seen_;
+    QPointer<QQuickWindow> mainWindow_;
+    SwitchLog switches_;
 };
+
+QPointer<FrameLogger> &frameLogger()
+{
+    static QPointer<FrameLogger> logger;
+    return logger;
+}
 
 // Runs from the QApplication constructor (qAddPreRoutine): Qt's documented
 // place for a tool that filters the application's events.
 void startFrameLogger()
 {
     if (QCoreApplication *app = QCoreApplication::instance())
-        new FrameLogger(app);
+        frameLogger() = new FrameLogger(app);
 }
 
 void startFrameLoggerIfAsked()
@@ -489,6 +568,13 @@ void startFrameLoggerIfAsked()
         qAddPreRoutine(startFrameLogger);
 }
 } // namespace
+
+void mark_page_switch(rust::Str phase, rust::Str pages)
+{
+    if (FrameLogger *logger = frameLogger().data())
+        logger->markSwitch(QString::fromUtf8(phase.data(), static_cast<qsizetype>(phase.size())),
+                           QString::fromUtf8(pages.data(), static_cast<qsizetype>(pages.size())));
+}
 
 void register_qt_main_thread()
 {

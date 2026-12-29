@@ -1048,6 +1048,9 @@ fn main() -> ExitCode {
                 eprintln!("nectarlink: --ui-check: the window never came up to open {page}");
             });
         }
+        if let Some(pages) = std::env::var("NECTARLINK_UI_CHECK_SWITCHES").ok().filter(|p| !p.is_empty()) {
+            std::thread::spawn(move || switch_pages(&pages));
+        }
         if std::env::var_os("NECTARLINK_UI_CHECK_REOPEN").is_some() {
             std::thread::spawn(reopen_main_window);
         }

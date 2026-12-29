@@ -1114,6 +1114,7 @@ NativeWindow {
                 preloadDelay: 2000
                 unload: ["settings", "photos"]
                 sourceFor: key => window.pageSource(key)
+                mark: (phase, pages) => AppController.markSwitch(phase, pages)
                 onPageLoaded: (key, item) => window.wirePage(key, item)
             }
         }
