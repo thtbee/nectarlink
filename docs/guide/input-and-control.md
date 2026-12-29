@@ -140,7 +140,7 @@ With the phone on a stand beside your monitor, on Windows, the PC's mouse can go
 
 <a id="around-your-monitors"></a>**Around your monitors.** Several devices can be around your monitors at once, phones and other PCs, each at one edge of one monitor. The mouse is on one of them at a time.
 
-- Drag a device to an edge, or click it (or press **Space** on it) and then an edge. Drop it on an edge that has a device and the two swap. **Take away** leaves it without a place.
+- Drag a device to an edge, or click it (or press **Space** on it) and then an edge. For a device that has a place already, click it, then **Move**, and then the edge. Drop it on an edge that has a device and the two swap. **Take away** leaves it without a place.
 - Only edges with no other monitor against them can have a device. Where two monitors touch, the mouse goes across to the other monitor, so there's nothing to push against. If a monitor covers less than half of an edge, the rest of it can be used.
 - Windows 11 can move the cursor over to the next monitor when it's stuck at an edge (**Ease cursor movement between displays** in Windows' display settings). On the part of an edge where the mouse crosses to a device, it stays at the edge instead, so it can go over. Everywhere else Windows' setting works as before.
 - **Where the mouse crosses** is the **Whole edge**, or only its **Top**, **Middle** or **Bottom** (**Left**, **Middle** or **Right** above and below a monitor). For any other part, drag the two round ends along the edge, or move them with the arrow keys. How long the top, middle or bottom part is, **Zone height** or **Zone width**, is on the device's card, with **Edge delay** and the rest.
