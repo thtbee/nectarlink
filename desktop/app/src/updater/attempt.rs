@@ -76,10 +76,12 @@ pub(super) fn may_try_now(version: &str) -> bool {
     may_try(now(), read(&core_host::host().data_dir).as_ref(), version)
 }
 
-/// Whether the task was asked for an update that didn't install: "Update"
-/// then asks for an administrator instead of handing it over again.
-pub(super) fn task_failed() -> bool {
-    read(&core_host::host().data_dir).is_some()
+/// Whether the task was asked for `version` and it didn't install: "Update"
+/// then asks for an administrator instead of handing it over again. What
+/// failed with another version says nothing about this one, and somebody
+/// without administrator rights couldn't go on.
+pub(super) fn task_failed(data_dir: &Path, version: &str) -> bool {
+    read(data_dir).is_some_and(|attempt| attempt.version == version)
 }
 
 /// Notes that the task is about to be asked for `version`.
@@ -144,6 +146,8 @@ mod tests {
         note_asked(dir.path(), "0.2.0").unwrap();
         settle(dir.path(), "0.1.9");
         assert_eq!(read(dir.path()).map(|a| (a.version, a.count)), Some(("0.2.0".into(), 2)));
+        // "Update" goes through the task again for the next version.
+        assert!(task_failed(dir.path(), "0.2.0") && !task_failed(dir.path(), "0.2.1"));
         assert!(should_tell(dir.path()));
         assert!(!should_tell(dir.path()));
         // Another try at the same version doesn't tell it again; a newer one does.

@@ -76,8 +76,9 @@ pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
     }
     // With automatic updates off on this PC (any account's choice) the task
     // installs nothing, so the installer asks for an administrator instead.
-    // So does one the task was asked for before and didn't install.
-    if hand_to_task(attempt::task_failed(), || task_registered() && task_may_install()) {
+    // So does this version when the task was asked for it before and didn't install it.
+    let failed = attempt::task_failed(&core_host::host().data_dir, &update.version);
+    if hand_to_task(failed, || task_registered() && task_may_install()) {
         match install_with_task(true) {
             Ok(()) => return Ok(()),
             Err(e) => {
@@ -91,8 +92,8 @@ pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
     install_with_prompt(&update, &staged)
 }
 
-/// Whether "Update" goes through the task: not after it `failed`, whatever
-/// the reason, or every click would only close and reopen the app.
+/// Whether "Update" goes through the task: not after it `failed` with this
+/// version, whatever the reason, or every click would only close and reopen the app.
 pub(super) fn hand_to_task(failed: bool, task_ready: impl FnOnce() -> bool) -> bool {
     !failed && task_ready()
 }
