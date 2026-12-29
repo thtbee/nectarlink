@@ -3,9 +3,9 @@
 
 use nectarlink_core::{
     INPUT_INJECT, MIRROR_CAPTURE, MIRROR_CAPTURE_PC, MIRROR_DISPLAYS, MIRROR_MONITOR,
-    MIRROR_NOTICE_PC_CAPTURE_FAILED, MIRROR_NOTICE_PC_REFUSED, MIRROR_SCREEN, MIRROR_VIEW, MirrorConfig,
-    MirrorMonitor, MirrorMouse, MirrorSend, MirrorStart, MirrorStream, PC_MIRROR_TOGGLE, PC_SCREEN_TOGGLE,
-    PacketKind, PcViewAnswer,
+    MIRROR_NOTICE_PC_CAPTURE_FAILED, MIRROR_NOTICE_PC_IN_USE, MIRROR_NOTICE_PC_REFUSED, MIRROR_SCREEN,
+    MIRROR_VIEW, MirrorConfig, MirrorMonitor, MirrorMouse, MirrorSend, MirrorStart, MirrorStream,
+    PC_MIRROR_TOGGLE, PC_SCREEN_TOGGLE, PacketKind, PcViewAnswer,
 };
 
 use super::*;
@@ -481,6 +481,43 @@ async fn a_monitor_whose_connection_was_replaced_has_lost_it_too() {
     assert_eq!(ask(&laptop, &studio, screen()).await.unwrap(), PcViewAnswer::Asking);
     old.shutdown().await;
     old_gone.release();
+}
+
+/// A phone opens Studio's screen while Laptop uses it as a monitor. Laptop never takes it
+/// back by itself, and has it again after, also with "Allow once".
+#[tokio::test(flavor = "multi_thread")]
+async fn a_monitor_waits_while_another_device_sees_the_screen() {
+    use std::sync::atomic::Ordering::SeqCst;
+    let (mut studio, mut laptop) = a_monitor_allowed_once().await;
+    let laptop_id = laptop.node.device_id();
+    studio.platform.screen_in_use.store(true, SeqCst);
+    studio.node.pc_view_taken(laptop_id);
+    studio.node.mirror_notice(laptop_id, MIRROR_SCREEN, MIRROR_NOTICE_PC_IN_USE).await.unwrap();
+    studio.node.mirror_stop(laptop_id, MIRROR_SCREEN).await;
+    wait_for(&mut laptop, "why it went", |e| match e {
+        NodeEvent::MirrorNotice { code, .. } if code == MIRROR_NOTICE_PC_IN_USE => Some(()),
+        _ => None,
+    })
+    .await;
+    wait_for(&mut laptop, "its end", |e| matches!(e, NodeEvent::Mirroring { on: false, .. }).then_some(()))
+        .await;
+    while studio.events.try_recv().is_ok() {}
+    for _ in 0..3 {
+        assert_eq!(ask(&laptop, &studio, monitor_again()).await.unwrap(), PcViewAnswer::InUse);
+    }
+    nobody_was_asked(&mut studio);
+    assert!(studio.node.monitor_is_lost(laptop_id));
+    studio.platform.screen_in_use.store(false, SeqCst);
+    assert_eq!(ask(&laptop, &studio, monitor_again()).await.unwrap(), PcViewAnswer::Starting);
+    nobody_was_asked(&mut studio);
+
+    // Someone at Laptop may take it, as at any other device.
+    studio.platform.screen_in_use.store(true, SeqCst);
+    let by_hand = MirrorStart { no_prompt: false, ..monitor_again() };
+    assert_eq!(ask(&laptop, &studio, by_hand).await.unwrap(), PcViewAnswer::Starting);
+    // Stopped here meanwhile, it doesn't wait for nothing.
+    studio.node.pc_view_stopped(laptop_id);
+    assert_eq!(ask(&laptop, &studio, monitor_again()).await.unwrap(), PcViewAnswer::Stopped);
 }
 
 /// A locked PC says yes and sends nothing yet. What ends that ask is known here all the same,

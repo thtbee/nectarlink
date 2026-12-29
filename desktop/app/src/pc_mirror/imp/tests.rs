@@ -1062,6 +1062,7 @@ fn only_the_current_viewer_lists_the_wayland_grant() {
         watching: false,
         window: None,
         camera: false,
+        monitor: false,
         video_ready: false,
         input_portal: None,
         wayland: Some(WaylandSelection::default()),
@@ -1743,6 +1744,7 @@ fn says_why_a_phones_input_is_not_applied() {
             watching: false,
             window: None,
             camera: false,
+            monitor: false,
             video_ready: true,
             #[cfg(windows)]
             area: None,
@@ -1762,4 +1764,26 @@ fn says_why_a_phones_input_is_not_applied() {
     assert_eq!(input_refusal(Some(&session(|s| s.window = Some("w".into()))), &viewer), Some("window"));
     assert_eq!(input_refusal(Some(&session(|s| s.camera = true)), &viewer), Some("camera"));
     assert_eq!(input_refusal(Some(&session(|s| s.video_ready = false)), &viewer), Some("video_not_ready"));
+}
+
+/// The laptop asks again every few seconds, and the phone turns meanwhile.
+#[test]
+fn a_monitor_has_its_turn_only_after_the_other_one_left() {
+    let (laptop, phone) = (DeviceId([1; 32]), DeviceId([2; 32]));
+    let start = Instant::now();
+    let at = |secs| start + Duration::from_secs(secs);
+    let mut viewers = Viewers { last: None, waiting: Vec::new() };
+    assert!(!viewers.is_anothers(&laptop, at(0)));
+    assert!(!viewers.has_it(laptop, at(0)));
+    assert!(!viewers.is_anothers(&laptop, at(1)), "it's its own");
+    viewers.waiting.push(laptop);
+    assert!(!viewers.has_it(phone, at(100)));
+    // Gone for a moment, and back.
+    assert!(viewers.is_anothers(&laptop, at(110)));
+    viewers.has_it(phone, at(111));
+    assert!(viewers.is_anothers(&laptop, at(125)));
+    assert!(!viewers.is_anothers(&laptop, at(111 + 15)));
+    assert!(viewers.has_it(laptop, at(130)), "it had waited");
+    assert!(viewers.waiting.is_empty());
+    assert!(viewers.is_anothers(&phone, at(131)));
 }

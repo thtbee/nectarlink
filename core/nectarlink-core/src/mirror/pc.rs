@@ -137,6 +137,11 @@ pub(crate) async fn view_pc(
             {
                 Ok(PcViewAnswer::Stopped)
             }
+            Err(nectarlink_protocol::ProtocolError::Remote { code: ErrorCode::Other(code), .. })
+                if code == mirror::ERR_IN_USE =>
+            {
+                Ok(PcViewAnswer::InUse)
+            }
             Err(e) => Err(Error::from(e)),
         }
     }

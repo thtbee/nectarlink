@@ -331,6 +331,12 @@ impl Node {
         self.shared.stop_view_for_good(&peer);
     }
 
+    /// Another device sees this PC's screen now, which `peer` used as a monitor. To what
+    /// it was allowed once that's as a lost connection: it may come back for a moment.
+    pub fn pc_view_taken(&self, peer: DeviceId) {
+        self.shared.lose_one_time_view(&peer, true);
+    }
+
     /// This PC slept: whoever said "Allow once" may be gone. Call before
     /// [`Self::network_changed`], which finds the connections that didn't last.
     pub fn slept(&self) {

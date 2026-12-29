@@ -111,14 +111,19 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             };
             // Lost a moment ago, not stopped: the yes it had counts on.
             let takes_monitor = asks_for_screen && options.monitor.is_some() && options.is_valid();
-            let came_back = !allowed && takes_monitor && shared.monitor_comes_back(&peer).await;
+            // Nor to a screen that another device sees now: it goes on waiting, and what it
+            // was allowed stays as it is.
+            let in_use = asks_for_screen && options.no_prompt && shared.platform.screen_is_anothers(&peer);
+            let came_back = !allowed && !in_use && takes_monitor && shared.monitor_comes_back(&peer).await;
             let allowed = allowed || came_back;
             let mut stopped = false;
             if asks_for_screen {
                 let by_itself = options.no_prompt;
                 stopped = by_itself && shared.monitor_was_stopped(&peer);
-                let mut monitors = shared.pc_monitors.lock().unwrap_or_else(|e| e.into_inner());
-                monitors.asked(&peer, takes_monitor, by_itself);
+                if !in_use {
+                    let mut monitors = shared.pc_monitors.lock().unwrap_or_else(|e| e.into_inner());
+                    monitors.asked(&peer, takes_monitor, by_itself);
+                }
             }
             let reply = if !options.is_valid() || (!desktop && (options.window.is_some() || options.camera)) {
                 Envelope::error(ErrorCode::BadMessage, "invalid mirroring options")
@@ -135,6 +140,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else if stopped {
                 // It hadn't heard of that, its connection being gone.
                 Envelope::error(ErrorCode::Other(mirror::ERR_STOPPED.into()), "this PC's user stopped it")
+            } else if in_use {
+                Envelope::error(
+                    ErrorCode::Other(mirror::ERR_IN_USE.into()),
+                    "another device sees this screen",
+                )
             } else if !allowed && asks_for_screen && options.no_prompt {
                 // It comes back by itself, with nobody there who asked for anything.
                 Envelope::error(ErrorCode::Denied, "this PC would have to ask its user")

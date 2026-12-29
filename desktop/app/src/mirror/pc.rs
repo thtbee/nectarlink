@@ -37,6 +37,8 @@ const LIST_AGAIN: Duration = Duration::from_secs(3);
 const LOOK_EVERY: Duration = Duration::from_secs(1);
 /// How many looks in a row have to find it: a link that comes may go again at once.
 const SETTLED: u32 = 2;
+/// The same while another device sees that PC's screen, which can take a while.
+const SETTLED_IN_USE: u32 = 5;
 /// The bitrate asked for a monitor: text at its edges is what shows a low one.
 const MONITOR_BITRATE: u32 = 20_000_000;
 
@@ -132,6 +134,8 @@ struct View {
     /// It was a monitor and comes back by itself once the other PC is there, and
     /// has the screen that was chosen.
     returning: Option<Patience>,
+    /// It waits because another device sees that PC's screen now.
+    in_use: bool,
     /// Its user picks the screen in their system's dialog (Linux): none is chosen
     /// here, and IDs from an earlier sharing say nothing.
     system_picks: bool,
@@ -422,6 +426,18 @@ impl View {
         waits
     }
 
+    /// Another device sees that PC's screen now. Whether it waits until that's over, as a
+    /// monitor: however long it takes, as long as that PC is there to say so.
+    fn gives_way(&mut self, had_picture: bool, theirs: Option<TheirScreen>) -> bool {
+        if self.monitor.is_none() {
+            return false;
+        }
+        self.returning = Some(Patience::new(Instant::now(), SystemTime::now()));
+        self.loses_its_connection(had_picture, theirs);
+        self.in_use = true;
+        true
+    }
+
     /// The other PC's user stopped it before someone here opened this, and waiting for
     /// the monitor made that an ask by itself: whether to ask as that person's instead.
     fn asks_for_a_person(&mut self) -> bool {
@@ -437,6 +453,7 @@ impl View {
         self.displays.clear();
         self.look_for = theirs.or(self.look_for.take());
         self.away = None;
+        self.in_use = false;
         self.changing = false;
         self.covered = false;
         self.streams = None;
@@ -451,6 +468,7 @@ impl View {
         self.look_for = None;
         // They're here, so its user may be asked.
         self.returning = None;
+        self.in_use = false;
         self.by_hand = true;
         true
     }
@@ -503,6 +521,7 @@ impl View {
             "screens": screens,
             "monitor": self.monitor.is_some(),
             "returning": self.returning.is_some(),
+            "inUse": self.in_use,
             "copyHint": self.copy_hint,
             "covered": self.covered,
             "missing": self.misses_its_screen(),
@@ -625,6 +644,34 @@ fn lost(device: DeviceId) {
     }
     if had_picture {
         tracing::info!(peer = %device.short(), "a monitor lost its connection; it waits for the other PC");
+    }
+    wait_without_picture(device, had_picture);
+}
+
+/// Another device sees that PC's screen now. A monitor waits until that one is done, and
+/// never takes the screen back from it; any other window has only stopped.
+fn taken(device: DeviceId) {
+    let had_picture = match phase(&Window::screen(device)) {
+        // Its stream can end before the PC says why.
+        Some(Phase::Showing | Phase::Ended(None)) => true,
+        Some(Phase::Asking) => false,
+        _ => return,
+    };
+    let theirs = saved_monitor(&device).and_then(|saved| saved.theirs);
+    let mut waits = false;
+    change(&device, |view| waits = view.gives_way(had_picture, theirs));
+    if waits {
+        if had_picture {
+            tracing::info!(peer = %device.short(), "another device sees that PC's screen; the monitor waits");
+        }
+        wait_without_picture(device, had_picture);
+    }
+}
+
+/// The monitor waits for `device`, without the picture it `had`.
+fn wait_without_picture(device: DeviceId, had: bool) {
+    let window = Window::screen(device);
+    if had {
         stop_recording(window);
         clear_window_buffers(&window);
         ffi::video_clear(&window.key());
@@ -639,6 +686,8 @@ fn lost(device: DeviceId) {
 fn wait_for(device: DeviceId) {
     let window = Window::screen(device);
     let attempt = next_attempt(window);
+    let settled =
+        if views(|v| v.get(&device).is_some_and(|view| view.in_use)) { SETTLED_IN_USE } else { SETTLED };
     core_host::spawn(async move {
         let mut found = 0;
         loop {
@@ -660,7 +709,7 @@ fn wait_for(device: DeviceId) {
                 Some(false) => {}
             }
             found = if on && is_online(&device) { found + 1 } else { 0 };
-            if found >= SETTLED {
+            if found >= settled {
                 return ask_for_theirs(device);
             }
         }
@@ -809,6 +858,7 @@ fn ask(device: DeviceId, within: Duration) {
                 node.mirror_stop(device, MIRROR_SCREEN).await;
                 end(device, Why::Other, Some(couldnt_show(device)));
             }
+            Ok(PcViewAnswer::InUse) => taken(device),
             Ok(PcViewAnswer::ViewsThisPc) => end(device, Why::ViewsThisPc, None),
             Ok(PcViewAnswer::Stopped) => {
                 // It listed its screens just now: asking for a person asks nobody there.
@@ -869,6 +919,7 @@ fn end(device: DeviceId, why: Why, reason: Option<String>) {
         view.changing = false;
         view.away = None;
         view.returning = None;
+        view.in_use = false;
         view.covered = false;
         view.streams = None;
     });
@@ -1122,6 +1173,7 @@ pub(super) fn on_event(event: &NodeEvent) -> bool {
 fn notice(device: DeviceId, code: &str) {
     let reason = match code {
         nectarlink_core::MIRROR_NOTICE_PC_REFUSED => return end(device, Why::Refused, None),
+        nectarlink_core::MIRROR_NOTICE_PC_IN_USE => return taken(device),
         nectarlink_core::MIRROR_NOTICE_PC_LOCKED => {
             return change(&device, |view| view.away = Some(Away::Locked));
         }
@@ -1174,6 +1226,7 @@ fn began(device: DeviceId) {
     change(&device, |view| {
         view.changing = false;
         view.away = None;
+        view.in_use = false;
         view.lost = false;
         // Its screens can be others than before.
         unlisted |= view.returning.take().is_some() || view.displays.is_empty() || view.is_unsure();
@@ -1229,7 +1282,7 @@ mod tests {
         let mut view = View::default();
         assert_eq!(
             view.json(),
-            serde_json::json!({ "why": "", "away": "", "sound": false, "screens": [], "monitor": false, "returning": false, "copyHint": false, "covered": false, "missing": false }),
+            serde_json::json!({ "why": "", "away": "", "sound": false, "screens": [], "monitor": false, "returning": false, "inUse": false, "copyHint": false, "covered": false, "missing": false }),
             "nothing is known at first, and the sound is off"
         );
         view.displays = vec![display(7, true)];
@@ -1534,6 +1587,32 @@ mod tests {
         let mut view = View { by_hand: true, ..chose(&laptop(0), 3) };
         assert!(view.loses_its_connection(true, None));
         assert!(!view.asks_for_a_person());
+    }
+
+    /// A phone opened that PC's screen: the monitor waits for it, and says why.
+    #[test]
+    fn a_monitor_gives_way_to_another_device_and_a_window_just_ends() {
+        let theirs = || TheirScreen::of(&laptop(10), 13);
+        let shown = View { display: Some(13), displays: laptop(10).to_vec(), by_hand: true, ..chose(&[], 0) };
+        let mut view = shown.clone();
+        assert!(view.gives_way(true, theirs()));
+        let json = view.json();
+        assert_eq!((&json["inUse"], &json["returning"]), (&true.into(), &true.into()));
+        assert!(!view.asks_for_a_person(), "it comes back by itself, so nobody there is asked");
+        // Told so again each time it asks, however long it takes.
+        let mut patience = view.returning.unwrap();
+        patience.waited = Patience::WAITS;
+        view.returning = Some(patience);
+        assert!(view.gives_way(false, theirs()));
+        assert_eq!(view.returning.unwrap().waited, Duration::ZERO);
+        // It's by its ID of before that it asks, with "Allow once" too.
+        assert_eq!((view.next(Answer::Refused), view.display), (Next::Ask, Some(13)));
+        // The connection goes meanwhile: that's another reason.
+        assert!(view.loses_its_connection(false, theirs()));
+        assert_eq!(view.json()["inUse"], false);
+        // Before its first picture it waits as well.
+        assert!(View { returning: None, ..shown.clone() }.gives_way(false, theirs()));
+        assert!(!View { monitor: None, ..shown }.gives_way(true, None), "a window");
     }
 
     /// A picture that isn't surely of the chosen screen stays covered.

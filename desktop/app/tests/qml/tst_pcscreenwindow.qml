@@ -176,6 +176,10 @@ Item {
             verify(!spinner.visible)
             say({ phase: "asking" }, { monitor: true })
             verify(spinner.visible, "its user is asked")
+            // A phone looks at that PC meanwhile.
+            say({ phase: "asking" }, { monitor: true, returning: true, inUse: true })
+            compare(part("pcScreenStatusTitle").text, "Waiting for Studio")
+            compare(part("pcScreenStatusText").text, "Another device is looking at it now. The monitor comes back by itself.")
             show({ monitor: true })
             verify(!part("pcScreenStatus").visible)
             verify(win.fullscreen)

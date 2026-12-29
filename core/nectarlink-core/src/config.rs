@@ -480,6 +480,12 @@ pub trait Platform: Send + Sync + 'static {
         false
     }
 
+    /// Whether another device than `peer` sees this PC's screen now, or did a moment ago
+    /// and may be back at once. A monitor that comes back by itself waits for that.
+    fn screen_is_anothers(&self, _peer: &DeviceId) -> bool {
+        false
+    }
+
     /// This PC's app windows, for a phone to pick one to view (`mirror.windows`).
     fn mirror_windows(&self, _previews: bool) -> Vec<crate::MirrorWindow> {
         Vec::new()

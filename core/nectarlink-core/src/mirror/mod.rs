@@ -93,6 +93,9 @@ pub enum PcViewAnswer {
     /// Its user stopped the view while the connection was gone: a monitor doesn't
     /// come back by itself to that ([`MirrorStart::no_prompt`]).
     Stopped,
+    /// Another device sees its screen now: a monitor doesn't come back by itself to that
+    /// either, until that one is done.
+    InUse,
 }
 
 /// Packets waiting to go out, at most. Beyond this the network is behind:

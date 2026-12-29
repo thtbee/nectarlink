@@ -91,6 +91,8 @@ pub(super) struct RecordingPlatform {
     pub(super) mirror_reject: std::sync::atomic::AtomicBool,
     /// This PC is locked.
     pub(super) locked: std::sync::atomic::AtomicBool,
+    /// Another device sees this PC's screen.
+    pub(super) screen_in_use: std::sync::atomic::AtomicBool,
     pub(super) ordered_pc_mirror_control: std::sync::atomic::AtomicBool,
     pub(super) mirror_stop_pause: Mutex<Option<MirrorStopPause>>,
     /// The new pen samples a phone sent, and how often it only repeated itself.
@@ -275,6 +277,9 @@ impl Platform for RecordingPlatform {
     }
     fn monitor_may_come_back(&self) -> bool {
         !self.locked.load(std::sync::atomic::Ordering::SeqCst)
+    }
+    fn screen_is_anothers(&self, _peer: &nectarlink_core::DeviceId) -> bool {
+        self.screen_in_use.load(std::sync::atomic::Ordering::SeqCst)
     }
     fn mirror_requested(
         &self,

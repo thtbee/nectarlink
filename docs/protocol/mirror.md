@@ -870,6 +870,14 @@ size of that monitor in its own pixels (each side 320 to 16384):
   hear of it, its connection being gone. The PC then answers `no_prompt` with the
   error `STOPPED`, whatever it allows, until the viewer asks without it or the
   PC's app ends.
+- **One viewer at a time.** When the PC's screen, a player or its webcam goes to another
+  device, it tells a viewer with `monitor` so with `mirror.notice` code `pc_in_use` for
+  session 0, and ends that view. It's not a stop: the viewer waits, and asks again every
+  few seconds with `no_prompt`. The PC answers the error `IN_USE` as long as the other
+  device looks, and for 15 seconds after, as a phone that turns starts its view anew. So a
+  viewer never takes the screen back by itself; only `mirror.start` without `no_prompt`
+  does. When the PC's user stops sharing meanwhile, that holds for the one that waits too
+  (`STOPPED`). For "Allow once" it counts as a lost connection.
 - A yes given for this once ("Allow once") outlives a lost connection for 2
   minutes, counted from the first loss by a clock that goes on during sleep, for
   that view only: the same paired PC, its `mirror.start` with `monitor`, in the
@@ -885,7 +893,8 @@ size of that monitor in its own pixels (each side 320 to 16384):
   desktop but GNOME and KDE Plasma, whose lock screens logind knows of.
 
 ```
-error STOPPED               re = n
+error STOPPED | IN_USE      re = n
+t = "mirror.notice"         b = { code: "pc_in_use" }
 ```
 
 - `mirror.start` again with another `monitor`, or without one, changes it, as

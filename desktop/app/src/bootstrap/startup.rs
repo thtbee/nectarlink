@@ -103,6 +103,9 @@ impl Platform for DesktopPlatform {
     fn monitor_may_come_back(&self) -> bool {
         crate::pc_viewers::someone_is_here()
     }
+    fn screen_is_anothers(&self, peer: &nectarlink_core::DeviceId) -> bool {
+        pc_mirror::is_anothers(peer)
+    }
     #[cfg(windows)]
     fn mirror_windows(&self, previews: bool) -> Vec<nectarlink_core::MirrorWindow> {
         platform::browser::shareable_windows(previews)

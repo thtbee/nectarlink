@@ -73,7 +73,7 @@ use crate::platform::{
     h264::{ensure_mf_started, video_adapters},
     screen_capture::{DxgiScreenCapture, GpuFrameConverter, PooledFrame, cursor_hotspot},
 };
-use crate::{core_host, platform};
+use crate::{core_host, i18n::tr, platform};
 #[cfg(target_os = "linux")]
 use platform::screen_portal::{ScreenPortal, ScreenSource, Wanted};
 
@@ -86,6 +86,8 @@ struct ActiveSession {
     window: Option<String>,
     /// The PC's webcam instead of its screen: view only, as a window is.
     camera: bool,
+    /// Another PC uses the screen as a monitor.
+    monitor: bool,
     video_ready: bool,
     /// The screen shown, when it isn't the main one (#442): taps land there.
     #[cfg(windows)]
@@ -97,6 +99,94 @@ struct ActiveSession {
 }
 
 static ACTIVE: Mutex<Option<ActiveSession>> = Mutex::new(None);
+
+/// Who sees what's shared, and who waits for it. Locked on its own, or inside [`ACTIVE`].
+static VIEWERS: Mutex<Viewers> = Mutex::new(Viewers { last: None, waiting: Vec::new() });
+
+/// One device at a time sees this PC. A PC that used the screen as a monitor waits while
+/// another does, and only that: it never takes it back by itself.
+#[derive(Debug)]
+struct Viewers {
+    /// Who had it last, and when that was known.
+    last: Option<(DeviceId, Instant)>,
+    /// PCs whose monitor went to another device, and that may be back after it.
+    waiting: Vec<DeviceId>,
+}
+
+impl Viewers {
+    /// How long a device that left has it to itself: a phone that turns starts its view anew
+    /// ([`COMES_BACK`]), and is asked for only every few seconds.
+    const LEFT_FOR: Duration = Duration::from_secs(15);
+
+    /// `viewer` has it at `now`. Whether it waited for that.
+    fn has_it(&mut self, viewer: DeviceId, now: Instant) -> bool {
+        self.last = Some((viewer, now));
+        let before = self.waiting.len();
+        self.waiting.retain(|waits| *waits != viewer);
+        self.waiting.len() != before
+    }
+
+    /// Whether another device than `peer` has it, or had it a moment ago.
+    fn is_anothers(&self, peer: &DeviceId, now: Instant) -> bool {
+        self.last.is_some_and(|(viewer, at)| viewer != *peer && now.duration_since(at) < Self::LEFT_FOR)
+    }
+}
+
+/// Whether another device than `peer` sees this PC now, or did a moment ago.
+pub fn is_anothers(peer: &DeviceId) -> bool {
+    let active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut viewers = VIEWERS.lock().unwrap_or_else(|e| e.into_inner());
+    let now = Instant::now();
+    if let Some(viewer) = active.as_ref().map(|s| s.peer) {
+        viewers.has_it(viewer, now);
+    }
+    viewers.is_anothers(peer, now)
+}
+
+/// The toasts of [`monitor_waits`], by the PC the monitor is on.
+const TOAST_GROUP: &str = "monitor-waits";
+
+/// Says here that the monitor on `pc` waits while `to` looks: windows on it are out of sight.
+fn monitor_waits(pc: DeviceId, to: DeviceId) -> platform::toast::Toast {
+    let name = |device| core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_default();
+    platform::toast::Toast {
+        device: TOAST_GROUP.into(),
+        key: pc.to_string(),
+        title: tr!("PcScreenWindow", "The monitor on %1 is off for now", name(pc)),
+        body: tr!(
+            "PcScreenWindow",
+            "%1 is looking at this PC. The monitor comes back once that's over.",
+            name(to)
+        ),
+        attribution: "NectarLink".into(),
+        icon: None,
+        image: None,
+        actions: Vec::new(),
+        reply: None,
+        silent: false,
+        progress: None,
+        call: false,
+        persistent: false,
+    }
+}
+
+/// `to` sees this PC's screen now, which `from` used as a monitor. That one hears why its
+/// picture goes and waits, and so does whoever is here.
+fn make_way(from: DeviceId, to: DeviceId, send_stop: bool) {
+    let Some(node) = core_host::node() else { return };
+    VIEWERS.lock().unwrap_or_else(|e| e.into_inner()).waiting.push(from);
+    node.pc_view_taken(from);
+    platform::toast::show(monitor_waits(from, to));
+    core_host::spawn(async move {
+        let code = nectarlink_core::MIRROR_NOTICE_PC_IN_USE;
+        if let Err(e) = node.mirror_notice(from, nectarlink_core::MIRROR_SCREEN, code).await {
+            tracing::debug!(peer = %from.short(), error = %e, "couldn't tell a PC why its monitor went");
+        }
+        if send_stop {
+            node.mirror_stop(from, nectarlink_core::MIRROR_SCREEN).await;
+        }
+    });
+}
 
 /// What `nectarlink_core::input_drops` calls a phone's input on this PC's screen.
 const DROP_KIND: &str = "screen";
@@ -294,6 +384,10 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
     let opens_dialog = use_portal && options.no_prompt && !shares_without_a_dialog(&options);
     let (previous, stop, force_keyframe) = {
         let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+        // Another device was quicker, since the core asked `is_anothers`.
+        if options.no_prompt && guard.as_ref().is_some_and(|s| s.peer != peer) {
+            return Err("another device sees this PC's screen now".into());
+        }
         #[cfg(target_os = "linux")]
         if use_portal {
             if let Some(active) = guard.as_mut().filter(|s| s.peer == peer)
@@ -315,6 +409,7 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
             #[cfg(target_os = "linux")]
             if previous.peer != peer
                 && previous.wayland.is_some()
+                && !previous.monitor
                 && let Some(node) = core_host::node()
             {
                 node.pc_view_stopped(previous.peer);
@@ -329,6 +424,7 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
             watching: options.watch.is_some(),
             window: options.window.clone(),
             camera: options.camera,
+            monitor: options.monitor.is_some(),
             video_ready: false,
             #[cfg(windows)]
             area: None,
@@ -340,6 +436,10 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
                 ..WaylandSelection::default()
             }),
         });
+        let waited = VIEWERS.lock().unwrap_or_else(|e| e.into_inner()).has_it(peer, Instant::now());
+        if waited {
+            platform::toast::remove(TOAST_GROUP, &peer.to_string());
+        }
         (previous, stop, force_keyframe)
     };
     if let Some(previous) = previous {
@@ -351,7 +451,9 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
         let send_stop = previous.wayland.is_none();
         #[cfg(windows)]
         let send_stop = true;
-        if previous.peer != peer && send_stop {
+        if previous.peer != peer && previous.monitor {
+            make_way(previous.peer, peer, send_stop);
+        } else if previous.peer != peer && send_stop {
             notify_stopped(previous.peer, previous.camera);
         }
         // From the screen to the webcam or back: a one-time allow for what it
@@ -458,8 +560,13 @@ fn take_session(peer: &DeviceId, which: impl Fn(&ActiveSession) -> bool) -> bool
     }
 }
 
-/// Stops any active PC-to-phone mirroring session.
+/// Stops any active PC-to-phone mirroring session. This PC's user wants nobody to see it, so
+/// a monitor that waits for its turn doesn't come back either.
 pub fn stop_all() {
+    let waiting = std::mem::take(&mut VIEWERS.lock().unwrap_or_else(|e| e.into_inner()).waiting);
+    if let Some(node) = core_host::node() {
+        waiting.into_iter().for_each(|pc| node.pc_view_stopped(pc));
+    }
     let stopped = {
         let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(s) = guard.take() {

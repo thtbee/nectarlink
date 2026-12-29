@@ -198,6 +198,12 @@ pub mod mirror {
     /// Error code of a PC whose user stopped a view that asks to come back by
     /// itself ([`MirrorStart::no_prompt`]): the viewer waits for its own user.
     pub const ERR_STOPPED: &str = "STOPPED";
+    /// Error code of a PC whose screen another device sees now, to a monitor that asks to
+    /// come back by itself ([`MirrorStart::no_prompt`]): it waits, and asks again later.
+    pub const ERR_IN_USE: &str = "IN_USE";
+    /// `mirror.notice` for session 0, to a PC that uses this one's screen as a monitor:
+    /// another device sees it now. The view ends, and may come back once that one is done.
+    pub const NOTICE_PC_IN_USE: &str = "pc_in_use";
     /// `mirror.notice` for session 0: the PC's user said no to showing its
     /// screen to the other PC, or nobody answered.
     pub const NOTICE_PC_REFUSED: &str = "pc_refused";
