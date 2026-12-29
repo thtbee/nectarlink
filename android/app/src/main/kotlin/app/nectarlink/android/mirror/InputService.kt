@@ -12,6 +12,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Path
+import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -680,6 +681,16 @@ class InputService : AccessibilityService() {
         return SendButton.find(field, field.window?.root ?: rootInActiveWindow) != null
     }
 
+    /** The windows on [display] (the phone's screen when it's null) that have the point ([x], [y]) in them. */
+    private fun rootsAt(display: Int?, x: Int, y: Int): List<AccessibilityNodeInfo> {
+        val shown = when {
+            display == null -> windows
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> windowsOnAllDisplays.get(display)
+            else -> null
+        }
+        return shown.orEmpty().mapNotNull { it.root }.filter { contains(it, x, y) }
+    }
+
     /** The text box with focus on [display], from that display's own windows. */
     private fun focusedOn(display: Int): AccessibilityNodeInfo? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
@@ -752,6 +763,18 @@ class InputService : AccessibilityService() {
         // A failed restore at unbind belongs to the next connection, even
         // if Android creates a new service object (main thread only).
         private var keyboardHidden = false
+
+        /** What Assist sees at a point of [display], for [WheelOverSlider]: nothing while it's off. On any thread. */
+        internal fun rootsAt(display: Int?, x: Int, y: Int): List<AccessibilityNodeInfo> =
+            instance?.rootsAt(display, x, y).orEmpty()
+
+        internal fun contains(node: AccessibilityNodeInfo, x: Int, y: Int): Boolean =
+            Rect().also(node::getBoundsInScreen).contains(x, y)
+
+        /** Whether [node] is a bar whose value a finger sets: Android's own, or one that says it can be set. */
+        internal fun isSlider(node: AccessibilityNodeInfo): Boolean =
+            node.className == "android.widget.SeekBar" || node.className == "android.widget.RatingBar" ||
+                node.actionList.any { it.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id }
 
         /** Whether the user turned it on (and Android has it running). */
         val running: Boolean get() = instance != null

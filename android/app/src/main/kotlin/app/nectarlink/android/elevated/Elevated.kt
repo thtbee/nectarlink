@@ -22,6 +22,7 @@ import app.nectarlink.android.calls.CallCompanion
 import app.nectarlink.android.core.BackgroundAccess
 import app.nectarlink.android.core.PhoneDisplay
 import app.nectarlink.android.core.ReconnectPolicy
+import app.nectarlink.android.mirror.WheelOverSlider
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.usb.AdbState
 import app.nectarlink.core.MirrorInputEvent
@@ -1928,8 +1929,9 @@ object Elevated {
     /**
      * The PC's input on display [display] (an app window's, [w] × [h]
      * pixels), or the screen when null. With [finger], the display's density,
-     * the wheel scrolls as a finger does ([WheelFinger]); not through the
-     * system service, which can't take a finger away without lifting it.
+     * the wheel scrolls as a finger does ([WheelFinger]), except over a
+     * slider ([WheelOverSlider]); not through the system service, which
+     * can't take a finger away without lifting it.
      */
     fun handleOn(display: Int?, w: Float, h: Float, event: MirrorInputEvent, finger: Float? = null): Boolean {
         val client = activeService(NectarlinkServiceContract.CAP_INPUT_INJECTION)
@@ -1954,7 +1956,7 @@ object Elevated {
             }
             is MirrorInputEvent.Scroll -> if (event.page) {
                 PageSwipe.line(event.x * w, event.y * h, w, h, density(), down = event.dy > 0)
-            } else if (finger != null) {
+            } else if (finger != null && !WheelOverSlider.atPointer(display, event.x * w, event.y * h, finger)) {
                 WheelFinger.line(WheelFinger.Turn(event.x * w, event.y * h, event.dx, event.dy, w, h, finger))
             } else {
                 "S ${event.x * w} ${event.y * h} ${event.dx} ${event.dy}"
