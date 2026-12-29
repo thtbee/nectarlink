@@ -232,7 +232,12 @@ An update can change the database so that older versions can't use it. The PC ap
 
 **To 0.1.8 or later** there's nothing to do by hand otherwise: install the older version. If it can use the newer database, it does, and nothing is lost. Otherwise it goes back to its copy and says so. What changed since the update isn't there then, and what was waiting to be sent is paused under **Waiting to send**, so nothing goes out twice. A device you unpaired and a switch you turned off since stay that way. The newer database stays in the data folder for 30 days as `nectarlink.db.newer-<number>`.
 
-**To 0.1.7**, by hand:
+**To 0.1.7**, by hand. First, if you use these:
+
+- **This PC's key** on Linux: turn it off and start NectarLink once more. 0.1.7 can't open the key while it's in the keyring, and doesn't connect.
+- Synced folders with **Ignore patterns**: turn them off. 0.1.7 doesn't know the patterns and copies those files too.
+
+Then:
 
 1. Quit NectarLink from its tray icon.
 2. Open its data folder: `%LOCALAPPDATA%\Nectarlink` on Windows, `~/.local/share/Nectarlink` on Linux, `~/Library/Application Support/Nectarlink` on a Mac.
@@ -244,6 +249,9 @@ Devices you paired after the update have to be paired again.
 
 Back on 0.1.7:
 
+- Switches are as they were before the update. If you turned one off for a device since, such as **Remote mouse, keyboard and Deck**, turn it off again.
+- What was waiting to be sent when you updated waits again, and can go out twice. Remove it under **Waiting to send** if it was sent since.
+- In a folder synced **Both ways**, a file deleted on one side just before you went back can come back from the other.
 - Clipboard history starts empty, with its limits and incognito mode at their defaults.
 - Photo backup, if it's on, looks at all your photos again and copies them once more. Photos still in its folder under their own names aren't doubled. Ones you deleted, renamed or moved come back.
 - Rules made for one phone run for any phone there. Check them in **Settings › Shortcuts and rules**.
