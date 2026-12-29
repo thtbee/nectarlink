@@ -193,15 +193,28 @@ if ($said -match '\] unpacked ') {
     while (@(LogLines)[-1] -match '\] unpacked ' -and (Get-Date) -lt $deadline) { Start-Sleep 1 }
     $said = LogLines | Where-Object { $_ -match '\] installing ' } | Select-Object -Last 1
 }
-Check "it installs $To" ($said -match "\] installing $([regex]::Escape($To))$")
-$deadline = (Get-Date).AddMinutes(10)
-while (@(LogLines)[-1] -notmatch '^setup (finished|stopped)') {
-    if ((Get-Date) -gt $deadline) { throw "setup didn't finish within 10 minutes" }
-    Start-Sleep 2
+# A version without this updater (0.1.8): its setup did all of it when it was asked to unpack
+# only, and the updater says so after setup's own line (desktop/update/src/service.rs).
+$withoutUpdater = "\] $([regex]::Escape($To)) is installed, and does its updates without this program$"
+if ($said -eq 'setup finished' -or $said -match $withoutUpdater) {
+    $deadline = (Get-Date).AddMinutes(1)
+    while (@(LogLines)[-1] -notmatch $withoutUpdater) {
+        if ((Get-Date) -gt $deadline) { throw "the updater didn't say that $To is installed" }
+        Start-Sleep 1
+    }
+    $finished = @(LogLines)[-2] -eq 'setup finished'
+} else {
+    Check "it installs $To" ($said -match "\] installing $([regex]::Escape($To))$")
+    $deadline = (Get-Date).AddMinutes(10)
+    while (@(LogLines)[-1] -notmatch '^setup (finished|stopped)') {
+        if ((Get-Date) -gt $deadline) { throw "setup didn't finish within 10 minutes" }
+        Start-Sleep 2
+    }
+    $finished = @(LogLines)[-1] -eq 'setup finished'
 }
 Write-Host "It took $([int]$took.Elapsed.TotalSeconds) s"
 LogLines | ForEach-Object { Write-Host "  update.log: $_" }
-Check 'the log says it finished' (@(LogLines)[-1] -eq 'setup finished')
+Check 'the log says it finished' $finished
 Check "$To is the version recorded" ((DisplayVersion) -eq $To)
 
 if ($comesBack) {
