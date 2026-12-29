@@ -1637,6 +1637,8 @@ change things that need a step from you, and its notes say so.
   seconds. Windows ([#1822](https://github.com/thtbee/nectarlink/issues/1822)).
 - **Switching pages on the PC no longer stutters.** The new page is drawn in full before anything moves, so the fade
   doesn't jump in the middle.
+- **The PC's window opens in one go.** From the tray and at the start, it's on screen once it's drawn, not as an empty
+  frame first. Windows.
 
 ## 0.1.7 (2026-12-14)
 

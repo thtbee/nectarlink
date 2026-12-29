@@ -128,6 +128,11 @@ pub mod qobject {
         /// The main window came on screen, or was minimized or closed.
         #[qinvokable]
         fn note_main_window(self: &AppController, shown: bool);
+        /// The main window was asked for and is about to be built: the
+        /// `[PERF] main_open_*` line counts from here.
+        #[qinvokable]
+        #[cxx_name = "noteMainAsked"]
+        fn note_main_asked(self: &AppController);
         /// What quitting would stop, as a JSON array of `quit::Live`.
         #[qinvokable]
         fn live_work(self: &AppController) -> QString;
@@ -702,6 +707,10 @@ impl qobject::AppController {
 
     pub fn note_main_window(&self, shown: bool) {
         crate::core_stop::note_window(shown);
+    }
+
+    pub fn note_main_asked(&self) {
+        crate::note_main_asked();
     }
 
     pub fn live_work(&self) -> QString {

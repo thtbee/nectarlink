@@ -22,6 +22,9 @@ NativeWindow {
     closeGuard: true
     onCloseBlocked: window.handleClose()
 
+    // On screen once its first frame is there, not as an empty frame before.
+    holdUntilDrawn: true
+
     readonly property bool showWalkthrough: AppController.status === "ready" && !Preferences.walkthroughCompleted
     readonly property bool welcome: AppController.status !== "ready" || showWalkthrough
     property string page: AppController.currentPage.length > 0 ? AppController.currentPage : "home"

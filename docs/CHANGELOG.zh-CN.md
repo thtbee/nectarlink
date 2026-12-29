@@ -1099,3 +1099,5 @@ missing.
   电脑有两块显卡时，手机画面在绘制界面的那块显卡上解码
 - Switching pages on the PC no longer stutters
   电脑上切换页面不再卡顿
+- The PC's window opens in one go
+  电脑上的窗口绘制完成后再一次性显示

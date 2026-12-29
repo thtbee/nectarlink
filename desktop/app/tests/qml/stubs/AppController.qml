@@ -21,6 +21,7 @@ QtObject {
     property int reopenAppCalls: 0
     function reopenApp() { reopenAppCalls++ }
     function noteMainWindow(shown) {}
+    function noteMainAsked() {}
     function collectsAtOnce() { return false }
     function stillForMs() { return 0 }
     property var workAreaForTest: null

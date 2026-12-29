@@ -327,6 +327,7 @@ QtObject {
         AppController.setDockVisible(true)
         trayTrimTimer.stop()
         if (!mainLoader.active || !mainLoader.item) {
+            AppController.noteMainAsked()
             mainLoader.active = false
             mainLoader.active = true
         } else {

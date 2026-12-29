@@ -289,10 +289,68 @@ static MAIN_STARTED: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLo
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub extern "C" fn nectarlink_note_first_frame() {
-    if let Some(started) = MAIN_STARTED.get() {
+    // Started without its window, the app draws its first frame whenever it's
+    // opened, which says nothing about the start (`note_tray_ready`).
+    if !STARTED_MINIMIZED.load(Ordering::Relaxed)
+        && let Some(started) = MAIN_STARTED.get()
+    {
         // Printed as `[PERF] cold_start_first_frame_ms=<ms>`.
         tracing::info!(cold_start_first_frame_ms = started.elapsed().as_millis(), "[PERF]");
     }
+}
+
+/// When the main window was last asked for, and whether that was the start
+/// itself.
+static MAIN_ASKED: std::sync::Mutex<Option<(std::time::Instant, bool)>> = std::sync::Mutex::new(None);
+
+/// The main window was asked for and is about to be built (App.qml).
+pub(crate) fn note_main_asked() {
+    static OPENED: AtomicBool = AtomicBool::new(false);
+    let first = !OPENED.swap(true, Ordering::Relaxed) && !STARTED_MINIMIZED.load(Ordering::Relaxed);
+    let asked = MAIN_STARTED.get().filter(|_| first).copied().unwrap_or_else(std::time::Instant::now);
+    *MAIN_ASKED.lock().unwrap_or_else(|e| e.into_inner()) = Some((asked, first));
+}
+
+/// How long ago the main window was asked for, in ms (`cpp/native_window.cpp`).
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn nectarlink_main_open_ms() -> i64 {
+    let asked = *MAIN_ASKED.lock().unwrap_or_else(|e| e.into_inner());
+    asked.map_or(0, |(asked, _)| i64::try_from(asked.elapsed().as_millis()).unwrap_or(i64::MAX))
+}
+
+/// How opening the main window went (`cpp/native_window.cpp`), each in ms since
+/// it was asked for: built, shown to Windows, its first frame out, on screen,
+/// and still, which is left out when it never was. `main_open_bare_ms` is how
+/// long it was on screen with nothing in it. `forced`: something other than its
+/// first frame put it on screen. Once an opening, in debug and release builds.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn nectarlink_note_main_open(
+    built_ms: i64,
+    shown_ms: i64,
+    frame_ms: i64,
+    visible_ms: i64,
+    still_ms: i64,
+    forced: bool,
+) {
+    let cold = MAIN_ASKED.lock().unwrap_or_else(|e| e.into_inner()).is_some_and(|(_, cold)| cold);
+    tracing::info!(
+        main_open_built_ms = built_ms,
+        main_open_shown_ms = shown_ms,
+        main_open_frame_ms = frame_ms,
+        main_open_visible_ms = visible_ms,
+        main_open_bare_ms = bare_ms(frame_ms, visible_ms),
+        main_open_still_ms = (still_ms >= 0).then_some(still_ms),
+        cold,
+        forced,
+        "[PERF]"
+    );
+}
+
+/// How long a window that could be seen from `visible_ms` on had nothing in it.
+fn bare_ms(frame_ms: i64, visible_ms: i64) -> i64 {
+    (frame_ms - visible_ms).max(0)
 }
 
 /// Whether a second copy should just exit: one started minimized with
@@ -990,6 +1048,9 @@ fn main() -> ExitCode {
                 eprintln!("nectarlink: --ui-check: the window never came up to open {page}");
             });
         }
+        if std::env::var_os("NECTARLINK_UI_CHECK_REOPEN").is_some() {
+            std::thread::spawn(reopen_main_window);
+        }
         std::thread::spawn(|| {
             std::thread::sleep(Duration::from_secs(ui_check_seconds()));
             bridge::app::request_quit();
@@ -1158,6 +1219,12 @@ mod tests {
         // Started by hand, or minimized with something to pass on: the running copy gets it.
         assert!(!quiet_second_start(false, &Request::Show));
         assert!(!quiet_second_start(true, &Request::Task { action: "find-phone".into() }));
+    }
+
+    #[test]
+    fn a_window_is_bare_only_while_its_seen_without_a_frame() {
+        assert_eq!(bare_ms(120, 80), 40);
+        assert_eq!(bare_ms(120, 127), 0, "held until its frame was out");
     }
 
     #[test]

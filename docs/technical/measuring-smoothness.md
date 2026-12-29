@@ -71,6 +71,29 @@ Windows are named by their QML type, with `#2` and so on for a second one of the
 by their title. The file is only appended to; delete it between runs if you want one run per file.
 It isn't part of a problem report. Each window costs about 50 KB while the log is on.
 
+## Opening the main window
+
+Each time the main window opens, from the tray or at the start, the app writes one line to
+`logs\nectarlink.log`, in release builds too:
+
+```text
+[PERF] main_open_built_ms=95 main_open_shown_ms=121 main_open_frame_ms=210 main_open_visible_ms=217 main_open_bare_ms=0 main_open_still_ms=640 cold=false forced=false
+```
+
+(The numbers are made up.) All of them count from when the app's own thread takes the click, or from the
+start of `main` with `cold=true`:
+
+- **built**: the window and its first page are made. **shown**: Windows was told to show it.
+- **frame**: its first frame is out. **visible**: it can be seen. On Windows it's cloaked until then
+  (`holdUntilDrawn` in `cpp/native_window.cpp`).
+- **bare**: how long it could be seen with nothing in it. It should be 0 on Windows.
+- **still**: nothing has moved since then. Left out if that didn't happen in 5 seconds.
+- **forced**: something else than the first frame put it on screen: the 1 s limit, minimizing it, or the
+  thread that watches over it. It should be `false` on a working PC.
+
+`scripts\ui-check.ps1 -Passes reopen, reopen-no-frame` opens and closes a test instance and fails when the
+window was on screen before its first frame, or stayed hidden.
+
 ## PresentMon
 
 [PresentMon](https://github.com/GameTechDev/PresentMon) records every present from the system's
